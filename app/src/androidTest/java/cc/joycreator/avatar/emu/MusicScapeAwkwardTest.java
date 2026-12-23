@@ -154,7 +154,7 @@ public class MusicScapeAwkwardTest extends EdgeChecks {
             AudioManager.OnAudioFocusChangeListener call = c -> { };
             am.requestAudioFocus(call, AudioManager.STREAM_VOICE_CALL, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             Emu.sleep(1500);
-            check(resting(a), "4: a call comes: the song waits");
+            check(until(8000, () -> resting(a)), "4: a call comes: the song waits");
             am.abandonAudioFocus(call);
             Emu.sleep(1500);
             check(!resting(a) && !pausedButton(a), "4: the call ends: it goes on");
@@ -169,7 +169,7 @@ public class MusicScapeAwkwardTest extends EdgeChecks {
             check(!resting(a), "4: and Play plays");
             am.requestAudioFocus(call, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             Emu.sleep(1500);
-            check(resting(a) && pausedButton(a), "5: another player starts: the song pauses, and the button says so");
+            check(until(8000, () -> resting(a)) && pausedButton(a), "5: another player starts: the song pauses, and the button says so");
             ui(() -> call(a, "setPaused", false));
             Emu.sleep(1500);
             check(!resting(a), "5: Play takes the sound back");

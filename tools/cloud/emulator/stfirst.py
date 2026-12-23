@@ -79,6 +79,9 @@ def by_id(rid, nodes=None):
 
 def tool(p, rid, words):
     """A tool of the bottom row, swiped to like a person who does not know the row; the swipes count."""
+    j.swipe(200, 2150, 1000, 2150, 200)      # the row starts at its beginning, as it does when the hand comes back to it
+    j.swipe(200, 2150, 1000, 2150, 200)
+    time.sleep(1)
     for i in range(8):
         n = by_id(rid)
         if n and n.b[0] >= 0 and n.b[2] <= W and n.b[2] - n.b[0] >= 90:
@@ -675,6 +678,7 @@ def walk_twomin():
     title(p, "One good day")
 
     p.goal("a voice over the first clips")
+    play = by_id("btn_play_pause")            # where Stop will be: the screen cannot be read while the mic pulses
     if tool(p, "tool_add_asset", "Add"):
         n = seen("the Add sheet, looking for a voice")
         if not find("Record voiceover", n):
@@ -692,7 +696,7 @@ def walk_twomin():
                 break
         time.sleep(4)
         n = seen("speaking")
-        stop = find("Stop", n)
+        stop = play or find("Stop", n)
         if stop:
             say("INFO", "Stop is at %s" % (stop.b,))
             time.sleep(6)

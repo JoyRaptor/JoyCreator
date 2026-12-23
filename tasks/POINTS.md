@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 305 points**
+**Total open: 304 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 45 |
+| Studio | 44 |
 | JoyBrush | 72 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,18 +35,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **305** |
+| **Total** | **304** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (45)
+## Studio (44)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| W1-P115 | Studio: early menus brought up to the newer drawers. Loop and Move drawers done; picture-list dialogs, the version menu, stock pop-up menus and three unpictured drawers left. Add media, Canvas and Snapping wait for the owner's pick from the options picture. | 3 | [W1-P115](jobs/W1-P115_studio_menus.md) | open |
+| W1-P115 | Studio: early menus brought up to the newer drawers. Loop and Move drawers, the picture pickers and the version menu done. Left: Add media, Canvas and Snapping (the owner picked the options 12-23), the stock pop-up menus, the caption drawer and transition bar. | 2 | [W1-P115](jobs/W1-P115_studio_menus.md) | open |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -1067,3 +1067,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 VL-h closed: the question is answered by the build. A look's pictures are kept beside it in Supplies/Looks and come back after a reinstall (W1-P086, 12-09; `look_pictures_reinstall` 6/6 on the emulator, 12-10): -1
 - 2026-12-23 OWN-24 text: 2 of the 24 are answered (Bits gadgets, audio editor); 22 left, points unchanged: 0
 - 2026-12-23 FR1-f: Capture's camera picture fills the screen itself (start, pause and stop there; FadCam's view stays with Classic Capture). Points unchanged at 4: the settings pages and the engine split are what they stand for
+- 2026-12-23 W1-P115 the picture pickers and version menu landed: -1

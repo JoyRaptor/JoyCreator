@@ -41,6 +41,15 @@ public final class TurnedScreen {
         };
     }
 
+    /** Corners {x, y, ...} as watched (-1..1, y up), moved to where they lie in the file before {@link #SAVED_TURN}. */
+    public static void layDown(float[] corners) {
+        for (int i = 0; i < corners.length; i += 2) {
+            float x = corners[i];
+            corners[i] = -corners[i + 1];
+            corners[i + 1] = x;
+        }
+    }
+
     /** Where {@link #texTurn()} sends a picture coordinate: {u', v'}. */
     public static float[] turn(float u, float v) {
         float[] m = texTurn();

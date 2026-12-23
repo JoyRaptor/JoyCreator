@@ -19,6 +19,7 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.media.MediaMetadataRetriever;
+import android.os.Build;
 import android.util.Log;
 import android.view.TextureView;
 import android.view.View;
@@ -121,7 +122,7 @@ public class CameraPageTest extends CameraRoomCase {
         until("it says a take is running", 10_000, () -> said(R.string.camera_page_take));
         rig.shot("page_4_filming");
         open(R.id.camera_page_shape);
-        chip("1:1");
+        chip("3:4");
         sleep(1500);
         assertTrue("the take goes on", prefs.isRecordingInProgress());
         tap(byId(R.id.livepage_back));
@@ -196,13 +197,13 @@ public class CameraPageTest extends CameraRoomCase {
         until("the room", 6000, () -> !shown(byId(R.id.camera_page)));
         sleep(3000);
         before = takes();
-        record();
-        List<Bitmap> films = new ArrayList<>();
-        for (File f : fresh()) films.add(frame(f));
-        assertEquals("two files", 2, films.size());
-        // Which file is which: the pairing that fits.
-        float one = fit(films.get(0), a) + fit(films.get(1), b), two = fit(films.get(1), a) + fit(films.get(0), b);
-        Bitmap main = one <= two ? films.get(0) : films.get(1), other = one <= two ? films.get(1) : films.get(0);
+        record(BOTH_MS);
+        assertEquals("two files", 2, fresh().size());
+        Bitmap main = null, other = null;
+        for (File f : fresh()) {
+            if (f.getName().contains("_webcam")) other = frame(f); else main = frame(f);
+        }
+        assertTrue("one file of each camera", main != null && other != null);
         save(rig.app.getFilesDir(), "page_two_1_shown", a);
         save(rig.app.getFilesDir(), "page_two_1_saved", main);
         save(rig.app.getFilesDir(), "page_two_2_shown", b);
@@ -257,7 +258,7 @@ public class CameraPageTest extends CameraRoomCase {
         until("the room", 6000, () -> !shown(byId(R.id.camera_page)));
         until("its picture", 25_000, CameraRoomCase::live);
         before = takes();
-        record();
+        record(setting == R.id.camera_page_both ? BOTH_MS : 12_000L);
         File f = only();
         Bitmap saved = frame(f);
         f.delete();             // the Library would read it with FFmpeg, which the x86 emulator cannot run
@@ -268,10 +269,14 @@ public class CameraPageTest extends CameraRoomCase {
     }
 
     private void record() {
+        record(12_000L);
+    }
+
+    private void record(long ms) {
         sleep(1500);
         tap(byId(R.id.capture_record));
         until("filming", 25_000, () -> prefs.isRecordingInProgress());
-        sleep(12_000);
+        sleep(ms);
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
         sleep(4000);
@@ -280,6 +285,23 @@ public class CameraPageTest extends CameraRoomCase {
     private File only() {
         assertEquals("one film", 1, fresh().size());
         return fresh().iterator().next();
+    }
+
+    /** With two cameras the emulator hands out few pictures a second, and its light settles picture by picture. */
+    private static final long BOTH_MS = 40_000L;
+
+    /** How bright the film is as it goes on: tells light that settles from a picture that is filmed too bright. */
+    private static String light(MediaMetadataRetriever r) {
+        StringBuilder s = new StringBuilder("pictures " + (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ? "?"
+                : r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)) + ", light");
+        for (int i = 0; i <= 5; i++) {
+            Bitmap b = r.getFrameAtTime(at(r) * i / 5, MediaMetadataRetriever.OPTION_CLOSEST);
+            if (b == null) continue;
+            long sum = 0;
+            for (int n = 0; n < 1024; n++) sum += b.getPixel((n % 32) * b.getWidth() / 32, (n / 32) * b.getHeight() / 32) >> 8 & 255;
+            s.append(' ').append(sum / 1024);
+        }
+        return s.toString();
     }
 
     /** A second before the end. */
@@ -291,6 +313,7 @@ public class CameraPageTest extends CameraRoomCase {
     private static Bitmap frame(File f) throws Exception {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         r.setDataSource(f.getAbsolutePath());
+        Log.i(TAG, f.getName() + " lasts " + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION) + " ms, " + light(r));
         Bitmap b = r.getFrameAtTime(at(r), MediaMetadataRetriever.OPTION_CLOSEST);     // the light has settled by then
         Log.i(TAG, f.getName() + " " + b.getWidth() + "x" + b.getHeight() + " at "
                 + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_BITRATE));

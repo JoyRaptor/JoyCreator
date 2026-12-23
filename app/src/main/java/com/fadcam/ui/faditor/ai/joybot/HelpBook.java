@@ -509,9 +509,9 @@ public final class HelpBook {
             new Topic("record_orientation", "record my screen in landscape|screen recording is the wrong way round|recording is the wrong way round|screen recording in landscape|record in landscape|record landscape|wrong way round"
                             + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
                             + "|record the screen in landscape|record the screen sideways|screen recording turn with|recording turn with my phone|camera bubble turned|bubble turned|follow the screen|rotation of the recording",
-                    "Screen recording follows how you hold the phone. In Settings › Recording › Screen recording, "
-                            + "Way up is “As you hold it”; Upright or Sideways are there if you want to force "
-                            + "one, and the picture on top shows what you will get. Your camera bubble turns with it. Turning the phone in the middle of a take does not "
+                    "Screen recording follows how you hold the phone: a recording is saved the way your screen was for "
+                            + "most of it, whole, with nothing to set. The picture on top of Settings › Recording › "
+                            + "Screen recording shows what you will get. Your camera bubble turns with it. Turning the phone in the middle of a take does not "
                             + "resize it.",
                     "record", null),
             new Topic("capture_tablet", "capture looks stretched|capture is stretched|capture stretched|stretched on my tablet"

@@ -56,7 +56,6 @@ public class ScreenPageFragment extends BaseFragment {
     private static final String TAG = "ScreenPage";
     private static final int[] DETAILS = {0, 4, 8, 16, 30};
     private static final String ASK_DETAIL = "screen_page_detail";
-    private static final String[] WAYS = {RecordingGeometry.AUTO, RecordingGeometry.PORTRAIT, RecordingGeometry.LANDSCAPE};
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private SharedPreferencesManager prefs;
@@ -156,13 +155,16 @@ public class ScreenPageFragment extends BaseFragment {
         return p;
     }
 
-    /** {across, down} of the next recording, as the recorder works it out. */
+    /**
+     * {across, down} of the next recording. A film plays the way the screen was for most of it whatever FadCam's
+     * "Orientation" says ({@link com.fadcam.fadrec.TurnedScreen}), so there is no such choice here; the old page has it.
+     */
     private int[] film() {
         Size s = prefs.getScreenRecordingResolution();
         Point d = screen();
         int hi = Math.max(s.getWidth(), s.getHeight()), lo = Math.min(s.getWidth(), s.getHeight());
         boolean wide = d.x > d.y;
-        return RecordingGeometry.recordingSize(wide ? hi : lo, wide ? lo : hi, prefs.getScreenRecordingOrientation());
+        return RecordingGeometry.recordingSize(wide ? hi : lo, wide ? lo : hi, RecordingGeometry.AUTO);
     }
 
     private int bits() {
@@ -205,14 +207,12 @@ public class ScreenPageFragment extends BaseFragment {
     private void choices(Context c) {
         Choice sizeOf = new Choice("hd", getString(R.string.screen_page_size), () -> name(prefs.getScreenRecordingResolution()), this::sizes)
                 .id(R.id.screen_page_quality);
-        page.tiles(new int[]{3, 2}, sizeOf,
+        page.tiles(new int[]{2, 2}, sizeOf,
                 new Choice("speed", getString(R.string.camera_page_rate), () -> String.valueOf(prefs.getScreenRecordingFrameRate()), this::rate)
                         .id(R.id.screen_page_rate),
                 new Choice("tune", getString(R.string.camera_page_detail), () -> prefs.getScreenRecordingBitrate() > 0
                         ? getString(R.string.camera_page_mbps, prefs.getScreenRecordingBitrate() / 1_000_000)
                         : getString(R.string.camera_page_auto), this::details).id(R.id.screen_page_detail),
-                new Choice("screen_rotation", getString(R.string.camera_page_way), () -> way(prefs.getScreenRecordingOrientation()), this::way)
-                        .id(R.id.screen_page_way),
                 new Choice("volume_up", getString(R.string.sound_page_title), () -> heard(prefs.getScreenRecordingAudioSource()), this::sounds)
                         .id(R.id.screen_page_sound));
         page.section(getString(R.string.screen_page_button));
@@ -337,23 +337,6 @@ public class ScreenPageFragment extends BaseFragment {
     private void detail(int mbps) {
         prefs.setScreenRecordingBitrate(mbps * 1_000_000);
         changed();
-    }
-
-    private String way(String w) {
-        return getString(RecordingGeometry.PORTRAIT.equals(w) ? R.string.camera_page_upright
-                : RecordingGeometry.LANDSCAPE.equals(w) ? R.string.camera_page_sideways : R.string.screen_page_follow);
-    }
-
-    private void way(Body b) {
-        String now = prefs.getScreenRecordingOrientation();
-        List<String> words = new ArrayList<>();
-        for (String w : WAYS) words.add(way(w));
-        b.chips(words, Math.max(0, Arrays.asList(WAYS).indexOf(now)), i -> {
-            prefs.setScreenRecordingOrientation(WAYS[i]);
-            paint();
-        });
-        b.say(getString(RecordingGeometry.PORTRAIT.equals(now) ? R.string.screen_page_upright_hint
-                : RecordingGeometry.LANDSCAPE.equals(now) ? R.string.screen_page_sideways_hint : R.string.screen_page_follow_hint));
     }
 
     private String heard(String from) {

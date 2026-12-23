@@ -38,6 +38,11 @@ public class TurnedScreenTest {
         // File left edge (u = 0) samples screen v = 1 (its top) along its whole length.
         check("the file's left edge is the screen's top edge", near(TurnedScreen.turn(0f, 0.3f), 0.3f, 1f));
 
+        // The stamp is laid down with it: the corner that is top-left as watched lies bottom-left in the file.
+        float[] corners = {-1f, 1f, 1f, 1f, -1f, -1f, 1f, -1f};
+        TurnedScreen.layDown(corners);
+        check("the stamp's corners lie where the screen's do", java.util.Arrays.equals(corners, new float[] {-1f, -1f, -1f, 1f, 1f, -1f, 1f, 1f}));
+
         // Tally: the tag follows where most of the time went.
         TurnedScreen.Tally t = new TurnedScreen.Tally();
         t.at(0, false);

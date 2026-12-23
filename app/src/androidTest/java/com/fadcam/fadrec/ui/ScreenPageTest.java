@@ -77,7 +77,7 @@ public class ScreenPageTest extends HoverCase {
     @Test public void whatIsShownIsSaved() throws Exception {
         page();
         rig.shot("screen_1_open");
-        for (int id : new int[]{R.id.screen_page_rate, R.id.screen_page_detail, R.id.screen_page_way, R.id.screen_page_sound,
+        for (int id : new int[]{R.id.screen_page_rate, R.id.screen_page_detail, R.id.screen_page_sound,
                 R.id.screen_page_fan, R.id.screen_page_ready}) {
             open(id);
             assertTrue(PageTouch.name(id) + " has choices", PageTouch.chips().size() > 1);
@@ -91,7 +91,8 @@ public class ScreenPageTest extends HoverCase {
 
         film("full_hd", R.id.screen_page_quality, "FHD");
         film("half", R.id.screen_page_quality, "½");
-        film("sideways", R.id.screen_page_way, "Sideways");
+        prefs.setScreenRecordingOrientation("landscape");     // set on the old page: the film still plays as the screen was
+        film("forced_sideways", R.id.screen_page_quality, "½");
         assertTrue(wrong.toString(), wrong.isEmpty());
     }
 
@@ -137,16 +138,19 @@ public class ScreenPageTest extends HoverCase {
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         r.setDataSource(mine().iterator().next().getAbsolutePath());
         Bitmap saved = r.getFrameAtTime(4_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);
+        // The emulator's own pictures come in whole blocks of sixteen; the film's true size is in its header.
+        boolean lies = "90".equals(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+        int wide = MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH, tall = MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT;
+        String is = r.extractMetadata(lies ? tall : wide) + " × " + r.extractMetadata(lies ? wide : tall);
         r.release();
         PageTouch.save(rig.app.getFilesDir(), "screen_" + what + "_shown", seen);
         PageTouch.save(rig.app.getFilesDir(), "screen_" + what + "_saved", saved);
-        String is = saved.getWidth() + " × " + saved.getHeight();
         Log.i("ScreenPage", what + ": the page says " + said + ", the film is " + is + ", the screen " + screen.getWidth() + "x" + screen.getHeight());
         if (!said.startsWith(is)) wrong.add(what + ": the page says " + said + ", the film is " + is);
         boolean bars = said.contains("black");
         float film = saved.getWidth() / (float) saved.getHeight(), phone = screen.getWidth() / (float) screen.getHeight();
         boolean sides = film > phone;
-        boolean black = sides ? black(saved, 2, saved.getHeight() / 2) : black(saved, saved.getWidth() / 2, 2);
+        boolean black = sides ? black(saved, saved.getWidth() / 50, saved.getHeight() / 4) : black(saved, saved.getWidth() / 2, saved.getHeight() / 100);
         if (bars != black) wrong.add(what + ": the page says " + said + ", black there in the film: " + black);
         for (File f : mine()) f.delete();
     }

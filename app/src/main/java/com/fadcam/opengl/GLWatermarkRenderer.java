@@ -1205,7 +1205,7 @@ public class GLWatermarkRenderer {
         // When recording portrait (1440x2560), encoder provides 1440 as width, but videoWidth is 2560 (landscape)
         // Using Math.max() picked 2560, causing text to scale for wrong resolution
         // Solution: Use encoderWidth if available (1440), fallback to videoWidth only if encoder not yet set
-        int refWidth = Math.max(1, encoderWidth > 0 ? encoderWidth : videoWidth);
+        int refWidth = stampAcross();
         // Scale watermark text absolutely (not as percentage of viewport) based on resolution
         // Formula: 0.020 * refWidth gives: 480p→9.6px (→16min), 1440p→28.8px, 4K→76.8px (→48max)
         // This ensures text GROWS visibly at higher resolutions (not same % of screen)
@@ -1416,11 +1416,12 @@ public class GLWatermarkRenderer {
         if (dynamicBitmapWidth <= 0 || dynamicBitmapHeight <= 0) {
             return;
         }
-        int vpW = Math.max(1, viewportWidth);
-        int vpH = Math.max(1, viewportHeight);
+        boolean turned = screenTurn != null;    // the words are laid down with the turned screen, so both play upright
+        int vpW = Math.max(1, turned ? viewportHeight : viewportWidth);
+        int vpH = Math.max(1, turned ? viewportWidth : viewportHeight);
 
         // CRITICAL FIX: Same as updateWatermarkTexture() — use encoder width, not Math.max
-        int refWidth = Math.max(1, encoderWidth > 0 ? encoderWidth : videoWidth);
+        int refWidth = stampAcross();
         String orientationPref = SharedPreferencesManager.getInstance(context).getVideoOrientation();
         boolean isPortrait = "portrait".equalsIgnoreCase(orientationPref);
 
@@ -1446,6 +1447,7 @@ public class GLWatermarkRenderer {
         }
 
         float[] rectVerts = computeWatermarkRectVertices(ndcWidth, ndcHeight);
+        if (turned) com.fadcam.fadrec.TurnedScreen.layDown(rectVerts);
         watermarkRectBuffer = ByteBuffer.allocateDirect(rectVerts.length * 4)
                 .order(ByteOrder.nativeOrder())
                 .asFloatBuffer();
@@ -2901,6 +2903,13 @@ public class GLWatermarkRenderer {
             cameraSurfaceTexture.setDefaultBufferSize(captureW, captureH);
         }
         screenTurn = turned ? com.fadcam.fadrec.TurnedScreen.texTurn() : null;
+        updateWatermarkTexture();       // its size goes by how wide the film then plays
+    }
+
+    /** How many pixels wide the film is as it is watched: a turned screen's film plays on its side. */
+    private int stampAcross() {
+        if (screenTurn != null && encoderHeight > 0) return encoderHeight;
+        return Math.max(1, encoderWidth > 0 ? encoderWidth : videoWidth);
     }
 
     private float[] withScreenTurn(float[] source) {

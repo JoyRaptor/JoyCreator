@@ -48,7 +48,6 @@
     <item name="screen_page_quality" type="id" />
     <item name="screen_page_rate" type="id" />
     <item name="screen_page_detail" type="id" />
-    <item name="screen_page_way" type="id" />
     <item name="screen_page_sound" type="id" />
     <item name="screen_page_fan" type="id" />
     <item name="screen_page_ready" type="id" />
@@ -218,10 +217,6 @@
     <string name="screen_page_rate_60">Smooth, for games and scrolling.</string>
     <string name="screen_page_rate_30">Fine for showing how something works. Smaller files.</string>
     <string name="screen_page_detail_own">Always this much, whatever the size. More keeps small text crisp, and makes bigger files.</string>
-    <string name="screen_page_follow">As you hold it</string>
-    <string name="screen_page_follow_hint">Upright or sideways, the way the phone is held when you start.</string>
-    <string name="screen_page_upright_hint">Always taller than wide. An app you turn sideways gets black above and below.</string>
-    <string name="screen_page_sideways_hint">Always wider than tall. An upright screen gets black at the sides.</string>
     <string name="screen_page_silent">None</string>
     <string name="screen_page_inside">The phone</string>
     <string name="screen_page_silent_hint">A silent film.</string>

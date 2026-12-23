@@ -132,8 +132,6 @@ export_range	Playhead to end	app/src/main/res/values/strings_studio_polish.xml	<
 export_range	Custom	app/src/main/res/values/strings_studio_polish.xml	<string name="export_range_custom">Custom<
 studio_region_chip	End region here	app/src/main/res/values/strings_timeline_marks.xml	<string name="region_chip_end_here">End region here<
 record_orientation	Screen recording	app/src/main/res/values/strings_settings_hub.xml	<string name="settingshub_screen_recording">Screen recording<
-record_orientation	Way up	app/src/main/res/values/strings_livepage.xml	<string name="camera_page_way">Way up<
-record_orientation	As you hold it	app/src/main/res/values/strings_livepage.xml	<string name="screen_page_follow">As you hold it<
 capture_tablet	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
 avatar_eyelids	Add eyelids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Add eyelids"
 avatar_eyelids	Blink by closing the lids	app/src/main/java/cc/joycreator/avatar/ui/EyeSections.java	"Blink by closing the lids"

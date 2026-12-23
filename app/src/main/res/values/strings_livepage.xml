@@ -3,6 +3,7 @@
 <resources>
     <item name="livepage_back" type="id" />
     <item name="livepage_stage" type="id" />
+    <item name="livepage_joybot" type="id" />
     <item name="camera_page" type="id" />
     <item name="camera_page_picture" type="id" />
     <item name="camera_page_second" type="id" />
@@ -53,6 +54,7 @@
     <item name="screen_page_ready" type="id" />
 
     <string name="livepage_back_hint">Back</string>
+    <string name="livepage_ask_joybot">Ask Joybot about %1$s</string>
     <string name="camera_page_title">Camera and video</string>
     <string name="camera_page_size">%1$d MB a minute</string>
     <string name="camera_page_size_hint">How big a take gets with these choices</string>

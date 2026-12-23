@@ -1,7 +1,10 @@
 package com.fadcam.ui.livepage;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
@@ -22,8 +25,11 @@ import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
 
 import com.fadcam.R;
+import com.fadcam.ui.dialogkit.DialogJoybot;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.ai.ChatAssistantActivity;
+import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.type.Type;
 import com.google.android.material.chip.ChipGroup;
 
@@ -145,6 +151,7 @@ public final class LivePage extends LinearLayout {
         LayoutParams np = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         np.setMarginStart(dp(4));
         top.addView(name, np);
+        top.addView(joybot(c, title), new LayoutParams(dp(40), dp(40)));
         addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, dp(52)));
 
         halves = new LinearLayout(c);
@@ -167,6 +174,23 @@ public final class LivePage extends LinearLayout {
         scroll.addView(list);
         halves.addView(scroll);
         arrange(0, 0);
+    }
+
+    /** Joybot sits in the corner: these settings live with him too. */
+    private static View joybot(Context c, CharSequence title) {
+        FrameLayout seat = new FrameLayout(c);
+        seat.setId(R.id.livepage_joybot);
+        DialogJoybot bot = new DialogJoybot(c);
+        bot.play("idle");
+        seat.addView(bot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        SheetKit.label(seat, c.getString(R.string.livepage_ask_joybot, title));
+        seat.setOnClickListener(v -> {
+            Context a = c;
+            while (a instanceof ContextWrapper && !(a instanceof Activity)) a = ((ContextWrapper) a).getBaseContext();
+            if (!(a instanceof Activity)) return;
+            RoomChat.open((Activity) a, v, new Intent(a, ChatAssistantActivity.class).putExtra(ChatAssistantActivity.EXTRA_ROOM, "LOBBY"));
+        });
+        return seat;
     }
 
     private int dp(float v) {

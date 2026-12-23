@@ -94,6 +94,7 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
     @Override public void onResume() {
         super.onResume();
         stage.show(true);
+        page.refresh();         // the old page or Joybot may have changed something
     }
 
     @Override public void onPause() {

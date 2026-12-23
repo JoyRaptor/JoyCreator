@@ -17,4 +17,5 @@
     <string name="add_tile_fx">FX adjustment layer</string>
     <string name="add_tile_image_clip">Image as clip</string>
     <string name="snap_hold_hint">Hold a name to see what it does, or ask Joybot.</string>
+    <string name="caption_drawer_transcribe">Transcribe</string>
 </resources>

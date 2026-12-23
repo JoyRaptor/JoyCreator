@@ -27426,6 +27426,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 && captionAnimTarget() == null;
     }
 
+    /** An empty Captions tab: what to do, and the way there (listening to the clip is the Transcript tool). */
+    private void sayNoCaptions(@NonNull android.content.Context ctx, @NonNull android.widget.LinearLayout root) {
+        root.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.note(ctx, getString(R.string.caption_drawer_none_yet)));
+        TextView transcribe = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(ctx, getString(R.string.caption_drawer_transcribe));
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.pressable(transcribe);
+        transcribe.setOnClickListener(v -> {
+            if (transcriptPanel == null || transcriptPanel.getVisibility() != View.VISIBLE) {
+                findViewById(R.id.tool_transcript).performClick();
+            }
+        });
+        root.addView(transcribe, new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
     private android.view.View buildCaptionStyleTab(@NonNull android.content.Context ctx) {
         float d = ctx.getResources().getDisplayMetrics().density;
         int pad = (int)(12 * d);
@@ -27433,7 +27447,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         root.setPadding(pad, 0, pad, pad);
         if (captionDrawerHasNothing()) {
-            root.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.note(ctx, getString(R.string.caption_drawer_none_yet)));
+            sayNoCaptions(ctx, root);
             return root;
         }
         com.fadcam.ui.faditor.transcript.CaptionStyle cur = currentCaptionStyle();
@@ -27803,6 +27817,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (com.fadcam.ui.faditor.transcript.NamedTranscript nt : versions) {
             items.add(nt.label + " (" + nt.engine + ")");
         }
+        // Nothing heard yet: a list of one thing is a tap for nothing, so the import opens at once ("?" is on it).
+        if (versions.isEmpty()) {
+            wireAfterImport = true;
+            promptImportTimestampedText();
+            return;
+        }
         items.add("Import timestamped text…");
         StudioDialog.builder(this).kind(DialogKind.PICK)
                 .setTitle(R.string.studio_ui_wire_caption_track)
@@ -28060,7 +28080,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Track pills moved to the drawer HEADER (SPEC_20260831_CAPTION_SLIDES_UX §7.2.3) —
         // tracks stay selectable from either tab via the header row.
         if (captionDrawerHasNothing()) {
-            root.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.note(ctx, getString(R.string.caption_drawer_none_yet)));
+            sayNoCaptions(ctx, root);
             return root;
         }
         // ── Fit mode ── Off / Uniform / Per cue (SPEC §3.2)
@@ -53421,7 +53441,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         StudioDialog.builder(this).kind(DialogKind.WORDS)
                 .setTitle(R.string.studio_ui_import_timestamped_text)
                 .setView(input)
-                .setNegativeButton(R.string.faditor_cancel, null)
+                .setNegativeButton(R.string.faditor_cancel, (d, w) -> wireAfterImport = false)
+                .setOnCancelListener(d -> wireAfterImport = false)
+                .setNeutralButton("?", (d, w) -> {
+                    wireAfterImport = false;
+                    showImportFormatHelp();
+                })
                 .setPositiveButton(R.string.studio_ui_import, (d, w) -> {
                     com.fadcam.ui.faditor.transcript.Transcript parsed =
                             com.fadcam.ui.faditor.transcript.TranscriptIO.parse(

@@ -97,6 +97,7 @@ public final class RippleAnswerLine {
     static String words(@NonNull Activity a, boolean moved, int layers, long changeMs) {
         String what = a.getResources().getQuantityString(
                 moved ? R.plurals.studio_ripple_moved : R.plurals.studio_ripple_left, layers, layers);
+        if (Math.abs(changeMs) < 50) return what;            // never "0.0 s longer"
         String secs = String.format(Locale.getDefault(), "%.1f", Math.abs(changeMs) / 1000f);
         String length = a.getString(changeMs < 0 ? R.string.studio_ripple_shorter : R.string.studio_ripple_longer, secs);
         return a.getString(R.string.studio_ripple_line, what, length);

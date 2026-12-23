@@ -45,6 +45,7 @@ for i in $(seq 1 10); do
 done
 dump layers; say "STEP layer rows on screen $(grep -o 'tap to paint on it' /tmp/ui.xml | wc -l)"
 probe 02_ten_layers
+tap_text "=Layers" >/dev/null; settle 3
 
 # ---- animate: twelve frames, a ball that travels
 for i in $(seq 1 11); do
@@ -52,7 +53,7 @@ for i in $(seq 1 11); do
     settle 3
     x=$((18 + i * 5)); pen $(px $x) $(py 55) $(px $((x + 6))) $(py 58) 250; settle 2
 done
-dump frames; say "STEP frame cells $(grep -o 'content-desc="Frame [0-9]*[^"]*"' /tmp/ui.xml | sed 's/\..*//' | sort -u | wc -l)"
+dump frames; say "STEP last frame cell shown: $(grep -o 'content-desc="Frame [0-9]*' /tmp/ui.xml | grep -o '[0-9]*$' | sort -n | tail -1)"
 probe 03_twelve_frames
 
 # ---- the move: a tween on a frame, then play it
@@ -64,7 +65,9 @@ tap_text "=Pause" >/dev/null || tap_text "Pause" >/dev/null || tap_text "Stop" >
 
 # ---- into Studio
 open_export() { tap_text "Joybot" >/dev/null; settle 3; tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null; settle 2; tap_text "Export…" >/dev/null; settle 3; }
-open_export; tap_text "This board" >/dev/null || say "STEP no This board"; settle 4; listing export_sheet 60
+tap_text "Frame 1." >/dev/null; settle 3
+tap_text "Export: the whole" >/dev/null || { open_export; tap_text "This board" >/dev/null || say "STEP no export control"; }
+settle 5; listing export_sheet 60; shot export_sheet
 tap_text "Choose a format" >/dev/null; settle 3; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; listing export_sheet2 60
 tap_text "Export Board" >/dev/null || tap_text "=Export" >/dev/null || tap_text "=Send to Studio" >/dev/null; settle 25
 listing after_send 60; probe 06_sent_to_studio
@@ -91,7 +94,7 @@ tap_text "=Share" >/dev/null || say "STEP no Share after export"; settle 8; list
 key 4; settle 3
 # back to the drawing: still there?
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle 20
-dump back; say "STEP frame cells after the evening $(grep -o 'content-desc="Frame [0-9]*[^"]*"' /tmp/ui.xml | sed 's/\..*//' | sort -u | wc -l)"
+listing back 60
 probe 15_back_to_drawing
 adb shell 'find /sdcard/Documents/JoyCreatorTest /sdcard/Download /sdcard/Movies -type f -exec ls -l {} \;' 2>/dev/null | tr -d '\r' > "$OUT/files.txt"; cat "$OUT/files.txt"
 adb logcat -d | grep -E "OutOfMemory|lowmemorykiller|Low on memory|JoyBrushSave.*too little" | tail -20 > "$OUT/memory_lines.txt"; cat "$OUT/memory_lines.txt"

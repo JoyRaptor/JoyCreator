@@ -28,7 +28,7 @@ START="ABCD s=6200 t2=3500 t3=6500"
 # 1. the button
 hold "$X_B" $TY 700; settle 1; shot one_picked
 swipe "$X_C" $((SY - 6)) $((X_C + 24)) $SY 500; settle 1; check "a title and a sound" "$(picked)" "2 picked"
-tap_text "Keep these together" >/dev/null; hdump; shot joined
+tap_text "Keep these together" >/dev/null; settle 1; hdump; shot joined
 python3 - <<'PY'
 import re
 t = open("/tmp/ui.xml", encoding="utf-8", errors="replace").read()
@@ -39,7 +39,7 @@ def box(p):
             if b: return list(map(int, b.groups()))
 note, row = box("Together now"), box("dialogkit_keep_clear")
 print("  note", note, "buttons", row)
-print("VERDICT PASS" if note and row and note[3] <= row[1] else "VERDICT FAIL", "the note is above the buttons")
+print("VERDICT PASS" if note and row and note[3] > 0 and note[3] <= row[1] else "VERDICT FAIL", "the note is above the buttons")
 PY
 check "they are kept together" "$(groups $P)" "s+t2"; check "and nothing moved" "$(state $P)" "$START"
 has "Kept together. Tap to free them" && pass "the button is lit" || fail "the button is lit"

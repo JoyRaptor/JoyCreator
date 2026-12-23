@@ -57,8 +57,22 @@ XY=$(find_red); set -- $XY; echo "head at: $XY"
 swipe "$1" "$2" $(( $1 + 160 )) $(( $2 + 200 )) 1200; settle 4; shot tail_dragged
 adb logcat -d | grep -i "Puppet:" | tail -8
 project_json TEST-tail > "$OUT/tail.json"
+python3 - "$OUT/tail.json" <<'PY' | tee -a "$R"
+import json, sys
+def find(o):
+    if isinstance(o, dict):
+        if isinstance(o.get("keys"), list) and o["keys"] and isinstance(o["keys"][0], dict) and "h" in o["keys"][0]: yield o["keys"]
+        for v in o.values(): yield from find(v)
+    elif isinstance(o, list):
+        for v in o: yield from find(v)
+best = max(find(json.load(open(sys.argv[1], encoding="utf-8"))), key=len, default=[])
+swing = [k for k in best if k.get("d")]
+moved = len({json.dumps(k["h"][-2:]) for k in swing})
+print("INFO 2 poses %d, written by the swing %d, places of the last pin %d; first: %s" % (len(best), len(swing), moved, json.dumps(best[:1])[:200]))
+print(("PASS" if moved > 5 else "FAIL") + " 2 the tail's last pin moves through the swing")
+PY
 key 4; settle 3; shot tail_closed
-tap_text "Go to start" >/dev/null 2>&1; settle 2
+open_studio TEST-tail; settle 3; shot tail_reopened      # opens at the start, and shows the take was kept
 (adb shell screenrecord --time-limit 9 /sdcard/tail.mp4) & settle 2
 tap_text "=Play" >/dev/null 2>&1 || tap 542 1672; wait; adb pull /sdcard/tail.mp4 "$OUT/tail.mp4" >/dev/null
 ffmpeg -loglevel error -y -i "$OUT/tail.mp4" -vf "fps=2,scale=270:-1,tile=6x3" -frames:v 1 "$OUT/tail_frames.png"; ls -la "$OUT" | tail -4

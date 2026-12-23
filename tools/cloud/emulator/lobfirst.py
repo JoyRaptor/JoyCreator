@@ -1,4 +1,4 @@
-"""The Lobby's and the Library's first five minutes on a fresh install, as an impatient artist, a toddler and a pro.
+"""The Lobby's and the Library's first five minutes on a fresh install, as an impatient artist, a pro and a toddler.
 
   python3 lobfirst.py <walk>   walks at the bottom. Needs adb, $OUT, $PKG. Touches are counted by jbfirst.py's Person.
 """
@@ -11,31 +11,46 @@ import xml.etree.ElementTree as ET
 import jbout as j
 
 slow_ui = j.ui
+W, H = 1080, 2220
 
 
-def ui(tries=1):
-    """The Lobby and the Library move all the time, so the system's reader often never answers: the app's own is the second try."""
-    n = slow_ui(1)
-    if n:
-        return n
-    j.sh("am broadcast -n %s/com.fadcam.debug.ViewTreeDumpReceiver --es out v.xml" % j.PKG)
-    time.sleep(1)
+def on_top(nodes):
+    """Only what a finger can reach: the lobby stays laid out under the Library, which covers it whole."""
+    cut = 0
+    for i, n in enumerate(nodes):
+        if n.click and n.parents and n.b[2] - n.b[0] >= W * .98 and n.b[3] - n.b[1] >= H * .9:
+            cut = i
+    return nodes[cut:]
+
+
+def app_ui():
+    """The app's own list of its front window (a sheet or a menu is a window). Quick, and it never waits for things to stop moving."""
+    j.sh("am broadcast -n %s/com.fadcam.debug.ViewTreeDumpReceiver --es out v.xml --ez all true" % j.PKG)
     x = j.adb("exec-out", "run-as", j.PKG, "cat", "files/viewtree/v.xml", raw=True)
+    try:
+        roots = ET.fromstring(x).findall("node")
+    except ET.ParseError:
+        return []
     out = []
 
     def walk(e, parents):
+        m = j.Node(e, parents)
+        m.pkg = j.PKG
+        if parents:
+            parents[-1].kids.append(m)
+        out.append(m)
         for c in e.findall("node"):
-            m = j.Node(c, parents)
-            m.pkg = m.pkg or j.PKG
-            if parents:
-                parents[-1].kids.append(m)
-            out.append(m)
             walk(c, parents + [m])
-    try:
-        walk(ET.fromstring(x), [])
-    except ET.ParseError:
-        pass
-    return out
+    for r in reversed(roots):       # the front window that says anything
+        out.clear()
+        walk(r, [])
+        if any(n.text or n.desc for n in out):
+            return on_top(out)
+    return []
+
+
+def ui(tries=1):
+    return (app_ui() if j.PKG in j.front() else []) or slow_ui(tries)
 
 
 j.ui = ui       # before jbfirst takes its copy of it
@@ -56,12 +71,24 @@ def look(name):
 
 
 def lobby():
+    """To the lobby itself, whatever is in front."""
     for _ in range(6):
         if "MainActivity" in front():
-            return
+            n = ui()
+            if find("Open the library", n):
+                return n
         back()
+        if j.PKG not in front():
+            break
     sh(MAIN)
     time.sleep(4)
+    return ui()
+
+
+def library():
+    lobby()
+    j.tap("Open the library", wait=4)
+    return ui()
 
 
 def things():
@@ -70,7 +97,7 @@ def things():
     j.adb("push", a + "/edge_media/emu_clip.mp4", F + "/Beach day.mp4")
     j.adb("push", a + "/edge_media/emu_tune.mp3", F + "/Lullaby.mp3")
     j.adb("push", a + "/sprite_fx/sheet.png", F + "/Kitten.png")
-    sh("printf '# Song ideas\\nrain on a tin roof\\n' > '%s/Song ideas.md'" % F)
+    sh("printf '# Song ideas\\nrain on a tin roof\\n' > '%s/Song ideas.md'; cd %s; touch *.*" % (F, F))
 
 
 def restart():
@@ -79,69 +106,111 @@ def restart():
     time.sleep(9)
 
 
-def walk_recon():
-    """The lobby on day one, and what is behind every door in it."""
-    p = Person("stranger")
-    fresh()
-    to_lobby(p, look=True)
-    p.goal("read the lobby")
-    n = look("lobby on day one")
-    doors = [m.words().split(" | ")[0][:40] for m in n if m.click and m.words()]
-    swipe(540, 1700, 540, 500, 500)
-    time.sleep(2)
-    look("lobby scrolled")
-    swipe(540, 500, 540, 1900, 500)
-    time.sleep(2)
-    say("INFO", "lobby doors: " + " / ".join(doors))
-    for d in dict.fromkeys(doors):
-        lobby()
-        m = find(d)
-        if not m:
-            say("INFO", "door gone: " + d)
-            continue
-        tap_xy(m.cx, m.cy)
-        time.sleep(5)
-        look("door " + d)
-        back()
-        time.sleep(1)
+def goal(p, name, *steps, wait=4):
+    """What a person would do, a tap at a time. A step is a label, or several to try; "=x" is the whole label, "hold:x" presses and holds."""
+    p.goal(name)
+    for s in steps:
+        opts, n = s if isinstance(s, tuple) else (s,), ui()
+        for o in opts:
+            held = o.startswith("hold:")
+            word = (o[5:] if held else o)
+            m = find(word.lstrip("="), n, word[0] == "=")
+            if m:
+                break
+        else:
+            p.doubt("no '%s' to be seen" % "' or '".join(opts))
+            look(name + " stuck")
+            p.done()
+            return False
+        p.count(("hold " if held else "") + word.lstrip("="))
+        if held:
+            swipe(m.cx, m.cy, m.cx, m.cy, 1100)
+        else:
+            tap_xy(m.cx, m.cy)
+        time.sleep(wait)
     p.done()
+    return True
 
 
-def walk_library():
-    """The Library empty, then with a film, a photo, a song and a note in it, and every control in its top part."""
-    p = Person("stranger")
+def walk_artist():
+    """Wants to make something, now; then to find it again; then to bring a picture in."""
+    p = Person("artist")
     fresh()
     to_lobby(p)
-    p.goal("the Library, empty")
-    p.tap("library", wait=5)
+    look("lobby on day one")
+    for name, chip in (("a drawing", "Start a new drawing"), ("a character", "Make a new character"),
+                       ("a music visual", "Make a new music visual"), ("a video", "Start a new project"),
+                       ("a recording", "Start a new recording")):
+        lobby()
+        goal(p, "start " + name, chip, wait=7)
+        look("new " + name)
+        print("in front:", front())
+    lobby()
+    look("lobby after looking into every room")
+    goal(p, "back to the drawing", "Drawing 1", wait=6)
+    check(j.in_jb(), "artist: the drawing opens again from the lobby (front: %s)" % front())
+    things()
+    lobby()
+    goal(p, "bring a picture in", "Import a file", wait=5)
+    look("import a file")
+    if j.PKG not in front():
+        for w in ("JoyCreatorTest", "Kitten"):
+            n = find(w)
+            if n:
+                tap_xy(n.cx, n.cy)
+                time.sleep(4)
+        look("import picked")
+    for room in ("SPRITE LAB", "AVATAR", "MUSICSCAPE", "CAPTURE", "JOYBRUSH", "STUDIO"):
+        if j.tap(room, lobby(), wait=3):
+            look("lobby at " + room)
+
+
+def walk_pro():
+    """Has things already and wants them in order: found, sorted, renamed, thrown away and brought back."""
+    p = Person("pro")
+    fresh()
+    to_lobby(p)
+    goal(p, "the Library, empty", "Open the library")
     look("library empty")
     things()
     restart()
     look("lobby with my things")
-    p.tap("library", wait=7)
-    n = look("library with my things")
-    m = find("Beach day", n) or find("Kitten", n)
-    if m:
-        tap_xy(m.cx, m.cy)
-        time.sleep(5)
-        look("one tap on a thing")
-        back()
-        m = find("Beach day") or find("Kitten")
-        if m:
-            swipe(m.cx, m.cy, m.cx, m.cy, 1100)
-            time.sleep(3)
-            look("a thing held")
-            back()
-    for m in [k for k in ui() if k.click and k.words() and k.b[1] < 700]:
-        tap_xy(m.cx, m.cy)
-        time.sleep(3)
-        look("library control " + m.words()[:40])
-        back()
-        time.sleep(1)
-        if not find("Beach day") and not find("Kitten"):
-            lobby()
-            j.tap("library", wait=5)
-    p.done()
+    goal(p, "open the Library", "Open the library", wait=6)
+    look("library with my things")
+    for name, thing in (("film", "Beach day"), ("photo", "Kitten"), ("song", "Lullaby"), ("note", "Song ideas")):
+        library()
+        goal(p, "look at my " + name, thing, wait=5)
+        look("one tap on a " + name)
+    library()
+    goal(p, "what can I do with it", "hold:Beach day")
+    look("a thing held")
+    library()
+    goal(p, "rename it", "hold:Kitten", "=Rename")
+    look("rename")
+    sh("input keyevent KEYCODE_MOVE_END; input text 1; input keyevent KEYCODE_ENTER")
+    time.sleep(3)
+    look("renamed")
+    library()
+    goal(p, "throw it away", "hold:Lullaby", "Move to Trash", "Tap again")
+    look("trashed")
+    check("Lullaby" not in sh("ls " + F), "pro: the song left the folder's top")
+    j.tap("Undo", exact=True, wait=6)
+    check("Lullaby" in sh("ls " + F), "pro: Undo brings the song back")
+    library()
+    goal(p, "find it by name", "=Search")
+    sh("input text beach")
+    time.sleep(3)
+    look("searching")
+    back()
+    library()
+    goal(p, "sort by name", "Sorted newest first")
+    look("sorted by name")
+    library()
+    goal(p, "choose several", "Choose several", "Beach day", "Song ideas")
+    look("two chosen")
+    library()
+    goal(p, "the other options", "Sort, view and more")
+    look("library options")
 
 
 def walk_toddler():
@@ -150,17 +219,14 @@ def walk_toddler():
     fresh()
     to_lobby(p)
     things()
-    w, h, _ = j.pixels()
     for place in ("the lobby", "the Library"):
-        p.goal("tap everything in " + place)
-        lobby()
-        if place == "the Library":
-            j.tap("library", wait=5)
-        before = sh("ls -R " + F)
+        library() if place == "the Library" else lobby()
+        before = sh("find " + F + " -type f")
         rnd = random.Random(7)
         for i in range(40):
-            x, y = int(w * rnd.uniform(.02, .98)), int(h * rnd.uniform(.04, .97))
-            p.at(x, y, "tap", wait=.5)
+            x, y = int(W * rnd.uniform(.02, .98)), int(H * rnd.uniform(.04, .97))
+            tap_xy(x, y)
+            time.sleep(.5)
             f = front()
             if j.PKG not in f:
                 say("DOUBT", "toddler: tap %d at %d,%d left the app for %s" % (i, x, y, f))
@@ -172,10 +238,9 @@ def walk_toddler():
             if i % 10 == 9:
                 shot("%s after %d taps" % (place, i + 1))
         crashes("tapping everything in " + place)
-        after = sh("ls -R " + F)
-        gone = [x for x in before.split("\n") if x.strip() and "/" not in x and x not in after]
+        after = sh("find " + F + " -type f")
+        gone = [x for x in before.split("\n") if x.strip() and "/." not in x and x not in after]
         check(not gone, "toddler: nothing in the folder is lost after tapping everything in %s %s" % (place, gone or ""))
-    p.done()
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

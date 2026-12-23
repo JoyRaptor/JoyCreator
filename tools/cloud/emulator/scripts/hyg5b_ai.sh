@@ -38,7 +38,7 @@ serve cards <<'J'
 J
 F0=$(film); echo "before: $F0"
 askp "Make this recording tighter"; echo "said: $(said 60)"; settle 3; shot narrative_card; listing narrative_card 60
-has "Narrative proposal" && has "Lost keys" && res "PASS 1 the proposal shows as a card" || res "FAIL 1 no proposal card on the screen"
+has "A new order for this recording" && has "Lost keys" && res "PASS 1 the proposal shows as a card" || res "FAIL 1 no proposal card on the screen"
 [ "$(film)" = "$F0" ] && res "PASS 1 nothing changed before Apply" || res "FAIL 1 the film changed before Apply: $(film)"
 tap_text "=Apply" >/dev/null 2>&1; settle 8; shot narrative_applied; listing narrative_applied 60
 F1=$(film); [ "$F1" = "v.mp4:8000-12000 v.mp4:0-4000" ] && res "PASS 1 Apply cut and reordered the film: $F1" || res "FAIL 1 after Apply the film is: $F1"
@@ -54,7 +54,7 @@ J
 adb shell am force-stop "$PKG"; settle 2; adb logcat -c; DONE0=0
 adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room joybot-chat --es chat_room STUDIO --es chat_project $P >/dev/null; settle 9
 tap_text chat_attach >/dev/null 2>&1; settle 3; shot attach_menu; listing attach_menu 30
-tap_text "This frame" >/dev/null 2>&1; settle 8; shot frame_attached
+tap_text "This frame" >/dev/null 2>&1 || tap 400 1700; settle 8; shot frame_attached   # the row by its place when the sheet cannot be read
 if ! ls "$W"/req_*.json >/dev/null 2>&1; then listing frame_attached 40; tap_text "Send" >/dev/null 2>&1; fi
 wait_file "$W/req_01.json" 40; echo "said: $(said 30)"; settle 2; shot frame_answer
 python3 - "$W" "$OUT/frame_sent.jpg" <<'PY' && res "PASS 2 the frame's picture reached the model" || res "FAIL 2 no picture in what was sent"

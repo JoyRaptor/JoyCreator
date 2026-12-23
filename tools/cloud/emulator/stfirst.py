@@ -134,7 +134,7 @@ def coach(p):
 def close_drawer(p):
     n = find("Close", exact=True)
     if n:
-        p.at(n.cx, 105, "Close", wait=3)      # reading the screen reports the drawer's top row cut by the status bar
+        p.at(n.cx, n.cy, "Close", wait=3)
 
 
 def film_edge(rgb):
@@ -332,7 +332,8 @@ def share(p):
                 p.doubt("the Library opens on Projects, where the finished film is not")
                 p.tap("All", n, exact=True, wait=4)
         n = seen("in the Library")
-        card = next((x for x in n if x.long and x.b[3] - x.b[1] > 150 and x.b[1] > 250), None)
+        cards = [x for x in n if x.long and x.b[3] - x.b[1] > 150]
+        card = next((x for x in cards if "Export" in (x.desc or "")), None)
         if card:
             p.count("hold the film's card")
             swipe(card.cx, card.cy, card.cx, card.cy, 1000)

@@ -170,4 +170,9 @@
         <item quantity="one">Trimmed %1$d object</item>
         <item quantity="other">Trimmed %1$d objects</item>
     </plurals>
+    <string name="puppet_strip">Pin controls</string>
+    <string name="puppet_strip_type">Pin type: tap changes it, hold shows all, drag out places a pin</string>
+    <string name="puppet_strip_hand">Pose or place pins; hold puts the pins away</string>
+    <string name="puppet_strip_key">Key here; swipe to the next key; hold arms recording</string>
+    <string name="puppet_strip_depth">Depth: drag to bring the pin forward or back</string>
 </resources>

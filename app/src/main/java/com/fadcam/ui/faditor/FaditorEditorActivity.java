@@ -38180,7 +38180,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         View shell = previewPip != null ? previewPip.floatingWindow() : null;
         if (shell == null || shell.getWidth() <= 0 || !(shell.getParent() instanceof View)) return null;
         int l = Math.round(shell.getLeft() + shell.getTranslationX());
-        return new int[]{l, l + shell.getWidth(), Math.round(shell.getBottom() + shell.getTranslationY())};
+        View picture = findViewById(R.id.player_container);        // the window may hold Puppet's buttons under it
+        return new int[]{l, l + shell.getWidth(), Math.round(shell.getTop() + shell.getTranslationY() + picture.getBottom())};
     }
 
     /** How far a side panel on {@code edge} stands in from the wall so it is beside the floating picture, not over it. */
@@ -42147,13 +42148,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                 @Override public void placePinAt(float parentX, float parentY,
                         @NonNull com.fadcam.ui.faditor.puppet.PuppetPin.Type type) {
-                    puppetPlacePin(parentX, parentY, type);
+                    float[] at = fromPuppetHelperParent(parentX, parentY);
+                    puppetPlacePin(at[0], at[1], type);
                 }
 
                 @Override public void onPlaceDragMove(float parentX, float parentY,
                         @Nullable com.fadcam.ui.faditor.puppet.PuppetPin.Type type) {
                     if (puppetOverlay != null) {
-                        puppetOverlay.setPlaceGhost(type, parentX, parentY);
+                        float[] at = fromPuppetHelperParent(parentX, parentY);
+                        puppetOverlay.setPlaceGhost(type, at[0], at[1]);
                     }
                 }
 
@@ -42168,7 +42171,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
             playerContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, orr, ob) -> {
                 if (puppetHelper != null && puppetHelper.getVisibility() == View.VISIBLE) {
-                    parkPuppetHelper();
+                    puppetHelper.post(this::parkPuppetHelper);     // it may change parents: never inside a layout pass
                 }
             });
         }
@@ -42183,9 +42186,44 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return r.pin(puppetSelectedPin);
     }
 
+    /**
+     * The small floating picture (a phone on its side) has no corner to spare: the strip stands under it, two by two, or
+     * four in a row under a wide one. Pins are placed on the picture, so nothing may lie on it. False = the corner.
+     */
+    private boolean standPuppetHelperUnderPicture() {
+        View shell = previewPip == null ? null : previewPip.floatingWindow();
+        int across = shell == null ? 0 : shell.getWidth() >= puppetHelper.widthPx(4) ? 4 : 2;
+        boolean stands = across > 0 && puppetHelper.getVisibility() == View.VISIBLE
+                && previewPip.takeUnder(puppetHelper, puppetHelper.heightPx(across));
+        puppetHelper.setUnder(stands ? across : 0);
+        return stands;
+    }
+
+    /** Where the strip is, in the pin surface's own pixels: it is moved about, and may stand outside the picture. */
+    private boolean puppetHelperBox(@NonNull android.graphics.RectF out) {
+        if (puppetHelper == null || puppetOverlay == null || puppetHelper.getVisibility() != View.VISIBLE
+                || puppetHelper.getWidth() <= 0) return false;
+        int[] h = new int[2], o = new int[2];
+        puppetHelper.getLocationOnScreen(h);
+        puppetOverlay.getLocationOnScreen(o);
+        out.set(h[0] - o[0], h[1] - o[1], h[0] - o[0] + puppetHelper.getWidth(), h[1] - o[1] + puppetHelper.getHeight());
+        return true;
+    }
+
+    /** A point in the strip's parent, in the pin surface's pixels. */
+    @NonNull
+    private float[] fromPuppetHelperParent(float x, float y) {
+        if (puppetHelper == null || puppetOverlay == null || !(puppetHelper.getParent() instanceof View)) return new float[]{x, y};
+        int[] p = new int[2], o = new int[2];
+        ((View) puppetHelper.getParent()).getLocationOnScreen(p);
+        puppetOverlay.getLocationOnScreen(o);
+        return new float[]{x + p[0] - o[0], y + p[1] - o[1]};
+    }
+
     /** Put the strip in whichever corner it currently wants. */
     private void parkPuppetHelper() {
         if (puppetHelper == null) return;
+        if (standPuppetHelperUnderPicture()) return;
         // The PARENT, not a findViewById: this runs on every MOVE of every pin drag, and a
         // resource lookup per touch sample is the kind of cost that never shows up in a profile
         // as one thing and shows up everywhere as jank.
@@ -42481,7 +42519,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean want = o != null && !away && (viaDrawer || puppetPinsForced);
         if (!want) {
             if (puppetOverlay != null) puppetOverlay.setVisibility(View.GONE);
-            if (puppetHelper != null) puppetHelper.setVisibility(View.GONE);
+            if (puppetHelper != null) {
+                puppetHelper.setVisibility(View.GONE);
+                if (previewPip != null) previewPip.giveBackUnder();
+                puppetHelper.setUnder(0);
+            }
             puppetItem = null;
             // RESTORE ONLY WHAT WE HID. The listener is not cleared when another object's
             // drawer opens, so this runs for PiPs and adjustment layers too — and an
@@ -42604,12 +42646,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
 
                 @Override public boolean pointInHelper(float x, float y) {
-                    if (puppetHelper == null || puppetHelper.getVisibility() != View.VISIBLE) {
-                        return false;
-                    }
-                    float pad = 20f * getResources().getDisplayMetrics().density;
-                    return x > puppetHelper.getLeft() - pad && x < puppetHelper.getRight() + pad
-                            && y > puppetHelper.getTop() - pad && y < puppetHelper.getBottom() + pad;
+                    android.graphics.RectF r = new android.graphics.RectF();
+                    if (!puppetHelperBox(r)) return false;
+                    // Generous in a corner of the picture; under it, a pin on the picture's lower edge is not on the strip.
+                    float pad = puppetHelper.isUnder() ? 0f : 20f * getResources().getDisplayMetrics().density;
+                    return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
                 }
 
                 @Override public void helperDodge(float x, float y, boolean isTarget) {
@@ -42620,15 +42661,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
 
                 @Override public boolean readHelperRect(@NonNull android.graphics.RectF out) {
-                    if (puppetHelper == null || puppetHelper.getVisibility() != View.VISIBLE
-                            || puppetHelper.getWidth() <= 0) {
-                        return false;
-                    }
-                    // The strip and the overlay are siblings in the same parent, which is why
-                    // pointInHelper above can compare raw child coordinates \u2014 same frame.
-                    out.set(puppetHelper.getLeft(), puppetHelper.getTop(),
-                            puppetHelper.getRight(), puppetHelper.getBottom());
-                    return true;
+                    return puppetHelperBox(out);
                 }
 
                 @Override public void helperGestureEnded() {

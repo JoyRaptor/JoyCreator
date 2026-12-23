@@ -15,13 +15,14 @@ void main() {
     o_a = b_cells[i]; o_b = b_cells[i + 1];
 }
 #elif defined(JB_STORE_CELLS)
-layout(std430, binding = 3) readonly buffer Steps { vec4 b_cells[64]; };
+layout(std430, binding = 3) readonly buffer Steps { vec4 b_cells[128]; };
+uniform int u_bank;              // which half holds them (jb_paste_blade.comp)
 uniform highp sampler2D u_brush0;
 uniform highp sampler2D u_brush1;
 void main() {
     ivec2 c = ivec2(gl_FragCoord.xy);
-    o_a = c.y == 0 ? b_cells[c.x] : texelFetch(u_brush0, c, 0);
-    o_b = c.y == 0 ? b_cells[32 + c.x] : texelFetch(u_brush1, c, 0);
+    o_a = c.y == 0 ? b_cells[u_bank * 64 + c.x] : texelFetch(u_brush0, c, 0);
+    o_b = c.y == 0 ? b_cells[u_bank * 64 + 32 + c.x] : texelFetch(u_brush1, c, 0);
 }
 #else
 #include "media/jb_media_common.glsl"

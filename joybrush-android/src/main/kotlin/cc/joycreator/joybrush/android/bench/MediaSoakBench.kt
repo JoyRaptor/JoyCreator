@@ -70,23 +70,26 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
     }
 
     /**
-     * First, what a hair brush's steps cost as passes and in compute ([MediaLayerEngine.hairStepsAtOnce]), in turn (off, on, on,
+     * First, what a hair brush's steps cost as passes and in compute ([MediaLayerEngine.hairStepsAtOnce]), and a blade's in one work
+     * group and as jobs of their own ([MediaLayerEngine.bladeStepsWide]), in turn (off, on, on,
      * off): the quick strokes this run was found out by, zoomed out and at 1:1. Each is undone, so all paint over the same.
      */
     private fun beside(i: Int) {
-        val oils = listOf(Use("media:paste:Impasto flat", "band5", 160f), Use("media:paste:Oil round", "slowC", null), Use("media:paste:Palette knife 1", "slowC", null))
+        val oils = listOf(Use("media:paste:Impasto flat", "band5", 160f), Use("media:paste:Oil round", "slowC", null), Use("media:paste:Palette knife 1", "slowC", null),
+            Use("media:paste:Scraper", "slowC", 110f), Use("media:paste:Palette knife 2", "turns", 110f), Use("media:paste:Palette knife 2", "slowC", null))
         val at = listOf(2, 0)
         if (i >= oils.size * at.size * 4) {
-            MediaLayerEngine.hairStepsAtOnce = asked
+            MediaLayerEngine.hairStepsAtOnce = asked; MediaLayerEngine.bladeStepsWide = askedWide
             later(1500) { began = SystemClock.elapsedRealtime(); turn() }; return
         }
         val v = at[i / (oils.size * 4)]; val u = oils[i / 4 % oils.size]; val on = i % 4 == 1 || i % 4 == 2
-        MediaLayerEngine.hairStepsAtOnce = on
+        MediaLayerEngine.hairStepsAtOnce = on; MediaLayerEngine.bladeStepsWide = on
         look(v)
         canvas.preset = BenchBrushOverride.resolve(BrushLibrary.builtIn().first { it.id == u.id }, u.sizePx)
-        later(1200) { stroke(u, v, if (on) "compute" else "passes") { later(200) { canvas.undo(); later(500) { beside(i + 1) } } } }
+        later(1200) { stroke(u, v, if (on) "new" else "old") { later(200) { canvas.undo(); later(500) { beside(i + 1) } } } }
     }
     private val asked = MediaLayerEngine.hairStepsAtOnce
+    private val askedWide = MediaLayerEngine.bladeStepsWide
 
     private fun turn() {
         if ((SystemClock.elapsedRealtime() - began) / 60_000.0 >= minutes) { canvas.dryWashNow(); later(300) { settle { finish() } }; return }

@@ -68,4 +68,16 @@ class HairBatchTest {
         val flat = PasteStep(0.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 0.5, 0.2)
         assertEquals(12, HairBatch.reach(flat, HairBatch.NO_HEAP, 1f, 20.0, 12)); assertEquals(28, HairBatch.reach(flat, HairBatch.NO_HEAP, 3f, 20.0, 12))
     }
+
+    /** The Note 9's own numbers: 160 px is quicker in compute, 440 px was not. */
+    @Test fun aVeryBigBrushKeepsThePasses() {
+        fun boxes(widthPx: Double): List<FloatArray> {
+            val b = PasteBrushes.ALL.getValue("Impasto flat").let { val k = widthPx / 20 / it.widthMm; it.copy(widthMm = it.widthMm * k, lenMm = it.lenMm * k) }
+            val stroke = PasteStroke(b, 20.0, 1.0); val s = MediaSpline(sink = stroke::add)
+            for (i in 0 until 60) s.add(MediaSample(i * 14.0, 300 + 200 * kotlin.math.sin(i / 7.0), 0.6, 0.5, 0.4, i * 8.0))
+            return stroke.take().map { st -> PasteFootprint.docBounds(st, b, 1.0, 20.0).map { it.toFloat() }.toFloatArray() }
+        }
+        assertTrue(HairBatch.quicker(boxes(24.0)) && HairBatch.quicker(boxes(160.0)))
+        assertTrue(!HairBatch.quicker(boxes(440.0)))
+    }
 }

@@ -1045,8 +1045,8 @@ class JoyBrushActivity : Activity() {
     }
 
     override fun onPause() {
-        // First: closing the panels below puts the tool down, and Android then cancels the touch; either one throws the
-        // stroke away. Kept here, the save further down has it.
+        // A stroke under the finger is kept, and the save further down has it. Said outright: stopping the boards below
+        // also finishes it today, but only as a side effect of clearing the tile, and Android's cancel would discard it.
         if (::canvas.isInitialized) canvas.liftInterruptedStroke()
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()

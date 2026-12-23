@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
+import com.fadcam.FLog;
 import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.FolderIndex;
 import com.fadcam.joyfolder.JoyFolder;
@@ -1555,7 +1556,13 @@ public final class StudioMirror {
             jf.trash(rel, now);
             n++;
         }
-        jf.saveIndex();
+        try {
+            jf.saveIndex();
+        } catch (IOException noRoom) {
+            // LIB-MESS (12-23): the files are in the Trash by now. On a full phone this list can't be written, and that was
+            // told as "nothing was changed"; it is read again from the folder itself.
+            FLog.w(TAG, "the folder's list was not saved after a move to Trash", noRoom);
+        }
         return n;
     }
 

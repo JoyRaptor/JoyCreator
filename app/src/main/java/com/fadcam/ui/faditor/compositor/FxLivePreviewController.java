@@ -610,8 +610,13 @@ public final class FxLivePreviewController {
                 && !anyLayerImage && !anyMatte && shutterOverlays.isEmpty() && !shutterSprites && !shutterPiP
                 && !shutterFootage
                 && orderedLanes == null) {
-            stop();
-            return;
+            // Once the film plays here it stays, passed through untouched. Undoing the only title used to hand it back
+            // and Redo took it again: each move slipped the paused film one frame and could hold the main thread for
+            // up to two seconds while the player let go of its surface (Note 9, 12-22).
+            if (!routed || host.activeVideoPlayer() != routedPlayer || inputSurface == null) {
+                stop();
+                return;
+            }
         }
 
         if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);

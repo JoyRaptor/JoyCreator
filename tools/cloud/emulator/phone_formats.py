@@ -84,7 +84,7 @@ def projects(folder, device):
 def hour(folder, long, base):
     """{base}: what goes before a film's name in a link to it, as the app saves links into the Joy Creator folder."""
     os.makedirs(folder, exist_ok=True)
-    enc = lambda *a: ["-c:v", *a, "-c:a", "copy"]
+    enc = lambda *a: ["-c:v", *a, "-force_key_frames", "expr:gte(t,n_forced)", "-c:a", "copy"]   # a key picture a second, as phones do
     if not os.path.exists(f"{folder}/hour-a.mp4"):
         ss.ff("-i", long, "-vf", "fps=30,scale=1920:1080:flags=neighbor", *enc("libx264", "-preset", "ultrafast", "-crf", 28), f"{folder}/hour-a.mp4")
         ss.ff("-i", long, "-vf", "fps=30,scale=1080:1920:flags=neighbor,transpose=2,format=yuv420p10le", *enc("libx265", "-preset", "ultrafast", "-crf", 28,

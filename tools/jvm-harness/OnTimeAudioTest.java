@@ -144,6 +144,11 @@ public final class OnTimeAudioTest {
         if (new ProcessBuilder(cmd).inheritIO().start().waitFor() != 0) throw new IllegalStateException("ffmpeg " + String.join(" ", a));
     }
 
+    static boolean hasFfmpeg() {
+        try { return new ProcessBuilder("ffmpeg", "-version").redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor() == 0; }
+        catch (java.io.IOException | InterruptedException e) { return false; }
+    }
+
     /** Walks FFmpeg's ADTS file and makes each header again; the buffer fullness is the encoder's own business. */
     static boolean headers(java.io.File f, int ch) throws Exception {
         byte[] x = java.nio.file.Files.readAllBytes(f.toPath());
@@ -193,7 +198,9 @@ public final class OnTimeAudioTest {
             check(tidy, "  and the file ends with the sound (less than a packet over)");
         }
         // finding the run-up, with a real AAC encoder (desktop FFmpeg's has 1024, and a second of its own put in front)
-        for (int ch : new int[]{1, 2, 6}) for (int extra : new int[]{0, 1024, 700}) {
+        boolean ffmpeg = hasFfmpeg();
+        if (!ffmpeg) System.out.println("NOT CHECKED here: finding the run-up in a real AAC file, 18 checks (no ffmpeg on this machine)");
+        for (int ch : ffmpeg ? new int[]{1, 2, 6} : new int[0]) for (int extra : new int[]{0, 1024, 700}) {
             short[] burst = RunUp.burst();
             java.io.File raw = java.io.File.createTempFile("burst", ".pcm"), aac = java.io.File.createTempFile("burst", ".aac"), back = java.io.File.createTempFile("back", ".pcm");
             ByteBuffer b = ByteBuffer.allocate((extra + burst.length) * ch * 2).order(ByteOrder.LITTLE_ENDIAN);

@@ -84,18 +84,19 @@ public final class MarksDrawer {
         List<ObjectDrawer.Tab> tabs = new ArrayList<>();
         tabs.add(new ObjectDrawer.Tab(title, context.getString(R.string.timeline_marks_bookmarks),
                 R.drawable.ic_marker_flag_start, c -> {
-            points = column();
+            points = page();
             fillPoints();
             return points;
         }));
         tabs.add(new ObjectDrawer.Tab(title, context.getString(R.string.timeline_marks_regions),
                 R.drawable.ic_marker_flag_span, c -> {
-            regions = column();
+            regions = page();
             fillRegions();
             return regions;
         }));
         ObjectDrawer drawer = host.drawer();
         drawer.setAccent(Studio.ARMED);
+        drawer.openOnTab(0);   // dropping is the common job, so it always opens on the bookmarks
         drawer.show(tabs, Collections.<ObjectDrawer.Toggle>emptyList(), false);
         drawer.setOwner(this);
     }
@@ -565,10 +566,17 @@ public final class MarksDrawer {
         return l;
     }
 
+    /** A tab's outer column, set in from the drawer's edges like the other drawers' tabs. */
+    private LinearLayout page() {
+        LinearLayout l = column();
+        l.setPadding(dp(14), 0, dp(14), dp(4));
+        return l;
+    }
+
     /** A list that scrolls on its own past a few rows, so the drop colours under it stay in reach. */
     private ScrollView cappedList(View rows) {
         int screen = context.getResources().getDisplayMetrics().heightPixels;
-        final int cap = Math.max(dp(96), Math.min(dp(216), screen / 4));
+        final int cap = Math.max(dp(96), Math.min(dp(236), Math.round(screen * 0.27f)));
         ScrollView list = new ScrollView(context) {
             @Override protected void onMeasure(int w, int h) {
                 super.onMeasure(w, View.MeasureSpec.makeMeasureSpec(cap, View.MeasureSpec.AT_MOST));

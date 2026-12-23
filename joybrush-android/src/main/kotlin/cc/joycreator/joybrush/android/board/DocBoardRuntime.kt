@@ -80,6 +80,9 @@ class DocBoardRuntime(private val host: Host) {
         }
     }
 
+    /** Whether a finger here scrolls a document (view px), whatever job a finger has elsewhere. */
+    fun scrollsAt(x: Float, y: Float): Boolean = under(x, y) != null
+
     /** The document board a finger landed on that scrolls: open, locked, and taller than it shows. */
     private fun under(x: Float, y: Float): Shown? {
         val (dx, dy) = host.view.screenToDoc(x, y)

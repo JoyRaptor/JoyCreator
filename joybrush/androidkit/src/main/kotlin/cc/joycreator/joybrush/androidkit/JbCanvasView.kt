@@ -103,6 +103,9 @@ import cc.joycreator.joybrush.core.layers.LayerStack
 import cc.joycreator.joybrush.core.layers.LayerState
 import cc.joycreator.joybrush.core.render.LayerMask
 import cc.joycreator.joybrush.core.input.DirectionTracker
+import cc.joycreator.joybrush.core.input.FingerJob
+import cc.joycreator.joybrush.core.input.FingerMove
+import cc.joycreator.joybrush.core.input.FingerSettings
 import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.input.StrokeSmoother
 import cc.joycreator.joybrush.core.input.Tool
@@ -1870,7 +1873,29 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onUndo = { undo() },
         onRedo = { redo() },
         onToggleUi = { onToggleUi?.invoke() },
-    )
+    ).also { g ->
+        g.later = { ms, run -> val r = Runnable { run() }; postDelayed(r, ms); { removeCallbacks(r) } }
+        g.onJob = { job, x, y -> if (job == FingerJob.PICK_COLOUR) sampleAt(x, y) { take(it) } else onFingerJob?.invoke(job) }
+        g.onDragJob = { job, phase, travel -> onFingerDragJob?.invoke(job, phase, travel) }
+        g.onLocked = { turning -> onPageLocked?.invoke(turning) }
+    }
+
+    /**
+     * JB-FINGERS: what fingers and the pen's ends do, from the mode the person is in. A change waits for the next touch: the
+     * gesture or stroke under way ends as it began. Main thread.
+     */
+    var fingerSettings: FingerSettings = FingerSettings().with(FingerMove.ONE_DRAG, FingerJob.MOVE_PAGE)   // a bare canvas: as before there were modes
+        set(v) { field = v; gestures.settings = v }
+    /** A finger's tap or hold asks for something only the screen can do (next mode, last colour). */
+    var onFingerJob: ((FingerJob) -> Unit)? = null
+    /** A drag job (brush size, history…): travel in screen px since it began, up or right counting as more. */
+    var onFingerDragJob: ((FingerJob, CanvasGestures.Phase, Float) -> Unit)? = null
+    /** Someone twists (true) or pinches a page this mode keeps still. */
+    var onPageLocked: ((turning: Boolean) -> Unit)? = null
+    /** A one-finger touch here (view px) belongs to the page whatever the finger's job: a document that scrolls, a hidden interface. */
+    var fingerKeepsPage: ((Float, Float) -> Boolean)? = null
+    /** A tool that a finger works is in the hand (Select, the bucket, clone…): the finger is its, not the mode's. */
+    var fingerToolInHand: () -> Boolean = { false }
 
     /**
      * A pen has touched or hovered this canvas: from then on one finger navigates, it never paints. Remembered across restarts
@@ -1886,8 +1911,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     private var penSeenNow: Boolean? = null
 
-    /** One finger still draws (no pen has been seen yet), so a canvas tool that draws, the whole-line eraser, takes it too. */
-    val fingersDraw: Boolean get() = !penSeen
+    /** One finger draws (no pen has been seen yet, or that is its job), so a canvas tool that draws, the whole-line eraser, takes it too. */
+    val fingersDraw: Boolean get() = fingerSettings.oneFingerPaints(penSeen)
     private var penHovering = false
     /** The pen hovering over the canvas: this view's px, tilt from upright and Android's orientation (rad); false when it leaves or lands. UI thread. */
     var onPenHover: ((x: Float, y: Float, tilt: Float, orientation: Float, hovering: Boolean) -> Unit)? = null
@@ -1910,6 +1935,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** R9: a tuft brush's stroke — the sable brush's own state, one stroke long. Null for every other engine. */
     private var strokeTuft: cc.joycreator.joybrush.androidkit.symmetry.SymmetryTuft? = null
     private var strokeSeed = 0L
+    /** How this stroke is smoothed, for a finger that joins it (Kids mode). */
+    private var strokeSmoothing = 0f
+    private var strokeStabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec? = null
 
     /**
      * The lanes of the stroke in progress, when the symmetry line is on (JB-2.12a's Phase B).
@@ -2269,13 +2297,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (toolOwnsGesture) {
             val keep = t.event(ev, view)
             if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) toolOwnsGesture = false
-            else if (!keep) { toolOwnsGesture = false; gestures.handOver(); gestures.onEvent(ev) }   // the rest navigates
+            else if (!keep) {
+                toolOwnsGesture = false
+                if (!fingerSettings.everyFingerPaints) { gestures.handOver(); gestures.onEvent(ev) }   // the rest navigates
+            }
             return true
         }
         if (action == MotionEvent.ACTION_DOWN && !drawing) {
             val pen = isPenAt(ev, 0)
             // A palm (a contact while the pen hovers or just after it lifted) is offered to nobody, as with a brush (H2).
             if (!pen && (penHovering || SystemClock.uptimeMillis() - penUpAt < PALM_GRACE_MS)) return false
+            if (!pen && fingerIsPages) return false
             if (t.down(ev, 0, view)) {
                 if (pen) penSeen = true
                 toolOwnsGesture = true
@@ -2363,7 +2395,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         onRawEvent?.invoke(ev)
         reportPen(ev)
         if (eyedropTouch(ev)) return true
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) fingerLands(ev)
         if (toolTouch(ev)) return true
+        if (fingerSettings.everyFingerPaints && everyFinger(ev)) return true
         val action = ev.actionMasked
         // SEL-c: where a stroke lands decides whether it is kept inside the paint selection (read in startStroke).
         if (action == MotionEvent.ACTION_DOWN) clipDownDoc = view.screenToDoc(ev.getX(0), ev.getY(0))
@@ -2383,16 +2417,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             if (isPenAt(ev, 0)) {
                 penSeen = true
                 requestUnbufferedDispatch(ev)   // the MotionEvent form exists since API 21 (the Note 9 is 29: it was skipped)
+                if (eraserEndRests(ev, 0)) return true
                 pointerId = ev.getPointerId(0)
-                startStroke(eraser = MotionEventSamples.tool(ev, 0) == Tool.ERASER)
+                startStroke(eraser = erases(ev, 0))
                 feed(ev)
                 watchForHold(ev, 0)
             } else if (penHovering || SystemClock.uptimeMillis() - penUpAt < PALM_GRACE_MS) {
                 return true // a palm, not a finger: it must not draw and it must not navigate
             } else {
-                // After the first pen a finger only navigates; before it, one finger draws.
-                gestures.fingersNavigate = penSeen
-                if (!penSeen) {
+                // After the first pen a finger has the job its mode gives it; before it, one finger draws.
+                if (fingersDraw) {
                     pointerId = ev.getPointerId(0)
                     startStroke(eraser = false)
                     feed(ev)
@@ -2416,8 +2450,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 penSeen = true
                 gestures.reset()
                 if (drawing) cancelStroke()
+                stopHoldWatch()
+                if (eraserEndRests(ev, i)) return true
                 pointerId = ev.getPointerId(i)
-                startStroke(eraser = MotionEventSamples.tool(ev, i) == Tool.ERASER)
+                startStroke(eraser = erases(ev, i))
                 feed(ev)
             } else if (drawing) {
                 cancelStroke() // a second finger during a finger stroke: that is a view gesture
@@ -2431,9 +2467,177 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 if (isPenAt(ev, i)) penUpAt = SystemClock.uptimeMillis()
             }
         }
+        if (!drawing && fingerSettings.everyFingerPaints) return true   // no finger moves the page while they all paint
         if (drawing && Build.VERSION.SDK_INT >= 33 && (ev.flags and MotionEvent.FLAG_CANCELED) != 0) cancelStroke()
         if (!drawing) gestures.onEvent(ev)
         return true
+    }
+
+    // ── fingers with jobs (JB-FINGERS) ──
+
+    private fun erases(ev: MotionEvent, i: Int) = MotionEventSamples.tool(ev, i) == Tool.ERASER && fingerSettings.eraserEnd == FingerJob.ERASE
+    private fun eraserEndRests(ev: MotionEvent, i: Int) = MotionEventSamples.tool(ev, i) == Tool.ERASER && fingerSettings.eraserEnd == FingerJob.NOTHING
+
+    private fun isPalm() = penHovering || SystemClock.uptimeMillis() - penUpAt < PALM_GRACE_MS
+
+    /** The finger down is on something that scrolls by itself, or the interface is hidden: no tool is offered it. */
+    private var fingerIsPages = false
+
+    /** One finger lands and does not paint: what it may move, and its hold. */
+    private fun fingerLands(ev: MotionEvent) {
+        val held = fingerToolInHand()
+        val paints = fingersDraw && !held
+        gestures.fingersNavigate = !fingersDraw || held
+        fingerIsPages = false
+        if (isPenAt(ev, 0) || paints || fingerSettings.everyFingerPaints) return
+        val hosts = fingerKeepsPage?.invoke(ev.x, ev.y) == true
+        fingerIsPages = hosts && !held
+        gestures.oneIsHosts = hosts || held
+        // A tool in the hand that lets a drag go (the bucket: "drag to move the page") lets it move the page.
+        gestures.onePans = hosts || held || fingerSettings.job(FingerMove.ONE_DRAG) == FingerJob.MOVE_PAGE
+        if (!hosts && !isPalm() && !held && fingerSettings.job(FingerMove.ONE_HOLD) == FingerJob.PICK_COLOUR) {
+            watchForHold(ev, 0)
+            holdOverPage = holdPointer >= 0
+        }
+    }
+
+    private fun samplesOf(ev: MotionEvent, idx: Int, toDoc: (Float, Float) -> Pair<Float, Float>): List<PenSample> {
+        val raw = MotionEventSamples.from(ev, idx, toDoc, view.rotation)
+        val s = fingerSettings
+        if (!isPenAt(ev, idx) || (s.pressLow <= 0f && s.pressHigh >= 1f)) return raw
+        return raw.map { it.copy(pressure = s.press(it.pressure)) }
+    }
+
+    /** Kids mode: the fingers painting beside the first, by pointer id. */
+    private val fingerPens = LinkedHashMap<Int, FingerPen>()
+    /** Every pen of this stroke, lifted ones too. */
+    private val strokePens = ArrayList<FingerPen>()
+    /** Fingers' strokes still to lay ([FingerPen.after]) that found another stroke under way. */
+    private val waiting = ArrayList<List<PenSample>>()
+    private var fingersStroke = false
+    private var fingersStrokeAt = 0L
+    private var fingerMark = 0   // GL thread
+    private var fingerSerial = 0
+
+    /** Every finger paints. True: handled here; false: a pen, which paints as it always has. */
+    private fun everyFinger(ev: MotionEvent): Boolean {
+        val i = ev.actionIndex
+        val action = ev.actionMasked
+        // The stroke was given up under the fingers (it could not be painted): the ones still down wait for a new one.
+        if (fingersStroke && !drawing) { fingersStroke = false; fingerPens.clear(); strokePens.clear() }
+        if (drawing && !fingersStroke) return !isPenAt(ev, i) && action != MotionEvent.ACTION_MOVE && action != MotionEvent.ACTION_CANCEL // beside a pen: a palm
+        when (action) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                if (isPenAt(ev, i)) { if (fingersStroke) endFingers(); return false }   // the pen's turn; the fingers' paint stays
+                if (isPalm()) return true
+                if (drawing && SystemClock.uptimeMillis() - fingersStrokeAt > FINGERS_STROKE_MS) {
+                    // A hand that never quite leaves the glass would make one endless stroke: an Undo of everything, and no
+                    // save in between. What is painted is kept, and the fingers go on in a stroke of their own.
+                    endFingers()
+                    startFingers(ev, i)
+                    if (drawing) for (k in 0 until ev.pointerCount) if (k != i && !isPenAt(ev, k)) addFinger(ev, k)
+                } else if (drawing) addFinger(ev, i) else startFingers(ev, i)
+            }
+            MotionEvent.ACTION_MOVE -> if (fingersStroke) {
+                feed(ev)
+                for ((id, pen) in fingerPens) ev.findPointerIndex(id).takeIf { it >= 0 }?.let { feedFinger(pen, ev, it) }
+            }
+            MotionEvent.ACTION_POINTER_UP -> if (fingersStroke) liftFinger(ev, i)
+            MotionEvent.ACTION_UP -> if (fingersStroke) { liftFinger(ev, i); endFingers() }
+            // The phone took the touch (a swipe from the edge, a screenshot gesture): what the fingers painted stays.
+            MotionEvent.ACTION_CANCEL -> if (fingersStroke) endFingers()
+        }
+        return true
+    }
+
+    private fun startFingers(ev: MotionEvent, i: Int) {
+        clipDownDoc = view.screenToDoc(ev.getX(i), ev.getY(i))
+        pointerId = ev.getPointerId(i)
+        onGl { fingerMark = engine.undo.undoDepth }
+        startStroke(eraser = false)
+        if (!drawing) return
+        fingersStroke = true
+        fingersStrokeAt = SystemClock.uptimeMillis()
+        feed(ev)
+    }
+
+    private fun addFinger(ev: MotionEvent, i: Int) {
+        val pen = penForFinger() ?: return
+        fingerPens[ev.getPointerId(i)] = pen
+        strokePens += pen
+        feedFinger(pen, ev, i)
+    }
+
+    private fun feedFinger(pen: FingerPen, ev: MotionEvent, i: Int) {
+        pen.after?.addAll(MotionEventSamples.from(ev, i, { x, y -> x to y }, view.rotation).filter { it.isPlaceable && !it.predicted })
+        pen.move(MotionEventSamples.from(ev, i, { x, y -> view.screenToDoc(x, y) }, view.rotation))
+    }
+
+    private fun liftFinger(ev: MotionEvent, i: Int) {
+        val id = ev.getPointerId(i)
+        if (id == pointerId) {
+            feed(ev)
+            pointerId = -1   // its stroke stays open for the other fingers; its end is laid with theirs
+            return
+        }
+        fingerPens.remove(id)?.let { feedFinger(it, ev, i); it.lift() }
+    }
+
+    /** What a further finger paints with: the brush of the stroke under way. */
+    private fun penForFinger(): FingerPen? {
+        val p = strokePreset
+        val n = strokePens.size + 1
+        val seed = strokeSeed + n * 7919L
+        val snap = snapTo.takeIf { it.isNotEmpty() }?.let { GuideSnapper(it, view.zoom) }
+        if (mediaStroke) return MediaFingerPen(p ?: return null, snap,
+            begin = { pen, _ -> onGl { pen.painted = mediaCanvas.addFinger(n) } },
+            add = { s -> onGl { mediaCanvas.add(s, n) } }, end = { onGl { mediaCanvas.endFinger(n) } })
+        if (p != null && (p.engine == ENGINE_FILL || p.engine == ENGINE_WATERCOLOUR || p.engine == ENGINE_SMUDGE ||
+                p.engine == cc.joycreator.joybrush.core.brush.ENGINE_PUSH)) return LaterFingerPen()
+        // Two fingers in one stroke are not one line that can be edited, nor one shape with two ends: it stays paint.
+        for (c in lineContacts) c.capture.cancel()
+        lineContacts = emptyList(); laneCrossing = null
+        shapeCapture?.cancel(); shapeCapture = null; shapeAtLift = false
+        for (c in laneShapeCaptures) c.cancel()
+        laneShapeCaptures = emptyList()
+        val symmetry = symmetryGuide?.takeIf { it.count >= 2 }
+        if (p != null && p.engine == ENGINE_TUFT) return TuftFingerPen(p,
+            cc.joycreator.joybrush.core.input.StrokeStabilizer(strokeStabilizer, strokeSmoothing, view.zoom),
+            cc.joycreator.joybrush.androidkit.symmetry.SymmetryTuft(p, seed, view.zoom, symmetry), snap, ::paintTuft)
+        val brushNow = if (p != null) LaneBrush.File(p, contactColors, strokeTips?.sampled, strokeTips?.dual) else brush.let { b ->
+            LaneBrush.Hardcoded(HardcodedTip(b.sizePx, b.minSizeFraction, b.flow, b.spacing,
+                if (b.accumulate == Accumulate.WASH) b.opacity else 1f, b.followDirection)) }
+        return DabFingerPen(SymmetryLanes.fingerLanes(symmetry, brushNow, SymmetryLanes.familyFor(p?.engine, p?.media?.medium, strokeErase),
+            seed, strokeSmoothing, view.zoom, strokeStabilizer), snap, ::layFingerDabs)
+    }
+
+    private fun layFingerDabs(laid: List<Dab>) {
+        if (laid.isEmpty()) return
+        val dabs = if (strokeOnMask) laid.map { d -> d.color?.let { d.copy(color = it.toMaskGray()) } ?: d } else laid
+        if (!glBegan) beginStrokeNow(dabs.first())
+        boardStrokeWork { engine.addDabs(dabs) }
+    }
+
+    /** The last finger is up (or the pen's turn has come): one stroke, one Undo, with what had to wait laid into it. */
+    private fun endFingers() {
+        for (pen in fingerPens.values) pen.lift()
+        fingerPens.clear()
+        fingersStroke = false
+        val rest = strokePens.filter { it.after != null }
+        strokePens.clear()
+        if (!drawing) return
+        finishStroke()
+        val serial = ++fingerSerial
+        if (rest.isEmpty() && waiting.isEmpty()) return
+        // Realistic paint is told on the GL thread whether each finger found room.
+        onGl { post {
+            waiting += rest.filter { !it.painted }.map { it.after!! as List<PenSample> }.filter { it.isNotEmpty() }
+            if (drawing || waiting.isEmpty()) return@post   // laid after the stroke now under way
+            val lay = waiting.toList(); waiting.clear()
+            val together = serial == fingerSerial
+            drawStrokes(lay)
+            if (together) onGl { engine.undo.mergeNewest(engine.undo.undoDepth - fingerMark); reportHistory() }
+        } }
     }
 
     // ── the eyedropper (JB-2.03a) ────────────────────────────────────────────
@@ -2470,10 +2674,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** The long-press being watched is a finger's, not a pen's. */
     private var holdIsFinger = false
 
+    /** The long-press being watched is a finger's that does not paint: nothing of a stroke to throw away. */
+    private var holdOverPage = false
+
     private val holdFired = Runnable {
-        if (!drawing || !longPressEyedropper) return@Runnable
+        if (!longPressEyedropper || !(drawing || holdOverPage)) return@Runnable
         // A hold that stayed still: the dot the pen made is thrown away (nothing is committed) and the ring comes up.
-        cancelStroke()
+        if (drawing) cancelStroke()
+        else {
+            if (toolOwnsGesture) { tool?.cancel(); toolOwnsGesture = false }
+            gestures.reset()
+        }
+        holdPointer = -1; holdOverPage = false
         startEyedrop(holdX, holdY, withCancelCircle = true, finger = holdIsFinger)
     }
 
@@ -2506,7 +2718,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             return true
         }
         // The long-press watch, while a stroke is being drawn by its first touch.
-        if (drawing && holdPointer >= 0) {
+        if ((drawing || holdOverPage) && holdPointer >= 0) {
             val i = ev.findPointerIndex(holdPointer)
             if (action == MotionEvent.ACTION_MOVE && i >= 0 &&
                 Math.hypot((ev.getX(i) - holdX).toDouble(), (ev.getY(i) - holdY).toDouble()) > holdSlop) {
@@ -2521,17 +2733,18 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private fun watchForHold(ev: MotionEvent, index: Int) {
         stopHoldWatch()
         if (!longPressEyedropper) return
+        if (!isPenAt(ev, index) && fingerSettings.job(FingerMove.ONE_HOLD) != FingerJob.PICK_COLOUR) return
         holdPointer = ev.getPointerId(index)
         holdX = ev.getX(index)
         holdY = ev.getY(index)
         holdSlop = if (isPenAt(ev, index)) Eyedropper.PEN_SLOP_PX else Eyedropper.FINGER_SLOP_PX
         holdIsFinger = MotionEventSamples.tool(ev, index) == Tool.FINGER
-        postDelayed(holdFired, Eyedropper.HOLD_MS)
+        postDelayed(holdFired, fingerSettings.holdMs.toLong())
     }
 
     private fun stopHoldWatch() {
         removeCallbacks(holdFired)
-        holdPointer = -1
+        holdPointer = -1; holdOverPage = false
     }
 
     private fun startEyedrop(x: Float, y: Float, withCancelCircle: Boolean, finger: Boolean = false) {
@@ -2718,7 +2931,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     private fun feedMedia(ev: MotionEvent, idx: Int) {
         if (strokePreset == null) return
-        feedMediaSamples(MotionEventSamples.from(ev, idx, { x, y -> view.screenToDoc(x, y) }, view.rotation))
+        feedMediaSamples(samplesOf(ev, idx) { x, y -> view.screenToDoc(x, y) })
     }
 
     /** The media stroke's samples in DOCUMENT coordinates: from the pen ([feedMedia]) or laid by [drawStrokes]. */
@@ -3060,6 +3273,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         strokeErase = erase
         // Smoothing is measured in SCREEN px, so it is told the zoom: the slider then means the
         // same thing at every zoom, and the samples stay in document px either way.
+        strokeSmoothing = amount; strokeStabilizer = actualStabilizer
         smoother = cc.joycreator.joybrush.core.input.StrokeStabilizer(actualStabilizer, amount, screenPerDoc = view.zoom)
         val tr = DirectionTracker().also { tracker = it }
         if (p?.engine == ENGINE_FILL && !mediaErase) {
@@ -3324,7 +3538,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (idx < 0) return
         if (keepDrawnStrokes) {
             val now = drawnNow ?: ArrayList<PenSample>().also { drawnNow = it }
-            MotionEventSamples.from(ev, idx, { x, y -> x to y }, view.rotation).filterTo(now) { it.isPlaceable && !it.predicted }
+            samplesOf(ev, idx) { x, y -> x to y }.filterTo(now) { it.isPlaceable && !it.predicted }
         }
         if (mediaStroke) { feedMedia(ev, idx); return }
         // With the symmetry on, every lane has its OWN smoother and the view has none.
@@ -3333,7 +3547,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val released = ArrayList<PenSample>()
         // The pen reports SCREEN px; a stroke is recorded in DOCUMENT px, and the page's own turn
         // is what the lean direction is read against.
-        val samples = MotionEventSamples.from(ev, idx, { x, y -> view.screenToDoc(x, y) }, view.rotation)
+        val samples = samplesOf(ev, idx) { x, y -> view.screenToDoc(x, y) }
         // JB-2.12: onto the guides first (position only; pressure and tilt pass through), then the brush's own response.
         val snap = snapper
         for (s in samples) {
@@ -6146,6 +6360,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         const val PREVIEW_SHEET_LONG_CELLS =512
         /** Fingers are ignored for this long after the pen lifts (palm rejection). */
         const val PALM_GRACE_MS = 400L
+        /** Kids mode: a finger landing on a stroke older than this starts the next one, ms. */
+        const val FINGERS_STROKE_MS = 8000L
         private const val PEN_PREFS = "joybrush.canvas"
         private const val PREF_PEN_SEEN = "penSeen"
 

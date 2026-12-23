@@ -101,7 +101,7 @@ class SelectController(
     private val toolHost = object : SelectionHost by host {
         override fun toast(text: String, action: String?, onAction: (() -> Unit)?) = toast.show(text, action, onAction)
     }
-    val tool = SelectTool(toolHost, kit.dp(1f), { canvas.penHasBeenSeen })
+    val tool = SelectTool(toolHost, kit.dp(1f), { !canvas.fingersDraw })
     private val overlay = SelectOverlayView(kit.context, tool)
     private val box = TransformOverlayView(kit.context)
     private val boxHost = SelectBoxHost(tool, { canvas.view }, { RectF(0f, 0f, canvas.width.toFloat(), canvas.height.toFloat()) })
@@ -205,7 +205,11 @@ class SelectController(
         tool.updateView(canvas.view)
         preferences.observeLockedLines(host.visibleLines().any { it.locked })
         val settings = SelectSettingsView(kit, picks.fingerSelects, app.paintMakesLines(),
-            onFingerSelects = { on -> preferences.fingerSelects = on; picks = picks.copy(fingerSelects = on) },
+            onFingerSelects = { on ->
+                preferences.fingerSelects = on
+                val modes = onFingerSelects
+                if (modes != null) modes(on) else picks = picks.copy(fingerSelects = on)
+            },
             onPaintMakesLines = app::setPaintMakesLines,
             pickLocked = picks.pickLocked,
             dimRest = picks.fadeRest > 0f,
@@ -235,6 +239,21 @@ class SelectController(
         popovers.show(scroll, anchor, side, widthDp)
     }
 
+    /** JB-FINGERS: Select's own "one finger" choice belongs to the finger mode the person is in; the screen sets it there. */
+    var onFingerSelects: ((Boolean) -> Unit)? = null
+
+    /** What the mode gives one finger beside a brush: select, nudge, pick with a tap, lift the crosshair with a hold. */
+    fun fingers(s: cc.joycreator.joybrush.core.input.FingerSettings) {
+        val drag = s.job(cc.joycreator.joybrush.core.input.FingerMove.ONE_DRAG)
+        val select = cc.joycreator.joybrush.core.input.FingerJob.SELECT
+        tool.fingerNudges = !s.everyFingerPaints && drag == cc.joycreator.joybrush.core.input.FingerJob.NUDGE
+        tool.fingerTapSelects = !s.everyFingerPaints && s.oneTapIsFree && s.job(cc.joycreator.joybrush.core.input.FingerMove.ONE_TAP) == select
+        tool.fingerHoldSelects = !s.everyFingerPaints && s.job(cc.joycreator.joybrush.core.input.FingerMove.ONE_HOLD) == select
+        val selects = !s.everyFingerPaints && drag == select
+        if (picks.fingerSelects != selects) picks = picks.copy(fingerSelects = selects)
+        if (s.everyFingerPaints && tool.selection != null) { tool.end(); refresh() }
+    }
+
     // ── the touch gate (D12, P8 B) ──
 
     private fun gate(e: MotionEvent, kind: HandleModel.Kind?): Boolean {
@@ -245,6 +264,8 @@ class SelectController(
             kind == HandleModel.Kind.BODY -> if (tool.tipDots().any { kotlin.math.hypot(it[0] - e.x, it[1] - e.y) <= kit.dp(16f) }) SelectRouter.BoxHit.TIP else SelectRouter.BoxHit.BODY
             else -> SelectRouter.BoxHit.HANDLE
         }
+        // A finger that nudges pushes the line itself, not the box round it.
+        if (!pen && tool.fingerNudges && !tool.selectToolInHand && hit == SelectRouter.BoxHit.BODY && tool.selection is SelectionState.Lines) return false
         val takes = SelectRouter.boxTakes(hit, if (pen) SelectRouter.Kind.PEN else SelectRouter.Kind.FINGER, button, tool.selectToolInHand)
         // A body contact the box takes may be a TAP: the box host hands an unmoved one back to the picker (D3 cycling).
         if (takes && hit == SelectRouter.BoxHit.BODY && (pen || tool.fingerSelects)) {

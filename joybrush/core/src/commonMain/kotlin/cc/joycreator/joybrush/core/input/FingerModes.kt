@@ -93,6 +93,10 @@ data class FingerSettings(
     /** The same with [m] doing [job]; unchanged when that gesture cannot have that job. */
     fun with(m: FingerMove, job: FingerJob): FingerSettings = if (job in m.options) copy(jobs = jobs + (m to job)) else this
 
+    /** The jobs [m] can have beside the others: a finger that paints keeps painting while it is held, so it can't also select. */
+    fun choices(m: FingerMove): List<FingerJob> =
+        if (m == FingerMove.ONE_HOLD && job(FingerMove.ONE_DRAG) == FingerJob.PAINT) m.options - FingerJob.SELECT else m.options
+
     /** Whether one finger lays paint now. */
     fun oneFingerPaints(penSeen: Boolean): Boolean =
         everyFingerPaints || (paintUntilPen && !penSeen) || job(FingerMove.ONE_DRAG) == FingerJob.PAINT

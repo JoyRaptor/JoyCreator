@@ -64,7 +64,11 @@ class SelectTool(
     var selectToolInHand = true
     /** K18: one finger after the pen selects (default: it pans). */
     var fingerSelects = false
-    /** P4 B: a still finger lifts the crosshair. */
+    /** JB-FINGERS: what one finger does beside a brush: nudge a line, pick with a tap, lift the crosshair with a hold. */
+    var fingerNudges = false
+    var fingerTapSelects = false
+    var fingerHoldSelects = false
+    /** P4 B: a still finger lifts the crosshair (with a brush in hand, only when that is the hold's job). */
     var crosshair = true
     /** Concepts parity: a Select drag makes a rectangle instead of a lasso (Select settings, "Lasso | Box"). */
     var shape: cc.joycreator.joybrush.core.select.SelectShape = cc.joycreator.joybrush.core.select.SelectShape.LASSO
@@ -205,7 +209,10 @@ class SelectTool(
         override val nudging get() = this@SelectTool.nudging
         override val penSeen get() = this@SelectTool.penSeen()
         override val fingerSelects get() = this@SelectTool.fingerSelects
-        override val crosshair get() = this@SelectTool.crosshair
+        override val fingerNudges get() = this@SelectTool.fingerNudges
+        override val fingerTapSelects get() = this@SelectTool.fingerTapSelects
+        override val fingerHoldSelects get() = this@SelectTool.fingerHoldSelects
+        override val crosshair get() = this@SelectTool.crosshair && (this@SelectTool.selectToolInHand || this@SelectTool.fingerHoldSelects)
         override val addArmed get() = this@SelectTool.addArmed
         override fun onTip(x: Float, y: Float) = tipAt(x, y) != null
     }
@@ -231,7 +238,7 @@ class SelectTool(
         lines = visibleLines()
         val button = kind == SelectRouter.Kind.PEN && (ev.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
         val owned = router.down(id, ev.getX(pointerIndex), ev.getY(pointerIndex), kind, button)
-        if (owned && kind == SelectRouter.Kind.FINGER && crosshair) handler.postDelayed(tick, SelectRouter.CROSSHAIR_HOLD_MS)
+        if (owned && kind == SelectRouter.Kind.FINGER && routerEnv.crosshair) handler.postDelayed(tick, SelectRouter.CROSSHAIR_HOLD_MS)
         return owned
     }
 

@@ -204,7 +204,16 @@ class MediaCanvas(
         val paste: PasteStroke? = null,
         /** The lane's own thinner stroke (the water riding a thinned oil stroke). */
         val thin: WetStroke? = null,
-    )
+    ) {
+        private var ended = false
+        /** The lane's tail, once: the spline's catch-up, then the water's lift. */
+        fun finish() {
+            if (ended) return
+            ended = true
+            spline.finish(); wet?.finish(); thin?.finish()
+        }
+        val live: Boolean get() = !ended
+    }
 
     /**
      * The PIN of a symmetry stroke: the centre the window is pinned on, the window's own tile, and
@@ -219,8 +228,8 @@ class MediaCanvas(
     private class Stroke(
         val layerId: String,
         val seed: Int,
-        /** The lanes: the ORIGINAL first, then the copies. ONE lane when the symmetry is off. */
-        val lanes: List<Lane>,
+        /** The lanes: the ORIGINAL first, then the copies. ONE lane when the symmetry is off. More fingers add theirs. */
+        first: List<Lane>,
         /** The paste brush (the oil): shared by every lane — the copies are the same brush. */
         val brush: PasteBrush? = null,
         /** The stick's material (the pencil): shared by every lane. */
@@ -234,7 +243,14 @@ class MediaCanvas(
         val erase: Boolean = false,
         /** A watercolour stroke on the wet sheet ([WetSheet]): its dabs go to the sheet, the atlas and its window take no part. */
         val sheet: Boolean = false,
+        /** Another finger's lanes, from its number (Kids mode); null where the stroke holds one finger only. */
+        val more: ((Int) -> List<Lane>)? = null,
+        /** The most lanes painting at once on this phone. */
+        val laneCap: Int = 1,
     ) {
+        val lanes = ArrayList(first)
+        /** The lanes each finger draws; 0 is the first finger. */
+        val fingers = HashMap<Int, List<Lane>>().also { it[0] = first }
         var penX = 0.0
         var penY = 0.0
         var reachPx = 0.0
@@ -401,12 +417,17 @@ class MediaCanvas(
             stroke = Stroke(
                 layerId = layerId,
                 seed = seed,
-                lanes = lanes.lanes,
+                first = lanes.lanes,
                 brush = lanes.brush,
                 mat = lanes.mat,
                 pin = pin,
                 symmetric = guide?.symmetric ?: true,
                 reachDeg = preset.media?.stick?.tuning?.tiltReachDeg ?: MediaInput.REACH_DEG,
+                // The window follows ONE pen; the atlas holds the whole layer, so fingers may paint far apart.
+                more = if (w is MediaWindow) null else { finger ->
+                    lanes.lanes.map { makeLane(it.map, scaled, rgb(argb), paint.mediaPaper().stats.toothMm, fingerSeed(seed, finger), thinned) }
+                },
+                laneCap = SymmetryLanes.laneCapFor(family),
             ).also {
                 it.penX = x; it.penY = y; it.reachPx = reach
             }
@@ -528,7 +549,9 @@ class MediaCanvas(
         val lanes = maps.map { map -> makeLane(map, scaled, rgb(argb), toothMm, seed, thinned = false) }
         s.setGranulation(scaled.wet!!.gran)
         stroke = Stroke(layerId, seed, lanes, symmetric = guide?.symmetric ?: true,
-            reachDeg = preset.media?.stick?.tuning?.tiltReachDeg ?: MediaInput.REACH_DEG, sheet = true).also {
+            reachDeg = preset.media?.stick?.tuning?.tiltReachDeg ?: MediaInput.REACH_DEG, sheet = true,
+            more = { finger -> maps.map { map -> makeLane(map, scaled, rgb(argb), toothMm, fingerSeed(seed, finger), thinned = false) } },
+            laneCap = SymmetryLanes.laneCapFor(family)).also {
             it.penX = x; it.penY = y; it.reachPx = reachPx(scaled)
         }
         return null
@@ -568,7 +591,7 @@ class MediaCanvas(
     }
 
     private fun endOnSheet(st: Stroke) {
-        for (lane in st.lanes) { lane.spline.finish(); lane.wet?.finish() }
+        for (lane in st.lanes) lane.finish()
         keepWater(st)
         val batch = DabBatch.merge(st.lanes.mapNotNull { it.wet?.take() })
         stroke = null
@@ -601,14 +624,15 @@ class MediaCanvas(
      * sentence is RETURNED and never thrown: this runs on the GL thread, outside the draw frame's
      * try/catch, and a refusal must not be able to take the render thread down.
      */
-    fun add(samples: List<PenSample>): String? {
+    fun add(samples: List<PenSample>, finger: Int = 0): String? {
         val st = stroke ?: return null
         if (st.refused) return null
+        val lanes = st.fingers[finger]?.takeIf { it.isEmpty() || it[0].live } ?: return null
         val pin = st.pin
         for (s in samples) {
             // Every lane's own copy of the sample, transformed into the copy's own frame. The
             // transform is applied to the PEN SAMPLE, before the media input reads the azimuth.
-            val moved = st.lanes.map { lane ->
+            val moved = lanes.map { lane ->
                 lane.map?.let { SymmetryMath.apply(s, it, st.symmetric) } ?: s
             }
             if (pin != null && moved.any { m ->
@@ -619,11 +643,30 @@ class MediaCanvas(
                 android.util.Log.i("JoyBrushMedia", "symmetry refused: a sample left the safe zone")
                 return MediaSafety.REFUSAL
             }
-            for (i in st.lanes.indices) st.lanes[i].spline.add(MediaInput.sample(moved[i], st.reachDeg))
+            for (i in lanes.indices) lanes[i].spline.add(MediaInput.sample(moved[i], st.reachDeg))
             st.penX = s.x.toDouble(); st.penY = s.y.toDouble()
         }
         return null
     }
+
+    /**
+     * Kids mode: finger number [finger] (1 and up) joins the stroke with lanes of its own. False when this stroke cannot hold
+     * it (no stroke, a window that follows one pen, or as many lanes painting as this phone keeps up with).
+     */
+    fun addFinger(finger: Int): Boolean {
+        val st = stroke ?: return false
+        val more = st.more ?: return false
+        if (st.refused || st.erase || st.pinned || st.lanes.count { it.live } + st.fingers.getValue(0).size > st.laneCap) return false
+        val lanes = more(finger)
+        st.lanes.addAll(lanes)
+        st.fingers[finger] = lanes
+        return true
+    }
+
+    /** That finger is up; what it painted runs on with the stroke. */
+    fun endFinger(finger: Int) { stroke?.fingers?.get(finger)?.forEach { it.finish() } }
+
+    private fun fingerSeed(seed: Int, finger: Int) = (seed + finger * 7919) and 0x7FFFFFFF
 
     /**
      * Samples already read by the media input (the bench probes feed these): the ordinary stroke, no symmetry,
@@ -781,7 +824,7 @@ class MediaCanvas(
         val e = engine!!
         val w = window!!
         // Each lane's own tail: the spline's catch-up, then the water's lift.
-        for (lane in st.lanes) { lane.spline.finish(); lane.wet?.finish(); lane.thin?.finish() }
+        for (lane in st.lanes) lane.finish()
         keepWater(st)
         // The stroke closes whatever its last frame meets: a frame that could not be stored (the drawing's media room full,
         // 2026-10-21 on the owner's Note 9) used to throw out of here with the stroke still open, and the app crashed.

@@ -39,8 +39,13 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
         val nudging: Boolean
         /** A pen has been seen on this canvas (JbCanvasView.penHasBeenSeen). */
         val penSeen: Boolean
-        /** K18: "One finger, after the pen: Selects" (default false: it pans). */
+        /** K18: "One finger, after the pen: Selects" (default false: it pans). JB-FINGERS: the finger's drag job. */
         val fingerSelects: Boolean
+        /** JB-FINGERS: a finger picks a line and pushes it along ("Nudge"), whatever is in the hand. */
+        val fingerNudges: Boolean get() = false
+        /** JB-FINGERS: with a finger that moves the page (or does nothing), a tap picks / a hold lifts the crosshair. */
+        val fingerTapSelects: Boolean get() = false
+        val fingerHoldSelects: Boolean get() = false
         /** P4 B: a still finger lifts a crosshair. */
         val crosshair: Boolean
         /** The ＋ chip is on (P6 A). */
@@ -105,8 +110,10 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
                 Mode.IDLE
             }
             !env.penSeen && !env.selectToolInHand -> Mode.IDLE // before any pen, a finger draws
+            env.fingerNudges && !env.selectToolInHand -> Mode.NUDGE_PENDING
             env.selectToolInHand || env.fingerSelects -> Mode.PENDING
-            sel != Selection.NONE -> Mode.PAN_PENDING // it pans, but a tap still ends the selection
+            // it pans, but a tap still ends the selection (or picks, when that is the tap's job)
+            sel != Selection.NONE || env.fingerTapSelects || env.fingerHoldSelects -> Mode.PAN_PENDING
             else -> Mode.IDLE
         }
         if (mode == Mode.IDLE) owner = -1
@@ -139,7 +146,14 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
                 if (hypot(x - loop[n - 2], y - loop[n - 1]) >= dp(2f)) { loop.add(x); loop.add(y); sink.lassoMoved(loop.toFloatArray()) }
             }
             Mode.CROSSHAIR -> sink.crosshairMoved(x, y - dp(CROSSHAIR_LIFT_DP))
-            Mode.NUDGE_PENDING -> if (far) { mode = Mode.NUDGE; sink.nudge(Phase.START, x0, y0); sink.nudge(Phase.MOVE, x, y) }
+            Mode.NUDGE_PENDING -> if (far) {
+                // A finger that nudges picks the line it started on; with no line there it has nothing to push.
+                if (!env.nudging) {
+                    if (env.selection == Selection.NONE) sink.tap(x0, y0, false)
+                    if (env.selection != Selection.LINES) { reset(); return false }
+                }
+                mode = Mode.NUDGE; sink.nudge(Phase.START, x0, y0); sink.nudge(Phase.MOVE, x, y)
+            }
             Mode.NUDGE -> sink.nudge(Phase.MOVE, x, y)
             Mode.TIP -> sink.tip(Phase.MOVE, x, y)
             Mode.PAN_PENDING -> if (far) { reset(); return false }
@@ -150,7 +164,8 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
 
     /** Drives the crosshair hold. Call at least once [CROSSHAIR_HOLD_MS] after a finger's down. */
     fun tick() {
-        if (mode == Mode.PENDING && ownerKind == Kind.FINGER && env.crosshair && clock() - downAt >= CROSSHAIR_HOLD_MS &&
+        val lifts = mode == Mode.PENDING || (mode == Mode.PAN_PENDING && env.fingerHoldSelects)
+        if (lifts && ownerKind == Kind.FINGER && env.crosshair && clock() - downAt >= CROSSHAIR_HOLD_MS &&
             hypot(lastX - x0, lastY - y0) <= dp(SLOP_DP)
         ) {
             mode = Mode.CROSSHAIR
@@ -161,7 +176,8 @@ class SelectRouter(private val env: Env, private val sink: Sink, private val clo
     fun up(id: Int, x: Float, y: Float) {
         if (id != owner) { otherUp(id); return }
         when (mode) {
-            Mode.PENDING, Mode.PAN_PENDING -> if (mode == Mode.PAN_PENDING) sink.endSelection() else sink.tap(x0, y0, adding)
+            Mode.PENDING -> sink.tap(x0, y0, adding)
+            Mode.PAN_PENDING -> if (env.fingerTapSelects) sink.tap(x0, y0, adding) else if (env.selection != Selection.NONE) sink.endSelection()
             Mode.BUTTON -> sink.penButtonTap(x0, y0)
             Mode.LASSO -> {
                 loop.add(x); loop.add(y)

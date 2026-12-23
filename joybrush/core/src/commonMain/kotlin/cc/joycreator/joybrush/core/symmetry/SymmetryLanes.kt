@@ -351,6 +351,15 @@ object SymmetryLanes {
     fun seedFor(guide: Guide.Symmetry, index: Int, seed: Long): Long =
         if (guide.symmetric) seed else seed + index * LANE_STRIDE
 
+    /**
+     * The lanes of one more finger in a stroke under way (JB-FINGERS, Kids mode): the finger's own, and its copies when a
+     * symmetry line is on.
+     */
+    fun fingerLanes(guide: Guide.Symmetry?, brush: LaneBrush, family: SymmetryFamily, seed: Long, smoothing: Float,
+                    screenPerDoc: Float, stabilizer: cc.joycreator.joybrush.core.input.StabilizerSpec?): List<SymmetryLane> =
+        if (guide != null) build(guide, brush, family, seed, smoothing, screenPerDoc, stabilizer).lanes
+        else listOf(lane(null, AngleFrame(), brush, true, seed, smoothing, screenPerDoc, stabilizer))
+
     /** 0x9E3779B97F4A7C15 - the golden-ratio step, as a signed Long. */
     private const val LANE_STRIDE = -0x61c8864680b583ebL
 

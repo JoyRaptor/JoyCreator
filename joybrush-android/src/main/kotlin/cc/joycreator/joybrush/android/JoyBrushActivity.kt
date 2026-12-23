@@ -206,7 +206,7 @@ private const val PREF_TILT_PHONE = "tilt_phone"
 /** UI-JBRAND: the group last open in Joybot's panel. */
 private const val PREF_MENU_GROUP = "menu_group"
 /** W1-P030/P031: what the pen's side button and remote button do (PenTricksSettings, five slots). */
-private const val PREF_PEN_TRICKS = "pen_tricks"
+private const val KIDS_HOLD_MS = 2000L
 /** UI-JBRAND: the tilt pad's mode, "phone" (the start) or "manual". */
 private const val PREF_TILT_PAD_MODE = "tilt_pad_mode"
 /** What "Tilt with phone" takes as level: "flat" (lying on a table; the default since 2026-11-11) or "hold" (how it was held). */
@@ -451,7 +451,120 @@ class JoyBrushActivity : Activity() {
     /** W1-P030/P031: the pen's side button and remote button (pure rules in core, events in androidkit; this is the wiring). */
     private var penTricks: cc.joycreator.joybrush.core.input.PenTricksSettings? = null
     private fun penTricksNow(): cc.joycreator.joybrush.core.input.PenTricksSettings =
-        penTricks ?: cc.joycreator.joybrush.core.input.PenTricksSettings.decode(prefs.getString(PREF_PEN_TRICKS, null)).also { penTricks = it }
+        penTricks ?: cc.joycreator.joybrush.core.input.PenTricksSettings.decode(fingerModes.settings.penButtons).also { penTricks = it }
+
+    /** JB-FINGERS: what fingers and the pen's buttons do, as the mode the person is in. */
+    private val fingerModes by lazy {
+        val own = getSharedPreferences("joybrush_select", MODE_PRIVATE)
+        cc.joycreator.joybrush.android.fingers.FingerModesHost(prefs, fingerScreen,
+            if (benchMode) null else cc.joycreator.joybrush.android.fingers.FingerModesFile { com.fadcam.joyfolder.android.JoyFolderHome.open(this) },
+            { com.fadcam.joyfolder.android.JoyFolderHome.io().execute(it) }, { r -> runOnUiThread { if (!destroyed) r.run() } },
+            if (own.contains("finger_selects")) own.getBoolean("finger_selects", false) else null)
+    }
+
+    private val fingerScreen = object : cc.joycreator.joybrush.android.fingers.FingerModesHost.Screen {
+        override val density get() = resources.displayMetrics.density
+        override fun apply(modes: cc.joycreator.joybrush.core.input.FingerModes) {
+            penTricks = null
+            canvas.fingerSettings = modes.settings
+            selection?.fingers(modes.settings)
+            kidsPill?.visibility = if (modes.settings.everyFingerPaints) View.VISIBLE else View.GONE
+        }
+        override fun say(words: String, action: String?, onAction: (() -> Unit)?) =
+            cc.joycreator.joybrush.android.chrome.JbPopups.note(this@JoyBrushActivity, words, action = action, onAction = onAction?.let { Runnable(it) })
+        override fun undo() = canvas.undo()
+        override fun redo() = canvas.redo()
+        override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
+        override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        override fun lastColour() = runPenTrick(cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR)
+        override fun size() = tools.current?.sizePx
+        override fun sizeTo(px: Float, done: Boolean) {
+            tools = tools.withSize(px)
+            if (done) { hud.hide(); applyTool() } else { hud.showSize(tools.current?.sizePx ?: px, canvas.view.zoom); showStripValues() }
+        }
+        private fun hardnessKnob() = brushes.firstOrNull { it.id == canvas.preset?.id }?.let { b ->
+            cc.joycreator.joybrush.core.chrome.BrushKnobs.forBrush(b).firstOrNull { it.key == "stamp.hardness" }?.let { b to it } }
+        override fun hardness() = hardnessKnob()?.let { (b, k) -> k.get(BrushTuning.apply(b, tuning)) }
+        override fun hardnessTo(v: Float, done: Boolean) {
+            val (b, k) = hardnessKnob() ?: return
+            tuning = tuning + (b.id to ((tuning[b.id] ?: emptyMap()) + (k.key to v)))
+            applyTool()
+            if (done) prefs.edit().putString(PREF_TUNING, BrushTuning.encode(tuning)).apply()
+        }
+        private var opacityBefore: LayerStack? = null
+        override fun layerOpacity(): Float? = canvas.layers.active.takeIf { !it.locked }?.opacity
+        override fun layerOpacityTo(v: Float, done: Boolean) {
+            val before = opacityBefore ?: canvas.layers.also { opacityBefore = it }
+            val id = before.active.id
+            if (done) { canvas.commitLayerOpacity(before, id, v); opacityBefore = null } else canvas.previewLayerOpacity(id, v)
+        }
+        override fun hint(words: String?) = if (words == null) hud.hide() else hud.showHint(words)
+    }
+
+    /** Kids mode's way out: a two-second hold, which a small hand does not do by accident. */
+    private var kidsPill: View? = null
+
+    /** [v] does [act] only when held for two seconds; a tap says so. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun holdToLeave(v: View, act: () -> Unit) {
+        val go = Runnable { v.isPressed = false; v.alpha = 1f; act() }
+        v.setOnTouchListener { _, e ->
+            when (e.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    v.isPressed = true
+                    v.animate().alpha(0.4f).setDuration(KIDS_HOLD_MS).start()
+                    v.postDelayed(go, KIDS_HOLD_MS)
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    v.removeCallbacks(go)
+                    v.animate().cancel(); v.alpha = 1f
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_UP && e.eventTime - e.downTime < KIDS_HOLD_MS)
+                        toast("Hold for two seconds to leave Kids.")
+                }
+            }
+            true
+        }
+        // A screen reader or a keyboard has no two-second hold: its click is deliberate.
+        v.setOnClickListener { act() }
+    }
+
+    private fun setUpFingers() {
+        val pill = drawerText("Kids: hold to leave", 12f).apply {
+            setPadding(dp(14), dp(7), dp(14), dp(7))
+            setTextColor(kit.p.drawerInk)
+            background = GradientDrawable().apply { setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(kit.p.ground, 153)); cornerRadius = dp(16).toFloat() }
+            kit.label(this, "Every finger paints. Hold for two seconds to go back to Draw")
+            visibility = View.GONE
+        }
+        holdToLeave(pill) { fingerModes.switchTo(cc.joycreator.joybrush.core.input.FingerModes.DRAW) }
+        overlaysView.addView(pill, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = kit.dpi(28f) })
+        kidsPill = pill
+        canvas.fingerToolInHand = { selectInHand || fillInHand || cloneInHand || lineEraserInHand() }
+        canvas.fingerKeepsPage = { x, y -> !chromeShown || docBoardsRef?.scrollsAt(x, y) == true }
+        canvas.onFingerJob = { fingerModes.run(it) }
+        canvas.onFingerDragJob = { job, phase, travel -> fingerModes.drag(job, phase, travel) }
+        canvas.onPageLocked = { fingerModes.lockedPage(it) }
+        selection?.onFingerSelects = { on -> fingerModes.change {
+            it.with(cc.joycreator.joybrush.core.input.FingerMove.ONE_DRAG, if (on) cc.joycreator.joybrush.core.input.FingerJob.SELECT else cc.joycreator.joybrush.core.input.FingerJob.MOVE_PAGE) } }
+        fingerModes.start()
+    }
+
+    /** The modes, in Joybot's panel: tap one to be in it. Kids is left by a two-second hold. */
+    private fun addFingerModeRows(box: LinearLayout, anchor: View) {
+        menuHeading(box, "Fingers and pen")
+        val now = fingerModes.modes
+        for (m in now.modes) {
+            val on = m.id == now.currentId
+            val row = menuRow(m.name + if (on) "  ✓" else "", cc.joycreator.joybrush.android.fingers.FingerSentences.about(m)) {
+                popovers.close(); fingerModes.switchTo(m.id)
+            }
+            if (fingerModes.inKids && !on) holdToLeave(row) { popovers.close(); fingerModes.switchTo(m.id) }
+            box.addView(row)
+            if (on) box.addView(drawerText(cc.joycreator.joybrush.android.fingers.FingerSentences.about(m), 11f).apply { setTextColor(kit.p.drawerDim) },
+                LinearLayout.LayoutParams(MATCH, WRAP).apply { setMargins(dp(10), 0, dp(10), dp(6)) })
+        }
+    }
     private val penTrickAdapter by lazy {
         cc.joycreator.joybrush.androidkit.input.PenTrickAdapter({ penTricksNow() }, { runPenTrick(it) })
     }
@@ -471,7 +584,7 @@ class JoyBrushActivity : Activity() {
             cc.joycreator.joybrush.core.input.PenTrick.NEXT_COLOUR -> {
                 // There is no stored pair of colours: the two most recent ones act as the pair, so each press swaps between them.
                 val recent = ColorRecents.get(this)
-                if (recent.size < 2) { toast("Draw with two colours first, then the pen button can swap between them."); return }
+                if (recent.size < 2) { toast("Draw with two colours first, then this can swap between them."); return }
                 val c = recent[1]
                 canvas.colorArgb = c
                 canvas.onColorPicked?.invoke(c)
@@ -877,6 +990,7 @@ class JoyBrushActivity : Activity() {
         // The Select tool and its box, row and bar go in before the chrome so the chrome's panels open over them.
         setUpSelect(root)
         root.addView(overlays, FrameLayout.LayoutParams(MATCH, MATCH))
+        setUpFingers()
         // Joy Brush's identity, as a hairline along the very top (visual language §4.2): the section colour, never a button.
         hairline = View(this).apply { background = JbColors.roomGradient(this@JoyBrushActivity) }
         root.addView(hairline, FrameLayout.LayoutParams(MATCH, kit.dpi(2f), Gravity.TOP))
@@ -1944,6 +2058,7 @@ class JoyBrushActivity : Activity() {
             })
         }
         if (open == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.PEN) {
+            addFingerModeRows(box, anchor)
             // W1-P032: off until switched on. Needs no permission; it only lets the phone's notes button find JoyBrush.
             if (!lockedSketch) {
                 val sketchOn = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(this)
@@ -1998,8 +2113,7 @@ class JoyBrushActivity : Activity() {
                 val now = penTricksNow().of(slot)
                 box.addView(menuRow("${slot.label}: ${now.label}", "Tap to change what ${slot.label.lowercase()} does") {
                     val next = penTricksNow().cycled(slot)
-                    penTricks = next
-                    prefs.edit().putString(PREF_PEN_TRICKS, next.encode()).apply()
+                    fingerModes.change { it.copy(penButtons = next.encode()) }
                     popovers.close(); moreMenu(anchor)
                 })
             }

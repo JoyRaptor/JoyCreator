@@ -16,6 +16,9 @@ import com.fadcam.FLog;
  *       encoder is configured for 6 channels at 48 kHz and released. If that fails the export
  *       runs in stereo and finishes, instead of failing at the encoder half-way.</li>
  * </ul>
+ * Only Android's own software encoders count: {@link SurroundUpmix} writes the channel order
+ * they read, and a vendor's encoder may read another. Such a phone exports stereo.
+ *
  * Both answers are the device's, so each is worked out once per process.
  */
 public final class SurroundSupport {
@@ -35,7 +38,7 @@ public final class SurroundSupport {
         boolean ok = false;
         try {
             for (MediaCodecInfo info : new MediaCodecList(MediaCodecList.REGULAR_CODECS).getCodecInfos()) {
-                if (!info.isEncoder()) continue;
+                if (!info.isEncoder() || !knownOrder(info.getName())) continue;
                 for (String type : info.getSupportedTypes()) {
                     if (!AAC.equalsIgnoreCase(type)) continue;
                     MediaCodecInfo.AudioCapabilities a =
@@ -53,6 +56,11 @@ public final class SurroundSupport {
         }
         listed = ok;
         return ok;
+    }
+
+    /** Android's software AAC encoders, whose input order {@link SurroundUpmix} writes. */
+    static boolean knownOrder(String encoder) {
+        return encoder.startsWith("OMX.google.") || encoder.startsWith("c2.android.");
     }
 
     /** The 5.1 bitrate to ask for on this phone (384 kbps or its encoder's top). */
@@ -74,7 +82,9 @@ public final class SurroundSupport {
                 f.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
                 codec = MediaCodec.createEncoderByType(AAC);
                 codec.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-                ok = true;
+                // The export takes the phone's default AAC encoder: it must be one we know.
+                ok = knownOrder(codec.getName());
+                FLog.i(TAG, "5.1 encoder " + codec.getName() + (ok ? "" : ": order unknown, stereo"));
             } catch (Throwable t) {
                 FLog.w(TAG, "6-channel AAC encoder would not configure; exporting stereo", t);
             } finally {

@@ -50,7 +50,8 @@ public class SurroundTest {
 
     static float at(float[] c, int in, int out) { return c[in * SurroundUpmix.OUT + out]; }
 
-    static final int FL = 0, FR = 1, FC = 2, LFE = 3, BL = 4, BR = 5;
+    // Output positions as the AAC encoder reads them (the file's own order).
+    static final int FC = 0, FL = 1, FR = 2, BL = 3, BR = 4, LFE = 5;
 
     static void matrices() {
         check(SurroundUpmix.OUT == 6, "5.1 output has six channels");
@@ -89,10 +90,11 @@ public class SurroundTest {
         if (five != null) for (int in = 0; in < 5; in++) noLfe &= at(five, in, LFE) == 0f;
         check(noLfe && five != null && at(five, 2, FC) == 1f && at(five, 4, BR) == 1f,
                 "5ch (FL FR FC BL BR): centre to centre, no LFE invented");
+        // A 5.1 source is decoded as FL FR FC LFE BL BR; each must reach its own speaker.
         float[] six = SurroundUpmix.coefficients(6);
-        boolean identity = six != null;
-        if (six != null) for (int i = 0; i < 6; i++) for (int o = 0; o < 6; o++) identity &= at(six, i, o) == (i == o ? 1f : 0f);
-        check(identity, "5.1 sources are kept as they are (identity)");
+        check(six != null && at(six, 0, FL) == 1f && at(six, 1, FR) == 1f && at(six, 2, FC) == 1f
+                && at(six, 3, LFE) == 1f && at(six, 4, BL) == 1f && at(six, 5, BR) == 1f,
+                "5.1 sources: every channel to its own speaker");
         check(SurroundUpmix.coefficients(7) == null && SurroundUpmix.coefficients(0) == null,
                 "7 channels and 0 have no mapping (refused, as in stereo)");
         check(SurroundUpmix.bitrate(-1) == 384_000 && SurroundUpmix.bitrate(0) == 384_000,
@@ -125,6 +127,8 @@ public class SurroundTest {
         String sup = read("app/src/main/java/com/fadcam/ui/faditor/export/SurroundSupport.java");
         check(sup.contains("getMaxInputChannelCount() >= SurroundUpmix.OUT") && sup.contains("MIMETYPE_AUDIO_AAC"),
                 "capability: an AAC encoder listing >= 6 input channels");
+        check(sup.contains("knownOrder(codec.getName())") && sup.contains("!knownOrder(info.getName())"),
+                "only an encoder whose channel order we know writes 5.1");
         check(sup.contains("codec.configure(") && sup.contains("SurroundUpmix.OUT)"),
                 "pre-export probe really configures a 6-channel AAC encoder");
 

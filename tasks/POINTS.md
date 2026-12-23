@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 306 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 45 |
-| JoyBrush | 73 |
+| JoyBrush | 72 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **307** |
+| **Total** | **306** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
@@ -114,7 +114,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | JBF-a | Owner picks how a photo gets into JoyBrush: a button under the layers' +, a line on the empty page, or Files on the top bar ([three pictures](screens/jbf-first-five-20261222/photo_in_options.png); none is built) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
-| JBF-m5 | Finger modes by asking Joybot, with no key, and its buttons: JoyBrush's side is built (`JoybotHands.fingers`), Joybot's side is left; offering Present once when a recording starts, left out if it nags | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
 | JB-2.11b | Hold still at the end of a stroke and it becomes a clean line, circle or shape, with its own hold time (the owner uses it in Concepts). The shape finder is built and tested; the canvas does not use it yet | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -1063,3 +1062,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 W1-P115 (orchestrator: the other early Studio menus): new row, Loop and Move drawers landed the same day: +3
 - 2026-12-23 jb-checks: Back and Home now wait for an export and say so; a full phone keeps room aside (64 MB or more) and saves into it, proven by a kill on a full emulator (old code 6 layers to 5, new 6 to 6). INT-export, INT-full closed: -2; INT-save-late, INT-folder added: +2
 - 2026-12-23 capture-edges: BOT2-m (orchestrator's ask, opened and closed the same day): Joybot when things go wrong. 62 of 151 checks failed first. A refused key was printed back in the chat, codes and raw step text were shown, he never said whether anything had changed, an impossible step was tried nine times and then called done, a closed JoyBrush chat's answer turned up in the lobby, Stop stopped other films' jobs too, and a job the phone closed had no Undo. Also found: "Save as a recipe" had not been offered since 11-13. No change to the count.
+- 2026-12-23 capture-edges: JBF-m5 closed (-1): in JoyBrush "switch to present", "lock turning" or "four fingers sideways do undo" to Joybot is done at once with no AI, with Undo and the other modes as buttons; a question or a complaint changes nothing. Offering Present when a recording starts is left out: it would ask on every recording. Totals re-counted by script.

@@ -47,7 +47,7 @@ public final class AudioSilenceCut {
 
     /** One piece: {@code original}'s source from {@code in} to {@code end}, laid at {@code atMs}; null when empty. */
     @Nullable
-    static AudioClip piece(@NonNull AudioClip original, long in, long end, long atMs) {
+    public static AudioClip piece(@NonNull AudioClip original, long in, long end, long atMs) {
         if (end <= in) return null;
         AudioClip[] halves = ItemOpsBind.cut(original, original.sourceToTimelineMs(in), 1);
         AudioClip piece = halves != null ? halves[1] : new AudioClip(original);

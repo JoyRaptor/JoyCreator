@@ -58,6 +58,7 @@ settle 4; adb logcat -c
 
 in_studio || { say "FAIL Studio did not stay open (look for a 16 MB heap in logcat.txt)"; exit 1; }
 
+moves 1; e=$(frames); echo "  frames in 4 s in the plain editor, before any export: $e"   # the editor itself never draws nothing
 # 1. the phone's animations are off: the still picture; places upright and turned
 moves 0; start_export
 shot r1_still_a; sleep 2; shot r1_still_b
@@ -80,7 +81,7 @@ for i in $(seq 1 60); do moves 0; has "=100%" && break; moves 1; sleep 4; done
 has "=100%" && r=1 || r=0; yes_no "the export finishes" $r
 moves 1; key KEYCODE_HOME; sleep 1; back_in; sleep 6; shot r7_done
 d=$(frames); echo "  frames in 4 s on the finished screen: $d"
-[ "${d:-99}" -le 6 ] && r=1 || r=0; yes_no "the film is done: nothing moves any more" $r
+[ "${d:-99}" -le $(( ${e:-0} + 6 )) ] && r=1 || r=0; yes_no "the film is done: no more is drawn than in the plain editor ($d against $e)" $r
 calm "the whole walk"
 python3 - "$OUT" <<'PY'
 import glob, sys

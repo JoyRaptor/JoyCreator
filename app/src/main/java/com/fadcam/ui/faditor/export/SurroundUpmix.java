@@ -5,7 +5,11 @@ package com.fadcam.ui.faditor.export;
  * sheet). Pure numbers, no Android: the export builds its media3 mixing matrices from
  * {@link #coefficients(int)}.
  *
- * <p>Output order is Android's and the AAC 5.1 order: FL, FR, FC, LFE, BL, BR. Every input
+ * <p>TWO ORDERS. Sources arrive in the WAVE order Android's decoders use (FL, FR, FC, LFE, BL,
+ * BR). The output is handed to Android's software AAC encoder, which reads it in the order the
+ * AAC file stores: FC, FL, FR, BL, BR, LFE (it never sets the library's WAVE-order option).
+ * Feeding it WAVE order put the right source in front left and the left source in the centre
+ * (measured on the Note 9). Every input
  * channel goes to exactly one output at unity gain, so nothing is louder than the source and
  * no output can clip from the up-mix itself:</p>
  * <ul>
@@ -14,7 +18,7 @@ package com.fadcam.ui.faditor.export;
  *   <li>3 channels (FL FR FC): the front three,</li>
  *   <li>4 channels (FL FR BL BR): front pair and back pair,</li>
  *   <li>5 channels (FL FR FC BL BR): everything but the LFE,</li>
- *   <li>5.1: kept as it is.</li>
+ *   <li>5.1: every channel to its own speaker.</li>
  * </ul>
  * <p>7 channels and up have no mapping (null): the mixing processor refuses such a file, exactly
  * as the stereo export does.</p>
@@ -26,7 +30,8 @@ public final class SurroundUpmix {
     /** Channels in the 5.1 output. */
     public static final int OUT = 6;
 
-    static final int FL = 0, FR = 1, FC = 2, LFE = 3, BL = 4, BR = 5;
+    /** Output positions, in the order the AAC encoder reads them. */
+    static final int FC = 0, FL = 1, FR = 2, BL = 3, BR = 4, LFE = 5;
 
     /** For each input channel (Android order for its count), the output it goes to. */
     static int[] targets(int inputChannels) {

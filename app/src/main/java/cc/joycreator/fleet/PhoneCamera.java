@@ -54,7 +54,7 @@ public final class PhoneCamera {
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private RecordingState state = RecordingState.NONE;
-    private boolean previewOn, wanted, registered;
+    private boolean previewOn, wanted, registered, resting;
     private long previewAskedAt = -PREVIEW_RETRY_MS;
     @Nullable private Surface surface;
     private int w, h;
@@ -73,7 +73,7 @@ public final class PhoneCamera {
                 surface = new Surface(st);
                 w = width;
                 h = height;
-                if (filming() || previewOn) handSurface(surface);
+                if (filming() || (previewOn && !resting)) handSurface(surface);
                 sync();
             }
 
@@ -81,7 +81,7 @@ public final class PhoneCamera {
             public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture st, int width, int height) {
                 w = width;
                 h = height;
-                if (filming() || previewOn) handSurface(surface);
+                if (filming() || (previewOn && !resting)) handSurface(surface);
             }
 
             @Override
@@ -130,6 +130,7 @@ public final class PhoneCamera {
                 }
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STARTED:
                     previewOn = true;
+                    if (resting) handSurface(null);
                     break;
                 case Constants.BROADCAST_ON_PREVIEW_ONLY_STOPPED:
                     previewOn = false;
@@ -162,6 +163,7 @@ public final class PhoneCamera {
             registered = true;
         }
         wanted = true;
+        resting = false;
         if (serviceRunning()) {
             send(new Intent(app, RecordingService.class).setAction(Constants.BROADCAST_ON_RECORDING_STATE_REQUEST));
         } else {
@@ -259,13 +261,25 @@ public final class PhoneCamera {
         main.postDelayed(this::sync, 400L);
     }
 
+    /**
+     * The idle picture stands still, or moves again; a take's picture always moves. For the time a question is up: its
+     * glass blurs what is behind it, afresh for every new picture (two emulators: up to 9 s a frame, and Android called
+     * the app frozen).
+     */
+    public void rest(boolean on) {
+        if (resting == on) return;
+        resting = on;
+        if (previewOn && !filming()) handSurface(on ? null : surface);
+        if (!on) sync();
+    }
+
     public boolean previewOn() {
         return previewOn;
     }
 
     /** Keep the idle picture running while the screen is up and no take has the camera. */
     private void sync() {
-        if (!wanted || filming() || previewOn || !allowed() || dual()) return;
+        if (!wanted || resting || filming() || previewOn || !allowed() || dual()) return;
         long now = SystemClock.elapsedRealtime();
         if (surface != null && surface.isValid() && now - previewAskedAt >= PREVIEW_RETRY_MS) {
             Intent i = new Intent(app, RecordingService.class).setAction(Constants.INTENT_ACTION_START_PREVIEW_ONLY);

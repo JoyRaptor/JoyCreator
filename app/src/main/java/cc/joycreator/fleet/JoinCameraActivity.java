@@ -172,6 +172,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
         if (question != null) question.dismiss();
         question = null;
         asked = null;
+        picture.setAlpha(1f);
         if (fleet.busy()) camera.stop();                          // nobody else could stop it any more
         if (!fleet.busy()) {
             camera.close();
@@ -238,6 +239,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
             if (question != null) question.dismiss();
             question = null;
             picture.setAlpha(a == null ? 1f : 0.12f);      // the number must read clearly over any picture
+            camera.rest(a != null);
             // The card's glass is a still of the screen as it opens: let the dimmed picture be drawn first.
             if (a != null) picture.postDelayed(() -> {
                 if (asked == a && question == null && !isFinishing() && !isDestroyed()) question = askOwner(a);

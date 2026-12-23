@@ -49,6 +49,7 @@ on:
           - defaultDebugTest
           - playReleaseApk
           - playReleaseDex
+          - releaseDoors
       suites:
         description: "tests only: all, or any of jb-core jb-androidkit jb-android studio joybot (comma or space separated)"
         required: false
@@ -165,9 +166,33 @@ jobs:
             echo "org.gradle.caching=true"
           } >> ~/.gradle/gradle.properties
 
+      # What other apps can open in a release, read from the manifests Gradle itself merges (libraries included). No code
+      # is compiled, so this answers in minutes: tools/cloud-build.ps1 start <ref> releaseDoors
+      - name: Open doors of both releases
+        if: inputs.variant == 'releaseDoors'
+        run: |
+          python3 -I tools/check_open_doors.py
+          bash tools/cloud/gradlew-retry.sh :app:processDefaultReleaseMainManifest :app:processPlayReleaseMainManifest --stacktrace
+          mkdir -p cloud-out
+          for V in defaultRelease playRelease; do
+            F=$(find app/build/intermediates/merged_manifest/$V -name AndroidManifest.xml | head -1)
+            [ -n "$F" ] || { echo "no merged manifest for $V"; exit 1; }
+            cp "$F" "cloud-out/$V.xml"
+          done
+          python3 -I tools/check_open_doors.py --merged cloud-out/defaultRelease.xml cloud-out/playRelease.xml | tee cloud-out/doors.txt
+          exit "${PIPESTATUS[0]}"
+
+      - name: Keep the merged manifests (3 days)
+        if: always() && inputs.variant == 'releaseDoors'
+        uses: actions/upload-artifact@v4
+        with:
+          name: joycreator-releaseDoors-${{ steps.meta.outputs.sha }}
+          path: cloud-out/
+          retention-days: 3
+
       - name: Build
         id: build
-        if: inputs.variant != 'tests'
+        if: inputs.variant != 'tests' && inputs.variant != 'releaseDoors'
         run: |
           V="${{ inputs.variant }}"
           CAP="$(echo "${V:0:1}" | tr a-z A-Z)${V:1}"
@@ -239,7 +264,7 @@ jobs:
           exit 1
 
       - name: Collect outputs
-        if: inputs.variant != 'tests'
+        if: inputs.variant != 'tests' && inputs.variant != 'releaseDoors'
         env:
           REF_IN: ${{ inputs.ref }}
         run: |
@@ -279,7 +304,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload (kept 3 days)
-        if: inputs.variant != 'tests'
+        if: inputs.variant != 'tests' && inputs.variant != 'releaseDoors'
         uses: actions/upload-artifact@v4
         with:
           name: joycreator-${{ inputs.variant }}-${{ steps.meta.outputs.sha }}

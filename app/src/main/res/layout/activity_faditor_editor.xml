@@ -608,6 +608,7 @@
             app:surface_type="texture_view"
             app:resize_mode="fit"
             app:use_controller="false"
+            app:keep_content_on_player_reset="true"
             app:player_layout_id="@layout/studio_player_view" />
 
         <!-- Live adjustment-layer FX, rendered in GL directly over the player's own surface.

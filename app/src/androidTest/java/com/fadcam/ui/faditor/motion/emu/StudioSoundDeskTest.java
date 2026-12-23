@@ -210,6 +210,134 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** F3: two people in one recording: names in two goes, the quiet one brought up, a volume for each; every step is one Undo. */
+    @Test public void twoVoices() throws Exception {
+        FaditorProject p = new FaditorProject("p014-voices");
+        AudioClip v = voice();
+        turnDown(new File(v.getSourceUri().getPath()), 3000, 6000, 0.3);
+        p.getTimeline().addAudioClip(v, false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            seek(a, 4500);
+            Thread.sleep(2500);
+            tap("Voices");
+            Thread.sleep(3000);
+            shot(p, "1-no-names");
+            onMain(() -> assertTrue("it heard who is quieter", String.valueOf(said(voices(a))).contains("The quiet moments are about 1")));
+            tap("Say who talks");
+            Thread.sleep(1200);
+            typeName("Ann");
+            shot(p, "2-who-talks-most");
+            pressDialog("OK");
+            Thread.sleep(1200);
+            onMain(() -> desk(a).focus().pick(3000, 6010));
+            Thread.sleep(600);
+            shot(p, "3-picked");
+            pressBar(a, "Who");
+            Thread.sleep(1200);
+            typeName("Ben");
+            shot(p, "4-who-says-this");
+            pressDialog("OK");
+            Thread.sleep(1500);
+            onMain(() -> {
+                String[] who = com.fadcam.ui.faditor.transcript.PeopleNames.each(timeline(a).getAudioClips().get(0).getTranscript());
+                assertEquals("Ann Ann Ann Ann Ben Ben Ben Ben Ben Ben Ben Ben Ann Ann", String.join(" ", who));
+            });
+            tap("Voices");
+            Thread.sleep(2500);
+            shot(p, "5-two-people");
+            onMain(() -> assertTrue("Ben is the quiet one: " + said(voices(a)), said(voices(a)).contains("Ben is about 10 dB quieter")));
+            tap("Even out by itself");
+            Thread.sleep(1500);
+            shot(p, "6-evened");
+            onMain(() -> assertEquals("Ann 0, Ben 10, Ann 0", gains(a)));
+            android.widget.SeekBar b = find((View) find(voices(a), "Ann").getParent(), android.widget.SeekBar.class);
+            touch(b, b.getWidth() * 0.27f, b.getHeight() / 2f);
+            Thread.sleep(1000);
+            shot(p, "7-ann-down");
+            String[] down = new String[1];
+            onMain(() -> down[0] = gains(a));
+            assertTrue("Ann goes down and Ben stays: " + down[0], down[0].matches("Ann -[4-8], Ben 10, Ann -[4-8]"));
+            onMain(() -> a.findViewById(R.id.btn_play_pause).performClick());
+            Thread.sleep(2500);
+            onMain(() -> a.findViewById(R.id.btn_play_pause).performClick());
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(800);
+            onMain(() -> assertEquals("one Undo: the slider", "Ann 0, Ben 10, Ann 0", gains(a)));
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(800);
+            onMain(() -> assertEquals("one Undo: evening out", "", gains(a)));
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(800);
+            onMain(() -> assertEquals("one Undo: Ben's name", 1, com.fadcam.ui.faditor.transcript.PeopleNames.all(
+                    com.fadcam.ui.faditor.transcript.PeopleNames.each(timeline(a).getAudioClips().get(0).getTranscript())).size()));
+            for (int i = 0; i < 3; i++) { onMain(() -> invoke(a, "performRedo", new Class<?>[0])); Thread.sleep(1200); }
+            onMain(() -> assertEquals("Redo does all of it again", down[0], gains(a)));
+        }
+    }
+
+    private static View voices(FaditorEditorActivity a) {
+        View v = named(a.getWindow().getDecorView(), "VoicesPanel");
+        assertTrue("Voices is open", v != null && v.isShown());
+        return v;
+    }
+
+    /** Every word on a view. */
+    private static String said(View v) {
+        if (v instanceof android.widget.TextView) return ((android.widget.TextView) v).getText() + "\n";
+        StringBuilder b = new StringBuilder();
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) b.append(said(((ViewGroup) v).getChildAt(i)));
+        return b.toString();
+    }
+
+    /** Who talks, turn by turn, and by how many dB each is changed; empty without the card. */
+    private static String gains(FaditorEditorActivity a) {
+        StringBuilder b = new StringBuilder();
+        String last = null;
+        com.fadcam.ui.faditor.audio.fx.AudioFxStack s = timeline(a).getAudioClips().get(0).getAudioFx();
+        if (s != null) for (com.fadcam.ui.faditor.audio.fx.AudioFxCard c : s.cards()) {
+            if (!"voices".equals(c.id)) continue;
+            for (com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn t : c.turns) {
+                String one = t.who + " " + Math.round(c.gainOf(t));
+                if (!one.equals(last)) b.append(b.length() == 0 ? "" : ", ").append(one);
+                last = one;
+            }
+        }
+        return b.toString();
+    }
+
+    private static void typeName(String name) {
+        onMain(() -> {
+            java.util.List<View> all = new java.util.ArrayList<>(android.view.inspector.WindowInspector.getGlobalWindowViews());
+            java.util.Collections.reverse(all);   // the dialog is the newest
+            for (View w : all) {
+                android.widget.EditText e = find(w, android.widget.EditText.class);
+                if (e != null && e.isShown() && e.getHint() != null) { e.setText(name); return; }
+            }
+            throw new AssertionError("nowhere to type a name");
+        });
+    }
+
+    private static void pressDialog(String what) {
+        onMain(() -> {
+            java.util.List<View> all = android.view.inspector.WindowInspector.getGlobalWindowViews();
+            View b = find(all.get(all.size() - 1), what);
+            for (View v = b; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) if (v.isClickable()) { v.performClick(); return; }
+            throw new AssertionError("no " + what);
+        });
+    }
+
+    /** The guest sits further from the microphone. */
+    private static void turnDown(File wav, long fromMs, long toMs, double by) throws Exception {
+        byte[] b = java.nio.file.Files.readAllBytes(wav.toPath());
+        java.nio.ByteBuffer x = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int rate = x.getInt(24);
+        for (int i = 44 + (int) (fromMs * rate / 1000) * 2; i < Math.min(b.length - 1, 44 + (int) (toMs * rate / 1000) * 2); i += 2) x.putShort(i, (short) (x.getShort(i) * by));
+        java.nio.file.Files.write(wav.toPath(), b);
+    }
+
     /** How loud the music is at a moment of the timeline. */
     private static double under(FaditorEditorActivity a, long ms) {
         for (AudioClip c : timeline(a).getAudioClips()) {

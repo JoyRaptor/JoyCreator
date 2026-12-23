@@ -49,6 +49,12 @@ public final class AudioFxCard {
     /** How loud along the clip, worked out from the rest of the project (music that steps back); null = as it is. Never saved. */
     @Nullable public long[] curveMs;
     @Nullable public float[] curveGain;
+    /** Who talks when, and how loud (a Voices card); measured from the sound and the names on its words, so not what the person set. */
+    @Nullable public java.util.List<VoiceTurns.Turn> turns;
+    /** What {@link #turns} was measured from: another sound or other names, and it is measured again. */
+    public int turnsOf;
+    /** A named person's own volume, in dB; those at 0 are not in it. */
+    @NonNull private final Map<String, Float> own = new LinkedHashMap<>();
     /** The same on the clip's clock, for the chain ({@link AudioFxStack#onClip}); never saved. */
     double heardFrom, heardTo;
 
@@ -75,6 +81,19 @@ public final class AudioFxCard {
         if (t == null) { values.put(name, v); return; }
         AudioFxTypes.Param p = t.param(name);
         if (p != null) values.put(name, p.clamp(v));
+    }
+
+    /** Each named person's own volume, in dB. */
+    @NonNull
+    public Map<String, Float> own() { return java.util.Collections.unmodifiableMap(own); }
+
+    /** By how much one of its {@link #turns} is turned up or down, in dB. */
+    public float gainOf(@NonNull VoiceTurns.Turn t) {
+        return turns == null ? 0 : VoiceTurns.gain(t, VoiceTurns.target(turns), get("even") >= 0.5f, own);
+    }
+
+    public void setOwn(@NonNull String who, float db) {
+        if (Math.abs(db) < 0.05f) own.remove(who); else own.put(who, Math.max(-12f, Math.min(12f, db)));
     }
 
     // ── a stretch ──
@@ -198,7 +217,7 @@ public final class AudioFxCard {
     public boolean isSet(@NonNull String name) { return values.containsKey(name); }
 
     /** Every knob back to its default. */
-    public void reset() { values.clear(); keys.clear(); }
+    public void reset() { values.clear(); keys.clear(); own.clear(); }
 
     @NonNull
     public AudioFxCard copy() { return copyAs(slot); }
@@ -216,6 +235,9 @@ public final class AudioFxCard {
         c.heardFrom = heardFrom;
         c.heardTo = heardTo;
         c.values.putAll(values);
+        c.own.putAll(own);
+        c.turns = turns;
+        c.turnsOf = turnsOf;
         for (Map.Entry<Long, Map<String, Float>> e : keys.entrySet()) c.keys.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
         return c;
     }
@@ -233,6 +255,24 @@ public final class AudioFxCard {
             o.add("s", s);
         }
         if (file != null) o.addProperty("f", file);
+        if (!own.isEmpty()) {
+            JsonObject w = new JsonObject();
+            for (Map.Entry<String, Float> e : own.entrySet()) w.addProperty(e.getKey(), e.getValue());
+            o.add("own", w);
+        }
+        if (turns != null) {
+            com.google.gson.JsonArray all = new com.google.gson.JsonArray();
+            for (VoiceTurns.Turn t : turns) {
+                com.google.gson.JsonArray one = new com.google.gson.JsonArray();
+                one.add(t.from);
+                one.add(t.to);
+                one.add(t.db);
+                if (t.who != null) one.add(t.who);
+                all.add(one);
+            }
+            o.add("turns", all);
+            o.addProperty("of", turnsOf);
+        }
         if (!values.isEmpty()) {
             JsonObject v = new JsonObject();
             for (Map.Entry<String, Float> e : values.entrySet()) v.addProperty(e.getKey(), e.getValue());
@@ -261,6 +301,16 @@ public final class AudioFxCard {
                     o.has("slot") ? o.get("slot").getAsInt() : 0);
             c.enabled = !(o.has("off") && o.get("off").getAsBoolean());
             if (o.has("f")) c.file = o.get("f").getAsString();
+            if (o.has("own")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("own").entrySet()) c.setOwn(e.getKey(), e.getValue().getAsFloat());
+            if (o.has("turns")) {
+                java.util.List<VoiceTurns.Turn> all = new java.util.ArrayList<>();
+                for (JsonElement e : o.getAsJsonArray("turns")) {
+                    com.google.gson.JsonArray one = e.getAsJsonArray();
+                    all.add(new VoiceTurns.Turn(one.get(0).getAsLong(), one.get(1).getAsLong(), one.get(2).getAsFloat(), one.size() > 3 ? one.get(3).getAsString() : null));
+                }
+                c.turns = all;
+                c.turnsOf = o.get("of").getAsInt();
+            }
             if (o.has("s")) c.setStretch(o.getAsJsonArray("s").get(0).getAsLong(), o.getAsJsonArray("s").get(1).getAsLong());
             if (o.has("v") && o.get("v").isJsonObject()) {
                 for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("v").entrySet()) {
@@ -294,7 +344,7 @@ public final class AudioFxCard {
         if (this == o) return true;
         if (!(o instanceof AudioFxCard)) return false;
         AudioFxCard c = (AudioFxCard) o;
-        return slot == c.slot && enabled == c.enabled && stretchFrom == c.stretchFrom && stretchTo == c.stretchTo && java.util.Objects.equals(file, c.file) && id.equals(c.id) && values.equals(c.values) && keys.equals(c.keys);
+        return slot == c.slot && enabled == c.enabled && stretchFrom == c.stretchFrom && stretchTo == c.stretchTo && java.util.Objects.equals(file, c.file) && id.equals(c.id) && own.equals(c.own) && values.equals(c.values) && keys.equals(c.keys);
     }
 
     @Override
@@ -302,6 +352,7 @@ public final class AudioFxCard {
         int r = id.hashCode();
         r = 31 * r + slot;
         r = 31 * r + (enabled ? 1 : 0);
+        r = 31 * r + own.hashCode();
         r = 31 * r + Long.hashCode(stretchFrom * 31 + stretchTo);
         return 31 * (31 * r + values.hashCode()) + keys.hashCode();
     }

@@ -64,15 +64,16 @@ public final class AudioFxStack {
 
     /**
      * These cards for the chain of a clip that begins at {@code inMs} of its recording and plays it at {@code speed}:
-     * stretches are put on the clip's own clock. The same stack when no card has one.
+     * stretches and the turns people take are put on the clip's own clock. The same stack when no card has any.
      */
     @NonNull
     AudioFxStack onClip(long inMs, float speed) {
         boolean any = false;
-        for (AudioFxCard c : cards) any |= c.hasStretch();
+        for (AudioFxCard c : cards) any |= c.hasStretch() || AudioFxTypes.VOICES.equals(c.id);
         if (!any) return this;
         AudioFxStack s = copy();
         for (AudioFxCard c : s.cards) {
+            if (AudioFxTypes.VOICES.equals(c.id)) VoiceTurns.curve(c, inMs, speed);
             c.heardFrom = com.fadcam.ui.faditor.model.SpeedSpan.editorRound(speed, c.stretchFrom() - inMs);
             c.heardTo = com.fadcam.ui.faditor.model.SpeedSpan.editorRound(speed, c.stretchTo() - inMs);
         }

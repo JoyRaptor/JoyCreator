@@ -2115,6 +2115,73 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** W1-P014 (H2): the file a sound-only export makes to be sent ({@code SoundFile#id}); null = an export as always. Kept for Retry. */
     @Nullable private String soundToSend;
 
+    private void askWhoOfParagraph(int p) {
+        com.fadcam.ui.faditor.transcript.TranscriptParagraphs all = com.fadcam.ui.faditor.transcript.TranscriptParagraphs.of(currentTranscript);
+        if (p >= 0 && p < all.paragraphCount()) askWho(currentTranscript, all.paragraphs.get(p)[0], all.paragraphs.get(p)[1]);
+    }
+
+    /** Who says words {@code from} to {@code to}: a name that is there already is one tap, a new one is typed. One Undo. */
+    private void askWho(@NonNull com.fadcam.ui.faditor.transcript.Transcript t, int from, int to) {
+        String[] each = com.fadcam.ui.faditor.transcript.PeopleNames.each(t);
+        if (from < 0 || from >= each.length) return;
+        List<String> names = com.fadcam.ui.faditor.transcript.PeopleNames.all(each);
+        android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        android.app.Dialog[] shown = new android.app.Dialog[1];
+        if (!names.isEmpty()) {
+            android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+            for (String n : names) {
+                android.widget.TextView chip = com.fadcam.ui.faditor.SheetKit.chip(this, n);
+                chip.setMinHeight(com.fadcam.ui.faditor.SheetKit.dp(this, 42));
+                com.fadcam.ui.faditor.SheetKit.setChipSelected(chip, n.equals(each[from]));
+                chip.setOnClickListener(v -> {
+                    if (shown[0] != null) shown[0].dismiss();
+                    sayWho(t, from, to, n);
+                });
+                row.addView(chip);
+            }
+            android.widget.HorizontalScrollView slide = new android.widget.HorizontalScrollView(this);
+            slide.setHorizontalScrollBarEnabled(false);
+            slide.addView(row);
+            col.addView(slide);
+        }
+        android.widget.EditText input = new android.widget.EditText(this);
+        input.setHint(R.string.studio_ui_speaker_name);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        col.addView(input);
+        com.fadcam.ui.dialogkit.JoyDialogBuilder b = StudioDialog.builder(this).kind(DialogKind.NAME);
+        b.setTitle(R.string.sound_who_title).setView(col).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok, (d, w) -> {
+                    String n = input.getText().toString().trim();
+                    if (!n.isEmpty()) sayWho(t, from, to, n);
+                });
+        if (each[from] != null) b.setNeutralButton(R.string.sound_who_nobody, (d, w) -> sayWho(t, from, to, null));
+        shown[0] = b.show();
+    }
+
+    private void sayWho(@NonNull com.fadcam.ui.faditor.transcript.Transcript t, int from, int to, @Nullable String name) {
+        List<com.fadcam.ui.faditor.transcript.Transcript> all = soundDesk == null ? java.util.Collections.singletonList(t) : soundDesk.sameWords(t);
+        List<com.fadcam.ui.faditor.transcript.PeopleNames.Kept> before = new ArrayList<>(), after = new ArrayList<>();
+        for (com.fadcam.ui.faditor.transcript.Transcript o : all) {
+            before.add(new com.fadcam.ui.faditor.transcript.PeopleNames.Kept(o));
+            com.fadcam.ui.faditor.transcript.PeopleNames.name(o, from, to, name);
+            after.add(new com.fadcam.ui.faditor.transcript.PeopleNames.Kept(o));
+        }
+        undoManager.recordAction(new EditActions.LambdaAction(getString(name == null ? R.string.studio_opt_clear_speaker : R.string.studio_opt_set_speaker),
+                () -> namesPutBack(after), () -> namesPutBack(before)));
+        namesPutBack(after);
+        JoyToast.done(this, name == null ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.sound_who_done, name), Toast.LENGTH_SHORT).show();
+    }
+
+    private void namesPutBack(@NonNull List<com.fadcam.ui.faditor.transcript.PeopleNames.Kept> names) {
+        for (com.fadcam.ui.faditor.transcript.PeopleNames.Kept k : names) k.putBack();
+        if (transcriptView != null) transcriptView.wordsChanged();
+        if (soundDesk != null) soundDesk.wordsChanged();
+        editorTimeline.invalidate();
+        scheduleAutoSave();
+    }
+
     /** W1-P014 (E1): Clean, Quiet and Bleep on a stretch. */
     @NonNull
     private com.fadcam.ui.faditor.sound.StretchCardDesk.Host stretchCardHost() {
@@ -2204,6 +2271,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             @Override public void closeWords() { showTranscriptPanel(false); }
             @Override public float closeUpElevation() { return CLOSE_UP_STACK_DP * getResources().getDisplayMetrics().density; }
+            @Override public void turns(@NonNull AudioClip clip, @NonNull List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn> people,
+                                        @NonNull androidx.core.util.Consumer<List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn>> then,
+                                        @NonNull Runnable failed) {
+                if (silenceDetector == null) silenceDetector = new SilenceDetector(FaditorEditorActivity.this);
+                silenceDetector.turns(clip.getSourceUri(), Math.max(clip.getOutPointMs(), clip.getSourceDurationMs()), people,
+                        new SilenceDetector.TurnsCallback() {
+                            @Override public void onTurns(@NonNull List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn> t) { if (!isDestroyed()) then.accept(t); }
+                            @Override public void onError(@NonNull Exception e) { if (!isDestroyed()) failed.run(); }
+                        });
+            }
+            @Override public void cardsChanged(@NonNull List<AudioClip> of) {
+                for (AudioClip c : of) refreshAudioClipCards(c);
+                soundDesk.cardsChanged();
+                scheduleAutoSave();
+            }
+            @Override public void askWho(@NonNull com.fadcam.ui.faditor.transcript.Transcript of, int from, int to) {
+                FaditorEditorActivity.this.askWho(of, from, to);
+            }
             @Override public void send(@NonNull com.fadcam.ui.faditor.export.SoundFile file) {
                 soundToSend = file.id();
                 startExportViaService(true);
@@ -48435,51 +48520,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onParagraphSpeakerRequested(int paraIndex, @androidx.annotation.Nullable String currentSpeaker) {
-                if (currentTranscript == null) return;
-                final int pIdx = paraIndex;
-                android.widget.EditText input = new android.widget.EditText(FaditorEditorActivity.this);
-                if (currentSpeaker != null) input.setText(currentSpeaker);
-                input.setHint(R.string.studio_ui_speaker_name_empty_to_clear);
-                input.setSingleLine(true);
-                input.selectAll();
-                final String beforeSpeaker = currentTranscript.getParagraphSpeaker(pIdx);
-                StudioDialog.builder(FaditorEditorActivity.this).kind(DialogKind.NAME)
-                        .setTitle(getString(R.string.studio_transcript_speaker_title, paraIndex + 1))
-                        .setView(input)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setNeutralButton(R.string.studio_ui_clear, (dlg, w) -> {
-                            String old = beforeSpeaker;
-                            if (undoManager != null) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
-                                        "Clear speaker",
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); if (transcriptView != null) transcriptView.wordsChanged(); },
-                                        () -> { currentTranscript.paragraphSpeakers.remove(pIdx); if (transcriptView != null) transcriptView.wordsChanged(); scheduleAutoSave(); }));
-                            } else {
-                                currentTranscript.paragraphSpeakers.remove(pIdx);
-                            }
-                            if (transcriptView != null) transcriptView.wordsChanged();
-                            scheduleAutoSave();
-                            JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
-                        })
-                        .setPositiveButton(android.R.string.ok, (dlg, w) -> {
-                            String name = input.getText().toString().trim();
-                            String old = beforeSpeaker;
-                            String applied = name.isEmpty() ? null : name;
-                            if (undoManager != null) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
-                                        name.isEmpty() ? getString(R.string.studio_opt_clear_speaker) : getString(R.string.studio_opt_set_speaker),
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); if (transcriptView != null) transcriptView.wordsChanged(); scheduleAutoSave(); },
-                                        () -> { if (applied == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, applied); if (transcriptView != null) transcriptView.wordsChanged(); scheduleAutoSave(); }));
-                            }
-                            if (name.isEmpty()) currentTranscript.paragraphSpeakers.remove(pIdx);
-                            else currentTranscript.paragraphSpeakers.put(pIdx, name);
-                            if (transcriptView != null) transcriptView.wordsChanged();
-                            scheduleAutoSave();
-                            JoyToast.done(FaditorEditorActivity.this,
-                                    name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name,
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                        })
-                        .show();
+                askWhoOfParagraph(paraIndex);
             }
         });
 
@@ -48520,51 +48561,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     JoyToast.selectFirst(this, R.string.studio_toast_tap_a_paragraph_s_rail_to, android.widget.Toast.LENGTH_SHORT).show();
                     return;
                 }
-                String cur = currentTranscript.getParagraphSpeaker(para);
-                if (cur == null) cur = "";
-                android.widget.EditText input = new android.widget.EditText(this);
-                input.setText(cur);
-                input.setHint(R.string.studio_ui_speaker_name);
-                input.setSingleLine(true);
-                input.selectAll();
-                final int pIdx = para;
-                final String beforeSpeaker2 = currentTranscript.getParagraphSpeaker(pIdx);
-                StudioDialog.builder(this).kind(DialogKind.NAME)
-                        .setTitle(getString(R.string.studio_transcript_speaker_title, para + 1))
-                        .setView(input)
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .setNeutralButton(R.string.studio_ui_clear, (dlg, w) -> {
-                            String old = beforeSpeaker2;
-                            if (undoManager != null) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
-                                        "Clear speaker",
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); transcriptView.wordsChanged(); },
-                                        () -> { currentTranscript.paragraphSpeakers.remove(pIdx); transcriptView.wordsChanged(); scheduleAutoSave(); }));
-                            } else {
-                                currentTranscript.paragraphSpeakers.remove(pIdx);
-                            }
-                            currentTranscript.paragraphSpeakers.remove(pIdx);
-                            transcriptView.wordsChanged();
-                            scheduleAutoSave();
-                            JoyToast.done(this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
-                        })
-                        .setPositiveButton(android.R.string.ok, (dlg, w) -> {
-                            String name = input.getText().toString().trim();
-                            String old = beforeSpeaker2;
-                            String applied = name.isEmpty() ? null : name;
-                            if (undoManager != null) {
-                                undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
-                                        name.isEmpty() ? getString(R.string.studio_opt_clear_speaker) : getString(R.string.studio_opt_set_speaker),
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); transcriptView.wordsChanged(); scheduleAutoSave(); },
-                                        () -> { if (applied == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, applied); transcriptView.wordsChanged(); scheduleAutoSave(); }));
-                            }
-                            if (name.isEmpty()) currentTranscript.paragraphSpeakers.remove(pIdx);
-                            else currentTranscript.paragraphSpeakers.put(pIdx, name);
-                            transcriptView.wordsChanged();
-                            scheduleAutoSave();
-                            JoyToast.done(this, name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name, android.widget.Toast.LENGTH_SHORT).show();
-                        })
-                        .show();
+                askWhoOfParagraph(para);
             });
         }
 
@@ -48575,8 +48572,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return;
                 }
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = currentTranscript.words.get(idx);
-                w.forceLineBreakAfter = !w.forceLineBreakAfter;
-                transcriptView.invalidate();
+                com.fadcam.ui.faditor.transcript.PeopleNames.toggleBreak(currentTranscript, idx);
+                transcriptView.wordsChanged();
                 updateTranscriptBreakButton();
                 scheduleAutoSave();
                 JoyToast.done(this,

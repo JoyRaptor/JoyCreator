@@ -241,6 +241,16 @@ public final class ModSource implements SoundSource {
         if (done == frames) ring.write16(pcm, 0, frames, 1);
     }
 
+    /** One pass of the file as a sound file: Studio's editor and exporter play recordings, not notes. */
+    public static void toWav(@NonNull Context c, @NonNull Uri uri, @NonNull java.io.File dest) throws IOException {
+        ModFile m = ModFile.parse(read(c, uri));
+        ModPlayer.Pass pass = ModPlayer.dryRun(m);
+        if (pass.events.isEmpty() || pass.seconds <= 0) throw new IOException("nothing to play");
+        ModPlayer y = new ModPlayer(m, RATE);
+        y.setLevel(ModPlayer.loudness(m, Math.min(20, pass.seconds)));
+        WavOut.write(dest, RATE, Math.round(pass.seconds * RATE), y::render);
+    }
+
     private static byte[] read(Context c, Uri uri) throws IOException {
         try (InputStream in = c.getContentResolver().openInputStream(uri)) {
             if (in == null) throw new IOException("cannot open");

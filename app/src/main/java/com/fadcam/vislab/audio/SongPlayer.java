@@ -16,7 +16,6 @@ import androidx.annotation.NonNull;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
-import java.nio.ShortBuffer;
 
 /**
  * Plays a song (a file the person picked, or the demo song in the APK) and feeds the same
@@ -173,6 +172,8 @@ public final class SongPlayer implements SoundSource {
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             short[] pcm = new short[0];
             boolean inputDone = false;
+            int encoding = AudioFormat.ENCODING_PCM_16BIT;
+            boolean heard = false;                       // a file can be a song by its header and hold no sound at all
             while (running) {
                 if (!inputDone) {
                     int in = codec.dequeueInputBuffer(5000);
@@ -193,6 +194,8 @@ public final class SongPlayer implements SoundSource {
                     MediaFormat of = codec.getOutputFormat();
                     int r2 = of.getInteger(MediaFormat.KEY_SAMPLE_RATE);
                     int c2 = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    encoding = of.containsKey(MediaFormat.KEY_PCM_ENCODING) ? of.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                            : AudioFormat.ENCODING_PCM_16BIT;
                     if (r2 != rate || c2 != channels) {
                         rate = r2;
                         channels = c2;
@@ -203,14 +206,15 @@ public final class SongPlayer implements SoundSource {
                     if (ob != null && info.size > 0) {
                         ob.position(info.offset);
                         ob.limit(info.offset + info.size);
-                        ShortBuffer sb = ob.order(ByteOrder.nativeOrder()).asShortBuffer();
-                        int n = sb.remaining();
+                        int n = info.size / PcmShorts.bytes(encoding);
                         if (pcm.length < n) pcm = new short[n];
-                        sb.get(pcm, 0, n);
+                        PcmShorts.read(ob.order(ByteOrder.nativeOrder()), encoding, pcm, n);
+                        heard |= n > 0;
                         writeOut(pcm, n, channels);
                     }
                     codec.releaseOutputBuffer(out, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        if (!heard) throw new IOException("no sound in it");   // (it went round and round on nothing, the picture still)
                         if (!looping) break;
                         ex.seekTo(0, MediaExtractor.SEEK_TO_CLOSEST_SYNC);
                         codec.flush();

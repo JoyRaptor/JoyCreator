@@ -269,6 +269,15 @@ public final class MidiSource implements SoundSource {
         if (done == frames) ring.write16(pcm, 0, frames, 1);
     }
 
+    /** One pass of the file as a sound file: Studio's editor and exporter play recordings, not notes. */
+    public static void toWav(@NonNull Context c, @NonNull Uri uri, @NonNull java.io.File dest) throws IOException {
+        MidiFile m = MidiFile.parse(read(c, uri));
+        if (m.notes().isEmpty()) throw new IOException("nothing to play");
+        long frames = Math.max(RATE / 2, Math.round(m.lengthSec() * RATE));
+        MidiSynth y = new MidiSynth(m, RATE, frames);
+        WavOut.write(dest, RATE, frames, y::render);
+    }
+
     private static byte[] read(Context c, @Nullable Uri uri) throws IOException {
         if (uri == null) throw new IOException("no file");
         try (InputStream in = c.getContentResolver().openInputStream(uri)) {

@@ -60,6 +60,8 @@ final class LookExportDialog {
     private int type, shape, size, back, length;
     private android.app.Dialog dialog;
     private LinearLayout body;
+    /** The card's buttons, under the choices: they stay when a phone on its side has no room for all of it. */
+    private LinearLayout foot;
     private LookExport running;
 
     /** {@code before} runs when an export starts (pause the live picture), {@code after} when it ends. */
@@ -89,13 +91,22 @@ final class LookExportDialog {
     private void open() {
         body = new LinearLayout(a);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(20), dp(18), dp(20), dp(12));
-        body.setBackground(rounded(PANEL, 16));
+        body.setPadding(dp(20), dp(18), dp(20), 0);
+        foot = new LinearLayout(a);
+        foot.setGravity(Gravity.END);
+        foot.setPadding(dp(20), dp(8), dp(20), dp(12));
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rounded(PANEL, 16));
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.addView(body);
+        card.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        card.addView(foot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         build();
         // a plain dialog: the screen's old black theme would put a grey frame round an AlertDialog
         dialog = new android.app.Dialog(a);
         dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-        dialog.setContentView(body, new ViewGroup.LayoutParams(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT));
+        dialog.setContentView(card, new ViewGroup.LayoutParams(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT));
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
             dialog.getWindow().setLayout(dp(320), ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -125,16 +136,13 @@ final class LookExportDialog {
         summary.setPadding(0, dp(14), 0, dp(6));
         body.addView(summary);
 
-        LinearLayout buttons = new LinearLayout(a);
-        buttons.setGravity(Gravity.END);
-        buttons.setPadding(0, dp(8), 0, 0);
-        buttons.addView(button(a.getString(R.string.textlab_export_cancel), CONTROL, ZINC, a.getString(R.string.textlab_export_cancel_hover), v -> dialog.dismiss()),
+        foot.removeAllViews();
+        foot.addView(button(a.getString(R.string.textlab_export_cancel), CONTROL, ZINC, a.getString(R.string.textlab_export_cancel_hover), v -> dialog.dismiss()),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
         Button go = button(a.getString(R.string.textlab_export_go), CYAN, BLACK, a.getString(R.string.textlab_export_go_hover), v -> go());
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40));
         lp.setMarginStart(dp(8));
-        buttons.addView(go, lp);
-        body.addView(buttons);
+        foot.addView(go, lp);
     }
 
     private String[] strs(int[] ids) {
@@ -217,11 +225,9 @@ final class LookExportDialog {
         TextView line = text(describe(), 13, ZINC_DIM);
         line.setPadding(0, dp(10), 0, dp(6));
         body.addView(line);
-        LinearLayout buttons = new LinearLayout(a);
-        buttons.setGravity(Gravity.END);
-        buttons.addView(button(a.getString(R.string.textlab_export_stop), CONTROL, ZINC, a.getString(R.string.textlab_export_stop_hover), v -> dialog.dismiss()),
+        foot.removeAllViews();
+        foot.addView(button(a.getString(R.string.textlab_export_stop), CONTROL, ZINC, a.getString(R.string.textlab_export_stop_hover), v -> dialog.dismiss()),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
-        body.addView(buttons);
         dialog.setCanceledOnTouchOutside(false);
 
         before.run();

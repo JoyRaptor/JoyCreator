@@ -1043,10 +1043,39 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         setPaused(false);
     }
 
-    private void setPaused(boolean p) {
-        paused = p;
+    /** The room's turn at the phone's sound: a call makes the song wait, another player pauses it. */
+    private com.fadcam.vislab.audio.SoundTurn turn;
+
+    private com.fadcam.vislab.audio.SoundTurn turn() {
+        if (turn == null) turn = new com.fadcam.vislab.audio.SoundTurn(this, new com.fadcam.vislab.audio.SoundTurn.Listener() {
+            @Override public void hush(boolean on) {
+                if (!paused) rest(on);
+            }
+
+            @Override public void lost() {
+                if (!isDestroyed() && !paused) setPaused(true);
+            }
+        });
+        return turn;
+    }
+
+    /** The song and the picture stand still, or go on; what the person chose ({@link #paused}) stays. */
+    private void rest(boolean p) {
         view.setPaused(p);
         if (source != null) source.setPaused(p);
+    }
+
+    /** Playing a song takes the phone's sound; listening to the room, or paused, leaves it to others. */
+    private void takeTurn() {
+        if (source != null && sourceKind != SRC_MIC) turn().take();
+        else turn().give();
+    }
+
+    private void setPaused(boolean p) {
+        paused = p;
+        if (p) turn().give();
+        else takeTurn();
+        rest(p || turn().hushed());
         pauseBtn.setText(p ? "play_arrow" : "pause");   // icon ligature names, not words
         keepAwake(!p);
         if (panel != null) panel.refreshMusicDim();   // music-only knobs dim the moment it pauses
@@ -1112,8 +1141,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         roomChat.onPause();
         heroMotion.stop();
         LobbyHero.save(this, view, scene(), heroMotion);   // the lobby's Viz Lab hero shows where you left off
-        if (source != null) source.setPaused(true);
-        view.setPaused(true);
+        rest(true);
+        turn().give();
         session.flush();   // the app may be closed from here: keep every change now
     }
 
@@ -1130,8 +1159,8 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
             heroMotion.start(view);
         }
         if (!paused) {
-            if (source != null) source.setPaused(false);
-            view.setPaused(false);
+            takeTurn();
+            rest(turn().hushed());
         }
     }
 
@@ -1144,6 +1173,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         session.bind(null);
         if (source != null) source.stop();
         source = null;
+        turn().give();
         super.onDestroy();
     }
 

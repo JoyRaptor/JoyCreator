@@ -20,6 +20,9 @@ public final class ReadableNames {
     /** Longest name we write, ending included. Leaves headroom under every file system's limit. */
     static final int MAX_LENGTH = 120;
 
+    /** The same in bytes: a phone's own storage takes 255, and one Chinese letter is three. Room is left for " 2" and a temporary ending. */
+    static final int MAX_BYTES = 225;
+
     private static final String ILLEGAL = "\\/:*?\"<>|";
 
     /** A name safe on every file system Android can mount, or "Untitled" when nothing usable is left. */
@@ -35,12 +38,27 @@ public final class ReadableNames {
         while (s.startsWith(".")) s = s.substring(1).trim();
         while (s.endsWith(".") || s.endsWith(" ")) s = s.substring(0, s.length() - 1);
         if (s.isEmpty()) s = "Untitled";
-        if (s.length() > MAX_LENGTH) {
+        if (s.length() > MAX_LENGTH || bytes(s) > MAX_BYTES) {
             String end = FileKind.endingOf(s);
-            if (end.length() >= MAX_LENGTH / 2) end = "";
-            s = s.substring(0, MAX_LENGTH - end.length()).trim() + end;
+            if (end.length() >= MAX_LENGTH / 2 || bytes(end) >= MAX_BYTES / 2) end = "";
+            s = shortened(s.substring(0, s.length() - end.length()), MAX_LENGTH - end.length(), MAX_BYTES - bytes(end)) + end;
         }
         return s;
+    }
+
+    private static int bytes(String s) {
+        return s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    }
+
+    /** {@code s}, cut to at most so many characters and bytes, never inside a letter or an emoji. */
+    public static String shortened(String s, int maxLength, int maxBytes) {
+        if (s.length() <= maxLength && bytes(s) <= maxBytes) return s;
+        java.text.BreakIterator it = java.text.BreakIterator.getCharacterInstance(Locale.ROOT);
+        it.setText(s);
+        int end = 0;
+        for (int at = it.next(); at != java.text.BreakIterator.DONE && at <= maxLength && bytes(s.substring(0, at)) <= maxBytes; at = it.next()) end = at;
+        while (end > 0 && (Character.isHighSurrogate(s.charAt(end - 1)) || s.charAt(end - 1) == '\u200D')) end--;
+        return s.substring(0, end).trim();
     }
 
     /** "2026-10-13 14.32" in the phone's time zone. */

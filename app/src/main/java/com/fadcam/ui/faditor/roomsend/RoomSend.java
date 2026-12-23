@@ -76,7 +76,7 @@ public final class RoomSend {
     public static void textlab(@NonNull Activity a, @NonNull View joybot, @NonNull cc.joycreator.textlab.TitleLook look,
                                @NonNull String words) {
         String w = words.trim().isEmpty() ? look.name : words.trim();
-        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, w, (app, storage, p) ->
+        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, com.fadcam.joyfolder.ReadableNames.shortened(w.replace('\n', ' '), 60, 200), (app, storage, p) ->
                 RoomLanding.addTitle(p, look, w, LastPlayhead.get(app, p.getId()), RoomLanding.TITLE_MS).getId());
     }
 
@@ -131,12 +131,14 @@ public final class RoomSend {
     private static void deliver(@NonNull Activity a, @Nullable HandoffHost host, @Nullable String target, @NonNull String newName,
                                 @NonNull Land land) {
         Context app = a.getApplicationContext();
+        String made = null;                                  // a project of this send's own: it goes again when the send fails
         try {
             ProjectStorage storage = new ProjectStorage(app);
             FaditorProject p = target == null ? null : storage.load(target);
             if (target != null && p == null) throw new IllegalStateException("project gone");
             if (p == null) {
                 p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.newProject(app, storage.uniqueName(newName));
+                made = p.getId();
                 if (!storage.save(p)) throw new IllegalStateException("project not saved");
             }
             String item = land.into(app, storage, p);
@@ -149,6 +151,8 @@ public final class RoomSend {
                 else a.startActivity(room);
             });
         } catch (Exception e) {
+            android.util.Log.w("RoomSend", "not sent", e);
+            if (made != null) new ProjectStorage(app).delete(made);
             a.runOnUiThread(() -> {
                 free(a);
                 if (host != null) host.fail();
@@ -162,8 +166,27 @@ public final class RoomSend {
             throws Exception {
         File assets = new File(storage.projectDir(p.getId()), "assets");
         if (!assets.exists() && !assets.mkdirs()) throw new IllegalStateException("no assets folder");
-        File dest = new File(assets, "vislab_song_" + System.currentTimeMillis() + ".m4a");
-        try (InputStream in = song.uri != null ? app.getContentResolver().openInputStream(song.uri) : app.getAssets().open(song.asset);
+        String stem = "vislab_song_" + System.currentTimeMillis();
+        boolean midi = song.uri != null && com.fadcam.vislab.audio.MidiSource.isMidi(app, song.uri);
+        boolean mod = !midi && song.uri != null && com.fadcam.vislab.audio.ModSource.isMod(app, song.uri);
+        File dest = new File(assets, stem + (midi || mod ? ".wav" : ".m4a"));
+        try {
+            long ms = bringSong(app, song, midi, mod, dest);
+            AudioClip music = new AudioClip(Uri.fromFile(dest), ms);
+            music.setLabel(song.label);
+            p.getTimeline().addAudioClip(music);
+        } catch (Exception e) {
+            //noinspection ResultOfMethodCallIgnored
+            dest.delete();                                   // (an hour of music that did not fit is not left in the project)
+            throw e;
+        }
+    }
+
+    /** The song written to {@code dest}; how long it is, in ms. Notes (MIDI, tracker) are played into a recording. */
+    private static long bringSong(@NonNull Context app, @NonNull Song song, boolean midi, boolean mod, @NonNull File dest) throws Exception {
+        if (midi) com.fadcam.vislab.audio.MidiSource.toWav(app, song.uri, dest);
+        else if (mod) com.fadcam.vislab.audio.ModSource.toWav(app, song.uri, dest);
+        else try (InputStream in = song.uri != null ? app.getContentResolver().openInputStream(song.uri) : app.getAssets().open(song.asset);
              OutputStream out = new FileOutputStream(dest)) {
             if (in == null) throw new IllegalStateException("song unreadable");
             byte[] buf = new byte[64 * 1024];
@@ -180,8 +203,6 @@ public final class RoomSend {
             try { r.release(); } catch (Exception ignored) { }
         }
         if (ms <= 0) throw new IllegalStateException("song unreadable");
-        AudioClip music = new AudioClip(Uri.fromFile(dest), ms);
-        music.setLabel(song.label);
-        p.getTimeline().addAudioClip(music);
+        return ms;
     }
 }

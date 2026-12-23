@@ -143,9 +143,8 @@ public final class LookExport {
     /** The file's name: the words, then the look ("HELLO - Dark Steel.mp4"). */
     @NonNull
     static String baseName(@NonNull String words, @NonNull JSONObject look) {
-        String w = ReadableNames.sanitize(words.replace('\n', ' ')).trim();
-        String l = ReadableNames.sanitize(look.optString("name", look.optString("id", ""))).trim();
-        if (w.length() > 40) w = w.substring(0, 40).trim();
+        String w = ReadableNames.shortened(ReadableNames.sanitize(words.replace('\n', ' ')).trim(), 40, 100);
+        String l = ReadableNames.shortened(ReadableNames.sanitize(look.optString("name", look.optString("id", ""))).trim(), 60, 100);
         String b = w.isEmpty() ? l : l.isEmpty() ? w : w + " - " + l;
         return b.isEmpty() ? "Text look" : b;
     }

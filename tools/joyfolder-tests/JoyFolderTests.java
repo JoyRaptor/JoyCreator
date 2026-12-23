@@ -112,6 +112,11 @@ public final class JoyFolderTests {
         String longName = ReadableNames.sanitize(repeat("x", 300) + ".brush.json");
         check(longName.length() <= 120, "long name capped: " + longName.length());
         check(longName.endsWith(".brush.json"), "ending kept when capped");
+        String chinese = ReadableNames.sanitize(repeat("\u4F60", 110) + ".mp4");
+        check((chinese + " 2.tmp").getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= 255, "a long Chinese name fits a phone's 255 bytes");
+        check(chinese.endsWith(".mp4"), "and keeps its ending");
+        String faces = ReadableNames.sanitize("x" + repeat("\uD83D\uDE00", 90) + ".mp4");
+        check(Character.isLowSurrogate(faces.charAt(faces.length() - 5)), "an emoji is never cut in half");
     }
 
     static void namesCodeLike() {

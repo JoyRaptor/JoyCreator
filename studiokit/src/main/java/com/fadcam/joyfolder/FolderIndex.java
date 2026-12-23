@@ -154,6 +154,56 @@ public final class FolderIndex {
         return null;
     }
 
+    /**
+     * What one job (a save's folder copy, one share-in) has seen in the folder: each subfolder is listed once, and
+     * the whole folder is walked at most once. Use a new one for every job.
+     */
+    public static final class Look {
+        private final Map<String, Map<String, Long>> sizes = new HashMap<>();
+        private boolean walked;
+
+        private boolean holds(JoyFs fs, String path, long size) throws IOException {
+            String dir = Placement.parentOf(path);
+            Map<String, Long> kids = sizes.get(dir);
+            if (kids == null) {
+                kids = new HashMap<>();
+                if (dir.isEmpty() || fs.stat(dir) != null) {
+                    for (JoyFs.Entry e : fs.list(dir)) if (!e.dir) kids.put(e.name, e.size);
+                }
+                sizes.put(dir, kids);
+            }
+            Long there = kids.get(Placement.nameOf(path));
+            return there != null && (size < 0 || there == size || there == 0);   // 0: some storage apps don't say
+        }
+
+        /** This job wrote something: what it saw before no longer counts. */
+        public void changed() {
+            sizes.clear();
+        }
+    }
+
+    /**
+     * {@link #find}, but only a file that is in the folder NOW (JF-gone, 12-23). The index remembers the folder as it
+     * was last read: a clip taken out with a file manager since was still "in the folder", so it was never copied
+     * again. When the remembered place is empty the folder is read afresh, once a job, so a file that only MOVED is
+     * found where it went instead of being copied a second time.
+     *
+     * <p>A folder that can't be read throws and nothing is forgotten: when it is back, its files are known again.</p>
+     */
+    public String findThere(JoyFs fs, String lastPath, String fingerprint, Look look) throws IOException {
+        long size = Fingerprint.sizeOf(fingerprint);
+        String at = find(fs, lastPath, fingerprint);
+        if (at == null || look.holds(fs, at, size)) return at;
+        if (!look.walked) {
+            scan(fs);
+            look.walked = true;
+            look.changed();
+            at = find(fs, lastPath, fingerprint);
+            if (at == null || look.holds(fs, at, size)) return at;
+        }
+        return null;
+    }
+
     /** The fingerprint of a path, computing and remembering it if needed. */
     public String fingerprintOf(JoyFs fs, String path) throws IOException {
         Item it = get(path);

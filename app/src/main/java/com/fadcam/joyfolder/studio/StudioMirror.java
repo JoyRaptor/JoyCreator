@@ -362,6 +362,7 @@ public final class StudioMirror {
         Map<String, String> files = new LinkedHashMap<>();
         final Map<String, String> locals = new LinkedHashMap<>();
         final java.util.Set<String> outside = new java.util.LinkedHashSet<>();
+        final FolderIndex.Look look = new FolderIndex.Look();
         final java.util.concurrent.atomic.AtomicReference<Map<String, String>> known =
                 new java.util.concurrent.atomic.AtomicReference<>();
         rewrite(root, com.fadcam.joyfolder.ProjectRefs.once(value -> {
@@ -387,7 +388,7 @@ public final class StudioMirror {
             if (!copyMedia) return value;
             Source src = atRisk(context, projectDir, value, uri);
             if (src == null) return value;
-            String rel = copyIn(context, jf, st, src, workRel, name, res);
+            String rel = copyIn(context, jf, st, src, workRel, name, res, look);
             if (rel == null) {
                 res.uncopied++;   // still only inside the app
                 return value;
@@ -547,12 +548,12 @@ public final class StudioMirror {
     }
 
     private static String copyIn(Context c, JoyFolder jf, State st, Source src, String workRel,
-                                 String projectName, Result res) {
+                                 String projectName, Result res, FolderIndex.Look look) {
         String key = src.key();
         State.Media known = st.media.get(key);
         try {
             if (known != null) {
-                String now = jf.index.find(jf.fs, known.path, known.fp);
+                String now = jf.index.findThere(jf.fs, known.path, known.fp, look);
                 if (now != null) {
                     if (!now.equals(known.path)) st.media.put(key, new State.Media(now, known.fp));
                     return now;
@@ -565,7 +566,7 @@ public final class StudioMirror {
                 try (InputStream in = new FileInputStream(src.file)) {
                     fp = com.fadcam.joyfolder.Fingerprint.of(in, src.size);
                 }
-                String same = jf.index.find(jf.fs, null, fp);
+                String same = jf.index.findThere(jf.fs, null, fp, look);
                 if (same != null) {
                     st.media.put(key, new State.Media(same, fp));
                     return same;
@@ -578,6 +579,7 @@ public final class StudioMirror {
             try (InputStream in = src.open(c)) {
                 rel = jf.addFile(dir, name, in, "mirror");
             }
+            look.changed();
             FolderIndex.Item it = jf.index.get(rel);
             st.media.put(key, new State.Media(rel, it != null ? it.fingerprint : null));
             res.filesCopied++;

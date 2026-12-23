@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">Non ho trovato una corrispondenza: le clip non hanno nulla in comune (affidabilità %1$s)</string>
     <string name="studio_align_done">Allineato: spostato di %1$ss (affidabilità %2$s)</string>
     <string name="studio_silence_none">Nessuna pausa con questa sensibilità</string>
-    <string name="studio_silence_summary">%1$d pause: verrebbero tagliati %2$ds</string>
+    <string name="studio_silence_summary">%1$d pause: verrebbero tagliati %2$.1fs</string>
     <string name="studio_slide_prompt_copied">Prompt copiato: invialo a un chatbot AI qualsiasi, poi incolla qui l\'HTML che scrive</string>
     <string name="studio_slide_needs_newer_app">Questa slide richiede una versione più recente dell\'app (slide contract v%1$d)</string>
     <string name="studio_timer_field_hours">Ore</string>

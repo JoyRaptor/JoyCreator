@@ -143,7 +143,7 @@
     <string name="studio_align_no_match">Keine Übereinstimmung gefunden — die Clips haben nichts gemeinsam (Sicherheit %1$s)</string>
     <string name="studio_align_done">Ausgerichtet: %1$ss verschoben (Sicherheit %2$s)</string>
     <string name="studio_silence_none">Bei dieser Empfindlichkeit keine Lücken</string>
-    <string name="studio_silence_summary">%1$d Lücken — %2$ds würden gekürzt</string>
+    <string name="studio_silence_summary">%1$d Lücken — %2$.1fs würden gekürzt</string>
     <string name="studio_slide_prompt_copied">Prompt kopiert — schick ihn an einen KI-Chatbot und füge das HTML, das er schreibt, wieder ein</string>
     <string name="studio_slide_needs_newer_app">Diese Folie braucht eine neuere App-Version (Folien-Vertrag v%1$d)</string>
     <string name="studio_timer_field_hours">Stunden</string>

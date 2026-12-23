@@ -78,6 +78,7 @@ public class ScreenRecordingService extends Service {
     private File outputFile;
     private com.fadcam.services.EmptyTake emptyTake = new com.fadcam.services.EmptyTake();   // one for each take
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
+    private final java.util.concurrent.atomic.AtomicBoolean finishing = new java.util.concurrent.atomic.AtomicBoolean();
     private boolean begunAgain;                 // this take was started again because the first got no picture
     @Nullable private VirtualDisplay displayToGoOnWith;
     // SAF storage support (for custom storage location)
@@ -492,6 +493,7 @@ public class ScreenRecordingService extends Service {
      * Initializes ScreenRecordingPipeline using MediaCodec + FragmentedMp4Muxer for crash-safe fMP4 output.
      */
     private void startScreenRecording() throws IOException {
+        finishing.set(false);
         FLog.d(TAG, "startScreenRecording: Initializing ScreenRecordingPipeline");
         FLog.i(
             TAG,
@@ -1303,15 +1305,21 @@ public class ScreenRecordingService extends Service {
             return;
         }
         
+        if (recordingState == ScreenRecordingState.STOPPING) return;
+
         recordingState = ScreenRecordingState.STOPPING;
-        
-        backgroundHandler.post(this::stopScreenRecording);
+
+        Handler h = backgroundHandler;
+        if (h != null) h.post(this::stopScreenRecording);
     }
 
     /**
      * Stops the screen recording and releases resources.
      */
     private void stopScreenRecording() {
+        // Android ending the service also ends the capture, so two threads can come here at once; both finishing one file
+        // froze the app until Android killed it.
+        if (!finishing.compareAndSet(false, true)) return;
         FLog.d(TAG, "stopScreenRecording: Finalizing recording");
         roomWatch.cancel();
         filmWatch.cancel();

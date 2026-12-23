@@ -216,6 +216,12 @@ public class LoudnessAnalyzer {
      */
     public static boolean normalize(@NonNull File inFile, @NonNull File outFile,
                                     double targetLUFS, boolean cleanChain) {
+        return normalize(inFile, outFile, targetLUFS, cleanChain, null);
+    }
+
+    /** @param run told of each ffmpeg run before it starts, so whoever asked can call it off (then this is false) */
+    public static boolean normalize(@NonNull File inFile, @NonNull File outFile, double targetLUFS, boolean cleanChain,
+                                    @Nullable java.util.function.Consumer<FFmpegSession> run) {
         if (!inFile.canRead()) {
             FLog.w(TAG, "normalize: unreadable input " + inFile);
             return false;
@@ -228,7 +234,7 @@ public class LoudnessAnalyzer {
                 "-y -i \"%s\" -vn -af \"%sloudnorm=I=%.1f:TP=%.1f:LRA=%.1f:print_format=json\" -f null -",
                 in, cleanChain ? CLEAN_CHAIN_PREFIX : "", targetLUFS, TARGET_TP, TARGET_LRA);
         FLog.d(TAG, "loudnorm pass1: ffmpeg " + measureCmd);
-        FFmpegSession s1 = FFmpegKit.execute(measureCmd);
+        FFmpegSession s1 = execute(measureCmd, run);
         String logs1 = s1.getAllLogsAsString();
         if (!ReturnCode.isSuccess(s1.getReturnCode())) {
             FLog.w(TAG, "loudnorm pass1 failed rc=" + s1.getReturnCode()
@@ -258,13 +264,21 @@ public class LoudnessAnalyzer {
                 mI, mTp, mLra, mTh, mOff, targetLUFS, TARGET_TP, TARGET_LRA,
                 outFile.getAbsolutePath());
         FLog.d(TAG, "loudnorm pass2: ffmpeg " + applyCmd);
-        FFmpegSession s2 = FFmpegKit.execute(applyCmd);
+        FFmpegSession s2 = execute(applyCmd, run);
         if (!ReturnCode.isSuccess(s2.getReturnCode())) {
             FLog.w(TAG, "loudnorm pass2 failed rc=" + s2.getReturnCode()
                     + "; tail: " + tail(s2.getAllLogsAsString()));
             return false;
         }
         return outFile.exists() && outFile.length() > 0;
+    }
+
+    private static FFmpegSession execute(String cmd, @Nullable java.util.function.Consumer<FFmpegSession> run) {
+        if (run == null) return FFmpegKit.execute(cmd);
+        FFmpegSession s = FFmpegSession.create(com.arthenica.ffmpegkit.FFmpegKitConfig.parseArguments(cmd));
+        run.accept(s);
+        com.arthenica.ffmpegkit.FFmpegKitConfig.ffmpegExecute(s);
+        return s;
     }
 
     @Nullable

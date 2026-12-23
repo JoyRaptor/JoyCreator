@@ -99,6 +99,15 @@ class InterruptionTest {
         assertEquals("the cut-off file is taken away", 1, provider.deleted.size)
     }
 
+    @Test fun anExportAsksWhereWhenTheJoyFolderHasGone() {
+        val activity = Robolectric.buildActivity(JoyBrushActivity::class.java).setup().get()
+        // Chosen, but Android no longer lets us write there (card out, folder renamed, permission taken back).
+        activity.getSharedPreferences("joy_folder", 0).edit().putString("tree_uri", "content://gone.folder/tree/x").commit()
+        JoyBrushActivity::class.java.getDeclaredMethod("launch", android.content.Intent::class.java, Int::class.javaPrimitiveType)
+            .also { it.isAccessible = true }.invoke(activity, android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT), 4104)
+        assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, shadowOf(activity).nextStartedActivity?.action)
+    }
+
     /** A picture picked in Android's own picker comes back while the drawing is still being opened again. */
     @Test fun aPickedPictureWaitsForTheDrawingToOpenInsteadOfBeingDropped() {
         val controller = Robolectric.buildActivity(JoyBrushActivity::class.java).setup()

@@ -384,8 +384,13 @@ def walk_pro():
     if find("Star Pencil", n):
         p.tap("Star Pencil", n)
         p.tap("Your starred brushes")
+        for _ in range(6):       # the emulator can stand still for seconds while it draws the previews
+            n = ui()
+            if not find("Marker. Hold", n):
+                break
+            time.sleep(3)
         n = seen("Mine")
-        check(bool(find("Pencil. Hold", n)), "pro: a starred brush is kept in Mine")
+        check(bool(find("Pencil. Hold", n)) and not find("Marker. Hold", n), "pro: Mine holds the starred brush and not the rest")
     if not find("star", n) and not find("favourite", n):
         p.doubt("nothing in the drawer says how to keep a favourite brush")
     b = find("Pencil. Hold", n)

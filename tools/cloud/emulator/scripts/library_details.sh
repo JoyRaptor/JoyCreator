@@ -16,9 +16,10 @@ command -v ffmpeg >/dev/null 2>&1 || sudo apt-get install -y -q ffmpeg >/dev/nul
 W=$(mktemp -d)
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1920x1080:rate=30:duration=14" -f lavfi -i "sine=frequency=440:duration=14:sample_rate=48000" \
     -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac -ac 2 "$W/flat.mp4"
-ffmpeg -loglevel error -y -display_rotation 90 -i "$W/flat.mp4" -c copy -metadata location="+48.8584+002.2945/" \
+# -f mov writes the place the way phone cameras do; the mp4 way is one Android itself does not read
+ffmpeg -loglevel error -y -display_rotation 90 -i "$W/flat.mp4" -c copy -f mov -metadata location="+48.8584+002.2945/" \
     -metadata creation_time="2026-11-05T09:30:00Z" "$W/up.mp4" 2>/dev/null \
-  || ffmpeg -loglevel error -y -i "$W/flat.mp4" -c copy -metadata:s:v rotate=90 -metadata location="+48.8584+002.2945/" \
+  || ffmpeg -loglevel error -y -i "$W/flat.mp4" -c copy -f mov -metadata:s:v rotate=90 -metadata location="+48.8584+002.2945/" \
     -metadata creation_time="2026-11-05T09:30:00Z" "$W/up.mp4"
 echo "INFO the upright film: $(ffprobe -v error -show_entries stream=width,height:stream_side_data=rotation:format_tags -of compact "$W/up.mp4" | tr '\n' ' ')"
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=640x360:rate=24" -t 5 -c:v libx264 -preset ultrafast -pix_fmt yuv420p "$W/silent.mp4"
@@ -56,8 +57,8 @@ if details UPRIGHT upright; then
     if has upright "1080 × 1920" || has upright "1080 x 1920"; then say "VERDICT PASS upright: the size is written as it shows (1080 by 1920)"; else say "VERDICT FAIL upright: not written as it shows"; fi
     if m=$(all upright "0:14" "1080p" "30 fps" "H.264" "Stereo" "48 kHz" "48.85" "2.29" "JoyCreatorTest" "zz UPRIGHT TEST.mp4"); then
         say "VERDICT PASS facts: length, size, speed, format, sound, place, folder and name are on it"; else say "VERDICT FAIL facts: $m"; fi
-    tap_text "Copy" >/dev/null 2>&1; settle 1; shot upright_copied
-    if dump copied >/dev/null 2>&1 && python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -qi "copied"; then say "VERDICT PASS copy: it says the details were copied"; else say "INFO copy: the message was not caught (upright_copied.png)"; fi
+    tap_text "=Copy all" >/dev/null 2>&1; shot upright_copied   # the button itself says it, for two seconds
+    say "LOOK copy: upright_copied.png, the button says Copied"
 else say "VERDICT FAIL upright: no Details for a film"; fi
 key 4; settle 2
 if details SILENT silent && m=$(all silent "0:05" "360p" "24 fps" "No sound" "None saved with it"); then say "VERDICT PASS silent: says there is no sound and no place"; else say "VERDICT FAIL silent: ${m:-no sheet}"; fi

@@ -1465,6 +1465,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Play or stop the roll, keeping the button's face honest about which it will do. */
     private void togglePlay() {
         boolean now = !preview.isPlaying();
+        peekCell = -1;
         preview.setPlaying(now);
         syncPlayBtn();
     }
@@ -1588,6 +1589,9 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      * watch a different drawing move.</p>
      */
     private int currentCell() {
+        // A cell shown on its own (tapped while playing, or an empty one) is what the panel and "+ this cell" mean,
+        // until the strip or its playhead moves.
+        if (peekCell >= 0 && peekCell < sheet.cellCount() && peekAt == labCur && peekOf == labSeq.size()) return peekCell;
         if (!labSeq.isEmpty()) {
             int i = Math.max(0, Math.min(labSeq.size() - 1, labCur));
             return labSeq.get(i)[0];
@@ -1613,6 +1617,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** Move the playhead to a frame of the roll, and point everything at what it lands on. */
     private void focusRoll(int index, boolean rebuild) {
+        peekCell = -1;
         if (labSeq.isEmpty()) return;
         labCur = Math.max(0, Math.min(labSeq.size() - 1, index));
         labHold = 0;
@@ -3082,13 +3087,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView playAll = chip("Play all");
         playAll.setOnClickListener(v -> {
             newStep();
-            labSeq.clear();
-            for (int i = 0; i < sheet.cellCount(); i++) {
-                SpriteSheet.Cell m = sheet.cellAt(i);
-                if (m != null && !m.enabled) continue;
-                labSeq.add(new int[]{i, 1});
-            }
-            labCur = 0;
+            fillRoll();
             noteChange();
             rebuildFilm();
             focusRoll(0, true);
@@ -3123,13 +3122,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         TextView all = chip("Add all");
         all.setOnClickListener(v -> {
             newStep();
-            labSeq.clear();
-            for (int i = 0; i < sheet.cellCount(); i++) {
-                SpriteSheet.Cell m = sheet.cellAt(i);
-                if (m != null && !m.enabled) continue;
-                labSeq.add(new int[]{i, 1});
-            }
-            labCur = 0;
+            fillRoll();
             noteChange();
             rebuildFilm();
             focusRoll(0, true);
@@ -5337,9 +5330,20 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
      *
      * <p>Tap the same cell four times and it plays four times; the film strip below shows the
      * order you built. Long-pressing a frame down there takes it back off.</p>
+     *
+     * <p>While it plays, a tap only stops on that frame and shows it; and a cell with nothing drawn in it is shown,
+     * not added ("+ this cell" adds either on purpose).</p>
      */
     private void onCellTappedInLab(int index) {
         if (index < 0 || sheet == null) return;
+        boolean playing = preview != null && preview.isPlaying(), empty = emptyCell(index);
+        if (playing || empty) {
+            if (playing) { preview.halt(); syncPlayBtn(); }
+            showCell(index);
+            if (empty) JoyToast.makeText(this, getString(R.string.spritelab_empty_not_added), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        peekCell = -1;
         labSeq.add(new int[]{index, 1});
         labCur = labSeq.size() - 1;
         noteChange();
@@ -5349,6 +5353,35 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         if (preview != null) preview.setCursor(index);
         rebuildFilm();
         showSection(labSection);
+    }
+
+    /** A cell shown without being added to the strip; good only while the strip and its playhead stay as they were. */
+    private int peekCell = -1, peekAt, peekOf;
+
+    /** Point everything at a cell: at its place in the strip when it is there, else on its own. */
+    private void showCell(int index) {
+        for (int i = 0; i < labSeq.size(); i++) if (labSeq.get(i)[0] == index) { focusRoll(i, true); return; }
+        peekCell = index;
+        peekAt = labCur;
+        peekOf = labSeq.size();
+        focusCell(index, true);
+    }
+
+    /** Nothing drawn in this cell, such as the spare ones at the end of a GIF's sheet. */
+    private boolean emptyCell(int index) {
+        if (renderer == null || renderer.isSequence()) return false;
+        android.graphics.Bitmap bmp = renderer.getBitmap();
+        return bmp != null && !bmp.isRecycled() && inkBox(bmp, index) == null;
+    }
+
+    /** Every cell that is switched on and has something drawn in it, once each. */
+    private void fillRoll() {
+        labSeq.clear();
+        for (int i = 0; i < sheet.cellCount(); i++) {
+            SpriteSheet.Cell m = sheet.cellAt(i);
+            if ((m == null || m.enabled) && !emptyCell(i)) labSeq.add(new int[]{i, 1});
+        }
+        labCur = 0;
     }
 
     // ── S2b: auto-detect / bg-key / sidecar ───────────────────────────────

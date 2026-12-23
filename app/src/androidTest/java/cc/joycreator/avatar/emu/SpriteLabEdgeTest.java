@@ -315,6 +315,118 @@ public class SpriteLabEdgeTest {
         } finally { Emu.ins().removeMonitor(picker); }
     }
 
+    private static void touch(View v, int action, float x, float y) {
+        Emu.ins().runOnMainSync(() -> {
+            long t = android.os.SystemClock.uptimeMillis();
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(t, t, action, x, y, 0);
+            v.dispatchTouchEvent(e);
+            e.recycle();
+        });
+    }
+
+    private static void taps(View v, float x, float y, int n) {
+        for (int i = 0; i < n; i++) {
+            touch(v, android.view.MotionEvent.ACTION_DOWN, x, y);
+            touch(v, android.view.MotionEvent.ACTION_UP, x, y);
+        }
+    }
+
+    /** The sheet's box in the grid view, as it is drawn now. */
+    private static android.graphics.RectF sheetBox(View grid) throws Exception {
+        com.fadcam.ui.faditor.sprite.SpriteSheetRenderer rend = (com.fadcam.ui.faditor.sprite.SpriteSheetRenderer) field(grid, "renderer");
+        android.graphics.RectF b = new android.graphics.RectF(0, 0, rend.sourceWidth(), rend.sourceHeight());
+        ((android.graphics.Matrix) field(grid, "viewMatrix")).mapRect(b);
+        return b;
+    }
+
+    private void sheetComesBack() throws Exception {
+        FaditorProject p = project("lost", 1);
+        SpriteSheetEditorActivity a = open(p, p.getSpriteSheets().get(0).getId());
+        View g = (View) field(a, "gridView");
+        for (String tab : new String[]{"slice", "play", "clips", "out"}) {
+            section(a, tab);
+            android.graphics.RectF whole = sheetBox(g);
+            float cx = g.getWidth() / 2f, cy = g.getHeight() / 2f;
+            for (float[] to : new float[][]{{-4000, 0}, {4000, 0}, {0, -4000}, {0, 4000}}) {
+                touch(g, android.view.MotionEvent.ACTION_DOWN, cx, cy);
+                touch(g, android.view.MotionEvent.ACTION_MOVE, cx + to[0], cy + to[1]);
+                touch(g, android.view.MotionEvent.ACTION_UP, cx + to[0], cy + to[1]);
+                android.graphics.RectF b = sheetBox(g);
+                String at = b.toShortString();
+                check(b.intersect(0, 0, g.getWidth(), g.getHeight()) && b.width() > 60 && b.height() > 60,
+                        "(16) " + tab + ": dragged far away, a part stays " + at);
+            }
+            shot("16-" + tab + "-dragged");
+            String before = roll(a);
+            android.graphics.RectF b = sheetBox(g);
+            b.intersect(0, 0, g.getWidth(), g.getHeight());
+            taps(g, b.centerX(), b.centerY(), 2);               // on the art itself, where a tap would add
+            Emu.sleep(900);
+            android.graphics.RectF now = sheetBox(g);
+            check(Math.abs(now.left - whole.left) < 3 && Math.abs(now.top - whole.top) < 3 && Math.abs(now.width() - whole.width()) < 3,
+                    "(16) " + tab + ": a double tap shows it whole again " + now.toShortString());
+            check(before.equals(roll(a)), "(16) " + tab + ": ...and adds nothing (roll \"" + roll(a) + "\")");
+        }
+        section(a, "play");
+        android.graphics.RectF b = sheetBox(g);
+        taps(g, b.left + b.width() * .1f, b.top + b.height() * .2f, 3);
+        Emu.sleep(900);
+        check("0x1 0x1 0x1".equals(roll(a)), "(16) fitted, three quick taps still add it three times (roll \"" + roll(a) + "\")");
+    }
+
+    private void tapWhilePlaying() throws Exception {
+        FaditorProject p = project("peek", 1);
+        SpriteSheetEditorActivity a = open(p, p.getSpriteSheets().get(0).getId());
+        tapCell(a, 0);
+        tapCell(a, 1);
+        section(a, "play");
+        Object pv = field(a, "preview");
+        call(a, "togglePlay", NONE);
+        Emu.sleep(500);
+        String was = roll(a);
+        tapCell(a, 2);
+        check(was.equals(roll(a)), "(17) tapped while playing: the strip is as it was (\"" + roll(a) + "\")");
+        check(Boolean.FALSE.equals(call(pv, "isPlaying", NONE)) && Integer.valueOf(2).equals(field(pv, "cursor")),
+                "(17) ...and it stops on that frame (" + field(pv, "cursor") + ")");
+        check(Integer.valueOf(2).equals(call(a, "currentCell", NONE)), "(17) ...which is the one the panel works on");
+        press(a, "this cell");
+        Emu.sleep(900);
+        check((was + " 2x1").equals(roll(a)), "(17) + this cell then adds that one (\"" + roll(a) + "\")");
+        call(a, "togglePlay", NONE);
+        Emu.sleep(400);
+        tapCell(a, 1);
+        check(Integer.valueOf(1).equals(field(a, "labCur")) && (was + " 2x1").equals(roll(a)),
+                "(17) a frame of the strip: it stops there (" + field(a, "labCur") + ")");
+        tapCell(a, 1);
+        check((was + " 2x1 1x1").equals(roll(a)), "(17) stopped, a tap adds as before (\"" + roll(a) + "\")");
+        finish(a);
+
+        File gap = picture(Emu.dir("spritelab-edge-in"), "TEST gap.png", 3, 3);   // a GIF's sheet: the last cell is spare
+        Bitmap b = android.graphics.BitmapFactory.decodeFile(gap.getPath()).copy(Bitmap.Config.ARGB_8888, true);
+        android.graphics.Paint clear = new android.graphics.Paint();
+        clear.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR));
+        new android.graphics.Canvas(b).drawRect(b.getWidth() * 2 / 3f, b.getHeight() * 2 / 3f, b.getWidth(), b.getHeight(), clear);
+        b.setHasAlpha(true);
+        try (FileOutputStream o = new FileOutputStream(gap)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        p = project("gap", 1);
+        SpriteSheet s = SpriteSheet.create("TEST gap", Uri.fromFile(gap).toString());
+        s.setGrid(3, 3);
+        p.getSpriteSheets().add(s);
+        storage.save(p);
+        a = open(p, s.getId());
+        section(a, "play");
+        tapCell(a, 8);
+        check(roll(a).isEmpty(), "(17) an empty cell is not added by a tap (\"" + roll(a) + "\")");
+        check(Integer.valueOf(8).equals(call(a, "currentCell", NONE)), "(17) ...but it is shown");
+        press(a, "Add all");
+        Emu.sleep(900);
+        check("0x1 1x1 2x1 3x1 4x1 5x1 6x1 7x1".equals(roll(a)), "(17) Add all leaves it out (\"" + roll(a) + "\")");
+        tapCell(a, 8);
+        press(a, "this cell");
+        Emu.sleep(900);
+        check(roll(a).endsWith(" 8x1"), "(17) + this cell adds it on purpose (\"" + roll(a) + "\")");
+    }
+
     /** Colours in the middle of Studio's film, coarsely: a picture drawn as one flat colour has one. */
     private int filmColours() throws Exception {
         View v = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 5000).findViewById(com.fadcam.R.id.player_container);
@@ -426,6 +538,8 @@ public class SpriteLabEdgeTest {
         group("(13) Send as GIF, tapped twice", this::gifTwice);
         group("(14) New from the lobby: a sheet of one's own, moving, into Studio", this::firstMinutes);
         group("(15) a square film over a 1 x 1 canvas shows its sprite", this::squareFilm);
+        group("(16) the sheet cannot get lost, and a double tap fits it", this::sheetComesBack);
+        group("(17) a tap while playing shows, it does not add", this::tapWhilePlaying);
 
         try (FileOutputStream o = new FileOutputStream(new File(out, "log.txt"))) { o.write(log.toString().getBytes(StandardCharsets.UTF_8)); }
         assertTrue(log.toString(), fails == 0);

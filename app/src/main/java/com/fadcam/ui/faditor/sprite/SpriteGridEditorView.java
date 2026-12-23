@@ -169,7 +169,9 @@ public class SpriteGridEditorView extends View {
         scaleDetector = new ScaleGestureDetector(ctx, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
             @Override public boolean onScaleBegin(ScaleGestureDetector d) { scaling = true; return true; }
             @Override public boolean onScale(ScaleGestureDetector d) {
-                viewMatrix.postScale(d.getScaleFactor(), d.getScaleFactor(), d.getFocusX(), d.getFocusY());
+                float by = SheetHold.step(scaleNow(), d.getScaleFactor(), fitScale());
+                viewMatrix.postScale(by, by, d.getFocusX(), d.getFocusY());
+                keepOnScreen();
                 invalidate();
                 return true;
             }
@@ -395,6 +397,83 @@ public class SpriteGridEditorView extends View {
         invalidate();
     }
 
+    private float scaleNow() {
+        viewMatrix.getValues(mv);
+        return mv[Matrix.MSCALE_X];
+    }
+
+    /** The scale that shows the whole sheet, 0 when there is none. */
+    private float fitScale() {
+        if (renderer == null || getWidth() <= 0 || getHeight() <= 0) return 0f;
+        float pad = 12f * density;
+        return Math.max(1e-4f, Math.min((getWidth() - 2 * pad) / Math.max(1, renderer.sourceWidth()),
+                (getHeight() - 2 * pad) / Math.max(1, renderer.sourceHeight())));
+    }
+
+    private final float[] mv = new float[9];
+    private final RectF onScreen = new RectF();
+
+    /** A drag, a pinch or a smaller panel can leave the sheet out of view: a part to grab always comes back. */
+    private void keepOnScreen() {
+        if (renderer == null || !matrixInitialized || getWidth() <= 0 || getHeight() <= 0) return;
+        onScreen.set(0, 0, renderer.sourceWidth(), renderer.sourceHeight());
+        viewMatrix.mapRect(onScreen);
+        viewMatrix.postTranslate(SheetHold.shift(onScreen.left, onScreen.right, getWidth(), 96f * density),
+                SheetHold.shift(onScreen.top, onScreen.bottom, getHeight(), 96f * density));
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldW, int oldH) {
+        super.onSizeChanged(w, h, oldW, oldH);
+        keepOnScreen();
+    }
+
+    /** True while the sheet shows whole and centred, as Fit leaves it. */
+    public boolean isFitted() {
+        if (renderer == null || !matrixInitialized) return true;
+        float fit = fitScale();
+        if (Math.abs(scaleNow() - fit) > fit * 0.02f) return false;
+        return Math.abs(mv[Matrix.MTRANS_X] - (getWidth() - renderer.sourceWidth() * fit) / 2f) < 4f * density
+                && Math.abs(mv[Matrix.MTRANS_Y] - (getHeight() - renderer.sourceHeight() * fit) / 2f) < 4f * density;
+    }
+
+    // Double tap fits. Fitted, a tap acts at once, so tapping a cell four times still adds it four times. Zoomed or
+    // dragged, a tap waits a moment to see whether it is the first half of a double tap, so fitting never adds a frame.
+    private static final long DOUBLE_MS = 260;
+    private float tapX, tapY;
+    private boolean tapWaits;
+    private final Runnable lateTap = new Runnable() {
+        @Override public void run() { tapWaits = false; handleTap(tapX, tapY); }
+    };
+
+    private void flushTap() {
+        if (!tapWaits) return;
+        removeCallbacks(lateTap);
+        lateTap.run();
+    }
+
+    private void tapped(float x, float y) {
+        if (tapWaits && Math.hypot(x - tapX, y - tapY) < 32f * density) {
+            removeCallbacks(lateTap);
+            tapWaits = false;
+            fitBack();
+            return;
+        }
+        flushTap();
+        if (colorPickMode || isFitted()) { handleTap(x, y); return; }
+        tapX = x;
+        tapY = y;
+        tapWaits = true;
+        postDelayed(lateTap, DOUBLE_MS);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        removeCallbacks(lateTap);
+        tapWaits = false;
+        super.onDetachedFromWindow();
+    }
+
     private void fitToView() {
         if (renderer == null) return;
         fittedW = renderer.sourceWidth();
@@ -472,6 +551,7 @@ public class SpriteGridEditorView extends View {
                     updatePivotFromTouch(x, y);
                 } else if (!maybeTap) {
                     viewMatrix.postTranslate(x - lastX, y - lastY);
+                    keepOnScreen();
                     invalidate();
                 }
                 lastX = x; lastY = y;
@@ -491,7 +571,7 @@ public class SpriteGridEditorView extends View {
                         && listener != null) {
                     listener.onCellDragged(dragFrom, dragOver);
                 } else if (maybeTap) {
-                    handleTap(x, y);
+                    tapped(x, y);
                 }
                 dragFrom = dragOver = -1;
                 draggingPivot = false;

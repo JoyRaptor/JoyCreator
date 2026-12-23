@@ -43,4 +43,5 @@
     <string name="hover_spritelab_use_in_studio">Put this animation in this project\'s film and open it in Studio</string>
     <string name="spritelab_gif_making">Making the GIF…</string>
     <string name="spritelab_gif_failed">Couldn\'t make the GIF</string>
+    <string name="spritelab_empty_not_added">This cell is empty, so it was not added</string>
 </resources>

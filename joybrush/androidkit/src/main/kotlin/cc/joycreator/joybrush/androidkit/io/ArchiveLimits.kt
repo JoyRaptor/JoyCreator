@@ -20,6 +20,8 @@ internal object ArchiveLimits {
     var thumbnail = 32 * 1024 * 1024
     var strokes = 64 * 1024 * 1024
     var brush = 4 * 1024 * 1024
+    /** A save fuller than this is told it is close ([fill]). */
+    var nearly = 0.9
 
     /** How full the last drawing admitted for saving is: 1.0 is at a bound. */
     @Volatile var fill = 0.0

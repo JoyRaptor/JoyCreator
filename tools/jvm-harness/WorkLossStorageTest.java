@@ -139,6 +139,25 @@ public class WorkLossStorageTest {
             check(storage().load(saved.getId()) == null, "partial orphan never opens");
         }
 
+        // ── The project LIST: whatever opens must be listed, or nobody can tap it (12-23). It read project.json only, so
+        // a save cut off or stopped half way took the project off the list although opening it would have worked.
+        for (String state : new String[]{"no main, whole stage", "no main, backup only", "cut-off main, backup", "both cut off"}) {
+            FaditorProject p = new FaditorProject("Holiday \"2026\"");
+            p.getTimeline().addAudioClip(new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.parse("file:///a.wav"), 1000));
+            check(storage().save(p) && storage().save(p), "list: saved twice");
+            File dir = projectDir(p.getId()), main = new File(dir, "project.json"), bak = new File(dir, "project.json.bak");
+            byte[] whole = Files.readAllBytes(main.toPath()), cut = java.util.Arrays.copyOf(whole, 300);
+            if (state.startsWith("no main, whole")) Files.move(main.toPath(), new File(dir, "project.json.tmp").toPath());
+            else if (state.startsWith("no main")) Files.delete(main.toPath());
+            else Files.write(main.toPath(), cut);
+            if (state.startsWith("both")) Files.write(bak.toPath(), cut);
+            boolean there = storage().exists(p.getId());
+            String name = null;
+            for (ProjectStorage.ProjectSummary s : storage().listProjects()) if (s.id.equals(p.getId())) name = s.name;
+            check("Holiday \"2026\"".equals(name), "list: " + state + ": listed by its name, was " + name);
+            check(there, "list: " + state + ": it exists");
+        }
+
         // ── The app stopped between the two renames of a save: project.json is away, the backup is one save old and
         // the newest save lies whole in project.json.tmp. The newest one opens.
         {

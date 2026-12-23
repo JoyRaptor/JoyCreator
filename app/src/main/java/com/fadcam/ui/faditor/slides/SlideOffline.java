@@ -147,10 +147,14 @@ public final class SlideOffline {
 
     /** The page as it is drawn: the slide's own code with the guard in front (after the doctype, or it would lay out differently). */
     @NonNull
-    public static String guarded(@NonNull String html) {
+    public static String guarded(@NonNull String html) { return guarded(html, ""); }
+
+    /** As {@link #guarded(String)}, with {@code first} of the app's own after the guard. */
+    @NonNull
+    static String guarded(@NonNull String html, @NonNull String first) {
         Matcher m = DOCTYPE.matcher(html);
         int at = m.find() ? m.end() : 0;
-        return html.substring(0, at) + GUARD + html.substring(at);
+        return html.substring(0, at) + GUARD + first + html.substring(at);
     }
 
     /** Whether a refused request was for a picture (it gets the note). {@code accept}: the request's Accept line. */

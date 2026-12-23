@@ -36,6 +36,8 @@ final class SlideOfflineClient extends WebViewClient {
     private final Context context;
     @Nullable private volatile File page;
     private volatile boolean usesWeb;
+    /** The app's own piece of page, before the card's. */
+    @NonNull volatile String first = "";
     private final List<String> bringing = Collections.synchronizedList(new ArrayList<>());
     private final Set<String> without = ConcurrentHashMap.newKeySet();
 
@@ -151,7 +153,7 @@ final class SlideOfflineClient extends WebViewClient {
         without.clear();
         String html = SlideHtmlReader.read(file);
         usesWeb = html != null && SlideOffline.wantsOutside(html);
-        return html == null ? null : answer(200, "OK", "text/html", bytes(SlideOffline.guarded(html)));
+        return html == null ? null : answer(200, "OK", "text/html", bytes(SlideOffline.guarded(html, first)));
     }
 
     @NonNull

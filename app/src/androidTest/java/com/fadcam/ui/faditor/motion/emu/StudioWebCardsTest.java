@@ -190,14 +190,14 @@ public final class StudioWebCardsTest {
         assertEquals("the card fits the preview, with its picture", "\"100 64\"", said);
     }
 
-    /** How wide the card's stage is, in % of the preview, and its picture's own width. */
+    /** How wide the card's stage is, in % of the preview, and its picture's own width; "unseen" while it is hidden. */
     private static String ask(FaditorEditorActivity a) throws Exception {
         AtomicReference<com.fadcam.ui.faditor.slides.GeneratedSlideView> card = new AtomicReference<>();
         onMain(() -> look(a.getWindow().getDecorView(), card));
         assertTrue("a card is in the preview", card.get() != null);
         AtomicReference<String> said = new AtomicReference<>();
         java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
-        onMain(() -> card.get().evaluateJavascript("(function(){var s=document.getElementById('stage');if(!s||!s.offsetWidth)return '';var r=s.getBoundingClientRect(),i=document.images[0];"
+        onMain(() -> card.get().evaluateJavascript("(function(){var s=document.getElementById('stage');if(!s||!s.offsetWidth||getComputedStyle(document.documentElement).opacity==0)return 'unseen';var r=s.getBoundingClientRect(),i=document.images[0];"
                 + "return Math.round(100*r.width/innerWidth)+' '+(i?i.naturalWidth:0)})()", v -> { said.set(v); done.countDown(); }));
         assertTrue("the page answers", done.await(10, java.util.concurrent.TimeUnit.SECONDS));
         return said.get();

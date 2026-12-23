@@ -63,15 +63,8 @@ public class GeneratedSlideView extends WebView {
         settings.setUseWideViewPort(false);
         settings.setLoadWithOverviewMode(false);
 
-        SlideOfflineClient.guard(this);
+        SlideOfflineClient.guard(this).first = UNSEEN;
         setWebChromeClient(new SlideChrome() {
-            /** Something from the web can hold "ready" up for seconds: scaled as soon as the stage is there. */
-            @Override
-            public void onProgressChanged(WebView view, int progress) {
-                super.onProgressChanged(view, progress);
-                if (!ready) evaluateJavascript("document.getElementById('stage')&&" + FIT_JS, null);
-            }
-
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);
@@ -143,8 +136,18 @@ public class GeneratedSlideView extends WebView {
      * A CSS transform has no minimum, unlike page zoom.
      */
     private void fitStage() {
-        evaluateJavascript(FIT_JS, null);
+        evaluateJavascript(FIT_JS + SEEN, null);
     }
+
+    private static final String SEEN = "document.documentElement.style.opacity='';";
+
+    /**
+     * Unseen until it is scaled: something from the web can hold "ready" up for seconds, and the card stood there far
+     * too big. Not scaled earlier instead: a card that measures itself as it starts would get other numbers than in the
+     * film. A card that never says it is ready is shown a second after it loaded.
+     */
+    private static final String UNSEEN = "<script>document.documentElement.style.opacity='0';"
+            + "addEventListener('load',function(){setTimeout(function(){" + SEEN + "},1000)});</script>";
 
     /**
      * Installs {@code __jbFit} once and runs it. It scales the #stage element (the body when a

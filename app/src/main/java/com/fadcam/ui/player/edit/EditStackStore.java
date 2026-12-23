@@ -37,6 +37,20 @@ public final class EditStackStore {
     }
 
     private static EditStack memo;
+    /**
+     * The files that play with edits, for the main thread; null before the first read. The class's lock is held while the
+     * recipes wait for the folder's one thread, which may be copying a big recording: the Library asked under that lock for
+     * every card and stood still until the copy was done (12-22).
+     */
+    private static volatile java.util.Set<String> editedNow;
+
+    /** The class's lock held: what {@link #peekEdited} answers from now on. */
+    private static void publish() {
+        java.util.Set<String> now = new java.util.HashSet<>();
+        for (String k : memo.sources()) if (memo.edited(k)) now.add(k);
+        editedNow = now;
+    }
+
     private static RenderCache cache;
 
     private EditStackStore() {}
@@ -44,30 +58,36 @@ public final class EditStackStore {
     @WorkerThread
     @NonNull
     public static synchronized EditStack read(@NonNull Context c) {
-        if (memo == null) memo = EditStack.parse(load(c.getApplicationContext()));
+        if (memo == null) {
+            memo = EditStack.parse(load(c.getApplicationContext()));
+            publish();
+        }
         return memo;
     }
 
     /** True once the recipes were read this run (so {@link #peekEdited} can answer at once). */
-    public static synchronized boolean loaded() { return memo != null; }
+    public static boolean loaded() { return editedNow != null; }
 
     /** Main-thread safe: true when this file plays with edits, as far as is known now (false before loading). */
-    public static synchronized boolean peekEdited(@NonNull String key) { return memo != null && memo.edited(key); }
+    public static boolean peekEdited(@NonNull String key) {
+        java.util.Set<String> now = editedNow;
+        return now != null && now.contains(key);
+    }
 
     private static final java.util.List<Runnable> waiting = new java.util.ArrayList<>();
 
     /** Reads the recipes in the background once, then runs {@code then} on the main thread (Library badges). */
     public static void warm(@NonNull Context c, @NonNull Runnable then) {
         final Context app = c.getApplicationContext();
-        synchronized (EditStackStore.class) {
-            if (memo != null) { then.run(); return; }
+        if (loaded()) { then.run(); return; }
+        synchronized (waiting) {   // never the class's lock here: the reader holds it for as long as the folder is busy
             waiting.add(then);
             if (waiting.size() > 1) return;
         }
         new Thread(() -> {
             read(app);
             java.util.List<Runnable> go;
-            synchronized (EditStackStore.class) { go = new java.util.ArrayList<>(waiting); waiting.clear(); }
+            synchronized (waiting) { go = new java.util.ArrayList<>(waiting); waiting.clear(); }
             android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
             for (Runnable r : go) main.post(r);
         }, "edits-read").start();
@@ -79,6 +99,7 @@ public final class EditStackStore {
         EditStack s = read(c);
         ch.apply(s);
         s.trim(MAX_FILES);
+        publish();
         store(c.getApplicationContext(), s.toJson());
     }
 
@@ -118,9 +139,11 @@ public final class EditStackStore {
                 if (memo == null) {
                     memo = EditStack.parse(jf.fs.stat(FOLDER_FILE) == null ? null
                             : new String(jf.readAll(FOLDER_FILE), StandardCharsets.UTF_8));
+                    publish();
                 }
                 if (!memo.sources().contains(from)) return;
                 memo.renamed(from, to);
+                publish();
                 jf.writeAtomic(FOLDER_FILE, memo.toJson().getBytes(StandardCharsets.UTF_8));
                 cache(app).renamed(from, to);
                 FLog.i(TAG, "edits follow " + from + " -> " + to);

@@ -1,0 +1,95 @@
+package com.fadcam.services;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.os.Process;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+
+/** Only a file with no film at all is ever taken away; a file with any film, or one that makes no sense, stays. */
+@RunWith(AndroidJUnit4.class)
+public class EmptyTakeTest {
+    private static final int NOBODY = 999_999;      // no such process
+    private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
+    private final File f = new File(app.getCacheDir(), "TEST_take.mp4");
+    private final byte[] opening = both(box("ftyp", new byte[20]), box("moov", both(box("mvhd", new byte[100]), box("mvex", new byte[32]))));
+
+    @After public void away() {
+        f.delete();
+        app.getSharedPreferences("open_take", 0).edit().clear().commit();
+    }
+
+    @Test public void whatGoesAndWhatStays() throws IOException {
+        assertTrue("an empty file goes", goes(new byte[0]));
+        assertTrue("an opening with no film goes", goes(opening));
+        assertFalse("film stays", goes(both(opening, both(box("moof", new byte[60]), box("mdat", new byte[900])))));
+        assertFalse("half a piece of film stays", goes(both(opening, new byte[]{0, 0, 9, 9, 'm', 'o', 'o', 'f', 1, 2})));
+        assertFalse("a tail too short to read stays", goes(both(opening, new byte[]{0, 0, 9})));
+        assertFalse("an ordinary video stays", goes(both(box("ftyp", new byte[20]), box("moov", box("mvhd", new byte[100])))));
+        assertFalse("a file that is no video stays", goes("not a video at all, whatever its name says".getBytes()));
+    }
+
+    @Test public void theAppDied() throws IOException {
+        put(opening);
+        note(Process.myPid());
+        assertFalse("a take being filmed is left alone", EmptyTake.sweep(app));
+        assertTrue(f.exists());
+        note(NOBODY);
+        assertTrue("its file with no film goes at the next start", EmptyTake.sweep(app));
+        assertFalse(f.exists());
+        put(both(opening, box("moof", new byte[60])));
+        note(NOBODY);
+        assertFalse("one with film stays", EmptyTake.sweep(app));
+        assertEquals("and is not looked at again", null, app.getSharedPreferences("open_take", 0).getString("file", null));
+        assertTrue(f.exists());
+    }
+
+    private void note(int pid) {
+        app.getSharedPreferences("open_take", 0).edit().putString("file", f.getAbsolutePath()).putInt("pid", pid).commit();
+    }
+
+    private boolean goes(byte[] what) throws IOException {
+        put(what);
+        EmptyTake t = new EmptyTake();
+        t.made(app, f, null);
+        boolean said = t.removeIfEmpty(app);
+        assertEquals("it says what it did", said, !f.exists());
+        return said;
+    }
+
+    private void put(byte[] what) throws IOException {
+        try (FileOutputStream o = new FileOutputStream(f)) { o.write(what); }
+    }
+
+    private static byte[] box(String type, byte[] in) {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        try (DataOutputStream d = new DataOutputStream(b)) {
+            d.writeInt(8 + in.length);
+            d.writeBytes(type);
+            d.write(in);
+        } catch (IOException e) {
+            throw new AssertionError(e);
+        }
+        return b.toByteArray();
+    }
+
+    private static byte[] both(byte[] a, byte[] b) {
+        byte[] out = java.util.Arrays.copyOf(a, a.length + b.length);
+        System.arraycopy(b, 0, out, a.length, b.length);
+        return out;
+    }
+}

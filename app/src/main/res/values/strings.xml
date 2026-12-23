@@ -3254,6 +3254,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="toast_failed_open_file">Failed to open file for writing</string>
     <string name="record_no_room_to_start">There is not enough room on this phone to record. Free up some space and try again.</string>
     <string name="record_stopped_low_space">The phone is almost full, so the recording stopped. Everything recorded so far is saved.</string>
+    <string name="record_stopped_nothing_kept">The recording stopped before any of it could be saved. Make some room on the phone, then try again.</string>
     <string name="record_stopped_write_problem">The recording could not be saved any more, so it stopped. Everything recorded up to then is kept.</string>
     <string name="toast_cannot_write_custom_dir">Couldn\'t save to the folder you chose</string>
     <string name="toast_failed_create_file">Couldn\'t create the file to save into</string>

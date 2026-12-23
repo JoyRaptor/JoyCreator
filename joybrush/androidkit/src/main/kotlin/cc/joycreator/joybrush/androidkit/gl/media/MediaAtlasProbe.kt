@@ -52,8 +52,8 @@ internal object MediaAtlasProbe {
         // the water park and comes back in ANOTHER slot (the stores would lose the flow and round the state): the window's bits.
         // atOnce (MED-c 12-23): scrambled, its paste steps in compute (blades' many at a time, MED-f: hair brushes' one by one). The same rules in another shader, so a
         // rounding may differ: how far any of it is from the window is reported, and the look must be the same to a level.
-        val kinds = listOf("window", "atlas", "scrambled", "broken", "pasteCopy", "banded", "catchUp", "parked", "atOnce")
-        val PK = kinds.indexOf("parked"); val AO = kinds.indexOf("atOnce")
+        val kinds = listOf("window", "atlas", "scrambled", "broken", "pasteCopy", "banded", "catchUp", "parked", "atOnce", "wide")   // wide (MED-f): atOnce, its blades' steps as jobs of their own
+        val PK = kinds.indexOf("parked"); val AO = kinds.indexOf("atOnce"); val WD = kinds.indexOf("wide")
         val engines = kinds.map { k ->
             MediaLayerEngine(shaders, atlasMode = k != "window" && k != "pasteCopy", atlasBroken = k == "broken").also {
                 // An atlas engine gets one more row of slots: its last slot is the zero slot (MediaAtlasGl.zeroSlot), never a tile's.
@@ -64,7 +64,7 @@ internal object MediaAtlasProbe {
         }
         // B2's free placement: the same 3 × 3 tiles, every one in a slot that is not its own (no two neighbours adjacent in
         // the atlas the way they are on the layer). Read back un-shuffled, it must be the window's bits.
-        for (i in listOf(2, 5, PK, AO)) engines[i].setResidency(SCRAMBLE.withIndex().associate { (t, slot) -> cc.joycreator.joybrush.core.paint.Tiles.key(t % 3, t / 3) to slot })
+        for (i in listOf(2, 5, PK, AO, WD)) engines[i].setResidency(SCRAMBLE.withIndex().associate { (t, slot) -> cc.joycreator.joybrush.core.paint.Tiles.key(t % 3, t / 3) to slot })
         val park = MediaWaterPark(1, 9, cols = 3, rows = 3)
         var parkedSlots = SCRAMBLE.copyOf()
         var parkNs = 0L; var parkTiles = 0
@@ -92,6 +92,7 @@ internal object MediaAtlasProbe {
             }
             GLES30.glFinish(); parkNs += System.nanoTime() - t0; parkTiles += 9
         }
+        val askedWide = MediaLayerEngine.bladeStepsWide
         val report = JSONObject().put("probe", "mediaAtlasB1").put("size", SIZE).put("renderer", GLES30.glGetString(GLES30.GL_RENDERER))
         val read = IntArray(1).also { GLES30.glGenFramebuffers(1, it, 0) }[0]
         try {
@@ -102,7 +103,7 @@ internal object MediaAtlasProbe {
             fun compare(name: String, frames: Int) {
                 // Each engine against the window as it is read: holding every engine's planes at once ran past the heap (10-24).
                 fun snap(i: Int): Map<String, IntArray> { val e = engines[i]; e.finishWaterJob()
-                    return snapshot(e, read, e.renderLook(interior, paper, look, ppm), if (i == 2 || i == 5 || i == AO) SCRAMBLE else if (i == PK) parkedSlots else null) }
+                    return snapshot(e, read, e.renderLook(interior, paper, look, ppm), if (i == 2 || i == 5 || i == AO || i == WD) SCRAMBLE else if (i == PK) parkedSlots else null) }
                 val base = snap(0)
                 val o = JSONObject().put("stroke", name).put("frames", frames)
                 for ((i, k) in kinds.withIndex()) if (i > 0) o.put(k, diff(base, snap(i)))
@@ -163,7 +164,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(4)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 11, atOnce = i == AO) }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); MediaLayerEngine.bladeStepsWide = i == WD; e.pasteSteps(paste[i].take(), brush, paper, ppm, 11, atOnce = i == AO || i == WD) }
                 }
                 compare("oil round", frames)
             }
@@ -177,7 +178,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(5)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 20 + i4, atOnce = i == AO) }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); MediaLayerEngine.bladeStepsWide = i == WD; e.pasteSteps(paste[i].take(), brush, paper, ppm, 20 + i4, atOnce = i == AO || i == WD) }
                 }
                 compare("hair: $name", frames)
             }
@@ -191,7 +192,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(5)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 12, atOnce = i == AO) }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); MediaLayerEngine.bladeStepsWide = i == WD; e.pasteSteps(paste[i].take(), brush, paper, ppm, 12, atOnce = i == AO || i == WD) }
                 }
                 compare("palette knife", frames)
             }
@@ -207,7 +208,7 @@ internal object MediaAtlasProbe {
                 var frames = 0
                 for (chunk in pts.chunked(4)) {
                     frames++
-                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 13, atOnce = i == AO) }
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); MediaLayerEngine.bladeStepsWide = i == WD; e.pasteSteps(paste[i].take(), brush, paper, ppm, 13, atOnce = i == AO || i == WD) }
                 }
                 compare(label, frames)
             }
@@ -260,6 +261,9 @@ internal object MediaAtlasProbe {
             report.put("atOnceVsWindowPixels", atOnceBad).put("atOnceLookLevels", atOnceLevel).put("atOnceMostPaintMm", atOnceMost).put("atOncePass", atOncePass)
             report.put("parkedVsWindowPixels", parkedBad).put("parkRoundTrips", parkTiles / 9)
                 .put("parkCopyMsPerTile", if (parkTiles > 0) parkNs / 1e6 / parkTiles else JSONObject.NULL)   // out AND back, 92 B a texel
+            var wideBad = 0L
+            for (i in 0 until strokes.length()) wideBad += strokes.getJSONObject(i).getJSONObject("wide").getLong("pixels")
+            report.put("wideVsWindowPixels", wideBad).put("wideSteps", engines[WD].pasteAtOnceSteps)
             var pasteBad = 0L
             for (i in 0 until strokes.length()) pasteBad += strokes.getJSONObject(i).getJSONObject("pasteCopy").getLong("pixels")
             report.put("atlasVsWindowPixels", atlasBad).put("scrambledVsWindowPixels", scrambledBad).put("pastePairsVsCopyPixels", pasteBad)
@@ -280,12 +284,13 @@ internal object MediaAtlasProbe {
             val catchUpCoarse = engines[kinds.indexOf("catchUp")].coarseWater
             report.put("catchUpCompared", !catchUpCoarse)
             report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && (catchUpCoarse || catchUpBad == 0L) && parkedBad == 0L &&
-                (atOncePass || !engines[AO].bladeAtOnce || !engines[AO].hairAtOnce) && brokenSeen > 0L && !vacuous &&
+                wideBad == 0L && (atOncePass || !engines[AO].bladeAtOnce || !engines[AO].hairAtOnce) && brokenSeen > 0L && !vacuous &&
                 (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) &&
                 (MediaLayerEngine.pasteBands < 2 || !MediaLayerEngine.pairBands || engines[2].pastePairedBandSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
         } catch (e: Throwable) {
             report.put("pass", false).put("error", e.toString()).put("at", e.stackTrace.take(8).joinToString(" < ") { "${it.fileName}:${it.lineNumber}" })
         } finally {
+            MediaLayerEngine.bladeStepsWide = askedWide
             GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
             GLES30.glDeleteFramebuffers(1, intArrayOf(read), 0)
             engines.forEach { runCatching { it.release() } }

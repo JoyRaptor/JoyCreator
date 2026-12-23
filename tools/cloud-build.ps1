@@ -606,6 +606,7 @@ switch ($Cmd) {
         }
         if ($Rest.Count -ge 5) { $x.gpu = $Rest[4] }
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
+        if ($env:CLOUD_EMU_API) { $x.api = $env:CLOUD_EMU_API }   # another Android than 11, e.g. 34 (with gpu swiftshader)
         $id = Start-Build $Rest[0] "" "" $x
         $ok = Wait-Build $id
         # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one

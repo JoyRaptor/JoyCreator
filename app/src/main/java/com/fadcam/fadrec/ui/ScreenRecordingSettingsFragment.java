@@ -135,6 +135,10 @@ public class ScreenRecordingSettingsFragment extends Fragment implements com.fad
         root.findViewById(R.id.row_orientation).setOnClickListener(v -> showOrientationPicker());
         root.findViewById(R.id.row_audio_source).setOnClickListener(v -> showAudioSourcePicker());
         root.findViewById(R.id.row_video_splitting).setOnClickListener(v -> showVideoSplittingPicker());
+        root.findViewById(R.id.row_stay_ready).setOnClickListener(v -> {
+            com.fadcam.fadrec.MediaProjectionHelper.setStayReady(requireContext(), !com.fadcam.fadrec.MediaProjectionHelper.stayReady(requireContext()));
+            refreshValues();
+        });
         root.findViewById(R.id.row_menu_auto_pause).setOnClickListener(v -> {
             prefs.setMenuAutoPauseEnabled(!prefs.isMenuAutoPauseEnabled());
             refreshValues();
@@ -150,6 +154,10 @@ public class ScreenRecordingSettingsFragment extends Fragment implements com.fad
 
         View root = getView();
         if (root != null) {
+            TextView ready = root.findViewById(R.id.value_stay_ready);
+            if (ready != null) {
+                ready.setText(com.fadcam.fadrec.MediaProjectionHelper.stayReady(requireContext()) ? R.string.setting_on : R.string.setting_off);
+            }
             TextView autoPause = root.findViewById(R.id.value_menu_auto_pause);
             if (autoPause != null) {
                 autoPause.setText(prefs.isMenuAutoPauseEnabled()

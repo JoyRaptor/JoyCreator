@@ -1,0 +1,339 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.clip;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.field;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.invoke;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.places;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.shot;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.sound;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.tap;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.R;
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.sound.CloseUpView;
+import com.fadcam.ui.faditor.sound.SoundDesk;
+import com.fadcam.ui.faditor.sound.SoundStartView;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.transcript.NamedTranscript;
+import com.fadcam.ui.faditor.transcript.Transcript;
+import com.fadcam.ui.faditor.transcript.TranscriptPanelView;
+import com.fadcam.ui.faditor.transcript.TranscriptWord;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+
+/**
+ * W1-P014, editing sound in the real editor with a finger's own events: the Sound door, the close-up, a stretch swept
+ * and cut and tapped back, ums and gaps, and the transcript reading a sound as sound. The TEST voice speaks at 0-2, 3-6
+ * and 8-10 s.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioSoundDeskTest {
+    /** As drawn: 112 dp to the second. */
+    private static final float DP_PER_S = 112f;
+
+    /** Sound in New: one big Record, which stops itself; then the recording is there with its close-up. */
+    @Test public void theSoundDoorRecordsAtOnce() throws Exception {
+        MotionEmu.ins().getUiAutomation().grantRuntimePermission(MotionEmu.ins().getTargetContext().getPackageName(),
+                android.Manifest.permission.RECORD_AUDIO);
+        FaditorProject shots = new FaditorProject("p014-door");
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(MotionEmu.ins().getTargetContext(),
+                FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_START_BLANK_AUDIO, true))) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            shot(shots, "1-start");
+            View start = find(a.findViewById(R.id.player_container), SoundStartView.class);
+            onMain(() -> assertTrue("Record stands where the picture would be", start.isShown()));
+            onMain(() -> ((ViewGroup) start).getChildAt(1).performClick());
+            Thread.sleep(3500);
+            shot(shots, "2-recording");
+            onMain(() -> ((ViewGroup) start).getChildAt(1).performClick());
+            Thread.sleep(3000);
+            shot(shots, "3-recorded");
+            onMain(() -> {
+                assertEquals("one sound", 1, timeline(a).getAudioClips().size());
+                AudioClip c = timeline(a).getAudioClips().get(0);
+                assertEquals("Recording", c.getLabel());
+                assertTrue("about as long as it ran: " + c.getTrimmedDurationMs(), c.getTrimmedDurationMs() > 2000);
+                assertFalse("Record is gone", start.isShown());
+                assertTrue("the close-up is there", desk(a).isShown());
+            });
+        }
+    }
+
+    /** Hold and sweep in the close-up, Cut, and the + brings it back; each one Undo. */
+    @Test public void aStretchIsSweptCutAndTappedBack() throws Exception {
+        FaditorProject p = new FaditorProject("p014-stretch");
+        p.getTimeline().addAudioClip(voice(), false);
+        p.getTimeline().addAudioClip(sound("music", "m", 0, 14_000, true), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            seek(a, 4500);
+            Thread.sleep(5000);
+            shot(p, "1-close-up");
+            CloseUpView w = closeUp(a);
+            // "over the" is at 3.5 to 4.4 s
+            sweep(w, xAt(w, a, 3520), xAt(w, a, 4350), w.getHeight() * 0.3f);
+            Thread.sleep(600);
+            shot(p, "2-picked");
+            onMain(() -> assertTrue("a stretch is picked: " + desk(a).focus().from() + "-" + desk(a).focus().to(),
+                    Math.abs(desk(a).focus().from() - 3470) < 60 && Math.abs(desk(a).focus().to() - 4430) < 60));
+            tap("Cut");
+            Thread.sleep(4000);
+            shot(p, "3-cut");
+            String[] got = new String[1];
+            onMain(() -> got[0] = places(a, "voice"));
+            assertTrue("two pieces that touch: " + got[0], got[0].matches("0:0-34\\d\\d 34\\d\\d:44\\d\\d-10000"));
+            onMain(() -> assertEquals("the music is whole", 1, places(a, "music").split(" ").length));
+            // The playhead stands on the seam: its + is in the middle, at the foot of the wave.
+            float d = w.getResources().getDisplayMetrics().density;
+            touch(w, w.getWidth() / 2f, w.getHeight() - 54 * d - 11 * d);
+            Thread.sleep(2500);
+            shot(p, "4-back");
+            onMain(() -> assertEquals("the piece is back and it is one clip", "0:0-10000", places(a, "voice")));
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("Undo of the +", got[0], places(a, "voice")));
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("Undo of the cut", "0:0-10000", places(a, "voice")));
+            onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("Redo cuts again", got[0], places(a, "voice")));
+            shot(p, "5-redone");
+            // The same + on the timeline's own row.
+            EditorTimelineView t = (EditorTimelineView) field(a, "editorTimeline");
+            onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 3470L));
+            Thread.sleep(800);
+            float[] at = new float[2];
+            onMain(() -> {
+                android.graphics.RectF[] row = new android.graphics.RectF[1];
+                try {
+                    java.lang.reflect.Field f = EditorTimelineView.class.getDeclaredField("soundBody");
+                    f.setAccessible(true);
+                    @SuppressWarnings("unchecked") java.util.function.Function<String, android.graphics.RectF> body =
+                            (java.util.function.Function<String, android.graphics.RectF>) f.get(t);
+                    row[0] = body.apply(clip(a, "voice").getId());
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+                at[0] = t.getWidth() / 2f;
+                at[1] = row[0].bottom - 8 * d;
+            });
+            touch(t, at[0], at[1]);
+            Thread.sleep(2500);
+            shot(p, "6-back-on-timeline");
+            onMain(() -> assertEquals("the + on the timeline puts it back too", "0:0-10000", places(a, "voice")));
+        }
+    }
+
+    /** Ums, gaps: everything is marked first, a tap keeps one, one button cuts the rest, one Undo. */
+    @Test public void umsAndGapsAreMarkedThenCut() throws Exception {
+        FaditorProject p = new FaditorProject("p014-find");
+        p.getTimeline().addAudioClip(voice(), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            seek(a, 1400);
+            Thread.sleep(3000);
+            tap("Ums, gaps");
+            Thread.sleep(4000);
+            shot(p, "1-marked");
+            int[] n = new int[1];
+            onMain(() -> n[0] = desk(a).focus().going().size());
+            assertEquals("two gaps and one um", 3, n[0]);
+            CloseUpView w = closeUp(a);
+            touch(w, xAt(w, a, 200), w.getHeight() * 0.3f);   // the um
+            Thread.sleep(500);
+            shot(p, "2-kept-one");
+            onMain(() -> assertEquals("the um stays", 2, desk(a).focus().going().size()));
+            onMain(() -> find(a.getWindow().getDecorView(), "Cut 2").performClick());
+            Thread.sleep(3000);
+            shot(p, "3-cut");
+            String[] got = new String[1];
+            onMain(() -> got[0] = places(a, "voice"));
+            assertEquals("three pieces: " + got[0], 3, got[0].split(" ").length);
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("one Undo", "0:0-10000", places(a, "voice")));
+        }
+    }
+
+    /** The transcript of a sound: speakers, ums, gaps; a sweep picks, Cut cuts, a tap on a cut word brings it back. */
+    @Test public void theTranscriptReadsASoundAsSound() throws Exception {
+        FaditorProject p = new FaditorProject("p014-words");
+        AudioClip v = voice();
+        v.getTranscript().setParagraphSpeaker(0, "Ann");
+        p.getTimeline().addAudioClip(v, false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            tap("Words");
+            Thread.sleep(2500);
+            shot(p, "1-words");
+            TranscriptPanelView t = a.findViewById(R.id.transcript_view);
+            onMain(() -> assertTrue("it reads as sound", t.inSoundMode()));
+            float[] one = word(t, 5), two = word(t, 6);
+            sweep(t, one[0], two[0], one[1]);
+            Thread.sleep(600);
+            shot(p, "2-swept");
+            onMain(() -> assertTrue("two words are picked: " + desk(a).focus().from() + "-" + desk(a).focus().to(),
+                    desk(a).focus().from() == 3470 && desk(a).focus().to() == 4430));
+            onMain(() -> assertFalse("nothing is struck", t.getTranscript().words.get(5).struck));
+            tap("Cut");
+            Thread.sleep(3000);
+            shot(p, "3-cut");
+            onMain(() -> assertEquals("cut in two", 2, places(a, "voice").split(" ").length));
+            one = word(t, 5);
+            touch(t, one[0], one[1]);
+            Thread.sleep(2500);
+            shot(p, "4-back");
+            onMain(() -> assertEquals("back", "0:0-10000", places(a, "voice")));
+        }
+    }
+
+    /** Over a film the close-up opens with its button, see-through on the picture's foot, and Back closes it. */
+    @Test public void overAFilmItOpensWithAButton() throws Exception {
+        File film = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_p014_film.mp4");
+        MotionFootageTransitionTest.film(film, 640, 360, 300);
+        FaditorProject p = new FaditorProject("p014-film");
+        p.getTimeline().addClip(new Clip(Uri.fromFile(film), 10_000));
+        p.getTimeline().addAudioClip(voice(), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(5000);
+            onMain(() -> assertFalse("the picture is clear until it is asked for", desk(a).isShown()));
+            choose(a, "voice");
+            seek(a, 4000);
+            Thread.sleep(1000);
+            shot(p, "0-before");
+            onMain(() -> a.findViewById(R.id.tool_close_up).performClick());
+            Thread.sleep(3000);
+            shot(p, "1-open");
+            onMain(() -> assertTrue(desk(a).isShown()));
+            CloseUpView w = closeUp(a);
+            touch(w, xAt(w, a, 4200), w.getHeight() - 40 * w.getResources().getDisplayMetrics().density);   // a word
+            Thread.sleep(500);
+            shot(p, "2-word");
+            onMain(() -> assertTrue("the word is picked", desk(a).focus().oneWord() >= 0));
+            onMain(() -> a.getOnBackPressedDispatcher().onBackPressed());
+            onMain(() -> assertFalse("Back lets go first", desk(a).focus().picked()));
+            onMain(() -> a.getOnBackPressedDispatcher().onBackPressed());
+            onMain(() -> assertFalse("then closes it", desk(a).isShown()));
+        }
+    }
+
+    // ── the pieces ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    private static AudioClip voice() throws Exception {
+        AudioClip v = sound("voice", "v", 0, 10_000, false);
+        Transcript t = new Transcript();
+        String[] w = {"um", "this", "is", "it.", "We", "over", "the", "over", "the", "wide", "lake", "today", "Then", "right"};
+        long[] at = {0, 600, 1000, 1500, 3000, 3500, 4000, 4500, 5000, 5300, 5600, 5850, 8100, 9000};
+        long[] end = {400, 900, 1300, 1950, 3400, 3900, 4400, 4900, 5250, 5550, 5830, 6000, 8800, 9800};
+        for (int i = 0; i < w.length; i++) t.words.add(new TranscriptWord(w[i], at[i], end[i]));
+        v.addTranscript(new NamedTranscript("TEST", "test", t));
+        return v;
+    }
+
+    private static SoundDesk desk(FaditorEditorActivity a) { return (SoundDesk) field(a, "soundDesk"); }
+
+    private static CloseUpView closeUp(FaditorEditorActivity a) {
+        return find(desk(a).closeUp(), CloseUpView.class);
+    }
+
+    private static void choose(FaditorEditorActivity a, String label) throws Exception {
+        onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, label).getId()));
+        Thread.sleep(500);
+    }
+
+    private static void seek(FaditorEditorActivity a, long ms) {
+        onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, ms));
+    }
+
+    private static float xAt(CloseUpView w, FaditorEditorActivity a, long ms) {
+        long head = ((EditorTimelineView) field(a, "editorTimeline")).getPlayheadPositionMs();
+        return w.getWidth() / 2f + (ms - head) / 1000f * DP_PER_S * w.getResources().getDisplayMetrics().density;
+    }
+
+    /** The middle of a word in the transcript. */
+    private static float[] word(TranscriptPanelView t, int i) {
+        float x = ((float[]) field(t, "wordX"))[i] + ((float[]) field(t, "wordW"))[i] / 2;
+        float y = ((float[]) field(t, "wordY"))[i] + (Float) field(t, "lineHeight") / 2 - (Integer) field(t, "scrollY");
+        return new float[]{x, y};
+    }
+
+    private static <T extends View> T find(View in, Class<T> kind) {
+        if (kind.isInstance(in)) return kind.cast(in);
+        if (in instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+                T t = find(((ViewGroup) in).getChildAt(i), kind);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
+    private static View find(View in, String starts) {
+        if (in instanceof android.widget.TextView && String.valueOf(((android.widget.TextView) in).getText()).startsWith(starts)) return in;
+        if (in instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {
+                View t = find(((ViewGroup) in).getChildAt(i), starts);
+                if (t != null) return t;
+            }
+        }
+        return null;
+    }
+
+    private static void send(View v, long down, int act, float x, float y) {
+        onMain(() -> {
+            MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), act, x, y, 0);
+            v.dispatchTouchEvent(e);
+            e.recycle();
+        });
+    }
+
+    private static void touch(View v, float x, float y) throws Exception {
+        long t = SystemClock.uptimeMillis();
+        send(v, t, MotionEvent.ACTION_DOWN, x, y);
+        Thread.sleep(60);
+        send(v, t, MotionEvent.ACTION_UP, x, y);
+    }
+
+    /** Hold, then slide across. */
+    private static void sweep(View v, float x0, float x1, float y) throws Exception {
+        long t = SystemClock.uptimeMillis();
+        send(v, t, MotionEvent.ACTION_DOWN, x0, y);
+        Thread.sleep(800);
+        for (int i = 1; i <= 8; i++) {
+            send(v, t, MotionEvent.ACTION_MOVE, x0 + (x1 - x0) * i / 8f, y);
+            Thread.sleep(30);
+        }
+        send(v, t, MotionEvent.ACTION_UP, x1, y);
+    }
+}

@@ -54,6 +54,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = 8
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.stepsAtOnce = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.STEPS_AT_ONCE_SHIPPED
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.hairStepsAtOnce = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.HAIR_AT_ONCE_SHIPPED
+        cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bladeStepsWide = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.BLADE_WIDE_SHIPPED
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pairBands = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.PAIR_BANDS_SHIPPED
         if (spec.coarseWater != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.coarseWaterDefault = coarseBefore
         if (spec.fastPaint != null) cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.fastPaintDefault = fastPaintBefore
@@ -100,6 +101,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val stepsAtOnce: Boolean? = null,
                /** `jb_hair_at_once`: a hair brush's steps in compute (MediaLayerEngine.hairStepsAtOnce; shipped HAIR_AT_ONCE_SHIPPED). */
                val hairAtOnce: Boolean? = null,
+               /** `jb_blade_wide`: a blade's steps as jobs of their own (MediaLayerEngine.bladeStepsWide). */
+               val bladeWide: Boolean? = null,
                /** `jb_pair_bands`: banded paste steps pair (MediaLayerEngine.pairBands; shipped PAIR_BANDS_SHIPPED). */
                val pairBands: Boolean? = null,
                /** `jb_gl_binaries`: load shader programs from the app's saved driver binaries (GlProgramBinaries.enabled; shipped true). */
@@ -308,6 +311,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
         spec.copyTwo?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.copyTwo = it; Log.i(TAG, "copy two: $it") }
         spec.bandBatch?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bandBatch = it; Log.i(TAG, "band batch: $it") }
+        spec.bladeWide?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.bladeStepsWide = it; Log.i(TAG, "blade steps wide: $it") }
         spec.hairAtOnce?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.hairStepsAtOnce = it; Log.i(TAG, "hair steps at once: $it") }
         spec.stepsAtOnce?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.stepsAtOnce = it; Log.i(TAG, "steps at once: $it") }
         spec.pairBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pairBands = it; Log.i(TAG, "pair bands: $it") }
@@ -1896,6 +1900,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
                 bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
                 soakMinutes = intent.getFloatExtra("jb_soak_minutes", 30f).toDouble(),
+                bladeWide = if (intent.hasExtra("jb_blade_wide")) intent.getBooleanExtra("jb_blade_wide", true) else null,
                 hairAtOnce = if (intent.hasExtra("jb_hair_at_once")) intent.getBooleanExtra("jb_hair_at_once", true) else null,
                 stepsAtOnce = if (intent.hasExtra("jb_steps_at_once")) intent.getBooleanExtra("jb_steps_at_once", true) else null,
                 pairBands = if (intent.hasExtra("jb_pair_bands")) intent.getBooleanExtra("jb_pair_bands", true) else null,

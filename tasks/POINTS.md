@@ -87,8 +87,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| INT-export | Back or a screen rebuild while a picture is being exported drops it without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
-| INT-full | Full phone, then Home, then Android ends the app: the marks made while full are gone (read; the save says so while open) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-save-late | Pictures brought in while the screen goes off can stay unsaved for some seconds: ending the app then lost them (seen once, emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-folder | The Joy folder vanishing while an export is being written throws the export away without asking where else (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1061,3 +1061,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 First minutes in MusicScape and TitleScreen: no row was open, points unchanged. Typing takes the sample's place (it gave TITANHELLO), another look keeps your words without asking, a song keeps its name in Studio, one door in an empty lobby. Sprite Lab's sheet can't be lost and a tap while playing adds nothing. Five design picks wait for the owner (TEXT-1 card): 0
 - 2026-12-23 UX-GRP-d, f and g closed on the Note 9 (queue 1370, 16 of 16). Net -3. Found and fixed on the way: the icons of the picked set's buttons swallowed the tap (88fd02442; no row was open)
 - 2026-12-23 W1-P115 (orchestrator: the other early Studio menus): new row, Loop and Move drawers landed the same day: +3
+- 2026-12-23 jb-checks: Back and Home now wait for an export and say so; a full phone keeps room aside (64 MB or more) and saves into it, proven by a kill on a full emulator (old code 6 layers to 5, new 6 to 6). INT-export, INT-full closed: -2; INT-save-late, INT-folder added: +2

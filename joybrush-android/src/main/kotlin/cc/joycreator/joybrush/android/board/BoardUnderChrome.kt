@@ -19,6 +19,8 @@ class BoardUnderChrome(context: Context, private val covers: () -> List<View>) :
     /** Where nothing of a board is drawn now. */
     var holes: List<Rect> = emptyList()
         private set
+    /** The covers moved, came or went. */
+    var onMoved: (() -> Unit)? = null
     private val watch = ViewTreeObserver.OnPreDrawListener { look(); true }
 
     /** Reads where the covers stand now; draws again when they moved, came or went. */
@@ -28,7 +30,7 @@ class BoardUnderChrome(context: Context, private val covers: () -> List<View>) :
             val at = IntArray(2).also { v.getLocationInWindow(it) }
             Rect(at[0] - me[0], at[1] - me[1], at[0] - me[0] + v.width, at[1] - me[1] + v.height)
         }
-        if (now != holes) { holes = now; invalidate() }
+        if (now != holes) { holes = now; invalidate(); onMoved?.invoke() }
     }
 
     override fun onAttachedToWindow() { super.onAttachedToWindow(); viewTreeObserver.addOnPreDrawListener(watch) }

@@ -57,7 +57,9 @@ object BoardChromeLayout {
         /** Exact shared areas of overlapping clips. Fingers select here; a pen keeps painting. */
         val overlaps: List<Rect> = emptyList(),
         /** DOC-1r: a document board shrunk to its icon (owner's Collapse); a tap on the icon opens it again. */
-        val collapsed: Boolean = false)
+        val collapsed: Boolean = false,
+        /** JBW-6: where the tool strip and the layer column stand. A resting board's icon that touches one is left out. */
+        val covers: List<Rect> = emptyList())
 
     const val CHROME_ALPHA = .90f
     const val GLASS_ALPHA = .55f
@@ -213,7 +215,9 @@ object BoardChromeLayout {
                 add("bracket-$n-h",Rect(p.x,p.y,p.x+sx*14*d,p.y),Shape.LINE,Colour.PAPER,a,stroke=1f)
                 add("bracket-$n-v",Rect(p.x,p.y,p.x,p.y+sy*14*d),Shape.LINE,Colour.PAPER,a,stroke=1f)
             }
-            glyph("kind",centre(b.left-27*d,b.top+19*d,18f,18f),icon,tabTip,Colour.PAPER)
+            val tab=centre(b.left-27*d,b.top+19*d,18f,18f)
+            if(i.covers.any { it.intersects(tab) })return Layout(e,c,false,false,false)
+            glyph("kind",tab,icon,tabTip,Colour.PAPER)
             if(i.kind==BoardKind.ANIMATION && i.currentFrame!=1)text("rest-frame",b.left-33*d,b.top+31*d,12f,12f,"${i.currentFrame}",11f,Font.ARCHIVO,800)
             return Layout(e,c,false,false,false)
         }

@@ -3089,6 +3089,7 @@ public class ProjectStorage {
                 }
                 // §4.5 per-object lock (write-if-true; audio's eye = its existing mute).
                 if (ac.isLocked()) acJson.addProperty("objLocked", true);
+                if (ac.isFreeOfFilm()) acJson.addProperty("freeOfFilm", true);
                 // D10: struck-word cuts — HAND-serialized, not gson. Omit-at-default.
                 if (!ac.getRemovedSpans().isEmpty()) {
                     JsonArray spans = new JsonArray();
@@ -4196,6 +4197,7 @@ public class ProjectStorage {
                         }
                         // §4.5 per-object lock (tolerant: absent = false).
                         if (hasValue(acObj, "objLocked")) ac.setLocked(acObj.get("objLocked").getAsBoolean());
+                        if (hasValue(acObj, "freeOfFilm")) ac.setFreeOfFilm(acObj.get("freeOfFilm").getAsBoolean());
                         // D10: tolerant absence — every existing project predates this field.
                         if (hasValue(acObj, "removedSpans")) {
                             JsonArray spans = acObj.getAsJsonArray("removedSpans");

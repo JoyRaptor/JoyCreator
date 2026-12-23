@@ -46,6 +46,8 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         void more(@NonNull List<ItemHit> items);
         /** Who is kept together changed: one Undo, and say so. */
         void together(@NonNull Together.Step step, int said);
+        /** Tie a sound to the film clip above it, or free it: one Undo. */
+        void stitch(@NonNull String soundId);
         /** Picking started or stopped: handles, drawer and the Select button follow. */
         void pickingChanged(boolean on);
     }
@@ -218,6 +220,8 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         picked.startWith(id);
         return true;
     }
+
+    @Override public void onStitchTapped(@NonNull String soundId) { host.stitch(soundId); }
 
     /** Dropped on another thing: the two are kept together, with whatever each was already together with. */
     @Override

@@ -23,7 +23,8 @@ object SpaceReserve {
         val reserve = file(drawing)
         try {
             val wanted = (drawing.length() * 5 / 4 + SPARE).coerceAtMost(MOST)
-            if (reserve.length() >= wanted || usable + reserve.length() < wanted + LEFT_FREE) return
+            // Enough while it covers the drawing and half the spare: a drawing growing by a little does not rewrite it.
+            if (reserve.length() >= wanted - SPARE / 2 || usable + reserve.length() < wanted + LEFT_FREE) return
             // Written, not just sized: a sparse file holds no room.
             FileOutputStream(reserve).use { out ->
                 val block = ByteArray(1 shl 20)

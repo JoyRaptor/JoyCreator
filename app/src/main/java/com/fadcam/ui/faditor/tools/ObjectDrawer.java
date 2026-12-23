@@ -490,6 +490,9 @@ public final class ObjectDrawer extends LinearLayout {
         // icon row grew, the title's width shrank and the text WRAPPED. A drawer header must
         // be a fixed-height object: it may run out of room for CHARACTERS, never for ROWS.
         // Truncating a title costs a few letters; growing the header costs the whole drawer.
+        // The whole height of the line takes the tap that renames; the words are drawn as small as before.
+        titleView.setMinHeight(dp(38));
+        titleView.setGravity(Gravity.CENTER_VERTICAL);
         titleView.setMaxLines(1);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -507,6 +510,8 @@ public final class ObjectDrawer extends LinearLayout {
         pencilView.setTextSize(12);
         pencilView.setTextColor(TXT_DIM);
         pencilView.setPadding(dp(3), 0, dp(3), 0);
+        pencilView.setMinHeight(dp(38));
+        pencilView.setGravity(Gravity.CENTER_VERTICAL);
         pencilView.setVisibility(GONE);
         header.addView(pencilView, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 

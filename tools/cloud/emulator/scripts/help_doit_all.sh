@@ -51,7 +51,11 @@ done
 
 # ── nothing to do it to ─────────────────────────────────────────────────────────────────────────────────────────
 for q in "how do I add subtitles" "how do I cut out the ums" "how do I add transitions between clips" "how do I remove the silences" "how do I make a visualizer" "how do I transcribe my video"; do
-    use empty; question "$q"; b=$(state); vdump
+    for try in 1 2 3; do   # the emulator drops out now and then, and the dump is then the screen before: his question must be on it
+        adb wait-for-device; use empty; question "$q"; b=$(state); rm -f /tmp/ui.xml; vdump
+        [ "$(at "=$q")" != 0 ] && [ "${b#unreadable}" = "$b" ] && break; echo "asked again: $q"; settle 20
+    done
+    [ "$(at "=$q")" != 0 ]; ok $? "empty project: \"$q\" is on screen"; shot "empty_$(echo "$q" | tr ' ' _)"
     [ "$(at '=Do it for me')" = 0 ] && [ "$(state)" = "$b" ]; ok $? "empty project: \"$q\" offers nothing it can't do"
 done
 

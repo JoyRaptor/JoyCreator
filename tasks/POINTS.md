@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 316 points**
+**Total open: 315 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 39 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 32 |
-| **Total** | **316** |
+| Wave 1 | 31 |
+| **Total** | **315** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 128.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 127.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -306,7 +306,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (32)
+## Wave 1 (31)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -322,7 +322,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. The five faults the design round found are fixed, and four more like them (P014a-i, 12-22). Left for the new editor: a picture-in-picture with its own sound across a cut gap is not cut with it; the empty picture area above a sound-only timeline stays black. The new editor has no app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
-| W1-P019 | Studio: True surround sound export. Export 5.1 surround sound, not just stereo. (**channel order fixed 12-23**, c9b6dfc9e: Android's AAC encoder reads C,L,R,Ls,Rs,LFE. Emulator: six different tones each reach their own speaker, stereo fold-down right, files read with the PC's FFmpeg. Open: the same on the Note 9) | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P019 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
@@ -1022,3 +1021,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 ux-grp-build, Studio's first five minutes (fresh install, emulator, touches counted): beginner 27 to 20, pro 28 to 21, ten faults found and closed in the same turn, no row was open (caaa58a6f, run 51271256708). STF-a opened (+1): the owner's two picks
 - 2026-12-23 UX-GRP: the owner picked A1 B1 C3 D1 E1 F3 G2 H1, exactly as recommended. The picks row closes (-2) and becomes build rows d (+6), e (+8), f (+3), g (+5). Net +20
 - 2026-12-23 capture-edges: BOT2-k closed on the Note 9 (`1298-bot2k-ums-r7-note9`; the player card's Undo in `1298-bot2k-ums-player-r2-note9`): "Find the ums" could never find one. Without Whisper on the phone it compared the fast engine with itself, and the pauses it needs were never passed on. Rebuilt (`TwoListens`): six of six ums cut on two test clips, one Undo: -1
+- 2026-12-23 W1-P019 5.1 export closed: channel order fixed (c9b6dfc9e) and proven on the Note 9 (queue 1352, files read with the PC's FFmpeg: six tones each on their own channel, stereo fold-down right, sound on time): -1

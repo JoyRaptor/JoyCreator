@@ -457,3 +457,36 @@ Oil round beside a wash still running did not gain clearly (105-156 -> 119). In 
 roughly): Oil round 246 -> 80 ms a frame, Scraper 276 -> 84, 2B 60 -> 36.
 
 - **Left (MED-f):** big quick oil strokes while zoomed out: 130-200 oil steps, or 1200-1900 of the Scraper's, in one frame, 0.3-0.55 s.
+
+## 2026-12-23 Big quick oil strokes zoomed out (MED-f closed, jb-paint)
+
+**Where the time went (queue 1368):** a step of oil took 4-5 ms, and about 4 ms of that was the drawing pass around the paint: three
+framebuffer switches and some 600,000 pixels loaded and stored for about 20,000 painted. The paint rules themselves were cheap.
+
+**The new way:** the canvas under a run of steps is loaded into buffers once, every step is its own compute jobs on it, and it is stored
+once. Oil brushes: `jb_paste_hair.comp` (`PasteHairGl`, `HairBatch`). Blades: `jb_paste_blade.comp` (`PasteBladeGl.paintWide`). Both ways
+include the same rule text. Bench switches `jb_hair_at_once` and `jb_blade_wide` paint the old way.
+
+- **Same picture:** 0 pixels different, old against new, on the Note 9 (1369, 1370, 1374, 1391, 1417).
+- **Very big oil brushes keep the old way** (mean box over 100,000 cells, `HairBatch.QUICK_CELLS`): at 440 px the new one was slower.
+- **A stroke before the programs are built:** normally they are built while the app idles. A blade builds its own a little a frame inside
+  the stroke. An oil brush paints that one stroke the old way and builds at pen-up.
+
+Old and new in one run, quick 0.6 s strokes, longest wait in ms (lowest and highest of 1391 and 1417; the phone ran slower in 1417,
+old and new alike):
+
+| Brush | 60 % zoom old -> new | 1:1 old -> new |
+|---|---|---|
+| Impasto flat 160 px | 351-555 -> 75-197 | 82-244 -> 46-62 |
+| Oil round | 213-386 -> 74-168 | 87-228 -> 35-74 |
+| Palette knife 1 | 207-338 -> 83-167 | 112-218 -> 54-110 |
+| Scraper 110 px | 189-227 -> 29-168 | 94-304 -> 24-35 |
+| Palette knife 2, small | 48-139 -> 33-63 | 32-82 -> 25-34 |
+| Palette knife 2, normal | 162-332 -> 52-184 | 187-234 -> 30-100 |
+
+The first launch of the 1417 soak is left out: its log reader dropped out and the script started it again.
+
+- **Checks:** soaks of 3 to 8 minutes, no paint changed that should not. Cloud suites on 7eb2eae4fd: core 3418, androidkit 1707,
+  android 1044, none failed. After the rebase: the media tests and the app compile.
+- **Left:** a very fast zoomed-out stroke can still wait 0.1 to 0.2 s, and so can the very first stroke of a freshly opened app (111 to
+  196 ms once, 1417; its other strokes stay under 85). The owner's feel is owed.

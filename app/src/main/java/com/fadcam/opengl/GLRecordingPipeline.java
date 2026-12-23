@@ -173,14 +173,14 @@ public class GLRecordingPipeline {
     private volatile boolean frontVideoMirrorEnabled;
 
     // Audio recording/encoding fields
-    private android.media.AudioRecord audioRecord;
+    private volatile android.media.AudioRecord audioRecord;
     private MediaCodec audioEncoder;
     private Thread audioThread;
     private int audioTrackIndex = -1;
     private int videoTrackIndex = -1; // Track index for video in the muxer
     private boolean audioEncoderStarted = false;
     private boolean audioRecordingEnabled = false;
-    private boolean audioThreadRunning = false;
+    private volatile boolean audioThreadRunning = false;
     private final Object audioLock = new Object();
     private android.media.AudioManager audioManager;
     private android.media.AudioManager.OnAudioFocusChangeListener audioFocusListener;
@@ -190,7 +190,9 @@ public class GLRecordingPipeline {
     
     // Debug counters for tracking sample writing
     private long audioSamplesWritten = 0;
-    private long videoSamplesWritten = 0;
+    private volatile long videoSamplesWritten = 0;
+    /** Tests only: this take gets no picture into its file. */
+    private boolean filmless;
     private long lastAudioPts = 0;
     private long lastVideoPts = 0;
     
@@ -264,6 +266,11 @@ public class GLRecordingPipeline {
     /** Whether the second camera's small picture goes into this recording (the preview always shows it). */
     public void setSecondaryInRecording(boolean in) {
         if (glRenderer != null) glRenderer.setPipInRecording(in);
+    }
+
+    /** How many pictures have been handed to this recording's file. */
+    public long picturesWritten() {
+        return videoSamplesWritten;
     }
 
     /** True when this recording has a microphone to listen with. */
@@ -812,6 +819,7 @@ public class GLRecordingPipeline {
 
                 // Mark as recording and set up audio first
                 isRecording = true;
+                filmless = com.fadcam.media.FilmWatch.filmless();
                 // Gadgets in recording mode: the sound meter hears only this recording's own microphone.
                 if (gadgets != null) gadgets.start(true);
                 setupAudio();
@@ -863,6 +871,7 @@ public class GLRecordingPipeline {
                                                 muxerStarted = true;
                                                 flushPreMuxerVideoBuffer();
                                                 FLog.d(TAG, "Muxer started via safety fallback (video-only mode)");
+                                                com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gives_nothing);
                                             }
                                         } catch (Exception e) {
                                             FLog.e(TAG, "Failed to start muxer via safety fallback", e);
@@ -1019,7 +1028,7 @@ public class GLRecordingPipeline {
      * @return true if EOS was received, false if more draining needed
      */
     private boolean drainEncoderUntilEos() {
-        if (videoEncoder == null || mediaMuxer == null) {
+        if (videoEncoder == null || mediaMuxer == null || filmless) {
             return true; // Nothing to drain
         }
 
@@ -1640,6 +1649,7 @@ public class GLRecordingPipeline {
             FLog.d(TAG, "Muxer is null, skipping drainEncoder");
             return;
         }
+        if (filmless) return;
 
         MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
         try {
@@ -1845,6 +1855,18 @@ public class GLRecordingPipeline {
             }
         }
         preMuxerVideoFrameBuffer.clear();
+    }
+
+    /** Stopped while the file still waited for the sound to begin: the pictures held back so far are kept without it. */
+    private void keepFilmWithoutSound() {
+        if (muxerStarted || mediaMuxer == null || videoTrackIndex == -1 || preMuxerVideoFrameBuffer.isEmpty()) return;
+        try {
+            mediaMuxer.start();
+            muxerStarted = true;
+            flushPreMuxerVideoBuffer();
+        } catch (Exception e) {
+            FLog.e(TAG, "Could not keep the film without its sound", e);
+        }
     }
 
     private boolean shouldSplitSegment() {
@@ -2082,6 +2104,7 @@ public class GLRecordingPipeline {
         // and we get "Handler sending message to a dead thread" errors
         // This is the production-grade EOS-based drain that waits for actual EOS flags
         emergencyDrainEncoders();
+        keepFilmWithoutSound();
 
         // NOW stop render thread after encoders are fully drained
         // No more video frames will be encoded after this
@@ -2857,57 +2880,12 @@ public class GLRecordingPipeline {
             audioEncoder.start();
             audioEncoderStarted = true;
 
-            // Setup AudioRecord
-            int channelConfig = audioChannelCount == 2 ? android.media.AudioFormat.CHANNEL_IN_STEREO
-                    : android.media.AudioFormat.CHANNEL_IN_MONO;
-            int minBufferSize = android.media.AudioRecord.getMinBufferSize(
-                    audioSampleRate,
-                    channelConfig,
-                    android.media.AudioFormat.ENCODING_PCM_16BIT);
-            // Use 2x the minimum buffer size for best reliability
-            int bufferSize = Math.max(minBufferSize * 2, audioSampleRate * audioChannelCount);
-
-            // Check for RECORD_AUDIO permission before creating AudioRecord
-            if (androidx.core.content.ContextCompat.checkSelfPermission(context,
-                    android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                throw new SecurityException("RECORD_AUDIO permission not granted");
-            }
-
-            // Use AudioRecord.Builder with AudioFormat to prevent Android from silencing
-            // audio when app goes to background (Android 9+ privacy feature)
-            android.media.AudioFormat recordFormat = new android.media.AudioFormat.Builder()
-                    .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
-                    .setSampleRate(audioSampleRate)
-                    .setChannelMask(channelConfig)
-                    .build();
-
-            // Builder approach works on API 23+ and helps prevent background audio silencing
-            audioRecord = new android.media.AudioRecord.Builder()
-                    .setAudioSource(audioSource)
-                    .setAudioFormat(recordFormat)
-                    .setBufferSizeInBytes(bufferSize)
-                    .build();
-
-            if (preferredAudioDevice != null) {
-                boolean routed = audioRecord.setPreferredDevice(preferredAudioDevice);
-                FLog.i(TAG, "setPreferredDevice -> " + preferredAudioDevice.getProductName() + ": " + (routed ? "SUCCESS" : "FAILED"));
-            }
-
-            if (audioRecord.getState() != android.media.AudioRecord.STATE_INITIALIZED) {
-                throw new RuntimeException("AudioRecord initialization failed");
-            }
-            boolean noiseSuppression = com.fadcam.SharedPreferencesManager.getInstance(context)
-                    .isNoiseSuppressionEnabled();
-            if (noiseSuppression && android.media.audiofx.NoiseSuppressor.isAvailable()) {
-                android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor
-                        .create(audioRecord.getAudioSessionId());
-                if (ns != null) {
-                    FLog.i(TAG, "NoiseSuppressor enabled for AudioRecord");
-                } else {
-                    FLog.w(TAG, "Failed to enable NoiseSuppressor (create returned null)");
-                }
-            } else if (noiseSuppression) {
-                FLog.w(TAG, "NoiseSuppressor requested but not available on this device");
+            // A microphone that will not open now is tried again while the film runs (MicReader).
+            try {
+                audioRecord = openMic(false);
+            } catch (Exception e) {
+                FLog.e(TAG, "The microphone would not open", e);
+                audioRecord = null;
             }
 
             // CRITICAL: Set AudioManager mode for recording
@@ -2966,7 +2944,76 @@ public class GLRecordingPipeline {
         } catch (Exception e) {
             FLog.e(TAG, "Audio setup failed", e);
             audioRecordingEnabled = false;
+            com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gives_nothing);
         }
+    }
+
+    /** @param any not only the microphone the person chose: that one gives nothing */
+    private android.media.AudioRecord openMic(boolean any) {
+        int channelConfig = audioChannelCount == 2 ? android.media.AudioFormat.CHANNEL_IN_STEREO
+                : android.media.AudioFormat.CHANNEL_IN_MONO;
+        int minBufferSize = android.media.AudioRecord.getMinBufferSize(
+                audioSampleRate,
+                channelConfig,
+                android.media.AudioFormat.ENCODING_PCM_16BIT);
+        // Use 2x the minimum buffer size for best reliability
+        int bufferSize = Math.max(minBufferSize * 2, audioSampleRate * audioChannelCount);
+
+        // Check for RECORD_AUDIO permission before creating AudioRecord
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context,
+                android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            throw new SecurityException("RECORD_AUDIO permission not granted");
+        }
+
+        // Use AudioRecord.Builder with AudioFormat to prevent Android from silencing
+        // audio when app goes to background (Android 9+ privacy feature)
+        android.media.AudioFormat recordFormat = new android.media.AudioFormat.Builder()
+                .setEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(audioSampleRate)
+                .setChannelMask(channelConfig)
+                .build();
+
+        // Builder approach works on API 23+ and helps prevent background audio silencing
+        android.media.AudioRecord mic = new android.media.AudioRecord.Builder()
+                .setAudioSource(audioSource)
+                .setAudioFormat(recordFormat)
+                .setBufferSizeInBytes(bufferSize)
+                .build();
+
+        if (preferredAudioDevice != null && !any) {
+            boolean routed = mic.setPreferredDevice(preferredAudioDevice);
+            FLog.i(TAG, "setPreferredDevice -> " + preferredAudioDevice.getProductName() + ": " + (routed ? "SUCCESS" : "FAILED"));
+        }
+
+        if (mic.getState() != android.media.AudioRecord.STATE_INITIALIZED) {
+            mic.release();
+            throw new RuntimeException("AudioRecord initialization failed");
+        }
+        boolean noiseSuppression = com.fadcam.SharedPreferencesManager.getInstance(context)
+                .isNoiseSuppressionEnabled();
+        if (noiseSuppression && android.media.audiofx.NoiseSuppressor.isAvailable()) {
+            android.media.audiofx.NoiseSuppressor ns = android.media.audiofx.NoiseSuppressor
+                    .create(mic.getAudioSessionId());
+            if (ns != null) {
+                FLog.i(TAG, "NoiseSuppressor enabled for AudioRecord");
+            } else {
+                FLog.w(TAG, "Failed to enable NoiseSuppressor (create returned null)");
+            }
+        } else if (noiseSuppression) {
+            FLog.w(TAG, "NoiseSuppressor requested but not available on this device");
+        }
+        return mic;
+    }
+
+    /** The sound thread's second try: lets go of the microphone that gives nothing and opens one afresh. */
+    private android.media.AudioRecord reopenMic(boolean any) {
+        android.media.AudioRecord old = audioRecord;
+        audioRecord = null;
+        if (old != null) old.release();
+        android.media.AudioRecord fresh = openMic(any);
+        audioRecord = fresh;
+        if (!isPaused || soundListener != null) fresh.startRecording();
+        return fresh;
     }
 
     /**
@@ -2980,7 +3027,13 @@ public class GLRecordingPipeline {
         audioEosQueued = false;
         audioThread = new Thread(() -> {
             try {
-                audioRecord.startRecording();
+                try {
+                    if (audioRecord != null) audioRecord.startRecording();
+                } catch (IllegalStateException e) {
+                    FLog.w(TAG, "The microphone would not start", e);
+                }
+                final com.fadcam.media.MicReader mic = new com.fadcam.media.MicReader(audioRecord, audioSampleRate,
+                        audioChannelCount, this::reopenMic, com.fadcam.media.RecorderSays.microphone(context));
                 // Use a large byte[] buffer and feed encoder in sane chunks aligned to frames
                 final int bytesPerFrame = audioChannelCount * 2; // 16-bit PCM
                 final int aacFrameSize = 1024 * bytesPerFrame; // 1024 PCM frames per AAC frame
@@ -2995,15 +3048,15 @@ public class GLRecordingPipeline {
                     boolean meterWants = meterTap != null && meterTap.wantsPcm();
                     // Short reads while listening for a trigger or showing the sound meter: a full buffer is over a second.
                     int readSize = (ear != null || meterWants) ? Math.min(readBuffer.length, aacFrameSize * 2) : readBuffer.length;
-                    if (isPaused && ear != null
-                            && audioRecord.getRecordingState() == android.media.AudioRecord.RECORDSTATE_RECORDING) {
+                    if (isPaused && ear != null) {
                         // Waiting for a sound: listen, keep nothing.
-                        int heard = audioRecord.read(readBuffer, 0, readSize);
+                        int heard = mic.read(readBuffer, readSize, () -> audioThreadRunning && isPaused);
                         if (heard > 0) ear.onSound(readBuffer, heard);
                         continue;
                     }
                     if (isPaused) {
                         // During pause, don't read audio - just wait
+                        mic.rest();
                         try {
                             Thread.sleep(10);
                         } catch (InterruptedException e) {
@@ -3012,18 +3065,7 @@ public class GLRecordingPipeline {
                         continue;
                     }
                     
-                    // Check if audioRecord is actually recording
-                    if (audioRecord.getRecordingState() != android.media.AudioRecord.RECORDSTATE_RECORDING) {
-                        // AudioRecord is stopped (during pause), wait a bit
-                        try {
-                            Thread.sleep(10);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                        }
-                        continue;
-                    }
-                    
-                    int read = audioRecord.read(readBuffer, 0, readSize);
+                    int read = mic.read(readBuffer, readSize, () -> audioThreadRunning && !isPaused);
                     if (read > 0) {
                         if (ear != null) ear.onSound(readBuffer, read);
                         if (meterWants) meterTap.onPcm(readBuffer, read);
@@ -3061,16 +3103,9 @@ public class GLRecordingPipeline {
                             // Advance counters
                             offset += toCopy;
                         }
-                    } else if (read < 0) {
-                        // Error or AudioRecord stopped
-                        FLog.w(TAG, "AudioRecord.read returned " + read + " - likely paused or error");
-                        try {
-                            Thread.sleep(10);
-                        } catch (InterruptedException e) {
-                            Thread.currentThread().interrupt();
-                        }
                     }
                 }
+                if (mic.endedInSilence()) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
                 // CRITICAL: Signal EOS to audio encoder before exiting
                 // This is mandatory for proper fMP4 finalization
                 FLog.d(TAG, "Audio thread exiting, signaling EOS to encoder");

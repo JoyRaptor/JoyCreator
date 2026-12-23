@@ -35,7 +35,7 @@ import java.util.List;
 class FilePieceSound implements PieceSound, SourceRun.Feed {
     private static final String TAG = "FilePieceSound";
     /** What is read ahead, in ms; what a reader has kept for the next piece (SourceRun.BACK_MS) and a packet must fit at once. */
-    private static final int KEEPS_MS = 600;
+    private static final int KEEPS_MS = 1_000;
 
     /** What all pieces share. */
     static final class Tools {

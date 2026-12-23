@@ -8,7 +8,6 @@ import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
 import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
 import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.places;
 import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.shot;
-import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.tap;
 import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
 
 import static org.junit.Assert.assertEquals;
@@ -98,8 +97,9 @@ public final class StudioSoundLongTest {
             scroll(a, "scrolling the close-up, whole");
             held.take();
             t0 = SystemClock.uptimeMillis();
-            tap("Ums, gaps");
-            until("the marks", 300_000, () -> desk(a).focus().going().size() > 50);
+            press(a, "Ums, gaps");
+            step("the button Ums, gaps itself", t0, held);
+            until("the marks", 300_000, () -> desk(a).focus().count(com.fadcam.ui.faditor.sound.SoundMarks.Kind.GAP) > 20);
             step("finding the ums and gaps", t0, held);
             int[] n = new int[1];
             onMain(() -> n[0] = desk(a).focus().going().size());
@@ -145,7 +145,7 @@ public final class StudioSoundLongTest {
             step("a stretch swept", SystemClock.uptimeMillis(), held);
             String[] now = {""};
             t0 = SystemClock.uptimeMillis();
-            tap("Cut");
+            press(a, "Cut");
             until("one more cut", 60_000, () -> !places(a, "voice").equals(cut[0]));
             settle();
             step("one cut among the pieces", t0, held);
@@ -155,7 +155,7 @@ public final class StudioSoundLongTest {
             Thread.sleep(2500);
             held.take();
             t0 = SystemClock.uptimeMillis();
-            tap("Words");
+            press(a, "Words");
             Thread.sleep(300);
             settle();
             step("the words beside it", t0, held);
@@ -183,12 +183,16 @@ public final class StudioSoundLongTest {
             until("the close-up is there", 60_000, () -> desk(a).isShown());
             SoundDesk.Host host = (SoundDesk.Host) field(desk(a), "host");
             until("the wave is read", 300_000, () -> host.tape(clip(a, "voice")) != null);
-            tap("Tidy");
-            Thread.sleep(2500);
+            t0 = SystemClock.uptimeMillis();
+            press(a, "Tidy");
+            Thread.sleep(1500);
             shot(p, "6-tidy");
+            until("listened to", 300_000, () -> find(a.getWindow().getDecorView(), "Do it").isEnabled());
+            step("Tidy has listened", t0, held);
+            shot(p, "6-tidy-listened");
             held.take();
             t0 = SystemClock.uptimeMillis();
-            tap("Do it");
+            press(a, "Do it");
             Thread.sleep(20_000);
             shot(p, "7-cleaning");
             memory("cleaning");
@@ -219,11 +223,27 @@ public final class StudioSoundLongTest {
             Thread t = new Thread(() -> {
                 while (on) {
                     long at = SystemClock.uptimeMillis();
-                    main.post(() -> { synchronized (this) { worst = Math.max(worst, SystemClock.uptimeMillis() - at); } });
+                    java.util.concurrent.CountDownLatch in = new java.util.concurrent.CountDownLatch(1);
+                    main.post(() -> { synchronized (this) { worst = Math.max(worst, SystemClock.uptimeMillis() - at); } in.countDown(); });
+                    try {
+                        // What it was doing, when it takes long.
+                        for (int k = 0; k < 4 && !in.await(400, java.util.concurrent.TimeUnit.MILLISECONDS); k++) busyWith(SystemClock.uptimeMillis() - at);
+                        in.await();
+                    } catch (InterruptedException e) { return; }
                     SystemClock.sleep(20);
                 }
             });
             t.start();
+        }
+
+        private static void busyWith(long ms) {
+            StringBuilder b = new StringBuilder("P014 long standing still " + ms + " ms in");
+            int n = 0;
+            for (StackTraceElement s : Looper.getMainLooper().getThread().getStackTrace()) {
+                if (n < 4 || s.getClassName().contains("fadcam")) b.append(" < ").append(s.getClassName().replaceAll(".*\\.", "")).append('.').append(s.getMethodName()).append(':').append(s.getLineNumber());
+                if (++n > 60) break;
+            }
+            MotionEmu.log(b.substring(0, Math.min(900, b.length())));
         }
 
         synchronized long take() { long w = worst; worst = 0; return w; }
@@ -288,7 +308,18 @@ public final class StudioSoundLongTest {
         return (CloseUpView) field(desk(a), "wave");
     }
 
+    /** Presses the button that is on show and says this; no asking of the accessibility service, whose own time would count. */
+    private static void press(FaditorEditorActivity a, String says) {
+        onMain(() -> {
+            View v = find(a.getWindow().getDecorView(), says);
+            assertTrue("a button says " + says, v != null && v.isEnabled());
+            while (!v.hasOnClickListeners()) v = (View) v.getParent();
+            v.performClick();
+        });
+    }
+
     private static View find(View in, String starts) {
+        if (!in.isShown()) return null;
         if (in instanceof android.widget.TextView && String.valueOf(((android.widget.TextView) in).getText()).startsWith(starts)) return in;
         if (in instanceof ViewGroup) {
             for (int i = 0; i < ((ViewGroup) in).getChildCount(); i++) {

@@ -49,7 +49,7 @@ import java.util.regex.Pattern;
  *       nearly full (a stand-in free space) Save as new is refused in plain words.</li>
  *   <li>The source's bytes never change. Every bench file then goes to Recently deleted.</li>
  * </ol>
- * {@code --es only shapes}: the same tools on a tall, a silent and a five-minute clip ({@link QuickEditShapes}).
+ * {@code --es only small} and others: the same tools on a tall, a silent and a three-minute clip ({@link QuickEditShapes}).
  * One PASS/FAIL line per check to logcat (tag PTKBENCH) and files/ptk/bench.txt; "PTKBENCH DONE" ends the run.
  * {@code adb shell am start -n com.fadcam.beta/com.fadcam.ui.player.edit.QuickEditBenchActivity}
  */

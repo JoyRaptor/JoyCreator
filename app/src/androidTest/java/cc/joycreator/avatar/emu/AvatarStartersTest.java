@@ -43,6 +43,12 @@ public class AvatarStartersTest {
     private int fails;
     private File out;
 
+    private static boolean says(View v, String words) {
+        if (v instanceof android.widget.TextView && words.contentEquals(((android.widget.TextView) v).getText())) return true;
+        if (v instanceof android.view.ViewGroup) for (int i = 0; i < ((android.view.ViewGroup) v).getChildCount(); i++) if (says(((android.view.ViewGroup) v).getChildAt(i), words)) return true;
+        return false;
+    }
+
     @Test
     public void startersInTheRoomTheWalkAndStudio() throws Exception {
         Context app = Emu.ins().getTargetContext();
@@ -67,7 +73,13 @@ public class AvatarStartersTest {
             Emu.tap((View) field(a, "menuButton"));
             Emu.sleep(9000);
             shot("02-menu");
-            check(Emu.find(CharacterAssets.name(app, set.character("puddle")), 5000) != null, "the Menu's shelf has the starters");
+            String puddle = CharacterAssets.name(app, set.character("puddle"));     // in the shelf, though a full folder puts it off the edge
+            boolean[] there = {false};
+            for (int i = 0; i < 30 && !there[0]; i++) {
+                Emu.ins().runOnMainSync(() -> { for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) there[0] |= says(w, puddle); });
+                if (!there[0]) Emu.sleep(1000);
+            }
+            check(there[0], "the Menu's shelf has the starters");
             Emu.shell("input keyevent 4");
             Emu.sleep(1000);
 

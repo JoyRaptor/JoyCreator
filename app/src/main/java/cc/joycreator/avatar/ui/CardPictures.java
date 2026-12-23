@@ -17,4 +17,38 @@ final class CardPictures {
         t.setDaemon(true);
         return t;
     });
+
+    private static final java.util.ArrayDeque<Runnable> WAITING = new java.util.ArrayDeque<>();
+    private static boolean busy;
+
+    /**
+     * The folder's own thread, one picture at a time: the next one queues only when the last is done, so whatever the person taps
+     * goes in between. Sixteen characters' pictures at once kept a tapped body waiting 7 s on a Note 9 (12-23).
+     */
+    static final java.util.concurrent.Executor FOLDER = r -> {
+        synchronized (WAITING) {
+            WAITING.add(r);
+            if (busy) return;
+            busy = true;
+        }
+        next();
+    };
+
+    private static void next() {
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute(() -> {
+            Runnable r;
+            synchronized (WAITING) {
+                r = WAITING.poll();
+                if (r == null) {
+                    busy = false;
+                    return;
+                }
+            }
+            try {
+                r.run();
+            } finally {
+                next();
+            }
+        });
+    }
 }

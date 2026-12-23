@@ -53,8 +53,8 @@ import java.util.concurrent.TimeUnit;
 public class ProjectStorage {
 
     private static final String TAG = "ProjectStorage";
-    private static final String PROJECTS_DIR = "faditor/projects";
-    private static final String PROJECT_FILE = "project.json";
+    public static final String PROJECTS_DIR = "faditor/projects";
+    public static final String PROJECT_FILE = "project.json";
 
     @NonNull
     private final File projectsRoot;

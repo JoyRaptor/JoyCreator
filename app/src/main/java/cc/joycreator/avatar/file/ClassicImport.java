@@ -69,18 +69,93 @@ public final class ClassicImport {
             Log.w(TAG, "classic library not read", e);
         }
         try {
-            ProjectStorage store = new ProjectStorage(c);
-            for (ProjectStorage.ProjectSummary s : store.listProjects()) {
-                FaditorProject p = store.load(s.id);
-                if (p == null) continue;
-                for (AvatarRig r : p.getAvatarRigs()) {
-                    if (copyOf(c, "project:" + s.id + "/" + r.getId()) == null) out.add(new Item(null, r.getName(), s.id, r.getId()));
-                }
+            for (String[] r : projectRigs(c)) {
+                if (copyOf(c, "project:" + r[0] + "/" + r[1]) == null) out.add(new Item(null, r[2], r[0], r[1]));
             }
         } catch (RuntimeException e) {
             Log.w(TAG, "project characters not read", e);
         }
         return out;
+    }
+
+    /** The characters each project's file held when it was last read ({project, rig, name} each), and the file's size and time then. */
+    private static final java.util.Map<String, Known> KNOWN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static final class Known {
+        final long size, time;
+        final List<String[]> rigs = new ArrayList<>();
+
+        Known(File f) {
+            size = f.length();
+            time = f.lastModified();
+        }
+    }
+
+    /**
+     * The characters inside every Studio project, the project touched last first. Only their names are read, and a project
+     * not written since is not read again: opening every project whole held the Menu back 7 s on a Note 9 (12-23).
+     */
+    private static List<String[]> projectRigs(Context c) {
+        List<File> files = new ArrayList<>();
+        File[] dirs = new File(c.getFilesDir(), ProjectStorage.PROJECTS_DIR).listFiles(File::isDirectory);
+        if (dirs != null) for (File d : dirs) {
+            File f = new File(d, ProjectStorage.PROJECT_FILE);
+            if (f.exists()) files.add(f);
+        }
+        final java.util.Map<File, Long> times = new java.util.HashMap<>();
+        for (File f : files) times.put(f, f.lastModified());
+        files.sort((x, y) -> Long.compare(times.get(y), times.get(x)));
+        List<String[]> out = new ArrayList<>();
+        for (File f : files) {
+            Known k = KNOWN.get(f.getPath());
+            if (k == null || k.size != f.length() || k.time != f.lastModified()) {
+                k = new Known(f);
+                try {
+                    readRigs(f, k.rigs);
+                } catch (java.io.IOException | RuntimeException e) {
+                    Log.w(TAG, "project not read for its characters: " + f.getParentFile().getName(), e);
+                    k.rigs.clear();
+                }
+                KNOWN.put(f.getPath(), k);
+            }
+            out.addAll(k.rigs);
+        }
+        return out;
+    }
+
+    /** The rigs of one project file, the rest of it stepped over. */
+    private static void readRigs(File f, List<String[]> out) throws java.io.IOException {
+        String project = f.getParentFile().getName();             // (a project is the folder it lives in)
+        try (android.util.JsonReader r = new android.util.JsonReader(new java.io.InputStreamReader(new java.io.BufferedInputStream(
+                new java.io.FileInputStream(f), 64 * 1024), java.nio.charset.StandardCharsets.UTF_8))) {
+            r.beginObject();
+            while (r.hasNext()) {
+                if (!"avatarRigs".equals(r.nextName()) || r.peek() != android.util.JsonToken.BEGIN_ARRAY) {
+                    r.skipValue();
+                    continue;
+                }
+                r.beginArray();
+                while (r.hasNext()) {
+                    if (r.peek() != android.util.JsonToken.BEGIN_OBJECT) {
+                        r.skipValue();
+                        continue;
+                    }
+                    String id = null, name = "";
+                    r.beginObject();
+                    while (r.hasNext()) {
+                        String key = r.nextName();
+                        boolean text = r.peek() == android.util.JsonToken.STRING;
+                        if (text && "id".equals(key)) id = r.nextString();
+                        else if (text && "name".equals(key)) name = r.nextString();
+                        else r.skipValue();
+                    }
+                    r.endObject();
+                    if (id != null) out.add(new String[]{project, id, name});
+                }
+                r.endArray();
+            }
+            r.endObject();
+        }
     }
 
     /** The classic sounds and the room's mouth shapes they draw (the classic REST is the resting picture, Neutral). */

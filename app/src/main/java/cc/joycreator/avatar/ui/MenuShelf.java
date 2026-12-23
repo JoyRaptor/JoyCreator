@@ -87,7 +87,7 @@ final class MenuShelf {
         finish(card, hover, tap);
         Bitmap have = key == null ? null : PICS.get(key);
         if (have != null) pic.setImageBitmap(have);
-        else if (key != null && load != null) (offFolder ? CardPictures.RUN : com.fadcam.joyfolder.android.JoyFolderHome.io()).execute(() -> {
+        else if (key != null && load != null) (offFolder ? CardPictures.RUN : CardPictures.FOLDER).execute(() -> {
             Bitmap b = null;
             try {
                 CharacterDoc d = load.get();

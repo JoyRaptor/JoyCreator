@@ -44,6 +44,8 @@ public final class ProjectFacts {
         public int fillersLeft;
         /** Of those, already marked for cutting (the synthesizer marks them). */
         public int fillersMarked;
+        /** Filler words already cut out of the video. */
+        public int fillersCut;
         /** True once a "best of both" (synthesized) transcript exists. */
         public boolean synthesized;
         public boolean captionsOn;

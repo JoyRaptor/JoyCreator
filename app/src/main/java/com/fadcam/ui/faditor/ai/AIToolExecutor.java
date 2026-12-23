@@ -3935,11 +3935,8 @@ public class AIToolExecutor {
         boolean hasBoth = voskNt != null && whisperNt != null;
 
         if (hasBoth) {
-            // Use silence data if available
-            List<long[]> silence = clip.getSilenceCandidates();
             TranscriptSynthesizer.Result result = synth.synthesize(
-                    clipId, "vosk", "whisper",
-                    silence == null || silence.isEmpty(), 0.5f);
+                    clipId, "vosk", "whisper", true, 0.5f);
             if (result.success) {
                 return TranscriptSynthesizer.describeResult(result)
                         + "\n\nNOTE: The AI can now review both transcripts contextually. "
@@ -4057,7 +4054,7 @@ public class AIToolExecutor {
                 JSONObject synArgs = new JSONObject();
                 try {
                     synArgs.put("clipId", clip.getId());
-                    synArgs.put("runSilence", false);
+                    synArgs.put("runSilence", true);
                     synArgs.put("sensitivity", 0.5);
                 } catch (Exception ignored) { }
                 notifyProgress("AI Enhance: Synthesizing transcripts", completedActions * 100 / totalActions);

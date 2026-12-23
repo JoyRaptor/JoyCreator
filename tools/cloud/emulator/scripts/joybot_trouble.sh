@@ -89,7 +89,7 @@ ask "tell me something nice about rain" LOBBY; settle 6; shot two_waiting
 [ "$(says "finishing")" != 0 ]; ok $? "two: the second is told what comes first"
 touch "$W/go"; T="$(said 40)"; settle 3; shot two_done
 [ "$(says "Hello from the lobby")" != 0 ]; ok $? "two: the second got its own answer" "$T"
-open_film; [ "$(says "three clips long")" != 0 ]; ok $? "two: the first answer waited in its own chat"
+open_film; shot two_back; shows "While you were away I finished" && shows "three clips long"; ok $? "two: the first answer waited in its own chat"
 
 # 8. No internet at all, asked for a change
 point_at "https://ai.example.com/v1"; fresh; adb shell svc wifi disable; adb shell svc data disable; settle 6

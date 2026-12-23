@@ -8,6 +8,7 @@ drawer and each of its tabs, every tool of the bottom row, the picked set's butt
 pictured. Said for each: buttons without words, off the screen, over each other or too close for a thumb; how much of
 the picture a panel covers; and FAIL when a panel makes the picture smaller (the owner's rule: never).
 """
+import hashlib
 import json
 import os
 import re
@@ -188,9 +189,23 @@ def close_ones(where, nodes):
                                                                           c.words()[:40] or c.id, c.b, max(dx, dy)))
 
 
+last_picture, same = None, 0
+
+
+def frozen(path):
+    """The third picture in a row without one changed point. Twice on 12-23 the emulator's display stopped taking the app's
+    frames ("dequeueBuffer failed, error = -110") while its controls went on: such pictures prove nothing."""
+    global last_picture, same
+    now = hashlib.md5(open(path, "rb").read()).hexdigest()
+    same = same + 1 if now == last_picture else 0
+    last_picture = now
+    return same >= 2
+
+
 def see(name):
     """Picture, controls, and what a panel does to the picture."""
-    shot(name)
+    if frozen(shot(name)):
+        say("FROZEN", "[%s] the picture does not change any more" % name)
     nodes = ui(2)
     w, h = j.size_now
     with open("%s/ui_%03d.txt" % (j.OUT, j.shots), "w", encoding="utf-8") as o:
@@ -233,7 +248,7 @@ TABS = 24, 110      # dp under the drawer's top where the tab buttons may start
 def pills(d):
     """The tab buttons in an open drawer, left to right: a name but no words of their own, on the line under the header."""
     dp = j.DENSITY
-    row = [n for n in ui(2) if n.pkg == j.PKG and n.click and n.desc and not n.text and d[0] <= n.b[0] and n.b[2] <= d[2]
+    row = [n for n in ui(2) if n.pkg == j.PKG and n.click and n.desc and not n.text and not n.id.startswith("btn_") and d[0] <= n.b[0] and n.b[2] <= d[2]
            and d[1] + TABS[0] * dp <= n.b[1] <= d[1] + TABS[1] * dp and n.b[3] - n.b[1] <= 48 * dp]
     if not row:
         return []
@@ -280,8 +295,10 @@ def close_all(name):
 
 def drawers(side):
     on = {"title": .2, "video over it": .55, "sprite": .8}
-    for name in ("title", "video over it", "sprite", "sound"):
-        if name == "sound" or box("ObjectDrawer"):
+    todo, again = ["title", "video over it", "sprite", "sound"], set()
+    while todo:
+        name = todo.pop(0)
+        if name == "sound" or box("ObjectDrawer") or same >= 2:
             open_editor(side)       # the sprite's frames stand over the sound's lane; nothing left open from the last one
         if name in on:
             at = on_picture(.5, on[name])
@@ -306,6 +323,13 @@ def drawers(side):
         see(name)
         tabs(name)
         close_all(name)
+        if same >= 2:
+            if name in again:
+                say("FAIL", "%s: the picture froze twice, nothing was seen of it" % name)
+            else:
+                again.add(name)
+                todo.insert(0, name)
+                say("INFO", "%s: the picture froze; the editor is opened again and it is walked once more" % name)
         if EDITOR not in front():
             open_editor(side)
 

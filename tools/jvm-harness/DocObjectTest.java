@@ -232,6 +232,25 @@ public class DocObjectTest extends WorkLossStorageTest {
         jump.keyAt(DocObject.PROGRESS, 2500, e3.progress);
         check(near(DocWindow.at(lay, jump, 600f, 2500).scroll, at3.scroll), "a key from the outline lands on that heading");
 
+        // ── 12-23: the file is edited (or its text made bigger) after the glide was set: a key stays at its heading ──
+        String longer = md.toString().replace("# Part 2\n", "# Before\n\nA whole new part, some lines long.\n\n- one\n- two\n- three\n\n# Part 2\n");
+        DocLayout edited = DocLayout.of(MdParser.parse(longer), lw, look.style(DocWindow.REF_WIDTH), look.measurer(FAKE));
+        DocLayout bigger = DocLayout.of(MdParser.parse(md.toString()), lw / 1.5f, look.style(DocWindow.REF_WIDTH), look.measurer(FAKE));
+        DocObject glide = new DocObject("x.md");
+        glide.placeOn(lay);
+        glide.keyAt(DocObject.PROGRESS, 0, 0f);
+        glide.keyAt(DocObject.PROGRESS, 2500, e3.progress);
+        check(px(DocWindow.at(lay, glide, 600f, 2500).scroll, lay.headings.get(2).y), "on the page it was set on, the glide ends at Part 3");
+        check(px(DocWindow.at(edited, glide, 600f, 2500).scroll, edited.headings.get(3).y), "a part added above: it still ends at Part 3");
+        check(px(DocWindow.at(bigger, glide, 600f, 2500).scroll, bigger.headings.get(2).y), "bigger text: it still ends at Part 3");
+        check(DocWindow.at(edited, glide, 600f, 0).scroll == 0f, "the top stays the top");
+        DocObject saved = DocObject.fromJson(glide.toJson());
+        check(px(DocWindow.at(edited, saved, 600f, 2500).scroll, edited.headings.get(3).y), "it is saved with the project");
+        glide.placeOn(edited);
+        glide.keyAt(DocObject.PROGRESS, 5000, DocScroll.outline(edited, vh).get(4).progress);
+        check(px(DocWindow.at(edited, glide, 600f, 2500).scroll, edited.headings.get(3).y) && px(DocWindow.at(edited, glide, 600f, 5000).scroll, edited.headings.get(4).y),
+                "a key added on the edited page: the old ones stay at their words too");
+
         // ── DOC-1t: the document's keys are the row's diamonds, and a diamond drag undoes them ──
         TextOverlayItem tape = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.6f, 0f);
         tape.setTimeRange(1000, 9000);

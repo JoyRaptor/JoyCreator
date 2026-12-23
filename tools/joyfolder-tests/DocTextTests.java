@@ -21,6 +21,7 @@ public class DocTextTests {
         preview();
         bytes();
         store();
+        merges();
         names();
         System.out.println("DocTextTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
@@ -106,6 +107,18 @@ public class DocTextTests {
         eq(before, jf.fs.stat("Script.md").modified, "file time untouched");
         check(DocText.save(jf, "Script.md", t, t.body + "Line two\n"), "changed words are written");
         eq("﻿# Script\r\nLine one\r\nLine two\r\n", new String(jf.readAll("Script.md"), StandardCharsets.UTF_8), "kept BOM and CRLF");
+    }
+
+    static void merges() {
+        eq("A new\nb\nc more", DocText.merge("a\nb\nc".replace("a\n", "A\n"), "A\nb\nc more", "A new\nb\nc"), "changes in two places both stay");
+        eq("A new\nb\nc more", DocText.merge("A\nb\nc", "A new\nb\nc", "A\nb\nc more"), "whichever side made them");
+        eq("x", DocText.merge("a", "a", "x"), "only they changed it");
+        eq("x", DocText.merge("a", "x", "a"), "only I changed it");
+        eq("x", DocText.merge("a", "x", "x"), "both made the same change");
+        check(DocText.merge("one two three", "one 2 three", "one zwei three") == null, "the same words changed twice: one has to win");
+        int[] d = DocText.change("hello there", "hello new there");
+        eq(4, d[2] - d[0], "the change is just what was added");
+        eq(0, d[1] - d[0], "and nothing taken away");
     }
 
     static void names() {

@@ -48,6 +48,11 @@ public final class DocWindow {
      */
     @NonNull
     public static DocWindow of(@NonNull DocLayout lay, float boxH, float zoom, float aspect, float progress) {
+        return scrolled(lay, boxH, zoom, aspect, DocScroll.atProgress(lay, viewHeight(lay, zoom, aspect),
+                DocObject.clamp(DocObject.PROGRESS, progress)));
+    }
+
+    private static DocWindow scrolled(DocLayout lay, float boxH, float zoom, float aspect, float at) {
         float z = DocObject.clamp(DocObject.ZOOM, zoom);
         float a = DocObject.clamp(DocObject.ASPECT, aspect);
         float h = Math.max(1f, boxH);
@@ -57,14 +62,15 @@ public final class DocWindow {
         float x0 = (lay.width - viewW) / 2f;
         // whole page px: the preview's strip drawer places strips at a rounded scroll, so the export must use the same
         // number or the two sit a fraction of a line apart (emulator run 48689395751: 98% identical mid-scroll, 99.9% at 0)
-        float scroll = Math.round(DocScroll.atProgress(lay, viewH, DocObject.clamp(DocObject.PROGRESS, progress)));
+        float scroll = Math.round(at);
         return new DocWindow(x0, scroll, viewW, viewH, w / viewW, w, h);
     }
 
     /** The window of {@code d} at item-local {@code localMs}. */
     @NonNull
     public static DocWindow at(@NonNull DocLayout lay, @NonNull DocObject d, float boxH, long localMs) {
-        return of(lay, boxH, d.at(DocObject.ZOOM, localMs), d.at(DocObject.ASPECT, localMs), d.at(DocObject.PROGRESS, localMs));
+        float zoom = d.at(DocObject.ZOOM, localMs), aspect = d.at(DocObject.ASPECT, localMs);
+        return scrolled(lay, boxH, zoom, aspect, d.scrollOn(lay, viewHeight(lay, zoom, aspect), localMs));
     }
 
     /** The window height in document px for a zoom and aspect (what {@link DocScroll#outline} needs). */

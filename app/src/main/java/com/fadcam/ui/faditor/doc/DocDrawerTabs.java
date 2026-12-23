@@ -104,7 +104,10 @@ public final class DocDrawerTabs {
         edit.setOnClickListener(x -> host.editWords(doc.rel));
         fileRow.addView(edit, ObjectDrawer.Kit.chipLp(c));
         v.addView(fileRow);
-        refresh.add(() -> name.setText(Placement.nameOf(doc.rel)));
+        refresh.add(() -> {
+            String file = Placement.nameOf(doc.rel);
+            name.setText(file.equals(item.getName()) ? "" : file);      // the drawer's title already says it
+        });
 
         // the look: the five at once, then any theme files from the folder
         v.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.doc_studio_look)));
@@ -188,6 +191,7 @@ public final class DocDrawerTabs {
         for (DocLookShelf.Item it : looks) {
             TextView chip = ObjectDrawer.Kit.chip(c, it.name);
             ObjectDrawer.Kit.describe(chip, c.getString(R.string.doc_studio_look_tip, it.name));
+            com.fadcam.doc.DocLookMark.on(chip, it.look);
             chip.setTag(it.key);
             chip.setOnClickListener(x -> {
                 if (it.key.equals(doc.lookKey)) return;
@@ -213,6 +217,7 @@ public final class DocDrawerTabs {
         ObjectMenuSheet.Getter get = ms -> doc.at(key, local(ms));
         return new ObjectMenuSheet.Prop(key, label, DocObject.minOf(key), DocObject.maxOf(key), fmt, get,
                 (x, ms) -> {
+                    place(key);
                     doc.setAt(key, local(ms), x);
                     host.changed();
                 },
@@ -220,6 +225,7 @@ public final class DocDrawerTabs {
                 () -> {
                     DocObject before = doc.copy();
                     long ph = host.playheadMs();
+                    place(key);
                     doc.keyAt(key, local(ph), get.at(ph));
                     commit(c.getString(R.string.studio_label_add_keyframe), before);
                 },
@@ -299,7 +305,7 @@ public final class DocDrawerTabs {
             lp.setMarginStart(Math.round((Math.max(1, e.level) - 1) * 14 * d));
             lp.topMargin = Math.round(4 * d);
             final float progress = e.progress;
-            t.setOnClickListener(x -> jumpTo(progress));
+            t.setOnClickListener(x -> jumpTo(page, progress));
             rows.addView(t, lp);
             views.add(t);
         }
@@ -307,7 +313,7 @@ public final class DocDrawerTabs {
         Runnable lit = () -> {
             long now = host.playheadMs();
             float vh = DocWindow.viewHeight(page.layout, doc.at(DocObject.ZOOM, local(now)), doc.at(DocObject.ASPECT, local(now)));
-            float y = DocScroll.atProgress(page.layout, vh, doc.at(DocObject.PROGRESS, local(now)));
+            float y = doc.scrollOn(page.layout, vh, local(now));
             int on = DocScroll.headingAt(page.layout, y + 1f);
             for (int i = 0; i < views.size(); i++) ObjectDrawer.Kit.setChipOn(views.get(i), i == on);
         };
@@ -316,13 +322,14 @@ public final class DocDrawerTabs {
     }
 
     /** The Outline's tap: a Progress key at the playhead that brings this heading to the window's top (one undo step). */
-    private void jumpTo(float progress) {
+    private void jumpTo(@NonNull DocPage page, float progress) {
         long ph = host.playheadMs();
         if (!KeyableSpan.contains(item.getStartMs(), item.getEndMs(), ph)) {
             host.seek(item.getStartMs());
             ph = item.getStartMs();
         }
         DocObject before = doc.copy();
+        doc.placeOn(page.layout);
         doc.keyAt(DocObject.PROGRESS, local(ph), progress);
         commit(c.getString(R.string.doc_studio_undo_jump), before);
     }
@@ -361,7 +368,15 @@ public final class DocDrawerTabs {
         refreshAll();
     }
 
+    /** Scroll is about to be set: it is set on the page as it is laid out now, and follows its headings from here. */
+    private void place(@NonNull String key) {
+        if (!DocObject.PROGRESS.equals(key)) return;
+        DocPage p = host.pages().cached(doc);
+        if (p != null) doc.placeOn(p.layout);
+    }
+
     private void refreshAll() {
+        if (host.pages().cached(doc) == null) host.pages().loadAsync(doc, p -> { });   // ready for the next Scroll
         for (Runnable r : refresh) r.run();
     }
 

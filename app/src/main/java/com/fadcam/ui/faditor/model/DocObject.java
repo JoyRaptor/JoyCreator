@@ -62,6 +62,9 @@ public final class DocObject {
      */
     @Nullable public String visLook;
 
+    /** The page its Scroll was set on (null: never set, or set before this was kept): Scroll follows its headings. */
+    @Nullable private DocPlaces places;
+
     @NonNull private final KeyframeSet keys = new KeyframeSet();
     /** Static values that differ from their default (used where the value has no keys). */
     @NonNull private final Map<String, Float> statics = new HashMap<>();
@@ -132,6 +135,39 @@ public final class DocObject {
         keys.getOrCreate(key).put(Math.max(0L, localMs), clamp(key, v), Easing.EASE_IN_OUT);
     }
 
+    /**
+     * How far down {@code l} the window's top is at {@code localMs}, in document px, for a window {@code viewH} tall. The
+     * file edited since, or its text made bigger, a key still stands at the words it was put on.
+     */
+    public float scrollOn(@NonNull com.fadcam.markdoc.DocLayout l, float viewH, long localMs) {
+        return scrollOf(at(PROGRESS, localMs), l, viewH);
+    }
+
+    private float scrollOf(float p, @NonNull com.fadcam.markdoc.DocLayout l, float viewH) {
+        if (places == null || p <= 0f || p >= 1f || places.fits(l)) return com.fadcam.markdoc.DocScroll.atProgress(l, viewH, p);
+        float was = Math.max(0f, places.height - viewH * places.width / Math.max(1f, l.width)) * p;
+        return com.fadcam.markdoc.DocScroll.clamp(l, viewH, places.on(l, was));
+    }
+
+    /**
+     * Before Scroll is set on page {@code l}: from here on its places are {@code l}'s. Keys already there are put into the
+     * same terms first, each staying at its words.
+     */
+    public void placeOn(@NonNull com.fadcam.markdoc.DocLayout l) {
+        if (places != null && places.fits(l)) return;
+        KeyframeTrack tr = keys.get(PROGRESS);
+        if (places != null) {
+            if (tr != null) for (Keyframe k : tr.keyframes) k.value = shareOn(l, k.value, k.timeMs);
+            if (statics.containsKey(PROGRESS)) set(PROGRESS, shareOn(l, get(PROGRESS), 0L));
+        }
+        places = DocPlaces.of(l);
+    }
+
+    private float shareOn(@NonNull com.fadcam.markdoc.DocLayout l, float p, long t) {
+        float viewH = l.width / at(ZOOM, t) / at(ASPECT, t);
+        return p <= 0f || p >= 1f ? p : com.fadcam.markdoc.DocScroll.progress(l, viewH, scrollOf(p, l, viewH));
+    }
+
     public boolean hasKeys(@NonNull String key) {
         KeyframeTrack tr = keys.get(key);
         return tr != null && !tr.isEmpty();
@@ -182,6 +218,7 @@ public final class DocObject {
         textSize = o.textSize;
         headingLook = o.headingLook == null ? null : o.headingLook.copy();
         visLook = o.visLook;
+        places = o.places;
         keys.copyFrom(o.keys);
         statics.clear();
         statics.putAll(o.statics);
@@ -233,6 +270,7 @@ public final class DocObject {
             }
             if (k.size() > 0) j.add("keys", k);
         }
+        if (places != null && (hasKeys(PROGRESS) || statics.containsKey(PROGRESS))) j.add("places", places.toJson());
         return j;
     }
 
@@ -247,6 +285,7 @@ public final class DocObject {
         try { if (j.has("text") && j.get("text").isJsonPrimitive()) d.setTextSize(j.get("text").getAsFloat()); } catch (RuntimeException ignored) { }
         try { if (j.has("vis") && j.get("vis").isJsonPrimitive()) d.visLook = j.get("vis").getAsString(); } catch (RuntimeException ignored) { }
         try { if (j.has("head")) d.headingLook = cc.joycreator.textlab.TitleLook.fromJson(j.get("head")); } catch (RuntimeException ignored) { }
+        try { d.places = DocPlaces.fromJson(j.get("places")); } catch (RuntimeException ignored) { }
         for (String key : VALUES) {
             String n = jsonName(key);
             try { if (j.has(n) && j.get(n).isJsonPrimitive()) d.set(key, j.get(n).getAsFloat()); } catch (RuntimeException ignored) { }

@@ -72,6 +72,11 @@ class RestingHand(
                 if (action == MotionEvent.ACTION_DOWN) down.keys.removeAll { it shr 8 == device }
                 // A pen whose lift never came must not make a palm of every finger from then on.
                 if (now - penAt > PEN_AWAY_MS) down.values.removeAll { !it.finger }
+                // A touch whose beginning went elsewhere: those already down were nobody's palm.
+                for (k in 0 until ev.pointerCount) if (k != i && key(ev, k) !in down) {
+                    if (down.isEmpty()) streamAt = ev.downTime
+                    down[key(ev, k)] = Contact(isFinger(ev, k), ev.getX(k), ev.getY(k), ev.downTime)
+                }
                 val c = Contact(isFinger(ev, i), ev.getX(i), ev.getY(i), now)
                 if (c.finger) {
                     c.resting = ev.getToolType(i) == TOOL_TYPE_PALM || down.values.any { !it.finger } ||
@@ -93,11 +98,13 @@ class RestingHand(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 val c = down[key(ev, i)]
+                // The last of its device to lift: any other still noted has gone without a word.
+                if (action == MotionEvent.ACTION_UP) down.keys.removeAll { it shr 8 == device && it != key(ev, i) }
                 c?.at(ev, i)
                 if (c?.finger == false) penAt = now
                 val took = if (c?.resting == true) true
                     else send(ev, if (live().size > 1) MotionEvent.ACTION_POINTER_UP else MotionEvent.ACTION_UP, to)
-                if (action == MotionEvent.ACTION_UP) down.keys.removeAll { it shr 8 == device } else down.remove(key(ev, i))
+                down.remove(key(ev, i))
                 return took
             }
             MotionEvent.ACTION_CANCEL -> {

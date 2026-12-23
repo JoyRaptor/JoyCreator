@@ -183,6 +183,37 @@ class RestingHandTest {
         assertFalse(ring); assertEquals(1, kept)
     }
 
+    /** The pen held still picks a colour; a palm coming down beside it was "the other way out" and put the ring away. */
+    @Test fun aPalmDoesNotEndThePensColourPicking() {
+        val v = canvas(); v.longPressEyedropper = true
+        var ring = false; v.onEyedrop = { ring = it != null }
+        Glass(v).run {
+            down(0, pen, 200f, 200f); idle(1500)
+            assertTrue("the pen held still picks", ring)
+            down(5, finger, 320f, 420f); slide(5, 3f, 6f); move(0, 260f, 240f)
+            assertTrue("the palm put the ring away", ring)
+            up(5); assertTrue(ring); up(0)
+        }
+        assertFalse(ring); assertEquals(0, kept)
+    }
+
+    /** A document under the palm scrolls with it before the pen comes, and is back where it was read when it does. */
+    @Test fun aDocumentAPalmScrolledGoesBack() {
+        val v = canvas(); var scroll = 40f; val saved = ArrayList<Float>()
+        v.fingerKeepsPage = { _, _ -> true }
+        v.fingerScroll = object : cc.joycreator.joybrush.androidkit.CanvasGestures.FingerScroll {
+            override fun move(startX: Float, startY: Float, dx: Float, dy: Float): FloatArray { scroll -= dy; return floatArrayOf(0f, 0f) }
+            override fun end() { saved += scroll }
+            override fun putBack() { scroll = 40f }
+        }
+        val page = v.page()
+        Glass(v).run { down(5, finger, 320f, 420f); for (i in 1..8) slide(5, 1f, 6f); stroke(200f, 200f); up(5) }
+        assertEquals(listOf(40f), saved); assertEquals(page, v.page()); assertEquals(1, kept)
+        idle(4000)
+        Glass(v).run { down(5, finger, 320f, 420f); for (i in 1..8) slide(5, 0f, 6f); up(5) }
+        assertEquals("a finger still scrolls it", 40f - 48f, scroll, .01f)
+    }
+
     @Test fun afterTheLineTheHandStillDownMovesNothingAndTapsNothing() {
         for ((name, s) in modes) {
             val v = canvas(s); val page = v.page()

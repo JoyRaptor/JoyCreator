@@ -28,6 +28,8 @@ public final class LookStripPictures {
     private static final String KEY = StudioVis.previewKey("lookstrip");     // "preview:": StudioVis forgets it with the other previews
     private static final long AT_MS = 2400;                                   // far enough in that particles and trails have arrived
     private static final long GIVE_UP_MS = 5000;
+    /** A Library card waits longer: a heavy look's first drawing on a slow device took over 5 s, and the card stayed empty. */
+    private static final long CARD_GIVE_UP_MS = 20000;
     /** The look as made: React, Bright, Size, Speed at 1, Colour at 0 (VisLabKeys' defaults). */
     private static final VisControls AS_MADE = new VisControls(1f, 1f, 0f, 1f, 1f);
     private static final LruCache<String, Bitmap> CACHE = new LruCache<String, Bitmap>(6 * 1024 * 1024) {
@@ -118,12 +120,15 @@ public final class LookStripPictures {
         busy = j;
         final Job job = j;
         final int w = j.w, h = j.h;
+        final long giveUp = j.shown != null ? CARD_GIVE_UP_MS : GIVE_UP_MS;
+        final com.fadcam.vislab.studio.StudioWords words = j.shown != null
+                && com.fadcam.vislab.studio.StudioWords.lookNeedsSongWords(j.json) ? com.fadcam.vislab.studio.StudioWords.sample(app) : null;
         final int mine = ++ticket;
         StudioVis vis = StudioVis.get(app);
         Runnable done = () -> {
             if (busy != job || mine != ticket) return;
             Bitmap got = vis.cannotDraw(KEY, job.json) ? null
-                    : vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, null, null);
+                    : vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, words, null);
             com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": "
                     + (got == null ? "no picture" : got.isRecycled() ? "recycled" : "drawn " + got.getWidth() + "x" + got.getHeight()));
             if (got != null && !got.isRecycled()) {
@@ -144,12 +149,12 @@ public final class LookStripPictures {
             return;
         }
         // What this first call returns is the previous look's still (the newest for the key): only the answer after done counts.
-        vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, null, done);
+        vis.previewFrame(KEY, job.json, null, AT_MS, AT_MS, w, h, AS_MADE, words, done);
         MAIN.postDelayed(() -> {                                               // a look that never answers keeps its swatch
             if (busy == job && mine == ticket) {
-                com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": no answer in " + GIVE_UP_MS + " ms");
+                com.fadcam.FLog.i("LookStripPictures", "still " + job.cacheKey + ": no answer in " + giveUp + " ms");
                 busy = null; next(app);
             }
-        }, GIVE_UP_MS);
+        }, giveUp);
     }
 }

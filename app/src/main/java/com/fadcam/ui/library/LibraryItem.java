@@ -70,6 +70,19 @@ public final class LibraryItem {
     public boolean builtIn;
     /** A preset inside an installed pack: listed and opened, but renamed or removed only with its pack. */
     public boolean inPack;
+    /**
+     * LIB-MESS (12-23): a project, drawing or character file of the folder that cannot stand for one in the app. It was
+     * left out without a word; now it shows, says why, and can be shared or moved to Trash like any file.
+     */
+    public enum Trouble {
+        /** Damaged, empty, or still being copied. */
+        UNREADABLE,
+        /** A second file of something the Library already shows. */
+        COPY
+    }
+
+    /** Why this file cannot be opened as what its name says, or null (nearly always). */
+    public Trouble trouble;
     /** FLD-d: pinned to a Story Board (a small pin on the card). */
     public boolean pinned;
 
@@ -91,7 +104,7 @@ public final class LibraryItem {
         return o != null && key.equals(o.key) && kind == o.kind && name.equals(o.name)
                 && modified == o.modified && size == o.size && sharedIn == o.sharedIn
                 && fileKind == o.fileKind && layers == o.layers && durationMs == o.durationMs
-                && needsRestore == o.needsRestore && inPack == o.inPack
+                && needsRestore == o.needsRestore && trouble == o.trouble && inPack == o.inPack
                 && voiceovers == o.voiceovers && voiceoverBytes == o.voiceoverBytes && tags.equals(o.tags)
                 && eq(fileName, o.fileName) && eq(uri, o.uri) && eq(thumb, o.thumb)
                 && eq(thumbSheet, o.thumbSheet) && java.util.Objects.equals(clipFrames, o.clipFrames) && clipFps == o.clipFps && eq(folderPath, o.folderPath)
@@ -124,6 +137,7 @@ public final class LibraryItem {
         c.fontPath = fontPath;
         c.captureCategory = captureCategory;
         c.needsRestore = needsRestore;
+        c.trouble = trouble;
         c.layers = layers;
         c.durationMs = ms;
         c.voiceovers = voiceovers;

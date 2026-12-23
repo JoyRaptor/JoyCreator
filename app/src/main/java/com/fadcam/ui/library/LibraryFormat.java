@@ -54,7 +54,10 @@ public final class LibraryFormat {
     static String meta(@NonNull Context c, @NonNull LibraryItem it, boolean roomy) {
         String tag = c.getString(LibraryKindStyle.tag(it));
         String second;
-        if (it.needsRestore) {
+        if (it.trouble != null) {
+            second = c.getString(it.trouble == LibraryItem.Trouble.COPY ? R.string.library_trouble_copy_short
+                    : R.string.library_trouble_unreadable_short);
+        } else if (it.needsRestore) {
             second = c.getString(R.string.library_folder_only);
         } else if (it.parentName != null && !it.parentName.isEmpty()) {
             second = c.getString(R.string.library_in_project, it.parentName);
@@ -78,6 +81,7 @@ public final class LibraryFormat {
     static String describe(@NonNull Context c, @NonNull LibraryItem it) {
         String s = c.getString(R.string.library_a11y_card, it.name,
                 c.getString(LibraryKindStyle.label(it.kind)), ago(c, it.modified));
+        if (it.trouble != null) s += " " + LibraryOpener.troubleWords(c, it);
         return it.sharedIn ? s + " " + c.getString(R.string.library_a11y_shared) : s;
     }
 

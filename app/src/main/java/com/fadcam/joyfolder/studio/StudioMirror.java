@@ -226,6 +226,13 @@ public final class StudioMirror {
         });
     }
 
+    /** Where each project's own file was last kept, by project id (LIB-MESS: a second file of one is a copy). Folder I/O. */
+    public static Map<String, String> projectPlaces(JoyFolder jf) {
+        Map<String, String> out = new HashMap<>();
+        for (Map.Entry<String, State.Project> e : State.load(jf).projects.entrySet()) out.put(e.getKey(), e.getValue().path);
+        return out;
+    }
+
     /**
      * Where the project's own file is in the Joy Creator folder ("Client A/Promo.joyproject"), or
      * null when it hasn't been saved there yet. Exports go beside it. Folder I/O: not the main thread.

@@ -215,6 +215,7 @@ final class LibraryItemSheet {
         String size = LibraryFormat.size(c, it.size);
         String when = LibraryFormat.date(c, it.modified);
         String out = where + "\n" + (size.isEmpty() ? when : c.getString(R.string.library_meta, size, when));
+        if (it.trouble != null) out += "\n" + LibraryOpener.troubleWords(c, it);
         // A project's voiceovers go with it (owner ruling d), with what they take up (FILE-d second half).
         if (it.voiceovers > 0) {
             String vs = c.getResources().getQuantityString(R.plurals.library_voiceovers, it.voiceovers, it.voiceovers);

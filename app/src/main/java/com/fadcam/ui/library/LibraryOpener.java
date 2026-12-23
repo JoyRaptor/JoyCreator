@@ -50,6 +50,15 @@ public final class LibraryOpener {
     /** @return false when nothing opens it here, so the caller can show its details instead */
     public static boolean open(@NonNull Activity a, @NonNull LibraryItem it) {
         try {
+            if (it.trouble != null) {
+                JoyToast.warn(a, troubleWords(a, it), Toast.LENGTH_LONG).show();
+                return true;
+            }
+            // LIB-MESS: whatever it is, a file that has gone from the folder says so, and its card leaves the list.
+            if (it.folderPath != null && it.uri != null && it.fileKind != FileKind.PLUGIN && !readable(a, it.uri)) {
+                LibraryShelf.get().gone(it.key);
+                return true;
+            }
             switch (it.kind) {
                 case PROJECTS:
                     if (it.needsRestore) restoreThenOpen(a, it.projectId);
@@ -102,6 +111,12 @@ public final class LibraryOpener {
             JoyToast.error(a, R.string.library_open_failed, Toast.LENGTH_SHORT).show();
             return true;
         }
+    }
+
+    /** Why a file that shows cannot be opened ({@link LibraryItem.Trouble}). */
+    @NonNull
+    static String troubleWords(@NonNull Context c, @NonNull LibraryItem it) {
+        return c.getString(it.trouble == LibraryItem.Trouble.COPY ? R.string.library_trouble_copy : R.string.library_trouble_unreadable);
     }
 
     private static void openProject(@NonNull Context c, @NonNull String projectId) {

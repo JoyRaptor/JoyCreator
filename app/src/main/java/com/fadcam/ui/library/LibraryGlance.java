@@ -77,7 +77,7 @@ public final class LibraryGlance {
     private static List<LibraryItem> recentParts(@NonNull List<LibraryItem> items) {
         List<LibraryItem> parts = new java.util.ArrayList<>();
         for (LibraryItem it : items) {
-            if (it.builtIn) continue;   // not something the person touched
+            if (it.builtIn || it.trouble != null) continue;   // not something the person touched
             if (it.kind == LibraryKind.SPRITE_SHEETS || it.kind == LibraryKind.AVATARS || isVisLabLook(it) || isTextLabLook(it)) {
                 parts.add(it);
             }
@@ -129,7 +129,7 @@ public final class LibraryGlance {
         java.util.Comparator<LibraryItem> newestFirst = LibraryFilter.comparator(LibraryFilter.Sort.NEWEST);
         LibraryItem best = null;
         for (LibraryItem it : items) {
-            if (it.kind != kind) continue;
+            if (it.kind != kind || it.trouble != null) continue;
             if (best == null || newestFirst.compare(it, best) < 0) best = it;
         }
         return best;

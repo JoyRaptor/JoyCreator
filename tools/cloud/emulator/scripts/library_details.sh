@@ -57,7 +57,9 @@ if details UPRIGHT upright; then
     if has upright "1080 × 1920" || has upright "1080 x 1920"; then say "VERDICT PASS upright: the size is written as it shows (1080 by 1920)"; else say "VERDICT FAIL upright: not written as it shows"; fi
     if m=$(all upright "0:14" "1080p" "30 fps" "H.264" "Stereo" "48 kHz" "48.85" "2.29" "JoyCreatorTest" "zz UPRIGHT TEST.mp4"); then
         say "VERDICT PASS facts: length, size, speed, format, sound, place, folder and name are on it"; else say "VERDICT FAIL facts: $m"; fi
-    tap_text "=Copy all" >/dev/null 2>&1; shot upright_copied   # the button itself says it, for two seconds
+    dump copy; read -r x y <<< "$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Copy all" 0)"
+    # the button itself says it, for two seconds: the picture is taken on the phone right after the tap
+    adb shell "input tap $x $y; sleep 0.4; screencap -p /sdcard/copied.png"; adb pull /sdcard/copied.png "$OUT/upright_copied.png" >/dev/null
     say "LOOK copy: upright_copied.png, the button says Copied"
 else say "VERDICT FAIL upright: no Details for a film"; fi
 key 4; settle 2

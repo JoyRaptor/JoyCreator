@@ -315,6 +315,51 @@ public class SpriteLabEdgeTest {
         } finally { Emu.ins().removeMonitor(picker); }
     }
 
+    /** Colours in the middle of Studio's film, coarsely: a picture drawn as one flat colour has one. */
+    private int filmColours() throws Exception {
+        View v = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 5000).findViewById(com.fadcam.R.id.player_container);
+        int[] at = new int[2];
+        Emu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
+        Bitmap s = Emu.screen();
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        for (int y = v.getHeight() * 3 / 10; y < v.getHeight() * 7 / 10; y += 4)
+            for (int x = v.getWidth() / 10; x < v.getWidth() * 9 / 10; x += 4) seen.add(s.getPixel(at[0] + x, at[1] + y) & 0xF0F0F0);
+        return seen.size();
+    }
+
+    private void squareFilm() throws Exception {
+        FaditorProject p = project("square", 1);
+        SpriteSheet s = p.getSpriteSheets().get(0);
+        SpriteSheet.Preset clip = new SpriteSheet.Preset(java.util.UUID.randomUUID().toString(), "all");
+        for (int i = 0; i < 8; i++) { clip.frames.add(i); clip.weights.add(1); }
+        s.getPresets().add(clip);
+        File dot = new File(storage.projectDir(p.getId()), "assets/Canvas.png");
+        Bitmap b = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        b.eraseColor(Color.BLACK);
+        try (FileOutputStream o = new FileOutputStream(dot)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        com.fadcam.ui.faditor.model.Clip c = new com.fadcam.ui.faditor.model.Clip(Uri.fromFile(dot), 3000);
+        c.setImageClip(true);
+        c.setAudioMuted(true);
+        p.getTimeline().addClip(c);
+        p.setCanvasPreset("custom_768_768");
+        com.fadcam.ui.faditor.sprite.SpriteOverlayItem o = com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(s.getId());
+        o.setLayerId(com.fadcam.ui.faditor.model.Timeline.spriteLayerIdFor(o));
+        o.setCenter(.5f, .5f);
+        o.setSizeFraction(.6f);
+        o.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofPreset(0, clip.id));
+        o.setTimeRange(0, 3000);
+        p.getTimeline().addSpriteOverlay(o);
+        if (!storage.save(p)) throw new IllegalStateException("not saved");
+        app.startActivity(new Intent(app, com.fadcam.ui.faditor.FaditorEditorActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()));
+        com.fadcam.ui.faditor.FaditorEditorActivity st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
+        Emu.sleep(6000);
+        shot("15-square-film");
+        check(filmColours() >= 2, "the sprite is a picture, not one flat colour: " + filmColours() + " colours in the film");
+        Emu.ins().runOnMainSync(st::finish);
+        Emu.sleep(1000);
+    }
+
     private void firstMinutes() throws Exception {
         int before = storage.listProjects().size();
         newOne(app, null);
@@ -338,6 +383,7 @@ public class SpriteLabEdgeTest {
         com.fadcam.ui.faditor.FaditorEditorActivity st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
         Emu.sleep(5000);
         shot("14-studio");
+        check(filmColours() >= 2, "Studio shows the sprite: " + filmColours() + " colours in the film");
         FaditorProject kept = storage.load(p.getId());
         check(kept != null && kept.getTimeline().getSpriteOverlays().size() == 1 && kept.getTimeline().getClipCount() == 1,
                 "Studio's project has the sprite and its canvas");
@@ -380,6 +426,7 @@ public class SpriteLabEdgeTest {
         group("(12) Put back outlives a change of section", this::putBackStays);
         group("(13) Send as GIF, tapped twice", this::gifTwice);
         group("(14) New from the lobby: a sheet of one's own, moving, into Studio", this::firstMinutes);
+        group("(15) a square film over a 1 x 1 canvas shows its sprite", this::squareFilm);
 
         try (FileOutputStream o = new FileOutputStream(new File(out, "log.txt"))) { o.write(log.toString().getBytes(StandardCharsets.UTF_8)); }
         assertTrue(log.toString(), fails == 0);

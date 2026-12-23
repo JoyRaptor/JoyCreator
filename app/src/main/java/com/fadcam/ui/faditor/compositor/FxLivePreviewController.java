@@ -2340,8 +2340,10 @@ public final class FxLivePreviewController {
         // A hair of tolerance: the canvas rect is measured in whole view pixels, so an exact
         // 9:16 canvas reports 0.5625 only to within a pixel. Below this the box would differ
         // from the picture by less than one pixel and re-staging it would cost a resample for
-        // nothing.
-        if (Math.abs(v - a) <= 0.002f * Math.max(1f, a)) return new int[]{vw, vh};
+        // nothing. Not for a stand-in picture (JoyBrush's 1x1 canvas, the 16x16 gap spacer): on a
+        // SQUARE canvas its aspect matches too, and the whole composite was one pixel, a sprite one
+        // flat colour (spfirst.py, 12-23). It takes the floor below like any other tiny source.
+        if (Math.abs(v - a) <= 0.002f * Math.max(1f, a) && Math.max(vw, vh) > 64) return new int[]{vw, vh};
         int cw, ch;
         if (v > a) {
             cw = vw;

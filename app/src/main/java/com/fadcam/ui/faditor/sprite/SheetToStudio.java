@@ -48,20 +48,20 @@ final class SheetToStudio {
         item.setTimeRange(at.startMs, at.endMs);
         item.setEndBehavior(at.endBehavior);
         if (empty) {
-            line.addClip(canvas(projectDir, item.getEndMs()));
             int k = BoardAttachPlan.canvasTimes(cellW, cellH);
+            line.addClip(canvas(projectDir, item.getEndMs(), cellW * k, cellH * k));
             project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(cellW * k, cellH * k));
         }
         line.addSpriteOverlay(item);
         return true;
     }
 
-    /** Studio's image timeline supplies playback and export timing: a black still, as long as the sprite plays. */
-    private static Clip canvas(File projectDir, long ms) throws java.io.IOException {
+    /** Studio's image timeline supplies playback and export timing: a black still, the film's size, as long as the sprite plays. */
+    private static Clip canvas(File projectDir, long ms, int w, int h) throws java.io.IOException {
         File assets = new File(projectDir, "assets");
         if (!assets.isDirectory() && !assets.mkdirs()) throw new java.io.IOException("no assets folder");
         File f = new File(assets, "Canvas-" + UUID.randomUUID() + ".png");
-        Bitmap b = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         try (FileOutputStream out = new FileOutputStream(f)) {
             b.eraseColor(android.graphics.Color.BLACK);
             if (!b.compress(Bitmap.CompressFormat.PNG, 100, out)) throw new java.io.IOException("canvas not written");

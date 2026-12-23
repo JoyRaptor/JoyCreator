@@ -391,7 +391,7 @@ hard-trust coordinates, the layout shifts with project content.
 ---
 
 ## 7. Headless edits via ADB (advanced — apply AI EditScripts without the UI)
-The app exposes an **exported** headless activity for applying validated EditScripts from the command line:
+The **debug** app (`com.fadcam.beta`; no release build since 12-23) exposes an exported headless activity for applying validated EditScripts from the command line:
 ```bash
 adb shell am start -a com.fadcam.APPLY_EDITS -n com.fadcam.beta/com.fadcam.ui.faditor.ai.ApplyEditsActivity \
   --es payload '<edit-script-json>'

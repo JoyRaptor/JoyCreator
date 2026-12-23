@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 296 points**
+**Total open: 316 points**
 
 | Wing | Points |
 |---|---|
@@ -27,17 +27,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
-| Joybot | 24 |
+| Joybot | 23 |
 | Lobby/first-run | 20 |
 | FadCam freedom | 34 |
 | Library/files/safety | 13 |
-| App-wide UI | 18 |
+| App-wide UI | 39 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **296** |
+| **Total** | **316** |
 
-**Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 128.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -163,7 +163,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SHR-b | Drift after a one-sided shrug; half shrug from a head tilt: one-ear cause fixed 12-09, a real one-sided shrug owed **Owner's face (12-17):** needs a real face in front of the Note 9 camera; the owner's 11-27 face clip is no longer on the PC (only its track, `tasks/avatar/golden/face-take-20261127.track.json`), the repo holds no face clip, and agents never film or tap the owner's camera. Ava close-out lane. | 1 | [SHRUG-1](jobs/SHRUG-1_shoulder_shrugs.md) | owner |
 | ANI-d | S11: screenshot of the overlapping corner widget; "Everything" chip? | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Joybot (24)
+## Joybot (23)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -253,12 +253,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (18)
+## App-wide UI (39)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
-| UX-GRP | Picking, moving, grouping and linking rethink. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Select-group-move-options.html`, https://claude.ai/artifact/Dmn5A4J4Wz93fwW1hFygdX), then send the picks line; recommended `A1 B1 C3 D1 E1 F3 G2 H1`. No app code yet; the picks become build rows (31 for the whole mix, 10 for the first three steps) | 2 | [design notes](design/UX-GRP_research_and_design_20261222.md) | owner |
+| UX-GRP-d | Hold to pick, hold an empty spot and sweep for a box, no mode to leave, buttons by the thumb with After, the pile on a hold (picks A1 B1 C3 D1 E1 F3 G2 H1, 12-23) | 6 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-e | Together: things move as one in time and on the picture, a coloured tie, tap the group then tap again for one; old links open unchanged | 8 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-f | Drop one thing on another to keep them together; joining never moves anything | 3 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| UX-GRP-g | The stitch between a sound and its film clip, tied by default when added under one | 5 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
+| STF-a | Owner picks two things in a first film: what a song longer than the film does, and where a second clip goes with the playhead at the start ([one picture](screens/studio-first-five-20261222/two_choices.png); none is built) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -1016,3 +1020,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 words lane: privacy, data safety, permissions and Joybot's help read again from the code after the Remote rebuild; owner questions 14 to 17 added (SH2-a and SH2-b, points unchanged). Joybot's Remote answer named buttons that are gone; four new help answers (trust, several phones, earlier versions, share a drawing), checked by HelpQuestionsTest (23 failed before): 0
 - 2026-12-23 front door + files: the Lobby's and Library's first five minutes walked on a fresh install as an artist, a pro and a toddler (`lobfirst_*`). Found and closed the same day, no row was open: the app's 46 looks counted as yours, "My look 2" left behind, two buttons for one door, a dead magnifier, Enter that did not rename, a photo without its name. Opened: LF-a (owner pick, +1), LF-b (+2). HYG5-b: seven more "~" rows proven on the emulator (waveforms, dangle, proposal cards, vision, b-roll, background AI jobs, and Vosk from the Note 9); three faults fixed on the way (a new order with a part left out was refused, "move later" landed one short, Dangle was not baked after a drag): +3
 - 2026-12-22 W1-P014i opened (+2) and closed (-2): cutting the gaps of a FILM clip left a microphone beside it whole and late, and texts, looks and sounds after the gap where they were; now the microphone is cut at the same places, every layer stays over its footage (one tap for the other answer), a transition keeps its own seam, one Undo puts all back, and the gap box shows tenths of a second (run-soundcut.sh 147/0; cloud emulator: old code 51221007514 fails the new test, fixed 51223237746 passes 7 of 7, pictures looked at; not on a phone yet). Net 0
+- 2026-12-23 ux-grp-build, Studio's first five minutes (fresh install, emulator, touches counted): beginner 27 to 20, pro 28 to 21, ten faults found and closed in the same turn, no row was open (caaa58a6f, run 51271256708). STF-a opened (+1): the owner's two picks
+- 2026-12-23 UX-GRP: the owner picked A1 B1 C3 D1 E1 F3 G2 H1, exactly as recommended. The picks row closes (-2) and becomes build rows d (+6), e (+8), f (+3), g (+5). Net +20

@@ -14,13 +14,27 @@ want even when it is behind something else.
 - [x] Note 9: forty things dragged, no black moment, the pile's list (queue 1342, 1348, 1349; 465a0efab).
 - [x] STATE.md row.
 
-## Settings (hold the Select button), all starting at today's behaviour until the owner picks
-- What a hold does: opens the drawer (his 09-23 ruling) or picks things (A1).
-- Where the buttons sit: above the selection (his canvas rule) or by the thumb (B1).
-- What the box takes: anything it touches, or only what is fully inside.
+## The owner's picks (12-23): `A1 B1 C3 D1 E1 F3 G2 H1`, exactly as recommended
+Hold to pick; buttons by the thumb; a Together button or drop one on the other; a coloured tie; tap the group, tap again
+for one; the push tab and After; hold the picture for the pile; a stitch between a sound and its film clip.
 
-## Waiting on the owner's picks (do not build yet)
-Together, drop to join, stitches, After, cards. Page: `tasks/design/UI-Select-group-move-options.html`.
+## To build, each landing by itself
+- [ ] d. Hold picks, hold an empty spot and sweep for a box, a sweep adds, no mode to leave, the buttons by the thumb with
+  After, the pile on a hold.
+- [ ] e. Together, in time and on the picture, with the tie and tap / tap again. Old links open unchanged.
+- [ ] f. Drop one thing on another to join. Nothing moves.
+- [ ] g. The stitch between a sound and its film clip.
+- [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.
+
+## One hold rule (proposed to player-toolkit 12-23, whose sound editor pick B4 uses the same hold)
+A hold takes what is under the finger. On anything on the timeline, a sound's bar included: let go to pick it, drag to move
+it. On an empty spot: sweep a box. On the sound editor's big close-up wave: sweep a stretch of time. A plain swipe always
+scrubs. Only one row of buttons by the thumb at a time.
+
+## Settings (hold the Select button): today's ways stay reachable
+- What a hold does: picks (A1), or opens the drawer (his 09-23 ruling).
+- Where the buttons sit: by the thumb (B1), or above the selection.
+- What the box takes: anything it touches, or only what is fully inside.
 
 ## Files and traps
 - `ui/faditor/pick/`: `PickedSet` (the one set), `SetMove`, `PushMove`, `FilmRemoval` (plain model work, harness

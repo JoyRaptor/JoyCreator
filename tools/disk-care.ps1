@@ -8,8 +8,9 @@
 #             session's scratchpad: over 24 h old, its commit is in git, and no waiting, held, staged or running queue entry names it.
 #   WORKTREE  .claude\worktrees\agent-*: quiet for over 3 days, nothing uncommitted, nothing ignored but build output, every commit
 #             on a branch the server has right now. Only by "git worktree remove", never with force.
-#   CLOUD     a fetched build or emulator run directly in build\cloud of a project copy: over 3 days old, otherwise as BUILD. This
-#             rule only lists until -CloudLive is given too.
+#   CLOUD     a fetched build (over 3 days old) or emulator run (over 7 days: it can be the only proof) directly in build\cloud of a
+#             project copy, otherwise as BUILD. Stays when a file in tasks\ names it, by folder or by run number, in any copy or on
+#             joy-creator. Without -CloudLive it only lists.
 #   RESULT    big raw files (video, pcm, traces) in phone-queue\results over 7 days old. Text and pictures stay.
 # Never: sound files, links, git checkouts inside C:\Temp, folders named owner/backup/rescue/note20/genesis, Downloads, other projects.
 # KEEP LIST: disk-care-keep.txt in the queue folder. One name per line (# starts a remark); anything whose path holds that name stays.
@@ -204,6 +205,42 @@ function Find-Builds([string]$root, [bool]$scratchOnly, $queueText) {
 }
 
 # ---- 1b: fetched builds and runs in build\cloud of the project copies ----
+$script:docs = $null; $script:docsAt = [datetime]::MinValue
+function Read-Docs {
+    # Every run number and every fetched folder's name in tasks\: on joy-creator, in the project folder and in each copy, committed or not.
+    # $null when any of them could not be read: then nothing in build\cloud goes. Takes a minute, so it is kept for ten.
+    if ($null -ne $script:docs -and ((Get-Date) - $script:docsAt).TotalMinutes -lt 10) { return $script:docs }
+    $script:docs = $null; $at = Get-Date
+    $look = '[0-9]{10,12}|(emulator|joycreator|avatar|stu7)[-a-z0-9_]*-[-a-z0-9_*]{6,}|cloud[\\/]+[-a-z0-9_.*]+'
+    $dirs = @($Repo) + @(Get-ChildItem -LiteralPath (Join-Path $Repo '.claude\worktrees') -Directory -Force | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName '.git') } | ForEach-Object { $_.FullName })
+    $d = @{ Names = @{}; Runs = @{}; Stars = @{} }
+    $asks = @(, @($Repo, @('grep', '-hIioE', $look, 'refs/remotes/origin/joy-creator', '--', 'tasks'))) + @($dirs | ForEach-Object { , @($_, @('grep', '--untracked', '-hIioE', $look, '--', 'tasks')) })
+    foreach ($a in $asks) {
+        $r = Invoke-Git $a[0] $a[1]
+        if ($LASTEXITCODE -gt 1) { [void]$script:errors.Add("the files in tasks\ could not be read in $($a[0])"); return $null }   # 1 is "nothing found"
+        foreach ($l in $r.Out) {
+            $n = ($l.ToLowerInvariant() -split '[\\/]')[-1].TrimEnd('.')
+            foreach ($m in [regex]::Matches($n, '\d{10,12}')) { $d.Runs[$m.Value] = 1 }
+            if ($n.Contains('*')) { if ($n.Replace('*', '').Length -ge 8) { $d.Stars[$n] = 1 } } elseif ($n) { $d.Names[$n] = 1 }
+        }
+    }
+    $script:docsAt = $at; $script:docs = $d
+    $d
+}
+function Get-DocHit([string]$path) {
+    # Why the files in tasks\ keep this one, or ''.
+    $d = Read-Docs
+    if ($null -eq $d) { return 'the files in tasks could not be read' }
+    $n = [IO.Path]::GetFileName($path).ToLowerInvariant()
+    foreach ($x in $n, [IO.Path]::GetFileNameWithoutExtension($n)) { if ($d.Names.ContainsKey($x)) { return "a file in tasks names it ('$x')" } }
+    foreach ($m in [regex]::Matches($n, '\d{10,12}')) { if ($d.Runs.ContainsKey($m.Value)) { return "a file in tasks cites run $($m.Value)" } }
+    foreach ($x in $d.Names.Keys) { if ($x -match '-[0-9a-f]{7,}$' -and $n.StartsWith($x)) { return "a file in tasks names it ('$x')" } }
+    foreach ($x in $d.Stars.Keys) { if ($n -like $x) { return "a file in tasks names it ('$x')" } }
+    ''
+}
+function Get-CloudHours($files) {   # 3 days when there is nothing but a build in it, else 7
+    if (@($files | Where-Object { $_.Name -notmatch '\.(apk|part|idsig|sha256|aab)$' -and $_.Name -notin '.complete', 'COMMIT.txt', 'output-metadata.json' }).Count) { 168 } else { 72 }
+}
 function Find-Cloud($queueText) {
     $base = Join-Path $Repo '.claude\worktrees'
     if (-not [IO.Directory]::Exists($base)) { return }
@@ -223,9 +260,11 @@ function Find-Cloud($queueText) {
             }
             if (-not $files.Count) { continue }
             if ($odd) { Add-Keep 'CLOUD' $i.FullName $odd $size; continue }
-            $t = Test-Build $i.FullName $files $c $queueText 72
+            $hours = Get-CloudHours $files
+            $t = Test-Build $i.FullName $files $c $queueText $hours
+            if (-not $t.Keep) { $t.Keep = Get-DocHit $i.FullName }
             if ($t.Keep) { Add-Keep 'CLOUD' $i.FullName $t.Keep $size }
-            else { Add-Plan 'CLOUD' $i.FullName $files "fetched for $($t.Commit.Substring(0, 7)), over 3 days old, no queue entry names it" $c $t.Commit }
+            else { Add-Plan 'CLOUD' $i.FullName $files "fetched for $($t.Commit.Substring(0, 7)), over $($hours / 24) days old, no queue entry and no file in tasks names it" $c $t.Commit }
         }
     }
 }
@@ -336,7 +375,8 @@ function Remove-Planned($p) {
     if ($p.Kind -in 'BUILD', 'CLOUD') {
         $files = if ([IO.Directory]::Exists($p.Path)) { @(Get-ChildItem -LiteralPath $p.Path -Recurse -File -Force) } else { @($p.Files | ForEach-Object { Get-Item -LiteralPath $_ -Force }) }
         if (@($files | Where-Object { $p.Files -notcontains $_.FullName }).Count) { throw 'changed since the plan: a new file in it' }
-        $t = Test-Build $p.Path $files $p.Root $q $(if ($p.Kind -eq 'CLOUD') { 72 } else { 24 })
+        $t = Test-Build $p.Path $files $p.Root $q $(if ($p.Kind -eq 'CLOUD') { Get-CloudHours $files } else { 24 })
+        if (-not $t.Keep -and $p.Kind -eq 'CLOUD') { $t.Keep = Get-DocHit $p.Path }
         if ($t.Keep) { throw "changed since the plan: $($t.Keep)" }
     } elseif ($q.Contains($p.Path.Substring($p.Root.Length + 1).Split('\')[0].ToLowerInvariant())) { throw 'changed since the plan: a queue entry names it' }
     foreach ($f in $p.Files) {   # in use by anything? then none of it goes

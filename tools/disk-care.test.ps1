@@ -171,22 +171,43 @@ try {
 
     # ---- build\cloud in the sessions' copies ----
     $c = "$($w.session)\build\cloud"; $k = @{}
-    $k.old = "$c\avatar-emulator-$s9-none"; Put "$($k.old)\pictures\a.png" 100 | Out-Null; Put "$($k.old)\result.txt" 100 | Out-Null
+    $k.old = "$c\avatar-emulator-$s9-none"; Put "$($k.old)\pictures\a.png" 200 | Out-Null; Put "$($k.old)\result.txt" 200 | Out-Null
+    $k.build = "$c\joycreator-defaultDebug-$s9"; Put "$($k.build)\app.apk" 100 | Out-Null; Put "$($k.build)\.complete" 100 | Out-Null
+    $k.week = "$c\emulator-week-$s9"; Put "$($k.week)\a.png" 100 | Out-Null
+    $k.zip = Put "$c\emulator-zipped-$s9.zip" 100
+    # named by a file in tasks\: committed on the server, or only typed into some copy; by folder, by run number, by a short commit, by a star
+    $k.doc = "$c\emulator-47374873710-$s9"; $k.typed = "$c\emulator-48111153847-$s9"; $k.short = "$c\joycreator-play-$s9"; $k.star = "$c\joycreator-release-$s9-x"; $k.other = "$c\emulator-47374873711-$s9"
+    foreach ($x in 'doc', 'typed', 'short', 'star', 'other') { Put "$($k[$x])\a.txt" 200 | Out-Null }
+    $srvdoc = Copy-Project 'happy-docs'; Put "$srvdoc\tasks\jobs\card.md" 1 0 'pictures in `build/cloud/emulator-47374873710-X/`, see run 47374873710.' | Out-Null
+    Git -C $srvdoc add .; Git -C $srvdoc commit -qm doc; Git -C $srvdoc push -q origin HEAD:joy-creator; Git -C $repo worktree remove $srvdoc
+    Put "$($w.session)\tasks\note.md" 1 0 "run 48111153847 passes; build\\cloud\\joycreator-play-$($sha.Substring(0, 7))\\app.apk and build\cloud\joycreator-release-*\app.aab, build\cloud\<name>\" | Out-Null
     $k.young = "$c\joycreator-tests-$s9"; Put "$($k.young)\a.txt" 60 | Out-Null
-    $k.nocommit = "$c\emulator-51162966343"; Put "$($k.nocommit)\a.png" 100 | Out-Null
-    $k.sound = "$c\snd-$s9"; Put "$($k.sound)\x\take.wav" 100 | Out-Null
-    $k.named = "$c\wanted-$s9"; Put "$($k.named)\a.png" 100 | Out-Null
-    $k.list = "$c\films-judged-$s9"; Put "$($k.list)\a.png" 100 | Out-Null
-    $k.link = "$c\lnk-$s9"; Put "$($k.link)\a.png" 100 | Out-Null; New-Item -ItemType Junction -Path "$($k.link)\j" -Target "$base\outside" | Out-Null
+    $k.nocommit = "$c\emulator-51162966343"; Put "$($k.nocommit)\a.png" 200 | Out-Null
+    $k.sound = "$c\snd-$s9"; Put "$($k.sound)\x\take.wav" 200 | Out-Null
+    $k.named = "$c\wanted-$s9"; Put "$($k.named)\a.png" 200 | Out-Null
+    $k.list = "$c\films-judged-$s9"; Put "$($k.list)\a.png" 200 | Out-Null
+    $k.link = "$c\lnk-$s9"; Put "$($k.link)\a.png" 200 | Out-Null; New-Item -ItemType Junction -Path "$($k.link)\j" -Target "$base\outside" | Out-Null
     $k.beside = Put "$($w.session)\build\apk-$s9\app.apk" 100; $k.work = Put "$($w.session)\art-$s9.png" 100
     $o = Run
     Check 'an old fetched run in build\cloud is listed' (Goes $o $k.old) (Line $o $k.old)
-    Check 'under 3 days stays' (Stays $o $k.young 'under 3 days')
+    Check 'an old build is listed after 3 days' (Goes $o $k.build) (Line $o $k.build)
+    Check 'under 3 days stays' (Stays $o $k.young 'under')
+    Check 'a run with pictures stays for 7 days' (Stays $o $k.week 'under 7 days') (Line $o $k.week)
+    Check 'a zip of a run stays for 7 days' (Stays $o $k.zip 'under 7 days') (Line $o $k.zip)
+    Check 'a run a doc on the server names stays' (Stays $o $k.doc 'a file in tasks') (Line $o $k.doc)
+    Check 'a run a doc not yet committed cites by number stays' (Stays $o $k.typed 'a file in tasks') (Line $o $k.typed)
+    Check 'a build a doc names by a shorter commit stays' (Stays $o $k.short 'a file in tasks') (Line $o $k.short)
+    Check 'a folder a doc names with a star stays' (Stays $o $k.star 'a file in tasks') (Line $o $k.star)
+    Check 'the run with the next number is not named' (Goes $o $k.other) (Line $o $k.other)
     Check 'a run with no commit in its name stays' (Stays $o $k.nocommit 'no commit')
     Check 'a run with a sound in it stays' (Stays $o $k.sound 'sound file')
     Check 'a run with a link in it stays' (Stays $o $k.link 'a link')
     Check 'a run on the keep list stays' (Stays $o $k.list 'keep list names')
     Check 'nothing beside build\cloud is looked at' (-not @($o | Where-Object { $_ -like "*$($k.beside)*" -or $_ -like "*$($k.work)*" }).Count)
+    Put "$wt\broken\.git" 1 0 'gitdir: nowhere' | Out-Null
+    $o = Run
+    Check 'a copy whose docs cannot be read: nothing in build\cloud goes' ((Stays $o $k.old 'could not be read') -and -not @($o | Where-Object { $_ -like 'WOULD REMOVE  CLOUD*' }).Count) (Line $o $k.old)
+    [IO.File]::Delete("$wt\broken\.git"); [IO.Directory]::Delete("$wt\broken")
     Put "$queue\pending\8.ps1" 1 0 "look at $($k.named)" | Out-Null
     Check 'a run an entry names stays' (Stays (Run) $k.named 'a queue entry names it')
     [IO.File]::Delete("$queue\pending\8.ps1")   # its path holds the commit all the others share
@@ -221,11 +242,11 @@ try {
     Check 'a build in use is left' (Test-Path $inuse)
     Check 'build\cloud is only listed until its rule is live' ((Test-Path $k.old) -and @($o | Where-Object { $_ -like 'NOT LIVE YET*' }).Count -gt 0)
     $null = Run -Apply -Cloud -Free 42
-    Check 'removed once live: the old run' (-not (Test-Path $k.old))
+    Check 'removed once live: the old run and the old build' (-not (Test-Path $k.old) -and -not (Test-Path $k.build) -and -not (Test-Path $k.other))
     $must = @($b.young, $b.fetched, $b.nocommit, $b.unknown, $b.date, $b.door, $b.owner, $b.genesis, $b.notpad, $b.take, $b.text, $b.checkout, $b.otherzip,
         $fsound, $fodd, $flie, $w.recent, "$($w.loose)\new.txt", "$($w.edited)\a.txt", "$($w.ignored)\secret.txt", $w.sound, $w.ahead, $w.gone, $w.locked, "$base\outside\precious.txt",
         $w.busy, $w.stray, $w.session, $r.png, $r.txt, $r.wav, $r.small, $r.new, $r.named, $r.owner,
-        $k.young, $k.nocommit, $k.sound, $k.list, $k.link, $k.beside, $k.work, $kl, $kr)
+        $k.young, $k.week, $k.zip, $k.doc, $k.typed, $k.short, $k.star, $k.nocommit, $k.sound, $k.list, $k.link, $k.beside, $k.work, $kl, $kr)
     $lost = @($must | Where-Object { -not (Test-Path -LiteralPath $_) })
     Check "everything else is still there ($($must.Count) looked at)" ($lost.Count -eq 0) ($lost -join '; ')
     $log = [IO.File]::ReadAllText("$queue\disk-care.log")

@@ -165,6 +165,14 @@ def walk_own():
     n = l.look("their own drawing")
     check(bool(find("Drawing 1", n)), "demo: their drawing is in the box")
     said("joybrush.mp4", "the demo is gone", False)
+    box = find("JoyBrush, ", [m for m in n if m.b[3] - m.b[1] > 400 and m.b[2] - m.b[0] > 1000]) or \
+        next((m for m in n if m.click and m.b[2] - m.b[0] > 1000 and 400 < m.b[3] - m.b[1] < 1200), None)
+    time.sleep(6)               # the picture drifts, slowly growing
+    w, h, px = j.pixels()
+    for y, where in ((box.b[1] - 6, "above"), (box.b[3] + 6, "below")) if box else ():
+        o = (y * w + w // 2) * 4
+        check(sum(px[o:o + 3]) < 120, "demo: the drifting picture stays in its box, %s (%s)" % (where, tuple(px[o:o + 3])))
+    check(bool(box), "demo: the box is found")
     clear()
     l.restart()
     time.sleep(6)

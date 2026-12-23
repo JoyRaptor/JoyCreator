@@ -250,6 +250,7 @@ public final class JoyFolder {
             try {
                 JoyFs.Entry e = fs.stat(ROOM_FILE);
                 if (e == null || e.size < ROOM_BYTES) writeAtomic(ROOM_FILE, new byte[ROOM_BYTES]);
+                fs.mkdirs(TRASH);   // a full phone can't make it when the first thing is trashed
                 roomKept = true;
             } catch (IOException | RuntimeException noRoom) {
                 // there is none to set aside now
@@ -533,7 +534,7 @@ public final class JoyFolder {
 
     /** Move a file or folder to Trash. Returns its name in Trash. */
     public synchronized String trash(String rel, long now) throws IOException {
-        fs.mkdirs(TRASH);
+        makeTrash();
         String stamped = ReadableNames.stamp(now, TimeZone.getDefault()) + " " + Placement.nameOf(rel);
         String trashName = freeName(TRASH, stamped);
         String dir = Placement.parentOf(rel);
@@ -721,6 +722,21 @@ public final class JoyFolder {
     /** The Trash list as it is, while the phone had no room to write it down; the next write that works clears it. */
     private JsonObject unwritten;
 
+    private void makeTrash() throws IOException {
+        try {
+            fs.mkdirs(TRASH);
+        } catch (IOException | RuntimeException noRoom) {
+            if (!giveUpRoom()) throw noRoom;
+            fs.mkdirs(TRASH);
+        }
+    }
+
+    /** Deletes the room set aside, so the next small write has some. False when there was none. */
+    private boolean giveUpRoom() throws IOException {
+        roomKept = false;
+        return fs.stat(ROOM_FILE) != null && fs.delete(ROOM_FILE);
+    }
+
     /**
      * LIB-MESS (12-23): called when the file itself has already gone where it was going. A full phone can move a file and
      * then have no room for this list: that was told as "couldn't move it to Trash", and the file came back later without
@@ -731,8 +747,7 @@ public final class JoyFolder {
             try {
                 writeJson(TRASH_FILE, log);
             } catch (IOException noRoom) {
-                roomKept = false;
-                if (fs.stat(ROOM_FILE) == null || !fs.delete(ROOM_FILE)) throw noRoom;
+                if (!giveUpRoom()) throw noRoom;
                 writeJson(TRASH_FILE, log);   // with the room set aside for it
             }
             unwritten = null;

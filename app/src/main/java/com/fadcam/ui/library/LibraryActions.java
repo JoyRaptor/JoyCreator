@@ -595,7 +595,7 @@ final class LibraryActions {
         try {
             return moveToTrash(app, it);
         } catch (Exception e) {
-            if (!com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e)) throw e;
+            if (!com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) && !noRoom(app)) throw e;
             FLog.w("LibraryActions", "no room to move " + it.key + " to Trash", e);
             return app.getString(R.string.library_trash_no_room);
         }

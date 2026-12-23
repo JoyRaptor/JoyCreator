@@ -60,6 +60,7 @@ public final class JoyFolderTests {
         run("index: a subfolder deleted during the read is gone, the rest is read; one listing a folder (LIB-MESS)", JoyFolderTests::indexFolderGoes);
         run("trash: a full phone still trashes and remembers the folder (LIB-MESS)", JoyFolderTests::trashFullDisk);
         run("trash: a full phone, then the app closed: still knows the folder (LIB-MESS)", JoyFolderTests::trashFullDiskThenClosed);
+        run("trash: the first thing ever trashed, on a full phone (LIB-MESS)", JoyFolderTests::trashFirstOnFullDisk);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);
@@ -663,6 +664,28 @@ public final class JoyFolderTests {
         full[0] = true;
         jf.trash("Clips/Summer/a.mp4", T);
         eq("Clips/Summer/a.mp4", JoyFolder.open(disk).trashItems().get(0).from);
+    }
+
+    /** The first thing ever trashed, on a full phone: the Trash folder can't be made then, so it is there before. */
+    static void trashFirstOnFullDisk() throws IOException {
+        for (boolean ready : new boolean[]{true, false}) {   // false: a folder from before this, with the room but no Trash
+            final FileJoyFs disk = tempFs();
+            final boolean[] full = {false};
+            JoyFs fs = troubled(disk, (call, a) -> {
+                if (!full[0]) return;
+                if (call.equals("delete")) full[0] = false;
+                if (call.equals("mkdirs") && disk.stat(String.valueOf(a[0])) == null) throw new IllegalStateException("Failed to mkdir");
+                if (call.equals("create") || call.equals("writeNew")) throw new IOException("write failed: ENOSPC (No space left on device)");
+            });
+            JoyFolder jf = JoyFolder.open(fs);
+            write(disk, "Clips/a.mp4", "a");
+            jf.saveIndex();
+            check(disk.stat(JoyFolder.TRASH) != null, "the Trash folder is there before it is needed");
+            if (!ready) disk.delete(JoyFolder.TRASH);
+            full[0] = true;
+            jf.trash("Clips/a.mp4", T);
+            eq("Clips/a.mp4", JoyFolder.open(disk).trashItems().get(0).from);
+        }
     }
 
     static void index() throws IOException {

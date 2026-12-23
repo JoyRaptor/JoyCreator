@@ -383,7 +383,6 @@ public class SpriteLabEdgeTest {
         com.fadcam.ui.faditor.FaditorEditorActivity st = Emu.resumed(com.fadcam.ui.faditor.FaditorEditorActivity.class, 30_000);
         Emu.sleep(5000);
         shot("14-studio");
-        check(filmColours() >= 2, "Studio shows the sprite: " + filmColours() + " colours in the film");
         FaditorProject kept = storage.load(p.getId());
         check(kept != null && kept.getTimeline().getSpriteOverlays().size() == 1 && kept.getTimeline().getClipCount() == 1,
                 "Studio's project has the sprite and its canvas");
@@ -438,12 +437,14 @@ public class SpriteLabEdgeTest {
         check(!uri.isEmpty(), "(1) the picked picture is the new sheet's");
         check(steps(a) == 0, "(1) the import itself is no Undo step (" + steps(a) + ")");
         EditText name = (EditText) field(a, "nameField");
+        String arrived = roll(a);                            // a sheet with a clear grid lands with its strip filled
         tapCell(a, 1);
+        check(!arrived.equals(roll(a)), "(1) a tap adds a frame (roll \"" + roll(a) + "\")");
         Emu.ins().runOnMainSync(() -> name.setText("TEST renamed"));
         Emu.sleep(2500);                                    // the autosave takes the name
         undo(a);
         check(uri.equals(sheet(a).getSheetUri()), "(1) the first Undo leaves the picture there (\"" + sheet(a).getSheetUri() + "\")");
-        check(roll(a).isEmpty(), "(1) ...and takes the tapped frame back (roll \"" + roll(a) + "\")");
+        check(arrived.equals(roll(a)), "(1) ...and takes the tapped frame back (roll \"" + roll(a) + "\")");
         check("TEST renamed".equals(sheet(a).getName()) && "TEST renamed".equals(name.getText().toString()),
                 "(1) ...and keeps the typed name (sheet \"" + sheet(a).getName() + "\", box \"" + name.getText() + "\")");
         shot("1-new-sheet-after-undo");

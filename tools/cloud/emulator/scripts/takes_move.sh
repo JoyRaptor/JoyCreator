@@ -103,6 +103,10 @@ got=$(takes plan); echo "$got"
     && say "VERDICT PASS held: only TEST films would move" || say "VERDICT FAIL held"
 adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 10; shot space_before; listing space_before 40
 
+# A recorder that died left "recording in progress" on for good (Note 9, 12-23): that alone must not stop the move
+adb shell am force-stop "$PKG"
+adb shell "run-as $PKG sed -i -e '/recording_in_progress/d' -e 's#</map>#<boolean name=\"pref_is_screen_recording_in_progress\" value=\"true\" /><boolean name=\"is_recording_in_progress\" value=\"true\" /></map>#' shared_prefs/app_prefs.xml"
+echo "INFO left on: $(adb shell "run-as $PKG cat shared_prefs/app_prefs.xml" | grep -o 'name="[a-z_]*recording_in_progress" value="[a-z]*"' | tr '\n' ' ')"
 # The waiting runs on the phone itself: adb's own round trip is longer than the moment to catch.
 # killed while the forty projects are told
 adb shell am force-stop "$PKG"

@@ -529,7 +529,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private static final int[] SMALL_DRAWERS = {R.id.volume_drawer, R.id.opacity_drawer,
             R.id.loop_drawer, R.id.caption_keyframe_drawer, R.id.visualizer_drawer,
-            R.id.move_drawer, R.id.word_scrub_drawer};
+            R.id.move_drawer, R.id.word_scrub_drawer, R.id.transition_panel};
     /** Height of the small drawers stacked above the object drawer on its own side, px. */
     private int smallStackPx = 0;
     /** Where the open small drawers stand: +1 right, -1 left, 0 none beside the picture. */
@@ -19952,6 +19952,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 fitTranscriptWidth();
                                 placeTranscriptPanel();
                                 applyTranscriptReflow(false);
+                                // An open drawer stands beside the picture's new place.
+                                if (objectDrawer != null && objectDrawer.isShowing()) {
+                                    objectDrawer.post(FaditorEditorActivity.this::replaceObjectDrawer);
+                                }
                             }
                         });
             }
@@ -37463,6 +37467,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             lp.height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
             lp.gravity = android.view.Gravity.TOP;
             lp.topMargin = 0;
+            lp.leftMargin = 0;
+            lp.rightMargin = 0;
             objectDrawer.setLayoutParams(lp);
             objectDrawer.setSide(0, 0);
             return;
@@ -37477,12 +37483,37 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 ? root.getHeight() - root.getPaddingBottom()
                 : editor.getTop() + slot.getBottom();
         lp.width = dp(com.fadcam.ui.faditor.tools.DrawerPlace.PANEL_DP);
+        int[] floating = floatingPictureBox();
+        // The picture in its small window: down to that window's bottom edge, beside it (its own slot is not in the column).
+        if (floating != null && place != com.fadcam.ui.faditor.tools.DrawerPlace.Place.COLUMN) {
+            bottom = Math.max(top + dp(240), Math.min(floating[2], root.getHeight() - dp(72)));
+        }
         lp.height = Math.max(dp(160), bottom - top);
+        int inset = panelInset(left ? -1 : 1);
+        lp.leftMargin = left ? inset : 0;
+        lp.rightMargin = left ? 0 : inset;
         lp.gravity = android.view.Gravity.TOP
                 | (left ? android.view.Gravity.LEFT : android.view.Gravity.RIGHT);
         lp.topMargin = top;
         objectDrawer.setLayoutParams(lp);
         objectDrawer.setSide(left ? -1 : 1, lp.height);
+    }
+
+    /** The picture's small floating window as {left, right, bottom} in the editor's frame, or null while it is in place. */
+    @Nullable
+    private int[] floatingPictureBox() {
+        View shell = previewPip != null ? previewPip.floatingWindow() : null;
+        if (shell == null || shell.getWidth() <= 0 || !(shell.getParent() instanceof View)) return null;
+        int l = Math.round(shell.getLeft() + shell.getTranslationX());
+        return new int[]{l, l + shell.getWidth(), Math.round(shell.getBottom() + shell.getTranslationY())};
+    }
+
+    /** How far a side panel on {@code edge} stands in from the wall so it is beside the floating picture, not over it. */
+    private int panelInset(int edge) {
+        int[] b = floatingPictureBox();
+        return b == null ? 0 : com.fadcam.ui.faditor.tools.DrawerPlace.insetClearOf(edge,
+                ((View) findViewById(R.id.editor_root).getParent()).getWidth(),
+                dp(com.fadcam.ui.faditor.tools.DrawerPlace.PANEL_DP), b[0], b[1]);
     }
 
     /** Re-place an OPEN drawer after a change (window size, the header switch) and reflow. */
@@ -37559,6 +37590,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean any = false;
         StringBuilder key = new StringBuilder().append(side).append(edge).append(objBeside)
                 .append(widthDp).append(top);
+        int inset = side ? panelInset(edge) : 0;
+        key.append('i').append(inset);
         for (int id : SMALL_DRAWERS) {
             View v = findViewById(id);
             if (v == null || !(v.getLayoutParams() instanceof android.widget.FrameLayout.LayoutParams)) continue;
@@ -37567,17 +37600,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Object tag = v.getTag(R.id.tab1_margin_base);
             int[] base;
             if (tag instanceof int[]) base = (int[]) tag;
-            else { base = new int[]{lp.width, lp.gravity, lp.topMargin}; v.setTag(R.id.tab1_margin_base, base); }
+            else { base = new int[]{lp.width, lp.gravity, lp.topMargin, lp.leftMargin, lp.rightMargin}; v.setTag(R.id.tab1_margin_base, base); }
             boolean shown = v.getVisibility() == View.VISIBLE;
             key.append(id).append(shown ? 'v' : '-').append(v.getHeight());
             int w = base[0], g = base[1], t = base[2];
+            int ml = base[3] + (edge < 0 ? inset : 0), mr = base[4] + (edge > 0 ? inset : 0);
             if (side) {
                 w = panelW;
                 g = android.view.Gravity.TOP | (edge > 0 ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT);
                 t = top + (shown ? stack : 0);
                 if (shown) { stack += v.getHeight() + gap; any = true; }
             }
-            if (lp.width != w || lp.gravity != g || lp.topMargin != t) {
+            if (lp.width != w || lp.gravity != g || lp.topMargin != t || lp.leftMargin != ml || lp.rightMargin != mr) {
+                lp.leftMargin = ml;
+                lp.rightMargin = mr;
                 lp.width = w;
                 lp.gravity = g;
                 lp.topMargin = t;
@@ -37682,6 +37718,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * <p>220ms decelerate, matching the drawer's own slide, so the two read as one movement.</p>
      */
     private void reflowPreviewUnderDrawer(int drawerHeightPx) {
+        if (drawerHeightPx > 0 && transitionBarOnTop()) showTransitionPanel(false);
+        slidePictureUnder(drawerHeightPx);
+        objectDrawerOnTop = drawerHeightPx > 0;
+        makeRoomUnderTopDrawers();
+    }
+
+    /** The slide itself, for whichever drawer is dropped over the top. */
+    private void slidePictureUnder(int drawerHeightPx) {
         View container = findViewById(R.id.player_container);
         if (container == null) return;
         // Travel room measured from the picture's real rectangle, so the picture slides down
@@ -37701,8 +37745,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // shift on the container instead dragged the workspace backdrop down with it and left
         // bare black along the top — the same defect as the horizontal band, one axis over.
         applyPictureReflow(true);
-        objectDrawerOnTop = drawerHeightPx > 0;
-        makeRoomUnderTopDrawers();
     }
 
     /** The object drawer is dropped down over the top of the window (last told by the reflow). */
@@ -37713,10 +37755,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** A drawer over the top opened, closed or changed height: the title bar gives way, and the transcript starts below it (or steps aside). */
     private void makeRoomUnderTopDrawers() {
-        setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop());
+        setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop() || transitionBarOnTop());
         if (!transcriptPanelOpen) return;
         com.fadcam.ui.faditor.transcript.WordBarRoom.give(transcriptPanel, dp(160),
-                objectDrawerOnTop ? objectDrawer : null, wordBarOnTop() ? wordScrubDrawer : null);
+                objectDrawerOnTop ? objectDrawer : null,
+                wordBarOnTop() ? wordScrubDrawer : transitionBarOnTop() ? transitionPanel : null);
     }
 
     /**
@@ -46814,8 +46857,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Push the selection controls to the far right, mirroring the image drawer's chips-left /
         // "Clear all keyframes"-right rhythm. Without this the trim chips and the word "delete"
         // run together into one undifferentiated line of small text.
-        row.addView(new android.widget.Space(this),
-                new android.widget.LinearLayout.LayoutParams(0, 0, 1f));
+        // The status below takes that free width, words at its right end, so on a narrow side panel it is the one
+        // thing that shortens and never runs into Clear.
 
         // The selection status + Clear chip (folded in from the old status row). "Select all"
         // sits right beside "Clear" so the context makes it clear Clear removes the selection.
@@ -46825,7 +46868,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Ellipsize rather than push: this row's job is to keep the trim chips and the trashcan
         // reachable, and the status is the one thing on it that can lose a character harmlessly.
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        row.addView(status);
+        status.setGravity(android.view.Gravity.END);
+        android.widget.LinearLayout.LayoutParams statusLp = new android.widget.LinearLayout.LayoutParams(
+                0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        statusLp.setMarginEnd(Math.round(6 * d));
+        row.addView(status, statusLp);
 
         // A timer's text is generated, so it has no spans to clear: no Clear chip at all, rather
         // than one that silently does nothing. And a Kit chip, enabled only when there is style
@@ -49211,6 +49258,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         transitionPanel = findViewById(R.id.transition_panel);
         if (transitionPanel == null) return;
         transitionPanel.setTranslationY(-getResources().getDisplayMetrics().heightPixels);
+        transitionPanel.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (transitionPanelOpen && (b - t != ob - ot || r - l != or - ol)) v.post(this::slideForTransitionPanel);
+        });
         transitionTypeViews.clear();
         // The panel must NOT insert on drop — that was sending every drop to the playhead seam (time 0 /
         // previous scene). Only the TIMELINE inserts now (with nearest-seam snapping + a live preview).
@@ -49516,10 +49566,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void showTransitionPanel(boolean show) {
         if (transitionPanel == null) return;
         if (show && visualizerDrawerOpen) showVisualizerDrawer(false); // mutually exclusive top drawers
-        // Cover the top bar while choosing a transition (AI/pin/close/export aren't needed here) — this
-        // also raises the drawer up. The top bar is restored when the drawer closes.
-        View topBar = findViewById(R.id.editor_top_bar);
-        if (topBar != null) topBar.setVisibility(show || topBarInPlayRow() ? View.GONE : View.VISIBLE);
+        // Two drawers dropped over the same strip would hide each other.
+        if (show && objectDrawerOnTop && objectDrawer != null) objectDrawer.hide();
         transitionPanel.setVisibility(View.VISIBLE);
         transitionPanel.animate()
                 .translationY(show ? 0f : -getResources().getDisplayMetrics().heightPixels)
@@ -49532,8 +49580,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 })
                 .start();
         transitionPanelOpen = show;
+        slideForTransitionPanel();
         updateTransitionSelection();
         refreshTransitionCaptionsChip();
+    }
+
+    /** The transitions bar dropped down over the top of the window (on a wide one it stands beside the picture). */
+    private boolean transitionBarOnTop() { return transitionPanelOpen && smallDrawerEdge == 0; }
+
+    /** The picture slides down from under the open transitions bar and the title bar gives way; never smaller. */
+    private void slideForTransitionPanel() {
+        if (smallDrawerEdge == 0 && !objectDrawerOnTop) {
+            slidePictureUnder(transitionPanelOpen && transitionPanel != null ? transitionPanel.getHeight() : 0);
+        }
+        makeRoomUnderTopDrawers();
     }
 
     /**

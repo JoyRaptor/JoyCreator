@@ -67,6 +67,16 @@ public class DrawerPlaceTest {
         eq("placing, phone: phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, true, 548, 300, 0, 100));
         eq("placing, Always beside: beside", Place.DESK, DrawerPlace.choosePlacing(B, false, 736, 500, 60, 300));
 
+
+        // The picture floating in its small window: a drawer opened on top of it (a phone held sideways, 12-23).
+        eq("small window at the right: beside it", 270, DrawerPlace.insetClearOf(1, 2220, 709, 1950, 2200));
+        eq("small window at the left, panel on the right: stays at its edge", 0, DrawerPlace.insetClearOf(1, 2220, 709, 20, 270));
+        eq("left panel, small window at the left: beside it", 270, DrawerPlace.insetClearOf(-1, 2220, 709, 20, 270));
+        eq("left panel, small window at the right: at its edge", 0, DrawerPlace.insetClearOf(-1, 2220, 709, 1950, 2200));
+        eq("window in the middle, clear of the panel: at its edge", 0, DrawerPlace.insetClearOf(1, 2220, 709, 1200, 1500));
+        eq("window too far in for the panel to fit beyond it: at its edge", 0, DrawerPlace.insetClearOf(1, 1200, 709, 400, 900));
+        eq("panel as wide as the screen: nowhere to go", 0, DrawerPlace.insetClearOf(1, 700, 709, 400, 650));
+
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

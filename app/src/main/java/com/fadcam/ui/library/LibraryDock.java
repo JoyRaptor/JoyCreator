@@ -125,6 +125,12 @@ final class LibraryDock {
         clear.setVisibility(View.GONE);
         clear.setOnClickListener(v -> search.setText(""));
         pill.addView(clear, new LinearLayout.LayoutParams(LibraryViews.dp(c, 36), LibraryViews.dp(c, 36)));
+        pill.setOnClickListener(v -> {   // the lens and the pill's edges start a search too
+            search.requestFocus();
+            android.view.inputmethod.InputMethodManager imm = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (imm != null) imm.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
+        SheetKit.label(pill, c.getString(R.string.library_search_hint));
         controls.addView(pill, new LinearLayout.LayoutParams(0, LibraryViews.dp(c, 42), 1f));
 
         search.addTextChangedListener(new TextWatcher() {

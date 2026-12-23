@@ -120,6 +120,7 @@ public class ImageViewerActivity extends AppCompatActivity {
         sourceLabel = getIntent().getStringExtra(EXTRA_SOURCE_LABEL);
         itemCategory = getIntent().getStringExtra("item_category");
         itemDisplayName = getIntent().getStringExtra("item_display_name");
+        if (!TextUtils.isEmpty(itemDisplayName)) ((android.widget.TextView) findViewById(R.id.imageViewerTitle)).setText(itemDisplayName);
 
         if (metaView != null) {
             String meta = buildInlineMeta();

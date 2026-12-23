@@ -4819,8 +4819,7 @@ class JoyBrushActivity : Activity() {
                 else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
             launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                // Android does not know .ora and would name a second copy "Board 1.ora (1)"; a plain type keeps the ending.
-                type = if (layered) "application/octet-stream" else "image/png"
+                type = if (layered) typeFor("ora") else "image/png"
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + if (layered) ".ora" else ".png")
             }, REQUEST_EXPORT_PNG)
         })
@@ -4851,7 +4850,7 @@ class JoyBrushActivity : Activity() {
                 else workingFile()?.let { f -> cc.joycreator.joybrush.android.library.DrawingLibrary.list(this).firstOrNull { it.file == f.name }?.name } ?: doc.name
             launch(Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/octet-stream"   // as for .ora above: the ending stays at the end
+                type = typeFor("psd")
                 putExtra(Intent.EXTRA_TITLE, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".psd")
             }, REQUEST_EXPORT_PNG)
         })
@@ -5040,6 +5039,13 @@ class JoyBrushActivity : Activity() {
         toast("This drawing is too big to export with its layers. Export it as a PNG or JPEG: that keeps its full size.")
         return true
     }
+
+    /**
+     * What THIS phone calls a file ending in [ext]. Any other type, and Android names a second copy "Board 1.psd (1)",
+     * which nothing opens. Android 10 has a type of its own for .psd; where it has none, the plain one keeps the ending.
+     */
+    private fun typeFor(ext: String): String =
+        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
 
     private fun askWhereToSave() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {

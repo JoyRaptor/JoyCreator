@@ -90,6 +90,13 @@ final class SettingsOrder {
                         : "delete".equals(a.value) ? "Objects on a clip you delete will go with it."
                         : "When you delete a clip with objects on it, I'll ask.", () -> p.setFaditorOrphanAnchorPolicy(was), null);
             }
+            case IN_STEP: {
+                String was = com.fadcam.ui.faditor.audio.live.LiveLanesSetting.mode(c);
+                com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setMode(c, a.value);
+                return new Done("Preview in step is " + ("auto".equals(a.value) ? "automatic: I use it when a project has many sounds."
+                        : on ? "on, for every project." : "off: the preview plays as it did before."),
+                        () -> com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setMode(c, was), "instep");
+            }
             case OVERLAP:
                 if (!project) return needsProject();
                 return new Done("Clips " + (on ? "overlap" : "no longer overlap")

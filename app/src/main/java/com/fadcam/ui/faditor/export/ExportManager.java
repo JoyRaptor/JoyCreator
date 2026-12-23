@@ -5123,94 +5123,12 @@ public class ExportManager {
      * the piece where its place on the timeline ends ({@link SpanEnd}), so the next one starts on time.
      */
     private void fitToSpan(@NonNull List<AudioProcessor> aps, float speed, @NonNull Uri uri, long inMs, long outMs) {
-        SonicAudioProcessor sonic = speedAndFit(speed, audioClockFit(uri, inMs, outMs));
-        int at = 0;
-        if (sonic != null) aps.add(at++, sonic);
-        if (outMs > inMs) aps.add(at, new SpanEnd(Math.max(1L, (long) ((outMs - inMs) / Math.max(0.1f, speed))) * 1000L));
+        PieceSpan.addTo(aps, speed, audioClockFit(uri, inMs, outMs), outMs - inMs);
     }
 
-    /** The user's speed times {@link #audioClockFit}, as one Sonic; null when it would be 1. */
+    /** Frame timestamps of a source's AAC track, read once from the file's index; null when it has none that can be used. */
     @Nullable
-    private static SonicAudioProcessor speedAndFit(float speed, float fit) {
-        float s = speed * fit;
-        if (Math.abs(s - 1f) < 1e-5f) return null;
-        SonicAudioProcessor sap = new SonicAudioProcessor();
-        sap.setSpeed(s);   // pitch stays 1: time-stretch, not tape speed
-        return sap;
-    }
-
-    /** Frame timestamps of a source's AAC track, read once from the file's index (no decode). */
-    private static final class AacIndex {
-        final long[] pts;
-        final int sampleRate;
-
-        AacIndex(long[] pts, int sampleRate) {
-            this.pts = pts;
-            this.sampleRate = sampleRate;
-        }
-    }
-
-    /** Keyed by uri; a missing entry is "not yet read", {@link #NO_AAC_INDEX} "not applicable". */
-    private static final java.util.concurrent.ConcurrentHashMap<String, AacIndex> aacIndexes =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private static final AacIndex NO_AAC_INDEX = new AacIndex(new long[0], 1);
-
-    @Nullable
-    private AacIndex aacIndexOf(@NonNull Uri uri) {
-        String key = uri.toString();
-        AacIndex cached = aacIndexes.get(key);
-        if (cached != null) return cached == NO_AAC_INDEX ? null : cached;
-        long t0 = System.currentTimeMillis();
-        AacIndex result = NO_AAC_INDEX;
-        android.media.MediaExtractor ex = new android.media.MediaExtractor();
-        try {
-            ex.setDataSource(context, uri, null);
-            for (int i = 0; i < ex.getTrackCount(); i++) {
-                android.media.MediaFormat f = ex.getTrackFormat(i);
-                if (!android.media.MediaFormat.MIMETYPE_AUDIO_AAC.equals(
-                        f.getString(android.media.MediaFormat.KEY_MIME))) continue;
-                // 1024 samples a frame holds for AAC Main/LC/LTP only; HE-AAC (SBR) doubles it.
-                java.nio.ByteBuffer csd = f.getByteBuffer("csd-0");
-                int aot = csd != null && csd.remaining() > 0 ? (csd.get(csd.position()) & 0xFF) >> 3 : 0;
-                if ((aot != 1 && aot != 2 && aot != 4)
-                        || !f.containsKey(android.media.MediaFormat.KEY_SAMPLE_RATE)) break;
-                int rate = f.getInteger(android.media.MediaFormat.KEY_SAMPLE_RATE);
-                // The sample table first (milliseconds); walking the extractor reads every
-                // frame's bytes (18 s for the 48-min lecture).
-                long[] pts = "file".equals(uri.getScheme()) && uri.getPath() != null
-                        ? Mp4AudioTimes.read(new File(uri.getPath())) : null;
-                int n = pts != null ? pts.length : 0;
-                if (pts == null) {
-                    ex.selectTrack(i);
-                    pts = new long[4096];
-                    long t;
-                    while ((t = ex.getSampleTime()) >= 0) {
-                        if (n == pts.length) pts = java.util.Arrays.copyOf(pts, n * 2);
-                        pts[n++] = t;
-                        if (!ex.advance()) break;
-                    }
-                }
-                if (n >= 2 && rate > 0) {
-                    pts = java.util.Arrays.copyOf(pts, n);
-                    java.util.Arrays.sort(pts);
-                    result = new AacIndex(pts, rate);
-                    double heldS = n * 1024.0 / rate;
-                    double spanS = (pts[n - 1] - pts[0]) / 1e6 + 1024.0 / rate;
-                    trace(String.format(Locale.US, "AUDIO_CLOCK %s: %d frames = %.3f s of sound"
-                                    + " over %.3f s of timestamps (%+.4f%%), read in %d ms",
-                            uri.getLastPathSegment(), n, heldS, spanS,
-                            (heldS / spanS - 1) * 100, System.currentTimeMillis() - t0));
-                }
-                break;
-            }
-        } catch (Exception e) {
-            FLog.w(TAG, "aacIndexOf: cannot read " + uri + " - no clock fit", e);
-        } finally {
-            ex.release();
-        }
-        aacIndexes.put(key, result);
-        return result == NO_AAC_INDEX ? null : result;
-    }
+    private AacIndex aacIndexOf(@NonNull Uri uri) { return AacIndex.of(context, uri, this::trace); }
 
     /**
      * Probe the sample rate of the first audio track in {@code uri}.

@@ -147,7 +147,7 @@ public class AIChatState {
     /** Joybot's "Add the moments": the editor opens its Detect-moments tick-list when it comes back to the front. */
     public static volatile boolean offerMoments = false;
 
-    /** An Editor setting only the Studio can do ("safezone", "waveform", "avsync", "selfcontained", "overlap:true"). */
+    /** An Editor setting only the Studio can do ("safezone", "waveform", "avsync", "instep", "selfcontained", "overlap:true"). */
     public static volatile String openSetting = null;
 
     // ── The live editor: where Joybot writes while the editor is on screen ──────

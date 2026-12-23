@@ -5,6 +5,7 @@
 # projects of tools/cloud/emulator/sound_sync.py: 25 touching pieces on every lane, 120 shuffled pieces of three kinds of film
 # with music under them, mixed speeds, dissolves, a trimmed film, a sound group, and a twenty-minute film in 200 pieces.
 # Exports are pulled and measured on this PC; the preview is recorded from the phone's own mixer (HearProofActivity).
+# SILENT: the phone's media volume is set to 0 before anything plays and is left at 0 (owner, 12-22: it was loud at bedtime).
 # Its films (TEST-...) and exports are deleted afterwards, its projects (TEST sync ...) go to Trash, and Android's capture permission is put back.
 $build = "BUILD"; $what = "WHAT"; $listen = $HEAR
 $ErrorActionPreference = "Continue"
@@ -43,7 +44,7 @@ function Put-Project([string]$set, [string]$n) {
 }
 function Drop-Project([string]$n) { & $ph shell-write "am start -n $pkg/com.fadcam.ui.RoomDoorActivity -e room studio-cleanup-test --es project 'TEST sync $n'" *>> (Join-Path $Out "cleanup.txt"); Start-Sleep 3 }
 
-foreach ($n in $what.Split(",")) {
+foreach ($n in $what.Split(",") | Where-Object { $_ }) {
     $set = if ($n -eq "cuts200") { "long" } else { "short" }
     if ($set -eq "long") {   # its music is a longer file of the same name: swapped in, last of all
         foreach ($f in "long.mp4","music.mp3") { & $ph adb push "$src\long\$f" "$at$f" *>> (Join-Path $Out "push.txt") }
@@ -76,12 +77,15 @@ foreach ($n in $what.Split(",")) {
 }
 
 if ($listen) {
+    & $ph shell-write "media volume --stream 3 --set 0" *>> (Join-Path $Out "hear.txt")
+    Add-Result "INFO media volume: $(((& $adb -s $ser shell "media volume --stream 3 --get") | Where-Object { $_ -match 'volume is' }) -join ' ')"
     $may = "$(& $adb -s $ser shell "appops get $pkg PROJECT_MEDIA")".Trim()
     & $ph shell-write "pm grant $pkg android.permission.RECORD_AUDIO; appops set $pkg PROJECT_MEDIA allow" *>> (Join-Path $Out "hear.txt")
     try {
         foreach ($n in "group","cuts25","shuffled") {
             Put-Project "short" $n
             $ms = [int](Get-Content "$src\short\$n.plan.json" -Raw | ConvertFrom-Json).ms + 4000
+            if ("$((& $adb -s $ser shell "media volume --stream 3 --get") -join ' ')" -notmatch 'volume is 0 ') { Add-Result "FAIL setup: the media volume is not 0; nothing played"; break }
             & $adb -s $ser logcat -c
             & $ph shell-write "am start -n $pkg/com.fadcam.ui.faditor.HearProofActivity -e project_id TEST-sync-$n --el ms $ms" *>> (Join-Path $Out "hear.txt")
             $sw = [Diagnostics.Stopwatch]::StartNew(); $end = $null
@@ -104,6 +108,7 @@ if ($listen) {
     } finally {
         $back = if ($may -match "allow") { "allow" } else { "default" }
         & $ph shell-write "appops set $pkg PROJECT_MEDIA $back" *>> (Join-Path $Out "hear.txt")
+        & $ph shell-write "media volume --stream 3 --set 0" *>> (Join-Path $Out "hear.txt")
     }
 }
 foreach ($f in $films + "long.mp4") { & $ph shell-write "rm -f $at$f" *>> (Join-Path $Out "cleanup.txt") }

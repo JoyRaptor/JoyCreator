@@ -91,6 +91,7 @@ studio_strike_words	Transcript	app/src/main/res/values/strings.xml	<string name=
 studio_strike_words	Detect	app/src/main/res/values/strings.xml	<string name="lobby_floor_finder">Detect<
 studio_tablet_drawers	Drawers on wide screens	app/src/main/res/values/strings_settings_rows.xml	<string name="settings_row_wide">Drawers on wide screens<
 studio_tablet_drawers	Left-hand drawers	app/src/main/res/values/strings_tab1.xml	<string name="tab1_settings_left_title">Left-hand drawers<
+studio_preview_in_step	Preview in step	app/src/main/res/values/strings_studio_lanes.xml	<string name="studio_lanes_setting_title">Preview in step<
 undo	Undo	app/src/main/res/values/strings.xml	<string name="faditor_undo">Undo<
 sprites	Sprites	app/src/main/res/values/strings.xml	<string name="faditor_tool_sprites">Sprites<
 sprites	Studio	app/src/main/res/values/strings.xml	<string name="lobby_room_studio">Studio<

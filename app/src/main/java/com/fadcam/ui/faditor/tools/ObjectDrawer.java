@@ -1572,7 +1572,9 @@ public final class ObjectDrawer extends LinearLayout {
                     // The rows are measured now, so the peek height can be added up; a second
                     // pass only while the user has not dragged a height of their own. A floor
                     // (Tab#fitAbove) is the same kind of opening limit, so the lower one wins.
-                    int peek = peekBodyHeightPx(this, peekRows);
+                    // A tab whose rows come and go says itself how many of them matter now.
+                    Object own = getChildCount() > 0 ? getChildAt(0).getTag(com.fadcam.R.id.drawer_peek_rows) : null;
+                    int peek = peekBodyHeightPx(this, own instanceof Integer ? (Integer) own : peekRows);
                     int fit = floorBodyHeightPx(floor);
                     int limit = (peek > 0 && fit > 0) ? Math.min(peek, fit) : Math.max(peek, fit);
                     if (limit > 0 && limit < getMeasuredHeight()) {

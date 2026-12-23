@@ -14,6 +14,9 @@ public class PuppetDrawerPeekTest {
         eq("landscape, no pin: tools + scope", PuppetDrawerPeek.rows(true, 0), 4);
         eq("landscape, one pin: name row + tools + scope", PuppetDrawerPeek.rows(true, 1), 6);
         eq("landscape, many pins: + chips", PuppetDrawerPeek.rows(true, 3), 8);
+        if (!PuppetDrawerPeek.shortUpright(true, false)) { fails++; System.out.println("FAIL upright, Selected: held short"); }
+        if (PuppetDrawerPeek.shortUpright(false, false)) { fails++; System.out.println("FAIL upright, Character or Recording: in full"); }
+        if (PuppetDrawerPeek.shortUpright(true, true)) { fails++; System.out.println("FAIL sideways keeps its own count"); }
         if (fails > 0) { System.out.println(fails + " failed"); System.exit(1); }
         System.out.println("PuppetDrawerPeekTest: all passed");
     }

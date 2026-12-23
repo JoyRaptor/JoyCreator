@@ -7,7 +7,7 @@ package com.fadcam.ui.faditor.tools;
  * the Selected panel) and sat over the top of the picture, so a tap meant for the upper body
  * reached the drawer instead (ANI-1, tablet pass 11-14). In landscape the drawer now opens on
  * the rows you need to place pins (name, chips, tools, scope) and the rest scrolls under MORE.
- * Portrait is unchanged.
+ * Upright the tab counts its own rows as they come ({@link #shortUpright}).
  *
  * <p>The number counts top-level children of the tab, in the order {@code PuppetDrawerTabs.build}
  * adds them: [identity, gap] when a pin exists, [chips, gap] when there are two or more, then
@@ -24,4 +24,10 @@ public final class PuppetDrawerPeek {
         if (pinCount > 1) n += 2;
         return n;
     }
+
+    /**
+     * Upright, with a pin placed: only the Selected page is held short. Character and Recording are opened to be read, and
+     * showing nothing but their name would look like a dead button.
+     */
+    public static boolean shortUpright(boolean selectedPage, boolean landscape) { return selectedPage && !landscape; }
 }

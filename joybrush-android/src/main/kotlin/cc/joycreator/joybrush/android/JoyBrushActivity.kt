@@ -4069,7 +4069,7 @@ class JoyBrushActivity : Activity() {
         fileIo.execute {
             val read = try {
                 DrawingHistory.readWorking(file).also {
-                    if (it != null) recovery.rememberWorking(if (it.recoveredBackup) File(file.path + ".bak") else file)
+                    if (it != null) recovery.rememberWorking(it.from)
                     // The next two saves would write over a newer file that only would not open this time: set it aside.
                     if (it != null && !benchMode) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(
                         file, if (it.recoveredBackup) 0L else cc.joycreator.joybrush.androidkit.io.DrawingVersions.GAP_MS)
@@ -4097,7 +4097,9 @@ class JoyBrushActivity : Activity() {
                         if (memo != null && workingSaveMemo == null) workingSaveMemo = memo
                         android.util.Log.i("JoyBrushSave", "opened drawing: ${if (memo != null) "${prints.tilePrints.size + prints.mediaPrints.size} tiles tied to the file" else "the file could not be tied to the canvas"} in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                     }
-                    if (loaded && read.recoveredBackup) toast("Recovered your drawing from its backup")
+                    if (loaded && read.recoveredBackup) toast(
+                        if (read.fromVersion) "Your drawing's file could not be read, so its newest earlier version was opened"
+                        else "Recovered your drawing from its backup")
                     if (loaded) finishStartup(true) else startupFailed(file, "the drawing could not be shown")
                 }
             }

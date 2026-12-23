@@ -225,6 +225,8 @@ object DrawingLibrary {
             // Inside the lock with the list change: a drawing file the list does not know is put back on the list
             // ([adoptUnlisted]), so the file must be gone before anyone else can read the list.
             working.delete()
+            // Its versions too: it is in the Trash whole, and a version left here would bring it back as a new one.
+            cc.joycreator.joybrush.androidkit.io.DrawingVersions.directory(working).deleteRecursively()
             File(working.path + ".bak").delete()
         }
         File(File(dir, THUMBS), "$file.png").delete()

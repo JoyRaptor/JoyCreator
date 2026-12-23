@@ -23,7 +23,8 @@ object DrawingHistory {
         return file
     }
 
-    data class Working(val contents: JbContents, val recoveredBackup: Boolean)
+    /** [from] is the file that opened; [recoveredBackup] when it is not the drawing's own. */
+    data class Working(val contents: JbContents, val recoveredBackup: Boolean, val from: File, val fromVersion: Boolean = false)
 
     /**
      * A interrupted rename may leave only .bak; corrupt main files also get a validated fallback.
@@ -47,12 +48,17 @@ object DrawingHistory {
         var failure: Throwable? = null
         if (!file.isFile && ArchiveCarrying.finishInterruptedMove) finishInterruptedMove(file, open)
         if (file.isFile) {
-            try { return Working(open(file), false) }
+            try { return Working(open(file), false, file) }
             catch (e: Throwable) { failure = e }
         }
         val backup = File(file.path + ".bak")
         if (backup.isFile) {
-            try { return Working(open(backup), true) }
+            try { return Working(open(backup), true, backup) }
+            catch (e: Throwable) { if (failure == null) failure = e }
+        }
+        // Neither is there, or neither opens: the newest earlier version that does, never a blank page.
+        for (version in list(DrawingVersions.directory(file))) {
+            try { return Working(open(version), true, version, fromVersion = true) }
             catch (e: Throwable) { if (failure == null) failure = e }
         }
         if (failure != null) throw JbArchiveException("the working drawing and its backup could not be read: ${failure.message}")

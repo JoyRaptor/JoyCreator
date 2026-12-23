@@ -22,7 +22,7 @@ on:
         required: true
         default: smoke
       profiles:
-        description: "phone, tablet or both (API 29); tablet33 = the tablet on Android 13; phone33 = the same phone screen on Android 13 (API 33: blur, photo picker, notification permission, predictive Back)"
+        description: "phone, tablet or both (API 29); tablet33 = the tablet on Android 13; phone33 = the same phone screen on Android 13 (API 33: blur, photo picker, notification permission, predictive Back); phonelow = the same phone as a small one: 2 GB of memory and a 256 MB app ceiling"
         required: true
         default: phone
         type: choice
@@ -31,6 +31,7 @@ on:
           - tablet
           - both
           - phone33
+          - phonelow
           - tablet33
       apk_run:
         description: "Optional: id of an earlier emulator run whose APK to reuse (skips the 6 minute build; script changes only)"
@@ -192,6 +193,7 @@ jobs:
           case "${{ inputs.profiles }}" in
             phone)  echo 'matrix={"profile":["phone"]}' >> "$GITHUB_OUTPUT" ;;
             tablet) echo 'matrix={"profile":["tablet"]}' >> "$GITHUB_OUTPUT" ;;
+            phonelow) echo 'matrix={"profile":["phonelow"]}' >> "$GITHUB_OUTPUT" ;;
             phone33) echo 'matrix={"profile":["phone33"]}' >> "$GITHUB_OUTPUT" ;;
             tablet33) echo 'matrix={"profile":["tablet33"]}' >> "$GITHUB_OUTPUT" ;;
             *)      echo 'matrix={"profile":["phone","tablet"]}' >> "$GITHUB_OUTPUT" ;;
@@ -245,11 +247,11 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: ${{ (matrix.profile == 'tablet' || matrix.profile == 'tablet33') && 'pixel_c' || 'pixel_3' }}
-          ram-size: 4096M
+          ram-size: ${{ matrix.profile == 'phonelow' && '2048M' || '4096M' }}
           # The app's own memory ceiling, said out loud. Left unsaid, some runs booted with Android's bare default
           # of 16 MB (no dalvik.vm.heapsize) and the editor ran out of memory while opening a project (runs
           # 49584957992 and 49586052266, 12-15); other runs the same hour did not. A real phone gives 256 to 512 MB.
-          heap-size: 512M
+          heap-size: ${{ matrix.profile == 'phonelow' && '256M' || '512M' }}
           disable-animations: true
           emulator-boot-timeout: 600
           # Capture checks (scripts named capture_*) get the emulator's own camera, whose test picture moves.

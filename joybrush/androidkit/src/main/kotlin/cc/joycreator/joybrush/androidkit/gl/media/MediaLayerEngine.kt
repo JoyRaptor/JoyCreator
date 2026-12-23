@@ -1458,7 +1458,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         for (s in steps) boxes += layerRect(PasteFootprint.docBounds(s, b, scale.toDouble(), pxPerMm), 2.0) ?: return false
         val reach = MediaAtlasPlacement.PASTE_REACH
         val runs = PasteBatch.runs(boxes, reach) ?: return false
-        val gl = (blade ?: PasteBladeGl(shaders).also { blade = it }).takeIf { it.ready } ?: return false
+        val gl = (blade ?: PasteBladeGl(shaders).also { blade = it }).takeIf { it.readyForStroke() } ?: return false
         val tooth = paper.stats.toothMm
         if (stepList.size < steps.size * PasteBatch.STEP_FLOATS) stepList = FloatArray(steps.size * PasteBatch.STEP_FLOATS)
         var most = 0; var cells = 0L
@@ -1518,7 +1518,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         if (a == null || !free || clipping || legacyRect || pasteWithout != 0) return false
         val boxes = ArrayList<FloatArray>(steps.size)
         for (s in steps) boxes += layerRect(PasteFootprint.docBounds(s, b, scale.toDouble(), pxPerMm), 2.0) ?: return false
-        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.ready } ?: return false
+        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.readyForStroke() } ?: return false
         if (stepList.size < steps.size * HairBatch.STEP_FLOATS) stepList = FloatArray(steps.size * HairBatch.STEP_FLOATS)
         val carry = heapCarry.copyOf()   // the passes work these pushes out again if this frame turns out to be theirs
         var reach = 0; var most = 0

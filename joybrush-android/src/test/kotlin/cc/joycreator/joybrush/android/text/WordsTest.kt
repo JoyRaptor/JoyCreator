@@ -15,7 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Edge hunt 12-23, words: every script whole, the size kept through a change of words, names never cut in half. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [33])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WordsTest {
     private val black = 0xFF000000.toInt()

@@ -270,6 +270,138 @@ index 310f6c3..3950617 100644
        int supportedEncodingLevel =
            EncoderUtil.findHighestSupportedEncodingLevel(
                encoderInfo, mimeType, expectedEncodingProfile);
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
+index 70bad25..fa80125 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
+@@ -129,6 +129,11 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+   private int rendererPriority;
+   private boolean isStarted;
+   private long nextBufferToWritePresentationTimeUs;
++  /** FadCam patch: what the decoder gives, if it is PCM; see trimToStream. */
++  @Nullable private Format decodedPcmFormat;
++
++  private long trimmedBufferPresentationTimeUs = C.TIME_UNSET;
++  private long trimmedPresentationTimeUs;
+ 
+   /**
+    * @param context A context.
+@@ -660,6 +665,10 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+         }
+       }
+       audioSink.configure(audioSinkInputFormat, /* specifiedBufferSize= */ 0, channelMap);
++      decodedPcmFormat =
++          getCodec() != null && MimeTypes.AUDIO_RAW.equals(audioSinkInputFormat.sampleMimeType)
++              ? audioSinkInputFormat
++              : null;
+     } catch (AudioSink.ConfigurationException e) {
+       throw createRendererException(
+           e, e.format, PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED);
+@@ -689,6 +698,7 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+ 
+   @Override
+   protected void onPositionReset(long positionUs, boolean joining) throws ExoPlaybackException {
++    trimmedBufferPresentationTimeUs = C.TIME_UNSET;
+     super.onPositionReset(positionUs, joining);
+     audioSink.flush();
+ 
+@@ -792,6 +802,50 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+     audioSink.handleDiscontinuity();
+   }
+ 
++  /**
++   * FadCam patch: cuts decoded audio to its stream. A clip's audio is loaded from a little before its start, for the decoder
++   * (see ProgressiveMediaPeriod.AUDIO_PREROLL_US), and its last packet reaches past its end. In a playlist whose renderers run
++   * on from clip to clip both were played, and every clip took that much longer than it should.
++   *
++   * @return The presentation time of what is left, or {@link C#TIME_UNSET} if nothing is.
++   */
++  private long trimToStream(ByteBuffer buffer, long presentationTimeUs) {
++    if (trimmedBufferPresentationTimeUs == presentationTimeUs) {
++      return trimmedPresentationTimeUs; // The rest of a buffer the sink did not take in one go.
++    }
++    Format format = checkNotNull(decodedPcmFormat);
++    int frameSize = Util.getPcmFrameSize(format.pcmEncoding, format.channelCount);
++    long frames = buffer.remaining() / frameSize;
++    long timeUs = presentationTimeUs;
++    long startUs = max(getLastResetPositionUs(), getOutputStreamStartPositionUs());
++    if (startUs > timeUs) {
++      long before =
++          ((startUs - timeUs) * format.sampleRate + C.MICROS_PER_SECOND / 2) / C.MICROS_PER_SECOND;
++      if (before >= frames) {
++        return C.TIME_UNSET;
++      }
++      if (before > 0) {
++        buffer.position(buffer.position() + (int) before * frameSize);
++        frames -= before;
++        timeUs = startUs;
++      }
++    }
++    long endUs = getNextOutputStreamStartPositionUs();
++    if (endUs != C.TIME_UNSET && endUs > startUs) {
++      long left =
++          ((endUs - timeUs) * format.sampleRate + C.MICROS_PER_SECOND / 2) / C.MICROS_PER_SECOND;
++      if (left <= 0) {
++        return C.TIME_UNSET;
++      }
++      if (left < frames) {
++        buffer.limit(buffer.position() + (int) left * frameSize);
++      }
++    }
++    trimmedBufferPresentationTimeUs = presentationTimeUs;
++    trimmedPresentationTimeUs = timeUs;
++    return timeUs;
++  }
++
+   @Override
+   protected boolean processOutputBuffer(
+       long positionUs,
+@@ -818,6 +872,16 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+       return true;
+     }
+ 
++    if (codec != null && decodedPcmFormat != null) {
++      bufferPresentationTimeUs = trimToStream(buffer, bufferPresentationTimeUs);
++      if (bufferPresentationTimeUs == C.TIME_UNSET) {
++        codec.releaseOutputBuffer(bufferIndex, false);
++        decoderCounters.skippedOutputBufferCount += sampleCount;
++        return true;
++      }
++      isDecodeOnlyBuffer &= bufferPresentationTimeUs < getLastResetPositionUs();
++    }
++
+     if (isDecodeOnlyBuffer) {
+       if (codec != null) {
+         codec.releaseOutputBuffer(bufferIndex, false);
+@@ -851,6 +915,7 @@ public class MediaCodecAudioRenderer extends MediaCodecRenderer implements Media
+     }
+ 
+     if (fullyConsumed) {
++      trimmedBufferPresentationTimeUs = C.TIME_UNSET;
+       if (codec != null) {
+         codec.releaseOutputBuffer(bufferIndex, false);
+       }
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
+index 43ff0a8..fefd676 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/mediacodec/MediaCodecRenderer.java
+@@ -2349,6 +2349,16 @@ public abstract class MediaCodecRenderer extends BaseRenderer {
+     return outputStreamInfo.startPositionUs;
+   }
+ 
++  /**
++   * FadCam patch: returns where the current output stream ends, which is where the one read ahead starts, in microseconds,
++   * or {@link C#TIME_UNSET} if none has been read ahead yet.
++   */
++  protected final long getNextOutputStreamStartPositionUs() {
++    return pendingOutputStreamChanges.isEmpty()
++        ? C.TIME_UNSET
++        : checkNotNull(pendingOutputStreamChanges.peek()).startPositionUs;
++  }
++
+   private void setOutputStreamInfo(OutputStreamInfo outputStreamInfo) {
+     this.outputStreamInfo = outputStreamInfo;
+     if (outputStreamInfo.streamOffsetUs != C.TIME_UNSET) {
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java
 index 912d394..753f3ce 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ClippingMediaPeriod.java

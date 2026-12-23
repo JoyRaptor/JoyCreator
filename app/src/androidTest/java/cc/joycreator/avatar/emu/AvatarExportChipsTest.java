@@ -116,7 +116,9 @@ public class AvatarExportChipsTest {
 
             // ── the file honours them: Topps alone, no set ──
             clear(share, ".scene.json");
-            Emu.tapText("=Share the scene file", 3000);
+            Emu.tapText("=Editable copy", 3000);
+            Emu.sleep(500);
+            Emu.tapText("=Share the copy", 3000);
             File js = waitFor(share, ".scene.json", 25);
             assertNotNull("the scene file was made", js);
             JSONObject file = new JSONObject(new String(java.nio.file.Files.readAllBytes(js.toPath()), "UTF-8"));

@@ -58,7 +58,7 @@ drag that changes a value or walks through history. Those two are ours.
       shape shown before the pen lifts, the rough stroke taken back and the shape laid with the same brush as one Undo (wet watercolour and oil
       cannot simply be taken back), a hold time of its own in the mode, a check with a real pen. Not shown anywhere until it works
 - [ ] JBF-m4 (3): the settings screen in Joybot's place, after the owner's look at the page
-- [ ] JBF-m5 (1 left of 2): JoyBrush's side is built (`JoybotHands.fingers`, `fingersUndo`, `fingerModes`, `openFingerSettings`); Joybot's side is left. `fingers(words)` answers a `FingerAnswer` (said, changed, undoId, opens, choices as buttons); null = not about fingers. Present offered once at a recording (left out if it nags)
+- [x] JBF-m5 (2): asked of Joybot, with no AI: `ChatPane.fingerOrder`, `FingerTalk` (what may be an order), the `joybrush_fingers` tool, help `joybrush_fingers`; emulator walk `joybot_fingers`. Present is not offered at a recording: it would ask every time
 
 ## Files and traps
 - `androidkit/CanvasGestures.kt`, `JbCanvasView.kt` (jb-paint and jb-lines also work here), `JoyBrushActivity.kt`.

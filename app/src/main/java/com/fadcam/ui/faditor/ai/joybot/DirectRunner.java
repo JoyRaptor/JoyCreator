@@ -137,7 +137,7 @@ public final class DirectRunner {
             try {
                 out = ex.executeTool(s.tool, toJson(s.args));
             } catch (Exception e) {
-                out = "Error: " + e.getMessage();
+                out = "Error: " + PlainTrouble.why(e, PlainTrouble.STEP_FAILED);
             }
             if (!isFailure(out) && JoybotStorage.saveFailures() != unsaved) {
                 out = "Error: the project couldn't be saved just now, so that part didn't happen. Try it again.";
@@ -168,6 +168,7 @@ public final class DirectRunner {
                 if (!parked) AIChatState.pushStep(projectId, undoLabel, before, request);
                 AIChatState.signalModified(projectId, undoLabel);
                 r.step = AIChatState.peekStep(projectId);
+                if (r.step != null) r.step.after = JoybotAgent.fingerprint(storage.toJson(p1));
             }
             java.util.Set<String> was = itemIds(p0);
             for (String id : itemIds(p1)) if (!was.contains(id)) { r.newItemId = id; break; }

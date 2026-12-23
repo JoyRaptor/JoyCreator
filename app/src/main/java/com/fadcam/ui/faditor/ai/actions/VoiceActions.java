@@ -57,7 +57,7 @@ final class VoiceActions {
             made = TextVoiceover.make(ctx.app, text, speed == null ? 1f : speed.floatValue(),
                     pitch == null ? 1f : pitch.floatValue(), assets);
         } catch (IOException e) {
-            throw new ActionError(e.getMessage() != null ? e.getMessage() : "The phone's voice failed.");
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, "The phone's voice failed."));
         }
         long at = atArg == null ? 0L : Math.max(0L, atArg);
         AudioClip ac = new AudioClip(Uri.fromFile(made.file), made.durationMs);

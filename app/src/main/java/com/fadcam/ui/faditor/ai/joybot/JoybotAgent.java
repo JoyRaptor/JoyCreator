@@ -91,6 +91,8 @@ public final class JoybotAgent {
      */
     private static final int OLD_RESULT_CAP = 600;
     private static final int HISTORY_BUDGET = 60_000;
+    /** What is kept of the earlier talk once a model said the whole was too long for it. */
+    private static final int SHORT_MEMORY = 6_000;
 
     /**
      * Each conversation's last request's own tool families ({@link ToolRouter#followUp}), so a "yes" to Joybot's
@@ -168,6 +170,11 @@ public final class JoybotAgent {
         public int maxSteps = MAX_TOOL_ROUNDS;
         /** Carrying out a plan the person approved: no re-planning, every change kept for review. */
         public boolean director;
+        /**
+         * A job carried on after the phone closed the app: the undo step its first part made, so the rest joins that
+         * step and one Undo still takes back all of it (BOT2-m). Null for a new request.
+         */
+        @Nullable public String resumes;
         /** This request's own Stop (audit J3): a later request never un-stops it. */
         final java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -191,6 +198,10 @@ public final class JoybotAgent {
     /** How a request ended. */
     public static final class Finished {
         @Nullable public final String projectId;
+        /** The conversation it belongs to ({@link #conversationKey}): no other chat shows it (BOT2-m). */
+        @NonNull public final String key;
+        /** How the work stands, for a request that was stopped: "Nothing was changed.", or what is already done. */
+        @NonNull public String standing = "";
         /** The person's words, for "While you were away: you asked…". */
         @NonNull public final String asked;
         /** Joybot's last words, or null when stopped. */
@@ -238,8 +249,9 @@ public final class JoybotAgent {
             return sb.toString();
         }
 
-        Finished(@Nullable String projectId, @NonNull String asked) {
+        Finished(@Nullable String projectId, @NonNull String key, @NonNull String asked) {
             this.projectId = projectId;
+            this.key = key;
             this.asked = asked;
         }
     }
@@ -358,20 +370,32 @@ public final class JoybotAgent {
         if (runningOne && c != null) c.cancel();
     }
 
-    /** Requests that finished with no chat open, for this project; removed once taken. */
+    /**
+     * Requests of this conversation ({@link #conversationKey}) that finished while its chat was closed; removed once
+     * taken. By conversation, not by project: with no project open, JoyBrush's answer was told in the lobby (BOT2-m).
+     */
     @NonNull
-    public static synchronized List<Finished> takeWaiting(@Nullable String projectId) {
+    public static synchronized List<Finished> takeWaitingFor(@NonNull String key) {
         List<Finished> out = new ArrayList<>();
-        for (int i = waiting.size() - 1; i >= 0; i--) {
-            String p = waiting.get(i).projectId;
-            if (p == null ? projectId == null : p.equals(projectId)) out.add(0, waiting.remove(i));
-        }
+        for (int i = waiting.size() - 1; i >= 0; i--) if (waiting.get(i).key.equals(key)) out.add(0, waiting.remove(i));
         return out;
     }
+
+    /** Nothing asked of the model is queued or running. */
+    static boolean idle() { return LIVE.isEmpty(); }
 
     /** Run a request where closing the chat can't stop it. */
     public static void ask(@NonNull Context context, @NonNull Ask ask) {
         final Context app = context.getApplicationContext();
+        // One worker does everything, so a second request waits: say for what, or it reads as "Thinking…" all that while.
+        final Ask first;
+        synchronized (LIVE) {
+            Ask last = null;
+            for (Ask a : LIVE) if (!a.cancelled.get()) last = a;   // one just stopped is on its way out
+            first = last;
+        }
+        final String ahead = first != null ? first.text : JoybotJobs.newestLabel();
+        if (ahead != null) post(ask.key(), l -> l.onText("I'm finishing “" + shortOf(ahead) + "” first, then I'll do this.", false));
         LIVE.add(ask);
         clearPendingPlan(ask.projectId);   // a new request is the answer to any plan on screen
         if (ask.projectId != null) REVIEWS.remove(ask.projectId);   // and moves the project on
@@ -381,6 +405,7 @@ public final class JoybotAgent {
                 return;
             }
             current = ask;
+            if (ahead != null) post(ask.key(), l -> l.onText("Thinking…", false));
             try {
                 AIJobService.start(app, "Joybot: " + shortOf(ask.text));
             } catch (RuntimeException refused) {
@@ -388,7 +413,7 @@ public final class JoybotAgent {
                 // allowance used up). The request itself can still run; without this the app closed.
                 FLog.w(TAG, "job notice refused: " + refused);
             }
-            Finished f = new Finished(ask.projectId, ask.text);
+            Finished f = new Finished(ask.projectId, ask.key(), ask.text);
             f.director = ask.director;
             Run run = new Run(app, ask, f);
             try {
@@ -398,7 +423,7 @@ public final class JoybotAgent {
                 String problem = ask.cancelled.get() ? null : NetCheck.words(NetCheck.of(app));
                 if (problem != null && (run.stalled || t instanceof IOException)) {
                     // ...and end on what still works, never on the bad news (owner, 10-28).
-                    String offline = TipBook.offlineHope(problem, TipUsage.next(app), JoybotWordsFiles.now(app));
+                    String offline = TipBook.offlineHope(run.stands(problem), TipUsage.next(app), JoybotWordsFiles.now(app));
                     // "The AI service went quiet" blamed the service for the phone's own suspended
                     // line (Note 9, 10-28): say what is really wrong.
                     f.reply = offline;
@@ -406,15 +431,15 @@ public final class JoybotAgent {
                     post(ask.key(), l -> l.onText(offline, false));
                 } else if (run.stalled) {
                     // The watchdog cut a reply that had gone silent: not the person's network.
-                    f.reply = "The AI service went quiet for over a minute, so I stopped waiting."
-                            + " Try again, or pick another model (tap its name at the top).";
+                    f.reply = run.stands("The AI service went quiet for over a minute, so I stopped waiting."
+                            + " Try again, or pick another model (tap its name at the top).");
                     f.ok = false;
                     final String r = f.reply;
                     post(ask.key(), l -> l.onText(r, false));
                 } else if (!ask.cancelled.get()) {
                     FLog.w(TAG, "request failed: " + t);
-                    f.reply = t instanceof IOException ? friendlyNetworkError((IOException) t)
-                            : "Something went wrong on my side, so I stopped. Try asking that again.";
+                    f.reply = run.stands(t instanceof IOException ? friendlyNetworkError((IOException) t)
+                            : "Something went wrong on my side, so I stopped. Try asking that again.");
                     f.ok = false;
                     post(ask.key(), l -> l.onText(f.reply, false));
                 }
@@ -426,9 +451,13 @@ public final class JoybotAgent {
                 // which is exactly what leaves the file for interrupted() to find.) Only this
                 // conversation's job: another room's killed job keeps its Carry on (BOT-A16).
                 JobFile.clearIf(app, ask.key());
-                AIJobService.stop(app);
+                // Another request or job is waiting its turn: the notice stays, or the phone may close the app on it.
+                if (idle() && !JoybotJobs.isRunning()) AIJobService.stop(app);
             }
-            if (ask.cancelled.get()) f.reply = null;
+            if (ask.cancelled.get()) {
+                f.reply = null;
+                f.standing = run.standing();
+            }
             if (f.projectId != null && f.changes.size() >= 2) {
                 REVIEWS.put(f.projectId, new Review(f.changes, fingerprint(liveSnapshot(app, f.projectId))));
             }
@@ -438,7 +467,8 @@ public final class JoybotAgent {
 
     private static synchronized void deliver(@NonNull Finished f) {
         Listener l = listener;
-        if (l != null && l.onFinished(f)) return;
+        String shown = l == null ? null : l.conversationKey();
+        if (l != null && (shown == null || shown.equals(f.key)) && l.onFinished(f)) return;
         if (f.reply != null || !f.toolLines.isEmpty()) waiting.add(f);
     }
 
@@ -603,7 +633,7 @@ public final class JoybotAgent {
                 Ask ask = new Ask(projectId, who, "bridge", "", who, s);
                 // Tracked like a Director run, so its changes can be reviewed (BOT-A20).
                 ask.director = true;
-                run = new Run(app, ask, new Finished(projectId, who));
+                run = new Run(app, ask, new Finished(projectId, ask.key(), who));
                 run.bridged = true;
                 trail = new BridgeTrail(ask.key(), projectId, who, run.out.changes);
                 TRAILS.add(trail);
@@ -642,8 +672,13 @@ public final class JoybotAgent {
         /** A call from the person's computer (Bridged): no Joybot notification of its own. */
         boolean bridged;
         /** Writes made while the editor is on screen merge into one step by this token. */
-        final String token = UUID.randomUUID().toString();
+        final String token;
         boolean stepPushed, nudged, toolRan;
+        /** Replies in a row that broke off before their step could run, and how often each failed step was tried again. */
+        int cutInARow;
+        final java.util.Map<String, Integer> sameFailure = new java.util.HashMap<>();
+        /** The model said the talk is too long for it: the oldest of it is left out from here on. */
+        boolean shortMemory;
         /** The last tool's own result, handed back to the model. */
         String lastResult = "";
         /** The next request must be a tool call (after a "you only described it" nudge). */
@@ -680,6 +715,8 @@ public final class JoybotAgent {
         final HonestClaim.Ledger ledger = new HonestClaim.Ledger();
         /** The project as the last Director-tracked tool left it, so the next needn't re-read it. */
         @Nullable String lastAfter;
+        /** The project before this request's first change ({@link JobFile#keepStep}). */
+        @Nullable String wholeBefore;
         /** RevisionGuard digest of the project as this request last saw or left it (null = not looked yet). */
         @Nullable String seenShape;
 
@@ -717,6 +754,37 @@ public final class JoybotAgent {
             this.out = out;
             this.model = ask.model;
             this.history = history(ask.key());
+            this.token = ask.resumes != null ? ask.resumes : UUID.randomUUID().toString();
+            AIChatState.Step made = ask.projectId == null ? null : AIChatState.peekStep(ask.projectId);
+            if (ask.resumes != null && made != null && made.request.equals(ask.resumes)) {
+                stepPushed = true;
+                out.step = made;
+            }
+        }
+
+        /**
+         * How the person's work stands when a request ends early (BOT2-m): what is already done and how to take it back, or
+         * that nothing was changed. "" for a question, which was never going to change anything.
+         */
+        @NonNull
+        String standing() {
+            if (changedSomething()) {
+                int n = ledger.wrote();
+                boolean undo = ask.projectId != null ? JoybotStorage.writes() != writesAtStart
+                        : JobKey.roomHasOwnWork(ask.situation.room.name());
+                String did = n > 1 ? "I'd already made " + n + " changes before that, and they're kept."
+                        : "I'd already made one change before that, and it's kept.";
+                return !undo ? did : did + (n > 1 ? " One Undo takes them all back." : " Undo takes it back.");
+            }
+            boolean meantTo = ask.director || HelpBook.wantsChange(ask.text) || ledger.anyFailed();
+            return meantTo ? "Nothing was changed." : "";
+        }
+
+        /** {@code words}, and how the work stands unless they already say it. */
+        @NonNull
+        String stands(@NonNull String words) {
+            String s = standing();
+            return s.isEmpty() || !changedSomething() && words.toLowerCase(Locale.US).matches("(?s).*nothing (was )?changed.*") ? words : words + " " + s;
         }
 
         /** What the current model can take (BOT-3): unlimited unless its window is known to be small. */
@@ -734,7 +802,7 @@ public final class JoybotAgent {
 
         void go() throws Exception {
             if (NetCheck.State.NONE == NetCheck.of(app)) {   // no Wi-Fi, no mobile data: no point waiting for a timeout (BOT-1, 10-28)
-                finish(false, TipBook.offlineHope(NetCheck.words(NetCheck.State.NONE), TipUsage.next(app), JoybotWordsFiles.now(app)));
+                finish(false, TipBook.offlineHope(stands(NetCheck.words(NetCheck.State.NONE)), TipUsage.next(app), JoybotWordsFiles.now(app)));
                 return;
             }
             ownFamilies.addAll(ToolRouter.pick(ask.text, ask.situation.room == IdeaEngine.Room.VISLAB,
@@ -778,8 +846,8 @@ public final class JoybotAgent {
                     // A budget, not a wall (gap F4): the conversation is kept, so Keep going
                     // carries on exactly where this stopped.
                     out.budgetHit = true;
-                    finish(true, "I've done " + ask.maxSteps + " steps and there's more to do. Tap Keep"
-                            + " going and I'll carry on from here.");
+                    finish(true, "I've done " + ask.maxSteps + " steps and " + (changedSomething() || standing().isEmpty()
+                            ? "there's more to do." : "nothing was changed yet.") + " Tap Keep going and I'll carry on from here.");
                     return;
                 }
                 // Written every round, so a job the phone kills can carry on (interrupted()).
@@ -825,21 +893,36 @@ public final class JoybotAgent {
                 if (ask.cancelled.get()) return;
                 if (c.tokens > 0) out.tokens = Math.max(0, out.tokens) + c.tokens;
                 if (c.cost >= 0) out.cost = Math.max(0, out.cost) + c.cost;
-                if (c.error != null) { FLog.w(TAG, "the service answered: " + c.error); finish(false, friendlyApiError(c.error)); return; }
+                if (c.error != null) { FLog.w(TAG, "the service answered: " + c.error); finish(false, stands(friendlyApiError(c.error))); return; }
                 ModelCapabilities.noteServedModel(c.servedModel);
                 if (c.text.isEmpty() && c.calls.isEmpty()) {
-                    if (round == 0) finish(false, "I got an empty reply. Try asking again.");
+                    if (round == 0) finish(false, stands("The AI sent back an empty answer. Try asking again."));
                     // After a confirm card nothing is done yet: "Done." under an unanswered Export
                     // card read as if it had exported (Note 9, 2026-10-15).
                     // An empty reply after a refusal is not "Done.": nothing changed, so say what stopped it
                     // (Note 9, 2026-10-23: a locked title, then "Done.").
                     else if (lastError != null && !changedSomething()) {
-                        finish(false, "Nothing changed: " + shortOf(lastError.replaceFirst("^Error:\\s*", "").split("\n")[0]));
+                        finish(false, "Nothing was changed. " + PlainTrouble.step(lastError));
                     }
                     else finish(true, cardWaiting ? "It's on the card above: tap its button when you're ready." : "Done.");
                     return;
                 }
                 String aiText = c.text;
+                // A reply that broke off in the middle of a step: none of it ran. Once more, then stop: a service that
+                // always breaks off used up the whole budget and ended on "I've done 8 steps" with nothing done (BOT2-m).
+                boolean halfStep = c.cutOff() && (!c.calls.isEmpty() || !proseOf(aiText).equals(aiText.trim()) && findToolCall(aiText) == null);
+                cutInARow = halfStep ? cutInARow + 1 : 0;
+                if (cutInARow >= 3) {
+                    finish(false, stands("My answers keep getting cut off before they're finished, so I stopped. Try asking for"
+                            + " less at once, or pick another model (tap its name at the top)."));
+                    return;
+                }
+                if (halfStep && c.calls.isEmpty()) {
+                    history.add(new JSONObject().put("role", "assistant").put("content", aiText));
+                    history.add(new JSONObject().put("role", "user").put("content", "Tool result:\nNot run: your reply was cut"
+                            + " off before it ended. Send that one step again, whole."));
+                    continue;
+                }
                 if (!c.calls.isEmpty()) {
                     // NATIVE TOOL CALLS (gap F1, 2026-10-15): the model used the API's own tool
                     // interface, so there is no JSON to fish out of prose and nothing to mis-parse.
@@ -899,12 +982,14 @@ public final class JoybotAgent {
                         else if (navigated) stopReason = "the chat is leaving for another part of the app.";
                         else if (cardWaiting) stopReason = "a card is waiting for the person to tap it; carry"
                                 + " on after they answer.";
+                        else if (stuck != null) stopReason = "that step failed the same way three times.";
                     }
                     // Saved now, so a phone that kills the app here resumes knowing these calls ran
                     // (audit J10: it used to resume from before them and could repeat an edit).
                     JobFile.save(app, ask, round + 1, history);
                     if (out.held != null && !changedSomething()) { finish(true, out.held.say); return; }
                     if (planShown) { finish(true, PLAN_SHOWN); return; }
+                    if (stuck != null) { finish(false, stands(stuckWords())); return; }
                     if (navigated) {
                         // The chat is leaving for another room: anything the model said next would
                         // go to a closed screen ("You're in Sprite Lab. You can…", Note 9, 10-16).
@@ -929,7 +1014,7 @@ public final class JoybotAgent {
                         text(prose.isEmpty() ? (round == 0 ? "On it…" : "Next step…") : prose);
                     }
                     String line = runTool(toolCall);
-                    if (line == null) { finish(false, "That step didn't work, so I stopped."); return; }
+                    if (line == null) { finish(false, stands("That step didn't work, so I stopped.")); return; }
                     if (lastHeld && out.held != null && !changedSomething()) { finish(true, out.held.say); return; }
                     if (planShown) {
                         history.add(new JSONObject().put("role", "user").put("content", "Tool result:\n" + lastResult));
@@ -938,6 +1023,7 @@ public final class JoybotAgent {
                     }
                     out.toolLines.add(line);
                     post(ask.key(), l -> l.onToolLine(line));
+                    if (stuck != null) { finish(false, stands(stuckWords())); return; }
                     if (navigated) { finish(true, lastResult); return; }
                     JSONObject result = new JSONObject().put("role", "user").put("content", "Tool result:\n"
                             + lastResult
@@ -980,8 +1066,7 @@ public final class JoybotAgent {
                     // (a free model, three failed label_sprite_cells, Note 9 2026-10-15). Say what
                     // really happened instead. Not only after a tool ran: unreadable arguments run
                     // nothing, and "I removed the transition." reached the person (benchmark 10-24).
-                    finish(false, "That didn't work, so nothing changed. The last error was: "
-                            + shortOf(lastError.replaceFirst("^Error:\\s*", "")));
+                    finish(false, "That didn't work, so nothing changed. " + PlainTrouble.step(lastError));
                     return;
                 }
                 // After the nudge: an honest "can't" is shown as it is; a reply that still claims a
@@ -998,10 +1083,19 @@ public final class JoybotAgent {
                 // say which step didn't happen (BOT-A2, 11-13).
                 String honest = HonestClaim.note(reply, ledger);
                 if (honest != null) reply = reply + "\n\n" + honest;
+                if (shortMemory) reply = reply + "\n\n(This chat got too long for this model, so I only read the newest part of it.)";
                 if (c.cutOff()) reply = reply + "\n\n(My answer was cut short. Say “carry on” and I'll finish it.)";
                 finish(true, reply);
                 return;
             }
+        }
+
+        /** The step that failed the same way three times ({@link PlainTrouble} words), or null. */
+        @Nullable String stuck;
+
+        @NonNull
+        String stuckWords() {
+            return "I tried that three times and it won't work. " + stuck + " Try asking for it another way.";
         }
 
         /** {@link Preflight} for one tool of this request. */
@@ -1099,6 +1193,11 @@ public final class JoybotAgent {
             String before = (!live && !stepPushed && pid != null) ? snapshot(app, pid) : null;
             // Director runs keep every change for the Review card: the project just before it
             // (Undo from here) and what it touched (Show me). Reads don't change anything.
+            // The project before this request's first change, kept beside the job file: the phone may close the app.
+            if (wholeBefore == null && pid != null && !bridged && !AgentTools.isRead(name)) {
+                AIChatState.Step made = stepPushed ? AIChatState.peekStep(pid) : null;
+                wholeBefore = made != null && made.request.equals(token) ? made.before : before != null ? before : liveSnapshot(app, pid);
+            }
             boolean track = ask.director && pid != null && !AgentTools.isRead(name);
             String trackBefore = track ? (lastAfter != null ? lastAfter : liveSnapshot(app, pid)) : null;
             com.fadcam.ui.faditor.ai.actions.StudioActions.takeTouched();   // clear a stale one
@@ -1113,7 +1212,7 @@ public final class JoybotAgent {
                 }).executeTool(name, args);
             } catch (Throwable t) {
                 FLog.e(TAG, "tool failed: " + name, t);
-                result = "Error: " + t.getMessage();
+                result = "Error: " + PlainTrouble.why(t, PlainTrouble.STEP_FAILED);
             }
             // The older tools ignore save()'s answer; a save that failed means it didn't happen.
             if (JoybotStorage.saveFailures() != failsBefore && !DirectRunner.isFailure(result)) {
@@ -1134,6 +1233,11 @@ public final class JoybotAgent {
                     out.step = step;
                     if (step != null) post(ask.key(), l -> l.onStep(step));
                 }
+            }
+            if (pid != null && wrote && !bridged) {
+                String now = fingerprint(liveSnapshot(app, pid));
+                if (out.step != null) out.step.after = now;
+                JobFile.keepStep(app, ask, token, wholeBefore, now);
             }
             if (track && trackBefore != null && wrote && !DirectRunner.isFailure(result)) {
                 String after = liveSnapshot(app, pid);
@@ -1165,13 +1269,19 @@ public final class JoybotAgent {
                         + " short sentence, and don't say it's done.";
                 return name + " → " + result;
             }
-            if (DirectRunner.isFailure(result)) lastError = result;
+            if (DirectRunner.isFailure(result)) {
+                lastError = result;
+                if (sameFailure.merge(name + args, 1, Integer::sum) >= 3) stuck = PlainTrouble.step(result);
+            } else if (wrote) {
+                sameFailure.clear();   // the work moved on: the same step may well go through now
+            }
             // A failed read is not a missing change; only changing tools go in the ledger.
             if (!AgentTools.isRead(name)) {
                 ledger.ran(name, targetOf(args), DirectRunner.isFailure(result) ? result : null,
                         wrote || com.fadcam.ui.faditor.ai.actions.AppActions.changes() != appChangesBefore);
             }
-            else if (wrote) out.calls.add(new Idea.Step(name, com.fadcam.ui.faditor.ai.actions.StudioActions.toMap(args)));
+            // Its own test, not an else: hung on the one above, "Save as a recipe" was never offered again (11-13 to 12-23).
+            if (wrote && !DirectRunner.isFailure(result)) out.calls.add(new Idea.Step(name, com.fadcam.ui.faditor.ai.actions.StudioActions.toMap(args)));
             if (("open_room".equals(name) || "open_library_item".equals(name) || "new_project_from".equals(name)
                     || com.fadcam.ui.faditor.ai.actions.AppActions.hasPendingRoute())
                     && !DirectRunner.isFailure(result)) navigated = true;
@@ -1315,19 +1425,25 @@ public final class JoybotAgent {
                 }, 5, 5, java.util.concurrent.TimeUnit.SECONDS);
                 try (Response response = k.execute()) {
                     int code = response.code();
-                    if ((code == 400 || code == 404 || code == 422) && attempt < 5 && response.body() != null) {
+                    if ((code == 400 || code == 404 || code == 413 || code == 422) && attempt < 5 && response.body() != null) {
                         // A service that refuses one of OUR settings (OpenAI's newer models take
                         // max_completion_tokens and no temperature; some accounts may not stream;
                         // some models have no tool calling — OpenRouter answers 404 "no endpoints
                         // support tool use"): drop it, remember it for this address, ask again.
                         String err = response.body().string();
-                        if (q.adapt(err)) {
+                        // Too long comes first: "(29000 in the messages, 1211 in the functions)" is not about our settings.
+                        boolean tooLong = ServiceTrouble.tooLong("API error " + code + ": " + err);
+                        if (tooLong && !shortMemory && hasOldTalk()) {
+                            shortMemory = true;
+                            continue;
+                        }
+                        if (!tooLong && q.adapt(err)) {
                             FLog.i(TAG, "service refused a setting (HTTP " + code + "); now native tools "
                                     + (q.nativeTools ? "on" : "off") + ", required " + q.requiredChoice
                                     + ", stream " + q.stream + ", temperature " + q.temperature);
                             continue;
                         }
-                        if (shouldFallBack(url, code, err)) {   // e.g. a retired model id (gap F9)
+                        if (!tooLong && shouldFallBack(url, code, err)) {   // e.g. a retired model id (gap F9)
                             model = FREE_ROUTER;
                             fellBack = true;
                             text("That model isn't available right now, so I'm using a free one for this.");
@@ -1386,7 +1502,13 @@ public final class JoybotAgent {
                 String type = String.valueOf(response.header("Content-Type")).toLowerCase(Locale.US);
                 if (type.contains("text/html")) { c.error = ServiceTrouble.WEB_PAGE; return c; }
                 if (!streamed || type.contains("application/json")) {
-                    JSONObject json = new JSONObject(response.body().string());
+                    JSONObject json;
+                    try {
+                        json = new JSONObject(response.body().string());
+                    } catch (org.json.JSONException broken) {
+                        c.error = ServiceTrouble.HALF_ANSWER;
+                        return c;
+                    }
                     if (!json.isNull("error") && !json.has("choices")) {
                         JSONObject e = json.optJSONObject("error");
                         c.error = "API error: " + (e != null ? e.optString("message", "unknown") : json.optString("error"));
@@ -1421,7 +1543,17 @@ public final class JoybotAgent {
                 StringBuilder text = new StringBuilder();
                 long lastShown = 0;
                 String line;
-                while ((line = src.readUtf8Line()) != null) {
+                while (true) {
+                    try {
+                        line = src.readUtf8Line();
+                    } catch (IOException dropped) {
+                        // The line died part-way. What came is kept and told as cut short, not thrown away (BOT2-m).
+                        if (ask.cancelled.get() || stalled || text.length() == 0 && streamedCalls.isEmpty()) throw dropped;
+                        FLog.w(TAG, "the reply broke off: " + dropped);
+                        c.ended = false;
+                        break;
+                    }
+                    if (line == null) break;
                     // Lines are "data: {json}", ": keep-alive" comments, or blank separators.
                     if (!line.startsWith("data:")) continue;
                     lastData = android.os.SystemClock.uptimeMillis();
@@ -1575,7 +1707,7 @@ public final class JoybotAgent {
             // definitions instead), and counting it dropped every earlier turn (Note 9, 10-23).
             for (int i = first; i < out.size(); i++) size += out.get(i).toString().length();
             int ownStart = Math.max(first, own);
-            while (size > HISTORY_BUDGET && ownStart > first) {
+            while (size > (shortMemory ? SHORT_MEMORY : HISTORY_BUDGET) && ownStart > first) {
                 int next = ownStart;   // with no later person message, the rest of the old part goes
                 for (int i = first + 1; i < ownStart; i++) {
                     if (isPersonMessage(out.get(i))) { next = i; break; }
@@ -1584,6 +1716,13 @@ public final class JoybotAgent {
                 ownStart -= next - first;
             }
             return out;
+        }
+
+        /** Earlier requests that can still be left out. */
+        boolean hasOldTalk() {
+            synchronized (history) {
+                return historyStart > (!history.isEmpty() && "system".equals(history.get(0).optString("role")) ? 1 : 0);
+            }
         }
 
         /** A copy with a long tool result (or tool-call arguments) cut down. */
@@ -2062,7 +2201,7 @@ public final class JoybotAgent {
     private static final java.util.regex.Pattern SAVE_STAMP = java.util.regex.Pattern.compile("\"lastModified\"\\s*:\\s*\\d+\\s*,?");
 
     @Nullable
-    private static String fingerprint(@Nullable String json) {
+    static String fingerprint(@Nullable String json) {
         if (json == null) return null;
         String s = SAVE_STAMP.matcher(json).replaceAll("");
         return s.length() + ":" + s.hashCode();
@@ -2147,6 +2286,26 @@ public final class JoybotAgent {
     }
 
     /**
+     * This project's newest Joybot step, while the project is still as that step left it: what a chat opened again offers to
+     * undo (the cards are not in the saved words, BOT2-m). Null when there is none or something changed since. Off the main thread.
+     */
+    @Nullable
+    public static AIChatState.Step standingStep(@NonNull Context context, @NonNull String projectId) {
+        AIChatState.Step s = AIChatState.peekStep(projectId);
+        return s != null && s.after != null && s.after.equals(fingerprint(liveSnapshot(context.getApplicationContext(), projectId))) ? s : null;
+    }
+
+    /**
+     * The undo step of what the interrupted job had already changed, put back so the chat can offer it (BOT2-m); its name for
+     * {@link Ask#resumes}. Null when it changed nothing, or the project has moved on since.
+     */
+    @Nullable
+    public static String reviveStep(@NonNull Context context, @NonNull JobFile.Interrupted job) {
+        Context app = context.getApplicationContext();
+        return job.projectId == null ? null : JobFile.reviveStep(app, job.projectId, fingerprint(liveSnapshot(app, job.projectId)));
+    }
+
+    /**
      * Puts back the interrupted job's conversation so the next {@link #ask} carries on from it, and
      * forgets the file. The chat then asks with a "carry on" request as a Director run.
      */
@@ -2187,7 +2346,9 @@ public final class JoybotAgent {
     @NonNull
     public static String replyToShow(@NonNull String aiText) {
         String prose = proseOf(aiText);
-        String t = (prose.isEmpty() ? aiText : prose).trim();
+        // Nothing but a step that couldn't be read: its code is never shown (BOT2-m).
+        if (prose.isEmpty() && aiText.trim().startsWith("{")) return "I got muddled there, so nothing was done. Try asking that again.";
+        String t = PlainTrouble.hideKeys(prose.isEmpty() ? aiText : prose).trim();
         if (looksLikeJunk(t)) return "Done.";
         // Ids are for tools, never for people (the persona says so; free models forget).
         return t.replaceAll("\\s*\\(id\\s*=\\s*[^)]*\\)", "")

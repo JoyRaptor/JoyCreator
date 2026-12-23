@@ -97,7 +97,7 @@ final class ExportActions {
             }
             return ActionResult.unchanged(PROPOSAL + out.toString());
         } catch (Exception e) {
-            throw new ActionError("Could not prepare the export: " + e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't get the export ready", e));
         }
     }
 

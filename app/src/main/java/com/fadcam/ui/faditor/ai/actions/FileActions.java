@@ -107,7 +107,7 @@ final class FileActions {
         try {
             t = JoybotFiles.readText(ctx.app, Uri.parse(it.uri));
         } catch (java.io.IOException e) {
-            throw new ActionError("I couldn't read “" + it.name + "”: " + e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't read “" + it.name + "”", e));
         }
         return ActionResult.unchanged("“" + it.name + "”" + (t.cut ? " (the first " + JoybotFiles.MAX_TEXT + " characters)" : "")
                 + ":\n" + t.words);
@@ -126,7 +126,7 @@ final class FileActions {
         try {
             ctx.app.startActivity(chooser);
         } catch (Exception e) {
-            throw new ActionError("The share sheet wouldn't open: " + e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("The share sheet wouldn't open", e));
         }
         return ActionResult.unchanged("Opened the share sheet for “" + it.name + "”; nothing is sent until the person picks where.");
     }

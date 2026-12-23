@@ -50,7 +50,7 @@ public final class JoybotDrawingRef {
         try {
             pic = JoybotHands.picture(box, true);
         } catch (HandsException e) {
-            throw new JoybotPictures.Problem(e.getMessage() == null ? "I couldn't take a picture of the drawing." : e.getMessage());
+            throw new JoybotPictures.Problem(PlainTrouble.why(e, "I couldn't take a picture of the drawing."));
         }
         byte[] png = pic.getPng();
         BitmapFactory.Options bounds = new BitmapFactory.Options();
@@ -92,7 +92,7 @@ public final class JoybotDrawingRef {
         try {
             return JoybotHands.placePicture(b, JoybotPictures.nameFor(subject), null, "joybot:picture-" + java.util.UUID.randomUUID());
         } catch (HandsException e) {
-            throw new JoybotPictures.Problem(e.getMessage() == null ? "JoyBrush couldn't take the picture." : e.getMessage());
+            throw new JoybotPictures.Problem(PlainTrouble.why(e, "JoyBrush couldn't take the picture."));
         } finally {
             b.recycle();
         }

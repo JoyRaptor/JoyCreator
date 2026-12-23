@@ -108,6 +108,14 @@ class InterruptionTest {
         assertEquals(android.content.Intent.ACTION_CREATE_DOCUMENT, shadowOf(activity).nextStartedActivity?.action)
     }
 
+    @Test fun backWhileAnExportIsBeingMadeDoesNotDropIt() {
+        val activity = Robolectric.buildActivity(JoyBrushActivity::class.java).setup().get()
+        JoyBrushActivity::class.java.getDeclaredMethod("saveCopyTo", Uri::class.java)
+            .also { it.isAccessible = true }.invoke(activity, Uri.parse("content://somewhere/copy"))
+        @Suppress("DEPRECATION") activity.onBackPressed()
+        assertFalse("the screen closed and the export went with it", activity.isFinishing)
+    }
+
     /** A picture picked in Android's own picker comes back while the drawing is still being opened again. */
     @Test fun aPickedPictureWaitsForTheDrawingToOpenInsteadOfBeingDropped() {
         val controller = Robolectric.buildActivity(JoyBrushActivity::class.java).setup()

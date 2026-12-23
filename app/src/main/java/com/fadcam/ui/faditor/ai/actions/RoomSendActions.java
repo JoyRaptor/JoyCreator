@@ -63,7 +63,7 @@ final class RoomSendActions {
                 if (s == null) throw new ActionError("No song or clip has the id " + a.str("sound") + ".");
             } else s = RoomLanding.soundAt(tl, atArg == null ? 0L : atArg);
         } catch (IllegalArgumentException e) {
-            throw new ActionError(e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, "That can't be sent there."));
         }
         if (s == null) {
             throw new ActionError("A MusicScape look moves with sound, and this project has nothing to hear yet. Add a song first.");

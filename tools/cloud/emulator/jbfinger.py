@@ -66,7 +66,7 @@ def mode(name, hold=False):
     """Picks a mode in Joybot's panel."""
     tap("ask it to add layers")
     n = ui()
-    if not any(m.text == "Kids" or m.text.startswith("Kids ") for m in n):
+    if not any(m.text == "Kids" or m.text.replace("✓", "").strip() == "Kids" for m in n):
         tap("Fingers and pen: ")
         n = ui()
     row = next((m for m in n if m.text.replace("✓", "").strip() == name), None)
@@ -75,6 +75,9 @@ def mode(name, hold=False):
         return
     if name == "Present":
         shot("panel")
+    if any("Kids is on: hold here" in m.text for m in n):
+        shot("kids_panel")
+        print("the way out of Kids is in Joybot's panel")
     if hold:
         j.swipe(row.cx, row.cy, row.cx, row.cy, 2600)
     else:
@@ -217,6 +220,7 @@ def walk():
     time.sleep(2)
     check(same(a, pixels(), .002), "one Undo takes them all (%s left)" % ink(a, pixels()))
     tap("Every finger paints. Hold")
+    check(words("To leave Kids, hold"), "a tap on the Kids button says how to leave")
     check(bool(find("Every finger paints. Hold", ui())), "a tap does not leave Kids")
     mode("Draw")
     j.back()

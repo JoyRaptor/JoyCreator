@@ -115,6 +115,7 @@ def uneven(ms, seed):
 def make(d, long=False):
     os.makedirs(d, exist_ok=True)
     film(f"{d}/film30.mp4", FILM, even(FILM, 30), 1)
+    ff("-f", "lavfi", "-i", "color=c=0x2F6FDF:s=320x180", "-frames:v", 1, f"{d}/still.png")
     film(f"{d}/film60.mp4", FILM, even(FILM, 60), 2, rate=44100, channels=2)
     film(f"{d}/filmvfr.mp4", FILM, uneven(FILM, 3), 3)
     if long:
@@ -136,8 +137,8 @@ class Project:
         self.where = "file://" + device + ("" if device.endswith("-") else "/")   # "/sdcard/x/TEST-" gives /sdcard/x/TEST-film30.mp4
         self.name, self.device, self.clips, self.sounds, self.joins, self.groups = name, device, [], [], [], None
 
-    def clip(self, src, a, b, speed=1.0, muted=False, length=FILM):
-        self.clips.append((src, a, b, speed, muted, length))
+    def clip(self, src, a, b, speed=1.0, muted=False, length=FILM, picture=False):
+        self.clips.append((src, a, b, speed, muted, length, picture))
 
     def sound(self, src, a, b, at, lane, length=240_000, level=1.0, pan=0.0):
         self.sounds.append((src, a, b, at, lane, length, level, pan))
@@ -146,8 +147,8 @@ class Project:
         pid = "TEST-sync-" + self.name
         clips, plan, at = [], [], 0
         blend = {j[0]: j[1] for j in self.joins}
-        for i, (src, a, b, speed, muted, length) in enumerate(self.clips):
-            clips.append({"id": f"{pid}-{i}", "sourceUri": self.where + src, "imageClip": False, "inPointMs": a, "outPointMs": b, "sourceDurationMs": length,
+        for i, (src, a, b, speed, muted, length, picture) in enumerate(self.clips):
+            clips.append({"id": f"{pid}-{i}", "sourceUri": self.where + src, "imageClip": picture, "inPointMs": a, "outPointMs": b, "sourceDurationMs": length,
                           "speedMultiplier": speed, "audioMuted": muted, "volumeLevel": 1.0, "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False,
                           "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0, "captionsEnabled": False,
                           "captionStyleId": "pop", "captionCenterX": 0.5, "captionCenterY": 0.82, "captionSizeFraction": 0.06, "loopMode": 0, "loopBeforeMs": 0, "loopAfterMs": 0})
@@ -225,6 +226,11 @@ def projects(folder, device, long=False):
         for i, (a, b) in enumerate(cuts(FILM, 25, 16 + j)):
             p.sound("music.mp3" if k == "music" else f"{k}.{k}", 40_000 + a * (1 + i % 2), 40_000 + a * (1 + i % 2) + b - a, a, "lane-" + k,
                     130_000 if k == "music" else 240_000, level=(1.0, 0.5, 0.8)[i % 3], pan=(0.0, 0.0, 0.6, -0.6)[i % 4])
+    p = new("still4")   # the same under a still picture: for an emulator, whose film cannot keep up
+    p.clip("still.png", 0, FILM, muted=True, picture=True)
+    for j, k in enumerate(("wav", "mp3", "m4a", "music")):
+        for a, b in cuts(FILM, 25, 16 + j):
+            p.sound("music.mp3" if k == "music" else f"{k}.{k}", 40_000 + a, 40_000 + b, a, "lane-" + k, 130_000 if k == "music" else 240_000)
     p = new("long4")   # four whole lanes under one film, to be cut while they play
     p.clip("film30.mp4", 0, FILM)
     for j, k in enumerate(("wav", "mp3", "m4a", "music")):
@@ -433,6 +439,8 @@ def hear(pcmfile, planfile, quiet=False, x=None, data=None):
         plan["folder"] = os.path.dirname(os.path.abspath(planfile))
     x = np.fromfile(pcmfile, "<i2").astype("f4") / 32768 if x is None else x
     got, want, said, bad = split(x), score(plan), [], 0
+    if "film" not in want:   # a still picture: the first lane stands for it, and is checked against the recording's own clock
+        want["film"], got["film"] = want.pop("wav"), got["wav"]
     W_, REACH = 120, 700
     loud = np.flatnonzero(np.abs(got["film"]) > 0.05 * max(1e-9, np.abs(got["film"]).max()))
     if not len(loud) or np.abs(got["film"]).max() < 1e-3:

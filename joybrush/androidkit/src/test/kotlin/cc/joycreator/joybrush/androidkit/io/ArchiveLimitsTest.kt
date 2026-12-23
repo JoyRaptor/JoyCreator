@@ -5,6 +5,7 @@ import cc.joycreator.joybrush.core.doc.Layer
 import cc.joycreator.joybrush.core.doc.LayerKind
 import java.io.Closeable
 import java.io.File
+import java.util.zip.ZipFile
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertFailsWith
@@ -23,35 +24,54 @@ class ArchiveLimitsTest {
         return JbContents(doc = doc, tiles = names.associate { Triple("l", "c", it) to tile }, strokes = emptyMap())
     }
 
-    /** 4,200 painted tiles are past one gigabyte once unpacked: the old reader refused what the old writer had saved. */
-    @Test fun aDrawingOverAGigabyteOpensAgain() {
+    private fun open(file: File): JbContents =
+        JbArchive.openDeferringMedia(file).also { (it.tiles as? Closeable)?.close() }
+
+    /** Past both old bounds (20,000 parts, 1 GiB unpacked): the old writer saved this and the old reader refused it. */
+    @Test fun aDrawingOverTheOldLimitsOpens() {
         val file = temp()
-        JbArchive.save(file, drawing(4_200, ByteArray(256 * 256 * 4)))
-        val back = JbArchive.openDeferringMedia(file)
-        try { assertEquals(4_200, back.tiles.size) } finally { (back.tiles as? Closeable)?.close() }
+        JbArchive.save(file, drawing(20_100, ByteArray(256 * 256 * 4)))
+        assertEquals(20_100, open(file).tiles.size)
+        file.delete()
     }
 
-    /** A save over a limit says so in plain words and leaves the file that was there. */
-    @Test fun aDrawingTooBigForTheReaderIsNotSavedAndTheLastSaveStays() {
-        val tile = ByteArray(256 * 256 * 4)
-        val file = temp()
-        JbArchive.save(file, drawing(2, tile))
-        val good = file.readBytes()
-        val entries = ArchiveLimits.entries
-        val total = ArchiveLimits.totalBytes
-        try {
-            for (tooSmall in listOf({ ArchiveLimits.entries = 5 }, { ArchiveLimits.totalBytes = 3L * tile.size })) {
-                ArchiveLimits.entries = entries
-                ArchiveLimits.totalBytes = total
-                tooSmall()
-                val plain = assertFailsWith<JbArchiveException> { JbArchive.save(file, drawing(6, tile)) }.message.orEmpty()
-                assertTrue(plain.startsWith(ArchivePlain.TOO_BIG), plain)
-                assertFailsWith<JbArchiveException> { JbArchive.saveCarrying(file, drawing(6, tile), null) }
-                assertContentEquals(good, file.readBytes())
+    /**
+     * Reader and writer must count alike. For each bound, set exactly to what a file holds: it saves and opens. One less:
+     * the save is refused in plain words, the last save stays, and that file is refused on opening too.
+     */
+    @Test fun theWriterAndTheReaderShareEveryBound() {
+        val lines = LineArchiveFixture.linesOnly().copy(thumbnailPng = ByteArray(100) { 1 })
+        val probe = temp().also { JbArchive.save(it, lines) }
+        val parts = ZipFile(probe).use { zip -> zip.entries().toList().associate { it.name to it.size.toInt() } }
+        fun largest(end: String) = parts.filterKeys { it.endsWith(end) }.values.max()
+        class Bound(val name: String, val holds: Long, val get: () -> Long, val set: (Long) -> Unit)
+        val bounds = listOf(
+            Bound("parts", parts.size.toLong(), { ArchiveLimits.entries.toLong() }, { ArchiveLimits.entries = it.toInt() }),
+            Bound("unpacked bytes", parts.values.sumOf { it.toLong() }, { ArchiveLimits.totalBytes }, { ArchiveLimits.totalBytes = it }),
+            Bound("document", largest("document.json").toLong(), { ArchiveLimits.document.toLong() }, { ArchiveLimits.document = it.toInt() }),
+            Bound("thumbnail", 100L, { ArchiveLimits.thumbnail.toLong() }, { ArchiveLimits.thumbnail = it.toInt() }),
+            Bound("strokes", largest("strokes.jbs").toLong(), { ArchiveLimits.strokes.toLong() }, { ArchiveLimits.strokes = it.toInt() }),
+            Bound("brush", parts.filterKeys { it.startsWith("brushes/") && it.endsWith(".json") }.values.max().toLong(),
+                { ArchiveLimits.brush.toLong() }, { ArchiveLimits.brush = it.toInt() }),
+        )
+        for (bound in bounds) {
+            val usual = bound.get()
+            val file = temp()
+            try {
+                bound.set(bound.holds)
+                JbArchive.save(file, lines)
+                JbArchive.open(file)
+                val good = file.readBytes()
+                bound.set(bound.holds - 1)
+                for (save in listOf<() -> Unit>({ JbArchive.save(file, lines) }, { JbArchive.saveCarrying(file, lines, null) })) {
+                    val said = assertFailsWith<JbArchiveException>(bound.name) { save() }.message.orEmpty()
+                    assertTrue(said.startsWith(ArchivePlain.TOO_BIG), "${bound.name}: $said")
+                }
+                assertContentEquals(good, file.readBytes(), bound.name)
+                assertFailsWith<JbArchiveException>("the reader does not ask about ${bound.name}") { JbArchive.open(file) }
+            } finally {
+                bound.set(usual)
             }
-        } finally {
-            ArchiveLimits.entries = entries
-            ArchiveLimits.totalBytes = total
         }
     }
 }

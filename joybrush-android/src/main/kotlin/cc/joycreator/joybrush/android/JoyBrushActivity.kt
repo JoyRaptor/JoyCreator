@@ -3786,7 +3786,7 @@ class JoyBrushActivity : Activity() {
                 } else if (problem == null && dest is SaveDest.Working) {
                     strokeSaveClock.saved(android.os.SystemClock.elapsedRealtime())
                     if (changes == from) changes = 0
-                    workingSaveNotice.saved()?.let { toast(it) }
+                    workingSaveNotice.saved(cc.joycreator.joybrush.androidkit.io.JbArchive.nearlyFull)?.let { toast(it) }
                     backWatch.sync()
                     // Marks made while it was being written are saved too before the screen goes.
                     if (leaveWhenSaved) { leaveWhenSaved = false; if (changes == 0) finish() else leave() }

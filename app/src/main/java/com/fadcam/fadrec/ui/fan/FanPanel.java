@@ -44,7 +44,7 @@ final class FanPanel extends FrameLayout {
     private static final int[] COLOUR_IDS = {R.id.fan_red, R.id.fan_blue, R.id.fan_green, R.id.fan_yellow, R.id.fan_white, R.id.fan_black};
     private static final int[] CLASSIC_COLOURS = {R.id.btnColorRed, R.id.btnColorBlue, R.id.btnColorGreen, R.id.btnColorYellow, R.id.btnColorWhite, R.id.btnColorBlack};
     private static final int[] COLOUR_NAMES = {R.string.fan_red, R.string.fan_blue, R.string.fan_green, R.string.fan_yellow, R.string.fan_white, R.string.fan_black};
-    private static final int CARD_W = 272, BOT = 84, BOT_ROOM = 56;
+    private static final int CARD_W = 272, BOT = 84, HEAD = 14, BOT_ROOM = 56 + HEAD;     // he bobs: room above his head
 
     /** Where the window goes, in screen pixels. */
     final Rect window = new Rect();
@@ -404,9 +404,10 @@ final class FanPanel extends FrameLayout {
         // he sits on it (owner's pick)
         bot = new DialogJoybot(getContext());
         LayoutParams seat = new LayoutParams(px(BOT), px(BOT), Gravity.TOP | Gravity.END);
+        seat.topMargin = px(HEAD);
         addView(bot, seat);
         bot.play(joybotDoes);
-        bot.arrive(DialogKind.Arrival.POP, null, new Rect(w - px(BOT), 0, w, px(BOT)), null);
+        bot.arrive(DialogKind.Arrival.POP, null, new Rect(w - px(BOT), px(HEAD), w, px(HEAD + BOT)), null);
         moved.run();
         requestLayout();
         invalidate();

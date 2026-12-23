@@ -188,6 +188,22 @@ not saved), the auto-lock timer, the alarm's sound files.
 - Owed: a real phone with a real browser; Trust on a secured Wi-Fi; two real phones; lining up by sound.
 - Remote is plain HTTP: someone who can listen in on the Wi-Fi could read what is sent.
 
+## 12-23 The Note 9 over USB, and the slow start
+- **A real phone with a real browser** (queue `1293-remote-real-phone-r4-note9`, `tools/phone-checks/remote_browser.js`, Edge
+  on this PC through a forwarded USB port, code from the card): refused without the code, signs in, Record starts the phone
+  0.4 s after the tap, live picture and sound, Stop, the take plays 24 s with its sound, sign-out and Remote off shut the
+  browser out, no crash. **Not proven: what the picture shows.** It was black in the browser and in the take alike (3 am, dark
+  room). `1294-...-r5` picks the front camera and runs after 9 am.
+- Three tries before it found two faults, both fixed: the server sent Content-Length twice (d90f25ff3), and the code box
+  showed before it worked, so a code typed on a slow Wi-Fi was lost (6c65cfdf8).
+- **The slow start** (9.1 s from Record to a picture on the Note 9): about 3 s are the camera, 5 s were the page waiting for two
+  of the file's two-second pieces, up to 1 s its asking once a second. Now `LiveCutter` cuts the camera's film again, in
+  memory, into half-second pieces for browsers (the first a quarter); the take's file is written as before. The page begins with
+  the first piece, says "Starting the camera" from the tap on, and rides out a lost answer.
+  Emulator, from the camera's first film to a picture: old 5.3 to 6.1 s (run 51304731810), new 1.3 to 1.7 s, then 8.0 s of
+  film in 8 s (run 51301882163); somebody joining mid-take 0.3 s. Attack walk again 51/51 (51301978690).
+- Under 3 s in all is **not** reached on the Note 9: its camera alone takes about 3 s, in the recorder's own start-up.
+
 ## Owed: checks only the owner can do (steps, 12-23)
 These need Wi-Fi, and for the second and third a second phone. Where a step goes differently, that is the finding: say which step.
 

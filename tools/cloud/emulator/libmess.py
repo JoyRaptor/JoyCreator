@@ -258,6 +258,12 @@ def walk_many():
     n, names = door("Café menu")
     check(n == 1, "'Café' typed one way finds the file spelled the other way (%s)" % n)
     n, names = door("Beach day")
+    for _ in range(4):          # the first count can be of a folder still being read
+        if n == 2:
+            break
+        time.sleep(3)
+        l = [x for x in sh("logcat -d -s LibraryDoor").splitlines() if "shown " in x]
+        n = int(re.search(r"shown (\d+)", l[-1]).group(1)) if l else n
     check(n == 2, "two files of one name in two folders both show (%s)" % n)
     shot("the same name twice")
     n, _ = door("Four hours", kind=None)

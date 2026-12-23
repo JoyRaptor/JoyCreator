@@ -7,6 +7,6 @@ OUT=tools/jvm-harness/out-colornames.$$
 trap 'rm -rf "$OUT"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
-  app/src/main/java/com/fadcam/ui/ColorNames.java \
+  studiokit/src/main/java/com/fadcam/ui/ColorNames.java \
   tools/jvm-harness/ColorNamesTest.java || exit 1
 java -cp "$OUT" ColorNamesTest

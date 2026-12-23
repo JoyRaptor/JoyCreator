@@ -23,17 +23,26 @@ adb shell "run-as $PKG mkdir -p $P && run-as $PKG cp /data/local/tmp/pick_sheet.
 
 # transition type, then its direction, then the effects
 editor; shot editor; dump editor
-adb shell input tap 705 1840; settle 3; shot inspector; dump inspector
+adb shell input tap 705 1940; settle 3; shot inspector; dump inspector
 if tap_or "transition_inspector_type" type; then
     two transition_types
     if tap_or "Wipe" direction; then two transition_direction; key 4; settle 3; fi
     tap_or "transition_inspector_type" type_again && { adb shell input swipe 540 1500 540 500 300; settle 2; tap_or "More effects" gl && { sleep 25; two transition_effects; }; }
 fi
 # sprite sheets and characters, from Add media
-editor; tap_or "tool_add" add && { tap_or "Sprite" sprite && two sprite_sheets; }
+editor; tap_or "tool_add" add && { tap_or "Sprite" sprite && { tap_or "Load sprite sheet" load_sheet && { sleep 2; two sprite_sheets; }; }; }
 editor; tap_or "tool_add" add2 && { tap_or "Character (Avatar" character && two characters; }
 # the transcript version menu: hold a version's chip
-editor; tap_or "tool_transcript" transcript && {
+# the bottom strip is swiped until the Transcript tool shows
+strip_to() {
+    local i
+    for i in 1 2 3 4 5 6 7 8; do
+        tap_text "$1" >/dev/null 2>&1 && { settle 4; return 0; }
+        adb shell input swipe 950 2112 250 2112 600; settle 1
+    done
+    res "MISS $2: no '$1'"; shot "miss_$2"; dump "miss_$2"; return 1
+}
+editor; strip_to "tool_transcript" transcript && {
     dump >/dev/null; XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "TEST second listen")
     if [ -n "$XY" ]; then adb shell input swipe $XY $XY 900; settle 4; two version_menu
         tap_or "edit" rename && { shot version_rename; res "SHOT version_rename"; }

@@ -2313,13 +2313,24 @@ class GlPaintEngine(
         l.tiles.isNotEmpty() || publishedPaint?.recorded?.planes?.keys?.any { it.first == l.id } == true } == true
 
     /**
-     * Nothing at all on the page: one layer, never painted on or painted and undone, no mask, words, lines or boards, and no
-     * stroke under way. Paint rubbed out again is still paint here: a wrong "blank" is the answer to avoid.
+     * What is on the page, in a word for the log, or null when there is nothing at all: one layer, never painted on or
+     * painted and undone, no mask, words, lines or boards, and no stroke under way. Paint rubbed out again is still paint
+     * here: a wrong "blank" is the answer to avoid.
      */
-    fun pageIsBlank(): Boolean = !strokeInProgress && !mediaStrokeInProgress && !watercolourAnimating && layers.size <= 1 &&
-        boardDocument?.boards.isNullOrEmpty() && publishedPaint?.recorded?.planes.isNullOrEmpty() &&
-        layers.values.all { l -> l.tiles.isEmpty() && l.mask == null && l.text == null &&
-            l.cels.values.all { it.isEmpty() } && l.planes().all { (_, p) -> p.values.all { it.isEmpty() } } }
+    fun whatIsOnThePage(): String? {
+        val planes = layers.values.flatMap { it.planes() }
+        return when {
+            strokeInProgress || mediaStrokeInProgress || watercolourAnimating -> "a stroke"
+            layers.size > 1 -> "layers"
+            !boardDocument?.boards.isNullOrEmpty() -> "boards"
+            recordedScene?.hasContent == true || nativeLines.itemPlanes().isNotEmpty() -> "lines"
+            layers.values.any { it.mask != null } -> "a mask"
+            layers.values.any { it.text != null } -> "words"
+            layers.values.any { l -> l.tiles.isNotEmpty() || l.cels.values.any { it.isNotEmpty() } } -> "paint"
+            planes.any { (_, p) -> p.values.any { it.isNotEmpty() } } -> "wet paint"
+            else -> null
+        }
+    }
 
     /** Keys of every tile a layer has (sparse). */
     fun tileKeys(layerId: String): List<Long> {

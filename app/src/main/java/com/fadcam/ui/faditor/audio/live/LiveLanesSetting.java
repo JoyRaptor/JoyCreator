@@ -17,5 +17,12 @@ public final class LiveLanesSetting {
 
     public static boolean oneMix(@NonNull Context c) { return sp(c).getBoolean(ONE_MIX, BY_ITSELF); }
 
+    /**
+     * Before a preview player is made: how often it asks Android what is really heard now (the patched library reads this).
+     * By itself it asks every ten seconds and guesses in between: after a stall of a tenth of a second the film's picture and
+     * the lanes were off by that for seconds (120 cuts, Note 9, 12-23). As before when the setting is off.
+     */
+    public static void tellPlayers(@NonNull Context c) { System.setProperty("joycreator.audio.timestamp.us", oneMix(c) ? "500000" : "10000000"); }
+
     public static void setOneMix(@NonNull Context c, boolean v) { sp(c).edit().putBoolean(ONE_MIX, v).apply(); }
 }

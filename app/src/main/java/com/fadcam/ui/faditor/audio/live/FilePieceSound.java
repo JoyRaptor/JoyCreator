@@ -35,7 +35,7 @@ import java.util.List;
 class FilePieceSound implements PieceSound, SourceRun.Feed {
     private static final String TAG = "FilePieceSound";
     /** What is read ahead, in ms; what a reader has kept for the next piece (SourceRun.BACK_MS) and a packet must fit at once. */
-    private static final int KEEPS_MS = 1_000;
+    private static final int KEEPS_MS = 1_100;
 
     /** What all pieces share. */
     static final class Tools {
@@ -61,7 +61,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
     private final long fromUs;
     private volatile boolean closed, ended;
     private volatile long endFrame, needBytes = Long.MAX_VALUE;
-    private long cameBytes;   // reading thread
+    private volatile long cameBytes;   // written by the reading thread
 
     // the dry sound: written by the reading thread, taken by the mixer's
     private final Object lock = new Object();
@@ -126,7 +126,8 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
 
     // ── for the mixer ──
 
-    @Override public boolean reading() { return !ended && !closed; }
+    /** Also done when it was cut shorter than what it has: what comes after it must not wait. */
+    @Override public boolean reading() { return !full(); }
 
     @Override public void belongsTo(@NonNull LanePiece piece) {
         LaneSpec now = (LaneSpec) piece.what;
@@ -156,7 +157,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
     @NonNull AudioClip clip() { return spec.clip; }
 
     @Override public boolean has(int frames) {
-        if (ended) return true;
+        if (full()) return true;
         synchronized (lock) { return rate > 0 && held >= Math.min(ring.length * 3L / 4, source(frames, rate) * channels * 2); }
     }
 
@@ -175,7 +176,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
                 if (p.isEnded()) return -1;
             }
             if (!dry.hasRemaining() && !fetch()) {
-                if (!ended) return 0;
+                if (!full()) return 0;
                 if (!p.isOperational()) return -1;
                 if (told) return -1;
                 told = true;

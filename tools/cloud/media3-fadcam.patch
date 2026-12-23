@@ -270,6 +270,32 @@ index 310f6c3..3950617 100644
        int supportedEncodingLevel =
            EncoderUtil.findHighestSupportedEncodingLevel(
                encoderInfo, mimeType, expectedEncodingProfile);
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
+index 3d76201..f931c7b 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/AudioTimestampPoller.java
+@@ -78,6 +78,12 @@ import java.lang.annotation.Target;
+    */
+   private static final int SLOW_POLL_INTERVAL_US = 10_000_000;
+ 
++  /**
++   * FadCam: the app may ask for the timestamp more often while it advances (microseconds). After a short stall of the output
++   * the position was guessed from the last timestamp for up to ten seconds, and what follows it was off by the stall.
++   */
++  private static final String ADVANCING_INTERVAL_PROPERTY = "joycreator.audio.timestamp.us";
++
+   /** The polling interval for {@link #STATE_ERROR}. */
+   private static final int ERROR_POLL_INTERVAL_US = 500_000;
+ 
+@@ -263,6 +269,8 @@ import java.lang.annotation.Target;
+         sampleIntervalUs = FAST_POLL_INTERVAL_US;
+         break;
+       case STATE_TIMESTAMP_ADVANCING:
++        sampleIntervalUs = Long.getLong(ADVANCING_INTERVAL_PROPERTY, SLOW_POLL_INTERVAL_US);
++        break;
+       case STATE_NO_TIMESTAMP:
+         sampleIntervalUs = SLOW_POLL_INTERVAL_US;
+         break;
 diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java
 index 70bad25..0cb17c4 100644
 --- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/audio/MediaCodecAudioRenderer.java

@@ -22,7 +22,7 @@ import java.io.File;
  * whose white flashes and claps fall on the same instants and from two sound files clapping then too, each on its own note.
  * The queue script exports them and tools/sync_proof_measure.py says how far each clap is from its flash.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.SyncProofActivity -e dir (folder with clap.mp4, high.wav, top.wav, top.mp3)</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.ui.faditor.SyncProofActivity -e dir (folder with what tools/sync_proof_measure.py make writes)</pre>
  * logcat SYNCPROOF: "PROJECT name id" for each.
  */
 public final class SyncProofActivity extends Activity {
@@ -44,7 +44,8 @@ public final class SyncProofActivity extends Activity {
             new EqBand(EqBand.PEAK, true, 200, 3, 1).to(g.getAudioFx().add(AudioFxTypes.EQ), 0);   // a card: the group is mixed first, then again in the film
             groups.route(AudioGroups.laneSource("sync-lane-b"), g.id);
             save("lanes", p);
-            save("cuts", cuts(dir));
+            save("cuts", cuts(dir, true, "high.wav", "top.mp3"));
+            save("splits", cuts(dir, false, "steady500.wav", "steady800.mp3", "steady1300.m4a"));
             Log.i(TAG, "SYNCPROOF READY");
         } catch (Exception e) {
             Log.e(TAG, "FAIL " + e, e);
@@ -68,15 +69,15 @@ public final class SyncProofActivity extends Activity {
     }
 
     /** Everything cut into short pieces that still lie end to end, as after an afternoon of trimming: nothing may move. */
-    private FaditorProject cuts(File dir) {
+    private FaditorProject cuts(File dir, boolean withFilm, String... sounds) {
         FaditorProject p = new FaditorProject(NAME);
         for (long at = 0; at < LONG; ) {
             long end = Math.min(LONG, at + 437 + at % 91);
             Clip c = new Clip(Uri.fromFile(new File(dir, "clap.mp4")), LONG);
             c.setInPointMs(at);
             c.setOutPointMs(end);
-            p.getTimeline().addClip(c);
-            for (String file : new String[]{"high.wav", "top.mp3"}) {
+            if (withFilm) p.getTimeline().addClip(c);
+            for (String file : sounds) {
                 AudioClip a = new AudioClip(Uri.fromFile(new File(dir, file)), LONG);
                 a.setLayerId("sync-" + file);
                 a.setInPointMs(at);
@@ -85,6 +86,13 @@ public final class SyncProofActivity extends Activity {
                 p.getTimeline().addAudioClip(a);
             }
             at = end;
+        }
+        if (!withFilm) {
+            Clip still = new Clip(SolidColourFile.ensure(getApplication(), 0xFF2F6FDF, 0f), LONG);
+            still.setSourceDurationMs(3_600_000L);
+            still.setImageClip(true);
+            still.setAudioMuted(true);
+            p.getTimeline().addClip(still);
         }
         return p;
     }

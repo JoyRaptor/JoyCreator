@@ -155,6 +155,7 @@ public final class JoyBanner {
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);   // where a toast sits
         clp.bottomMargin = Math.round((24 + Math.max(0f, liftDp)) * d);
+        clp.bottomMargin = Math.max(clp.bottomMargin, aboveButtons(host, d));
         if (keyboardUnseen(a)) {
             int screenH = a.getResources().getDisplayMetrics().heightPixels;
             if (screenH > screenW) clp.bottomMargin = Math.max(clp.bottomMargin, Math.round(screenH * .45f));
@@ -181,6 +182,23 @@ public final class JoyBanner {
         card.announceForAccessibility(words);
         MAIN.postDelayed(() -> dismiss(layer), action2 != null ? Math.max(ms, ACTION2_MS)
                 : action != null ? Math.max(ms, ACTION_MS) : ms);
+    }
+
+    /**
+     * How high a banner sits to clear the row of buttons marked {@code dialogkit_keep_clear} (Studio's, for what is
+     * picked): "Together now" lay on the very buttons wanted next (12-23). 0 with no such row at the bottom.
+     */
+    private static int aboveButtons(@NonNull ViewGroup host, float d) {
+        View row = host.findViewById(R.id.dialogkit_keep_clear);
+        if (row == null || !row.isShown() || row.getHeight() == 0) return 0;
+        int[] h = new int[2], r = new int[2];
+        host.getLocationInWindow(h);
+        row.getLocationInWindow(r);
+        int above = h[1] + host.getHeight() - r[1];
+        if (above <= 0 || above > host.getHeight() / 3) return 0;     // it floats higher up, beside what is picked
+        WindowInsetsCompat w = ViewCompat.getRootWindowInsets(host);
+        int bars = w == null ? 0 : w.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;   // the layer pads by these
+        return above - bars + Math.round(8 * d);
     }
 
     /**

@@ -24,7 +24,8 @@ import com.fadcam.R;
 /**
  * The big round record button (F2, with the owner's addition 12-10): Joybot punched out of a red disc in black.
  * While recording the colours invert: a black disc with his happy face in red, glowing and pulsing slowly. Paused,
- * he keeps his calm face in red with no pulse. Shared by the Capture screen and the voice recorder.
+ * his calm face is yellow and blinks, on and off (owner, 12-23: "It's very important that people understand what mode
+ * they're on"); a slow swell against a hard blink tells the two apart without the colours too. Shared by the Capture screen and the voice recorder.
  *
  * <p>The cut-out is a {@link PorterDuff.Mode#DST_OUT} on a saved layer over a black disc, so he reads black on any
  * ground. The glow is a blurred copy of his mask made once per size; the pulse only changes its alpha, from one
@@ -38,12 +39,15 @@ public class RecordButton extends View {
     /** How much of the disc his body fills (the smile's sparks ride above it, still inside). */
     private static final float FILL = 0.56f;
     private static final long PULSE_MS = 1400L;
+    /** One blink, and how much of it he is lit. */
+    private static final long BLINK_MS = 1000L;
+    private static final float LIT = 0.6f, DIM = 0.25f;
 
     private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint face = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Paint cut = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final int red, ink, black;
+    private final int red, yellow, ink, black;
 
     @Nullable private Bitmap neutral, smile, glow;
     private int glowOffX, glowOffY;
@@ -60,6 +64,7 @@ public class RecordButton extends View {
     public RecordButton(@NonNull Context c, @Nullable AttributeSet attrs) {
         super(c, attrs);
         red = ContextCompat.getColor(c, R.color.s_room_capture);
+        yellow = ContextCompat.getColor(c, R.color.s_careful);
         ink = ContextCompat.getColor(c, R.color.s_ink);
         black = ContextCompat.getColor(c, R.color.s_ground);
         ring.setStyle(Paint.Style.STROKE);
@@ -76,15 +81,17 @@ public class RecordButton extends View {
         if (on == recording) return;
         recording = on;
         if (!on) paused = false;
+        stopPulse();
         applyLabel();
         updatePulse();
         invalidate();
     }
 
-    /** Paused while recording: his calm face in red, no pulse. */
+    /** Paused while recording: his calm face in yellow, blinking. */
     public void setPaused(boolean p) {
         if (p == paused) return;
         paused = p;
+        stopPulse();
         updatePulse();
         invalidate();
     }
@@ -122,16 +129,17 @@ public class RecordButton extends View {
     }
 
     private void updatePulse() {
-        boolean want = recording && !paused && isAttachedToWindow();
+        boolean want = recording && isAttachedToWindow();
         if (want && pulser == null) {
             ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-            a.setDuration(PULSE_MS);
-            a.setRepeatMode(ValueAnimator.REVERSE);
+            a.setDuration(paused ? BLINK_MS : PULSE_MS);
+            a.setRepeatMode(paused ? ValueAnimator.RESTART : ValueAnimator.REVERSE);
             a.setRepeatCount(ValueAnimator.INFINITE);
             a.setInterpolator(new LinearInterpolator());
             a.addUpdateListener(v -> {
+                float was = pulse;
                 pulse = (float) v.getAnimatedValue();
-                invalidate();
+                if (!paused || (pulse < LIT) != (was < LIT)) invalidate();
             });
             pulser = a;
             a.start();
@@ -215,20 +223,33 @@ public class RecordButton extends View {
             return;
         }
 
+        if (paused) {
+            // Without animations (the phone's own setting) he stays lit.
+            int lit = Math.round(255 * (pulse < LIT || !ValueAnimator.areAnimatorsEnabled() ? 1f : DIM));
+            face.setColor(yellow);
+            face.setAlpha(lit);
+            if (neutral != null) canvas.drawBitmap(neutral, offX, offY, face);
+            ring.setColor(yellow);
+            ring.setAlpha(lit);
+            ring.setStrokeWidth(stroke);
+            canvas.drawCircle(cx, cy, outer, ring);
+            return;
+        }
+
         // Recording: colours inverted. A red glow pulsing behind his happy face, in red, on black.
-        Bitmap f = paused ? neutral : smile;
-        if (!paused && glow != null) {
+        Bitmap f = smile;
+        if (glow != null) {
             face.setColor(red);
             face.setAlpha(Math.round(255 * (0.35f + 0.65f * pulse)));
             canvas.drawBitmap(glow, offX + glowOffX, offY + glowOffY, face);
         }
         if (f != null) {
             face.setColor(red);
-            face.setAlpha(paused ? 200 : 255);
+            face.setAlpha(255);
             canvas.drawBitmap(f, offX, offY, face);
         }
         ring.setColor(red);
-        ring.setAlpha(paused ? 160 : Math.round(255 * (0.6f + 0.4f * pulse)));
+        ring.setAlpha(Math.round(255 * (0.6f + 0.4f * pulse)));
         ring.setStrokeWidth(stroke);
         canvas.drawCircle(cx, cy, outer, ring);
     }

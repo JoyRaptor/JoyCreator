@@ -237,8 +237,8 @@ public class PickMoveTest {
 
         // After picks what the push tab moves
         project();
-        java.util.Set<String> aft = PushMove.idsFrom(tl, tl.getClipStartMs(1));
-        check(aft.contains(tl.getClip(1).getId()) && !aft.contains(tl.getClip(0).getId()), "After: film clips from the playhead on");
+        java.util.Set<String> after = PushMove.idsFrom(tl, tl.getClipStartMs(1));
+        check(after.contains(tl.getClip(1).getId()) && !after.contains(tl.getClip(0).getId()), "After: film clips from the playhead on");
         check(PushMove.idsFrom(tl, tl.getTotalDurationMs() + 60_000L).isEmpty(), "After: nothing past the end");
 
         // ── a set of layers only: as today ─────────────────────────────────────────────────────────────────────

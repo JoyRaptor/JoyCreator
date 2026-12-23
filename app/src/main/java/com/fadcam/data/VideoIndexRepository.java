@@ -130,7 +130,8 @@ public class VideoIndexRepository {
         // If index was invalidated (from main thread), force a delta scan to sync
         // with disk. This preserves enrichment data (durations, thumbnails) for
         // unchanged files, unlike the old deleteAll() approach.
-        if (indexInvalidated.compareAndSet(true, false)) {
+        boolean asked = indexInvalidated.compareAndSet(true, false);
+        if (ownFoldersChanged(prefs) || asked) {
             FLog.i(TAG, "Index invalidated — running delta scan to re-sync");
             return deltaScan(prefs);
         }
@@ -159,6 +160,19 @@ public class VideoIndexRepository {
         long elapsed = System.currentTimeMillis() - start;
         FLog.i(TAG, "Cold start complete: " + items.size() + " items in " + elapsed + "ms");
         return items;
+    }
+
+    /**
+     * FR2-d (12-23): whether a film came, went or changed in the app's own recording folders since the last look
+     * ({@link OwnFoldersStamp}). Not while a take is being filmed: it grows all the time, and is looked at when it is done.
+     */
+    private boolean ownFoldersChanged(@NonNull SharedPreferencesManager prefs) {
+        if (prefs.isRecordingInProgress()) return false;
+        long now = OwnFoldersStamp.of(com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(appContext));
+        android.content.SharedPreferences kept = appContext.getSharedPreferences("video_index", Context.MODE_PRIVATE);
+        if (kept.contains("own_folders") && kept.getLong("own_folders", 0) == now) return false;
+        kept.edit().putLong("own_folders", now).apply();
+        return true;
     }
 
     /**

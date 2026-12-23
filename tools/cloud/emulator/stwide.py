@@ -222,45 +222,62 @@ def see(name):
     return nodes
 
 
-def pills(vs, d):
-    """The tab buttons in an open drawer's header, left to right."""
+TABS = 24, 110      # dp under the drawer's top where the tab buttons may start
+
+
+def pills(d):
+    """The tab buttons in an open drawer, left to right: a name but no words of their own, on the line under the header."""
     dp = j.DENSITY
-    strip = next((v["box"] for v in vs if v["cls"].endswith("HorizontalScrollView") and d[0] <= v["box"][0] and v["box"][2] <= d[2]
-                  and d[1] <= v["box"][1] and v["box"][3] <= d[1] + 60 * dp and v["box"][3] > v["box"][1]), None)
-    if not strip:
+    row = [n for n in ui(2) if n.pkg == j.PKG and n.click and n.desc and not n.text and d[0] <= n.b[0] and n.b[2] <= d[2]
+           and d[1] + TABS[0] * dp <= n.b[1] <= d[1] + TABS[1] * dp and n.b[3] - n.b[1] <= 48 * dp]
+    if not row:
         return []
-    return sorted(set(v["box"] for v in vs if v["cls"].endswith("LinearLayout") and strip[0] <= v["box"][0] and v["box"][2] <= strip[2] + 2
-                      and strip[1] <= v["box"][1] and v["box"][3] <= strip[3] and 24 * dp <= v["box"][2] - v["box"][0] <= 140 * dp))
+    top = min(n.b[1] for n in row)
+    return sorted((n for n in row if abs(n.b[1] - top) < 6 * dp), key=lambda n: n.b[0])
 
 
 def tabs(name):
-    """Each tab of the open drawer."""
-    for k in range(12):
-        vs = views()
-        d = box("ObjectDrawer", vs)
-        if not d:
-            say("INFO", "%s: the drawer is closed after tab %d" % (name, k))
-            return
-        p = pills(vs, d)
-        if k >= len(p):
-            say("INFO", "%s: %d tabs seen" % (name, len(p)))
-            return
-        touch((p[k][0] + p[k][2]) // 2, (p[k][1] + p[k][3]) // 2)
+    """Each tab of the open drawer, by the name it had at the start."""
+    d = box("ObjectDrawer")
+    names = [n.desc for n in pills(d)] if d else []
+    say("INFO", "%s: tabs: %s" % (name, ", ".join(names) or "none seen"))
+    for t in names:
+        d = box("ObjectDrawer")
+        n = next((n for n in pills(d) if n.desc == t), None) if d else None
+        if not n:
+            say("INFO", "%s: %s is not there now" % (name, t))
+            continue
+        touch(n.cx, n.cy)
         time.sleep(2.5)
-        see("%s tab %d" % (name, k + 1))
+        see("%s tab %s" % (name, t.split(".")[0][:20]))
 
 
-def close_all():
-    for _ in range(4):
-        if not box("ObjectDrawer") or EDITOR not in front():
-            return
+def keyboard():
+    return "mInputShown=true" in sh("dumpsys input_method")
+
+
+def close_all(name):
+    """Back, as a person would: one for the keyboard, one for the drawer. Then the cross."""
+    for k in range(3):
+        d, up = box("ObjectDrawer"), keyboard()
+        say("INFO", "%s: before Back %d: drawer %s, keyboard %s" % (name, k + 1, d, "up" if up else "away"))
+        if not d or EDITOR not in front():
+            break
         back()
         time.sleep(1)
+    if not check(not box("ObjectDrawer"), "Back closes the drawer: " + name):
+        shot(name + "_still_open")
+        n = find("Close", exact=True)
+        if n:
+            touch(n.cx, n.cy)
+            time.sleep(1.5)
 
 
 def drawers(side):
     on = {"title": .2, "video over it": .55, "sprite": .8}
     for name in ("title", "video over it", "sprite", "sound"):
+        if name == "sound" or box("ObjectDrawer"):
+            open_editor(side)       # the sprite's frames stand over the sound's lane; nothing left open from the last one
         if name in on:
             at = on_picture(.5, on[name])
         else:
@@ -283,7 +300,7 @@ def drawers(side):
             continue
         see(name)
         tabs(name)
-        close_all()
+        close_all(name)
         if EDITOR not in front():
             open_editor(side)
 

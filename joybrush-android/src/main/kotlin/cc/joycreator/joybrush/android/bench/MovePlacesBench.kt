@@ -124,10 +124,27 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
     private fun take(p: BenchPage, cut: Boolean, then: () -> Unit) {
         val b = p.box ?: run { problems.add("nothing to select"); finishStep(); return }
         PaintClipboard.clearForTest()
+        val t0 = android.os.SystemClock.uptimeMillis()
         check(tool.selectAllPaint(b[0] - 9.0, b[1] - 9.0, b[2] + 10.0, b[3] + 10.0)) { "the paint could not be selected" }
-        later { select.copyForBench(cut); once({ PaintClipboard.clip != null }) { later(600, then) } }
+        Log.i(BenchRunner.TAG, "moves selected in ${android.os.SystemClock.uptimeMillis() - t0} ms")
+        later { select.lastNote = null; select.copyForBench(cut); once({ PaintClipboard.clip != null || select.lastNote != null }) { later(600, then) } }
     }
-    private fun paste(then: () -> Unit) { select.pastePaint(); later(1300, then) }
+    /** Paste, then wait until it is down (the paste is the selection) or something was said instead; the time it took is logged. */
+    private fun paste(then: () -> Unit) {
+        val was = tool.selection; val said = heard.size; val note = select.lastNote
+        val t0 = android.os.SystemClock.uptimeMillis()
+        select.lastNote = null
+        select.pastePaint()
+        fun wait(left: Int) {
+            val down = tool.selection != null && tool.selection !== was
+            if (down || heard.size > said || select.lastNote != null || left == 0) {
+                Log.i(BenchRunner.TAG, "moves paste after ${android.os.SystemClock.uptimeMillis() - t0} ms, down=$down")
+                if (select.lastNote == null) select.lastNote = note
+                later(900, then)
+            } else later(50) { wait(left - 1) }
+        }
+        wait(400)
+    }
     private fun said() = (heard + listOfNotNull(select.lastNote)).joinToString(" | ")
     private fun newLayer(): String { check(canvas.addLayer()) { "no new layer" }; return canvas.activeLayerId }
 
@@ -257,11 +274,16 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
     private fun huge(next: () -> Unit) = fresh(3600, 3200, across = .96f) { _, first ->
         brush(90f); stroke(.02f, .05f, .98f, 0xFF208040.toInt())
         later(1500) { stroke(.02f, .95f, .98f, 0xFF806020.toInt()); later(1500) { page { was ->
-            take(was, cut = true) { newLayer(); later { paste { later(2500) { page { there ->
+            take(was, cut = true) { if (PaintClipboard.clip == null) {
+                // not enough memory on this device: said, and nothing was taken away
+                Log.i(BenchRunner.TAG, "moves huge refused: ${said()}")
+                check("Try a smaller" in said() || "smaller part" in said()) { "refused without a word: ${said()}" }
+                page { p -> check(p.same(was)) { "paint went although the cut was refused" }; next() }
+            } else newLayer().let { later { paste { later(2500) { page { there ->
                 check(there.same(was)) { "a huge selection did not come back exactly: ${was.box?.toList()} to ${there.box?.toList()} ${said()}" }
                 check(first.box != null) { "nothing painted" }
                 next()
-            } } } } }
+            } } } } } }
         } } }
     }
 

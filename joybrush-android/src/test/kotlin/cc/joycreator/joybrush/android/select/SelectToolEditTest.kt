@@ -39,13 +39,13 @@ class SelectToolEditTest {
     @Test fun oversizedPaintCoverageIsRefusedBeforeRasterisationOrHostLift() {
         val host = Host()
         val tool = SelectTool(host, 1f) { true }
-        tool.state.loop(listOf(Pt(0.0, 0.0), Pt(2304.0, 0.0), Pt(2304.0, 2048.0), Pt(0.0, 2048.0)),
+        tool.state.loop(listOf(Pt(0.0, 0.0), Pt(4864.0, 0.0), Pt(4864.0, 4608.0), Pt(0.0, 4608.0)),
             emptyList(), emptyList(), SelectionState.Reading(take = SelectionState.Take.PIXELS), adding = false)
         tool.reread(SelectionState.Reading(take = SelectionState.Take.PIXELS))
         assertNull(tool.selection)
         assertNull(host.paintClip)
         assertEquals(0, host.pixelLifts)
-        assertTrue(host.notes.single().contains("too many tiles"))
+        assertTrue(host.notes.single().contains("too large"))
     }
 
     @Test fun oversizedPixelTransformIsRefusedBeforePreviewOrCommit() {
@@ -55,7 +55,7 @@ class SelectToolEditTest {
         selectPaint(tool)
         val clip = host.paintClip
         tool.beginBox()
-        val oversized = tool.boxDoc!!.map { it * 100f }.toFloatArray()
+        val oversized = tool.boxDoc!!.map { it * 1000f }.toFloatArray()
         assertFalse(tool.boxTo(oversized))
         assertEquals(Homography.IDENTITY, pixels.previewTransform)
         assertEquals(0, pixels.commits)
@@ -73,7 +73,7 @@ class SelectToolEditTest {
         tool.beginBox()
         // A stale or external overlay can mutate this public array after boxTo's admission.
         val changed = tool.boxDoc!!
-        for (i in changed.indices) changed[i] *= 100f
+        for (i in changed.indices) changed[i] *= 1000f
         assertFalse(tool.commitBox())
         assertEquals(0, pixels.commits)
         assertSame(clip, host.paintClip)

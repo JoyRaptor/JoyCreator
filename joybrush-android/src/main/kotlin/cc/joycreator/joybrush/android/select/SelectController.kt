@@ -640,6 +640,16 @@ class SelectController(
 
     /** G9: the copied paint onto the active layer ([pasteMove]), ONE step; it is then the selection. A text layer's words go on their own. */
     fun pastePaint() {
+        // Tapped again while the last one still looks for its place: it goes down after that one, not on top of it.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (lookingSince != 0L && now - lookingSince < 5_000L) { pastesWaiting++; return }
+        pastesWaiting = 0
+        startPaste()
+    }
+    private var lookingSince = 0L   // 0 = not looking; a canvas that lost its graphics never answers, so only for 5 s
+    private var pastesWaiting = 0
+
+    private fun startPaste() {
         val h = host as? CanvasSelectionHost ?: return
         val copied = PaintClipboard.clip ?: return
         val box = copied.ink ?: return
@@ -652,12 +662,16 @@ class SelectController(
         val known = !ownLayer || beside.substringBefore('/') == h.selectionEpoch.toString()
         val from = if (known) newest ?: 0 else -1
         val moves = List((newest ?: 0) + 2) { pasteMove(box, it, PaintClipboard.fromPage) }
+        val asked = android.os.SystemClock.uptimeMillis().coerceAtLeast(1L)
+        lookingSince = asked
         h.pasteLook(copied, moves, from, beside.substringAfter('/')) { look ->
+            if (lookingSince != asked) return@pasteLook   // given up on, and asked again since
+            lookingSince = 0L
             // another layer, drawing or copy since the question was asked: ask again about that one
-            if (PaintClipboard.clip !== copied) return@pasteLook
-            if (PaintClipboard.place(h.selectionEpoch, h.activeLayerId()) != here) { pastePaint(); return@pasteLook }
+            if (PaintClipboard.clip !== copied || PaintClipboard.place(h.selectionEpoch, h.activeLayerId()) != here) { startPaste(); return@pasteLook }
             // pasted words stand on layers this did not look at: always a step past the newest of them
             putDown(h, copied, if (ownLayer && newest != null) newest + 1 else look.step, moves, look, here)
+            if (pastesWaiting > 0) { pastesWaiting--; startPaste() }
         }
     }
 

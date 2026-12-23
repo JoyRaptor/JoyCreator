@@ -103,6 +103,15 @@ class MovePlacesTest {
         assertEquals("the original and three copies", listOf(255, 255, 255, 255), (0..3).map { paint.alphaAt(105 + 16 * it, 105 + 16 * it) })
     }
 
+    @Test fun pasteTappedTwiceQuicklyMakesTwoCopiesThatCanBothBeSeen() {
+        paint.rect(100, 100, 10, 10, red)
+        loop(90.0, 130.0); copy(cut = false)
+        val looks = ArrayList<() -> Unit>().also { rig.canvas.looks = it }
+        select.pastePaint(); select.pastePaint()
+        while (looks.isNotEmpty()) looks.removeAt(0)()
+        assertEquals(listOf(255, 255, 255, 0), (0..3).map { paint.alphaAt(105 + 16 * it, 105 + 16 * it) })
+    }
+
     @Test fun aCopyThatWasTakenAwayLeavesItsPlaceFree() {
         paint.rect(100, 100, 10, 10, red)
         loop(90.0, 130.0); copy(cut = false)

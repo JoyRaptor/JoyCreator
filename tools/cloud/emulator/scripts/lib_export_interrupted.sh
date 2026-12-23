@@ -4,7 +4,7 @@
 . "$HERE_LIB/lib_edge_studio.sh"
 through_intro; settle 2
 yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
-[ -s $M/long.mp4 ] || ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=320x180:rate=30 -f lavfi -i sine=frequency=440 -t 900 -c:v libx264 -preset ultrafast -g 60 -crf 30 -pix_fmt yuv420p -c:a aac -b:a 64k $M/long.mp4
+[ -s $M/long.mp4 ] || ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=320x180:rate=6 -f lavfi -i sine=frequency=440 -t 900 -c:v libx264 -preset ultrafast -g 12 -crf 30 -pix_fmt yuv420p -c:a aac -b:a 64k $M/long.mp4
 six='{"clips":[c("long",150000,i,inPointMs=150000*i,outPointMs=150000*(i+1),sourceDurationMs=900000) for i in range(6)]}'
 P=""; CH=files/faditor/chunks
 in_app() { adb shell "run-as $PKG sh -c '$1'" 2>/dev/null | tr -d '\r'; }
@@ -16,8 +16,12 @@ ledger() { in_app "cat shared_prefs/faditor_export.xml" | grep -oE "last_export_
 start_export() {   # <project>: from the editor, then Home
     P=$1; open_studio $P; settle 4
     for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
-    tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 3
-    tap_text "Export Now" >/dev/null 2>&1; settle 5; see "$1_started"; key 3
+    local i; for i in 1 2 3 4; do
+        [ -n "$(ledger)$(in_app "ls $CH/$P 2>/dev/null")" ] && break
+        has "Export now" || { tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 4; }
+        tap_text "Export now"; settle 6
+    done
+    see "$1_started"; key 3
 }
 wait_parts() { local i; for i in $(seq 1 200); do [ "$(parts)" -ge "$1" ] && return 0; sleep 3; done; echo "no $1 parts: $(parts)"; return 1; }
 wait_end() { local i; for i in $(seq 1 "${1:-300}"); do [ -n "$(ledger)" ] && [ "$(ledger)" != "$2" ] && return 0; sleep 3; done; echo "no end; notices: $(notes)"; return 1; }

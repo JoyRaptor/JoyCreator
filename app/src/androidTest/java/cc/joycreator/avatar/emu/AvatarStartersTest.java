@@ -93,7 +93,11 @@ public class AvatarStartersTest {
         FirstRunDoor.Room room = (FirstRunDoor.Room) field(a, "firstRun");
         Emu.ins().runOnMainSync(() -> GuidedWalkView.start(a, room));
         until(() -> GuidedWalkView.showing(a), 5000);
-        Emu.sleep(9000);                                                       // (the cards' little pictures)
+        long t0 = System.currentTimeMillis();                                  // (how long the cards stand without their pictures: a line, not a check)
+        final int bodies = CharacterAssets.set(a).of(GuidedWalk.Step.BODY).size();
+        until(() -> thumbs() >= bodies, 60_000);
+        note("walk " + n + ": the " + bodies + " bodies' pictures were there after " + (System.currentTimeMillis() - t0) + " ms");
+        Emu.sleep(600);
         shot(n + "-1-body");
         pick(a, body, R.string.avatar_step_walk_body);
         shot(n + "-2-face");
@@ -129,8 +133,43 @@ public class AvatarStartersTest {
         Emu.ins().runOnMainSync(() -> card.requestRectangleOnScreen(new android.graphics.Rect(0, 0, card.getWidth(), card.getHeight()), true));
         Emu.sleep(400);
         Emu.tap(card);
+        long t0 = System.currentTimeMillis();
         check(until(() -> a.getString(step, name).equals(((RoomEdit) get(a, "edit")).undoName()), 120_000), "..." + a.getString(step, name) + " is one undo step");
+        note(name + " was on after " + (System.currentTimeMillis() - t0) + " ms");
         Emu.sleep(2500);
+        ownButtons(a, name);
+    }
+
+    /** Perform's buttons are the character's on the stage, not the ones of who stood there before the pick. */
+    private void ownButtons(AvatarRoomActivity a, String after) throws Exception {
+        final java.util.List<String> want = new java.util.ArrayList<>(), shown = new java.util.ArrayList<>();
+        Emu.ins().runOnMainSync(() -> {
+            org.json.JSONArray tr = ((CharacterDoc) get(a, "character")).json.optJSONArray("triggers");
+            for (int i = 0; tr != null && i < tr.length(); i++) want.add(tr.optJSONObject(i).optString("id"));
+            for (Object id : (java.util.List<?>) get(get(a, "performPanel"), "buttonIds")) if (!shown.contains(String.valueOf(id))) shown.add(String.valueOf(id));
+        });
+        java.util.List<String> strange = new java.util.ArrayList<>(shown);
+        strange.removeAll(want);
+        check(!shown.isEmpty() || want.isEmpty(), "..." + after + ": Perform has buttons (" + shown.size() + ")");
+        check(strange.isEmpty(), "..." + after + ": every button is this character's own" + (strange.isEmpty() ? "" : " (not " + strange + ", it has " + want + ")"));
+    }
+
+    private static int thumbs() {
+        try {
+            java.lang.reflect.Field f = Class.forName("cc.joycreator.avatar.ui.GuidedWalkView").getDeclaredField("THUMBS");
+            f.setAccessible(true);
+            java.util.Set<?> have = ((android.util.LruCache<?, ?>) f.get(null)).snapshot().keySet();
+            int k = 0;
+            for (StarterSet.Entry e : CharacterAssets.set(Emu.ins().getTargetContext()).of(GuidedWalk.Step.BODY)) if (have.contains(e.id)) k++;
+            return k;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void note(String what) {
+        log.append("TIME  ").append(what).append('\n');
+        Log.i(Emu.TAG, "TIME  " + what);
     }
 
     private static CharacterDoc doc(AvatarRoomActivity a) throws Exception {

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 300 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 36 |
-| JoyBrush | 60 |
+| JoyBrush | 62 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **300** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
@@ -80,10 +80,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1td | Moving pictures of text looks from older versions are never cleared (380 files, 22 MB on the Note 9 for 43 looks): clear old sets when the look engine changes | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (60)
+## JoyBrush (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, a full phone, the folder removed (covered by code and tests only) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
@@ -994,3 +996,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 jb-paint: L2 closed (-1), Note 9 queues 1294 to 1297. The squeezed atlas now saves exactly the same paint as the roomy one: every paint and water store identical, same water jobs and steps. The finished picture differs in 6 tiles by one level of 255 (likely the half-float rounding of paint that left the atlas; not proved), so the probe's strict verdict (0 differing tiles) still reads FAIL. Its report also counts 254 of those 3,282 values as past 1 %, which its own largest difference (1) rules out; not explained. Five faults fixed: a returning wet tile restarted the water; water out of the atlas was not measured; a wash wider than the atlas dried with an old picture in the tiles that were away (up to 255 of 255 levels); those tiles kept their water after drying and ran again when loaded; the probe gave its two runs different amounts of water. Old watercolour path only: the wet sheet, the default, does not use the atlas. Totals re-added by script.
 - 2026-12-22 words lane: store picture drafts re-shot with the final names, Library added (run 51234652648); SH2-g stays 2. Found and fixed on the way: an untitled project of a shared-in video was called by its file code in the Library, now Untitled as in the lobby: 0
 - 2026-12-22 jb-lines: merging and flattening keep the picture in every blend mode, or ask first; a layer dropped into a clip says so, with Undo; a full layer list says what to do (JBM-1 to 4 in the JoyBrush roadmap; landed 87ce11adb; pixel checks 150 failed before, 0 of 319 after). No row was open and none is left by them: 0
+- 2026-12-23 earlier versions were unreachable and a lost file opened blank: both fixed (jb-checks), net 0; REC-phone and REC-ref added: +2

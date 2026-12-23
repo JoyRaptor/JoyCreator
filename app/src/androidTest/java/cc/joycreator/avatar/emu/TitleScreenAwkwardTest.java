@@ -33,7 +33,7 @@ import cc.joycreator.textlab.TextLabActivity;
  * it on somebody's phone.)
  */
 @RunWith(AndroidJUnit4.class)
-public class AwkwardWordsTest extends EdgeChecks {
+public class TitleScreenAwkwardTest extends EdgeChecks {
     private static final String HEBREW = "\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD", ARABIC = "\u0645\u0631\u062D\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645",
             FACE = "\uD83D\uDE00", FAMILY = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67\u200D\uD83D\uDC66";
 

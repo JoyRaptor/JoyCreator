@@ -30,7 +30,7 @@ import java.io.FileOutputStream;
  * phone's own sound (24-bit, float), a MIDI file sent to Studio, and a call or another player in the middle.
  */
 @RunWith(AndroidJUnit4.class)
-public class AwkwardSongsTest extends EdgeChecks {
+public class MusicScapeAwkwardTest extends EdgeChecks {
     private static final int PCM = 1, FLOAT = 3;
 
     /** A mono WAV; {@code level} 0 is silence, anything else a 440 Hz tone of that height. */

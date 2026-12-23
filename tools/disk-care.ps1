@@ -6,8 +6,10 @@
 # It removes four kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
 #   BUILD     an app build (.apk with its .idsig/.sha256, a fetched joycreator-* folder, an emulator/build zip) under C:\Temp or a
 #             session's scratchpad: over 24 h old, its commit is in git, and no waiting, held, staged or running queue entry names it.
+#             A copy in phone-queue\apk whose check has finished (its entry lies in done or failed) goes after 3 h: 0.4 GB for each check.
 #   WORKTREE  .claude\worktrees\agent-*: quiet for over 3 days, nothing uncommitted, nothing ignored but build output, every commit
-#             on a branch the server has right now. Only by "git worktree remove", never with force.
+#             on a branch the server has right now, no queue entry names it. Only by "git worktree remove", never with force. Fetched runs
+#             in it that are under 7 days old or that a file in tasks\ names are copied to C:\Temp\kept-cloud-proof first.
 #   CLOUD     a fetched build (over 3 days old) or emulator run (over 7 days: it can be the only proof) directly in build\cloud of a
 #             project copy, otherwise as BUILD. Stays when a file in tasks\ names it, by folder or by run number, in any copy or on
 #             joy-creator. Without -CloudLive it only lists.
@@ -112,6 +114,29 @@ function Get-Naming([string]$path, [string]$root, [string]$commit, $queueText) {
     ''
 }
 
+# ---- checks that have finished ----
+$script:finished = $null
+function Test-Finished([string]$path) {
+    # An app copy directly in, or one folder down in, phone-queue\apk whose entry has run: an entry in done or failed carries its folder's name or spells its path.
+    $base = Join-Path $Queue 'apk'
+    if (-not (Test-Inside $path $base)) { return $false }
+    if ($null -eq $script:finished) {
+        $script:finished = @{ Names = @{}; Text = '' }; $sb = New-Object Text.StringBuilder
+        foreach ($d in 'done', 'failed') {
+            $p = Join-Path $Queue $d; if (-not [IO.Directory]::Exists($p)) { continue }
+            foreach ($f in (Get-ChildItem -LiteralPath $p -File -Force -Filter '*.ps1')) {
+                $script:finished.Names[$f.BaseName.ToLowerInvariant()] = 1
+                try { [void]$sb.AppendLine([IO.File]::ReadAllText($f.FullName)) } catch { }   # not read: then it proves nothing
+            }
+        }
+        $script:finished.Text = $sb.ToString().ToLowerInvariant().Replace('/', '\')
+    }
+    $rel = $path.Substring($base.Length + 1).ToLowerInvariant(); $w = $rel.Split('\')
+    if ($w.Count -gt 2) { return $false }
+    if ($w.Count -eq 2 -and $script:finished.Names.ContainsKey($w[0])) { return $true }
+    $script:finished.Text.Contains("\apk\$rel")
+}
+
 # ---- which commit a build is of ----
 $script:known = @{}
 $script:byStart = $null
@@ -150,6 +175,8 @@ function Test-Build([string]$path, $files, [string]$root, $queueText, [double]$h
     if ($rel -match "(?i)$KEEPNAME") { $r.Keep = "its name says it is kept ('$($Matches[0])')"; return $r }
     $k = Get-KeepHit $path; if ($k) { $r.Keep = $k; return $r }
     if ((Test-Inside $path $Queue) -and ($path.Substring($Queue.Length + 1).Split('\')[0] -match $QUEUEDIRS)) { $r.Keep = 'it lies among waiting, held or running entries'; return $r }
+    $ran = Test-Finished $path
+    if ($ran) { $hours = 3 }
     $limit = $now.AddHours(-$hours); $new = $false
     foreach ($f in $files) {
         if ($f.Attributes -band [IO.FileAttributes]::ReparsePoint) { $r.Keep = 'a link, not a real file'; return $r }
@@ -158,7 +185,7 @@ function Test-Build([string]$path, $files, [string]$root, $queueText, [double]$h
     }
     if ($new) { $r.Keep = "under $(if ($hours -gt 48) { "$($hours / 24) days" } else { "$hours hours" }) old"; return $r }
     $r.Commit = Get-Commit $path $root
-    if (-not $r.Commit) { $r.Keep = 'no commit in git can be tied to it, so it may not be rebuildable'; return $r }
+    if (-not $r.Commit -and -not $ran) { $r.Keep = 'no commit in git can be tied to it, so it may not be rebuildable'; return $r }
     if ($null -eq $queueText) { $r.Keep = 'the phone queue could not be read'; return $r }
     $n = Get-Naming $path $root $r.Commit $queueText
     if ($n) { $r.Keep = "a queue entry names it ($n)"; return $r }
@@ -199,6 +226,7 @@ function Find-Builds([string]$root, [bool]$scratchOnly, $queueText) {
             $unit = if ($isApk) { Get-Unit $d $f } else { @($f) }
             $t = Test-Build $f.FullName $unit $root $queueText
             if ($t.Keep) { Add-Keep 'BUILD' $f.FullName $t.Keep $f.Length }
+            elseif (Test-Finished $f.FullName) { Add-Plan 'BUILD' $f.FullName $unit 'copy for a check that has finished, over 3 h old, no queue entry names it' $root $t.Commit }
             else { Add-Plan 'BUILD' $f.FullName $unit "build of $($t.Commit.Substring(0, 7)), over 24 h old, no queue entry names it" $root $t.Commit }
         }
     }
@@ -276,12 +304,40 @@ function Get-LiveTips {
     if (-not $r.Ok -or -not $r.Out.Count) { [void]$script:errors.Add('the server''s branches could not be listed'); return $null }
     @($r.Out | ForEach-Object { ($_ -split '\s+')[0] } | Where-Object { $_ -match '^[0-9a-f]{40}$' -and (Test-Commit $_) })
 }
-function Test-Worktree([string]$w, $tips, [string]$running) {
+function Get-HeadTime([string]$log) {
+    # When this copy last moved to another commit or was told to. The file's own date says nothing: git touches every copy's log at once
+    # when it tidies up (12-23: all 48 looked an hour old). A line without a word of what was done is such a touch.
+    if (-not (Test-Path -LiteralPath $log)) { return $null }
+    $t = $null
+    foreach ($l in [IO.File]::ReadAllLines($log)) {
+        if ($l -match '^([0-9a-f]{40}) ([0-9a-f]{40}) .*> (\d+) [-+]\d{4}(\t(.*))?$' -and ($Matches[1] -ne $Matches[2] -or $Matches[5])) { $t = [DateTimeOffset]::FromUnixTimeSeconds([long]$Matches[3]).LocalDateTime }
+    }
+    if ($null -eq $t) { (Get-Item -LiteralPath $log -Force).LastWriteTime } else { $t }
+}
+function Get-OldLink([string]$w, [string]$line) {
+    # The path of a missing link to another project (an empty folder in every copy), or ''. Nobody's work, but git counts it as changed.
+    if ($line -notmatch '^ D "?(.+?)"?$') { return '' }
+    $p = $Matches[1]; $r = Invoke-Git $w @('ls-files', '-s', '--', $p)
+    if ($r.Ok -and $r.Out.Count -eq 1 -and $r.Out[0] -like '160000 *') { $p } else { '' }
+}
+function Get-Proof([string]$w) {   # fetched runs that must outlive the copy; $null when the files in tasks\ could not be read
+    $c = Join-Path $w 'build\cloud'
+    if (-not [IO.Directory]::Exists($c)) { return @() }
+    if ($null -eq (Read-Docs)) { return $null }
+    @(foreach ($d in (Get-ChildItem -LiteralPath $c -Directory -Force)) {
+        $f = @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File -Force)
+        if (-not $f.Count -or (Get-CloudHours $f) -ne 168) { continue }
+        if ((Get-DocHit $d.FullName) -or (Get-Age $d).TotalDays -le 7) { $d.FullName }
+    })
+}
+function Test-Worktree([string]$w, $tips, [string]$running, $queueText) {
     # '' when the copy may go, else why it stays.
     if (-not [IO.Directory]::Exists($w)) { return 'its folder is not there' }
     if (Test-Link (Get-Item -LiteralPath $w -Force)) { return 'a link, not a real folder' }
     $k = Get-KeepHit $w; if ($k) { return $k }
     if ($running.Contains($w.ToLowerInvariant())) { return 'a running program is using it' }
+    if ($null -eq $queueText) { return 'the phone queue could not be read' }
+    if ($queueText.Contains((Split-Path $w -Leaf).ToLowerInvariant())) { return 'a queue entry names it' }
     $g = Invoke-Git $w @('rev-parse', '--absolute-git-dir')
     if (-not $g.Ok -or $g.Out[0] -notmatch '[\\/]worktrees[\\/][^\\/]+$') { return 'git does not see it as a helper''s copy' }
     $gd = $g.Out[0].Replace('/', '\')
@@ -291,15 +347,20 @@ function Test-Worktree([string]$w, $tips, [string]$running) {
     if (@($items | Where-Object { Test-Link $_ }).Count) { return 'there is a link in it' }
     # Git's own index is touched by a mere look at the status, so only what a person or helper does counts.
     $last = @($items | Where-Object { -not $_.PSIsContainer } | ForEach-Object { $_.LastWriteTime })
-    $log = Join-Path $gd 'logs\HEAD'; if (Test-Path -LiteralPath $log) { $last += (Get-Item -LiteralPath $log -Force).LastWriteTime }
+    $head = Get-HeadTime (Join-Path $gd 'logs\HEAD'); if ($head) { $last += $head }
     $newest = ($last | Measure-Object -Maximum).Maximum
     if ($null -eq $newest -or ($now - $newest).TotalDays -le 3) { return "last activity under 3 days ago" }
     $s = Invoke-Git $w @('--no-optional-locks', 'status', '--porcelain', '--untracked-files=all', '--ignored=matching')
     if (-not $s.Ok) { return 'git could not say whether anything is uncommitted' }
     foreach ($l in ($s.Out | Where-Object { $_ })) {
+        if ($l -notlike '!! *' -and (Get-OldLink $w $l)) { continue }
         if ($l -notlike '!! *') { return "something uncommitted ($($l.Trim()))" }
         # "git worktree remove" deletes ignored files without a word, so only build output may be there.
         $p = $l.Substring(3).Trim('"')
+        if ($p -eq '.claude/settings.local.json') {   # the app puts a copy of the project's own in every one
+            $a = Join-Path $Repo $p; $b = Join-Path $w $p
+            if ((Test-Path -LiteralPath $a) -and (Get-FileHash -LiteralPath $a).Hash -eq (Get-FileHash -LiteralPath $b).Hash) { continue }
+        }
         if ($p -notmatch '(^|/)(build|\.gradle|\.cxx|\.kotlin|__pycache__|\.externalNativeBuild|out-[^/]+)/' -and $p -notmatch '(^|/)local\.properties$|\.(class|pyc)$') { return "an ignored file that is not build output ($p)" }
     }
     $snd = @($items | Where-Object { -not $_.PSIsContainer -and $_.Extension.ToLowerInvariant() -in $SOUND -and $_.FullName -match '\\(build|out-[^\\]+)\\' })
@@ -311,7 +372,7 @@ function Test-Worktree([string]$w, $tips, [string]$running) {
     ''
 }
 function Get-Running { try { (@(Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine }) -join "`n").ToLowerInvariant().Replace('/', '\') } catch { $null } }
-function Find-Worktrees {
+function Find-Worktrees($queueText) {
     $base = Join-Path $Repo '.claude\worktrees'
     if (-not [IO.Directory]::Exists($base)) { return }
     $l = Invoke-Git $Repo @('worktree', 'list', '--porcelain')
@@ -323,7 +384,7 @@ function Find-Worktrees {
     foreach ($d in (Get-ChildItem -LiteralPath $base -Directory -Force | Where-Object { $_.Name -like 'agent-*' })) {
         if ($reg -notcontains $d.FullName) { Add-Keep 'WORKTREE' $d.FullName 'git does not know this folder as a project copy'; continue }
         if (-not $asked) { $tips = Get-LiveTips; $asked = $true }
-        $why = Test-Worktree $d.FullName $tips $running
+        $why = Test-Worktree $d.FullName $tips $running $queueText
         if ($why) { Add-Keep 'WORKTREE' $d.FullName $why; continue }
         Add-Plan 'WORKTREE' $d.FullName @(Get-ChildItem -LiteralPath $d.FullName -Recurse -File -Force) 'quiet for over 3 days, nothing uncommitted, every commit on the server' $base ''
     }
@@ -363,8 +424,20 @@ function Remove-Planned($p) {
     if ($p.Kind -eq 'WORKTREE') {
         $run = Get-Running; if ($null -eq $run) { throw 'the running programs could not be listed' }
         $script:now = Get-Date
-        $why = Test-Worktree $p.Path (Get-LiveTips) $run
+        $why = Test-Worktree $p.Path (Get-LiveTips) $run (Read-Queue)
         if ($why) { throw "changed since the plan: $why" }
+        $proof = Get-Proof $p.Path; if ($null -eq $proof -and [IO.Directory]::Exists((Join-Path $p.Path 'build\cloud')) -and $null -eq (Read-Docs)) { throw 'the files in tasks could not be read' }
+        foreach ($d in $proof) {
+            $to = Join-Path (Join-Path $Temp 'kept-cloud-proof') (Split-Path $d -Leaf)
+            if (Test-Path -LiteralPath $to) { continue }
+            New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
+            Copy-Item -LiteralPath $d -Destination $to -Recurse
+            $n1 = (Get-ChildItem -LiteralPath $d -Recurse -File -Force | Measure-Object Length -Sum); $n2 = (Get-ChildItem -LiteralPath $to -Recurse -File -Force | Measure-Object Length -Sum)
+            if ($n1.Count -ne $n2.Count -or $n1.Sum -ne $n2.Sum) { throw "a fetched run could not be copied out ($d)" }
+        }
+        foreach ($l in (Invoke-Git $p.Path @('--no-optional-locks', 'status', '--porcelain')).Out) {
+            $m = Get-OldLink $p.Path $l; if ($m) { New-Item -ItemType Directory -Force (Join-Path $p.Path $m) | Out-Null }   # the empty folder git expects
+        }
         $r = Invoke-Git $Repo @('-c', 'core.longpaths=true', 'worktree', 'remove', $p.Path)   # no --force, ever
         if (-not $r.Ok) { throw 'git would not remove it' }
         return $p.Bytes
@@ -402,7 +475,7 @@ try {
     Find-Builds $Temp $false $q
     if (-not (Test-Inside $Scratch $Temp)) { Find-Builds $Scratch $true $q }
     Find-Cloud $q
-    Find-Worktrees
+    Find-Worktrees $q
     Find-Results $q
 
     $out = New-Object System.Collections.ArrayList

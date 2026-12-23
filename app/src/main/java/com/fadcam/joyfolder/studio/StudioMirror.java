@@ -916,7 +916,17 @@ public final class StudioMirror {
             JoyFolder jf = JoyFolderHome.open(app);
             SafJoyFs saf = JoyFolderHome.fsOf(jf);
             if (jf == null || saf == null) return false;
-            final Map<String, String> fps = knownFingerprints(jf, projectId);
+            // Only read once a file is really missing: a project the folder has no note of is looked for by opening every
+            // project file in the folder, 2.7 s of a 5 s opening on the Note 9 with nothing wrong (12-23).
+            final Map<String, String> found = new HashMap<>();
+            final boolean[] asked = {false};
+            final java.util.function.Function<String, String> fps = path -> {
+                if (!asked[0]) {
+                    asked[0] = true;
+                    found.putAll(knownFingerprints(jf, projectId));
+                }
+                return found.get(path);
+            };
             final boolean[] scanned = {false};
             final boolean[] changed = {false};
             JsonObject root = JsonParser.parseString(text).getAsJsonObject();
@@ -925,13 +935,13 @@ public final class StudioMirror {
                 String rel = saf.relOf(u);
                 if (rel == null && !before.isEmpty() && (rel = relInFolderBefore(u, before)) != null) {
                     if (sizeOf(app, value) >= 0) return value;   // the old folder is still there: the link is good
-                    String fp = fps.get(rel);
+                    String fp = fps.apply(rel);
                     if (jf.fs.stat(rel) != null && (fp == null || fp.equals(com.fadcam.joyfolder.Fingerprint.of(jf.fs, rel)))) {
                         changed[0] = true;
                         return saf.documentUri(rel).toString();
                     }
                 } else if (rel == null || rel.isEmpty() || jf.fs.stat(rel) != null) return value;
-                String fp = fps.get(rel);
+                String fp = fps.apply(rel);
                 if (fp == null) return value;
                 if (!scanned[0]) {
                     jf.index.scan(jf.fs);

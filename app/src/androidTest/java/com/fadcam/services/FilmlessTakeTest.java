@@ -44,6 +44,23 @@ public class FilmlessTakeTest {
         assertFalse("it was started again while paused", rig.said(R.string.record_starting_again));
     }
 
+    /** Android (or a cleaner app) ends the recorder in the middle of a take: the app goes on and the film is kept. */
+    @Test public void endedFromOutside() throws Exception {
+        for (int i = 1; i <= 3; i++) {
+            rig.screen(true);
+            SystemClock.sleep(10_000);
+            rig.app.stopService(new android.content.Intent(rig.app, com.fadcam.fadrec.services.ScreenRecordingService.class));
+            java.util.concurrent.CountDownLatch alive = new java.util.concurrent.CountDownLatch(1);
+            SystemClock.sleep(500);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(alive::countDown);
+            assertTrue("the app is frozen", alive.await(8, java.util.concurrent.TimeUnit.SECONDS));
+            SystemClock.sleep(4000);
+            assertEquals("the takes are kept: " + rig.fresh(), i, rig.fresh().size());
+            assertTrue("with film", TakeRig.track(rig.take(), "video/")[0] > 3);
+            assertFalse("it still says it is recording", rig.prefs.isScreenRecordingInProgress());
+        }
+    }
+
     private void startsAgain(boolean camera) throws Exception {
         FilmWatch.filmlessForTest.set(1);
         go(camera, true);

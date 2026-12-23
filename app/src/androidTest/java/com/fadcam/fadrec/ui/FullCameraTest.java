@@ -44,8 +44,10 @@ import com.fadcam.ui.capture.CaptureChoice;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -54,6 +56,8 @@ import java.util.List;
 import java.util.Set;
 
 /** Capture's picture filling the screen, by touch: in and out, a whole take, every tool, and lying on its side. */
+// The take comes last: the Library then reads it with FFmpeg, which the x86 emulator cannot run (SIGILL in ndk_translation).
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4.class)
 public class FullCameraTest {
     private static final int[] TOOLS = {R.id.capture_full_tap_focus, R.id.capture_full_hold_focus, R.id.capture_full_hold_light};
@@ -154,7 +158,7 @@ public class FullCameraTest {
     }
 
     /** What the old view could not do: a whole take without leaving. */
-    @Test public void aWholeTake() throws Exception {
+    @Test public void theWholeTake() throws Exception {
         calm(true);
         room();
         fill();
@@ -283,26 +287,6 @@ public class FullCameraTest {
         sleep(500);
         shell("input keyevent 4");
         sleep(1000);
-    }
-
-    /** Pictures of the recorder settings pages as they are, for the side by side. */
-    @Test public void theSettingsPages() {
-        room();
-        MainActivity a = main(FullCameraTest::activity);
-        androidx.fragment.app.Fragment[] pages = {new com.fadcam.ui.VideoSettingsFragment(),
-                new com.fadcam.ui.AudioSettingsFragment()};
-        String[] names = {"video", "audio"};
-        for (int i = 0; i < pages.length; i++) {
-            int n = i;
-            main(() -> {
-                com.fadcam.ui.OverlayNavUtil.show(a, pages[n], names[n]);
-                return null;
-            });
-            sleep(2500);
-            rig.shot("settings_now_" + names[i]);
-            shell("input keyevent 4");
-            sleep(1500);
-        }
     }
 
     private static MainActivity activity() {

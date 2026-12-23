@@ -109,6 +109,9 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Black.NoTitleBar" />
+        <!-- AUD-late: plays a project in the editor and writes down what the phone's mixer really puts out (HearProofActivity). -->
+        <activity android:name="com.fadcam.ui.faditor.HearProofActivity" android:exported="true" />
+        <service android:name="com.fadcam.ui.faditor.HearProofActivity$Ear" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <!-- The sound drawer's Effects tab on its own, driving itself and saving pictures of each step (no project, nothing
              of the user's): adb shell am start -n com.fadcam.beta/com.fadcam.ui.faditor.tools.sound.SoundFxLookActivity
              -e look preview -e wav <abs path the app can read>; logcat SOUNDLOOK, files/soundlook/ -->

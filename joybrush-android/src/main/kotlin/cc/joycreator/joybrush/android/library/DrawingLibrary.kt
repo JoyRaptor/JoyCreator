@@ -15,6 +15,7 @@ import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Placement
 import com.fadcam.joyfolder.ReadableNames
+import com.fadcam.joyfolder.Versions
 import com.fadcam.joyfolder.android.JoyFolderHome
 import org.json.JSONObject
 import java.io.File
@@ -187,7 +188,11 @@ object DrawingLibrary {
                 val jf = JoyFolderHome.open(context)
                 if (jf != null && jf.fs.stat(folderPath) != null) {
                     val wanted = jf.freeName(Placement.parentOf(folderPath), "$clean.joybrush")
-                    if (jf.fs.rename(folderPath, wanted)) setFolderPath(dir, file, Placement.join(Placement.parentOf(folderPath), wanted))
+                    if (jf.fs.rename(folderPath, wanted)) {
+                        val now = Placement.join(Placement.parentOf(folderPath), wanted)
+                        setFolderPath(dir, file, now)
+                        Versions.follow(jf, folderPath, now)
+                    }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "folder copy not renamed; the next save writes the new name", e)
@@ -197,8 +202,8 @@ object DrawingLibrary {
     }
 
     /**
-     * Delete: the folder's copy goes to the one Trash (restorable from Recently deleted), then the working copy and
-     * its thumbnail go. Refused when the folder can't be reached, because then nothing could bring it back.
+     * Delete: the folder's copy goes to the one Trash with its earlier versions (all restorable there), then the
+     * working copy and its thumbnail go. Refused when the folder can't be reached, because then nothing could bring it back.
      * Not on the main thread. Returns null when done, else the reason in words.
      */
     @JvmStatic
@@ -206,11 +211,16 @@ object DrawingLibrary {
         val dir = dir(context) ?: return "this phone has no drawing folder"
         val working = File(dir, file)
         val jf = JoyFolderHome.open(context) ?: return "your Joy Creator folder can't be reached, so it couldn't be put back later"
+        var id: String? = null
         try {
             if (working.isFile) {
                 // Make sure the folder has the latest before it goes to Trash.
                 val rel = mirrorFile(context, jf, dir, file, null)
-                if (rel != null) jf.trash(rel, System.currentTimeMillis())
+                if (rel != null) {
+                    id = docIdIn(jf, rel)
+                    PutAwayVersions.toFolder(jf, rel, working)
+                    jf.trash(rel, System.currentTimeMillis())
+                }
             }
         } catch (e: Exception) {
             return "it couldn't be moved to Trash (${e.message})"
@@ -219,6 +229,7 @@ object DrawingLibrary {
             val index = readIndex(dir)
             index.optJSONObject("drawings")?.remove(file)
             if (index.optString("lastOpened") == file) index.remove("lastOpened")
+            PutAwayVersions.note(index, id)
             // The list first: with the file gone but still listed, the list would show a drawing that opens blank.
             try { writeIndex(dir, index) } catch (e: Exception) {
                 Log.w(TAG, "not deleted: the list could not be saved", e)
@@ -227,7 +238,7 @@ object DrawingLibrary {
             // Inside the lock with the list change: a drawing file the list does not know is put back on the list
             // ([adoptUnlisted]), so the file must be gone before anyone else can read the list.
             working.delete()
-            // Its versions too: it is in the Trash whole, and a version left here would bring it back as a new one.
+            // Its versions went to Trash with it; one left here would bring it back as a new one.
             cc.joycreator.joybrush.androidkit.io.DrawingVersions.directory(working).deleteRecursively()
             File(working.path + ".bak").delete()
         }
@@ -504,6 +515,12 @@ object DrawingLibrary {
             }
             known.add(id)
             added++
+            // Put back from Trash: JoyBrush's Earlier versions has them again too.
+            try {
+                if (synchronized(lock) { PutAwayVersions.wasPutAway(readIndex(dir), id) }) PutAwayVersions.fromFolder(jf, it.path, target)
+            } catch (e: Exception) {
+                Log.w(TAG, "earlier versions of ${it.path} stay in the folder only", e)
+            }
             // A picture for it straight away, so the list isn't a row of blanks after a reinstall.
             try {
                 // Tiles stay in the file while the small picture is drawn: a big drawing does not fit the heap.

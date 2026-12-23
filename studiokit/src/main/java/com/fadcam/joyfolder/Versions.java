@@ -7,8 +7,10 @@ import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TimeZone;
 
 /**
@@ -20,6 +22,10 @@ import java.util.TimeZone;
  * <p>Saving happens every few seconds while someone works, so a version is kept at most once every
  * {@link #SPACING_MS}; in between the replaced copy goes as before. The newest {@link #KEEP} are kept; older ones
  * go to Trash (never deleted outright), where they stay the usual 30 days.</p>
+ *
+ * <p>They belong to their item: they follow it when it is renamed or moved, go to Trash with it, come back with it,
+ * and are removed for good only when Trash lets the item go (2026-12-23). A move that fails leaves them where they
+ * were and never stops what the person asked for.</p>
  *
  * <p>Pure (works on {@link JoyFs}), so the plain-JVM suites test it with a real folder on disk.</p>
  */
@@ -139,6 +145,81 @@ public final class Versions {
     static void prune(JoyFolder jf, String rel, long now) throws IOException {
         List<Version> all = list(jf.fs, rel);
         for (int i = KEEP; i < all.size(); i++) jf.trash(all.get(i).rel, now);
+    }
+
+    /** The item at {@code from} is at {@code to} now (same folder or another): its versions go along. */
+    public static void follow(JoyFolder jf, String from, String to) {
+        if (keeps(from)) moveAll(jf.fs, dirFor(from), dirFor(to));
+    }
+
+    /** {@code rel} went to Trash as {@code trashName}: its versions wait there for it. Returns their size in bytes. */
+    static long toTrash(JoyFolder jf, String rel, String trashName) {
+        if (!keeps(rel)) return 0;
+        long size = 0;
+        try {
+            for (JoyFs.Entry e : jf.fs.list(dirFor(rel))) size += e.size;
+        } catch (IOException | RuntimeException e) {
+            return 0;
+        }
+        return moveAll(jf.fs, dirFor(rel), Placement.join(JoyFolder.TRASH_VERSIONS, trashName)) ? size : 0;
+    }
+
+    /** {@code trashName} was put back at {@code rel}, and so are its versions. */
+    static void fromTrash(JoyFolder jf, String trashName, String rel) {
+        moveAll(jf.fs, Placement.join(JoyFolder.TRASH_VERSIONS, trashName), dirFor(rel));
+    }
+
+    /**
+     * Keep a copy the app held elsewhere (JoyBrush's own versions of a drawing) as a version of {@code rel}, by the
+     * time of the work in it. Never over one that is there.
+     */
+    public static void add(JoyFolder jf, String rel, long at, InputStream in) throws IOException {
+        String dir = dirFor(rel);
+        jf.fs.mkdirs(dir);
+        String name = ReadableNames.stamp(at, zone) + " " + Placement.nameOf(rel);
+        jf.writeAtomicFrom(Placement.join(dir, jf.freeName(dir, name)), in);
+    }
+
+    /** The versions folder {@code from} becomes {@code to}, joining any versions already there. False if some stayed. */
+    private static boolean moveAll(JoyFs fs, String from, String to) {
+        try {
+            if (from.equals(to) || fs.stat(from) == null) return true;
+            if (fs.stat(to) == null && moveFolder(fs, from, to)) return true;
+            fs.mkdirs(to);
+            Set<String> there = new HashSet<>();
+            for (JoyFs.Entry e : fs.list(to)) there.add(e.name);
+            boolean all = true;
+            for (JoyFs.Entry e : fs.list(from)) {
+                if (e.dir) { all = false; continue; }
+                String name = e.name;
+                for (int n = 2; there.contains(name); n++) {
+                    name = FileKind.baseOf(e.name) + " " + n + FileKind.endingOf(e.name);
+                }
+                if (!name.equals(e.name) && !fs.rename(Placement.join(from, e.name), name)) { all = false; continue; }
+                if (fs.move(Placement.join(from, name), to)) there.add(name);
+                else all = false;
+            }
+            if (all) fs.delete(from);
+            return all;
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** The whole folder in one go (two steps however many versions it holds), or back as it was. */
+    private static boolean moveFolder(JoyFs fs, String from, String to) throws IOException {
+        String had = Placement.nameOf(from), name = Placement.nameOf(to), dir = Placement.parentOf(from);
+        if (!had.equals(name) && !fs.rename(from, name)) return false;
+        String renamed = Placement.join(dir, name);
+        if (renamed.equals(to)) return true;
+        boolean moved = false;
+        try {
+            fs.mkdirs(Placement.parentOf(to));
+            moved = fs.move(renamed, Placement.parentOf(to));
+        } finally {
+            if (!moved && !had.equals(name)) fs.rename(renamed, had);
+        }
+        return moved;
     }
 
     /**

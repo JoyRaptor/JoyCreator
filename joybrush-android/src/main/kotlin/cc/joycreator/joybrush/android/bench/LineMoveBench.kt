@@ -15,6 +15,7 @@ import cc.joycreator.joybrush.core.select.SelectionState
 import org.json.JSONObject
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.sin
 
 /**
@@ -137,11 +138,9 @@ class LineMoveBench(private val canvas: JbCanvasView, private val finished: () -
         val select = g.labelled("Select —")
         if (select == null) { report("$what select", false, JSONObject().put("why", "no Select button")); next(); return }
         g.tapView(select, settleMs = 800) {
-            // Round the four corners of the page's block of ink: a rounder loop cut off the first of the 200 lines (12-23).
-            val corners = listOf(.05f to .14f, .95f to .14f, .95f to .80f, .05f to .80f, .05f to .14f)
-            val box = corners.zipWithNext().flatMap { (a, b) ->
-                List(12) { i -> val t = i / 12f; SelectGestures.P((a.first + (b.first - a.first) * t) * w, (a.second + (b.second - a.second) * t) * h) }
-            }
+            val loop = List(49) { i -> val a = i / 48f * 2 * PI; SelectGestures.P((.5f + .47f * cos(a).toFloat()) * w, (.455f + .33f * sin(a).toFloat()) * h) }
+            // Corners of the page's block of ink fall outside an ellipse, so the loop is a rounded box.
+            val box = loop.map { p -> SelectGestures.P(p.x, if (p.y > .455f * h) minOf(p.y * 1.04f, .80f * h) else maxOf(p.y * .9f, .13f * h)) }
             measured("$what loop", { selected() > 0 }, { then -> g.stroke(box, 1200, pen = true, settleMs = 1500, done = then) }) {
                 val picked = selected(); val before = middles()
                 shot("${what.replace(' ', '_')}_picked") {

@@ -60,14 +60,6 @@ class PicturePlacementTest {
         for (p in PicturePlacement.cells(5, RectPx(0, 0, 3, 3))) assertTrue(p.w >= 1 && p.h >= 1)
     }
 
-    /** 12-23: a picture dragged in from another app lands where the finger let go. */
-    @Test fun aDroppedPictureGoesWhereItWasDropped() {
-        val seen = RectPx(100, 200, 800, 600)
-        assertEquals("in the middle: all of it", seen, PicturePlacement.areaAt(seen, 500f, 500f))
-        assertEquals("nearer the left", RectPx(100, 200, 600, 600), PicturePlacement.areaAt(seen, 400f, 500f))
-        assertEquals("in the corner: half the size, pushed in", RectPx(500, 500, 400, 300), PicturePlacement.areaAt(seen, 900f, 800f))
-    }
-
     @Test fun picturesAreDecodedNoLargerThanTheirCell() {
         val cell = PicturePlacement.cells(4, page)[0]
         assertEquals(maxOf(cell.w, cell.h), PicturePlacement.decodeSide(cell, 4096))

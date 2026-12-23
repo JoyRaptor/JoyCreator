@@ -142,7 +142,7 @@ class MovePlacesTest {
 
     @Test fun pastedLinesAreWhereTheyWereUnlessTheyStillStandThere() {
         assertTrue(LineSelectionClipboard.accept(canonicalCopyPayload(listOf(lineRecord("a", 1, x0 = 100.25f, y = 100.5f)))))
-        LineSelectionClipboard.fromPage = false
+
         select.pasteCopiedLines()
         fun added(i: Int) = (rig.canvas.submitted[i].first as LineEdit.Add).records.single().record.samples.first().let { it.x to it.y }
         assertEquals("where they were copied", 100.25f to 100.5f, added(0))

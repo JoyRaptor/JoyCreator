@@ -7,13 +7,12 @@ import cc.joycreator.joybrush.core.layers.LayerStack
  * picture is a layer of its own, so "no paint inside that selection on this layer" stopped every collage move. The
  * layers a paint selection tries, in order: the active layer first (what it always did), then every other layer from
  * the top down, as the eye sees them. Hidden layers (nothing seen to loop round) and locked ones (their paint can't
- * move) are left out; the layer in the hand too when it is hidden (12-23: Delete took paint nobody could see), so the
- * list can be empty.
+ * move) are left out.
  */
 object PaintLayerPick {
     fun candidates(stack: LayerStack): List<String> {
         val out = ArrayList<String>(stack.size)
-        if (stack.active.visible) out += stack.activeId
+        out += stack.activeId
         for (l in stack.layers.asReversed()) if (l.id != stack.activeId && l.visible && !l.locked) out += l.id
         return out
     }

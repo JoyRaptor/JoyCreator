@@ -53,20 +53,6 @@ object PicturePlacement {
         return RectPx(x0, y0, x1 - x0, y1 - y0)
     }
 
-    /**
-     * For pictures dropped at ([x], [y]) (document px): the largest box round that spot inside [visible], but at least half of
-     * [visible] each way, pushed in from the edge when it has to be.
-     */
-    fun areaAt(visible: RectPx, x: Float, y: Float): RectPx {
-        fun span(at: Float, start: Int, size: Int): Pair<Int, Int> {
-            val room = 2 * min(at - start, start + size - at).toInt()
-            val n = room.coerceIn(max(1, size / 2), size)
-            return (at - n / 2f).toInt().coerceIn(start, start + size - n) to n
-        }
-        val (ax, w) = span(x, visible.x, visible.w); val (ay, h) = span(y, visible.y, visible.h)
-        return RectPx(ax, ay, w, h)
-    }
-
     private const val MIN_VISIBLE = 64
 
     /** The longest side a picture needs to be decoded at to fill [cell] (never more than [cap]). */

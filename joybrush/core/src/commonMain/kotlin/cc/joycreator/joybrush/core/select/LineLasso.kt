@@ -52,27 +52,7 @@ object LineLasso {
 
     // ── the loop ──
 
-    /**
-     * The loop, its edges sorted into horizontal [bands]: a point or a short piece of a line only meets the edges of the
-     * bands it stands in. A pen's loop has about a hundred edges and a long scribble tens of thousands of points; testing
-     * each against every edge, on every move of the pen, held the Note 9's screen still for half a minute (12-23).
-     */
-    private class Poly(val xs: DoubleArray, val ys: DoubleArray, val x0: Double, val y0: Double, val x1: Double, val y1: Double) {
-        private val count = xs.size.coerceIn(1, MAX_BANDS)
-        private val perPx = if (y1 > y0) count / (y1 - y0) else 0.0
-        /** Never decreasing in [y], so an edge that spans a height is always in that height's band. */
-        fun band(y: Double): Int = ((y - y0) * perPx).coerceIn(0.0, (count - 1).toDouble()).toInt()
-        val bands: Array<IntArray> = run {
-            val into = Array(count) { ArrayList<Int>() }
-            for (i in xs.indices) {
-                val a = band(ys[i]); val b = band(ys[(i + 1) % xs.size])
-                for (k in minOf(a, b)..maxOf(a, b)) into[k].add(i)
-            }
-            Array(count) { into[it].toIntArray() }
-        }
-    }
-
-    private const val MAX_BANDS = 256
+    private class Poly(val xs: DoubleArray, val ys: DoubleArray, val x0: Double, val y0: Double, val x1: Double, val y1: Double)
 
     private fun usable(loop: List<Pt>): Poly? {
         if (loop.size < 3) return null
@@ -95,10 +75,9 @@ object LineLasso {
 
     /** Non-zero winding: inside when the loop winds round the point at least once, either way. */
     private fun inside(p: Poly, x: Double, y: Double): Boolean {
-        if (y < p.y0 || y > p.y1 || x < p.x0 || x > p.x1) return false
         var w = 0
         val n = p.xs.size
-        for (i in p.bands[p.band(y)]) {
+        for (i in 0 until n) {
             val ax = p.xs[i]; val ay = p.ys[i]
             val bx = p.xs[(i + 1) % n]; val by = p.ys[(i + 1) % n]
             val side = (bx - ax) * (y - ay) - (x - ax) * (by - ay)
@@ -119,13 +98,8 @@ object LineLasso {
             val len = hypot(bx - ax, by - ay)
             if (len == 0.0) continue
             total += len
-            cuts.clear()
+            cuts.clear(); cuts.add(0.0); cuts.add(1.0)
             crossings(p, ax, ay, bx, by, cuts)
-            if (cuts.isEmpty()) { // nearly every piece: wholly one side
-                if (inside(p, ax + (bx - ax) * 0.5, ay + (by - ay) * 0.5)) held += len
-                continue
-            }
-            cuts.add(0.0); cuts.add(1.0)
             cuts.sort()
             for (k in 0 until cuts.size - 1) {
                 val t0 = cuts[k]; val t1 = cuts[k + 1]
@@ -138,13 +112,11 @@ object LineLasso {
         return (held / total).coerceIn(0.0, 1.0)
     }
 
-    /** Adds the parameters (0..1 along a→b) where the segment crosses an edge of the loop (one twice, across bands: harmless). */
+    /** Adds the parameters (0..1 along a→b) where the segment crosses an edge of the loop. */
     private fun crossings(p: Poly, ax: Double, ay: Double, bx: Double, by: Double, into: MutableList<Double>) {
-        val x0 = minOf(ax, bx); val x1 = maxOf(ax, bx); val y0 = minOf(ay, by); val y1 = maxOf(ay, by)
-        if (x1 < p.x0 || x0 > p.x1 || y1 < p.y0 || y0 > p.y1) return
         val n = p.xs.size
         val rx = bx - ax; val ry = by - ay
-        for (k in p.band(y0)..p.band(y1)) for (i in p.bands[k]) {
+        for (i in 0 until n) {
             val cx = p.xs[i]; val cy = p.ys[i]
             val sx = p.xs[(i + 1) % n] - cx; val sy = p.ys[(i + 1) % n] - cy
             val den = rx * sy - ry * sx

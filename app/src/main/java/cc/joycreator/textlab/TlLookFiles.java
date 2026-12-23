@@ -187,6 +187,7 @@ public final class TlLookFiles {
                 jf.fs.delete(mine.path);
                 jf.index.remove(mine.path);
             }
+            com.fadcam.joyfolder.Versions.follow(jf, mine.path, rel);
             jf.saveIndex();
             return new Done(rel, null);
         } catch (Exception e) {

@@ -17,7 +17,7 @@ go() {
     tap_text move_target_input >/dev/null 2>&1; settle 1
     adb shell input keyevent 123; for i in $(seq 1 14); do adb shell input keyevent 67; done
     adb shell input text "$1"; settle 1; fresh typed
-    tap_text move_go >/dev/null 2>&1; [ -n "${4:-}" ] && shot "$4"; settle 2; fresh went
+    tap_text move_go >/dev/null 2>&1; [ -n "${4:-}" ] && { shot "$4"; sleep 1; shot "${4}_b"; sleep 1; shot "${4}_c"; }; settle 2; fresh went
     local at; at=$(python3 - /tmp/ui.xml <<'PY'
 import re, sys
 s = open(sys.argv[1], encoding="utf-8").read()

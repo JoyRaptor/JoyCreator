@@ -1589,7 +1589,7 @@ public class ScreenRecordingPipeline {
     /**
      * Stop recording and release resources
      */
-    public void stopRecording() {
+    public synchronized void stopRecording() {
         if (isStopped) {
             return;
         }
@@ -1649,7 +1649,7 @@ public class ScreenRecordingPipeline {
     /**
      * Release all resources
      */
-    public void release() {
+    public synchronized void release() {
         stopFollowingTurns();
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
         // Must happen before releasing the encoder surface (GLWatermarkRenderer holds a

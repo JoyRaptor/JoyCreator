@@ -126,13 +126,17 @@ class BoardExportCoordinator(private val activity: Activity,
                 } else cellPixels*2
                 else -> cellPixels
             }
-            val limit = if(format in Export.stillFormats) MAX_REGION_PX else MAX_REGION_PX*2L
+            // A still picture of an image board renders in bands, so it holds what one picture can (a page from a
+            // photo, A4 at 300 dpi). Everything else is still one render.
+            val banded = board.kind == BoardKind.CANVAS && format in Export.stillFormats
+            val oneRender = if(banded) ExportPicture.MAX_PICTURE_PX else MAX_REGION_PX
+            val limit = if(format in Export.stillFormats) oneRender else MAX_REGION_PX*2L
             val available = if(scope in Export.stillScopes) formats.toSet() else formats.toSet() - Export.Format.JPEG - Export.Format.WEBP
             val width = container.width.takeIf { it > 0 } ?: activity.resources.displayMetrics.widthPixels
             sheet.show(Export.Input(BoardChromeLayout.Rect(0f,0f,width.toFloat(),dp(236).toFloat()),density,
                 board.id,board.name,frames,board.currentFrameId ?: frames.first(),start,end,board.rect.w,board.rect.h,
                 if(animated) board.fps.toInt().toString() else "",doc.layers.size,(decoded.toDouble()/limit).toFloat().coerceIn(0f,1f),
-                scope,format,scopes.toSet(),available,decoded <= limit && cellPixels <= MAX_REGION_PX,
+                scope,format,scopes.toSet(),available,decoded <= limit && cellPixels <= oneRender,
                 rangePreviewStart = frames.indexOf(start).toFloat()/frames.size,
                 rangePreviewEnd = (frames.indexOf(end)+1).toFloat()/frames.size,
                 displayedScopes = scopes,displayedFormats = formats,

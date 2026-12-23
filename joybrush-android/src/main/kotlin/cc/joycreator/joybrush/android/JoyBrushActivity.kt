@@ -4857,7 +4857,6 @@ class JoyBrushActivity : Activity() {
             val boardId = if (whole) null else boardController?.selectedBoardId
                 ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
             if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
-            if (layered && tooBigForLayers(doc, boardId)) return@menuRow
             boardController?.stopPreview()
             pendingPng = PngTarget(doc.id, boardId, null, paper, layered)
             // The drawing's name as the library shows it ("Drawing 3"), not the document's internal one.
@@ -4889,7 +4888,6 @@ class JoyBrushActivity : Activity() {
             val boardId = if (whole) null else boardController?.selectedBoardId
                 ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.id
             if (!whole && boardId == null) { toast("Choose a board to export"); return@menuRow }
-            if (tooBigForLayers(doc, boardId)) return@menuRow
             boardController?.stopPreview()
             pendingPng = PngTarget(doc.id, boardId, null, paper, layered = true, psd = true)
             val name = if (boardId != null) doc.boards.first { it.id == boardId }.name
@@ -5076,22 +5074,6 @@ class JoyBrushActivity : Activity() {
         boardController?.stopPreview()
         boardExports.show(doc,board.id)
     }
-
-    /** A layered file holds fewer pixels than a picture: a page from a photo is past it. Said before asking where. */
-    private fun tooBigForLayers(doc: cc.joycreator.joybrush.core.doc.JbDocument, boardId: String?): Boolean {
-        val rect = (doc.boards.firstOrNull { it.id == boardId }
-            ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS })?.rect ?: return false
-        if (rect.w.toLong() * rect.h <= cc.joycreator.joybrush.core.render.MAX_REGION_PX) return false
-        toast("This drawing is too big to export with its layers. Export it as a PNG or JPEG: that keeps its full size.")
-        return true
-    }
-
-    /**
-     * What THIS phone calls a file ending in [ext]. Any other type, and Android names a second copy "Board 1.psd (1)",
-     * which nothing opens. Android 10 has a type of its own for .psd; where it has none, the plain one keeps the ending.
-     */
-    private fun typeFor(ext: String): String =
-        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
 
     private fun askWhereToSave() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {

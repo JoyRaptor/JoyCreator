@@ -10,7 +10,10 @@ import java.io.FileOutputStream
  */
 object SpaceReserve {
     private const val NAME = "space.reserve"
-    /** Well over the few megabytes a phone keeps from apps: an 8 MB spare was swallowed by that and the save still failed. */
+    /**
+     * Android keeps a margin from apps (over 80 MB on the test emulator), so a full phone reads 0 free above it and
+     * what is let go here all becomes room. Spare over the drawing is for whatever else has dipped into that margin.
+     */
     private const val SPARE = 64L shl 20
     private const val MOST = 512L shl 20
     /** Never kept unless this much would still be free: the reserve must not be what fills the phone. */

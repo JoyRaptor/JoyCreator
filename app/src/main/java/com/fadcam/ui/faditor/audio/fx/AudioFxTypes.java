@@ -31,6 +31,7 @@ public final class AudioFxTypes {
     public static final String TONE = "tone";
     public static final String QUIET = "quiet";
     public static final String CLEAN = "clean";
+    public static final String STEP_BACK = "stepback";
     /** How many waves a Tone card has (ToneProcessor names them). */
     static final int TONE_WAVES = 6;
 
@@ -105,8 +106,11 @@ public final class AudioFxTypes {
     /** W1-P014: a stretch with a cleaned copy of its own ({@link CleanPatchProcessor}); nothing to run in the chain. */
     public static final Type CLEAN_TYPE = new Type(CLEAN);
 
+    /** W1-P014 (G1): music goes down to {@code under} while somebody talks; {@code auto} = it got the card by itself. */
+    public static final Type STEP_BACK_TYPE = new Type(STEP_BACK, new Param("under", 0f, 1f, 0.25f), new Param("auto", 0f, 1f, 0f));
+
     public static final List<Type> ALL =
-            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE, TONE_TYPE, QUIET_TYPE, CLEAN_TYPE));
+            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE, TONE_TYPE, QUIET_TYPE, CLEAN_TYPE, STEP_BACK_TYPE));
 
     @Nullable
     public static Type get(@Nullable String id) {

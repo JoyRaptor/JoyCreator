@@ -17,6 +17,12 @@
     <string name="sound_clean_already">This sound is cleaned all the way through already.</string>
     <string name="sound_stretch_note">Only on a stretch, %1$s s long</string>
     <string name="sound_left">What is left</string>
+    <string name="sound_steps_back">Step back for a voice</string>
+    <string name="sound_steps_back_hover">Music goes down while somebody talks and comes back by itself, also when the voice is moved or cut later</string>
+    <string name="sound_steps_back_note">Down while somebody talks, and back up by itself. It keeps listening.</string>
+    <string name="sound_steps_back_nobody">Nobody talks over it yet. When somebody does, it goes down by itself.</string>
+    <string name="sound_steps_back_said">The music goes down while somebody talks. Its Effects say how far.</string>
+    <string name="sound_under">Under a voice</string>
     <string name="sound_fix_word">Fix word</string>
     <string name="sound_done">Done</string>
     <string name="sound_cut_done">Cut %1$s s. Tap the + to put it back.</string>

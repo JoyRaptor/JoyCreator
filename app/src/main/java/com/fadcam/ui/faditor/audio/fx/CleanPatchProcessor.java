@@ -28,8 +28,6 @@ import java.util.List;
 public final class CleanPatchProcessor extends BaseAudioProcessor {
     /** How long the change from one to the other takes: the room's noise goes and comes back without a click. */
     static final double MELT_MS = 40;
-    /** The copy reaches this much past the stretch, for the melt. */
-    public static final long SPARE_MS = 100;
     private static final int RATE = 48_000;
 
     /** Where a project keeps its cleaned copies, for one that has moved since its cards were made. */

@@ -2054,12 +2054,40 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         soundDesk = new com.fadcam.ui.faditor.sound.SoundDesk(this, (android.widget.FrameLayout) editorRoot.getParent(),
                 stage, tools, soundDeskHost());
         soundDesk.setCards(new com.fadcam.ui.faditor.sound.StretchCardDesk(this, stretchCardHost()));
+        stepBack.edited();
         editorTimeline.setSoundDesk(soundDesk);
         editorTimeline.picked().listen(set -> { if (set.isPicking()) soundDesk.pickingStarted(); });
         if (transcriptView != null) soundDesk.setTranscript(transcriptView);
         applyPreviewStackElevations();
         soundDesk.look();
     }
+
+    /** W1-P014 (G1): music that steps back for whoever talks; it looks again after every edit. */
+    private final com.fadcam.ui.faditor.audio.StepBackListener stepBack = new com.fadcam.ui.faditor.audio.StepBackListener(
+            new com.fadcam.ui.faditor.audio.StepBackListener.Host() {
+        @Nullable @Override public Timeline timeline() { return project == null || isDestroyed() ? null : project.getTimeline(); }
+        @Override public void hear(@NonNull Uri file, long lengthMs, @NonNull androidx.core.util.Consumer<List<long[]>> then,
+                                   @NonNull Runnable failed) {
+            if (silenceDetector == null) silenceDetector = new SilenceDetector(FaditorEditorActivity.this);
+            silenceDetector.detect(file, 0, lengthMs, 0.35f, new SilenceDetector.Callback() {
+                @Override public void onResult(@NonNull List<long[]> keep, int gaps, long saved) { if (!isDestroyed()) then.accept(keep); }
+                @Override public void onError(@NonNull Exception e) { if (!isDestroyed()) failed.run(); }
+            });
+        }
+        @Override public void changed(@NonNull List<AudioClip> music) {
+            List<AudioClip> all = project.getTimeline().getAudioClips();
+            for (AudioClip c : music) {   // one that is still being got ready takes it too: no player starts over for this
+                int i = all.indexOf(c);
+                if (i >= 0 && i < audioPlayers.size() && audioPlayers.get(i) != null) audioPlayers.get(i).refresh();
+            }
+            if (soundDesk != null) soundDesk.cardsChanged(); else editorTimeline.invalidate();
+            autoSaveHandler.removeCallbacks(autoSaveRunnable);
+            autoSaveHandler.postDelayed(autoSaveRunnable, AUTO_SAVE_DELAY_MS);
+        }
+        @Override public void steppedBack(@NonNull AudioClip music) {
+            JoyToast.done(FaditorEditorActivity.this, R.string.sound_steps_back_said, Toast.LENGTH_LONG).show();
+        }
+    });
 
     /** W1-P014 (E1): Clean, Quiet and Bleep on a stretch. */
     @NonNull
@@ -3043,6 +3071,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             AudioClip sound = new AudioClip(uri, piece.durationMs);
             sound.setLabel(name);
             sound.setOffsetMs(piece.startMs);
+            com.fadcam.ui.faditor.audio.StepBack.onMusic(sound);
             project.getTimeline().addAudioClip(sound);
         }
         int left = shared.size() - plan.strip.size() - plan.sounds.size();
@@ -55703,6 +55732,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // effect layer; cheap (nothing to do without effect layers).
         if (project != null) com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
         swingOnIntoAddedTime();
+        stepBack.edited();   // W1-P014: who talks when may be another now
         pokeRestFrame();   // STU-7 §K.3: every edit takes the frame at rest away
         // STU-8 A-1: every edit ends here (374 call sites), so this is where the picture is told that something
         // changed. Until 12-15 each edit site had to ask for the redraw itself and most never did: a mask, a
@@ -56163,6 +56193,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Place at current playhead position, not beginning
         long playheadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0;
         ac.setOffsetMs(playheadMs);
+        com.fadcam.ui.faditor.audio.StepBack.onMusic(ac);
         project.getTimeline().addAudioClip(ac);
         // One undo step, through the same door a voiceover uses (before 11-24 a picked audio
         // file had no step at all).
@@ -56755,6 +56786,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 long dur = getAudioDuration(uri);
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
+                com.fadcam.ui.faditor.audio.StepBack.onMusic(ac);
                 project.getTimeline().addAudioClip(ac);
                 undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
                 showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
@@ -56889,6 +56921,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 long dur = getAudioDuration(uri);
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
+                com.fadcam.ui.faditor.audio.StepBack.onMusic(ac);
                 project.getTimeline().addAudioClip(ac);
                 undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
                 showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once

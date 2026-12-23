@@ -1429,6 +1429,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     /** Compiles the next program of [pasteStepsAtOnce] or [hairStepsAtOnce], an idle moment (MediaCanvas.prewarmStep); true while there are more. */
     fun compilePasteSteps(): Boolean = atlasMode && ((stepsAtOnce && (blade ?: PasteBladeGl(shaders).also { blade = it }).compileNext()) ||
         (hairStepsAtOnce && (hair ?: PasteHairGl(shaders).also { hair = it }).compileNext()))
+    /**
+     * The pen lifted from a stroke of [b]: a hair brush's programs, if the idle moments have not got to them yet. A stroke that comes
+     * first paints as passes to its end, which a hair brush does well: built inside it, their first use held one frame for 210 to
+     * 270 ms on the Note 9 (queue 1391; about 100 without). A blade as passes is far slower, so its own are built within the stroke.
+     */
+    fun strokeLifted(b: PasteBrush) { if (atlasMode && hairStepsAtOnce && !b.blade) (hair ?: PasteHairGl(shaders).also { hair = it }).readyForStroke() }
     /** Steps painted many at a time ([pasteStepsAtOnce]); the parity probe checks it is not zero. */
     @JvmField var pasteAtOnceSteps = 0L
     /** The same for a hair brush's ([hairStepsAtOnce]). */
@@ -1518,7 +1524,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         if (a == null || !free || clipping || legacyRect || pasteWithout != 0) return false
         val boxes = ArrayList<FloatArray>(steps.size)
         for (s in steps) boxes += layerRect(PasteFootprint.docBounds(s, b, scale.toDouble(), pxPerMm), 2.0) ?: return false
-        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.readyForStroke() } ?: return false
+        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.ready } ?: return false   // else built when the pen lifts ([strokeLifted])
         if (stepList.size < steps.size * HairBatch.STEP_FLOATS) stepList = FloatArray(steps.size * HairBatch.STEP_FLOATS)
         val carry = heapCarry.copyOf()   // the passes work these pushes out again if this frame turns out to be theirs
         var reach = 0; var most = 0

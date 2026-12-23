@@ -347,10 +347,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             fun look() {
                 if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ look() }, 200); return }
                 canvas.runMergeLookProbe { result ->
-                    // A line of its own for each check: the whole report is longer than one log line may be.
+                    // The probe itself logs a line for each check as it goes.
                     val report = org.json.JSONObject(result)
-                    val rows = report.optJSONArray("rows")
-                    for (i in 0 until (rows?.length() ?: 0)) Log.i(TAG, "mergeLook ${rows!!.getJSONObject(i)}")
                     Log.i(TAG, "mergeLook TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
                     Log.i(TAG, "done")
                     onDone()

@@ -6,7 +6,7 @@ import java.util.List;
 /** DOC-1a: one block of a document. Which fields matter depends on {@link #kind}. Pure Java. */
 public final class Block {
 
-    public enum Kind { HEADING, PARAGRAPH, BULLET_ITEM, ORDERED_ITEM, CODE, QUOTE, RULE, TABLE }
+    public enum Kind { HEADING, PARAGRAPH, BULLET_ITEM, ORDERED_ITEM, CODE, QUOTE, RULE, TABLE, PICTURE }
 
     /** Table column alignment. */
     public enum Align { LEFT, CENTER, RIGHT }
@@ -27,6 +27,15 @@ public final class Block {
     public List<List<Span>> header = new ArrayList<>();
     public List<List<List<Span>>> rows = new ArrayList<>();
     public List<Align> align = new ArrayList<>();
+
+    /** A picture on a line of its own: its source as written, and the width asked for ({@code |300}), 0 for none. */
+    public String src = "";
+    public int askedWidth;
+    /** Inside an Obsidian callout: its type in lower case ("note", "warning"), null outside one. */
+    public String callout;
+    /** Blocks of one callout share a box number (above 0); {@link #calloutTitle} marks its title line. */
+    public int box;
+    public boolean calloutTitle;
 
     public Block(Kind kind) {
         this.kind = kind;

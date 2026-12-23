@@ -104,6 +104,41 @@ public final class DocText {
         return true;
     }
 
+    /** Write {@code body} the way {@code like} was written, unless the file already says exactly that. */
+    public static boolean saveAs(JoyFolder jf, String rel, String body, Text like) throws IOException {
+        byte[] b = encode(body, like);
+        if (jf.fs.stat(rel) != null && java.util.Arrays.equals(b, jf.readAll(rel))) return false;
+        jf.writeAtomic(rel, b);
+        return true;
+    }
+
+    /**
+     * Two people (or two apps) changed the same document: {@code base} is what both began with. The words with both changes
+     * in them, or null when they changed the same place and one has to win.
+     */
+    public static String merge(String base, String mine, String theirs) {
+        if (mine.equals(theirs) || base.equals(theirs)) return mine;
+        if (base.equals(mine)) return theirs;
+        int[] a = change(base, mine), b = change(base, theirs);
+        boolean aFirst = a[0] < b[0] || (a[0] == b[0] && a[1] < b[1]);
+        int[] one = aFirst ? a : b, two = aFirst ? b : a;
+        String o = aFirst ? mine : theirs, t = aFirst ? theirs : mine;
+        if (one[1] >= two[0]) return null;                              // touching counts as the same place
+        return base.substring(0, one[0]) + o.substring(one[0], one[2]) + base.substring(one[1], two[0])
+                + t.substring(two[0], two[2]) + base.substring(two[1]);
+    }
+
+    /** Where {@code now} differs from {@code was}: {from, to in was, to in now}. */
+    public static int[] change(String was, String now) {
+        int p = 0, n = Math.min(was.length(), now.length());
+        while (p < n && was.charAt(p) == now.charAt(p)) p++;
+        if (p > 0 && Character.isHighSurrogate(was.charAt(p - 1))) p--;
+        int s = 0;
+        while (s < n - p && was.charAt(was.length() - 1 - s) == now.charAt(now.length() - 1 - s)) s++;
+        if (s > 0 && Character.isLowSurrogate(was.charAt(was.length() - s))) s--;
+        return new int[]{p, was.length() - s, now.length() - s};
+    }
+
     /**
      * A new, empty document: a free name in {@code dir} ("Untitled.md", "Untitled 2.md"), written and indexed.
      * {@code firstLine} may be null; Markdown files start with it as a heading.

@@ -70,6 +70,8 @@ public final class DocEditActivity extends AppCompatActivity {
     private boolean saveAgain;
     /** Back was pressed and the app could not keep the words: leave once the folder has them, else ask. */
     private boolean leaveWhenSaved;
+    /** The same file open in another app (Obsidian beside this one): its changes come in as they are saved. */
+    private com.fadcam.doc.DocWatch watch;
 
     public static Intent intent(@NonNull Context c, @NonNull String rel) {
         return new Intent(c, DocEditActivity.class).putExtra(EXTRA_PATH, rel);
@@ -150,6 +152,13 @@ public final class DocEditActivity extends AppCompatActivity {
         reading = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_READ, false);
         paintSides();
         setContentView(root);
+        watch = new com.fadcam.doc.DocWatch(this, new com.fadcam.doc.DocWatch.Room() {
+            @Override public java.util.Collection<String> documents() {
+                return loaded ? java.util.Collections.singletonList(rel) : java.util.Collections.emptyList();
+            }
+
+            @Override public void changed(@NonNull String r) { changedOutside(); }
+        });
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { leave(); }
         });
@@ -245,23 +254,40 @@ public final class DocEditActivity extends AppCompatActivity {
         final Context app = getApplicationContext();
         final DocDrafts keep = drafts();
         JoyFolderHome.io().execute(() -> {
-            boolean ok;
+            boolean ok, twoChanged = false;
+            String write = body;
             try {
                 JoyFolder jf = JoyFolderHome.open(app);
                 if (jf == null) throw new java.io.IOException("folder unreachable");
-                DocText.save(jf, rel, was, body);
+                // another app may have saved it since: its words stay, unless both changed the same place
+                if (jf.fs.stat(rel) != null) {
+                    String now = DocText.decode(jf.readAll(rel)).body;
+                    if (!now.equals(was.body)) {
+                        String both = DocText.merge(was.body, body, now);
+                        if (both != null) write = both;
+                        else twoChanged = true;
+                    }
+                }
+                DocText.saveAs(jf, rel, write, was);
                 jf.saveIndex();
                 ok = true;
             } catch (Exception ex) {
                 FLog.w("DocEdit", "could not save " + rel, ex);
                 ok = false;
             }
-            final boolean done = ok;
+            final boolean done = ok, clash = twoChanged;
+            final String written = write;
             if (ok) keep.drop(rel);
             else if (!keep.keep(rel, body)) FLog.w("DocEdit", "no room to keep the unsaved words of " + rel);
             main.post(() -> {
                 saving = false;
-                if (done) opened = new DocText.Text(body, was.bom, was.newline);
+                if (done) {
+                    opened = new DocText.Text(written, was.bom, was.newline);
+                    if (clash) JoyToast.error(app, R.string.doc_edit_two_changed, Toast.LENGTH_LONG).show();
+                    String here = words.getText().toString();
+                    String shown = DocText.merge(body, here, written);              // typed on while it was being written
+                    if (shown != null && !shown.equals(here) && !isDestroyed()) bringIn(shown);
+                }
                 else JoyToast.error(app, R.string.doc_edit_save_failed, Toast.LENGTH_LONG).show();
                 // Back pressed while this was being written: the words typed after it began were lost (edge hunt 12-22).
                 boolean more = saveAgain && !words.getText().toString().equals(body);
@@ -280,6 +306,56 @@ public final class DocEditActivity extends AppCompatActivity {
         });
     }
 
+    /** Another app saved this file while it is open here: its words come in, and what was being read or typed stays put. */
+    private void changedOutside() {
+        if (!loaded || opened == null) return;
+        if (saving) { main.postDelayed(this::changedOutside, 800); return; }
+        JoyFolderHome.io().execute(() -> {
+            DocText.Text t = null;
+            try {
+                JoyFolder jf = JoyFolderHome.open(this);
+                if (jf != null) t = DocText.decode(jf.readAll(rel));
+            } catch (Exception e) {
+                FLog.w("DocEdit", "changed outside but could not be read: " + rel, e);
+            }
+            final DocText.Text now = t;
+            main.post(() -> {
+                if (now == null || isFinishing() || isDestroyed() || saving || now.body.equals(opened.body)) return;
+                String here = words.getText().toString(), both = DocText.merge(opened.body, here, now.body);
+                if (both == null) return;                                        // the same place: the next save asks again and says so
+                opened = now;
+                FLog.i("DocEdit", "changed outside: " + rel + " brought in");
+                bringIn(both);
+            });
+        });
+    }
+
+    /** Put {@code body} in the editor by changing only what differs, so the cursor and the line on screen stay. */
+    private void bringIn(@NonNull String body) {
+        String here = words.getText().toString();
+        if (here.equals(body)) return;
+        int[] d = DocText.change(here, body);
+        android.text.Layout l = words.getLayout();
+        int top = Math.max(0, scroll.getScrollY() - words.getTotalPaddingTop());
+        int line = l == null ? 0 : l.getLineForVertical(top);
+        int at = l == null ? 0 : l.getLineStart(line), into = l == null ? 0 : top - l.getLineTop(line);
+        int to = at < d[0] ? at : at >= d[1] ? at + d[2] - d[1] : d[0];
+        words.getText().replace(d[0], d[1], body, d[0], d[2]);
+        words.post(() -> {
+            android.text.Layout n = words.getLayout();
+            if (n == null) return;
+            int y = n.getLineTop(n.getLineForOffset(Math.min(to, n.getText().length()))) + into;
+            scroll.scrollTo(0, Math.max(0, y + (l != null && at == 0 && into == 0 ? 0 : words.getTotalPaddingTop())));
+        });
+        if (reading) reader.setText(rel, body);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (watch != null) watch.start();
+    }
+
     /** Show the page (true) or the plain words (false); {@code remember} keeps the choice for the next document. */
     private void showReading(boolean read, boolean remember) {
         if (remember) getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_READ, read).apply();
@@ -288,7 +364,7 @@ public final class DocEditActivity extends AppCompatActivity {
         if (read && loaded) {
             android.view.inputmethod.InputMethodManager imm = getSystemService(android.view.inputmethod.InputMethodManager.class);
             if (imm != null) imm.hideSoftInputFromWindow(words.getWindowToken(), 0);
-            reader.setText(words.getText().toString());
+            reader.setText(rel, words.getText().toString());
             reader.setVisibility(View.VISIBLE);
             scroll.setVisibility(View.GONE);
             FLog.i(DocReadView.TAG, "side read");
@@ -321,6 +397,7 @@ public final class DocEditActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (watch != null) watch.stop();
         save(true);
     }
 

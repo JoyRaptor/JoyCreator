@@ -523,7 +523,7 @@ function Sign-Bundle([string] $aab) {
 function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [string] $apkRun = "", [string] $variant = "") {
     if (-not $ref -or -not $script) { throw "usage: emulator <ref> <script> [phone|tablet|both|phone33]" }
     if (-not $profiles) { $profiles = "phone" }
-    if ($profiles -notin @("phone", "tablet", "both", "phone33", "tablet33")) { throw "profiles: phone, tablet, both or phone33 (Android 13)" }
+    if ($profiles -notin @("phone", "tablet", "both", "phone33", "tablet33", "phonelow")) { throw "profiles: phone, tablet, both, phonelow (small memory) or phone33 (Android 13)" }
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
     if (-not $variant) { $variant = "defaultDebug" }

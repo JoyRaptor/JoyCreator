@@ -262,6 +262,7 @@
                 android:layout_height="wrap_content"
                 android:minWidth="78dp"
                 android:minHeight="26dp"
+                android:paddingHorizontal="10dp"
                 android:maxLines="1"
                 android:layout_gravity="top|center_horizontal"
                 android:layout_marginTop="12dp"

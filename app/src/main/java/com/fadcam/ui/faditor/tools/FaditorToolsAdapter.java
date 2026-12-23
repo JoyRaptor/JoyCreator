@@ -951,7 +951,9 @@ public class FaditorToolsAdapter {
         // Spec 1: labels never wrap — single line, autosized down to fit the
         // fixed cell width. "transitions"/"transcript" previously wrapped.
         label.setMaxLines(1);
-        label.setSingleLine(true);
+        // A single-line label never steps down for its WIDTH, only its height; at a bigger text size it has to.
+        label.setSingleLine(sd <= d);
+        label.setMaxLines(1);
         // Degrade gracefully: if a label still cannot fit at the 7sp floor, lose the END of
         // it rather than centre-cropping, which throws away the first letters too.
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);

@@ -134,7 +134,7 @@ public final class HoverLabels {
             if (TextUtils.isEmpty(tip) || TextUtils.equals(tip, said)) return;
             t.setContentDescription(tip);
             t.setTag(R.id.said_from_hover, tip);
-        } else if (t.getImportantForAccessibility() == View.IMPORTANT_FOR_ACCESSIBILITY_AUTO) {
+        } else if (t.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_NO) {   // (every TextView starts as YES)
             t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         }
     }

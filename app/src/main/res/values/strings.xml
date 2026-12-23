@@ -3238,6 +3238,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="toast_preview_only_front_back">Live preview is available only for Front/Back camera</string>
     <string name="toast_camera_permission_denied">Camera permission is off. Allow it in Settings to record.</string>
     <string name="toast_camera_not_responding">Camera service not responding. Try again.</string>
+    <string name="overlay_tile">Floating recorder</string>
     <string name="record_did_not_start">The recording didn\'t start, so nothing was recorded. Tap Record to try again.</string>
     <string name="camera_would_not_open">The camera won\'t open. Another app may be using it, or it is switched off on this phone.</string>
     <string name="toast_camera_not_found">Couldn\'t find the camera you chose</string>

@@ -255,3 +255,26 @@ A full phone, first run and the SD card, same day (emulator 51125625231 failing,
 - SD card out with a note open, and back in: nothing lost, no crash (5/5).
 
 EDGE-a closed on the emulator (`edges_export` 51157111274): refused during the export with the reason, works afterwards. Nothing of the edge hunt is left in POINTS.
+
+## A real person's mess in the Library, 2026-12-23
+
+Walks `libmess_{many,behind,full,denied,card}` (`tools/cloud/emulator/libmess.py`): 1,996 files, 4-hour films, half-copied and
+empty files, Arabic and emoji names, one name twice, files deleted by another app while the Library is open, a phone with no
+room, the folder's access taken away, the SD card pulled. Old app: 51323398849, 51323399649, 51329403107. Fixed app: RUNS.
+
+Speed was fine and is unchanged: first cards 0.7 s after the tap, all 1,996 in about 2 s.
+
+Fixed, each with a check that failed first:
+- Half-copied projects, drawings and characters were left out of the Library without a word. They show as "Can't be read", say why
+  when tapped, and can be shared or moved to Trash. A second copy of a project or drawing shows as "Another copy".
+- A half-copied look or character opened its room on another one with no message. It says so and stays shut.
+- A file another app had deleted kept its card after open, rename, move, Trash and share. It says so and the card goes.
+- A folder deleted while the Library was reading made the whole Joy Creator folder "can't be reached" (2 times in 6). It is skipped.
+- Folder access gone or the card out: the Library said "Nothing here yet" and the lobby "0 items". Both say the folder can't be
+  reached and nothing in it has been deleted; the Library has a button to the folder's settings.
+- A full phone: a file had gone to Trash but was called a failure, and it could come back without its folder. A little room
+  (128 KB, `.joycreator/room`) is set aside for the note of where it came from.
+- A cut-short copy could replace the original when a move had to copy, or leave a half file behind.
+- A broken sound was called a video.
+
+Seen and left: "Another copy" can't be opened as a project of its own; a half-copied photo opens with what it has and no word.

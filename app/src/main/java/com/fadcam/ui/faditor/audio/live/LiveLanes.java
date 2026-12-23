@@ -93,7 +93,7 @@ public final class LiveLanes implements LaneSync {
                 return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000);
             }
         });
-        output = new LaneOutput(app, mixer, clock, () -> main.post(() -> say(true)));
+        output = new LaneOutput(app, mixer, clock, () -> main.post(() -> say(true)), readers::tell);
     }
 
     // ── the editor's side ──

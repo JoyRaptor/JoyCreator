@@ -112,6 +112,19 @@ final class SourceReaders {
         if (again && !resting) read.postDelayed(tidy, 500);
     }
 
+    /** For the log: what each reader has done. */
+    void tell() {
+        read.post(() -> {
+            StringBuilder s = new StringBuilder();
+            for (Reader r : readers) {
+                PieceReader p = r.reader;
+                s.append("\n  ").append(r.uri.getLastPathSegment()).append(r.run.idle() ? " idle" : " busy").append(r.asleep ? " asleep" : "").append(", from ").append(r.fromUs / 1000)
+                        .append(" at ").append(r.run.atUs() / 1000).append(" ms, open ").append(SystemClock.elapsedRealtime() - r.askedAt).append(" ms; ").append(p == null ? "opening" : p.report());
+            }
+            com.fadcam.FLog.d("SourceReaders", "readers" + s);
+        });
+    }
+
     void close() { read.post(() -> { for (Reader r : new ArrayList<>(readers)) r.letGo(); }); }
 
     private final class Reader implements PieceReader.Sink {
@@ -120,7 +133,7 @@ final class SourceReaders {
         final SourceRun run;
         long idleSince;
         boolean gone, heard;
-        @Nullable private PieceReader reader;   // opening thread
+        @Nullable private volatile PieceReader reader;   // opening thread
         private byte[] pcm = new byte[0];
         private int channels;
 

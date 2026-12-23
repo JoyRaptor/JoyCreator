@@ -7,8 +7,8 @@ import androidx.annotation.NonNull;
 import java.nio.ByteBuffer;
 
 /**
- * A decoder's samples as the 16-bit ones the speaker and the picture take. A 24-bit, 32-bit or float recording comes out of
- * the decoder as it is; read as 16-bit it was loud noise at the wrong speed.
+ * A decoder's samples as the 16-bit ones the speaker and the picture take. Android 11 hands every recording over as 16-bit
+ * (tested 12-23); a decoder may say otherwise (KEY_PCM_ENCODING), and read as 16-bit that would be noise.
  */
 final class PcmShorts {
     private static final int PCM_24 = 21, PCM_32 = 22;    // AudioFormat.ENCODING_PCM_24BIT_PACKED, _32BIT (API 31)

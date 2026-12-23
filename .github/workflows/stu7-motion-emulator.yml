@@ -240,6 +240,7 @@ jobs:
             drawertoggle) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioDrawerToggleUndoTest ;;
             outside) CLASSES=com.fadcam.ui.faditor.motion.emu.OutsideWorldTest ;;
             doors) CLASSES=com.fadcam.joyfolder.studio.OtherAppsDoorsTest ;;
+            longday) CLASSES=com.fadcam.ui.faditor.motion.emu.JoybotLongDayTest ;;
             webcards) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioWebCardsTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;

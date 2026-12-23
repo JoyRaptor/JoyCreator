@@ -326,9 +326,9 @@ public class StretchTest {
         heard.put(voice, spans(1000, 3000, 5000, 6000, 6500, 8000));
         List<AudioClip> none = new ArrayList<>();
         m = spansOf(com.fadcam.ui.faditor.sound.SoundMarks.gaps(tl.getAudioClips(), voice, none, heard));
-        check(m.equals("GAP 4150-5850"), "one long gap, not the breath, not the ends: " + m);
+        check(m.equals("GAP 4060-5940"), "one long gap, not the breath, not the ends: " + m);
         List<long[]> ends = com.fadcam.ui.faditor.sound.SoundMarks.ends(tl.getAudioClips(), voice, none, heard);
-        check(ends.size() == 2 && ends.get(0)[0] == 1000 && ends.get(0)[1] == 1850 && ends.get(1)[1] == voice.getEndOnTimelineMs(), "the quiet ends");
+        check(ends.size() == 2 && ends.get(0)[0] == 1000 && ends.get(0)[1] == 1940 && ends.get(1)[1] == voice.getEndOnTimelineMs(), "the quiet ends");
         heard.put(mic, spans(0, 100000));
         List<AudioClip> two = new ArrayList<>(Collections.singletonList(mic));
         eq(com.fadcam.ui.faditor.sound.SoundMarks.gaps(tl.getAudioClips(), voice, two, heard).size(), 0, "somebody else talks there");

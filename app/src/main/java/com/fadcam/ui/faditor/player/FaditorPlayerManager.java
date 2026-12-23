@@ -232,6 +232,9 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (!paused) return;
         SeekParameters was = p.getSeekParameters();
         p.setSeekParameters(SeekParameters.EXACT);
+        // The player skips a seek to the millisecond it is already at, and draws nothing (Media3 1.9.1; Note 9, 12-23:
+        // the first title still took frame 0 to 1). One step aside first makes the seek that counts a real one.
+        p.seekTo(p.getCurrentMediaItemIndex(), at > 0 ? at - 1 : 1);
         p.seekTo(p.getCurrentMediaItemIndex(), at);
         p.setSeekParameters(was);
     }

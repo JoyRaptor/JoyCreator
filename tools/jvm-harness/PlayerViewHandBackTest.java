@@ -78,6 +78,9 @@ public class PlayerViewHandBackTest {
         String move = body(src, "public void moveVideo(");
         check(move.contains("SeekParameters.EXACT") && move.indexOf("move.run()") < move.indexOf("p.seekTo("),
                 "a surface move of a paused film is followed by an exact seek");
+        check(count(move, "p.seekTo(") == 2 && move.contains("at > 0 ? at - 1 : 1")
+                        && move.lastIndexOf("p.seekTo(p.getCurrentMediaItemIndex(), at);") > move.indexOf("at - 1"),
+                "a step aside comes before it: the player skips a seek to where it already is");
         check(move.indexOf("DrawnFrame.on(p)") >= 0 && move.indexOf("DrawnFrame.on(p)") < move.indexOf("move.run()"),
                 "the frame on screen is read before the move (after it the next frame may be drawn)");
         check(body(src, "public void restoreLiveVideoOutput()").contains("moveVideo(p"),

@@ -792,6 +792,7 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 | Export with the phone on its side | the Export button was off the screen | always there; the choices scroll |
 | Turned twice while it exports | fine | fine, one file |
 | Long title or look name in emoji, Hebrew, Chinese | half an emoji, or too long to save (up to 350 bytes; a phone takes 255) | whole letters, 200 bytes at most |
+| An emoji among Hebrew or Arabic words | a blank disc | its face, as when it stands alone |
 | Silence, an hour of music, 24-bit, 32-bit and float recordings, microphone refused three times | fine | fine |
 | One letter, a full stop, emoji, family emoji, Hebrew, Arabic, mixed, 300 letters as pictures | fine | fine |
 - Opening MusicScape stops music another app is playing, because its demo song starts by itself. In Microphone the other music goes on.

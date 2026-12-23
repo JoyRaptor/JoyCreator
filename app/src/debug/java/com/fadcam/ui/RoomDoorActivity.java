@@ -245,9 +245,17 @@ public final class RoomDoorActivity extends Activity {
             case "capture": cls = "com.fadcam.MainActivity"; break;
             // "whatsnew": What's New (not exported); with --es preview_update stable|beta it shows that update prompt over it (UI1-a).
             case "whatsnew": cls = "cc.joycreator.updates.WhatsNewScreen"; break;
+            // "player": the video player (not exported) on a test file in the app's own files folder: --es video <path under files/> (BOT2-k).
+            case "player": cls = "com.fadcam.ui.player.PlayerActivity"; break;
             default: return null;
         }
         Intent i = new Intent().setClassName(this, cls);
+        if ("player".equals(room)) {
+            String v = getIntent() == null ? null : getIntent().getStringExtra("video");
+            if (v == null) return null;
+            java.io.File f = new java.io.File(getFilesDir(), v);
+            i.setData(android.net.Uri.fromFile(f)).putExtra("item_display_name", f.getName());
+        }
         // EVD-a/b/e: JoyBrush's debug picture extras (jb_test_import, jb_test_clip, jb_test_picture) pass straight through
         if (room.startsWith("joybrush") && getIntent() != null) {
             // SAFE-a: --es joybrush_drawing_file <working file name> opens that drawing (a damaged TEST file, say)

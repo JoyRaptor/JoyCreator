@@ -52,6 +52,8 @@ public final class StudioWebCardsTest {
     private ServerSocket server;
     private final List<String> asked = Collections.synchronizedList(new ArrayList<>());
     private Context app;
+    /** What this phone had been told about web cards, put back afterwards. */
+    private java.util.Map<String, ?> told;
 
     @Before public void website() throws Exception {
         app = MotionEmu.ins().getTargetContext();
@@ -59,6 +61,7 @@ public final class StudioWebCardsTest {
         android.accessibilityservice.AccessibilityServiceInfo eyes = MotionEmu.ins().getUiAutomation().getServiceInfo();
         eyes.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
         MotionEmu.ins().getUiAutomation().setServiceInfo(eyes);
+        told = new java.util.HashMap<>(app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).getAll());
         app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).edit().clear().commit();
         server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
         SlideWeb.standInPort = server.getLocalPort();
@@ -84,6 +87,20 @@ public final class StudioWebCardsTest {
     @After public void closed() throws Exception {
         SlideWeb.standInPort = -1;
         server.close();
+        android.content.SharedPreferences.Editor e = app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).edit().clear();
+        for (java.util.Map.Entry<String, ?> k : told.entrySet()) {
+            Object v = k.getValue();
+            if (v instanceof String) e.putString(k.getKey(), (String) v);
+            else if (v instanceof Boolean) e.putBoolean(k.getKey(), (Boolean) v);
+            else if (v instanceof Integer) e.putInt(k.getKey(), (Integer) v);
+            else if (v instanceof Long) e.putLong(k.getKey(), (Long) v);
+            else if (v instanceof java.util.Set) {
+                java.util.Set<String> words = new java.util.HashSet<>();
+                for (Object o : (java.util.Set<?>) v) words.add(String.valueOf(o));
+                e.putStringSet(k.getKey(), words);
+            } else throw new AssertionError("not put back: " + k.getKey());
+        }
+        e.commit();
     }
 
     @Test public void aPastedCardAsksAndTheFilmSaysWhatIsMissing() throws Exception {

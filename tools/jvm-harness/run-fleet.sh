@@ -45,4 +45,6 @@ fault "sure of anything" SoundMatch.java 's/best >= SURE \&\& best > next \* 1.2
 fault "loudness instead of rises" SoundMatch.java 's/Math.max(0f, (float) (Math.log(loud\[i\] + 1e-3) - Math.log(loud\[i - 1\] + 1e-3)))/loud[i] * 0f/'
 fault "offset the wrong way" SoundMatch.java 's/Math.round(at \* 1000.0/-Math.round(at * 1000.0/'
 fault "two phones, one name" AngleNames.java 's/taken.contains(n)/n.isEmpty()/'
+# The phone's own name is often a person's: nothing in the fleet may read it (12-23).
+if grep -rnE "device_name|DEVICE_NAME|bluetooth_name" $S; then echo "FAIL the phone's own name is read"; bad=1; fi
 exit $(( REAL != 0 || bad != 0 ))

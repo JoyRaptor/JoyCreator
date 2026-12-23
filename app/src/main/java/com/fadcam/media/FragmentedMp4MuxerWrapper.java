@@ -41,6 +41,8 @@ public class FragmentedMp4MuxerWrapper {
     private final FragmentFileWriter fileWriter;
     /** Told once when the file can no longer be written (disk full, storage removed). */
     private volatile Runnable writeFailureListener;
+    /** Whether Remote's page shows this recording: only the camera's recorder asks for it ({@link #showOnRemote}). */
+    private volatile boolean onRemote;
     private final Object muxerLock = new Object();
     private boolean started = false;
     private boolean released = false;
@@ -121,6 +123,11 @@ public class FragmentedMp4MuxerWrapper {
                 .setFragmentDurationMs(2000) // 2 seconds per fragment for stable streaming
                 .build();
         // FLog.d(TAG, "Created FragmentedMp4Muxer with 1s fragments and live streaming callback for file descriptor");
+    }
+
+    /** This is the camera: browsers signed in to Remote may watch it. Ask before the first sample is written. */
+    public void showOnRemote() {
+        onRemote = true;
     }
 
     private FragmentFileWriter newFileWriter(FileOutputStream out) {
@@ -696,15 +703,15 @@ public class FragmentedMp4MuxerWrapper {
             // previous streaming session must never silently suppress local saves.
             RemoteStreamManager.StreamingMode streamingMode = RemoteStreamManager.getInstance().getStreamingMode();
             boolean serverActive = RemoteStreamManager.getInstance().isStreamingEnabled();
-            boolean shouldSaveToDisk = !serverActive
-                || (streamingMode == RemoteStreamManager.StreamingMode.STREAM_AND_SAVE);
+            boolean shouldSaveToDisk = com.fadcam.streaming.RemoteFeed.writesFile(onRemote, serverActive,
+                    streamingMode == RemoteStreamManager.StreamingMode.STREAM_ONLY);
             
             if (segment.isInitSegment) {
                 // Initialization segment (ftyp + moov)
                 FLog.i(TAG, "📦 [SEGMENT] Received INIT segment: " + data.length + " bytes");
                 
                 // Send to RemoteStreamManager for HLS streaming
-                RemoteStreamManager.getInstance().onInitializationSegment(data);
+                if (onRemote) RemoteStreamManager.getInstance().onInitializationSegment(data);
                 initSegmentSent = true;
                 
                 // Write to file only if STREAM_AND_SAVE mode
@@ -720,7 +727,9 @@ public class FragmentedMp4MuxerWrapper {
                     ": " + (data.length / 1024) + " KB, duration: " + segment.durationMs + " ms");
                 
                 // Send to RemoteStreamManager for HLS streaming
-                if (initSegmentSent) {
+                if (!onRemote) {
+                    // not the camera: only the file has it
+                } else if (initSegmentSent) {
                     RemoteStreamManager.getInstance().onFragmentComplete(segment.segmentNr, data, segment.durationMs);
                 } else {
                     FLog.w(TAG, "⚠️ Fragment #" + segment.segmentNr + 

@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
  *   adb shell am broadcast -n com.fadcam.beta/com.fadcam.debug.ViewTreeDumpReceiver --es out dump1.xml
  *   adb shell run-as com.fadcam.beta cat files/viewtree/dump1.xml
  * The receiver's result data is "ok" or "failed: ...". Each call first deletes the older dumps so none can be read by mistake.
+ * "--ez access true" adds what a screen reader is told of each view and whether its words are cut off (access.py reads it).
  * Limits: the activity's own views only, or with "--ez all true" every window of the app (no system dialogs); a Compose screen shows as one node.
  */
 public final class ViewTreeDump {
@@ -45,7 +46,7 @@ public final class ViewTreeDump {
     }
 
     /** Must run on the main thread (a broadcast receiver does). Returns "ok" or "failed: why". */
-    static String dumpTo(Context ctx, String name, boolean allWindows) {
+    static String dumpTo(Context ctx, String name, boolean allWindows, boolean access) {
         Activity a = resumed.get();
         if (a == null) return "failed: no activity in front";
         if (name == null || !name.matches("[A-Za-z0-9_.-]{1,60}\\.xml")) return "failed: bad file name";
@@ -59,8 +60,8 @@ public final class ViewTreeDump {
             StringBuilder sb = new StringBuilder(8192);
             sb.append("<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>\n<hierarchy rotation=\"0\">\n");
             if (allWindows && android.os.Build.VERSION.SDK_INT >= 29) {
-                for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) walk(w, sb, 0);
-            } else walk(a.getWindow().getDecorView(), sb, 0);
+                for (View w : android.view.inspector.WindowInspector.getGlobalWindowViews()) walk(w, sb, 0, access);
+            } else walk(a.getWindow().getDecorView(), sb, 0, access);
             sb.append("</hierarchy>\n");
             File tmp = new File(dir, name + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(sb.toString().getBytes(StandardCharsets.UTF_8)); }
@@ -71,7 +72,7 @@ public final class ViewTreeDump {
         }
     }
 
-    private static void walk(View v, StringBuilder sb, int depth) {
+    private static void walk(View v, StringBuilder sb, int depth, boolean access) {
         if (v.getVisibility() != View.VISIBLE) return;
         int[] loc = new int[2];
         v.getLocationOnScreen(loc);
@@ -93,15 +94,84 @@ public final class ViewTreeDump {
                 .append("\" enabled=\"").append(v.isEnabled())
                 .append("\" selected=\"").append(v.isSelected())
                 .append("\" bounds=\"[").append(r.left).append(',').append(r.top).append("][").append(r.right).append(',').append(r.bottom).append("]\"");
+        if (access) forAccess(v, sb);
         if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 0) {
             sb.append(">\n");
             ViewGroup g = (ViewGroup) v;
-            for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), sb, depth + 1);
+            for (int i = 0; i < g.getChildCount(); i++) walk(g.getChildAt(i), sb, depth + 1, access);
             for (int i = 0; i < depth; i++) sb.append(' ');
             sb.append("</node>\n");
         } else {
             sb.append(" />\n");
         }
+    }
+
+    /** What a screen reader is told (told, state, role, heading, hidden), whether only a touch works it, and any words cut off. */
+    private static void forAccess(View v, StringBuilder sb) {
+        android.view.accessibility.AccessibilityNodeInfo i = v.createAccessibilityNodeInfo();
+        if (i != null) {
+            CharSequence told = i.getContentDescription() != null ? i.getContentDescription() : i.getText();
+            put(sb, "told", told);
+            put(sb, "role", i.getClassName());
+            if (android.os.Build.VERSION.SDK_INT >= 30) put(sb, "state", i.getStateDescription());
+            if (android.os.Build.VERSION.SDK_INT >= 28 && i.isHeading()) put(sb, "heading", "true");
+            if (i.isSelected() || i.isChecked()) put(sb, "on", "true");
+            if (i.isClickable()) put(sb, "press", "true");
+            if (i.isLongClickable()) put(sb, "hold", "true");
+        }
+        if (!v.isImportantForAccessibility()) put(sb, "quiet", "true");
+        if (v.getImportantForAccessibility() == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS) put(sb, "hidden", "true");
+        if (v.getAccessibilityNodeProvider() != null) put(sb, "parts", "true");
+        if (v.getAlpha() < 0.05f) put(sb, "unseen", "true");
+        if (v.getTouchDelegate() != null) put(sb, "delegate", "true");
+        if (takesTouch(v)) put(sb, "touch", "true");
+        if (v instanceof TextView) cut((TextView) v, sb);
+    }
+
+    /** The view has a touch listener of its own, or its class handles touches. */
+    private static boolean takesTouch(View v) {
+        try {
+            java.lang.reflect.Field f = View.class.getDeclaredField("mListenerInfo");
+            f.setAccessible(true);
+            Object info = f.get(v);
+            if (info != null) {
+                java.lang.reflect.Field t = info.getClass().getDeclaredField("mOnTouchListener");
+                t.setAccessible(true);
+                if (t.get(info) != null) return true;
+            }
+        } catch (Throwable ignored) { /* this Android doesn't let us look */ }
+        for (Class<?> c = v.getClass(); c != null && !c.getName().startsWith("android"); c = c.getSuperclass()) {
+            try {
+                c.getDeclaredMethod("onTouchEvent", android.view.MotionEvent.class);
+                return true;
+            } catch (NoSuchMethodException ignored) { /* look further up */ }
+        }
+        return false;
+    }
+
+    /** cut="end" (three dots), "below" (lines that don't fit), "side" (a line wider than its room); sp = the size of the words. */
+    private static void cut(TextView t, StringBuilder sb) {
+        android.text.Layout l = t.getLayout();
+        if (l == null || t.getText().length() == 0) return;
+        put(sb, "px", String.valueOf(Math.round(t.getTextSize())));
+        put(sb, "ink", String.format("%08x", t.getCurrentTextColor()));
+        if (t instanceof android.widget.EditText) return;     // a box to type in scrolls
+        String how = "";
+        for (int n = 0; n < l.getLineCount(); n++) if (l.getEllipsisCount(n) > 0) how = "end";
+        int high = t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom();
+        int wide = t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight();
+        int shown = t.getMaxLines() > 0 ? Math.min(t.getMaxLines(), l.getLineCount()) : l.getLineCount();
+        if (how.isEmpty() && t.getHeight() > 0) {
+            // a line's room for tails and accents may be cut with nothing lost: count from the first baseline's top to the last's foot
+            int foot = l.getLineBaseline(shown - 1) + Math.round(t.getPaint().getFontMetrics().descent * 0.6f);
+            if (shown < l.getLineCount() || foot > high + 2) how = "below";
+            else for (int n = 0; n < shown; n++) if (l.getLineWidth(n) > wide + 3) how = "side";
+        }
+        if (!how.isEmpty()) put(sb, "cut", t.getEllipsize() == android.text.TextUtils.TruncateAt.MARQUEE ? "marquee" : how);
+    }
+
+    private static void put(StringBuilder sb, String key, CharSequence value) {
+        if (value != null && value.length() > 0) sb.append(' ').append(key).append("=\"").append(esc(value.toString())).append('"');
     }
 
     private static String esc(String s) {

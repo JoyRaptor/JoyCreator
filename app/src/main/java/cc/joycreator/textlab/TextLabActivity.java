@@ -282,7 +282,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         export.setImageResource(R.drawable.ic_export_studio);
         export.setPadding(dp(8), dp(8), dp(8), dp(8));
         label(export, getString(R.string.textlab_hover_export));
-        export.setContentDescription(export.getContext().getString(com.fadcam.R.string.hover_sweep_export_video));
+        export.setContentDescription(getString(R.string.textlab_hover_export));
         export.setOnClickListener(v -> askExport());
         top.addView(export, new LinearLayout.LayoutParams(dp(40), dp(40)));
         top.addView(iconButton("more_vert", getString(R.string.textlab_hover_more), v -> more()));
@@ -349,6 +349,13 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         wordsBox.setTextSize(15);
         wordsBox.setPadding(dp(12), dp(6), dp(12), dp(6));
         wordsBox.setBackground(round(CONTROL));
+        // The look's own sample word goes as you type yours (TITAN became TITANHELLO); your own words keep the cursor where you tap.
+        wordsBox.setSelectAllOnFocus(true);
+        wordsBox.setOnTouchListener((v, e) -> {
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && !v.hasFocus())
+                wordsBox.setSelectAllOnFocus(look == null || words.equals(look.optString("sample")) || !wordsTyped());
+            return false;
+        });
         wordsBox.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
 

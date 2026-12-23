@@ -23,4 +23,7 @@ public interface LaneSync {
 
     /** About 20 times a second while something plays. */
     void tick(long playheadMs, boolean isPlaying);
+
+    /** The same, with the moment ({@code System.nanoTime}) the playhead was at {@code playheadMs}: a busy editor tells it late. */
+    default void tick(long playheadMs, boolean isPlaying, long atNs) { tick(playheadMs, isPlaying); }
 }

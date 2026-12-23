@@ -64,12 +64,15 @@ public final class LiveLanesTest {
         final StringBuilder gaps = new StringBuilder();
         long silent, wrong, blocks;
         int jumps, most, opened;
-        long missed;
+        long missed, later, laterGood;
         final List<Double> off = new ArrayList<>();
         double within(double ms) { long n = 0; for (double d : off) if (Math.abs(d) <= ms) n++; return off.isEmpty() ? 0 : 100.0 * n / off.size(); }
     }
 
     interface Edit { void at(double s, LaneMixer m); }
+
+    /** How late a place is told, at most, in ns. */
+    static int told = 3_000_000;
 
     /** Plays {@code pieces} under {@code film} for {@code seconds}; {@code lanes} sounds are always due. */
     static Heard play(List<LanePiece> pieces, int lanes, Film film, double seconds, Phone ph, Edit edit, int seed, double guessMs) {
@@ -95,7 +98,7 @@ public final class LiveLanesTest {
             ph.now = t0 + b * 10_000_000;
             while (tick <= ph.now) {
                 double s = (tick - t0) / 1e9, at = film.at(s);
-                if (!Double.isNaN(at)) clock.seen(tick + r.nextInt(3_000_000), Math.round(Math.floor(at * 1000) / 1000 * SR));
+                if (!Double.isNaN(at)) clock.seen(tick + r.nextInt(told), Math.round(Math.floor(at * 1000) / 1000 * SR));
                 tick += 50_000_000 + r.nextInt(6_000_000);
             }
             if (edit != null) edit.at((ph.now - t0) / 1e9, m);
@@ -111,6 +114,7 @@ public final class LiveLanesTest {
                 if (n < lanes - 0.5) { if (n < 0.05 || n < lanes - 0.99) { h.silent++; if (h.gaps.length() < 200 && (h.gaps.length() == 0 || s - h.lastGap > 0.05)) h.gaps.append(String.format(Locale.US, " %.2f", s)); h.lastGap = s; } continue; }
                 double mine = out[i * 2] / UNIT / n / SR, off = (mine - at) * 1000;
                 h.off.add(off);
+                if (s > 2) { h.later++; if (Math.abs(off) <= 20) h.laterGood++; }
                 if (Math.abs(off) > Math.abs(h.worst)) { h.worst = off; h.worstLate = s; }
             }
         }
@@ -162,6 +166,10 @@ public final class LiveLanesTest {
         check(h.within(20) > 99 && h.silent < h.blocks * 0.02 && h.most <= LaneMixer.AT_ONCE, "a very slow phone, 25 pieces from all over on each of three lanes: " + say(h));
         h = play(lanes(3, 25, 13, false, 5), 3, late(0, 0.21), 12, new Phone(60, 40, 500), null, 5, 60);
         check(h.within(20) > 97 && h.silent < h.blocks * 0.03, "a film that starts 150 ms later than ever before: " + say(h));
+        told = 60_000_000;
+        h = play(lanes(3, 25, 13, false, 13), 3, late(0, 0.06), 12, new Phone(60, 40, 500), null, 13, 60);
+        told = 3_000_000;
+        check(h.within(55.5) == 100 && h.laterGood > h.later * 0.99 && h.silent == 0 && h.jumps <= 3, String.format(Locale.US, "a busy editor that tells the film's place up to 60 ms late: %.1f%% within 20 ms after the first two seconds; in all %s", 100.0 * h.laterGood / h.later, say(h)));
         // the film steps up to 20 ms at every cut, as its player does
         double[] step = new double[40];
         Random r = new Random(9);

@@ -3,12 +3,14 @@ package com.fadcam.ui.faditor.audio.live;
 import java.util.Arrays;
 
 /**
- * Where the film is heard at any moment, from the places it is seen at every 50 ms. One late report moves nothing: the middle
- * of the last few counts. A jump counts when it is reported twice, and a film that stands still stands still here too.
+ * Where the film is heard at any moment, from the places it is seen at every 50 ms. A place can be told late but not early, so
+ * the furthest on count: of the last few while they agree (a film that steps at a cut is followed at once), of the last second
+ * when they do not (an editor that is busy tells them anything up to a tenth of a second late). A jump counts when it is reported twice, and a film that stands still stands still here too.
  * In samples at {@link LaneMixer#RATE}; times in nanoseconds.
  */
 public final class FilmClock {
-    private static final int KEPT = 5;
+    private static final int KEPT = 20, FEW = 5;
+    private static final long AGREE = LaneMixer.RATE * 8L / 1000;
     private static final long JUMP = LaneMixer.RATE * 60L / 1000, STILL = LaneMixer.RATE * 4L / 1000;
 
     private final long[] offsets = new long[KEPT];
@@ -61,9 +63,12 @@ public final class FilmClock {
     }
 
     private long middle() {
-        long[] o = Arrays.copyOf(offsets, kept);
+        long[] o = Arrays.copyOfRange(offsets, Math.max(0, kept - FEW), kept);
         Arrays.sort(o);
-        return o[kept / 2];
+        if (o[o.length - 1] - o[0] <= AGREE) return o[Math.max(0, o.length - 2)];
+        long most = Long.MIN_VALUE;
+        for (int i = 0; i < kept; i++) most = Math.max(most, offsets[i]);
+        return most;
     }
 
     /** The film's frame heard at {@code ns}, or -1 while it is not playing or stands still. */

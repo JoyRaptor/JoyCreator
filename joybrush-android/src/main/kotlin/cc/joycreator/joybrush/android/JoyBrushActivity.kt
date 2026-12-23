@@ -5079,7 +5079,7 @@ class JoyBrushActivity : Activity() {
     }
 
     /** A layered file holds fewer pixels than a picture: a page from a photo is past it. Said before asking where. */
-    private fun tooBigForLayers(doc: cc.joycreator.joybrush.core.doc.Document, boardId: String?): Boolean {
+    private fun tooBigForLayers(doc: cc.joycreator.joybrush.core.doc.JbDocument, boardId: String?): Boolean {
         val rect = (doc.boards.firstOrNull { it.id == boardId }
             ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS })?.rect ?: return false
         if (rect.w.toLong() * rect.h <= cc.joycreator.joybrush.core.render.MAX_REGION_PX) return false

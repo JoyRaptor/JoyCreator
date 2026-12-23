@@ -210,10 +210,10 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
             val second = newLayer()
             canvas.addMask(second)
             later {
-                canvas.editingMask = true
+                canvas.setEditingMask(true)
                 brush(300f); stroke(.1f, .4f, .9f, 0xFF000000.toInt())
                 later(1300) { stroke(.1f, .48f, .9f, 0xFF000000.toInt()); later(1300) {
-                    canvas.editingMask = false
+                    canvas.setEditingMask(false)
                     later { paste { page { there ->
                         check(there.same(was)) { "it is not where it was" }
                         check("mask" in said() && "hides it" in said()) { "nothing was said about the mask: ${said()}" }

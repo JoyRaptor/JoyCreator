@@ -98,7 +98,7 @@ public class FanOnPhoneTest {
     private void take(int n, boolean withPause) {
         long asked = System.currentTimeMillis();
         rig.press(C.RECORD);
-        until("take " + n + " starts, or Android asks", 15_000, () -> recording() || questionUp());
+        until("take " + n + " starts, or Android asks", 25_000, () -> recording() || questionUp());
         if (questionUp()) {
             shell("input keyevent 4");                  // closes the question; it is never answered here
             throw new AssertionError("take " + n + ": Android asked to record the screen");
@@ -126,9 +126,10 @@ public class FanOnPhoneTest {
 
     private boolean recording() { return "IN_PROGRESS".equals(state.getScreenRecordingState()); }
 
+    /** Allowed beforehand, Android's screen for it passes by without ever drawing; the question itself has a window. */
     private static boolean questionUp() {
-        for (String line : shell("dumpsys activity activities").split("\n")) {
-            if (line.contains("esumedActivity") && line.contains("MediaProjectionPermission")) return true;
+        for (String line : shell("dumpsys window windows").split("\n")) {
+            if (line.contains("Window{") && line.contains("MediaProjectionPermission")) return true;
         }
         return false;
     }

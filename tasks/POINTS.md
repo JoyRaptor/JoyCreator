@@ -38,7 +38,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **306** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -83,7 +83,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (72)
+## JoyBrush (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -1063,4 +1063,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 jb-checks: Back and Home now wait for an export and say so; a full phone keeps room aside (64 MB or more) and saves into it, proven by a kill on a full emulator (old code 6 layers to 5, new 6 to 6). INT-export, INT-full closed: -2; INT-save-late, INT-folder added: +2
 - 2026-12-23 capture-edges: BOT2-m (orchestrator's ask, opened and closed the same day): Joybot when things go wrong. 62 of 151 checks failed first. A refused key was printed back in the chat, codes and raw step text were shown, he never said whether anything had changed, an impossible step was tried nine times and then called done, a closed JoyBrush chat's answer turned up in the lobby, Stop stopped other films' jobs too, and a job the phone closed had no Undo. Also found: "Save as a recipe" had not been offered since 11-13. No change to the count.
 - 2026-12-23 capture-edges: JBF-m5 closed (-1): in JoyBrush "switch to present", "lock turning" or "four fingers sideways do undo" to Joybot is done at once with no AI, with Undo and the other modes as buttons; a question or a complaint changes nothing. Offering Present when a recording starts is left out: it would ask on every recording. Totals re-counted by script.
-- 2026-12-23 A real person's mess in the Library (orchestrator's ask, no row was open): 1,996 files, 4-hour films, broken copies, files gone behind its back, a full phone, access taken away, the card pulled. Eight faults fixed, each failing first; nothing is left out without a word now (FILE-1 card, emulator RUNS). Emulator only: 0
+- 2026-12-23 A real person's mess in the Library (orchestrator's ask, no row was open): 1,996 files, 4-hour films, broken copies, files gone behind its back, a full phone, access taken away, the card pulled. Eight faults fixed, each failing first; nothing is left out without a word now (FILE-1 card, emulator 51341530922 (many 35/35), 51345945190 (behind 17/17, card 12/12), 51350457902 (denied 9/9), 51354530724 (full 9/9)). Emulator only: 0

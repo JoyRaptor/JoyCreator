@@ -260,7 +260,7 @@ EDGE-a closed on the emulator (`edges_export` 51157111274): refused during the e
 
 Walks `libmess_{many,behind,full,denied,card}` (`tools/cloud/emulator/libmess.py`): 1,996 files, 4-hour films, half-copied and
 empty files, Arabic and emoji names, one name twice, files deleted by another app while the Library is open, a phone with no
-room, the folder's access taken away, the SD card pulled. Old app: 51323398849, 51323399649, 51329403107. Fixed app: RUNS.
+room, the folder's access taken away, the SD card pulled. Old app: 51323398849, 51323399649, 51329403107. Fixed app: 51341530922 (many 35/35), 51345945190 (behind 17/17, card 12/12), 51350457902 (denied 9/9), 51354530724 (full 9/9).
 
 Speed was fine and is unchanged: first cards 0.7 s after the tap, all 1,996 in about 2 s.
 
@@ -274,7 +274,11 @@ Fixed, each with a check that failed first:
   reached and nothing in it has been deleted; the Library has a button to the folder's settings.
 - A full phone: a file had gone to Trash but was called a failure, and it could come back without its folder. A little room
   (128 KB, `.joycreator/room`) is set aside for the note of where it came from.
+- The first thing ever trashed on a full phone was refused: the Trash folder could not be made then. It is made ahead now.
 - A cut-short copy could replace the original when a move had to copy, or leave a half file behind.
 - A broken sound was called a video.
+
+Limits: emulator only. The room set aside is proven by host tests (`JoyFolderTests`); with a disk filled as root, past what apps
+can fill, Trash still works but the place is lost if the app is closed before there is room (the file comes back at the top).
 
 Seen and left: "Another copy" can't be opened as a project of its own; a half-copied photo opens with what it has and no word.

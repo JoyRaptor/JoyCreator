@@ -309,6 +309,121 @@ index 912d394..a6a00cc 100644
        if (endUs != C.TIME_END_OF_SOURCE
            && ((result == C.RESULT_BUFFER_READ && buffer.timeUs >= endUs)
                || (result == C.RESULT_NOTHING_READ
+diff --git a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java
+index dfdd90b..55b61b3 100644
+--- a/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java
++++ b/libraries/exoplayer/src/main/java/androidx/media3/exoplayer/source/ProgressiveMediaPeriod.java
+@@ -107,6 +107,13 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+ 
+   private static final Map<String, String> ICY_METADATA_HEADERS = createIcyMetadataHeaders();
+ 
++  /**
++   * FadCam patch: how much audio is loaded and decoded before a seek position. Decoders need what comes before (AAC the
++   * previous packet, MP3 up to a few frames of bits), or the first moments after every cut are weak or silent. The
++   * renderers throw it away. Mp4Extractor and FragmentedMp4Extractor start audio tracks as much earlier.
++   */
++  private static final long AUDIO_PREROLL_US = 100_000;
++
+   private static final Format ICY_FORMAT =
+       new Format.Builder().setId("icy").setSampleMimeType(MimeTypes.APPLICATION_ICY).build();
+ 
+@@ -896,6 +903,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+     checkNotNull(callback).onPrepared(this);
+   }
+ 
++  private static boolean isAudioQueue(SampleQueue sampleQueue) {
++    @Nullable Format format = sampleQueue.getUpstreamFormat();
++    return format != null && MimeTypes.isAudio(format.sampleMimeType);
++  }
++
+   private void startLoading() {
+     ExtractingLoadable loadable =
+         new ExtractingLoadable(
+@@ -907,11 +919,19 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+         pendingResetPositionUs = C.TIME_UNSET;
+         return;
+       }
++      boolean onlyAudio = sampleQueues.length > 0;
++      for (SampleQueue sampleQueue : sampleQueues) {
++        onlyAudio &= isAudioQueue(sampleQueue);
++      }
++      long loadPositionUs =
++          onlyAudio ? max(0, pendingResetPositionUs - AUDIO_PREROLL_US) : pendingResetPositionUs;
+       loadable.setLoadPosition(
+-          checkNotNull(seekMap).getSeekPoints(pendingResetPositionUs).first.position,
+-          pendingResetPositionUs);
++          checkNotNull(seekMap).getSeekPoints(loadPositionUs).first.position, loadPositionUs);
+       for (SampleQueue sampleQueue : sampleQueues) {
+-        sampleQueue.setStartTimeUs(pendingResetPositionUs);
++        sampleQueue.setStartTimeUs(
++            isAudioQueue(sampleQueue)
++                ? max(0, pendingResetPositionUs - AUDIO_PREROLL_US)
++                : pendingResetPositionUs);
+       }
+       pendingResetPositionUs = C.TIME_UNSET;
+     }
+@@ -983,7 +1003,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+       boolean seekInsideQueue =
+           isSingleSample
+               ? sampleQueue.seekTo(sampleQueue.getFirstIndex())
+-              : sampleQueue.seekTo(positionUs, /* allowTimeBeyondBuffer= */ loadingFinished);
++              : (isAudioQueue(sampleQueue)
++                      && sampleQueue.seekTo(
++                          max(0, positionUs - AUDIO_PREROLL_US),
++                          /* allowTimeBeyondBuffer= */ loadingFinished))
++                  || sampleQueue.seekTo(positionUs, /* allowTimeBeyondBuffer= */ loadingFinished);
+       // If we have AV tracks then an in-buffer seek is successful if the seek into every AV queue
+       // is successful. We ignore whether seeks within non-AV queues are successful in this case, as
+       // they may be sparse or poorly interleaved. If we only have non-AV tracks then a seek is
+diff --git a/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/FragmentedMp4Extractor.java b/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/FragmentedMp4Extractor.java
+index 4ec987c..e15bc54 100644
+--- a/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/FragmentedMp4Extractor.java
++++ b/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/FragmentedMp4Extractor.java
+@@ -2047,6 +2047,10 @@ public class FragmentedMp4Extractor implements Extractor {
+      * @param timeUs The seek time, in microseconds.
+      */
+     public void seek(long timeUs) {
++      if (moovSampleTable.track.type == C.TRACK_TYPE_AUDIO) {
++        // FadCam patch: audio starts 100 ms before a seek position; see ProgressiveMediaPeriod.AUDIO_PREROLL_US.
++        timeUs = max(0, timeUs - 100_000);
++      }
+       int searchIndex = currentSampleIndex;
+       while (searchIndex < fragment.sampleCount
+           && fragment.getSamplePresentationTimeUs(searchIndex) <= timeUs) {
+diff --git a/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/Mp4Extractor.java b/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/Mp4Extractor.java
+index b1e0488..2e8187b 100644
+--- a/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/Mp4Extractor.java
++++ b/libraries/extractor/src/main/java/androidx/media3/extractor/mp4/Mp4Extractor.java
+@@ -1063,6 +1063,7 @@ public final class Mp4Extractor implements Extractor, SeekMap {
+   /** Updates a track's sample index to point its latest sync sample before/at {@code timeUs}. */
+   private void updateSampleIndex(Mp4Track track, long timeUs) {
+     TrackSampleTable sampleTable = track.sampleTable;
++    timeUs = withAudioPreroll(sampleTable, timeUs);
+     int sampleIndex = sampleTable.getIndexOfEarlierOrEqualSynchronizationSample(timeUs);
+     if (sampleIndex == C.INDEX_UNSET) {
+       // Handle the case where the requested time is before the first synchronization sample.
+@@ -1171,7 +1172,8 @@ public final class Mp4Extractor implements Extractor, SeekMap {
+    */
+   private static long maybeAdjustSeekOffset(
+       TrackSampleTable sampleTable, long seekTimeUs, long offset) {
+-    int sampleIndex = getSynchronizationSampleIndex(sampleTable, seekTimeUs);
++    int sampleIndex =
++        getSynchronizationSampleIndex(sampleTable, withAudioPreroll(sampleTable, seekTimeUs));
+     if (sampleIndex == C.INDEX_UNSET) {
+       return offset;
+     }
+@@ -1179,6 +1181,11 @@ public final class Mp4Extractor implements Extractor, SeekMap {
+     return min(sampleOffset, offset);
+   }
+ 
++  /** FadCam patch: audio starts 100 ms before a seek position; see ProgressiveMediaPeriod.AUDIO_PREROLL_US. */
++  private static long withAudioPreroll(TrackSampleTable sampleTable, long timeUs) {
++    return sampleTable.track.type == C.TRACK_TYPE_AUDIO ? max(0, timeUs - 100_000) : timeUs;
++  }
++
+   /**
+    * Returns the index of the synchronization sample before or at {@code timeUs}, or the index of
+    * the first synchronization sample if located after {@code timeUs}, or {@link C#INDEX_UNSET} if
 diff --git a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java b/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java
 index 0d32e28..486cb4b 100644
 --- a/libraries/transformer/src/main/java/androidx/media3/transformer/ExoAssetLoaderAudioRenderer.java

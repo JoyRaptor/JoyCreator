@@ -77,6 +77,8 @@ def door(name, acts):
     if not all([j.do(a) for a in acts]):
         say("FAIL", "%s: its button was not found" % name)
         shot(name + "_missing")
+    if "drawer" in name:
+        time.sleep(12)                  # the real brush pictures, not their stand-ins
     close(name, step(name))
     back()
     if not in_jb():

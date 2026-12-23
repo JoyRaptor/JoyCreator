@@ -108,7 +108,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             play.setContentDescription(getString(R.string.player_play));
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             main.removeCallbacks(hideReadout);
-            readout.setText(R.string.player_cannot_play);
+            readout.setText(item.isAudio() ? R.string.player_cannot_play_sound : R.string.player_cannot_play);
             fade(readout, true);
             showControls(false);
         }

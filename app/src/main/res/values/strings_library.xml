@@ -183,6 +183,11 @@
     <!-- Launch bug hunt A9 (11-15): a missing or unplayable file says so instead of a blank player. -->
     <string name="library_file_gone">This file isn\'t in your folder any more. It may have been moved or deleted outside Joy Creator.</string>
     <string name="player_cannot_play">This video can\'t be played. The file may be missing or damaged.</string>
+    <!-- LIB-MESS: the folder is chosen and can't be read now -->
+    <string name="library_empty_away">Your Joy Creator folder can\'t be reached right now. Nothing in it has been deleted.</string>
+    <string name="library_empty_away_open">Joy Creator folder settings</string>
+    <string name="library_trash_no_room">There is no room left on this phone, so it couldn\'t be moved to Trash. Nothing was changed. Empty the Trash or free some space, then try again.</string>
+    <string name="player_cannot_play_sound">This sound can\'t be played. The file may be missing or damaged.</string>
     <!-- LIB-MESS: a project, drawing or character file that cannot be opened as one -->
     <string name="library_trouble_unreadable">This file can\'t be opened: it is damaged, or still being copied. Nothing in it has been changed.</string>
     <string name="library_trouble_copy">This is another copy of something that is already in your Library.</string>

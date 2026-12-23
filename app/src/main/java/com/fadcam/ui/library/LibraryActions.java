@@ -586,6 +586,43 @@ final class LibraryActions {
     /** On the folder thread. Null when it went to Trash, else the reason in words. */
     @Nullable
     private static String trashNow(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
+        String why;
+        Exception failed = null;
+        try {
+            why = moveToTrash(app, it);
+        } catch (Exception e) {
+            why = "";
+            failed = e;
+        }
+        if (why == null || !noRoom(app)) {
+            if (failed != null) throw failed;
+            return why;
+        }
+        // LIB-MESS (12-23): Trash is how a person makes room, and on a full phone it needed a little itself. The app's own
+        // picture cache gives it up (the pictures are made again), and the move is tried once more.
+        FLog.w("LibraryActions", "no room to move " + it.key + " to Trash (" + why + "): clearing the picture cache", failed);
+        com.bumptech.glide.Glide.get(app).clearDiskCache();
+        try {
+            why = moveToTrash(app, it);
+        } catch (Exception e) {
+            FLog.w("LibraryActions", "still no room for " + it.key, e);
+            why = "";
+        }
+        return why == null ? null : noRoom(app) ? app.getString(R.string.library_trash_no_room) : why.isEmpty()
+                ? app.getString(R.string.library_trash_failed, it.name) : why;
+    }
+
+    /** True when the phone's storage is as good as full. */
+    private static boolean noRoom(@NonNull Context app) {
+        try {
+            return new android.os.StatFs(app.getFilesDir().getPath()).getAvailableBytes() < 2L * 1024 * 1024;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** One try of {@link #trashNow}. */
+    private static String moveToTrash(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
         if (it.kind == LibraryKind.DRAWINGS && it.trouble == null) {
             String why = cc.joycreator.joybrush.android.library.DrawingLibrary.delete(app, it.drawingFile);
             return why == null ? null : app.getString(R.string.library_trash_failed, why);

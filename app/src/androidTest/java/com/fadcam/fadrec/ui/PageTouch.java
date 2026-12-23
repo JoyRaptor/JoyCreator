@@ -91,16 +91,29 @@ final class PageTouch {
         out.start();
         java.nio.ByteBuffer room = java.nio.ByteBuffer.allocate(8 << 20);
         android.media.MediaCodec.BufferInfo one = new android.media.MediaCodec.BufferInfo();
+        int mislabelled = 0;
         for (int n; (n = in.readSampleData(room, 0)) >= 0; in.advance()) {
-            one.set(0, n, in.getSampleTime(), (in.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0
-                    ? android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
+            boolean whole = whole(room, n, String.valueOf(f.getString(android.media.MediaFormat.KEY_MIME)).endsWith("hevc"));
+            if (whole != ((in.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0)) mislabelled++;
+            one.set(0, n, in.getSampleTime(), whole ? android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
             out.writeSampleData(track, room, one);
         }
         out.stop();
         out.release();
         in.release();
+        if (mislabelled > 0) android.util.Log.w("PageTouch", film.getName() + ": " + mislabelled + " pictures said to be whole that are not, or the reverse");
         if (!film.delete()) throw new AssertionError("could not take the film away");
         return to;
+    }
+
+    /** Whether a picture can be shown without the ones before it, read from the picture itself. */
+    private static boolean whole(java.nio.ByteBuffer b, int size, boolean hevc) {
+        for (int i = 0; i + 3 < size; i++) {
+            if (b.get(i) != 0 || b.get(i + 1) != 0 || b.get(i + 2) != 1) continue;
+            int kind = hevc ? b.get(i + 3) >> 1 & 63 : b.get(i + 3) & 31;
+            if (hevc ? kind < 32 : kind >= 1 && kind <= 5) return hevc ? kind >= 16 && kind <= 21 : kind == 5;
+        }
+        return false;
     }
 
     static void save(File files, String name, Bitmap b) throws Exception {

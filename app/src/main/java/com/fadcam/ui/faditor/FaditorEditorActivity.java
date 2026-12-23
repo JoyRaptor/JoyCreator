@@ -10273,6 +10273,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return true;
     }
 
+    /** The drawer kit's control face (fill and hairline ring), inset a little and still answering a press. */
+    private void drawerTile(@NonNull View v) {
+        float d = getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable face = new android.graphics.drawable.GradientDrawable();
+        face.setColor(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.CTL);
+        face.setStroke(Math.max(1, Math.round(d)), com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.RING);
+        face.setCornerRadius(8 * d);
+        int in = Math.round(3 * d);
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.background(v, new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(Studio.alpha(Studio.INK, 0x33)),
+                new android.graphics.drawable.InsetDrawable(face, in, in, in, in), null));
+    }
+
     // ── Loop drawer ─────────────────────────────────────────────────
 
     private void wireLoopDrawer() {
@@ -10551,6 +10564,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
             });
         }
+
+        // The newer drawers' tiles under each button, in the same places: it reads as a button, not a loose glyph.
+        for (View tile : new View[] {moveClipStart, moveClipLeft, moveClipRight, moveClipEnd, reorderAll,
+                moveLayerUp, moveLayerDown, moveGo, moveTargetInput}) {
+            if (tile != null) drawerTile(tile);
+        }
+        if (reorderAll != null) reorderAll.setContentDescription(getString(R.string.studio_reorder_all_clips));
 
         findViewById(R.id.move_drawer_close).setContentDescription(getString(R.string.desc_close));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.move_drawer_close), getString(R.string.desc_close));

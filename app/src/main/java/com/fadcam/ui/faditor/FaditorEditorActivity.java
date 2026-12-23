@@ -35504,7 +35504,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState before =
                 com.fadcam.ui.faditor.model.ItemOpsBind.state(ac);
         final com.fadcam.ui.faditor.model.ItemOps.Window w0 = before.window;
-        final long min = com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS;
+        final long min = com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS;
         if (startEdge ? ph > w0.endMs() - min : ph < w0.startMs + min) {
             JoyToast.warn(this, R.string.faditor_kf_range_invalid, android.widget.Toast.LENGTH_SHORT).show();
             return;
@@ -43277,7 +43277,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.model.ItemOps.Window w = subj.slides() ? subj.window() : null;
         if (w != null) {
             final MovePlan.Footage f = MovePlan.fillFootage(w, room[0], room[1],
-                    com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS);
+                    it.getAudioClip() != null ? com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS
+                            : com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS);
             if (f.outcome == MovePlan.Outcome.ALREADY_ALL_FOOTAGE) {
                 JoyToast.done(this, getString(R.string.move_toast_already_footage), Toast.LENGTH_SHORT).show();
                 return;
@@ -58265,12 +58266,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
 
-        // STU-8 C-1: two new clips from the one cut rule (ItemOpsBind.cut), at least 500 ms each. The right
+        // STU-8 C-1: two new clips from the one cut rule (ItemOpsBind.cut), each at least SOUND_MIN_LEN_MS. The right
         // piece's volume and pan curves are re-timed from ITS start, so a fade-out stays at the end and a dip
         // stays on its word; before, the right piece kept the whole clip's curve counted from the old start, so
         // it began with the original's fade-in again and its fade-out fell off the end.
         AudioClip[] halves = com.fadcam.ui.faditor.model.ItemOpsBind.cut(ac, playheadMs,
-                com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS);
+                com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS);
         if (halves == null) {
             JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
             return;

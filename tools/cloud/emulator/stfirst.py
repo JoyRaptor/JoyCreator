@@ -134,7 +134,7 @@ def coach(p):
 def close_drawer(p):
     n = find("Close", exact=True)
     if n:
-        p.at(n.cx, max(n.cy, 74), "Close", wait=3)
+        p.at(n.cx, 105, "Close", wait=3)      # reading the screen reports the drawer's top row cut by the status bar
 
 
 def film_edge(rgb):
@@ -247,9 +247,16 @@ def music(p):
     if not tool(p, "tool_add_asset", "Add"):
         return
     n = seen("the Add sheet, looking for music")
-    if not find("Music", n):
+    if not find("Add media", n):       # the emulator can lose a tap while a title's drawer draws its previews; not the person's
+        t = by_id("tool_add_asset")
+        if t:
+            time.sleep(6)
+            j.tap_xy(t.cx, 2150)
+            time.sleep(4)
+        n = seen("the Add sheet, asked for again")
+    if not find("Music or sound", n):
         p.doubt("nothing in the Add sheet says music")
-    if not p.tap("Music", n, wait=6):
+    if not p.tap("Music or sound", n, wait=6):
         a = find("Audio", n, True)
         if a:
             p.at(a.cx, a.cy, "Audio", wait=6)
@@ -259,7 +266,7 @@ def music(p):
     n = seen("after picking the song")
     if find("Analyse audio waveforms", n):
         p.doubt("a technical question about waveforms that cannot be closed")
-        p.tap("Right away", n, wait=4)
+        p.tap("Right away", n, exact=True, wait=4)
     coach(p)
     t = describe()
     check(bool(t.get("audioClips")), "%s: the song is in the film" % p.who)
@@ -308,8 +315,12 @@ def share(p):
             if not p.tap("Done", exact=True, wait=6):
                 p.count("Back")
                 back()
-            seen("after Done")
-            p.tap("Library", wait=6)
+            n = seen("after Done")
+            if not find("New project", n):
+                p.tap("Library", n, wait=6)
+            elif find("Projects", n):
+                p.doubt("the Library opens on Projects, where the finished film is not")
+                p.tap("All", n, exact=True, wait=4)
         n = seen("in the Library")
         card = next((x for x in n if x.long and x.b[3] - x.b[1] > 150 and x.b[1] > 250), None)
         if card:

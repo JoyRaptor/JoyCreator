@@ -109,8 +109,9 @@ def touch(x, y):
     play([{0: (x, y, .6)}] * 5)
 
 
-def dtap(x, y):
-    play([{0: (x, y, .6)}] * 3 + [{}] * 5 + [{0: (x, y, .6)}] * 3)
+def dtap(x, y, gap=3):
+    # both taps inside the app's 320 ms; a frame is slower than 10 ms on a busy emulator
+    play([{0: (x, y, .6)}] * 2 + [{}] * gap + [{0: (x, y, .6)}] * 2)
     time.sleep(4)
 
 
@@ -270,8 +271,10 @@ def drawers(side):
             say("FAIL", "%s: not found on the timeline" % name)
             shot(name + "_missing")
             continue
-        for _ in range(4):
-            dtap(*at)
+        touch(*at)                  # picked first, as the second tap of a pair belongs to the picked thing
+        time.sleep(2)
+        for gap in (3, 2, 4, 5, 1):
+            dtap(*at, gap=gap)
             if box("ObjectDrawer"):
                 break
         if not check(bool(box("ObjectDrawer")), "a double tap opens the drawer: " + name):

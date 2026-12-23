@@ -46938,7 +46938,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 int n = session.selEnd - session.selStart;
                 status.setText(getString(R.string.faditor_text_selection_count, n));
             } else {
-                status.setText(getString(R.string.faditor_text_selection_whole));
+                // The side panel's line holds one short word before Clear.
+                status.setText(getString(objectDrawer != null && objectDrawer.side() != 0
+                        ? R.string.faditor_asset_browser_filter_all : R.string.faditor_text_selection_whole));
             }
             if (clearChip != null) clearChip.setEnabled(!session.spans.isEmpty());
         };
@@ -54312,6 +54314,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         snapLabel.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         snapRow.addView(snapLabel);
         com.google.android.material.checkbox.MaterialCheckBox snapSwitch = SheetKit.tickBox(this);
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(snapSwitch, getString(R.string.studio_text_snap_to_beats));
         // The SAME setting as the magnet panel's Beats row (SnapSettings), not a private copy:
         // two switches for one thing drifted apart (Studio sweep, 2026-09-25).
         snapSwitch.setChecked(com.fadcam.ui.faditor.tools.SnapSettings.kindOn(

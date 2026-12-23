@@ -35,6 +35,7 @@ public class GeneratedSlideView extends WebView {
     private long pendingSeekMs = -1;
     private long lastSeekMs = 0;
     @Nullable private File loaded;
+    private int loads;
     /** Every preview alive (main thread only), for {@link #reloadAll}. */
     private static final java.util.Set<GeneratedSlideView> ALL =
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
@@ -116,10 +117,13 @@ public class GeneratedSlideView extends WebView {
      */
     public void loadSlide(@NonNull File htmlFile) {
         ready = false;
+        // The same address again keeps its title, so the page's "ready" was not heard: the card stood unscaled and
+        // still until the editor built it anew (12-23). A new address each time it is loaded again.
+        String again = htmlFile.equals(loaded) ? "?again=" + ++loads : "";
         loaded = htmlFile;
         File dir = htmlFile.getParentFile();
         if (dir != null) SlideFiles.ensureRuntimeIn(getContext(), dir);
-        loadUrl(android.net.Uri.fromFile(htmlFile).toString());
+        loadUrl(android.net.Uri.fromFile(htmlFile) + again);
     }
 
     /** The person changed what cards may use: every card on screen loads again, at the moment it was showing. */

@@ -71,7 +71,7 @@ interface HostCanvas {
     /** The layer in the hand. */
     fun activeLayerId(): String = ""
     /** Which of [moves] a paste of [clip] should use, looking at [onLayer], and what would hide it there; [done] on the UI thread. */
-    fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, onLayer: String,
+    fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, ours: Boolean, onLayer: String,
                   done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = done(cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(0, null))
     /** SEL-c (H4): the paint selection a brush stroke landing inside it paints inside; null = none. */
     fun setPaintClip(mask: SelectionMask?) {}
@@ -118,8 +118,8 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
         canvas.pastePaint(clip, h, refused)
     override fun activeLayerId(): String = canvas.activeLayerId
-    override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, onLayer: String,
-                           done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = canvas.pasteLook(clip, moves, from, onLayer, done)
+    override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, ours: Boolean, onLayer: String,
+                           done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = canvas.pasteLook(clip, moves, from, ours, onLayer, done)
 }
 
 /** Resolve against the canvas's allowed planes as well as the region plan, so a stale/locked cel is never a target. */
@@ -625,8 +625,8 @@ class CanvasSelectionHost(
     }
 
     fun activeLayerId(): String = canvas.activeLayerId()
-    fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, onLayer: String,
-                  done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = canvas.pasteLook(clip, moves, from, onLayer, done)
+    fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, ours: Boolean, onLayer: String,
+                  done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = canvas.pasteLook(clip, moves, from, ours, onLayer, done)
 
     /** SEL-c (H4): the paint selection; the canvas keeps a brush stroke that lands inside it inside it. */
     override var paintClip: SelectionMask? = null

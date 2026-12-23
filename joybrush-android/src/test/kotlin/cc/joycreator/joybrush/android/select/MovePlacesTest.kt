@@ -103,6 +103,14 @@ class MovePlacesTest {
         assertEquals("the original and three copies", listOf(255, 255, 255, 255), (0..3).map { paint.alphaAt(105 + 16 * it, 105 + 16 * it) })
     }
 
+    /** On the real brush's soft edges, and on see-through paint, a copy over the original is no longer the same pixels. */
+    @Test fun copiesThatOverlapStillGoOneFurtherEachTime() {
+        paint.rect(100, 100, 40, 40, 0x80FF0000.toInt())
+        loop(90.0, 160.0); copy(cut = false)
+        repeat(3) { select.pastePaint() }
+        assertEquals("each copy's own far corner", listOf(true, true, true, true, false), (0..4).map { paint.alphaAt(139 + 16 * it, 139 + 16 * it) > 0 })
+    }
+
     @Test fun pasteTappedTwiceQuicklyMakesTwoCopiesThatCanBothBeSeen() {
         paint.rect(100, 100, 10, 10, red)
         loop(90.0, 130.0); copy(cut = false)

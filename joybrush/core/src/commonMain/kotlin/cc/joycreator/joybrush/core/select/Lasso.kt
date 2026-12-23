@@ -55,8 +55,10 @@ internal object Lasso {
         val x1 = x0 + width; val y1 = y0 + height
         for (ty in y0.floorDiv(s)..(y1 - 1).floorDiv(s)) for (tx in x0.floorDiv(s)..(x1 - 1).floorDiv(s)) {
             val from = maxOf(x0 - tx * s, 0); val until = minOf(x1 - tx * s, s)
+            val top = maxOf(y0 - ty * s, 0); val bottom = minOf(y1 - ty * s, s)
+            if (from == 0 && top == 0 && until == s && bottom == s) { tiles[Tiles.key(tx, ty)] = FULL_TILE; continue }
             val t = ByteArray(s * s)
-            for (y in maxOf(y0 - ty * s, 0) until minOf(y1 - ty * s, s)) t.fill(255.toByte(), y * s + from, y * s + until)
+            for (y in top until bottom) t.fill(255.toByte(), y * s + from, y * s + until)
             tiles[Tiles.key(tx, ty)] = t
         }
         return SelectionMask(tiles)

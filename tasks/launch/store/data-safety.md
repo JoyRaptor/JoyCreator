@@ -1,7 +1,7 @@
 # Play Console: Data safety form, answers with the code behind each
 
 > **Read again 12-23 at `83db4419b`, against the code and Google's own help page** (answer 10787469, read 12-23).
-> Three answers changed: "encrypted in transit" (now **No** until the owner decides, question 14), Remote's picture and
+> Three answers changed: "encrypted in transit" (**No** for now, not final, question 14), Remote's picture and
 > sound (now declared), and "processed ephemerally" (now **No** where another company receives the data). Google defines
 > "collect" as sending data off the phone and says nothing about sending it to the person's own devices on their own
 > Wi-Fi, so these answers take the words as written.
@@ -24,7 +24,7 @@ too much costs nothing; a form found to say too little can cost the listing.
 | Question | Answer | Evidence |
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Section 3 |
-| Is all of the user data collected by your app encrypted in transit? | **No, until the owner decides** ([owner-questions.md](owner-questions.md) 14) | Google allows "Yes" only if it is true of everything the app sends off the phone. **Encrypted:** everything sent to a company (HTTPS; `app/src/main/res/xml/network_security_config.xml` refuses plain addresses except this phone itself), and what phones filming together send each other (AES-GCM, keys made on the two phones, `cc/joycreator/fleet/FleetKey.java` `seal`). **Not encrypted:** Remote's browser page (`cc/joycreator/remote/RemoteHttpServer.java`, plain http) and the computer link (`ui/faditor/ai/bridge/BridgeServer.java`), both only on the person's own Wi-Fi |
+| Is all of the user data collected by your app encrypted in transit? | **No for now, not final** ([owner-questions.md](owner-questions.md) 14). To switch to Yes: first make the three things at the end of [what-the-app-sends.md](what-the-app-sends.md) true, then change this row, the note at the top of this file, and the Remote and computer rows in privacy-policy.md | Google allows "Yes" only if it is true of everything the app sends off the phone. **Encrypted:** everything sent to a company (HTTPS; `app/src/main/res/xml/network_security_config.xml` refuses plain addresses except this phone itself), and the pictures, recordings and details phones filming together send each other (AES-GCM, keys made on the two phones, `cc/joycreator/fleet/FleetKey.java` `seal`). **Not encrypted:** Remote's browser page (`cc/joycreator/remote/RemoteHttpServer.java`, plain http) and the computer link (`ui/faditor/ai/bridge/BridgeServer.java`), both only on the person's own Wi-Fi or USB cable; and the phones' small talk (make and model, start, stop, which file) |
 | Do you provide a way for users to request that their data is deleted? | **Yes**. Note to paste: "The developer holds no user data and there is no account. Removing the app deletes its storage; the user's work is in a folder they chose and own." | No sign-in or account code (no `signUp`/`createUser` anywhere); folder chosen in `joyfolder/studio/JoyFolderSetupActivity.java` |
 | Account creation | **None** | Same |
 | Data deletion URL (if asked) | The privacy page `<pages URL>/privacy.html` | [privacy-policy.md](privacy-policy.md) "Your control" |
@@ -78,6 +78,7 @@ Lead recommends leaving them ticked.
 | The computer link (BOT-6) | Carries what C2 to C4 already declare, to the person's own computer instead of a company | `ui/faditor/ai/bridge/BridgeServer.java` (local network only while switched on, pairing code via `BridgeAuth`), `TalkClient.java` |
 | Remote's page | Loads nothing from outside the phone (the 12-18 draft's jsdelivr script and favicon check are gone) | `RemoteHttpServer.java` `PAGE_RULES`; no web address in `app/src/main/assets/web/` |
 | Remote's guard | One gate for every request; six-digit code or password (kept only as a salted hash), waits after wrong tries; 30-day sign-in; New code ends all | `streaming/RemoteGate.java`, `RemoteLogin.java`, `RemotePassword.java`, `RemoteAuthManager.java` `newPairingCode` |
+| Talking to Joybot, and Joybot reading aloud | The phone's own speech service (often Google's) does it and may use the internet; the app asks for no offline-only mode (new 12-23) | `ui/faditor/ai/joybot/JoybotVoice.java` `startListening`, `utter` |
 | Voice clean-up (noise, hum, wind, room echo) | Runs on the phone with models inside the app; nothing downloaded or sent | `app/src/main/assets/deepfilternet3/`, `localvqe/`, `studio_voice/`; `ui/faditor/audio/VoiceCleanService.java` |
 | Earlier versions | Copies on the phone only: 20 per file in the folder, 8 per drawing in the app; they go to Trash with their item and leave with it | `studiokit/.../joyfolder/Versions.java`; `joybrush/.../io/DrawingVersions.kt` |
 | Share a picture of a drawing | Android's share sheet; only the app the person picks may read it | `joybrush-android/.../handoff/SharePicture.kt` |

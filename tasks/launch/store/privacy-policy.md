@@ -45,7 +45,9 @@ original is kept, and nothing is sent anywhere.
 **Camera and microphone** are used only while you record, take a photo, dictate, make a voice-over, perform a
 character with your face or voice, ask MusicScape to listen, use Remote, or lend this phone to another one as a camera. What they capture is saved on your phone; Remote and
 filming with several phones also send it where the table below says. Face
-tracking and speech to text run entirely on your phone.
+tracking and transcribing your recordings run entirely on your phone. **Talking to Joybot** is different: your phone's own
+speech service (often Google's) turns your voice into words, and may send the sound to its maker under that maker's
+privacy policy. The same goes for the phone's voice when Joybot reads aloud. You can type instead.
 
 **Location** is off unless you turn it on. Three switches use it, all off at the start: writing your location into a
 video file (the way a camera does: it stays in the file and **travels with the video if you share it**), a place name

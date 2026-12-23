@@ -354,7 +354,7 @@ final class CaptureFull {
             }
         }
         main.removeCallbacks(quiet);
-        main.postDelayed(quiet, QUIET_MS);
+        main.postDelayed(quiet, quietMs());
     }
 
     private void hide() {
@@ -373,16 +373,26 @@ final class CaptureFull {
         @Override public void run() {
             if (!on) return;
             if (mayHide()) hide();
-            else main.postDelayed(this, QUIET_MS);
+            else main.postDelayed(this, quietMs());
         }
     };
 
     /** They stay while the picture is hidden, while a take is paused, and for someone who has the screen read out. */
     private boolean mayHide() {
-        AccessibilityManager am = (AccessibilityManager) picture.getContext()
-                .getSystemService(Context.ACCESSIBILITY_SERVICE);
+        AccessibilityManager am = access();
         return Boolean.TRUE.equals(prefs.isPreviewEnabled()) && !camera.paused()
                 && (am == null || !am.isTouchExplorationEnabled());
+    }
+
+    /** Longer for someone who has asked their phone for more time to take action. */
+    private long quietMs() {
+        AccessibilityManager am = access();
+        return am == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ? QUIET_MS
+                : am.getRecommendedTimeoutMillis((int) QUIET_MS, AccessibilityManager.FLAG_CONTENT_CONTROLS);
+    }
+
+    private AccessibilityManager access() {
+        return (AccessibilityManager) picture.getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
     }
 
     private View[] fading() {

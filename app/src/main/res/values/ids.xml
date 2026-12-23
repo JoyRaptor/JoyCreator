@@ -139,6 +139,9 @@
     <item name="tool_transcript" type="id"/>
     <item name="tool_transcript_icon" type="id"/>
     <item name="tool_transcript_label" type="id"/>
+    <item name="tool_close_up" type="id"/>
+    <item name="tool_close_up_icon" type="id"/>
+    <item name="tool_close_up_label" type="id"/>
     <item name="tool_silence" type="id"/>
     <item name="tool_silence_icon" type="id"/>
     <item name="tool_silence_label" type="id"/>

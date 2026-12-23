@@ -70,7 +70,7 @@ public final class ToolContext {
             "crop", "rotate", "flip", "filter", "canvas", "align", "adjustment", "motion_blur");
 
     private static final List<String> AUDIO = Arrays.asList(
-            "audio", "mute", "silence", "fix_audio", "beats", "visualizer", "speed");
+            "audio", "close_up", "mute", "silence", "fix_audio", "beats", "visualizer", "speed");
 
     private static final List<String> SPRITE = Arrays.asList(
             "sprites", "align", "rotate", "flip", "opacity", "motion_blur");

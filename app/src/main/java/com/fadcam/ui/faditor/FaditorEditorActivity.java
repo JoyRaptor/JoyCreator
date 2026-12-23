@@ -1899,6 +1899,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void applyToolContext(@Nullable com.fadcam.ui.faditor.layers.TrackKind kind,
                                   int tint) {
+        if (soundDesk != null) soundDesk.look();   // another sound may be meant now
         if (toolsAdapter == null || toolPrefs == null || toolCanonical == null) return;
         // The TINT is part of the guard, not just the kind. A rigged image and a plain one
         // are the same kind and need the same tools, but not the same colour — the rigged
@@ -1963,7 +1964,125 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             stage.addView(b, lp);
             emptyAddButton = b;
         }
-        if (emptyAddButton != null) emptyAddButton.setVisibility(empty ? View.VISIBLE : View.GONE);
+        if (emptyAddButton != null) emptyAddButton.setVisibility(empty && !startsFromSound() ? View.VISIBLE : View.GONE);
+        placeSoundStart();
+    }
+
+    // ── sound: the start, the close-up, cutting (W1-P014) ──
+
+    @Nullable private com.fadcam.ui.faditor.sound.SoundStartView soundStart;
+    @Nullable private com.fadcam.ui.faditor.sound.SoundDesk soundDesk;
+
+    /** Started with Sound in New: an empty project offers Record, not Add. */
+    private boolean startsFromSound() {
+        return getIntent() != null && getIntent().getBooleanExtra(EXTRA_START_BLANK_AUDIO, false);
+    }
+
+    private boolean recordingVoice() { return voiceoverRecorder != null && voiceoverRecorder.isRecording(); }
+
+    /** Nothing but sounds: no film, and nothing else that would be seen. */
+    private boolean onlySounds() {
+        if (project == null) return false;
+        Timeline tl = project.getTimeline();
+        return tl.isEmpty() && tl.getOverlayClips().isEmpty() && tl.getTextOverlays().isEmpty()
+                && tl.getSpriteOverlays().isEmpty() && tl.getWaveformOverlays().isEmpty()
+                && tl.getAdjustmentLayers().isEmpty() && tl.getPathItems().isEmpty();
+    }
+
+    /** The big Record button: in an empty project started from sound, and while recording with nothing to look at. */
+    private void placeSoundStart() {
+        android.widget.FrameLayout stage = findViewById(R.id.player_container);
+        if (stage == null || project == null) return;
+        boolean on = onlySounds() && (recordingVoice() || startsFromSound() && project.getTimeline().hasNothing());
+        if (on && soundStart == null) {
+            soundStart = new com.fadcam.ui.faditor.sound.SoundStartView(this, new com.fadcam.ui.faditor.sound.SoundStartView.Host() {
+                @Override public void record() { startVoiceoverRecording(); }
+                @Override public void stopRecording() { stopVoiceoverRecording(); }
+                @Override public void openSound() {
+                    relinkPendingIndex = -1;
+                    audioPickerLauncher.launch(openDocumentIntent("audio/*"));
+                }
+                @Override public boolean recording() { return recordingVoice(); }
+                @Override public long recordedMs() { return voiceoverRecorder == null ? 0 : voiceoverRecorder.getDurationMs(); }
+                @Override public float level() { return voiceoverRecorder == null ? 0f : voiceoverRecorder.getLevel(); }
+            });
+            stage.addView(soundStart, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            applyPreviewStackElevations();
+        }
+        if (soundStart != null) {
+            soundStart.setVisibility(on ? View.VISIBLE : View.GONE);
+            soundStart.refresh();
+        }
+        if (soundDesk != null) soundDesk.placeCloseUp();
+    }
+
+    /** Recording started or stopped: the big button, the close-up and the screen's sleep follow. */
+    private void voiceRecordingChanged() {
+        updateVoiceoverButton();
+        syncKeepScreenOn();
+        placeSoundStart();
+    }
+
+    private void initSoundDesk() {
+        android.widget.FrameLayout stage = findViewById(R.id.player_container);
+        android.widget.FrameLayout tools = findViewById(R.id.faditor_tools_overlay);
+        View editorRoot = findViewById(R.id.editor_root);
+        if (editorTimeline == null || stage == null || tools == null || editorRoot == null
+                || !(editorRoot.getParent() instanceof android.widget.FrameLayout)) return;
+        soundDesk = new com.fadcam.ui.faditor.sound.SoundDesk(this, (android.widget.FrameLayout) editorRoot.getParent(),
+                stage, tools, soundDeskHost());
+        editorTimeline.setSoundDesk(soundDesk);
+        if (transcriptView != null) soundDesk.setTranscript(transcriptView);
+        applyPreviewStackElevations();
+        soundDesk.look();
+    }
+
+    @NonNull
+    private com.fadcam.ui.faditor.sound.SoundDesk.Host soundDeskHost() {
+        return new com.fadcam.ui.faditor.sound.SoundDesk.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @Override public void record(@NonNull EditActions.LambdaAction step) { undoManager.recordAction(step); }
+            @Nullable @Override public AudioClip selected() { return selectedAudioClipOrNull(); }
+            @Override public long playheadMs() { return editorTimeline.getPlayheadPositionMs(); }
+            @Override public long endMs() { return project == null ? 0 : markerDurationMs(); }
+            @Override public void seek(long ms) { if (project != null) seekMarkerPosition(ms); }
+            @Override public void pause() { stopTransportForHistoryStep(); }
+            @Override public void soundsChanged(@Nullable String select) {
+                if (project == null) return;
+                if (select != null) afterAudioClipsReplaced(select);
+                else {
+                    editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
+                    syncTimelineOverlays();
+                    prepareAudioPlayer();
+                    refreshTotalTimeDisplay();
+                    saveProjectNow();
+                }
+                if (transcriptPanelOpen && transcriptIsForAudio) loadTranscriptPanelContent();   // its piece was swapped too
+            }
+            @Override public void hear(@NonNull AudioClip clip, @NonNull androidx.core.util.Consumer<List<long[]>> then,
+                                       @NonNull Runnable failed) {
+                if (silenceDetector == null) silenceDetector = new SilenceDetector(FaditorEditorActivity.this);
+                silenceDetector.detect(clip.getSourceUri(), 0, Math.max(clip.getOutPointMs(), clip.getSourceDurationMs()), 0.35f,
+                        new SilenceDetector.Callback() {
+                            @Override public void onResult(@NonNull List<long[]> keep, int gaps, long saved) {
+                                if (!isDestroyed()) then.accept(keep);
+                            }
+                            @Override public void onError(@NonNull Exception e) { if (!isDestroyed()) failed.run(); }
+                        });
+            }
+            @NonNull @Override public com.fadcam.ui.faditor.tools.RippleAnswerLine.Host ripple() { return rippleAnswerHost(); }
+            @Nullable @Override public com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape(@NonNull AudioClip a) {
+                return editorTimeline.getTape(a);
+            }
+            @NonNull @Override public com.fadcam.ui.faditor.waveform.TapeWaveformStyle style() { return editorTimeline.getTapeStyle(); }
+            @Override public void redrawTimeline() { editorTimeline.invalidate(); }
+            @Override public boolean wordsOpen() { return transcriptPanelOpen; }
+            @Override public void openWords() { openTranscriptPanel(); }
+            @Override public void fixWord(int index) { showWordScrubDrawer(index); }
+            @Override public boolean nothingToSee() { return onlySounds(); }
+            @Override public boolean recording() { return recordingVoice(); }
+        };
     }
 
     private void buildToolsCarousel() {
@@ -2809,10 +2928,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         continueLoadFromSavedProject();
         syncTimelineOverlays();
         FLog.i(TAG, "G21: blank audio project started");
-        JoyToast.done(this,
-                getString(R.string.studio_project_blank_audio_started),
-                Toast.LENGTH_LONG).show();
-        showAddAssetPicker();
+        // W1-P014: Record and "Bring in a sound" stand where the picture would be (SoundStartView), not the Add sheet.
     }
 
     // B9 / E2 (bug hunt 11-15): the gate "has a spine clip or an audio clip" went. An audio
@@ -5125,6 +5241,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
         }
         initPicking();
+        initSoundDesk();
+        findViewById(R.id.tool_close_up).setOnClickListener(v -> { if (soundDesk != null) soundDesk.toggle(); });
         toolMove.setOnClickListener(v -> toggleMoveDrawer());
         initMoveDrawer();
         // (Sprites tool wired above; manager implementation below the tool handlers.)
@@ -9176,6 +9294,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void initToolbar() {
         // Play/Pause button
         btnPlayPause.setOnClickListener(v -> {
+            if (recordingVoice()) { stopVoiceoverRecording(); return; }   // it says Stop then
             Clip c = getSelectedClip();
             // MISSING source: show overlay and don't attempt playback
             // (in a film the one player serves, the missing clip is an empty stretch and play runs through it)
@@ -14061,6 +14180,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                 // Picking several things: Back lets go of them all.
                 if (pickController != null && pickController.back()) return;
+                if (soundDesk != null && soundDesk.back()) return;
 
                 // If in crop mode, back = cancel crop
                 if (inCropMode) {
@@ -14532,6 +14652,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             previewHandlesOverlay.setPlayheadMs(overlayMs);
         }
         if (pickController != null) pickController.playheadMoved();
+        if (soundDesk != null) soundDesk.playheadMoved();
         // M-COMP-1: same playhead tick drives the IMAGE-track preview surface (scrub +
         // live playback both flow through this one method — PLAN §3.2 scope item 5).
         if (layerImageOverlay != null) {
@@ -16198,6 +16319,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             8.0f,   // previewHandlesOverlay
             9.0f,   // transformOverlay
             9.5f,   // the pick layer           UX-GRP: while picking it takes every touch on the picture
+            9.6f,   // the sound's close-up     W1-P014: over the picture's foot, or all of an empty one
+            9.7f,   // the big Record button    W1-P014
             10.0f,  // keyframeRibbon           — unchanged, keeps its shadow
             11.0f,  // transcript_reopen_tab    — unchanged, keeps its shadow
             12.0f,  // transcript_panel         — unchanged, keeps its shadow
@@ -16230,6 +16353,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 previewHandlesOverlay,
                 transformOverlay,
                 pickController == null ? null : pickController.layer(),
+                soundDesk == null ? null : soundDesk.closeUp(),
+                soundStart,
                 keyframeRibbon,
                 findViewById(R.id.transcript_reopen_tab),
                 findViewById(R.id.transcript_panel),
@@ -18612,7 +18737,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * export ~4x. If the editor leaves the foreground nothing can hold the screen; that is fine.
      */
     private void syncKeepScreenOn() {
-        if (playbackHoldsScreen || exportHoldsScreen) {
+        if (playbackHoldsScreen || exportHoldsScreen || recordingVoice()) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         } else {
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -19927,6 +20052,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             audioBand.removeIf(com.fadcam.ui.faditor.layers.Track::isEmpty);
             editorTimeline.setLayerTracks(layerBand, audioBand);
             if (pickController != null) pickController.projectChanged();
+            if (soundDesk != null) soundDesk.look();
+            placeSoundStart();
             // LANE_BADGES §2: feed sprite sheets so the sprite-item cell previews can decode
             // + resolve them (renderer stays pure-draw; EditorTimelineView owns the decode).
             if (project != null) editorTimeline.setSpriteSheets(project.getSpriteSheets());
@@ -47619,6 +47746,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.followDrawerFill(transcriptPanel);
         }
         transcriptView = findViewById(R.id.transcript_view);
+        if (soundDesk != null) soundDesk.setTranscript(transcriptView);
         transcriptReopenTab = findViewById(R.id.transcript_reopen_tab);
         transcriptReopenTab.setContentDescription(getString(R.string.desc_transcript_show));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(transcriptReopenTab, getString(R.string.desc_transcript_show));
@@ -47963,12 +48091,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             if (undoManager != null) {
                                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                         "Clear speaker",
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); if (transcriptView != null) transcriptView.invalidate(); },
-                                        () -> { currentTranscript.paragraphSpeakers.remove(pIdx); if (transcriptView != null) transcriptView.invalidate(); scheduleAutoSave(); }));
+                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); if (transcriptView != null) transcriptView.wordsChanged(); },
+                                        () -> { currentTranscript.paragraphSpeakers.remove(pIdx); if (transcriptView != null) transcriptView.wordsChanged(); scheduleAutoSave(); }));
                             } else {
                                 currentTranscript.paragraphSpeakers.remove(pIdx);
                             }
-                            if (transcriptView != null) transcriptView.invalidate();
+                            if (transcriptView != null) transcriptView.wordsChanged();
                             scheduleAutoSave();
                             JoyToast.done(FaditorEditorActivity.this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -47979,12 +48107,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             if (undoManager != null) {
                                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                         name.isEmpty() ? getString(R.string.studio_opt_clear_speaker) : getString(R.string.studio_opt_set_speaker),
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); if (transcriptView != null) transcriptView.invalidate(); scheduleAutoSave(); },
-                                        () -> { if (applied == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, applied); if (transcriptView != null) transcriptView.invalidate(); scheduleAutoSave(); }));
+                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); if (transcriptView != null) transcriptView.wordsChanged(); scheduleAutoSave(); },
+                                        () -> { if (applied == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, applied); if (transcriptView != null) transcriptView.wordsChanged(); scheduleAutoSave(); }));
                             }
                             if (name.isEmpty()) currentTranscript.paragraphSpeakers.remove(pIdx);
                             else currentTranscript.paragraphSpeakers.put(pIdx, name);
-                            if (transcriptView != null) transcriptView.invalidate();
+                            if (transcriptView != null) transcriptView.wordsChanged();
                             scheduleAutoSave();
                             JoyToast.done(FaditorEditorActivity.this,
                                     name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name,
@@ -48045,13 +48173,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             if (undoManager != null) {
                                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                         "Clear speaker",
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); transcriptView.invalidate(); },
-                                        () -> { currentTranscript.paragraphSpeakers.remove(pIdx); transcriptView.invalidate(); scheduleAutoSave(); }));
+                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); transcriptView.wordsChanged(); },
+                                        () -> { currentTranscript.paragraphSpeakers.remove(pIdx); transcriptView.wordsChanged(); scheduleAutoSave(); }));
                             } else {
                                 currentTranscript.paragraphSpeakers.remove(pIdx);
                             }
                             currentTranscript.paragraphSpeakers.remove(pIdx);
-                            transcriptView.invalidate();
+                            transcriptView.wordsChanged();
                             scheduleAutoSave();
                             JoyToast.done(this, R.string.studio_toast_speaker_cleared, android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -48062,12 +48190,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             if (undoManager != null) {
                                 undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                         name.isEmpty() ? getString(R.string.studio_opt_clear_speaker) : getString(R.string.studio_opt_set_speaker),
-                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); transcriptView.invalidate(); scheduleAutoSave(); },
-                                        () -> { if (applied == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, applied); transcriptView.invalidate(); scheduleAutoSave(); }));
+                                        () -> { if (old == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, old); transcriptView.wordsChanged(); scheduleAutoSave(); },
+                                        () -> { if (applied == null) currentTranscript.paragraphSpeakers.remove(pIdx); else currentTranscript.paragraphSpeakers.put(pIdx, applied); transcriptView.wordsChanged(); scheduleAutoSave(); }));
                             }
                             if (name.isEmpty()) currentTranscript.paragraphSpeakers.remove(pIdx);
                             else currentTranscript.paragraphSpeakers.put(pIdx, name);
-                            transcriptView.invalidate();
+                            transcriptView.wordsChanged();
                             scheduleAutoSave();
                             JoyToast.done(this, name.isEmpty() ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.studio_opt_speaker) + name, android.widget.Toast.LENGTH_SHORT).show();
                         })
@@ -54024,6 +54152,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         merged = com.fadcam.ui.faditor.model.CutSpanMerge.rebuild(
                 isAudio ? ac.getRemovedSpans() : clip.getRemovedSpans(), merged, allWords);
         if (isAudio) ac.setRemovedSpans(merged); else clip.setRemovedSpans(merged);
+        if (isAudio && soundDesk != null) soundDesk.wordsChanged();
         editorTimeline.invalidate();
         refreshTotalTimeDisplay();
         scheduleAutoSave();
@@ -57445,6 +57574,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project == null || editorTimeline == null) return;
         long playheadMs = editorTimeline.getPlayheadPositionMs();
         voiceoverStartMs = playheadMs;
+        // W1-P014: into an empty project there is nothing to mute, and nothing to say about it.
+        final boolean somethingPlays = !project.getTimeline().hasNothing();
         voiceoverKeepAudible = com.fadcam.ui.faditor.audio.VoiceoverRecorder.shouldKeepPlaybackAudible(this);
         // Monitoring decision: mute output while armed unless headphones are connected.
         // This prevents the speaker feedback loop where playback is re-recorded.
@@ -57457,8 +57588,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     try { mp.setVolume(0f, 0f); } catch (Exception ignored) {}
                 }
             }
-            JoyToast.makeText(this, R.string.studio_toast_playback_muted_to_prevent_feedback_use, android.widget.Toast.LENGTH_LONG).show();
-        } else {
+            if (somethingPlays) JoyToast.makeText(this, R.string.studio_toast_playback_muted_to_prevent_feedback_use, android.widget.Toast.LENGTH_LONG).show();
+        } else if (somethingPlays) {
             JoyToast.makeText(this, R.string.studio_toast_recording_voiceover_timeline_playing, android.widget.Toast.LENGTH_SHORT).show();
         }
         voiceoverRecorder = new com.fadcam.ui.faditor.audio.VoiceoverRecorder();
@@ -57488,6 +57619,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         // Show a simple stop affordance: reuse the play/pause button text as "Stop"
         if (btnPlayPause != null) btnPlayPause.setText("stop");
+        voiceRecordingChanged();
     }
 
     /** P073: a voiceover made from typed words lands at its start time, one undo step (like a recorded one). */
@@ -57513,6 +57645,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.io.File wavFile = voiceoverRecorder.stop();
         long startMs = voiceoverStartMs;
         voiceoverRecorder = null;
+        voiceRecordingChanged();
         // Stop timeline playback that we started for punch-in
         if (playerManager != null && playerManager.isPlaying()) {
             playerManager.pause();
@@ -57544,7 +57677,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (durationMs <= 0) durationMs = 1000;
         android.net.Uri uri = android.net.Uri.fromFile(wavFile);
         final com.fadcam.ui.faditor.model.AudioClip ac = new com.fadcam.ui.faditor.model.AudioClip(uri, durationMs);
-        ac.setLabel("Voiceover");
+        final boolean first = project.getTimeline().hasNothing();   // the sound the project starts from
+        ac.setLabel(first ? getString(R.string.sound_start_label) : "Voiceover");
         ac.setOffsetMs(startMs);
         project.getTimeline().addAudioClip(ac);
         showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
@@ -57553,7 +57687,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
         prepareAudioPlayer();
         scheduleAutoSave();
-        JoyToast.done(this, getString(R.string.studio_d3_voiceover_added, durationMs / 1000f, startMs / 1000f), android.widget.Toast.LENGTH_SHORT).show();
+        if (!first) JoyToast.done(this, getString(R.string.studio_d3_voiceover_added, durationMs / 1000f, startMs / 1000f), android.widget.Toast.LENGTH_SHORT).show();
     }
 
     // ── AI slide: copy-a-prompt / paste-HTML import (API-less path) ──────

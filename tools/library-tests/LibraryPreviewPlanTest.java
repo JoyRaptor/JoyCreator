@@ -71,6 +71,13 @@ public class LibraryPreviewPlanTest {
         boolean in = st.length == 9;
         for (float v : st) in &= v >= 0f && v <= 1f;
         check(in && st[0] != st[2], "stroke curve in range and curved");
+        // LF-b: a MusicScape look draws itself, unless its own preview sheet is there to play.
+        LibraryItem lk = item(LibraryKind.SUPPLIES, FileKind.LOOK); lk.uri = "file:/x/Ocean.vis.json"; lk.folderPath = "Supplies/Looks/Ocean.vis.json";
+        check(LibraryPreviewPlan.styleOf(lk) == LibraryPreviewPlan.Style.LOOK_STILL, "a look draws itself");
+        lk.thumb = "/s.png"; lk.thumbSheet = "Ocean_grid5x4_20f_12fps.png";
+        check(LibraryPreviewPlan.styleOf(lk) != LibraryPreviewPlan.Style.LOOK_STILL, "a look with a preview of its own plays that");
+        LibraryItem gr = item(LibraryKind.SUPPLIES, FileKind.LOOK); gr.uri = "file:/x/Warm.grade.json"; gr.folderPath = "Supplies/Looks/Warm.grade.json";
+        check(LibraryPreviewPlan.styleOf(gr) == LibraryPreviewPlan.Style.GLYPH, "other looks keep their glyph");
         // Sprite clips (a sequence of pictures) loop on their card.
         LibraryItem clip = item(LibraryKind.SPRITE_SHEETS, FileKind.SPRITE_SHEET); clip.thumb = "/f0.png";
         check(LibraryPreviewPlan.styleOf(clip) == LibraryPreviewPlan.Style.STILL, "one-frame clip is still");

@@ -49,6 +49,7 @@ public final class LibraryThumbs {
         Glide.with(picture).clear(picture);
         picture.setImageDrawable(null);
         picture.setTag(null);
+        com.fadcam.vislab.room.LookStripPictures.forget(picture);   // a look's still on its way is not this item's
         picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
         glyph.setTypeface(SheetKit.icons(glyph.getContext()));
         // A supply with no picture of its own still says what it is: a brush, a grade, a pack (W1-P085).
@@ -74,6 +75,10 @@ public final class LibraryThumbs {
             return;
         }
         LibraryPreviewPlan.Style style = LibraryPreviewPlan.styleOf(it);
+        if (style == LibraryPreviewPlan.Style.LOOK_STILL) {
+            bindLook(it, picture, glyph);
+            return;
+        }
         if (style == LibraryPreviewPlan.Style.SWATCHES || style == LibraryPreviewPlan.Style.PAPER
                 || style == LibraryPreviewPlan.Style.BRUSH_STROKE) {
             bindSupply(it, style, picture, glyph);
@@ -201,6 +206,23 @@ public final class LibraryThumbs {
             java.util.concurrent.Executors.newSingleThreadExecutor();
     /** A supply file is a few hundred bytes of JSON; anything bigger is not one, so it is never read whole. */
     private static final int SUPPLY_MAX_BYTES = 64 * 1024;
+
+    /** A MusicScape look: the glyph shows until the look has drawn itself (kept in memory and in the app's cache). */
+    private static void bindLook(@NonNull LibraryItem it, @NonNull ImageView picture, @NonNull TextView glyph) {
+        final String key = LibraryPreviewPlan.cacheKey(it.uri, it.modified, it.size, 0);
+        picture.setTag(key);
+        final android.content.Context c = picture.getContext().getApplicationContext();
+        SUPPLY_READER.execute(() -> {
+            String have = SUPPLY_TEXT.get(key);
+            String text = have != null ? have : readText(c, it.uri);
+            if (text == null) return;
+            SUPPLY_TEXT.put(key, text);
+            picture.post(() -> {
+                if (!key.equals(picture.getTag())) return;
+                com.fadcam.vislab.room.LookStripPictures.showKept(c, text, picture, () -> glyph.setVisibility(View.INVISIBLE));
+            });
+        });
+    }
 
     /** A palette, paper or brush tile: the glyph shows while the small file is read once (kept in memory), then its own look. */
     private static void bindSupply(@NonNull LibraryItem it, @NonNull LibraryPreviewPlan.Style style,

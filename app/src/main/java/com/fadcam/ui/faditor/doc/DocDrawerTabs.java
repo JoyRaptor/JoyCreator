@@ -330,7 +330,7 @@ public final class DocDrawerTabs {
         }
         DocObject before = doc.copy();
         doc.placeOn(page.layout);
-        doc.keyAt(DocObject.PROGRESS, local(ph), progress);
+        doc.glideTo(local(ph), progress);
         commit(c.getString(R.string.doc_studio_undo_jump), before);
     }
 

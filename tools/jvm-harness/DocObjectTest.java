@@ -251,6 +251,19 @@ public class DocObjectTest extends WorkLossStorageTest {
         check(px(DocWindow.at(edited, glide, 600f, 2500).scroll, edited.headings.get(3).y) && px(DocWindow.at(edited, glide, 600f, 5000).scroll, edited.headings.get(4).y),
                 "a key added on the edited page: the old ones stay at their words too");
 
+        DocObject go = new DocObject("x.md");
+        go.placeOn(lay);
+        go.glideTo(4000, e3.progress);
+        check(go.at(DocObject.PROGRESS, 2900) == 0f && near(go.at(DocObject.PROGRESS, 4000), e3.progress)
+                && go.at(DocObject.PROGRESS, 3500) > 0f && go.at(DocObject.PROGRESS, 3500) < e3.progress, "a heading tapped at 4 s: the page waits, then glides there and arrives at 4 s");
+        go.glideTo(8000, outline.get(4).progress);
+        check(near(go.at(DocObject.PROGRESS, 6900), e3.progress) && near(go.at(DocObject.PROGRESS, 8000), outline.get(4).progress), "the next one waits at Part 3 first");
+        go.glideTo(4000, outline.get(1).progress);
+        check(near(go.at(DocObject.PROGRESS, 4000), outline.get(1).progress) && go.keys().get(DocObject.PROGRESS).keyframes.size() == 4, "tapping another heading at the same moment changes that place, adds no keys");
+        DocObject st0 = new DocObject("x.md");
+        st0.glideTo(0, e3.progress);
+        check(st0.keys().get(DocObject.PROGRESS).keyframes.size() == 1, "at the start the page simply starts there");
+
         // ── DOC-1t: the document's keys are the row's diamonds, and a diamond drag undoes them ──
         TextOverlayItem tape = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.6f, 0f);
         tape.setTimeRange(1000, 9000);

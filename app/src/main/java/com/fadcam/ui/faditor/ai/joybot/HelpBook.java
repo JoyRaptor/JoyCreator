@@ -1440,14 +1440,14 @@ public final class HelpBook {
                             + "lands at the playhead with its drawer open. The Document tab has the look chips, Heading look, "
                             + "Page background, Background look, Text (size), then Scroll, Zoom and Aspect rows: put a Scroll "
                             + "key at two times and the page scrolls between those two places. The Outline tab lists the "
-                            + "headings: tap one to put a Scroll key there that shows it at the top. Tap Edit words, change "
+                            + "headings: move the playhead, tap one, and the page glides to it. Tap Edit words, change "
                             + "the words, and the video follows the file.", "studio", null),
             new Topic("joybrush_document_board", "document board|paint over my notes|draw over a document"
                     + "|script in joybrush|notes in joybrush|markdown in joybrush|page board",
                     "In JoyBrush, Tools (the set square), Boards, Document board: drag out its shape and pick a .md "
                             + "or .txt (or New document). A finger scrolls the page like a web page, your paint goes over "
                             + "it, and its export holds page and paint. The board's lines button has Look, Another "
-                            + "document, Read the file again, Shape and Collapse to an icon (tap the icon to open it). Its "
+                            + "document, Read the file again (it also follows the file by itself), Shape and Collapse to an icon (tap the icon to open it). Its "
                             + "lock: locked it scrolls, unlocked it moves and resizes. With the buttons hidden (four "
                             + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"

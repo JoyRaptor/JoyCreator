@@ -28,7 +28,7 @@
     <string name="doc_studio_zoom">Zoom</string>
     <string name="doc_studio_aspect">Aspect</string>
     <string name="doc_studio_progress_note">Scroll is how far down the document the window is. Put a key at two times to scroll between them.</string>
-    <string name="doc_studio_outline_note">Tap a heading to put a Scroll key here that shows it at the top. Then fine-tune the key on the Document tab.</string>
+    <string name="doc_studio_outline_note">Move the playhead, then tap a heading: the page glides to it and arrives there. Fine-tune its Scroll keys on the Document tab.</string>
     <string name="doc_studio_outline_reading">Reading the document…</string>
     <string name="doc_studio_outline_missing">This document cannot be read. It may have been moved or deleted from your folder.</string>
     <string name="doc_studio_outline_none">This document has no headings. Lines that start with # are headings.</string>

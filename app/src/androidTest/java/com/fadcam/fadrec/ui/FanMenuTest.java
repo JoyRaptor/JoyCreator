@@ -163,7 +163,9 @@ public class FanMenuTest extends HoverMenuTest {
         rig.openMenu();
         rig.shot("fan_12_ring_recording");
         say("PAUSED");
+        sleep(400);
         rig.shot("fan_13_ring_paused");
+        assertTrue("LOST: the tab says paused while the fan does", warm(rig.place(C.TAB), true) > 10 && warm(rig.place(C.TAB), false) <= 10);
         rig.closeMenu();
         rig.drawingOn();
         rig.openMenu();

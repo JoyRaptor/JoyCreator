@@ -192,6 +192,7 @@ def walk_pro():
     sh("input keyevent KEYCODE_MOVE_END; input text 1; input keyevent KEYCODE_ENTER")
     time.sleep(3)
     look("renamed")
+    check("Kitten1.png" in sh("ls " + F), "pro: Enter on a real keyboard renames it")
     library()
     goal(p, "throw it away", "hold:Lullaby", "Move to Trash", "Tap again")
     look("trashed")
@@ -216,8 +217,14 @@ def walk_pro():
     goal(p, "the other options", "Sort, view and more")
     look("library options")
     back()
-    goal(p, "the app's looks", "Supplies and presets") or swipe(900, 1972, 100, 1972, 300)
-    goal(p, "the app's looks, further along", "Supplies and presets")
+    p.goal("the app's looks")
+    for _ in range(6):
+        if p.tap("Supplies and presets"):
+            break
+        swipe(900, 1972, 200, 1972, 300)
+        p.count("swipe the chips")
+        time.sleep(1.5)
+    p.done()
     check(bool(find("Neon Bars") or find("SUPPLY") or find("Outrun")), "pro: the app's looks are under Supplies and presets")
     look("supplies")
 

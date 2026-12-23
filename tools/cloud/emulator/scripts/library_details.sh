@@ -1,7 +1,8 @@
 # FR1-f (12-23): the Library's Details sheet, old and new builds alike (the old one has it for films only).
 # Made-up files in the TEST folder: a film held upright (its file is sideways and says "turn me") with a date, a place and
 # sound; a silent film; a photo; a sound; a film that is only rubbish. Each one's sheet is opened by the debug Library door,
-# Details is tapped, and the words on the sheet are read. VERDICT lines: upright, facts, silent, photo, sound, broken, copy.
+# Details is tapped, and the words on the sheet are read. VERDICT lines: upright, facts, silent, photo, sound, broken, copy,
+# empty (a film of 0 bytes), gone (deleted by another app while its sheet was open).
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 F=/sdcard/Documents/JoyCreatorTest
@@ -23,22 +24,27 @@ echo "INFO the upright film: $(ffprobe -v error -show_entries stream=width,heigh
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=640x360:rate=24" -t 5 -c:v libx264 -preset ultrafast -pix_fmt yuv420p "$W/silent.mp4"
 ffmpeg -loglevel error -y -f lavfi -i "mandelbrot=size=1600x1200" -frames:v 1 "$W/photo.jpg"
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=330:duration=65:sample_rate=44100" -ac 1 "$W/song.mp3"
+# these x86 builds carry no FFmpeg, so Android's own reader answers here; FFprobe's answer is looked at on the Note 9
 head -c 60000 /dev/urandom > "$W/broken.mp4"
 adb push "$W/up.mp4" "$F/zz UPRIGHT TEST.mp4" >/dev/null
 adb push "$W/silent.mp4" "$F/zz SILENT TEST.mp4" >/dev/null
 adb push "$W/photo.jpg" "$F/zz PHOTO TEST.jpg" >/dev/null
 adb push "$W/song.mp3" "$F/zz SONG TEST.mp3" >/dev/null
 adb push "$W/broken.mp4" "$F/zz BROKEN TEST.mp4" >/dev/null
+: > "$W/empty.mp4"; adb push "$W/empty.mp4" "$F/zz EMPTY TEST.mp4" >/dev/null
+adb push "$W/silent.mp4" "$F/zz GONE TEST.mp4" >/dev/null
 DOOR="$PKG/com.fadcam.ui.RoomDoorActivity"
 
-# details NAME PICTURE: opens the file's sheet, taps Details, leaves the words in $OUT/words_PICTURE.txt; false when it has no Details
+# details NAME PICTURE [FILE]: opens the file's sheet (then deletes FILE, as another app would), taps Details, leaves the words in $OUT/words_PICTURE.txt; false when it has no Details
 details() {
+    adb shell am force-stop "$PKG"; settle 1   # no sheet of the last file left under this one
     adb logcat -c
     adb shell am start -n "$DOOR" -e room library --ez all true -e q "$1" --ez sheet true >/dev/null; settle 12
     adb logcat -d -s LibraryDoor:I > /tmp/d.txt
     local xy; xy=$(grep -o "row Details at [0-9]*,[0-9]*" /tmp/d.txt | tail -1 | sed 's/.* at //')
     [ -n "$xy" ] || { shot "${2}_no_details"; key 4; settle 2; return 1; }
-    adb shell input tap "${xy%,*}" "${xy#*,}"; settle 7
+    [ -z "$3" ] || adb shell "rm '$3'"
+    adb shell input tap "${xy%,*}" "${xy#*,}"; settle "${4:-7}"
     shot "$2"; dump "$2" >/dev/null 2>&1
     python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/words_$2.txt" 2>/dev/null
     return 0
@@ -64,6 +70,15 @@ key 4; settle 2
 m=""
 if details BROKEN broken && m=$(all broken "won't open"); then say "VERDICT PASS broken: says it won't open"; else say "VERDICT FAIL broken: ${m:-no sheet}"; fi
 key 4; settle 2
+m=""
+if details EMPTY empty && m=$(all empty "won't open"); then say "VERDICT PASS empty: says it won't open"; else say "VERDICT FAIL empty: ${m:-no sheet}"; fi
+key 4; settle 2
+if details GONE gone "$F/zz GONE TEST.mp4" 2; then
+    if has gone "Kept in"; then say "VERDICT FAIL gone: a sheet stays up about a file that is not there"; else say "VERDICT PASS gone: no sheet about a file that is not there"; fi
+    settle 4; adb logcat -c
+    adb shell am start -n "$DOOR" -e room library --ez all true -e q "GONE TEST" >/dev/null; settle 8; shot gone_after
+    if adb logcat -d -s LibraryDoor:I | grep -q "shown 0"; then say "VERDICT PASS gone card: its card left the list"; else say "VERDICT FAIL gone card: $(adb logcat -d -s LibraryDoor:I | grep shown | tail -1)"; fi
+else say "VERDICT FAIL gone: no Details"; fi
 adb logcat -d -b crash | grep -A6 "FATAL" | grep "$PKG" | head -3 > /tmp/crash.txt
 if [ -s /tmp/crash.txt ]; then say "VERDICT FAIL crash: $(cat /tmp/crash.txt)"; else say "VERDICT PASS no crash"; fi
 rm -r "$W"

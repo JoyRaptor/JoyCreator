@@ -477,6 +477,7 @@ class JoyBrushActivity : Activity() {
             kit.label(undoBtn, "Undo" + tapFor(modes.settings, cc.joycreator.joybrush.core.input.FingerJob.UNDO))
             kit.label(redoBtn, "Redo" + tapFor(modes.settings, cc.joycreator.joybrush.core.input.FingerJob.REDO))
             kidsPill?.visibility = if (modes.settings.everyFingerPaints) View.VISIBLE else View.GONE
+            startLineAllowed()
         }
         override fun say(words: String, action: String?, onAction: (() -> Unit)?) =
             cc.joycreator.joybrush.android.chrome.JbPopups.note(this@JoyBrushActivity, words, action = action, onAction = onAction?.let { Runnable(it) })
@@ -576,6 +577,26 @@ class JoyBrushActivity : Activity() {
         }
         // A screen reader or a keyboard has no two-second hold: its click is deliberate.
         v.setOnClickListener { act() }
+    }
+
+    /** JBF-a: "Draw, or start from a photo", on a page with nothing on it. */
+    private var startLine: cc.joycreator.joybrush.android.picture.StartLine? = null
+    private var penNear = false
+
+    /**
+     * Not in Kids (a small hand's tap would leave the drawing for the phone's files), not with the buttons hidden, not under
+     * an open panel, and not when the drawing was opened for something (Studio's picture, a board, a bench).
+     */
+    private fun startLineAllowed() {
+        startLine?.allow(!loadingDrawing && !benchMode && chromeShown && !popovers.isOpen && !fingerModes.inKids &&
+            !guideOverlay.adjusting && (reference.bitmap == null || reference.visibility != View.VISIBLE) &&
+            intent?.extras?.keySet().orEmpty().all { it == cc.joycreator.joybrush.android.library.DrawingLibrary.EXTRA_DRAWING })
+    }
+
+    private fun askStartLine() {
+        val line = startLine ?: return
+        val asked = line.question()
+        canvas.askBlankPage { blank -> if (!destroyed) line.pageIs(blank, asked) }
     }
 
     private fun setUpFingers() {
@@ -956,17 +977,31 @@ class JoyBrushActivity : Activity() {
         overlays.addView(hoverOutline, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val hoverAt = IntArray(2); val canvasAt = IntArray(2)
         canvas.onPenHover = { x, y, tilt, orientation, hovering ->
+            penNear = hovering
             if (!hovering || canvas.strokeInProgress) hoverOutline.hide() else {
                 hoverOutline.getLocationOnScreen(hoverAt); canvas.getLocationOnScreen(canvasAt)
                 hoverOutline.show(x + canvasAt[0] - hoverAt[0], y + canvasAt[1] - hoverAt[1], tilt, orientation, canvas.view.zoom, canvas.preset)
             }
         }
 
+        // JBF-a: under every other overlay, so whatever is open lies over it.
+        val line = cc.joycreator.joybrush.android.picture.StartLine(this, kit.p.drawerInk, kit.p.ground) { askForPictures() }
+        overlays.addView(line, 1, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.CENTER))
+        startLine = line
         val root = object : FrameLayout(this) {
+            private val overlaysAt = IntArray(2)
+            private val rootAt = IntArray(2)
+            private val startTouch = cc.joycreator.joybrush.android.picture.StartTouch(context, { e ->
+                overlays.getLocationInWindow(overlaysAt); getLocationInWindow(rootAt)
+                // The pen's button, and a palm by a hovering pen, have their own meanings.
+                (e.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) == 0 && !(penNear && e.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) &&
+                    line.takesTouchAt(e.x + rootAt[0] - overlaysAt[0], e.y + rootAt[1] - overlaysAt[1])
+            }, { e -> super.dispatchTouchEvent(e) }, { askForPictures() })
             // No stroke or layer edit can race startup restore or preservation-before-Open.
             override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                 restingFingers.seen(event) // G15: every pointer, before any child splits the stream
-                return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true else super.dispatchTouchEvent(event)
+                return if (loadingDrawing || replacingDrawing || recoveringDrawing || canvas.needsRecovery || drawingUnopened) true
+                    else startTouch.seen(event) || super.dispatchTouchEvent(event)
             }
         }
         root.addView(canvas, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -1055,11 +1090,11 @@ class JoyBrushActivity : Activity() {
         // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
         canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
         canvas.onFingerHold({ x, y -> if (!chromeShown) boardController?.hiddenPress(x, y) }, { boardController?.hiddenRelease() })
-        canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers() }
+        canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers(); askStartLine() }
         docBoardsRef = docBoards
         canvas.onTileBoardChanged = { boardController?.tileChanged(it) }
         // A pen stroke over a line selection ends it, as in Concepts (D12).
-        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true }
+        canvas.onBeforeStroke = { boardController?.stopPreview(); endLineSelection(); drewThisVisit = true; startLine?.strokeBegins() }
         // The Select tool and its box, row and bar go in before the chrome so the chrome's panels open over them.
         setUpSelect(root)
         root.addView(overlays, FrameLayout.LayoutParams(MATCH, MATCH))
@@ -1126,6 +1161,7 @@ class JoyBrushActivity : Activity() {
             // An undo or a redo we let through reports once; anything else is a new step (a stroke, a clear, a layer edit).
             if (canvasHistoryMoves > 0) canvasHistoryMoves-- else guideHistory.noteCanvasStep()
             updateHistoryButtons(canUndo, canRedo)
+            askStartLine()
             checkIcons()
             // Every one of those is work that is not in the working file yet, so each one restarts
             // the 30 s clock (JB-0.08b decision 2).
@@ -1342,7 +1378,7 @@ class JoyBrushActivity : Activity() {
                 if (!this@JoyBrushActivity::strip.isInitialized || !strip.isShown) 0
                 else strip.width + if (placement.edge == StripPlacement.Edge.RIGHT) column.edgeInsetPx(columnOpen) else 0
             }
-            onOpenChanged = { backWatch.sync() }
+            onOpenChanged = { backWatch.sync(); startLineAllowed() }
         }
         ring = EyedropperRingView(this)
 
@@ -2818,6 +2854,7 @@ class JoyBrushActivity : Activity() {
     /** Four fingers: the chrome fades out, or back in (170 ms). The drawing and the pinned reference are never touched. */
     private fun toggleChrome() {
         chromeShown = !chromeShown
+        startLineAllowed()
         popovers.close()
         if (chromeShown) boardController?.resume() else boardController?.hide()
         val views = if (columnOpen) listOf<View>(topBar, strip, hairline, column, boardOverlay) else listOf<View>(topBar, strip, hairline, boardOverlay)
@@ -3364,6 +3401,7 @@ class JoyBrushActivity : Activity() {
         val can = on && (guides.perspective != null || guides.tracers.isNotEmpty() || guides.symmetry != null)
         guideOverlay.adjusting = can
         guideDone.visibility = if (can) View.VISIBLE else View.GONE
+        startLineAllowed()
     }
 
     /** Puts the symmetry widget beside the line's middle, on the screen. */
@@ -3557,6 +3595,7 @@ class JoyBrushActivity : Activity() {
         if (reference.bitmap == null) { askForReference(); return }
         val show = reference.visibility != View.VISIBLE
         reference.visibility = if (show) View.VISIBLE else View.GONE
+        startLineAllowed()
         pinBtn.on = show
         prefs.edit().putBoolean(PREF_REF_SHOWN, show).apply()
         checkIcons()
@@ -3614,6 +3653,7 @@ class JoyBrushActivity : Activity() {
                 }
                 reference.setPicture(bmp, place)
                 reference.visibility = if (shown) View.VISIBLE else View.GONE
+                startLineAllowed()
                 pinBtn.on = shown
                 checkIcons()
             }
@@ -3656,6 +3696,7 @@ class JoyBrushActivity : Activity() {
             }
         }
         reference.setPicture(null, null)
+        startLineAllowed()
         pinBtn.on = false
         prefs.edit().remove(PREF_REF_URI).remove(PREF_REF_PLACE).remove(PREF_REF_SHOWN).apply()
     }
@@ -4432,6 +4473,8 @@ class JoyBrushActivity : Activity() {
             }
         }
         loadingDrawing = false
+        startLineAllowed()
+        askStartLine()
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)

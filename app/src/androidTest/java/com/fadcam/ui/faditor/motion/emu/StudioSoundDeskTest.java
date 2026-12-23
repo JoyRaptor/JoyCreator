@@ -217,6 +217,8 @@ public final class StudioSoundDeskTest {
 
     /** Tidy as it opens, with Clean the voice: the clean copy and the cuts together, and one Undo for both. */
     @Test public void tidyCleansTheVoiceToo() throws Exception {
+        // The voice cleaner is an ARM library; the cloud emulator's translator stops the app on it (run of da41a70b2).
+        org.junit.Assume.assumeFalse("needs a phone", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         FaditorProject p = new FaditorProject("p014-tidy-clean");
         p.getTimeline().addAudioClip(voice(), false);
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {

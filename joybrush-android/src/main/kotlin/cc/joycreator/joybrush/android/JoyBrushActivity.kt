@@ -156,6 +156,8 @@ private const val COPY_TEMP = "joybrush-copy.tmp"
 private const val AUTOSAVE_AFTER_MS = 15_000L
 /** Long enough to read how the export ended. */
 private const val LEAVE_AFTER_EXPORT_MS = 2_000L
+/** ext4 hands a deleted file's room back at its next journal commit, five seconds or so away. */
+private val RESERVE_WAITS_MS = longArrayOf(300L, 3_000L, 6_000L)
 private const val AUTOSAVE_WHILE_PAINTING_MS = 30_000L
 
 /**
@@ -642,7 +644,7 @@ class JoyBrushActivity : Activity() {
     private var leaveAfterExport = false
     private val leaveNow = Runnable { leave() }
     /** The drawing was just saved into the room kept back for a full phone; the person is told once it lands. */
-    private var savedFromReserve = false
+    @Volatile private var savedFromReserve = false
     private val pauseSaveHandoff = WorkingSaveHandoff(workingSaves)
     private var restoreSaveWait: AutoCloseable? = null
 
@@ -3704,6 +3706,25 @@ class JoyBrushActivity : Activity() {
     /** A working save that read only the changed tiles is being written: if the screen leaves now, the whole picture is kept for it. */
     private var workingSparseInFlight = false
 
+    /**
+     * Save thread. On a full phone the room kept aside is given back and the same picture written again, here and not
+     * by asking for another save: after Home there is no view left to read a second picture from. The space of a
+     * deleted file is not there at once, so it is tried again after a moment.
+     */
+    private fun writeIntoReserveIfFull(drawing: File, write: () -> Unit) {
+        try {
+            write()
+        } catch (full: Exception) {
+            if (full.message?.startsWith(cc.joycreator.joybrush.androidkit.io.ArchivePlain.NO_SPACE) != true ||
+                !cc.joycreator.joybrush.androidkit.io.SpaceReserve.release(drawing)) throw full
+            for ((tried, wait) in RESERVE_WAITS_MS.withIndex()) {
+                Thread.sleep(wait)
+                try { write(); break } catch (again: Exception) { if (tried == RESERVE_WAITS_MS.lastIndex) throw again }
+            }
+            savedFromReserve = true
+        }
+    }
+
     /** An export, a copy or a board hand-off the person asked for. */
     private fun requestExport(dest: SaveDest) {
         exportsOwed++
@@ -3765,13 +3786,7 @@ class JoyBrushActivity : Activity() {
                     overlaysView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 }
                 if (problem != null && dest is SaveDest.Working) android.util.Log.w("JoyBrushSave", "autosave failed: $problem")
-                val reserveFor = if (dest is SaveDest.Working && problem?.startsWith(cc.joycreator.joybrush.androidkit.io.ArchivePlain.NO_SPACE) == true) file else null
-                if (reserveFor != null && !destroyed && cc.joycreator.joybrush.androidkit.io.SpaceReserve.release(reserveFor)) {
-                    // Saved again at once, into that room: queued behind this save, while the graphics are still here.
-                    savedFromReserve = true
-                    if (viewPausePending) canvas.keepPausePicture()
-                    saves.request(SaveReason.IDLE, SaveDest.Working)
-                } else if (problem != null && !destroyed) {
+                if (problem != null && !destroyed) {
                     savedFromReserve = false
                     val words =
                         when (dest) {
@@ -3885,8 +3900,10 @@ class JoyBrushActivity : Activity() {
                             // write when all of it was compressed every time, Note 9 2026-11-15). The memo belongs to
                             // this one save thread; a file it does not remember is simply written whole.
                             val began = android.os.SystemClock.elapsedRealtime()
-                            if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file!!, given, workingSaveMemo)
-                            else { workingSaveMemo = null; JbArchive.save(file!!, contents) }
+                            writeIntoReserveIfFull(file!!) {
+                                if (cc.joycreator.joybrush.androidkit.io.ArchiveCarrying.on) workingSaveMemo = JbArchive.saveCarrying(file, given, workingSaveMemo)
+                                else { workingSaveMemo = null; JbArchive.save(file, contents) }
+                            }
                             if (!given.whole) android.util.Log.i("JoyBrushSave", "working save read only what changed: ${canvas.lastSparseReport}")
                             // One line a save, for whoever reads the log after a slow or odd one: what it carried and how long it took.
                             android.util.Log.i("JoyBrushSave", "working save: ${workingSaveMemo?.carried ?: 0} entries carried, ${workingSaveMemo?.fresh ?: -1} compressed, " +

@@ -373,7 +373,7 @@ public final class PuppetDrawerTabs {
         com.fadcam.ui.type.Type.body(name, com.fadcam.ui.type.Type.BOLD);
         name.setSingleLine(true);
         name.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        name.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
         name.setBackground(pill(ctx, WELL, CTL_RING));
         name.setPadding(pad(d, 10), pad(d, 5), pad(d, 10), pad(d, 5));
         name.setHint(R.string.lane_b_puppet_name);

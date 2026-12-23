@@ -53348,7 +53348,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             input.setTextColor(Studio.ARMED);
             input.setTextSize(16);
             input.setSelectAllOnFocus(true);
-            input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+            input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
             row.removeView(label);
             row.addView(input, labelLp);
             input.requestFocus();

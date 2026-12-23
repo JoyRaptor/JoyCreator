@@ -1916,6 +1916,7 @@ public class FxPreviewTextureView extends TextureView
      */
     @Override
     public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
+        presented = false;
         HandlerThread t = glThread;
         releaseGl();
         if (t != null) {
@@ -1934,7 +1935,33 @@ public class FxPreviewTextureView extends TextureView
     }
 
     @Override
-    public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) { /* we drive our own draws */ }
+    public void onSurfaceTextureUpdated(@NonNull SurfaceTexture st) {
+        presented = true;
+        Runnable r = whenPresented;
+        whenPresented = null;
+        if (r != null) post(r);     // not from inside the draw this is called in
+    }
+
+    /** Main thread: a frame has been on screen since this view was last shown. */
+    private boolean presented;
+    @Nullable private Runnable whenPresented;
+
+    /**
+     * Runs {@code r} once a frame of this view is on screen (at once if one is); null forgets the last one asked for.
+     * What this view replaces stays up until then: starting the chain takes about 130 ms on the Note 9, and hiding the
+     * photo at once left the picture black for that long (2026-12-22).
+     */
+    void whenPresented(@Nullable Runnable r) {
+        whenPresented = null;
+        if (r == null) return;
+        if (presented) r.run(); else whenPresented = r;
+    }
+
+    /** The view is being hidden: what it shows next time counts from its next frame. */
+    void forgetPresented() {
+        presented = false;
+        whenPresented = null;
+    }
 
     @Override
     public void onFrameAvailable(SurfaceTexture st) {

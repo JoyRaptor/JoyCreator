@@ -49,6 +49,8 @@ public final class PieceReader implements AssetLoader.Listener {
     private final DecoderInputBuffer buffer = new DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_DIRECT);
     private volatile boolean ended;
     private boolean known, asleep;   // opening looper
+    /** For the log: how often it looked for work, had no room for it, and waited for the file; reading looper, read from any. */
+    private volatile int looked, full, packets, waited;
 
     /** @param open the looper this is made and released on; {@code read} the one it reads on (any number may share it) */
     public PieceReader(@NonNull Context context, @NonNull MediaItem piece, @NonNull MediaSource.Factory sources,
@@ -75,6 +77,8 @@ public final class PieceReader implements AssetLoader.Listener {
                 else if (!tracks.isEmpty()) finish(new IllegalStateException("no sound in it"));
             }
 
+            @Override public void onPlaybackStateChanged(int state) { if (state == Player.STATE_BUFFERING) waited++; }
+
             @Override public void onPlayerError(@NonNull PlaybackException e) { finish(e); }
         });
         player.setMediaItem(piece);
@@ -86,6 +90,8 @@ public final class PieceReader implements AssetLoader.Listener {
         asleep = now;
         if (known && !ended) player.setPlayWhenReady(!now);
     }
+
+    @NonNull public String report() { return "looked " + looked + ", no room " + full + ", packets " + packets + ", waited for the file " + waited; }
 
     /** On the opening looper. */
     public void release() {
@@ -110,11 +116,17 @@ public final class PieceReader implements AssetLoader.Listener {
     @Override public SampleConsumer onOutputFormat(@NonNull Format format) {
         sink.format(format.sampleRate, format.channelCount);
         return new SampleConsumer() {
-            @Nullable @Override public DecoderInputBuffer getInputBuffer() { return ended || !sink.room(16_384) ? null : buffer; }
+            @Nullable @Override public DecoderInputBuffer getInputBuffer() {
+                looked++;
+                if (!ended && sink.room(16_384)) return buffer;
+                full++;
+                return null;
+            }
 
             @Override public boolean queueInputBuffer() {
                 if (buffer.isEndOfStream()) finish(null);
                 else if (buffer.data != null && buffer.data.hasRemaining() && !ended) sink.sound(buffer.data, buffer.timeUs);
+                packets++;
                 buffer.clear();
                 return true;
             }

@@ -69,6 +69,8 @@ final class SourceRun {
 
     boolean over() { return over; }
 
+    long atUs() { return atUs; }
+
     /** Whether a piece that begins at {@code us} can be cut from what is kept or still to come. */
     boolean reaches(long us) { return !over && us >= (kept.isEmpty() ? atUs : kept.get(0).us) - 500 && us <= atUs + PASS_US; }
 

@@ -43,7 +43,7 @@ final class LaneOutput extends HandlerThread {
     private final LaneMixer mixer;
     private final LaneFollower follower;
     private final FilmClock clock;
-    private final Runnable noOutput;
+    private final Runnable noOutput, tell;
 
     private volatile boolean quit, playing, ready, timed;
     private volatile long seekTo = -1;
@@ -55,12 +55,13 @@ final class LaneOutput extends HandlerThread {
     private final float[] block = new float[BLOCK * 2];
     private final ByteBuffer pcm = ByteBuffer.allocateDirect(BLOCK * 4).order(ByteOrder.nativeOrder());
 
-    LaneOutput(@NonNull Context context, @NonNull LaneMixer mixer, @NonNull FilmClock clock, @NonNull Runnable noOutput) {
+    LaneOutput(@NonNull Context context, @NonNull LaneMixer mixer, @NonNull FilmClock clock, @NonNull Runnable noOutput, @NonNull Runnable tell) {
         super("lane-mixer", Process.THREAD_PRIORITY_AUDIO);
         this.context = context;
         this.mixer = mixer;
         this.clock = clock;
         this.noOutput = noOutput;
+        this.tell = tell;
         follower = new LaneFollower(mixer);
         start();
         handler = new Handler(getLooper());
@@ -149,8 +150,11 @@ final class LaneOutput extends HandlerThread {
                 if (!pcm.hasRemaining()) {
                     long film = clock.at(heardNs());
                     follower.next(block, BLOCK, film);
-                    if (written % (LaneMixer.RATE * 2L) == 0) FLog.d(TAG, "film " + film * 1000 / LaneMixer.RATE + " ms, lanes " + Math.round(follower.place() * 1000 / LaneMixer.RATE)
+                    if (written % (LaneMixer.RATE * 2L) == 0) {
+                        tell.run();
+                        FLog.d(TAG, "film " + film * 1000 / LaneMixer.RATE + " ms, lanes " + Math.round(follower.place() * 1000 / LaneMixer.RATE)
                             + " ms, missed " + mixer.missed() * 1000 / LaneMixer.RATE + " ms, reading " + mixer.reading() + ", put right " + follower.jumps());
+                    }
                     pcm.clear();
                     for (float v : block) pcm.putShort((short) Math.max(-32768, Math.min(32767, Math.round(v * 32768f))));
                     pcm.flip();

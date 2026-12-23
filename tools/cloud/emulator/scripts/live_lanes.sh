@@ -25,7 +25,7 @@ for run in still4:true:play still4:false:play still4:true:cuts still4:true:scrub
     adb logcat -c
     adb shell am start -n "$PKG/com.fadcam.ui.faditor.HearProofActivity" -e project_id "$pid" --el ms $([ $scene = scrub ] && echo 9000 || echo 15000) --ez one_mix $mix -e do $scene >/dev/null
     m=""
-    for i in $(seq 1 40); do sleep 3; [ "$i" = 6 ] && m=$(memory) && shot "live_${n}_${mix}_$scene"; adb logcat -d -s HEARPROOF:* | grep -q "HEARPROOF DONE\|FAIL" && break; done
+    for i in $(seq 1 40); do sleep 3; [ "$i" = 5 ] && adb shell top -H -b -q -d 2 -n 2 -m 45 > "$OUT/top_${n}_${mix}_$scene.txt"; [ "$i" = 6 ] && m=$(memory) && shot "live_${n}_${mix}_$scene"; adb logcat -d -s HEARPROOF:* | grep -q "HEARPROOF DONE\|FAIL" && break; done
     settle 3
     f="$OUT/log_${n}_${mix}_$scene.txt"; adb logcat -d > "$f"
     add_result "--- $label"

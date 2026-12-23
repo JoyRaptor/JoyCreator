@@ -242,7 +242,7 @@ public final class RoomDoorActivity extends Activity {
                 cls = "com.fadcam.MainActivity"; overlay = room; break;
             // BOT2-d: the Library people see (LibraryFragment over the lobby) and Capture (the record tab), as Joybot opens them.
             case "library-new": cls = "com.fadcam.MainActivity"; break;
-            case "capture": cls = "com.fadcam.MainActivity"; break;
+            case "capture": case "remote": cls = "com.fadcam.MainActivity"; break;
             // "whatsnew": What's New (not exported); with --es preview_update stable|beta it shows that update prompt over it (UI1-a).
             case "whatsnew": cls = "cc.joycreator.updates.WhatsNewScreen"; break;
             // "player": the video player (not exported) on a test file in the app's own files folder: --es video <path under files/> (BOT2-k).
@@ -290,6 +290,7 @@ public final class RoomDoorActivity extends Activity {
         if (action != null) i.setAction(action);
         if ("library-new".equals(room)) i.putExtra("open_overlay", "library");
         if ("capture".equals(room)) i.putExtra("navigate_to_tab", 0);
+        if ("remote".equals(room)) i.putExtra("navigate_to_tab", 2);
         if ("whatsnew".equals(room) && getIntent() != null && getIntent().hasExtra("preview_update")) i.putExtra("preview_update", getIntent().getStringExtra("preview_update"));
         if ("bridge".equals(room)) { String br = getIntent() != null ? getIntent().getStringExtra("bridge_room") : null; i.putExtra("room", br == null ? "STUDIO" : br); }
         // the bridge works on one project when told which (--es project_id <id>), as Joybot opened from that project would

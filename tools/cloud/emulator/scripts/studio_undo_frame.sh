@@ -15,6 +15,8 @@ for k in 1 2 3; do
     tap_text btn_undo >/dev/null 2>&1; settle 12; shot f_undo_$k
     tap_text btn_redo >/dev/null 2>&1; settle 12; shot f_redo_$k
 done
+adb logcat -d -s FxLivePreview:* | cut -c1-120
+gave=$(adb logcat -d -s FxLivePreview:* | grep -c "live FX preview released"); [ "$gave" = 0 ] && echo "PASS the film stays in one place through Undo and Redo" || echo "FAIL the film changed place $gave times"
 adb logcat -d -s UndoManager:* | grep -cE 'Undone|Redone' | sed 's/^/steps that ran: /'
 pip install --quiet pillow >/dev/null 2>&1 || pip install --quiet --user --break-system-packages pillow >/dev/null 2>&1
 python3 - "$OUT" <<'PY' | tee /tmp/frame.txt

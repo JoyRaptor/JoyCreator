@@ -77,6 +77,9 @@ public final class SlideOffline {
                 || h.equals("::1") || h.equals("::") || h.startsWith("::ffff:127.") || h.startsWith("::ffff:7f");
     }
 
+    /** The same website with and without "www.". */
+    static boolean sameSite(@NonNull String a, @NonNull String b) { return a.equals("www." + b) || b.equals("www." + a) || a.equals(b); }
+
     /** Whether the slide's code asks for something from the internet, so the person can be told it was left out. */
     public static boolean wantsOutside(@NonNull String html) {
         return WANTS.matcher(html).find();

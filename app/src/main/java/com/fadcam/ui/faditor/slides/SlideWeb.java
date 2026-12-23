@@ -100,7 +100,13 @@ public final class SlideWeb {
     public static void personWrote(@NonNull Context c, @NonNull String projectId, @NonNull String html, @Nullable String before) {
         Set<String> places = SlideOffline.namedIn(html);
         places.removeAll(SlideOffline.namedIn(before));
+        own(c, projectId, places);
+    }
+
+    /** Places the person put in themselves, or asked Joybot for: allowed, and wherever they pass a request on to is fine too. */
+    public static synchronized void own(@NonNull Context c, @NonNull String projectId, @NonNull Collection<String> places) {
         allow(c, projectId, places);
+        answer(c, "mine:" + projectId, "no:" + projectId, places);
     }
 
     public static void setAsker(@Nullable Asker a) { asker = a; }
@@ -156,33 +162,49 @@ public final class SlideWeb {
 
     /**
      * Brings {@code url} and keeps it in the phone's cache; when the place doesn't answer, what it gave last time.
-     * Null when there is neither.
+     * Null when there is neither. {@code stoppedAt[0]}: the address of another website this one passed the request on to,
+     * when the person hasn't allowed that one; it was not asked.
      */
     @Nullable
-    static File fetch(@NonNull Context c, @NonNull File project, @NonNull String url, boolean picture) {
-        File f = fetchNew(c, project, url, picture);
+    static File fetch(@NonNull Context c, @NonNull File project, @NonNull String url, boolean picture, @NonNull String[] stoppedAt) {
+        File f = fetchNew(c, project, url, picture, stoppedAt);
         return f != null ? f : find(fetchedDir(c, project), url);
     }
 
     /** As {@link #fetch}, but null when the place doesn't answer now. Plain http is asked for over https (this phone refuses the plain kind). */
     @Nullable
-    private static File fetchNew(@NonNull Context c, @NonNull File project, @NonNull String url, boolean picture) {
+    private static File fetchNew(@NonNull Context c, @NonNull File project, @NonNull String url, boolean picture,
+            @NonNull String[] stoppedAt) {
         File dir = fetchedDir(c, project);
         HttpURLConnection line = null;
         try {
-            URL u = new URL(url);
-            boolean here = "127.0.0.1".equals(u.getHost()) || "localhost".equals(u.getHost());
-            if ("http".equalsIgnoreCase(u.getProtocol()) && !here) u = new URL("https" + url.substring(4));
-            line = (HttpURLConnection) u.openConnection();
-            line.setConnectTimeout(6000);
-            line.setReadTimeout(8000);
-            line.setRequestProperty("User-Agent", "JoyCreator");   // the usual one names the phone
-            if (line.getResponseCode() != 200) return null;
+            long until = System.currentTimeMillis() + MOST_MS;
+            boolean mine = set(c, "mine:" + project.getName()).contains(place(url));
+            String at = url;
+            for (int hop = 0; ; hop++) {   // passed on by hand: each address on the way is held to the same rules
+                if (!at.regionMatches(true, 0, "http", 0, 4) || isOwnDoor(android.net.Uri.parse(at))) return null;
+                if (hop > 0 && !mine && !allowed(c, project.getName(), place(at)) && !SlideOffline.sameSite(place(at), place(url))) {
+                    stoppedAt[0] = at;
+                    return null;
+                }
+                URL u = new URL(at);
+                if ("http".equalsIgnoreCase(u.getProtocol()) && !SlideOffline.isThisPhone(u.getHost())) u = new URL("https" + at.substring(4));
+                line = (HttpURLConnection) u.openConnection();
+                line.setInstanceFollowRedirects(false);
+                line.setConnectTimeout(6000);
+                line.setReadTimeout(8000);
+                line.setRequestProperty("User-Agent", "JoyCreator");   // the usual one names the phone
+                int code = line.getResponseCode();
+                if (code == 200) break;
+                String to = code == 301 || code == 302 || code == 303 || code == 307 || code == 308 ? line.getHeaderField("Location") : null;
+                if (to == null || hop == 5 || System.currentTimeMillis() > until) return null;
+                at = new URL(u, to).toString();
+                line.disconnect();
+            }
             String type = line.getContentType() == null ? ""
                     : line.getContentType().replaceFirst(";.*$", "").trim().toLowerCase(Locale.ROOT);
             if (picture && type.startsWith("text/")) return null;   // a sign-in page, not the picture
             ByteArrayOutputStream body = new ByteArrayOutputStream();
-            long until = System.currentTimeMillis() + MOST_MS;
             try (InputStream in = line.getInputStream()) {
                 byte[] buf = new byte[16384];
                 for (int n; (n = in.read(buf)) != -1; ) {
@@ -240,9 +262,11 @@ public final class SlideWeb {
         for (String url : addresses(copies)) {
             String place = place(url);
             boolean allowed = allowed(c, project.getName(), place) && !isOwnDoor(android.net.Uri.parse(url));
-            if (!allowed) ask(project.getName(), place, false);
+            String[] stoppedAt = new String[1];
             File old = find(copies, url);
-            File fresh = allowed ? fetchNew(c, project, url, old != null && SlideOffline.typeOf(old.getName()).startsWith("image/")) : null;
+            File fresh = allowed ? fetchNew(c, project, url, old != null && SlideOffline.typeOf(old.getName()).startsWith("image/"), stoppedAt) : null;
+            if (!allowed) ask(project.getName(), place, false);
+            else if (stoppedAt[0] != null) ask(project.getName(), place(stoppedAt[0]), false);
             try {
                 if (fresh == null) throw new IOException("no answer");
                 copy(fresh, new File(copies, fresh.getName()));

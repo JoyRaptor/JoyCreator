@@ -115,7 +115,15 @@ final class SlideOfflineClient extends WebViewClient {
         String id = project.getName();
         File f = SlideWeb.savedCopy(project, url);
         boolean allowed = SlideWeb.allowed(context, id, place);
-        if (f == null && allowed) f = SlideWeb.fetch(context, project, url, picture);
+        if (f == null && allowed) {
+            String[] stoppedAt = new String[1];
+            f = SlideWeb.fetch(context, project, url, picture, stoppedAt);
+            if (f == null && stoppedAt[0] != null) {   // that website passed it on to one the person hasn't allowed
+                url = stoppedAt[0];
+                place = SlideWeb.place(url);
+                allowed = false;
+            }
+        }
         if (f != null) {
             try {
                 return answer(200, "OK", SlideOffline.typeOf(f.getName()), new FileInputStream(f));

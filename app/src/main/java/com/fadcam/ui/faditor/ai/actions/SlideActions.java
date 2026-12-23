@@ -212,7 +212,7 @@ public final class SlideActions {
                                   @Nullable String before) {
         java.util.Set<String> places = newPlaces(html, before);
         if (places.isEmpty() || !webNotAskedFor(html, before).isEmpty()) return "";
-        SlideWeb.allow(app, projectId, places);
+        SlideWeb.own(app, projectId, places);
         return " " + app.getString(com.fadcam.R.string.slide_from_the_web, String.join(", ", places));
     }
 

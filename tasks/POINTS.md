@@ -1070,3 +1070,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 W1-P115 the picture pickers and version menu landed: -1
 - 2026-12-23 W1-P115 Add media as tiles, Canvas as shapes, Snapping one line each (owner's picks) landed: -1
 - 2026-12-23 FR1-f: the Library's Details sheet is ours, for films, photos and sounds (FadCam's was films only). Points unchanged at 4: the settings pages and the engine split are what they stand for
+- 2026-12-23 FR2-d: found on the Note 9 and fixed: the Library never noticed a film that came into the app's own folders by itself (old folder or new). Points unchanged: they stand for the move
+- 2026-12-23 Remote: Auto quality could turn the saved films Low after a few short takes; found on the Note 9 and fixed the same day: 0

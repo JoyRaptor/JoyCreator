@@ -160,8 +160,9 @@ def film_section():
                  '<span class="b40 on">%s</span><span class="tile big">%s</span><span class="tile lit big">%s</span><span class="tile">%s</span></span></figcaption></figure>'
                  % (still_svg, icon, icon, icon, icon, icon))
     return ('<h2 class="band">Rendering, moving: from your sketch</h2><p>Your drawing, traced, with the strip one frame shorter so it sits on an '
-            'upright phone. Each piece sways where you drew it, flies into the mouth, and turns up in the next frame as the strip '
-            'runs right; a new one grows in its place. You picked Lively on 12-22; it is in the app wherever a film is being made.</p><div class="film">%s</div>' % ''.join(cards))
+            'upright phone. One piece at a time tumbles out of its place, speeds up toward the mouth, is squashed thin through the lip and '
+            'pops up in the frame coming out; a new one grows where it was. A piece on the move has a thin gap round it, so it '
+            'passes in front of what it crosses. You picked Lively on 12-22.</p><div class="film">%s</div>' % ''.join(cards))
 
 
 if __name__ == '__main__':

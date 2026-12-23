@@ -18,8 +18,8 @@ ffmpeg -loglevel error -y $pic $(tone 600) -map 0:v -map 1:a -ac 1 $enc $M/mono.
 cp $M/six.mp4 "$OUT/source_six.mp4"
 
 exports() {   # every export on the device, wherever the app put it
-    { adb shell "find /sdcard -type f -name 'TEST *.mp4' 2>/dev/null"
-      adb shell "run-as $PKG find /sdcard/Android/data/$PKG files -type f -name 'TEST *.mp4' 2>/dev/null"; } | tr -d '\r' | sort -u
+    { adb shell "find /sdcard -type f -name '*.mp4' 2>/dev/null"
+      adb shell "run-as $PKG find /sdcard/Android/data/$PKG files -type f -name '*.mp4' 2>/dev/null"; } | tr -d '\r' | sort -u
 }
 run() {   # <name> <film> <true|false: the 5.1 tick>
     proj "TEST-$1" "{\"clips\":[c(\"$2\",4000,0)]}"
@@ -27,7 +27,8 @@ run() {   # <name> <film> <true|false: the 5.1 tick>
     adb logcat -c; C0=0; open_studio "TEST-$1"; settle 3
     exports > /tmp/before.txt
     export_now "$1" 120
-    local f; f=$(exports | grep -vxF -f /tmp/before.txt | head -1)
+    exports > /tmp/after.txt; grep -vxF -f /tmp/before.txt /tmp/after.txt | sed "s/^/  new: /" | tee -a "$RES"
+    local f; f=$(grep -vxF -f /tmp/before.txt /tmp/after.txt | grep -v /projects/ | head -1)
     if [ -z "$f" ]; then say "FAULT $1: no file"
     else
         case "$f" in

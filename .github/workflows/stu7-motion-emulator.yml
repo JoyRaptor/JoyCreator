@@ -245,6 +245,7 @@ jobs:
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
             relink) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioRelinkTest ;;
+            stripaside) CLASSES=com.fadcam.ui.faditor.motion.emu.FilmstripStepsAsideTest ;;
             soundonly) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest ;;
             sounddesk) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;

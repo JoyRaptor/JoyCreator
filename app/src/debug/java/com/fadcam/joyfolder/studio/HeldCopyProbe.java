@@ -32,6 +32,9 @@ import java.util.concurrent.TimeUnit;
  * thing the screens ask for. One line per call and one verdict in the log under "HeldCopyProbe". Makes one project
  * "TEST held copy" and deletes it; the two files it holds never finish, so none is left in the folder.
  * adb shell am broadcast -n com.fadcam.beta/com.fadcam.joyfolder.studio.HeldCopyProbe
+ *
+ * <p>With {@code -e watch 60} it holds nothing: for that many seconds it says how long the main thread was not answering
+ * (a pause of 300 ms or more, each with its length), for a check that presses buttons during a real copy.</p>
  */
 public class HeldCopyProbe extends BroadcastReceiver {
 
@@ -68,6 +71,7 @@ public class HeldCopyProbe extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         final Context app = context.getApplicationContext();
+        if (intent.hasExtra("watch")) { watch(Integer.parseInt(intent.getStringExtra("watch"))); return; }
         new Thread(() -> {
             JoyFolder jf = JoyFolderHome.open(app);
             if (jf == null) { Log.i(TAG, "NO FOLDER: choose a Joy Creator folder first; nothing judged"); return; }
@@ -98,6 +102,21 @@ public class HeldCopyProbe extends BroadcastReceiver {
                         : "FAIL waited for the copy: " + slow);
             });
         }, "held-copy-probe").start();
+    }
+
+    private void watch(int seconds) {
+        final long end = SystemClock.uptimeMillis() + seconds * 1000L;
+        final long[] at = {SystemClock.uptimeMillis(), 0};
+        Log.i(TAG, "watching the main thread for " + seconds + " s");
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                long now = SystemClock.uptimeMillis(), pause = now - at[0] - 50;
+                at[0] = now;
+                at[1] = Math.max(at[1], pause);
+                if (pause >= 300) Log.i(TAG, "PAUSE " + pause + " ms");
+                if (now < end) main.postDelayed(this, 50); else Log.i(TAG, "WATCHED longest " + at[1] + " ms");
+            }
+        }, 50);
     }
 
     private void ask(String what, Ask a) {

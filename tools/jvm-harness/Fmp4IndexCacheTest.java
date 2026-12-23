@@ -50,6 +50,7 @@ public class Fmp4IndexCacheTest {
         check("three players at once share one scan, got " + scans(),
                 scans() == 1 && got.size() == 3 && got.get(0) == got.get(1) && got.get(1) == got.get(2));
         FragmentedMp4IndexBuilder.FragmentIndex index = got.get(0);
+        check("Joy Creator's own recordings were always measured right", OldFilmLength.from(index) == null);
         check("1,574 fragments, 3148 s", index.fragments.size() == 1574 && index.durationUs == 3_148_000_000L);
 
         // The app was closed and the fragments are unreadable now: only the kept index can answer
@@ -94,6 +95,15 @@ public class Fmp4IndexCacheTest {
         check("a length named by the fragment", length(rec) == 190_000_000L);
         Files.write(rec.toPath(), named(100, 0, 3000, false));
         check("a length named by the track", length(rec) == 190_000_000L);
+        check("a film the old index thought longer was never cut (200 s, really 190)",
+                OldFilmLength.from(new FragmentedMp4IndexBuilder().buildIndex(rec)) == null);
+        Files.write(rec.toPath(), named(100, 0, 6000, false));   // 3.8 s a fragment, guessed at 2 s: 380 s cut to 200
+        FragmentedMp4IndexBuilder.FragmentIndex was = new FragmentedMp4IndexCache(new File(root, "third")).of(rec);
+        FragmentedMp4IndexBuilder.FragmentIndex is = new FragmentedMp4IndexCache(new File(root, "third")).of(rec);
+        OldFilmLength cut = OldFilmLength.from(was), keptCut = OldFilmLength.from(is);
+        check("a cut film is known by its old length, from the kept index too", was != is && cut != null && keptCut != null
+                && cut.oldMs == 200_000 && keptCut.oldMs == 200_000 && keptCut.trueMs == 380_000);
+        check("only that exact length counts as cut", cut.cut(200_000) && !cut.cut(199_000) && !cut.cut(380_000));
         Files.write(rec.toPath(), named(100, 8, 0, true));
         FragmentedMp4IndexBuilder.FragmentIndex timed = new FragmentedMp4IndexBuilder().buildIndex(rec);
         check("a fragment's own start time wins over the sum: " + timed.fragments.get(99).timeUs,

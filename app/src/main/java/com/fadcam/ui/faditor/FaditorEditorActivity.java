@@ -576,7 +576,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private View exportProgressOverlay;
     private TextView exportProgressText;
     private TextView exportProgressPercent;
-    private TextView exportEtaText;
     private TextView exportStatusIcon;
     /** VOX-3f: the Rendering animation; shown while the film is made, the status icon (the tick) when it is done. */
     private com.fadcam.ui.faditor.rendering.RenderingFilmView exportFilm;
@@ -585,7 +584,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private com.google.android.material.progressindicator.LinearProgressIndicator exportProgressBar;
     private TextView exportInfoText;
     private ExportProgressStripeView exportProgressStripe;
-    private long exportStartTimeMs;
     private View remuxProgressOverlay;
     private TextView remuxProgressText;
     /** True while the open-time "Opening project…" overlay waits for the first STATE_READY. */
@@ -2646,6 +2644,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         host.postDelayed(() -> showIntegrityWarning(n, body), 1500L);
                     });
                 }, "project-integrity").start();
+                offerCutShortFilms(scanTarget);
                 // DURABILITY (road_map Tier-1): rescue any extracted-audio clips still pointing at the
                 // OS-cleanable cache dir by copying them into the durable files/ dir + rewriting the URI.
                 migrateAudioClipsToDurableStorage();
@@ -4825,7 +4824,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         exportProgressOverlay = findViewById(R.id.export_progress_overlay);
         exportProgressText = findViewById(R.id.export_progress_text);
         exportProgressPercent = findViewById(R.id.export_progress_percent);
-        exportEtaText = findViewById(R.id.export_eta_text);
         exportStatusIcon = findViewById(R.id.export_status_icon);
         exportFilm = findViewById(R.id.export_film);
         exportBtnDone = findViewById(R.id.export_btn_done);
@@ -8367,6 +8365,59 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         refreshTotalTimeDisplay();
         scheduleAutoSave();
         return !step.isEmpty();
+    }
+
+    /**
+     * STU-1tl: older builds cut the end off films from ffmpeg and OBS as they opened them, and saved that. Such clips
+     * are known by the exact wrong length saved with them; one tap puts their end back (one undo step). Asked again at
+     * the next opening until it is done.
+     */
+    private void offerCutShortFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p) {
+        final java.util.LinkedHashSet<Uri> films = new java.util.LinkedHashSet<>();
+        final Timeline tl = p.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (!c.isImageClip() && !c.isGeneratedSlide() && c.getSourceUri() != null) films.add(c.getSourceUri());
+        }
+        if (films.isEmpty()) return;
+        new Thread(() -> {
+            final java.util.Map<String, com.fadcam.playback.OldFilmLength> old = new java.util.HashMap<>();
+            for (Uri u : films) {
+                try {
+                    File f = resolveToFile(u);
+                    if (f != null && !remuxer.needsRemux(f)) continue;   // an ordinary film
+                    com.fadcam.playback.OldFilmLength l = com.fadcam.playback.OldFilmLength.of(getApplicationContext(), f, u);
+                    if (l != null) old.put(u.toString(), l);
+                } catch (Exception e) {
+                    FLog.w(TAG, "old length of a film not read", e);
+                }
+            }
+            if (!old.isEmpty()) runOnUiThread(() -> askCutShortFilms(p, old, 0));
+        }, "cut-short-films").start();
+    }
+
+    private void askCutShortFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p,
+                                  @NonNull java.util.Map<String, com.fadcam.playback.OldFilmLength> old, int tries) {
+        if (isFinishing() || isDestroyed() || project != p || editorTimeline == null) return;
+        if (com.fadcam.ui.faditor.project.CutShortClips.find(p.getTimeline(), old).isEmpty()) return;
+        if (tries == 0 || (openingOverlayPending && tries < 30)) {   // after the cover: a line under it is never seen
+            editorTimeline.postDelayed(() -> askCutShortFilms(p, old, tries + 1), 2000L);
+            return;
+        }
+        FLog.i(TAG, "CUT SHORT: offered");
+        JoyToast.warn(this, R.string.studio_cut_short_found, Toast.LENGTH_LONG)
+                .action(getString(R.string.studio_cut_short_put_back), () -> {
+                    if (project == null) return;
+                    final long[] ms = {0};
+                    timingEdit("cutShortFilms", getString(R.string.studio_cut_short_undo),
+                            () -> ms[0] = com.fadcam.ui.faditor.project.CutShortClips.putBack(project.getTimeline(), old));
+                    if (ms[0] <= 0) return;
+                    rippleAnswerHost().applyLayerTimes(() -> { });   // the player and the save follow
+                    FLog.i(TAG, "CUT SHORT: put back " + ms[0] + " ms");
+                    JoyToast.done(this, getString(R.string.studio_cut_short_done, TimeFormatter.formatAuto(ms[0])),
+                            Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     /** The timeline after a derived timing step ran inside Undo or Redo (which refresh the rest themselves). */
@@ -13257,7 +13308,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Activity is destroyed, events are only reflected via the service's notification.
      */
     private void exportUiOnStarted() {
-        exportStartTimeMs = System.currentTimeMillis();
         runOnUiThread(() -> {
             showExportProgress();
             // GIVE THE EXPORTER THE HARDWARE DECODERS. Measured on JoyRaptor's Note 9,
@@ -13309,12 +13359,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /**
      * FIX-6: honest progress. The SHOWN bar is monotonic and rate-capped (+3 points per
      * update, ~3 updates/sec) so the early jump in Media3's curve becomes steady motion;
-     * completion still snaps to 100% via exportUiOnCompleted. The info line says what is
-     * happening (approximate clip), how much is written (exact MB), and the pace ETA.
+     * completion still snaps to 100% via exportUiOnCompleted.
      */
-    /** Chunked-export phase label (null clears back to live detail). */
-    @Nullable
-    private String lastExportPhase = null;
+    private com.fadcam.ui.faditor.export.ExportTimeLeft exportTimeLeft = new com.fadcam.ui.faditor.export.ExportTimeLeft();
 
     private void exportUiOnProgressDetailed(float progress, int itemIndex, int itemCount,
                                             long bytesWritten, long etaRemainingMs,
@@ -13345,46 +13392,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             exportProgressBar.setIndeterminate(false);
                             exportProgressBar.setProgress(percent);
                         }
+                        // One line under the percentage: the time left once it is a real estimate, else nothing (it
+                        // keeps its height, so Cancel never moves). Clips and MB written were for engineers.
+                        long left = exportTimeLeft.update(progress, etaRemainingMs, android.os.SystemClock.elapsedRealtime());
                         if (exportProgressText != null) {
-                            exportProgressText.setText(
-                                    getString(R.string.faditor_exporting_percent, percent));
-                        }
-
-                        // Live detail line: phase (chunked runs) + ≈clip + exact MB + pace ETA.
-                        if (phase != null) lastExportPhase = phase;
-                        if (exportInfoText != null) {
-                            StringBuilder detail = new StringBuilder();
-                            if (lastExportPhase != null) {
-                                detail.append(lastExportPhase);
-                            }
-                            if (itemIndex >= 0 && itemCount > 0) {
-                                if (detail.length() > 0) detail.append(" · ");
-                                detail.append("Clip ≈").append(itemIndex + 1)
-                                        .append(" of ").append(itemCount);
-                            }
-                            if (bytesWritten >= 0) {
-                                if (detail.length() > 0) detail.append(" · ");
-                                detail.append(bytesWritten / (1024 * 1024)).append(" MB written");
-                            }
-                            if (detail.length() > 0) {
-                                exportInfoText.setText(detail.toString());
-                                exportInfoText.setVisibility(View.VISIBLE);
-                            }
-                        }
-
-                        // ETA — pace-measured when the service supplies one, else the old
-                        // elapsed/progress estimate.
-                        if (exportEtaText != null) {
-                            long remainingMs = etaRemainingMs >= 0 ? etaRemainingMs : -1L;
-                            if (remainingMs < 0 && progress > 0.05f) {
-                                long elapsed = System.currentTimeMillis() - exportStartTimeMs;
-                                remainingMs = (long) (elapsed / progress) - elapsed;
-                            }
-                            if (remainingMs >= 0) {
-                                exportEtaText.setText(getString(R.string.faditor_export_eta,
-                                        formatEta(remainingMs)));
-                                exportEtaText.setVisibility(View.VISIBLE);
-                            }
+                            exportProgressText.setText(left < 0 ? ""
+                                    : com.fadcam.ui.faditor.export.ExportTimeLeft.words(getResources(), left));
                         }
                     });
     }
@@ -13397,11 +13410,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     runOnUiThread(() -> {
                         if (exportProgressText != null) exportProgressText.setText(line);
                         if (exportProgressBar != null) exportProgressBar.setIndeterminate(true);
-                        if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
-                        if (exportInfoText != null) {
-                            exportInfoText.setText(line);
-                            exportInfoText.setVisibility(View.VISIBLE);
-                        }
                         if (exportProgressStripe != null) exportProgressStripe.setProgress(1f);
                     });
     }
@@ -13414,11 +13422,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                         if (exportProgressBar != null) {
                             exportProgressBar.setIndeterminate(true);
-                        }
-                        if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
-                        if (exportInfoText != null) {
-                            exportInfoText.setText(R.string.faditor_export_finalizing);
-                            exportInfoText.setVisibility(View.VISIBLE);
                         }
                         if (exportProgressStripe != null) {
                             exportProgressStripe.setProgress(1f);
@@ -13515,7 +13518,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         showExportFilm(false);
                         exportHoldsScreen = false;
                         syncKeepScreenOn();
-                        if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
                         // STU-8i: what the export left out or drew simply is told here, in plain words;
                         // an export with nothing to say hides the line exactly as before.
                         final String notesLine = takeExportNotesLine();
@@ -13701,21 +13703,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         }
                         FLog.e(TAG, "Export failed [" + cause.name() + "]: " + raw + " (" + rawClass + ")");
                     });
-    }
-
-    /**
-     * Format remaining time estimate into human-readable string.
-     */
-    @NonNull
-    private String formatEta(long remainingMs) {
-        long seconds = remainingMs / 1000;
-        if (seconds < 60) return seconds + "s";
-        long minutes = seconds / 60;
-        seconds = seconds % 60;
-        if (minutes < 60) return minutes + "m " + seconds + "s";
-        long hours = minutes / 60;
-        minutes = minutes % 60;
-        return hours + "h " + minutes + "m";
     }
 
     private void initBackHandler() {
@@ -18091,8 +18078,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         lastExportWasAudioOnly = audioOnly;
         exportStartedLocallyAtMs = System.currentTimeMillis();
 
-        // Show export info on the overlay (progress arrives via exportEventsReceiver).
-        showExportInfoOnScreen();
     }
 
     /** Queue independent named outputs from one edit-immune project document. */
@@ -18145,7 +18130,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!queued) {
                 lastExportWasAudioOnly = audioOnly;
                 exportStartedLocallyAtMs = System.currentTimeMillis();
-                showExportInfoOnScreen();
             }
         } catch (Exception exception) {
             // Once a start has been attempted, the service may already own its snapshot.
@@ -18161,7 +18145,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else if (!queued) {
                 lastExportWasAudioOnly = audioOnly;
                 exportStartedLocallyAtMs = System.currentTimeMillis();
-                showExportInfoOnScreen();
             }
             FLog.e(TAG, "Named region export failed after " + dispatched + " queued jobs", exception);
             String detail = dispatched > 0
@@ -18224,7 +18207,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!queued) {
                 lastExportWasAudioOnly = true;
                 exportStartedLocallyAtMs = System.currentTimeMillis();
-                showExportInfoOnScreen();
             }
         } catch (Exception exception) {
             for (int index = attempted; index < snapshotPaths.size(); index++) {
@@ -18238,7 +18220,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else if (!queued) {
                 lastExportWasAudioOnly = true;
                 exportStartedLocallyAtMs = System.currentTimeMillis();
-                showExportInfoOnScreen();
             }
             FLog.e(TAG, "Stem export failed after " + dispatched + " queued jobs", exception);
             String detail = dispatched > 0
@@ -18289,35 +18270,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return true;
         }
         return false;
-    }
-
-    /**
-     * Show export info (duration, clips, codec) on the export progress screen.
-     */
-    private void showExportInfoOnScreen() {
-        if (exportInfoText == null || project == null) return;
-
-        Timeline tl = project.getTimeline();
-        int clipCount = tl.getClipCount();
-        // Project duration, for the same reason as showExportConfirmation() above — this is the
-        // length of the file the export actually writes.
-        long totalDurationMs = tl.getTotalDurationMs();
-        // What the FILE runs: transitions overlap two clips, so it is shorter than the timeline
-        // by them (STU-5, 2026-11-12; it used to be padded with black). Only the shown length;
-        // anything planned on the editor's clock keeps totalDurationMs.
-        String durationStr = TimeFormatter.formatAuto(
-                com.fadcam.ui.faditor.model.TimeMap.of(tl).editorToFileMs(totalDurationMs));
-        boolean hasAudio = tl.hasAudioClips();
-        // Plural resource, not "N audio" typed inline (drawer audit 2026-09-24, ExportConf-2).
-        int audioCount = tl.getAudioClips().size();
-        String audioInfo = hasAudio
-                ? " • " + getResources().getQuantityString(
-                        R.plurals.export_audio_count, audioCount, audioCount)
-                : "";
-
-        exportInfoText.setText(getString(R.string.faditor_export_info,
-                durationStr, clipCount, audioInfo));
-        exportInfoText.setVisibility(View.VISIBLE);
     }
 
     private static final String EXPORT_PREFS = "studio_export";
@@ -18383,17 +18335,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         exportMinimizedByUser = false;
 
         lastUiProgress = -1f;
-        lastExportPhase = null;
+        exportTimeLeft = new com.fadcam.ui.faditor.export.ExportTimeLeft();
+        if (exportInfoText != null) exportInfoText.setVisibility(View.GONE);
         // Reset to initial exporting state (indeterminate until first progress poll)
         if (exportProgressPercent != null) exportProgressPercent.setText("–");
         if (exportProgressBar != null) {
             exportProgressBar.setIndeterminate(true);
         }
         if (exportProgressText != null) {
-            exportProgressText.setText(R.string.faditor_exporting);
-            exportProgressText.setTextColor(Studio.INK_FAINT);
+            exportProgressText.setText("");   // the title says "Exporting…"
+            exportProgressText.setTextColor(Studio.INK_DIM);
         }
-        if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
         if (exportStatusIcon != null) exportStatusIcon.setText("movie");
         showExportFilm(true);
         if (exportTitle != null) exportTitle.setText(R.string.faditor_exporting);

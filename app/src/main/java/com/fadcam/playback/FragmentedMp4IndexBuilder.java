@@ -83,6 +83,10 @@ public class FragmentedMp4IndexBuilder {
         /** Whether this index is valid for seeking. */
         public final boolean isSeekable;
 
+        /** The length this index gave before 12-23, when it guessed 2 s for a fragment whose frames' length is named once.
+         *  Studio cut films to it (STU-1tl), so it tells which clips were cut: {@link OldFilmLength}. */
+        public long oldDurationUs;
+
         /** False when the scan stopped on a read error: usable, but never kept. */
         public final boolean complete;
 
@@ -93,6 +97,7 @@ public class FragmentedMp4IndexBuilder {
         FragmentIndex(List<FragmentEntry> fragments, long durationUs, long timescale, boolean complete) {
             this.fragments = fragments;
             this.durationUs = durationUs;
+            this.oldDurationUs = durationUs;
             this.timescale = timescale;
             this.isSeekable = !fragments.isEmpty();
             this.complete = complete;
@@ -230,6 +235,7 @@ public class FragmentedMp4IndexBuilder {
         int videoTrackId = 0; // Video track ID from moov (0 = unknown)
         java.util.Map<Integer, Long> usual = new java.util.HashMap<>(); // a track's frame length when a fragment names none
         boolean complete = true;
+        long oldUs = 0;
 
         try {
             Source raf = new Source(channel);
@@ -306,6 +312,8 @@ public class FragmentedMp4IndexBuilder {
                     // Found moof - read fragment duration from video track's trun
                     TrafInfo times = readMoofTimes(raf, position, atomSize, videoTrackId, usual);
                     long fragmentDurationUs = times == null ? 0 : (times.duration * 1000000L) / timescale;
+                    long listedUs = times == null ? 0 : (times.oldDuration * 1000000L) / timescale;
+                    oldUs += listedUs > 0 ? listedUs : 2000000;
                     if (times != null && times.start >= 0) {
                         long startUs = times.start * 1000000L / timescale;
                         FragmentEntry before = fragments.isEmpty() ? null : fragments.get(fragments.size() - 1);
@@ -361,7 +369,9 @@ public class FragmentedMp4IndexBuilder {
             totalDurationUs = last.timeUs + last.durationUs;
         }
 
-        return new FragmentIndex(fragments, totalDurationUs, timescale, complete);
+        FragmentIndex index = new FragmentIndex(fragments, totalDurationUs, timescale, complete);
+        index.oldDurationUs = oldUs;
+        return index;
     }
 
     /**
@@ -589,6 +599,7 @@ public class FragmentedMp4IndexBuilder {
         byte[] header = new byte[24];
         TrafInfo video = null;
         TrafInfo first = null;
+        long oldVideo = 0, oldFirst = 0;
 
         while (position < moofEnd) {
             raf.seek(position);
@@ -614,6 +625,8 @@ public class FragmentedMp4IndexBuilder {
                 // Read tfhd to get track_id, then trun for duration
                 TrafInfo trafInfo = readTrafInfo(raf, position, atomSize, usual);
                 if (trafInfo != null) {
+                    if (oldFirst == 0) oldFirst = trafInfo.oldDuration;
+                    if (trafInfo.trackId == targetVideoTrackId && oldVideo == 0) oldVideo = trafInfo.oldDuration;
                     if (first == null || first.duration == 0) first = trafInfo;
                     // Match against the video track ID we found in moov
                     if (trafInfo.trackId == targetVideoTrackId && (video == null || video.duration == 0)) video = trafInfo;
@@ -624,7 +637,9 @@ public class FragmentedMp4IndexBuilder {
         }
 
         // Prefer video track duration, fall back to first track
-        return video != null && video.duration > 0 ? video : first;
+        TrafInfo best = video != null && video.duration > 0 ? video : first;
+        if (best != null) best.oldDuration = oldVideo > 0 ? oldVideo : oldFirst;
+        return best;
     }
 
     /**
@@ -633,6 +648,7 @@ public class FragmentedMp4IndexBuilder {
     private static class TrafInfo {
         int trackId;
         long duration;
+        long oldDuration;  // as measured before 12-23: the last run's listed lengths, 0 when none are listed
         long start = -1;   // tfdt, -1 when the fragment has none
     }
 
@@ -691,7 +707,11 @@ public class FragmentedMp4IndexBuilder {
                 }
             } else if (atomType == TYPE_trun) {
                 // Parse trun box for sample durations
-                info.duration += readTrunDuration(raf, position, atomSize, frame);   // a fragment may hold several runs
+                long run = readTrunDuration(raf, position, atomSize, frame);
+                info.duration += run;   // a fragment may hold several runs
+                raf.seek(position + 8);
+                boolean listed = raf.read(header, 0, 4) == 4 && (readInt32(header, 0) & 0x100) != 0;
+                info.oldDuration = listed ? run : 0;
             }
 
             position += atomSize;

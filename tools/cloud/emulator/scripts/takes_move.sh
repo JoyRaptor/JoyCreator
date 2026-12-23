@@ -30,8 +30,8 @@ sums() { adb shell "find $FILES/FadCam $FILES/Joy\ Creator $FILES/Trash $D/ -typ
 # whole <when>: every film's bytes are on the phone outside the Trash, and every project names one that is there
 whole() {
     sums > "$OUT/sums_$1.txt"
-    adb shell "cat $PROJ/TEST-*/project.json $PROJ/TEST-*/project.json.bak" > "$W/all.json" 2>/dev/null
-    python3 - "$OUT/sums_$1.txt" "$W/all.json" "$W/want.txt" "$FILES" <<'PY'
+    adb shell "cat $PROJ/WALK-*/project.json $PROJ/WALK-*/project.json.bak" > "$W/all.json" 2>/dev/null
+    python3 - "$OUT/sums_$1.txt" "$W/all.json" "$W/want.txt" "$FILES" "$W/link.txt" <<'PY'
 import re, sys, urllib.parse
 have = {}
 for l in open(sys.argv[1], encoding="utf-8"):
@@ -44,7 +44,9 @@ inside = outside = lost = 0
 for u in re.findall(r'"sourceUri"\s*:\s*"([^"]*)"', open(sys.argv[2], encoding="utf-8").read()):
     u = u.replace("\\u003d", "=").replace("\\/", "/")
     if u.startswith("content:"):
-        p = "/sdcard/" + urllib.parse.unquote(u.split("/document/")[1]).split(":", 1)[1]; outside += 1
+        root, rest = urllib.parse.unquote(u.split("/document/")[1]).split(":", 1)
+        p = "/sdcard/" + ("Documents/" if root == "home" else "") + rest; outside += 1      # Android calls Documents "home"
+        open(sys.argv[5], "w").write(u)
     else:
         p = urllib.parse.unquote(u.split("file://")[-1]).replace("/storage/emulated/0/", "/sdcard/"); inside += 1
     if have.get(p) != want[0]:
@@ -54,14 +56,26 @@ print("films missing: %d, projects naming inside: %d, the folder: %d, nothing ri
 sys.exit(1 if bad or lost else 0)
 PY
 }
-check() { local got; got=$(whole "$1"); local ok=$?; echo "$got" | sed "s/^/INFO $1: /"; [ $ok -eq 0 ]; }
+# check <when>: whole, and Android itself opens a project's link into the folder and gives the film's bytes
+check() {
+    local got ok sum; : > "$W/link.txt"
+    got=$(whole "$1"); ok=$?; echo "$got" | sed "s/^/INFO $1: /"
+    if [ -s "$W/link.txt" ]; then
+        echo "INFO $1: link $(cat "$W/link.txt")"
+        adb exec-out content read --uri "$(cat "$W/link.txt")" > "$W/through.bin" 2>/dev/null
+        sum=$(sha256sum < "$W/through.bin" | cut -d' ' -f1)
+        if [ "$sum" = "$(head -1 "$W/want.txt" | cut -d' ' -f1)" ]; then echo "INFO $1: Android opens the link, right bytes"
+        else echo "INFO $1: Android does NOT give the film: $(head -c 200 "$W/through.bin" | tr -d '\0')"; ok=1; fi
+    fi
+    [ $ok -eq 0 ]
+}
 
 adb shell mkdir -p $D
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 10
 through_intro; settle 3
 choose_folder || { say "VERDICT FAIL setup: no folder chosen"; exit 0; }
 film a 0; film b 90; film c 180
-head -c 250000000 /dev/urandom > "$W/big.mp4"
+head -c 600000000 /dev/urandom > "$W/big.mp4"
 put "$W/a.mp4" "$FILES/FadCam/Camera/Back/TEST FadCam_1.mp4"
 put "$W/b.mp4" "$FILES/Joy Creator/Camera/Back/TEST FadCam_1.mp4"
 put "$W/c.mp4" "$FILES/FadCam/Screen/TEST screen.mp4"
@@ -72,8 +86,8 @@ adb shell "find $FILES/ -name '*.mp4' | xargs -d '\n' ls -l" 2>/dev/null
 
 URI="file://$REAL/FadCam/Camera/Back/TEST%20FadCam_1.mp4"
 for i in $(seq 1 40); do
-    seed_project "TEST-p$i" "TEST p$i" '{"clips":[{"id":"TEST-c1","sourceUri":"'"$URI"'","inPointMs":0,"outPointMs":3000,"sourceDurationMs":4000}],"rippleMode":"ripple"}'
-    adb shell "run-as $PKG cp files/faditor/projects/TEST-p$i/project.json files/faditor/projects/TEST-p$i/project.json.bak"
+    seed_project "WALK-p$i" "Walk p$i" '{"clips":[{"id":"TEST-c1","sourceUri":"'"$URI"'","inPointMs":0,"outPointMs":3000,"sourceDurationMs":4000}],"rippleMode":"ripple"}'
+    adb shell "run-as $PKG cp files/faditor/projects/WALK-p$i/project.json files/faditor/projects/WALK-p$i/project.json.bak"
 done
 cat > "$W/Edits.json" <<JSON
 {"version": 1, "edits": {"uri:$URI": {"on": 1, "changed": 1796689329454, "steps": [{"tool":"trim","at":0,"values":{"from":1,"to":3}}]}}}
@@ -87,44 +101,38 @@ echo "$got" | grep "a real one.mp4" | grep -q "held" && [ "$(echo "$got" | grep 
     && say "VERDICT PASS held: only TEST films would move" || say "VERDICT FAIL held"
 adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.SpaceActivity" >/dev/null; settle 10; shot space_before; listing space_before 40
 
-# killed while the big film is being copied
-adb shell am force-stop "$PKG"; adb logcat -c
+# The waiting runs on the phone itself: adb's own round trip is longer than the moment to catch.
+# killed while the forty projects are told
+adb shell am force-stop "$PKG"
 adb shell am start -n "$DOOR" -e room takes --es do move >/dev/null
-hit=no
-for i in $(seq 1 200); do
-    n=$(adb shell "ls -l $D/.joycreator/Writing/ 2>/dev/null" | grep -o ' [0-9]\{7,\} ' | head -1 | tr -d ' ')
-    [ -n "$n" ] && [ "$n" -lt 250000000 ] && { adb shell am force-stop "$PKG"; hit=yes; break; }
-done
-adb shell "ls -l $D/.joycreator/Writing/"
-adb shell "run-as $PKG cat files/recordings_move/log.txt" | tee "$OUT/log_killed_copying.txt"
-check killed_copying && ok=1 || ok=0
-[ $hit = no ] && say "VOID killed copying: never caught it half-way" || { [ $ok = 1 ] && say "VERDICT PASS killed copying (at $n bytes): all films and projects whole" || say "VERDICT FAIL killed copying"; }
-
-# an update put on top, then on; killed while the projects are told
-adb install -r -g apk/app-debug.apk | tail -1
-adb shell "run-as $PKG rm -rf files/recordings_move_none"
-adb shell am start -n "$DOOR" -e room takes --es do move >/dev/null
-hit=no
-for i in $(seq 1 400); do
-    n=$(adb shell "grep -l 'content:' $PROJ/TEST-*/project.json 2>/dev/null | wc -l" | tr -d '\r')
-    [ "${n:-0}" -gt 0 ] && [ "$n" -lt 40 ] && { adb shell am force-stop "$PKG"; hit=yes; break; }
-    [ "${n:-0}" = 40 ] && break
-done
+n=$(ADB_TIMEOUT=100 adb shell "for i in \$(seq 1 2000); do n=\$(grep -l content: $PROJ/WALK-*/project.json 2>/dev/null | wc -l); if [ \$n -gt 3 ]; then am force-stop $PKG; grep -l content: $PROJ/WALK-*/project.json | wc -l; break; fi; done" | tr -d '\r')
 adb shell "run-as $PKG cat files/recordings_move/log.txt" | tee "$OUT/log_killed_linking.txt"
 check killed_linking && ok=1 || ok=0
-[ $hit = no ] && say "VOID killed linking: never caught it half-way" || { [ $ok = 1 ] && say "VERDICT PASS killed linking ($n of 40 projects told): all whole" || say "VERDICT FAIL killed linking"; }
+[ "${n:-40}" -ge 40 ] && say "VOID killed linking: not caught half-way (${n:-never})" || { [ $ok = 1 ] && say "VERDICT PASS killed linking ($n of 40 projects told): all whole" || say "VERDICT FAIL killed linking"; }
+
+# an update put on top, and on; killed while the big film is being copied
+adb install -r -g apk/app-debug.apk | tail -1
+adb shell am start -n "$DOOR" -e room takes --es do move >/dev/null
+adb shell "for i in \$(seq 1 4000); do s=\$(stat -c %s $D/.joycreator/Writing/move-* 2>/dev/null | head -1); if [ \"\${s:-0}\" -gt 5000000 ]; then am force-stop $PKG; break; fi; done"
+n=$(adb shell "stat -c %s $D/.joycreator/Writing/move-*" 2>/dev/null | head -1 | tr -d '\r')
+adb shell "run-as $PKG cat files/recordings_move/log.txt" | tee "$OUT/log_killed_copying.txt"
+check killed_copying && ok=1 || ok=0
+case "$n" in ''|*[!0-9]*) n=0 ;; esac
+[ "$n" -gt 0 ] && [ "$n" -lt 600000000 ] || { say "VOID killed copying: not caught half-way ($n)"; ok=2; }
+[ $ok = 1 ] && say "VERDICT PASS killed copying (at $n of 600000000 bytes): all films and projects whole"; [ $ok = 0 ] && say "VERDICT FAIL killed copying"
 
 got=$(takes move); echo "$got"; adb shell "ls -lR $D/" | head -40
 adb shell "run-as $PKG cat files/recordings_move/log.txt" | tee "$OUT/log_moved.txt"
-names=$(adb shell "ls $D/" | tr -d '\r' | grep TEST | sort | tr '\n' '|')
+names=$(adb shell "ls $D/" | tr -d '\r' | grep 'TEST.*mp4' | sort | tr '\n' '|')
 check moved && [ "$names" = "TEST FadCam_1 2.mp4|TEST FadCam_1.mp4|TEST big.mp4|TEST screen.mp4|" ] \
     && say "VERDICT PASS moved: after two deaths and an update each film is in the folder once" || say "VERDICT FAIL moved: $names"
 grep -q "file:" "$W/all.json" && say "VERDICT FAIL links: a project or its .bak still names the inside of the app" || say "VERDICT PASS links: all forty projects and their .bak name the folder"
-adb shell "stat -c '%y %n' $D/TEST*" | tee "$OUT/dates.txt"
+adb shell "stat -c '%y %n' $D/TEST*.mp4" | tee "$OUT/dates.txt"
 [ "$(grep -c '^2026-12-01' "$OUT/dates.txt")" = 4 ] && say "VERDICT PASS dates kept" || say "VERDICT FAIL dates: $(cut -c1-10 "$OUT/dates.txt" | tr '\n' ' ')"
 adb shell "cat $D/.joycreator/Edits.json" > "$OUT/edits.txt"
 grep -q '"TEST FadCam_1.*mp4": {"on": 1' "$OUT/edits.txt" && say "VERDICT PASS edit: the player's edit followed" || say "VERDICT FAIL edit: $(head -c 300 "$OUT/edits.txt")"
 
+open_studio WALK-p1; shot studio
 adb shell am force-stop "$PKG"; adb logcat -c
 adb shell am start -n "$DOOR" -e room library --ez all true -e q "TEST" >/dev/null; settle 14; shot library
 got=$(adb logcat -d -s LibraryDoor:I | grep -o "shown [0-9]*:.*" | tail -1); echo "INFO library: $got"

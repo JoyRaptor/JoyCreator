@@ -139,7 +139,7 @@ final class VoicesPanel extends LinearLayout {
             who.addAll(names);
             bars.clear();
             people.removeAllViews();
-            for (String p : names) person(p);
+            for (String p : names) person(p, TranscriptPanelView.getSpeakerColor(p, names));
         }
         for (int i = 0; i < who.size(); i++) {
             Float db = own.get(who.get(i));
@@ -156,12 +156,11 @@ final class VoicesPanel extends LinearLayout {
     }
 
     /** One person: their colour as in the words, their name, their volume. */
-    private void person(@NonNull String p) {
+    private void person(@NonNull String p, int colour) {
         Context c = getContext();
         LinearLayout r = new LinearLayout(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(SheetKit.dp(c, 46));
-        int colour = TranscriptPanelView.getSpeakerColor(p);
         View dot = new View(c);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.OVAL);

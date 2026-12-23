@@ -608,12 +608,13 @@ public class TranscriptPanelView extends View {
         return Transcript.toYoutubeChapters(transcript, paragraphData);
     }
 
-    /** D5 — deterministic colour per speaker name. */
-    public static int getSpeakerColor(@NonNull String speaker) {
-        int h = speaker.hashCode();
-        float hue = (Math.abs(h) % 360);
-        float[] hsv = {hue, 0.65f, 0.92f};
-        return android.graphics.Color.HSVToColor(hsv);
+    /** Far apart, and none of them the playhead's or the chosen one's: gold, violet, green, orange, blue, rose. */
+    private static final float[] PEOPLE_HUES = {45, 265, 145, 20, 215, 335};
+
+    /** D5: a person's colour. By their place among {@code all}, so two people never look alike (by the name alone they did). */
+    public static int getSpeakerColor(@NonNull String speaker, @NonNull java.util.List<String> all) {
+        int i = Math.max(0, all.indexOf(speaker.trim()));
+        return android.graphics.Color.HSVToColor(new float[]{PEOPLE_HUES[i % PEOPLE_HUES.length], i % 12 < 6 ? 0.55f : 0.3f, 0.95f});
     }
 
     private static String formatParagraphDuration(long ms) {
@@ -638,6 +639,7 @@ public class TranscriptPanelView extends View {
             float railR = 2f * density;
             float cx = gutterWidthPx / 2f;
             int vh = getHeight();
+            java.util.List<String> people = PeopleNames.in(transcript);
             for (int p = 0; p < paragraphData.paragraphCount(); p++) {
                 int[] range = paragraphData.paragraphs.get(p);
                 int s = range[0];
@@ -654,7 +656,7 @@ public class TranscriptPanelView extends View {
                 Paint pp;
                 String spk = transcript.getParagraphSpeaker(p);
                 if (spk != null && !spk.trim().isEmpty()) {
-                    int col = getSpeakerColor(spk);
+                    int col = getSpeakerColor(spk, people);
                     Paint spPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
                     spPaint.setStyle(Paint.Style.FILL);
                     // Selected speaker rail is brighter, unselected slightly dimmed but still coloured

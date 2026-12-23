@@ -124,7 +124,7 @@ public final class CloseUpView extends View {
         }
         for (AudioClip a : src.lane()) painter.steps(c, a, this::x, 0, w, top, bottom);
         for (AudioClip a : src.lane()) painter.stretches(c, a, src.making(), this::x, 0, w, top, bottom, true);
-        for (AudioClip a : src.lane()) painter.voices(c, a, this::x, 0, w, top);
+        for (AudioClip a : src.lane()) painter.voices(c, a, src.words().people, this::x, 0, w, top);
         painter.marks(c, focus, this::x, 0, w, top, bottom, true);
         painter.picked(c, focus, this::x, src.playheadMs(), top, bottom, true);
         words(c, bottom + 4 * d);
@@ -174,7 +174,7 @@ public final class CloseUpView extends View {
                 c.drawRoundRect(r, 5 * d, 5 * d, fill);
             }
             text.setColor(picked || going ? Studio.ON_GO : k.struck ? Studio.INK_FAINT
-                    : k.speaker != null ? TranscriptPanelView.getSpeakerColor(k.speaker)
+                    : k.speaker != null ? TranscriptPanelView.getSpeakerColor(k.speaker, src.words().people)
                     : head >= k.from && head < k.to ? Studio.LIVE : Studio.INK);
             float base = y + (row - fm.ascent - fm.descent) / 2f;
             c.drawText(k.text, a, base, text);

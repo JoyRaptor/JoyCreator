@@ -1,6 +1,7 @@
 package com.fadcam.ui.faditor.audio.live;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 
 /**
  * One reader running on through a recording, and the pieces cut from it: a lane's pieces mostly carry on where the one before
@@ -32,13 +33,26 @@ final class SourceRun {
         void over(Exception trouble);
     }
 
+    /**
+     * How much of what was read is kept. A piece is read a quarter of a second past its end, for steps that look ahead, and the
+     * next one begins at that end: without this every touching piece was too late for the reader and opened the file again, two
+     * readers for each lane (2 GB emulator, 12-23: 1.4 s to open, and the lanes silent).
+     */
+    static final int BACK_MS = 350;
+
+    private static final class Packet {
+        byte[] pcm = new byte[0];
+        int frames;
+        long us;
+    }
+
     private final ArrayDeque<Feed> feeds = new ArrayDeque<>();
     private Feed begun;
     private int rate, channels;
     private long atUs;
-    private byte[] last = new byte[0];
-    private int lastFrames;
-    private long lastUs;
+    /** The last {@link #BACK_MS}, and where in it the feed that has begun is. */
+    private final ArrayList<Packet> kept = new ArrayList<>();
+    private int keptFrames, packet, done;
     private boolean over;
     private Exception trouble;
 
@@ -55,13 +69,13 @@ final class SourceRun {
 
     boolean over() { return over; }
 
-    /** Whether a piece that begins at {@code us} can be cut from what is still to come. */
-    boolean reaches(long us) { return !over && us >= (lastFrames > 0 ? lastUs : atUs) - 500 && us <= atUs + PASS_US; }
+    /** Whether a piece that begins at {@code us} can be cut from what is kept or still to come. */
+    boolean reaches(long us) { return !over && us >= (kept.isEmpty() ? atUs : kept.get(0).us) - 500 && us <= atUs + PASS_US; }
 
     void add(Feed f) {
         feeds.add(f);
         if (over) { f.over(trouble); return; }
-        if (feeds.size() == 1 && lastFrames > 0) give(last, lastFrames, lastUs);
+        give();
     }
 
     void remove(Feed f) {
@@ -85,30 +99,53 @@ final class SourceRun {
     /** The next {@code frames} of the recording; the first is heard at {@code us}. */
     void sound(byte[] pcm, int frames, long us) {
         if (frames <= 0 || rate <= 0) return;
+        Packet p = null;
+        while (!kept.isEmpty() && (keptFrames - kept.get(0).frames) * 1000L >= (long) BACK_MS * rate && (begun == null || packet > 0)) {
+            p = kept.remove(0);
+            keptFrames -= p.frames;
+            packet--;
+        }
+        if (p == null) p = new Packet();
         int bytes = frames * channels * 2;
-        if (last.length < bytes) last = new byte[bytes];
-        if (pcm != last) System.arraycopy(pcm, 0, last, 0, bytes);
-        lastFrames = frames;
-        lastUs = us;
+        if (p.pcm.length < bytes) p.pcm = new byte[bytes];
+        System.arraycopy(pcm, 0, p.pcm, 0, bytes);
+        p.frames = frames;
+        p.us = us;
+        kept.add(p);
+        keptFrames += frames;
         atUs = us + frames * 1_000_000L / rate;
-        give(last, frames, us);
+        give();
     }
 
-    private void give(byte[] pcm, int frames, long us) {
-        int done = 0;
+    /** Gives the pieces waiting all there is for them. */
+    private void give() {
         for (Feed f; (f = feeds.peek()) != null; ) {
             if (begun != f) {
-                long before = Math.round((f.fromUs() - us) * (double) rate / 1_000_000);
-                if (before >= frames) return;   // not there yet
-                done = (int) Math.max(0, before);
+                if (!find(f.fromUs())) return;   // not there yet
                 begun = f;
                 f.begins(rate, channels);
             }
-            if (!f.full()) done += f.take(pcm, done, frames - done);
+            while (packet < kept.size() && !f.full()) {
+                Packet p = kept.get(packet);
+                done += f.take(p.pcm, done, p.frames - done);
+                if (done >= p.frames || !f.full()) { packet++; done = 0; }
+            }
             if (!f.full()) return;
             feeds.remove();
             begun = null;
         }
+    }
+
+    /** The sample nearest {@code us}, by the times of what is kept. */
+    private boolean find(long us) {
+        for (packet = 0; packet < kept.size(); packet++) {
+            Packet p = kept.get(packet);
+            long before = Math.round((us - p.us) * (double) rate / 1_000_000);
+            if (before >= p.frames) continue;
+            done = (int) Math.max(0, before);
+            return true;
+        }
+        return false;
     }
 
     void end(Exception why) {

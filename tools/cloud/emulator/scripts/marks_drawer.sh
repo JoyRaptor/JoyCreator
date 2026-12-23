@@ -30,6 +30,65 @@ editor; shot studio_upright
 open_marks; shot menu_upright; dump menu_upright
 tap_text "Regions" >/dev/null 2>&1; settle 3; shot regions_upright; dump regions_upright
 key 4; settle 3
+
+# --- the new drawer's jobs (skipped on a build that still has the old popup) ---
+marks() { adb shell "run-as $PKG cat files/faditor/projects/$PID/timeline-marks.json" 2>/dev/null | tr -d '\r'; }
+count() { marks | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["points"]))'; }
+clock() { dump >/dev/null; python3 - <<'PY'
+import xml.etree.ElementTree as ET
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    if n.get('resource-id','').endswith('/time_current'): print(n.get('text')); break
+PY
+}
+open_marks
+if dump >/dev/null && python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Drop a bookmark" | grep -qv '^0$'; then
+    tap_text "Bookmarks" >/dev/null 2>&1; settle 2
+    N=$(count)
+    tap_text "Move to the playhead" >/dev/null 2>&1; settle 2
+    key 4; settle 2
+    tap_text "btn_play" >/dev/null 2>&1 || tap_text "Play" >/dev/null 2>&1; settle 1
+    open_marks; A=$(clock); tap_text "colour 3 of 4" >/dev/null 2>&1; settle 2; B=$(clock); settle 2; C=$(clock)
+    echo "clock while dropping: $A $B $C"
+    [ "$(count)" = $((N + 1)) ] && res "PASS one tap on a colour drops a bookmark" || res "FAIL drop: $(count) bookmarks, had $N"
+    [ "$B" != "$C" ] && res "PASS the film kept playing ($B then $C)" || res "FAIL playback stopped at $B"
+    shot dropped_while_playing
+    tap_text "btn_play" >/dev/null 2>&1 || tap_text "Pause" >/dev/null 2>&1; settle 2
+    M=$(count); tap_text "Delete bookmark" >/dev/null 2>&1; settle 2; shot deleted
+    [ "$(count)" = $((M - 1)) ] && res "PASS one tap deletes" || res "FAIL delete: $(count), had $M"
+    key 4; settle 3
+    tap_text "btn_undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 3
+    [ "$(count)" = "$M" ] && res "PASS one Undo brings it back" || res "FAIL undo: $(count), wanted $M"
+    shot after_undo_dots
+    open_marks; tap_text "Change its colour" >/dev/null 2>&1; settle 2; shot colour_strip
+    tap_text "Mark colour 4 of 4" >/dev/null 2>&1; settle 2; shot recoloured
+    tap_text "The long one" >/dev/null 2>&1; settle 3; L=$(clock); echo "jumped to $L"; shot jumped
+    key 4; settle 3
+    # tap the mini-map near the dot at 6.0s: the playhead must land exactly there
+    dump >/dev/null
+    XY=$(python3 - "$(adb shell wm density | tr -d '\r' | awk '{print $NF}')" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+d = int(sys.argv[1]) / 160
+tl = tot = None
+for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
+    rid = n.get('resource-id','')
+    if rid.endswith('/editor_timeline'): tl = list(map(int, re.findall(r'\d+', n.get('bounds'))))
+    if rid.endswith('/time_total'): tot = n.get('text')
+if tl and tot:
+    p = [float(x) for x in re.findall(r'[\d.]+', tot)]
+    total = p[-1] + (60 * p[-2] if len(p) > 1 else 0)
+    x0, y0, x1, y1 = tl
+    if total > 6: print(int(x0 + 8*d + 6.0/total * (x1 - x0 - 16*d) + 5*d), int(y0 + 4*d))
+PY
+)
+    if [ -n "$XY" ]; then
+        tap_text "The long one" >/dev/null 2>&1
+        adb shell input swipe 60 $(echo $XY | cut -d' ' -f2) 60 $(echo $XY | cut -d' ' -f2) 60; settle 2
+        adb shell input tap $XY; settle 3; T=$(clock); shot dot_tapped
+        [ "$T" = "$L" ] && res "PASS a tap beside the dot lands on the bookmark ($T)" || res "FAIL dot tap: at $T, bookmark is $L"
+    else res "NOTE film too short or no timeline bounds for the dot tap"; fi
+    open_marks
+else res "NOTE old menu: no new jobs run"; key 4; settle 2; fi
+key 4; settle 3
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; settle 8
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot studio_sideways

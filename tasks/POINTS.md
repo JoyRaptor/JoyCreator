@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 319 points**
+**Total open: 312 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 39 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 31 |
-| **Total** | **319** |
+| Wave 1 | 24 |
+| **Total** | **312** |
 
-**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
+**Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 158.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -310,7 +310,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (31)
+## Wave 1 (24)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -323,7 +323,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 |---|---|---|---|---|
 | W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md). **12-22 landed as a trial, off by default** (⋯ "Drip detail"): 2 x 2 cells, not 4 x 4 (the engine has no 4 x 4 water), **Proved on the Note 9 12-22** (queues 1290, 1291): about 88 -> 65 ms a frame on a tilted Wash, one move to coarse and one back, no failed frame; drips match in shape at all four tilts, slightly smoother and a little further along. Left: the owner tries it | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
-| W1-P014 | Studio: A serious audio editor. Start from sound alone, audio lanes in their own colour on the mini-map, tools for audio-first people. **Design done 12-22, waiting on the owner's picks:** try the page (`tasks/design/UI-Sound-editor-options.html`, https://claude.ai/artifact/BLL1Xa1T5wNaatsHdf4Us1), then send the picks line; recommended `A4 B4 C1 D2 E1 F3 G1 H1 I1`. The five faults the design round found are fixed, and four more like them (P014a-i, 12-22). Left for the new editor: a picture-in-picture with its own sound across a cut gap is not cut with it; the empty picture area above a sound-only timeline stays black. The new editor has no app code yet; the picks become build rows (28 for the whole mix, 12 for the first four steps) | 13 | [design notes](design/W1-P014_audio_editor_research_and_design_20261222.md) | owner |
+| W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H1 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** clean, quiet and bleep on a stretch, music that steps back as a card, sending by purpose, two voices (studio-voice); a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 6 | [job card](jobs/W1-P014.md) | worker |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
@@ -1032,3 +1032,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1te opened: back from Home the paused film shows another moment than the playhead (old and new build alike): +1
 - 2026-12-23 JF-gone opened: a clip removed from the folder with another app is not copied again at the next save: +1
 - 2026-12-23 jb-tools: JoyBrush on a tablet and on a phone held sideways, by finger and pen on the emulator: six faults found and fixed (JBW-1 to 6 in the JoyBrush roadmap). No row was open and none is left by them: 0
+- 2026-12-23 W1-P014 the sound editor is built (Sound door, close-up, stretch cuts with seams, ums and gaps, transcript sound mode, Tidy); 13 to 6, and the row goes from the owner to a worker (run-stretch.sh 85/0; emulator `sounddesk` 6 tests, pictures looked at): -7

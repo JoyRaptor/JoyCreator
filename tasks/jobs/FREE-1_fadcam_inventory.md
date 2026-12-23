@@ -193,3 +193,41 @@ Touches from the closed tab, the app in front.
 Owner: "that blasted screen recording warning showing up every time... It should be that it asks for permission once."
 - **Our fault, Android 13 and older:** the recorder ended its own capture after a take, heard that as the person's withdrawal and threw the yes away. Mended (landed 12-23).
 - **Android 14 and newer:** one yes per capture. "Stay ready to record" (setting, off as it comes) keeps one capture resting between takes. Test: `AskOnceTest`.
+
+## 12-23 Full-screen camera (FR1-f)
+Not a second screen: Capture's own picture grows to the edges and its record row moves onto it, so a take, the teleprompter and sleeping
+Joybot carry on. It wears the Capture look the owner already picked. Code: `ui/capture/CaptureFull.java`. FadCam's view
+(`FullscreenPreviewActivity`) stays with the Classic Capture screen and for two cameras at once.
+Pictures: `tasks/screens/capture-full-20261223/` (old, new and the room side by side).
+
+**FadCam's does well:** hold to hide the picture, change camera during a take, focus lock, light lock, front mirror. All kept.
+**Clumsy:** no Stop at all, sheets for focus, light and zoom, two Backs to leave, a heavy dock over the picture, and a zoom that also enlarged
+the picture on the screen, so it showed less than was filmed.
+
+### Scoreboard: full-screen camera
+Touches, the buttons showing.
+
+| Job | FadCam | Ours |
+|---|---|---|
+| Start, pause, go on | 1 | 1 |
+| Stop | 2 or 3 (leave, then stop) | 1 |
+| Photo, torch, other camera | 1 | 1 |
+| Pick a lens | not there | 1 |
+| Hold focus | 2 (sheet) | 1 |
+| Hold light | 3 (sheet, switch) | 1 |
+| Brighter or darker | 2 or more (sheet, slider) | 1 slide |
+| Zoom | pinch, or 2 (sheet, slider) | pinch |
+| Zoom or light back to normal | 1 or 2 | 1 |
+| Tap to focus on or off, mirror | 1 | 1 |
+| Hide or show the picture | hold | hold, or 1 |
+| Read the teleprompter | not there | 1 |
+| Leave | 1, or Back twice | 1, or Back once |
+
+**Cut:** dragging a zoomed picture about and its little map. They made up for the enlarged picture; ours shows exactly what is filmed.
+**Left:** a real phone.
+
+## 12-23 Recorder settings pages: waits for the owner's pick
+Every choice on FadCam's pages opens a sheet: two touches, three and typing for the bitrate.
+Three looks beside today's page: `tasks/screens/recorder-settings-20261223/options.png`.
+A: everything on the page, one touch each. B: the live camera on top, three big tiles, the rest under More. C: a short list that opens in place.
+Recommended: A. No code until the owner picks. The sound and screen recording pages follow the same pick.

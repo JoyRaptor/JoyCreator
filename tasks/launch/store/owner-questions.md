@@ -52,13 +52,7 @@ public until these are answered and the drafts are approved.
     It is true, and nothing has to be removed. What it would take to say Yes, and that it would not slow the picture:
     [one page](../../specs/ENCRYPT_EVERYTHING.md).
 
-15. **Remote also shows a screen recording.** If Remote is on and you record your screen, a signed-in browser sees your
-    screen, not only the camera (from reading the code; not tried). The Remote screen on the phone doesn't say so. Keep it
-    and say so on the phone, or show the camera only? Suggestion: camera only, unless you want it to show your screen.
-
-16. **Your phone's name on the Wi-Fi.** While "Join as a camera" is open, everyone on that Wi-Fi can see the phone's
-    name, which is often a person's own name. Keep it, or show only the model ("Galaxy Note 20")? Suggestion: the model.
-
-17. **Older copies after a delete.** When you delete a project or drawing, its earlier versions stay hidden in your
-    folder. Good for rescue, but a deleted thing isn't quite gone. Leave them, or send them to Trash with it? Suggestion:
-    send them to Trash with it, so they can still be rescued for 30 days.
+15 to 17. **Decided by the lead on 12-23, built the more private way.** Say so if you want any of them back.
+    - Remote's page shows the camera only, never a recording of your screen.
+    - A phone joining as a camera shows its make and model ("Samsung SM-N960U"), not the name you gave it.
+    - Earlier versions go to Trash with their project or drawing, and come back with it.

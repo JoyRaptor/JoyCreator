@@ -35,10 +35,12 @@ public final class SoundMarks {
         boolean same(@NonNull Mark o) { return kind == o.kind && Math.abs(from - o.from) < 40 && Math.abs(to - o.to) < 40; }
     }
 
-    /** A gap shorter than this is a breath, not a gap. */
-    static final long GAP_MS = 800;
-    /** Left on each side of a gap that is cut, so the talk still breathes. */
-    static final long LEFT_MS = 150;
+    /** A gap shorter than this is a breath, not a gap: 0.8 s of quiet, less the 90 ms the listener keeps on each side. */
+    static final long GAP_MS = 620;
+    /** Left on each side of a gap that is cut, so the talk still breathes: 150 ms with the listener's own 90. */
+    static final long LEFT_MS = 60;
+    /** Quiet at an end that is shorter is not worth a cut. */
+    private static final long END_MS = 150;
 
     /**
      * The long gaps between words. The quiet before the first sound and after the last is not one: see {@link #ends}.
@@ -66,7 +68,7 @@ public final class SoundMarks {
         for (long[] g : quiet(all, voice, others, heard)) {
             if (g[2] == 0) continue;
             long from = g[2] == 1 ? g[0] : g[0] + LEFT_MS, to = g[2] == 1 ? g[1] - LEFT_MS : g[1];
-            if (to - from > LEFT_MS) out.add(new long[]{from, to});
+            if (to - from > END_MS) out.add(new long[]{from, to});
         }
         return out;
     }

@@ -2212,7 +2212,10 @@ public class EditorTimelineView extends View {
         tapeStyle.loadFrom(
                 android.preference.PreferenceManager.getDefaultSharedPreferences(getContext()));
         tapeWaveformCache = new com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache(
-                getContext(), tapeStyle, this::postInvalidateOnAnimation);
+                getContext(), tapeStyle, () -> {
+                    postInvalidateOnAnimation();
+                    post(() -> { if (soundDesk != null) soundDesk.tapeCame(); });
+                });
         layerRowRenderer.setTapeSource(tapeWaveformCache::get, tapeStyle);
         // §2 item preview images (LANE_BADGES spec): the renderer stays pure-draw; THIS view
         // owns every decode/extraction + async load + LRU cache + invalidate (see the

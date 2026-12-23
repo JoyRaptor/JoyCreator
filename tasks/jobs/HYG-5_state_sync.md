@@ -118,4 +118,5 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 - [x] Seven more "~" rows settled: waveforms, puppet dangle (`hyg5b_looks` 51257216022), proposal cards, vision, b-roll, background AI jobs (`hyg5b_ai` 51264362632, 13 of 13), Vosk small (Note 9, 12-22). The auto-hide row now says what is true (the webcam bubble's controls only).
 - Faults fixed on the way, each with a check that fails without the fix: a new order with a part left out was refused (`ClipOrderOps`), "move this clip later" landed one place short, Dangle was not baked after a drag and an old swing could mix into a take.
 - [x] The gap closed the same day: a clip made longer swings on through the added time (`lfb_dangle` 51294469168). Swing keys of your own are left as they are.
-- [ ] Left: the large speech models (Note 9, queue 1362; 1310 stopped at its own guard before testing anything), generated slides (queue 1311), avatar rigs and the puppet tape (owner's feel), the bake row, point-at-video (needs a real face), the bubble's fade.
+- [x] The two larger speech models, Balanced and Best wording: Note 9, queue 1362, both 7 of 7 words.
+- [ ] Left: generated slides (queue 1311), avatar rigs and the puppet tape (owner's feel), the bake row, point-at-video (needs a real face), the bubble's fade.

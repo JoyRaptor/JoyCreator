@@ -8,7 +8,8 @@ pick_assets
 P=TEST-mix
 seed_project $P "TEST mix" "$(pick_timeline 0)"
 rm -rf /tmp/mix; mkdir -p /tmp/mix
-snap() { settle 3; project_json $P > "/tmp/mix/$1.json"; }
+# (the editor saves 3 s after an edit)
+snap() { settle 7; project_json $P > "/tmp/mix/$1.json"; }
 cat > /tmp/same.py <<'PY'
 import json, sys
 def flat(v, p=""):
@@ -43,7 +44,7 @@ find_film; tap_text btn_select_mode >/dev/null; settle 2
 swipe $((TR - 12)) $((TB - 12)) $((TL + 12)) $((FILM_Y - 60)) 1500; settle 2; echo "$(picked)"
 adb shell input swipe "$X_B" "$FILM_Y" $((X_B + 170)) "$FILM_Y" 1800; settle 2; did move_set
 tap_text "Done picking" >/dev/null; settle 2
-tool_tap tool_delete; settle 3; tap_text "=Delete" >/dev/null 2>&1; settle 2; did delete
+tool_tap tool_delete; settle 2; did delete
 echo "$N edits: ${NAMES[*]}"
 for ((i = N; i >= 1; i--)); do tap_text btn_undo >/dev/null; snap "u$i"; same "Undo ${NAMES[$i]}" $((i - 1)) "u$i"; done; shot all_undone
 for ((i = 1; i <= N; i++)); do tap_text btn_redo >/dev/null; snap "r$i"; same "Redo ${NAMES[$i]}" "$i" "r$i"; done; shot all_redone

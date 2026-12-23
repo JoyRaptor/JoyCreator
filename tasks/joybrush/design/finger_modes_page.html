@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>JoyBrush finger modes</title>
+<meta name="claude:search" content="A working mock-up of JoyBrush's finger and pen settings. Switch between Draw, Present, Kids and your own modes, choose what each finger gesture does, and try it on a live practice page. Dark, cyan accents, gesture settings, touch presets.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@110,700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--cy:#22d3ee;--cut:#04181c;--ink:#f2f2f5;--dim:#a1a1aa;--off:#4b4b55;--panel:#111114;--up:#1c1c22}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:#000}
+body{margin:0;background:#000;color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,"IBM Plex Sans",sans-serif;font-stretch:110%;font-weight:700;margin:0;line-height:1.1}
+h1{font-size:22px}h2{font-size:18px;margin:28px 0 4px}
+p{margin:4px 0;color:var(--dim);max-width:62ch}
+main{display:grid;grid-template-columns:minmax(0,1fr);max-width:1180px;margin:auto}
+#stage{position:sticky;top:0;z-index:3;height:44vh;height:44dvh;min-height:270px;background:#26262c;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#sheet{padding:14px 16px 60px;background:var(--panel)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 440px;height:100vh}#stage{height:100vh}#sheet{overflow:auto;height:100vh}}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:12px}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ui{position:absolute;transition:opacity .2s}
+.hidden .ui{opacity:0;pointer-events:none}
+#chip{left:12px;top:12px;background:#0d0d10e6;border-radius:22px;padding:6px 14px 6px 10px;display:flex;gap:8px;align-items:center;min-height:44px;font-weight:600;overflow:hidden}
+#chip i{position:absolute;left:0;bottom:0;height:4px;background:var(--cy);width:0}
+#undo{right:12px;top:12px;display:flex;gap:6px}
+#undo button{width:44px;height:44px;border-radius:50%;background:#0d0d10e6;display:grid;place-items:center}
+#brush{left:12px;bottom:12px;background:#0d0d10e6;border-radius:18px;padding:12px;font-size:13px;line-height:20px;color:var(--dim)}
+#pen{right:12px;bottom:12px;background:#0d0d10e6;border-radius:18px;padding:0 12px;min-height:44px;font-size:13px;display:flex;align-items:center;gap:6px}
+#hud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d0d10ee;border-radius:20px;padding:12px 20px;text-align:center;font-weight:600;pointer-events:none;opacity:0;transition:opacity .15s;font-size:16px}
+#hud b{display:block;font-size:28px;font-family:Archivo,"IBM Plex Sans",sans-serif}
+#hud svg{margin:auto}
+#hud.on{opacity:1}
+#say{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:#0d0d10f2;border-radius:16px;padding:7px 14px;display:none;gap:14px;align-items:center;font-size:14px;width:max-content;max-width:calc(100% - 24px);z-index:2}
+#say button{color:var(--cy);font-weight:600;min-height:40px;white-space:nowrap}
+.modes{display:flex;gap:4px;overflow-x:auto;margin:12px -16px 4px;padding:3px 12px 6px;scrollbar-width:none}
+.m,.j{flex:none;width:74px;text-align:center;font-size:13px;line-height:1.2;color:var(--dim);align-self:flex-start}
+.m span,.j span{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--up);margin:0 auto 5px;color:#d4d4d8}
+[aria-pressed=true] span{background:var(--cy)!important;color:var(--cut)!important}
+[aria-pressed=true]{color:var(--ink)!important;font-weight:600}
+.g{border-top:1px solid #24242b;padding:12px 0 8px}
+.g>div:first-child{display:flex;gap:12px;align-items:center}
+.pic{flex:none;width:46px;height:46px;border-radius:14px;background:#000;display:grid;place-items:center;color:#d4d4d8}
+.g strong{display:block;font-weight:600}
+.g small{color:var(--dim);font-size:13px;display:block}
+.try{margin-left:auto;flex:none;color:var(--cy);font-size:13px;min-height:44px;padding:0 4px}
+.row{display:flex;overflow-x:auto;margin:10px -16px 0;padding:3px 12px 6px;scrollbar-width:none}
+.tick{display:flex;gap:12px;align-items:center;min-height:46px;width:100%;text-align:left}
+.tick::before{content:"";flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--off)}
+.tick[aria-checked=true]::before{content:"✓";background:var(--cy);border-color:var(--cy);color:var(--cut);font-weight:700;line-height:18px;text-align:center}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0}
+input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--cy);height:36px;margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:0 20px}
+.acts button{color:var(--cy);min-height:44px}
+.ask{display:flex;gap:8px;margin:10px 0 0}
+.ask input{flex:1;font:16px "IBM Plex Sans",sans-serif;background:var(--up);border:0;border-radius:14px;padding:0 14px;height:46px;color:var(--ink)}
+.ask button{background:var(--cy);color:var(--cut);font-weight:600;border-radius:14px;padding:0 16px}
+#name{display:none}
+</style></head><body><main>
+<section id="stage" aria-label="Practice page"><canvas id="c"></canvas>
+<button id="chip" class="ui"></button>
+<div id="undo" class="ui"><button title="Undo" aria-label="Undo" id="bu"></button><button title="Redo" aria-label="Redo" id="br"></button></div>
+<div id="brush" class="ui"></div>
+<button id="pen" class="ui" title="Pretend a pen has touched the page, or not yet"></button>
+<div id="hud" role="status"></div><div id="say" role="status"></div></section>
+<section id="sheet"><h1>Fingers and pen</h1>
+<p>The page is live: try each gesture on it. “Show me” plays one for you.</p>
+<form class="ask" id="ask"><input id="q" placeholder="Tell Joybot: present, lock turning…" aria-label="Tell Joybot"><button title="Joybot does it, and offers Undo">Do it</button></form>
+<div class="modes" id="modes"></div><p id="about"></p>
+<form class="ask" id="name"><input id="nm" aria-label="Name for this mode" maxlength="18"><button title="Keep this name">Save</button></form>
+<div class="acts" id="acts"></div><div id="rows"></div></section>
+</main>
+<script>{
+const $ = i => document.getElementById(i);
+const S = (d, s = 26) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const I = {
+  draw: '<path d="M4 20l3-1L19 7a2 2 0 0 0-3-3L4 16z"/>',
+  present: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 17v4M8 21h8"/>',
+  kids: '<path d="M7 13V7a1.5 1.5 0 0 1 3 0v5V4.5a1.5 1.5 0 0 1 3 0V12V6a1.5 1.5 0 0 1 3 0v7l1-1.500a1.500 1.500 0 0 1 2.600 1.500L17 18c-1 2-3 3-5 3-3 0-5-2-5-5z"/>',
+  own: '<path d="M12 4l2.400 5 5.600.7-4 3.900 1 5.400-5-2.700L7 19l1-5.400-4-3.900 5.600-.7z"/>',
+  nothing: '<circle cx="12" cy="12" r="8"/><path d="M6.500 17.500l11-11"/>',
+  paint: '<path d="M3 17c4-8 6 4 10-3s4-7 8-7"/>',
+  pan: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+  select: '<path d="M12 5c5 0 8 2 8 5s-3 5-8 5-8-2-8-5 3-5 8-5zM9 15c0 3-1 5-4 5" stroke-dasharray="3 3"/>',
+  nudge: '<circle cx="8" cy="12" r="5"/><path d="M15 12h6M18 9l3 3-3 3"/>',
+  colour: '<path d="M14 6l4 4M12 8l-8 8v4h4l8-8M14 6l2-2a2.800 2.800 0 0 1 4 4l-2 2"/>',
+  undo: '<path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 5 5v1"/>',
+  redo: '<path d="M15 7l5 5-5 5M20 12H10a5 5 0 0 0-5 5v1"/>',
+  hide: '<path d="M3 12c4-6 14-6 18 0-4 6-14 6-18 0zM4 20L20 4"/>',
+  mode: '<path d="M4 9h13l-3-3M20 15H7l3 3"/>',
+  last: '<circle cx="9" cy="9" r="5"/><path d="M15 9a5 5 0 1 1-6 6"/>',
+  size: '<circle cx="6" cy="16" r="2"/><circle cx="15" cy="11" r="6"/>',
+  history: '<path d="M4 12a8 8 0 1 0 3-6L4 8M4 3v5h5M12 8v4l3 2"/>',
+  hard: '<circle cx="12" cy="12" r="8" stroke-dasharray="1 4"/><circle cx="12" cy="12" r="3.500"/>',
+  opacity: '<path d="M12 4l9 5-9 5-9-5zM3 14l9 5 9-5"/>',
+  knife: '<path d="M4 20l8-8M12 12l3-8 5 5z"/>',
+  erase: '<path d="M9 19l-5-5L14 4l6 6-9 9zM9 19h11"/>'
+};
+const J = {
+  nothing: ['Nothing', 'This gesture does nothing'],
+  paint: ['Paint', 'Paints with the brush in your hand'],
+  pan: ['Move page', 'Slides the page along'],
+  select: ['Select', 'Draw round something, or touch it, to pick it up'],
+  nudge: ['Nudge', 'Pushes lines along with your fingertip'],
+  colour: ['Pick colour', 'Takes the colour under your finger'],
+  undo: ['Undo', 'Takes back the last thing'],
+  redo: ['Redo', 'Puts it back'],
+  hide: ['Hide buttons', 'Clears the screen; the same again brings it back'],
+  mode: ['Next mode', 'Goes to your next mode and says which'],
+  last: ['Last colour', 'Swaps to the colour you had before'],
+  size: ['Brush size', 'Bigger one way, smaller the other'],
+  history: ['Travel in time', 'Back through what you did, and forward again'],
+  hard: ['Hardness', 'Soft edge one way, crisp the other'],
+  opacity: ['Layer opacity', 'Fades the layer you are on'],
+  knife: ['Flip knife', 'Between laying paint and scraping it'],
+  erase: ['Erase', 'Rubs out with the brush in your hand']
+};
+const TAP = ['nothing', 'undo', 'redo', 'hide', 'mode', 'last'], DR = ['pan', 'nothing', 'size', 'history', 'hard', 'opacity'];
+const G = {   // slot: [words, fingers, kind, jobs it may have]
+  d1: ['One finger, drag', 1, 'any', ['paint', 'select', 'nudge', 'pan', 'nothing']],
+  t1: ['One finger, tap', 1, 'tap', ['nothing', 'select', 'colour']],
+  h1: ['One finger, hold still', 1, 'hold', ['nothing', 'colour', 'select']],
+  t2: ['Two fingers, tap', 2, 'tap', TAP], h2: ['Two fingers, hold still', 2, 'hold', TAP],
+  t3: ['Three fingers, tap', 3, 'tap', TAP], h3: ['Three fingers, hold still', 3, 'hold', TAP],
+  v3: ['Three fingers, up and down', 3, 'v', DR], s3: ['Three fingers, sideways', 3, 's', DR],
+  t4: ['Four fingers, tap', 4, 'tap', TAP], h4: ['Four fingers, hold still', 4, 'hold', TAP],
+  v4: ['Four fingers, up and down', 4, 'v', DR], s4: ['Four fingers, sideways', 4, 's', DR]
+};
+const base = {d1: 'select', t1: 'nothing', h1: 'colour', t2: 'undo', h2: 'nothing', t3: 'redo', h3: 'nothing', v3: 'pan', s3: 'pan',
+  t4: 'hide', h4: 'nothing', v4: 'size', s4: 'history', zoom: true, turn: true, first: true, all: false, hold: .4, p0: 0, p1: 100, b1: 'knife', b2: 'nothing', ee: 'erase'};
+const F = {
+  draw: {n: 'Draw', i: 'draw', a: 'Your pen draws. One finger selects; two fingers move, zoom and turn the page.', s: base},
+  present: {n: 'Present', i: 'present', a: 'For recording or showing: the page can’t turn or zoom, and one finger slides it.',
+    s: {...base, d1: 'pan', h1: 'nothing', zoom: false, turn: false, first: false}},
+  kids: {n: 'Kids', i: 'kids', a: 'Every finger paints, all at once. To leave, hold the mode button for two seconds.',
+    s: {...base, all: true, zoom: false, turn: false, d1: 'paint', t1: 'nothing', h1: 'nothing'}}
+};
+const cp = o => JSON.parse(JSON.stringify(o));
+let M = cp(F), cur = 'draw', penUsed = true, busy = 0;
+try { const v = JSON.parse(localStorage.getItem('jbfm1')); if (v && v.M && v.M[v.cur]) { M = v.M; cur = v.cur; } } catch (e) {}
+const save = () => { try { localStorage.setItem('jbfm1', JSON.stringify({M, cur})); } catch (e) {} };
+const s = () => M[cur].s, esc = t => t.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+
+// what the page holds
+let st = [], red = [], V = {x: 0, y: 0, z: 1, r: 0}, B = {size: 14, hard: 85, op: 100, col: '#ff008c', old: '#4397fd'}, W = 0, H = 0;
+let live = {}, sel = null, loop = null, ghost = [];
+const c = $('c'), cx = c.getContext('2d', {willReadFrequently: true});
+{ const mk = (col, w, f) => { const p = []; for (let i = 0; i <= 40; i++) p.push(f(i / 40)); return {g: 0, col, w, h: 100, p}; };
+  st = [mk('#ffb800', 30, t => [-70 + Math.cos(t * 6.3) * 30, -20 + Math.sin(t * 6.3) * 30]), mk('#35c98a', 18, t => [-140 + t * 280, 58 + Math.sin(t * 7) * 12]),
+    mk('#4397fd', 12, t => [30 + t * 90, -44 + Math.sin(t * 9) * 14]), mk('#7b4bff', 9, t => [-20 + t * 120, 20 - Math.sin(t * 3.1) * 34])]; }
+const D = () => devicePixelRatio || 1;
+const doc = (x, y) => { const a = x - W / 2 - V.x, b = y - H / 2 - V.y, k = Math.cos(-V.r), d = Math.sin(-V.r); return [(a * k - b * d) / V.z, (a * d + b * k) / V.z]; };
+function trace(k) { cx.beginPath(); k.p.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); if (k.p.length < 2) cx.lineTo(k.p[0][0] + .1, k.p[0][1]); }
+function draw() {
+  const d = D(); cx.setTransform(d, 0, 0, d, 0, 0); cx.fillStyle = '#26262c'; cx.fillRect(0, 0, W, H);
+  cx.translate(W / 2 + V.x, H / 2 + V.y); cx.rotate(V.r); cx.scale(V.z, V.z);
+  const pw = Math.min(W * .92, 460), ph = H * .86; cx.lineCap = cx.lineJoin = 'round';
+  cx.save(); cx.fillStyle = '#fdfcf8'; cx.fillRect(-pw / 2, -ph / 2, pw, ph); cx.beginPath(); cx.rect(-pw / 2, -ph / 2, pw, ph); cx.clip(); cx.globalAlpha = B.op / 100;
+  for (const k of [...st, ...Object.values(live)]) {
+    trace(k);
+    if (sel && sel.includes(k)) { cx.strokeStyle = '#22d3ee'; cx.lineWidth = k.w + 7; cx.stroke(); }
+    cx.strokeStyle = k.col; cx.lineWidth = k.w; cx.shadowColor = k.col; cx.shadowBlur = (100 - k.h) / 6; cx.stroke(); cx.shadowBlur = 0;
+  }
+  cx.restore(); cx.setTransform(d, 0, 0, d, 0, 0);
+  if (loop) { cx.beginPath(); loop.forEach((q, i) => i ? cx.lineTo(...q) : cx.moveTo(...q)); cx.setLineDash([6, 5]); cx.strokeStyle = '#0891b2'; cx.lineWidth = 2; cx.stroke(); cx.setLineDash([]); }
+  for (const g of ghost) { cx.beginPath(); cx.arc(g[0], g[1], 17, 0, 7); cx.fillStyle = '#22d3ee66'; cx.fill(); cx.strokeStyle = '#0891b2'; cx.lineWidth = 2; cx.stroke(); }
+  $('brush').textContent = `Size ${Math.round(B.size)} · layer ${Math.round(B.op)}%`;
+}
+let ht, sy;
+const hud = (h, keep) => { $('hud').innerHTML = h; $('hud').classList.add('on'); clearTimeout(ht); if (!keep) ht = setTimeout(() => $('hud').classList.remove('on'), 900); };
+const say = (t, b, f) => {
+  const e = $('say'); e.textContent = t;
+  if (b) { const x = document.createElement('button'); x.textContent = b; x.title = b; x.onclick = () => { e.style.display = 'none'; f(); }; e.append(x); }
+  e.style.display = 'flex'; clearTimeout(sy); sy = setTimeout(() => e.style.display = 'none', 4500);
+};
+const shift = (from, to) => { const g = from.at(-1).g; do to.push(from.pop()); while (g && from.length && from.at(-1).g === g); sel = null; draw(); };
+const undo = () => st.length ? shift(st, red) : hud('Nothing to undo'), redo = () => red.length ? shift(red, st) : hud('Nothing to redo');
+
+// modes
+const go = (k, quiet) => { cur = k; sel = null; save(); paint(); draw(); if (!quiet) hud('<b>' + esc(M[k].n) + '</b>' + (k === 'kids' ? 'every finger paints' : 'is on')); };
+const leave = k => { if (cur === 'kids' && k !== 'kids') { say('To leave Kids, hold the mode button, top left, for two seconds.'); return false; } go(k); return true; };
+const next = () => { const k = Object.keys(M).filter(x => x !== 'kids'); leave(k[(k.indexOf(cur) + 1) % k.length]); };
+const swap = col => { B.old = B.col; B.col = col; hud(`<b style="color:${col}">●</b>your colour`); };
+const hit = (x, y) => { const q = doc(x, y), k = st.findLast(k => k.p.some(p => Math.hypot(p[0] - q[0], p[1] - q[1]) < k.w / 2 + 9)); sel = k ? [k] : null; draw(); };
+const DO = {
+  undo: () => { hud('Undo'); undo(); }, redo: () => { hud('Redo'); redo(); }, hide: () => $('stage').classList.toggle('hidden'), mode: next, last: () => swap(B.old), select: hit,
+  colour: (x, y) => { const d = cx.getImageData(x * D(), y * D(), 1, 1).data; swap(`rgb(${d[0]},${d[1]},${d[2]})`); }
+};
+
+// one router: every move belongs to exactly one gesture
+let P = new Map, T = null, gid = 0;
+const mid = () => { const a = [...P.values()]; return [a.reduce((t, p) => t + p.x, 0) / a.length, a.reduce((t, p) => t + p.y, 0) / a.length]; };
+const pair = () => { const [a, b] = [...P.values()]; return b ? [Math.hypot(b.x - a.x, b.y - a.y), Math.atan2(b.y - a.y, b.x - a.x)] : [0, 0]; };
+const ink = (g, x, y) => ({g, col: B.col, w: B.size, h: B.hard, p: [doc(x, y)]});
+function down(id, x, y, pen) {
+  if (pen && !penUsed) { penUsed = true; paint(); }
+  P.set(id, {x, y, ox: x, oy: y}); const o = s();
+  if (pen || o.all) {
+    if (P.size === 1 || !o.all) gid++;
+    if (T) clearTimeout(T.h);
+    live[id] = ink(gid, x, y); T = {free: 1}; draw(); return;
+  }
+  if (P.size === 1) {
+    T = {n: 1, t: performance.now(), far: 0, x, y, m: [x, y], p: [0, 0], o: {...B}, u: 0, steps: 0, turn: 0, d: o.first && !penUsed ? 'paint' : o.d1};
+    if (T.d === 'paint') live[id] = ink(++gid, x, y);
+  } else {
+    if (!T || T.free || T.done) return;
+    T.n = Math.max(T.n, P.size); live = {}; loop = null; T.m = mid(); T.p = pair();
+  }
+  clearTimeout(T.h);
+  T.h = setTimeout(() => {
+    const j = T && !T.far && !T.done && s()['h' + T.n];
+    if (j && j !== 'nothing') { live = {}; loop = null; T.done = 1; DO[j](T.x, T.y); draw(); }
+  }, o.hold * 1000);
+  draw();
+}
+function turnValue(j, d) {
+  T.u += d;
+  if (j === 'size') { B.size = Math.min(90, Math.max(2, T.o.size * Math.exp(T.u / 110))); hud(`<svg width="96" height="96"><circle cx="48" cy="48" r="${B.size / 2}" stroke="#22d3ee"/></svg><b>${Math.round(B.size)}</b>brush size`, 1); }
+  if (j === 'hard') { B.hard = Math.min(100, Math.max(0, T.o.hard + T.u / 2)); hud(`<b>${Math.round(B.hard)}%</b>hardness`, 1); }
+  if (j === 'opacity') { B.op = Math.min(100, Math.max(0, T.o.op + T.u / 2)); hud(`<b>${Math.round(B.op)}%</b>this layer`, 1); }
+  if (j === 'history') {
+    const n = Math.trunc(T.u / 26) - T.steps; T.steps += n;
+    for (let i = 0; i < Math.abs(n); i++) n > 0 ? red.length && redo() : st.length && undo();
+    hud(`<b>${st.length} of ${st.length + red.length}</b>steps`, 1);
+  }
+}
+function move(id, x, y) {
+  const q = P.get(id); if (!q || !T) return;
+  const px = q.x, py = q.y; q.x = x; q.y = y;
+  if (live[id]) live[id].p.push(doc(x, y));
+  if (T.free) { draw(); return; }
+  if (T.done) return;
+  if (Math.hypot(x - q.ox, y - q.oy) > 10) T.far = 1;
+  if (!T.far) return;
+  const o = s();
+  if (T.n === 1) {
+    if (T.d === 'pan') { V.x += x - px; V.y += y - py; }
+    if (T.d === 'select') (loop = loop || [[q.ox, q.oy]]).push([x, y]);
+    if (T.d === 'nudge') { const a = doc(px, py), b = doc(x, y); for (const k of st) for (const p of k.p) { const f = Math.max(0, 1 - Math.hypot(p[0] - a[0], p[1] - a[1]) / 46); p[0] += (b[0] - a[0]) * f; p[1] += (b[1] - a[1]) * f; } }
+    draw(); return;
+  }
+  if (P.size < 2) return;
+  const m = mid(), pr = pair(), dx = m[0] - T.m[0], dy = m[1] - T.m[1];
+  if (T.n >= 3 && !(o['v' + T.n] === 'pan' && o['s' + T.n] === 'pan')) {
+    if (P.size < T.n) return;
+    T.a0 = T.a0 || [...T.m]; const ax = m[0] - T.a0[0], ay = m[1] - T.a0[1];
+    if (!T.ax) { T.m = m; if (Math.hypot(ax, ay) < 14) return; T.ax = Math.abs(ax) > Math.abs(ay) ? 's' : 'v'; return; }
+    const j = o[T.ax + T.n]; T.m = m;
+    if (j === 'pan') { V.x += dx; V.y += dy; } else turnValue(j, T.ax === 'v' ? -dy : dx);
+    draw(); return;
+  }
+  V.x += dx; V.y += dy;
+  if (T.p[0] > 12 && pr[0] > 12) {
+    let k = o.zoom ? pr[0] / T.p[0] : 1, a = pr[1] - T.p[1]; a = Math.atan2(Math.sin(a), Math.cos(a)); T.turn += a;
+    if (!o.turn) { if (Math.abs(T.turn) > .35 && !T.told) { T.told = 1; say('Turning is locked in ' + M[cur].n + '.', 'Unlock', () => { s().turn = true; save(); paint(); }); } a = 0; }
+    else if (Math.abs(T.turn) < .09) a = 0;
+    const ox = m[0] - W / 2 - V.x, oy = m[1] - H / 2 - V.y, z = Math.min(8, Math.max(.3, V.z * k)); k = z / V.z;
+    const cs = Math.cos(a) * k, sn = Math.sin(a) * k;
+    V.x += ox - (ox * cs - oy * sn); V.y += oy - (ox * sn + oy * cs); V.z = z; V.r += a;
+  }
+  T.m = m; T.p = pr; draw();
+}
+const inside = (L, p) => { let k = false; for (let i = 0, j = L.length - 1; i < L.length; j = i++) if (L[i][1] > p[1] !== L[j][1] > p[1] && p[0] < (L[j][0] - L[i][0]) * (p[1] - L[i][1]) / (L[j][1] - L[i][1]) + L[i][0]) k = !k; return k; };
+function up(id, off) {
+  if (!P.has(id)) return; const k = live[id]; P.delete(id);
+  if (k) { if (!off) { st.push(k); red = []; } delete live[id]; }
+  if (P.size) { if (T) { T.m = mid(); T.p = pair(); } draw(); return; }
+  if (!T) return; clearTimeout(T.h); const t = T; T = null;
+  if ($('hud').classList.contains('on')) hud($('hud').innerHTML);
+  if (!off && !t.done && !t.free) {
+    if (loop) { const L = loop.map(q => doc(...q)); sel = st.filter(k => k.p.filter(p => inside(L, p)).length > k.p.length / 2); if (sel.length) hud(sel.length + ' picked'); }
+    else if (!t.far && performance.now() - t.t < 300 && (t.n > 1 || t.d !== 'paint')) { const j = s()['t' + t.n]; if (DO[j]) DO[j](t.x, t.y); }
+  }
+  loop = null; draw();
+}
+const xy = e => { const r = $('stage').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+c.onpointerdown = e => { e.preventDefault(); if (busy) return; try { c.setPointerCapture(e.pointerId); } catch (x) {} down(e.pointerId, ...xy(e), e.pointerType === 'pen'); };
+c.onpointermove = e => move(e.pointerId, ...xy(e)); c.onpointerup = e => up(e.pointerId); c.onpointercancel = e => up(e.pointerId, 1); c.oncontextmenu = e => e.preventDefault();
+
+// "Show me": ghost fingers played through the same router
+const wait = t => new Promise(r => setTimeout(r, t));
+async function show(k) {
+  if (busy || P.size) return; busy = 1;
+  const [, n, kind] = G[k] || ['', 2, 'turn'], f = [[0, 0], [54, -20], [104, -8], [-50, 16]].slice(0, n).map(o => [W / 2 - 26 * (n > 1) + o[0], H / 2 + 16 + o[1]]);
+  const to = g => { ghost = g; g.forEach((q, i) => move('g' + i, ...q)); }, by = (a, b) => to(f.map(q => [q[0] + a, q[1] + b]));
+  const v0 = {...V}; ghost = f; f.forEach((q, i) => down('g' + i, ...q)); draw(); await wait(kind === 'hold' ? s().hold * 1000 + 250 : 120);
+  if (kind === 'v') for (let i = 1; i < 50; i++) { by(0, -64 * Math.sin(i / 50 * 4.7)); await wait(24); }
+  if (kind === 's') for (let i = 1; i < 60; i++) { by(-84 * Math.sin(i / 60 * 4.2), 0); await wait(24); }
+  if (kind === 'any') for (let i = 1; i < 46; i++) { const a = i / 45 * 6.2; by(90 * Math.sin(a), -60 * (1 - Math.cos(a))); await wait(20); }
+  if (kind === 'turn') for (let i = 1; i < 40; i++) { const a = Math.sin(i / 40 * 3.14) * .9, R = 50 * (1 + Math.sin(i / 40 * 3.14) * .5); to([0, 1].map(q => [W / 2 + Math.cos(a + q * 3.14) * R, H / 2 + Math.sin(a + q * 3.14) * R])); await wait(24); }
+  const g = ghost; ghost = []; g.forEach((q, i) => up('g' + i)); draw(); if (kind === 'turn' || s()[k] === 'pan') { await wait(700); V = v0; draw(); } busy = 0;
+}
+
+// the settings
+const pic = (n, k) => {
+  const xs = [[12], [8, 16], [6, 12, 18], [4.5, 9.5, 14.5, 19.5]][n - 1];
+  let o = xs.map(x => `<circle cx="${x}" cy="${k === 'v' || k === 's' ? 17 : 12}" r="${n > 2 ? 1.8 : 2.6}" fill="currentColor" stroke="none"/>`).join('');
+  if (k === 'tap') o += xs.map(x => `<path d="M${x - 1.3} 6.5v-2.500M${x + 1.3} 6.5v-2.500" stroke-width="1.300"/>`).join('');
+  if (k === 'hold') o += '<path d="M4 19h16" stroke-width="2.500"/>';
+  if (k === 'v') o += '<path d="M12 12V3M9.500 5.500L12 3l2.500 2.500M9.500 9.500L12 12l2.500-2.500"/>';
+  if (k === 's') o += '<path d="M4 7h16M6.500 4.500L4 7l2.500 2.500M17.500 4.500L20 7l-2.500 2.500"/>';
+  if (k === 'any') o += '<path d="M4 20c4-2 6 1 9-1s4-1 7-2"/>';
+  return S(o, 30);
+};
+const jobs = (k, list) => `<div class="row" role="group">${list.map(j => `<button class="j" title="${J[j][1]}" aria-pressed="${s()[k] === j}" data-k="${k}" data-j="${j}"><span>${S(I[j])}</span>${J[j][0]}</button>`).join('')}</div>`;
+const head = (p, t, a, k) => `<div><span class="pic">${p}</span><div><strong>${t}</strong><small>${a}</small></div>${k ? `<button class="try" data-show="${k}" title="Plays this gesture on the page">Show me</button>` : ''}</div>`;
+const row = k => { const g = G[k]; return `<div class="g">${head(pic(g[1], g[2]), g[0], J[s()[k]][1], k)}${jobs(k, g[3])}</div>`; };
+const tick = (k, t) => `<button class="tick" role="checkbox" aria-checked="${s()[k]}" data-t="${k}" title="${t}">${t}</button>`;
+const sl = (k, t, a, b, step, u) => `<label class="sl"><span>${t}</span><span id="v${k}">${s()[k]}${u}</span><input type="range" id="r${k}" data-r="${k}" data-u="${u}" min="${a}" max="${b}" step="${step}" value="${s()[k]}"></label>`;
+function paint() {
+  const o = s(), m = M[cur], keep = [...document.querySelectorAll('.row')].map(r => [r.firstElementChild.dataset.k, r.scrollLeft]);
+  $('chip').innerHTML = S(I[m.i], 22) + esc(m.n) + '<i></i>'; $('chip').title = cur === 'kids' ? 'Hold for two seconds to leave Kids' : 'Mode: tap for the next one';
+  $('pen').innerHTML = S(I.draw, 16) + (penUsed ? 'Pen used' : 'No pen yet');
+  $('modes').innerHTML = Object.entries(M).map(([k, v]) => `<button class="m" title="Switch to ${esc(v.n)}" aria-pressed="${k === cur}" data-m="${k}"><span>${S(I[v.i])}</span>${esc(v.n)}</button>`).join('') +
+    `<button class="m" title="Keep these settings as a mode of your own" id="add"><span>${S('<path d="M12 5v14M5 12h14"/>')}</span>Save as mine</button>`;
+  $('about').textContent = m.a || 'Your own mode. Whatever you change here stays in it.';
+  $('acts').innerHTML = F[cur] ? (JSON.stringify(o) === JSON.stringify(F[cur].s) ? '' : '<button data-a="reset" title="Puts this mode back the way it came">Back to default</button>')
+    : '<button data-a="ren" title="Rename this mode">Rename</button><button data-a="copy" title="Make a copy of this mode">Copy</button><button data-a="del" title="Delete this mode">Delete</button>';
+  $('rows').innerHTML = (o.all ? `<h2>Fingers</h2>${tick('all', 'Every finger paints, several at once')}<p>One Undo takes back everything painted together. The other finger gestures rest while this is on.</p>` :
+    `<h2>One finger</h2>${tick('first', 'One finger paints until you use a pen')}<p>${o.first && !penUsed ? '<b style="color:var(--cy)">No pen has been used yet, so one finger paints now.</b> What you choose below starts once a pen touches the page.' : 'So anyone can draw without a pen.'}</p>${tick('all', 'Every finger paints, several at once')}${row('d1')}${row('t1')}${row('h1')}
+    <h2>Two fingers</h2><div class="g">${head(S('<circle cx="8" cy="15" r="2.400" fill="currentColor" stroke="none"/><circle cx="16" cy="9" r="2.400" fill="currentColor" stroke="none"/><path d="M5 10a8 8 0 0 1 6-6M19 14a8 8 0 0 1-6 6"/>', 30), 'Two fingers, drag', 'Always moves the page', 'turn')}${tick('zoom', 'Pinching zooms')}${tick('turn', 'Twisting turns the page')}</div>${row('t2')}${row('h2')}
+    <h2>Three fingers</h2>${row('t3')}${row('h3')}${row('v3')}${row('s3')}<h2>Four fingers</h2>${row('t4')}${row('h4')}${row('v4')}${row('s4')}`) +
+    `<h2>Pen</h2>` + [['b1', 'Side button, one press', ['knife', 'last', 'undo', 'nothing']], ['b2', 'Side button, two quick presses', ['last', 'knife', 'undo', 'nothing']], ['ee', 'Eraser end', ['erase', 'paint', 'nothing']]].map(([k, t, l]) =>
+      `<div class="g">${head(S('<path d="M5 19l2-6L17 3l4 4-10 10z"/>' + (k === 'ee' ? '<path d="M16 4l4 4" stroke-width="4"/>' : '<path d="M11 11l3-3" stroke-width="4"/>'), 30), t, J[o[k]][1])}${jobs(k, l)}</div>`).join('') +
+    `<div class="g">${sl('p0', 'Presses lighter than this don’t mark', 0, 40, 1, '%')}${sl('p1', 'Full strength is reached at', 60, 100, 1, '%')}${sl('hold', 'How long a hold takes', .2, 1.2, .05, ' s')}</div>`;
+  for (const [k, l] of keep) { const r = document.querySelector(`.row [data-k="${k}"]`); if (r) r.parentElement.scrollLeft = l; }
+}
+const change = f => { const k = cur, was = cp(s()); f(s()); save(); paint(); draw(); return () => { if (M[k]) M[k].s = was; save(); paint(); draw(); }; };
+let naming = null; const sheet = $('sheet');
+sheet.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.show) return show(d.show);
+  if (d.m) return leave(d.m);
+  if (cur === 'kids' && (d.t || d.a === 'copy' || b.id === 'add')) return leave('draw');
+  if (d.j) return change(o => o[d.k] = d.j);
+  if (d.t) return change(o => o[d.t] = !o[d.t]);
+  if (b.id === 'add' || d.a === 'copy') { const k = 'm' + Date.now(); M[k] = {n: b.id === 'add' ? 'My mode' : M[cur].n + ' 2', i: 'own', s: cp(s())}; go(k, 1); naming = k; }
+  if (d.a === 'ren') naming = cur;
+  if (naming) { $('name').style.display = 'flex'; $('nm').value = M[naming].n; $('nm').focus(); $('nm').select(); }
+  if (d.a === 'reset') { const u = change(() => M[cur].s = cp(F[cur].s)); say(M[cur].n + ' is back to default.', 'Undo', u); }
+  if (d.a === 'del') { const k = cur, o = M[k]; delete M[k]; naming = null; $('name').style.display = 'none'; go('draw', 1); say('“' + o.n + '” is deleted.', 'Undo', () => { M[k] = o; go(k); }); }
+};
+$('name').onsubmit = e => { e.preventDefault(); const v = $('nm').value.trim(); if (v && M[naming]) { M[naming].n = v; save(); } naming = null; $('name').style.display = 'none'; paint(); };
+sheet.oninput = e => { const k = e.target.dataset.r; if (!k) return; s()[k] = +e.target.value; $('v' + k).textContent = e.target.value + e.target.dataset.u; save(); };
+let kt, left = 0; const chip = $('chip'), stop = () => { clearTimeout(kt); const i = chip.querySelector('i'); i.style.transition = ''; i.style.width = 0; };
+chip.onpointerdown = () => { left = 0; if (cur !== 'kids') return; const i = chip.querySelector('i'); i.style.transition = 'width 2s linear'; i.style.width = '100%'; kt = setTimeout(() => { left = 1; go('draw'); }, 2000); };
+chip.onpointerup = chip.onpointerleave = chip.onpointercancel = stop; chip.oncontextmenu = e => e.preventDefault();
+chip.onclick = () => { if (left) { left = 0; return; } cur === 'kids' ? leave('draw') : next(); };
+$('bu').innerHTML = S(I.undo, 22); $('br').innerHTML = S(I.redo, 22); $('bu').onclick = undo; $('br').onclick = redo; $('pen').onclick = () => { penUsed = !penUsed; paint(); };
+
+// Joybot's plain phrases: no key, no network
+$('ask').onsubmit = e => {
+  e.preventDefault(); const t = $('q').value.toLowerCase().trim(); if (!t) return; $('q').value = '';
+  const off = /\b(lock|off|no|don.?t|stop)\b/.test(t), set = (w, f) => cur === 'kids' ? leave('draw') : say(w, 'Undo', change(f));
+  if (/\bturn(ing)?\b|rotat|twist/.test(t)) return set(off ? 'Turning is locked.' : 'Turning works again.', o => o.turn = !off);
+  if (/zoom|pinch/.test(t)) return set(off ? 'Zooming is locked.' : 'Zooming works again.', o => o.zoom = !off);
+  const n = ['one', 'two', 'three', 'four'].findIndex((w, i) => t.includes(w) || t.includes('' + (i + 1))) + 1;
+  const words = {size: /size|brush/, history: /history|time/, undo: /undo/, redo: /redo/, colour: /pick|colou?r/, hide: /hide/, hard: /hard|soft/, opacity: /opac|fade/, select: /select/, nudge: /nudge/, paint: /paint|draw/, mode: /mode/, pan: /pan|move/, nothing: /nothing/};
+  if (n) {
+    const k = (/hold/.test(t) ? 'h' : /up|down|scroll/.test(t) ? 'v' : /side|across/.test(t) ? 's' : n === 1 && !/tap/.test(t) ? 'd' : 't') + n, j = G[k] && G[k][3].find(j => words[j] && words[j].test(t));
+    if (j) return set(`${G[k][0]}: ${J[j][0].toLowerCase()}.`, o => o[k] = j);
+  }
+  const m = Object.keys(M).find(k => t.includes(M[k].n.toLowerCase())) || (/record|lecture|show/.test(t) ? 'present' : /kid|child|toddler/.test(t) ? 'kids' : 0);
+  if (m) { const w = cur; if (leave(m)) say(M[m].n + ' is on.', m === 'kids' ? '' : 'Undo', () => go(w)); return; }
+  say('Try “present”, “lock turning”, or “four fingers up and down brush size”.');
+};
+const ro = new ResizeObserver(() => { const r = $('stage').getBoundingClientRect(); W = r.width; H = r.height; c.width = W * D(); c.height = H * D(); draw(); });
+ro.observe($('stage')); paint();
+}</script></body></html>

@@ -1,0 +1,58 @@
+# JB-FINGERS: finger and pen modes in JoyBrush
+
+**Milestone:** JoyBrush everyday use  ·  **State:** 🔨  ·  **Owner:** jb-tools  ·  **Checked:** 2026-12-23
+
+## Why it matters (for the user)
+A pro wants the pen to draw and the fingers to steer; a child wants every finger to paint; someone recording a lecture wants the
+page to stay put. One tap, or one word to Joybot, changes the whole set, and each person can make a set of their own.
+
+## Done when
+- [ ] Three modes come with it (Draw, Present, Kids), plus any number of the person's own: save, rename, copy, delete, back to default.
+- [ ] Changing a setting changes the mode you are in and is remembered; switching loses nothing of another mode.
+- [ ] A mode is switched from settings, from Joybot (asked or tapped) and by a gesture; the new mode's name shows for a moment.
+- [ ] Each finger gesture's job can be chosen; a drag shows its value while it runs; no two gestures can claim the same move (tested).
+- [ ] Kids: every finger paints at once, one Undo for the lot, and it takes a two-second hold to leave.
+- [ ] Two-finger zoom and turn, quick taps and palm rejection keep working in every mode (tested).
+- [ ] The modes file is plain text in the person's own folder and survives a reinstall.
+- [ ] STATE.md row.
+
+## Where it stands: what existed before (2026-12-23, `8be3f7b4f`)
+| Gesture or setting | What it did | Where |
+|---|---|---|
+| One finger | Paints until a pen has been seen, then slides the page; Select can take it ("one finger selects", off) | `JbCanvasView.penSeen`, `CanvasGestures.fingersNavigate`, `SelectTool.fingerSelects` |
+| One finger held | Colour picker while painting (fixed time) | `Eyedropper.HOLD_MS` |
+| Two fingers | Move, zoom, turn; tap = Undo | `CanvasGestures` |
+| Three / four fingers | Tap = Redo / hide the buttons; a drag moves the page | `CanvasGestures.tap` |
+| Side button, remote button | Five slots with a choice each | `PenTricks.kt`, Joybot's panel > Pen |
+| Pen button held and tapped | Colour picker | `PenButtons.kt` |
+| Eraser end | Always erases | `JbCanvasView.startStroke` |
+| Smoothing, stabilizer | Sliders | Joybot's panel > Pen |
+| Palm | A finger is ignored while the pen hovers and just after it lifts | `PALM_GRACE_MS` |
+
+Nothing let anyone choose a finger's job, lock turning or zoom, set the hold time or a pressure range, or paint with several
+fingers. Draft spec JB-2.02b (2026-09-29) covered taps and a cycling "tool finger"; this card replaces it.
+
+**Concepts (public manual):** same kind of table: one finger's job with a stylus, a job for two-, three- and four-finger taps,
+zoom and turn each on or off, hold with its own time, eraser end, pressure range. It has no saved modes, and nothing about a finger
+drag that changes a value or walks through history. Those two are ours.
+
+## Rules that keep gestures apart
+1. The number of fingers down at once names the gesture; adding a finger promotes it and cancels what the fewer fingers had begun.
+2. Up within a quarter second without moving = tap. Still for the hold time = hold, and then the drag is off. Moved = drag.
+3. Two fingers dragging is always the page's; only its zoom and turn can be switched off.
+4. Three and four fingers choose up/down or sideways in the first few millimetres and keep it until they lift.
+5. A pen always wins, and a palm is offered to nobody.
+6. With every finger painting, no other finger gesture exists.
+
+## What is left
+- [x] Inventory, Concepts study, working page ([page](../joybrush/design/finger_modes_page.html))
+- [ ] JBF-m1 (3): modes, their file and the rules above in core, with tests; Draw default
+- [ ] JBF-m2 (3): the canvas obeys the mode: jobs, locks, live values, pen range, hold times
+- [ ] JBF-m3 (3): Kids: several strokes at once, one Undo
+- [ ] JBF-m4 (3): the settings screen in Joybot's place, after the owner's look at the page
+- [ ] JBF-m5 (2): Joybot does it when told, without a key; Present offered once at a recording (left out if it nags)
+
+## Files and traps
+- `androidkit/CanvasGestures.kt`, `JbCanvasView.kt` (jb-paint and jb-lines also work here), `JoyBrushActivity.kt`.
+- Joybot's words and buttons are joybot-closeout's; JoyBrush offers the calls through `JoybotEnv`.
+- The canvas engine holds one stroke at a time: Kids must not start a second engine stroke.

@@ -1420,6 +1420,10 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
 
     /** MED-c (12-23): a blade's steps many at a time; made on the first blade frame that could use it. */
     private var blade: PasteBladeGl? = null
+    /** Whether this phone paints a blade's steps many at a time (asked, and its programs built, by now). */
+    internal val bladeAtOnce get() = blade?.usable == true
+    /** Compiles the next program of [pasteStepsAtOnce], an idle moment (MediaCanvas.prewarmStep); true while there are more. */
+    fun compileBlade(): Boolean = atlasMode && stepsAtOnce && (blade ?: PasteBladeGl(shaders).also { blade = it }).compileNext()
     /** Steps painted many at a time ([pasteStepsAtOnce]); the parity probe checks it is not zero. */
     @JvmField var pasteAtOnceSteps = 0L
     private var stepList = FloatArray(0)
@@ -2792,8 +2796,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * false = a pass a side a step, as before.
          */
         @Volatile @JvmStatic var stepsAtOnce = STEPS_AT_ONCE_SHIPPED
-        /** Off until the Note 9 has proved it (atlas probe, Scraper speed). */
-        const val STEPS_AT_ONCE_SHIPPED = false
+        /** On since 12-23: Note 9 queue 1356, 0 px different on every media brush, the Scraper at 110 px about 100 -> 30 ms a frame. */
+        const val STEPS_AT_ONCE_SHIPPED = true
         /** Off until the Note 9 has proved it (atlas probe 0 px, knife speed; the 12-22 runs were lost with the phone). */
         const val PAIR_BANDS_SHIPPED = false
         /** The bench's `jb_atlas_rows` A/B: MediaAtlasGl.rowPasses (2 shipped, 0 = one pass). */

@@ -107,4 +107,12 @@ class PasteBatchTest {
             assertTrue(Regex("\\b$u = ").containsMatchIn(comp), "$u is never loaded from the step")
         }
     }
+
+    @Test fun theBladesProgramsAreBuiltBeforeTheFirstStroke() {
+        val k = "joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/gl/media/MediaCanvas.kt"
+        val step = src(k).substringAfter("fun prewarmStep(): Boolean {").substringBefore("sheet = it")
+        assertTrue("e.compileNext() || e.compileBlade()" in step, "an engine compiled ahead leaves the blades' programs to the first stroke")
+        assertTrue("engine?.compileBlade()" in step, "an engine made before its turn came leaves them too")
+        assertTrue(MediaLayerEngine.STEPS_AT_ONCE_SHIPPED)
+    }
 }

@@ -120,6 +120,12 @@ public class TitleScreenAwkwardTest extends EdgeChecks {
         });
     }
 
+    private Object previews() throws Exception {
+        Method m = Class.forName("cc.joycreator.textlab.TextLabPreviews").getDeclaredMethod("get", android.content.Context.class);
+        m.setAccessible(true);
+        return m.invoke(null, app);
+    }
+
     private List<String> exports() throws Exception {
         List<String> l = new ArrayList<>();
         String dir = folder().prepareDir(Placement.What.EXPORT, null, null, null);
@@ -143,6 +149,14 @@ public class TitleScreenAwkwardTest extends EdgeChecks {
             }
         });
 
+        // The shelf's little pictures wait: on the cloud emulator each took minutes of the one graphics an export needs too.
+        CountDownLatch shelf = new CountDownLatch(1);
+        ((android.os.Handler) call(previews(), "glThread")).post(() -> {
+            try {
+                shelf.await(850, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+        });
         TextLabActivity a = open(TextLabActivity.class, new Intent());
         until(60_000, () -> {
             try {
@@ -192,6 +206,7 @@ public class TitleScreenAwkwardTest extends EdgeChecks {
             Bitmap b = picture(worn, w[0], w[1]);
             if (b != null) check(drawn(b) > 0.0005, w[1] + ": there is something on it (" + Math.round(drawn(b) * 10000) / 100.0 + "%)");
         });
+        shelf.countDown();
         Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
     }
 }

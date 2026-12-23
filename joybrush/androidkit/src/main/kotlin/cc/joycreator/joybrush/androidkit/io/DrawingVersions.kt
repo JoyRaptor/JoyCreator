@@ -1,0 +1,57 @@
+package cc.joycreator.joybrush.androidkit.io
+
+import java.io.File
+import java.util.UUID
+import java.util.zip.ZipFile
+
+/**
+ * Earlier versions of one drawing, kept by the app itself so they are there with no folder chosen or with the folder
+ * gone. A version is a copy of the saved file, named by the time of the work in it, in the drawing's own folder under
+ * `recent/` ([DrawingHistory] lists it). Kept: the drawing as it was opened, one every [GAP_MS] while it is worked on,
+ * whatever stood there before another version was brought back, and a newer save that would not open.
+ */
+object DrawingVersions {
+    const val GAP_MS = 10 * 60_000L
+    const val KEEP = 8
+
+    fun directory(drawing: File): File = File(File(drawing.parentFile, "recent"), drawing.nameWithoutExtension)
+
+    /**
+     * Copies [drawing] (a whole saved file, or one set aside) into its versions unless that work is kept already or the
+     * newest version is less than [gapMs] older. Never fills the phone: with too little room it keeps nothing. Never
+     * throws; a version not kept must not spoil an open or a save. Returns the copy, or null when none was made.
+     */
+    fun keep(drawing: File, gapMs: Long = GAP_MS): File? = try {
+        val time = drawing.lastModified()
+        val length = drawing.length()
+        val directory = directory(drawing)
+        val kept = DrawingHistory.list(directory)
+        val newest = kept.firstOrNull()?.let(::timeOf)
+        val already = kept.any { timeOf(it) == time && it.length() == length }
+        if (!drawing.isFile || length == 0L || already || (newest != null && gapMs > 0 && time - newest < gapMs)) null
+        else if (!directory.isDirectory && !directory.mkdirs()) null
+        else if (directory.usableSpace < length * 3 + (64L shl 20)) null
+        else {
+            val copy = File(directory, "$time-${UUID.randomUUID()}.joybrush")
+            val part = File(directory, copy.name + ".part")
+            try {
+                drawing.copyTo(part, overwrite = true)
+                if (part.length() == length && part.renameTo(copy)) copy else null
+            } finally {
+                part.delete()
+            }.also { made -> if (made != null) DrawingHistory.list(directory).drop(KEEP).forEach { it.delete() } }
+        }
+    } catch (_: Exception) {
+        null
+    }
+
+    /** When the work in a version was done. */
+    fun timeOf(version: File): Long = version.name.substringBefore('-').toLongOrNull() ?: version.lastModified()
+
+    /** The version's own little picture, or null when it has none or cannot be read. */
+    fun thumbnail(version: File): ByteArray? = try {
+        ZipFile(version).use { zip -> zip.getEntry("thumbnail.png")?.let { zip.getInputStream(it).readBytes() } }
+    } catch (_: Exception) {
+        null
+    }
+}

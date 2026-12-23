@@ -1355,6 +1355,10 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             player.setSeekParameters(SeekParameters.CLOSEST_SYNC);
             player.addListener(internalListener);
             DrawnFrame.on(player);   // STU-8c: which frame is on screen, for the rest at a pause
+            // "adb shell setprop log.tag.PlayerEvents DEBUG" on an emulator: every player event in the log
+            if (android.util.Log.isLoggable("PlayerEvents", android.util.Log.DEBUG)) {
+                player.addAnalyticsListener(new androidx.media3.exoplayer.util.EventLogger());
+            }
             // Re-attach the ACTIVITY's listeners to this fresh player. Without this the legacy
             // path has exactly the hazard registeredListeners was created to prevent, and which
             // attachRegisteredListenersToEngine already prevents for the gapless engine: a

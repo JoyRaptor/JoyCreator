@@ -53,6 +53,8 @@ public final class SoundDesk {
         long playheadMs();
         long endMs();
         void seek(long ms);
+        /** Picking several things ends: one row of buttons by the thumb at a time. */
+        void endPicking();
         /** Playback stops before an edit. */
         void pause();
         /** The sounds were swapped for others: everything that shows or plays them reads again. */
@@ -287,6 +289,12 @@ public final class SoundDesk {
         return SoundMarks.quietEdge(ms, words(), at, at == null ? null : heardIn(at), 280);
     }
 
+    /** Several things are being picked now: a stretch, marks and Tidy make room. */
+    public void pickingStarted() {
+        focus.clear();
+        closeTidy();
+    }
+
     public void playheadMoved() {
         if (isShown()) wave.invalidate();
         if (focus.markedAt() >= 0) host.redrawTimeline();
@@ -309,7 +317,8 @@ public final class SoundDesk {
 
     public void show(boolean on) {
         asked = on;
-        if (!on) {
+        if (on) host.endPicking();
+        else {
             focus.clear();
             closeTidy();
         }
@@ -349,6 +358,7 @@ public final class SoundDesk {
     private void focusChanged() {
         if (focus.finding() || focus.picked()) closeTidy();
         boolean marking = focus.markedAt() >= 0;
+        if (marking || focus.finding() || focus.picked()) host.endPicking();
         mark.setText(marking ? R.string.sound_mark_end : R.string.sound_mark);
         SheetKit.label(mark, mark.getText());
         SheetKit.setChipSelected(mark, marking);
@@ -542,6 +552,7 @@ public final class SoundDesk {
     private void openTidy() {
         if (voice == null) return;
         focus.clear();
+        host.endPicking();
         tidying = true;
         found = null;
         tidy.reset();

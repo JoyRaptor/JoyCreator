@@ -415,3 +415,10 @@ why is my cat sneezng	LOBBY	-
 capital of australia	STUDIO	-
 how to wash a wool jumper	JOYBRUSH	-
 how long to boil eggs	LOBBY	-
+what are the finger modes	JOYBRUSH	joybrush_fingers
+how do i lock turning	JOYBRUSH	joybrush_fingers
+the page keeps turning when i draw	JOYBRUSH	joybrush_fingers
+can my kid draw with all fingers	JOYBRUSH	joybrush_fingers
+what do three fingers do	JOYBRUSH	joybrush_fingers
+where are the pen settings	JOYBRUSH	joybrush_fingers
+how do i change the finger gestuers	JOYBRUSH	joybrush_fingers

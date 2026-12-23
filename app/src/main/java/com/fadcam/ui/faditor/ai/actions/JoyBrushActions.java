@@ -237,6 +237,16 @@ final class JoyBrushActions {
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › Export › Send to Studio")
                 .build(), JoyBrushActions::sendToStudio);
+
+        r.add(ActionSpec.of("joybrush_fingers", "Fingers and pen")
+                .help("Changes what fingers and the pen do in the open drawing, or lists it. Modes: Draw, Present (the page stays"
+                        + " put), Kids (every finger paints), and the person's own. Say one thing at a time in plain words:"
+                        + " \"switch to present\", \"lock turning\", \"unlock zooming\", \"four fingers sideways do undo\","
+                        + " \"one finger moves the page\". Without say: the modes, and everything that can be said. The chat adds an Undo.")
+                .wing("APP", FAMILY).effect(Effect.EDIT)
+                .where("JoyBrush › Joybot › Fingers and pen")
+                .text("say", false, "The one change, in plain words")
+                .build(), JoyBrushActions::fingers);
     }
 
     // ------------------------------------------------------------------ handlers
@@ -244,6 +254,21 @@ final class JoyBrushActions {
     @NonNull
     private static ActionResult drawings(@NonNull AppCtx ctx, @NonNull Args a) {
         return ActionResult.unchanged(JoybotHands.drawings(ctx.app));
+    }
+
+    @NonNull
+    private static ActionResult fingers(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
+        String now = JoybotHands.fingerMode();
+        if (now == null) throw new ActionError("Open a drawing in JoyBrush first.");
+        if (!a.has("say")) {
+            return ActionResult.unchanged("Modes: " + JoybotHands.fingerModes() + ", in use: " + now + ".\nYou can say:\n"
+                    + JoybotHands.fingerPhrases());
+        }
+        cc.joycreator.joybrush.android.fingers.FingerAnswer said = JoybotHands.fingers(a.str("say"));
+        if (said == null) throw new ActionError("I couldn't turn that into a finger setting, so nothing was changed.");
+        if (!said.changed) return ActionResult.unchanged(said.said);
+        com.fadcam.ui.faditor.ai.joybot.FingerTalk.changed(said.undoId);
+        return ActionResult.changed(said.said, java.util.Collections.<String>emptyList());
     }
 
     @NonNull

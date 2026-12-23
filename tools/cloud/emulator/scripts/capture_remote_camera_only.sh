@@ -2,7 +2,7 @@
 # chosen (the case that would lose it): the browser must get nothing, and the recording must be on the phone. Then a camera
 # take, which the browser must get: proof that this check can see a picture when there is one.
 # The screen-capture consent is allowed with appops: fine on this throwaway emulator, never on a real phone.
-# Run it on phone33: the Android 10 emulator has no encoder for the screen. On an app from before 12-23 checks 2 and 3 FAIL. Named capture_* so the emulated camera is on.
+# Run it on phone33: the Android 10 emulator has no encoder for the screen. On an app from before 12-23 all three screen checks FAIL. Named capture_* so the emulated camera is on.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 for p in POST_NOTIFICATIONS CAMERA RECORD_AUDIO WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE; do
@@ -47,16 +47,20 @@ adb shell "touch /data/local/tmp/rc_mark"
 adb shell am start -n "$PKG/com.fadcam.fadrec.ui.TransparentPermissionActivity" \
     --ez startHere true --ez com.fadcam.EXTRA_SCREEN_RECORDING_FORCE_NO_AUDIO true >/dev/null
 most=0
-for k in 1 2 3 4 5 6 7 8; do
+for k in 1 2 3 4 5 6 7 8 9 10 11 12; do   # a still screen gives a piece only every 12 seconds
     settle 3
-    [ "$k" = 4 ] && adb shell input swipe 500 1500 500 700 300
+    adb shell input swipe 500 1500 500 $((600 + k % 2 * 1500)) 300
     n=$(pieces screen); [ "$n" -gt "$most" ] && most=$n
 done
 shot screen_recording
 curl -s -m 20 -b "$JAR" "$BASE/status" > "$OUT/status_screen.json"
-[ "$most" = 0 ] && say "PASS the browser gets nothing of the screen" || say "FAIL the browser gets the screen ($most pieces listed)"
+grep -qE '"isRecording": ?false' "$OUT/status_screen.json" && say "PASS the page does not say the camera is recording" || say "FAIL the page says it is recording, with nothing to show"
 adb shell am startservice -n "$PKG/com.fadcam.fadrec.services.ScreenRecordingService" -a com.fadcam.ACTION_STOP_SCREEN_RECORDING >/dev/null 2>&1
-settle 10
+settle 3
+n=$(pieces screen); [ "$n" -gt "$most" ] && most=$n     # the last pieces stay on offer after a take
+head=$(curl -s -m 20 -o /dev/null -w '%{http_code}' -b "$JAR" "$BASE/init.mp4")
+[ "$most" = 0 ] && [ "$head" != 200 ] && say "PASS the browser gets nothing of the screen" || say "FAIL the browser gets the screen ($most pieces listed, its header $head)"
+settle 7
 f=$(adb shell "find /sdcard/ /data/media/0/ -name '*.mp4' -newer /data/local/tmp/rc_mark 2>/dev/null" | tr -d '\r' | head -1)
 size=0; [ -n "$f" ] && size=$(adb shell "stat -c %s '$f'" | tr -d '\r')
 [ "${size:-0}" -gt 20000 ] && say "PASS the screen recording is on the phone ($size bytes)" || say "FAIL the screen recording is not on the phone (${f:-no file}, ${size:-0} bytes)"

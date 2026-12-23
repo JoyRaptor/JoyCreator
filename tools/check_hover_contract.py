@@ -6,7 +6,7 @@ is not on the list, or when the list has fewer lines than it has ever had (LINES
 import pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-LINES = 104   # raise it when lines are added; a line is never taken away
+LINES = 106   # raise it when lines are added; a line is never taken away
 
 text = (ROOT / "tasks/HOVER_WIDGET_CONTRACT.md").read_text(encoding="utf8")
 lines = {m[1]: m[2] for m in re.finditer(r"^- \*\*([A-Z]\d+)\*\* (.*)$", text, re.M)}

@@ -330,11 +330,8 @@ public class HoverDrawTest extends HoverCase {
         ShapeObject a = square();
         pick(a);
         rig.shot("35_picked");
-        // today a picked shape does not follow the finger (fault 13; words do, see text()), so it is moved by holding it
-        rig.press(C.PEN);
-        rig.closeMenu();
         RectF b = new RectF(main(a::getBounds));
-        dragCanvas(b.centerX(), b.centerY(), b.centerX() - rig.w * 0.1f, b.centerY() - rig.h * 0.2f, 800);
+        dragCanvas(b.centerX(), b.centerY(), b.centerX() - rig.w * 0.1f, b.centerY() - rig.h * 0.2f, 0);
         RectF m = new RectF(main(a::getBounds));
         assertTrue("it moved out of the way: " + b + " > " + m, b.centerY() - m.centerY() > rig.h * 0.12f);
 
@@ -361,6 +358,120 @@ public class HoverDrawTest extends HoverCase {
         assertFalse(canvas().isSelectionMode());
     }
 
+    private void steps(String n) {
+        rig.open(C.UNDO);
+        assertEquals("LOST: one step for one change", n, rig.words(C.UNDO_N));
+    }
+
+    @Test @Covers({"O11", "D8"}) public void undoThings() {
+        rig.drawingOn();
+        ShapeObject a = square();
+        steps("1");
+        RectF start = new RectF(main(a::getBounds));
+        pick(a);
+        dragCanvas(start.centerX(), start.centerY(), start.centerX(), start.centerY() - rig.h * 0.2f, 0);
+        RectF m = new RectF(main(a::getBounds));
+        assertTrue("it moved", start.centerY() - m.centerY() > rig.h * 0.12f);
+        dragCanvas(m.right, m.centerY(), m.right + 80, m.centerY(), 0);
+        float big = a.getScale();
+        assertTrue("it grew", big > 1.3f);
+        dragCanvas(m.centerX(), m.centerY() - m.height() / 2 * big - 30, m.centerX() + 200, m.centerY(), 0);
+        float turned = a.getRotation();
+        assertTrue("it turned", turned > 60);
+        steps("4");
+        tap(rig.find(C.UNDO));
+        until("LOST: undo takes back a turn", 3000, () -> a.getRotation() == 0 && a.getScale() == big);
+        tap(rig.find(C.UNDO));
+        until("LOST: undo takes back a size", 3000, () -> a.getScale() == 1);
+        tap(rig.find(C.UNDO));
+        until("LOST: undo takes back a move", 3000, () -> Math.abs(a.getBounds().centerY() - start.centerY()) < 2);
+        tap(rig.find(C.UNDO));
+        until("LOST: undo takes back a shape", 3000, () -> rig.things().isEmpty());
+        assertNull("nothing that is gone stays picked", canvas().getSelectedObject());
+        for (int i = 0; i < 4; i++) {
+            tap(rig.find(C.REDO));
+            sleep(300);
+        }
+        assertEquals("LOST: redo puts it all back", turned, a.getRotation(), 0.01f);
+        assertEquals(big, a.getScale(), 0.01f);
+        assertEquals(m.centerY(), main(a::getBounds).centerY(), 2);
+
+        // the steps are still there after the widget was closed
+        rig.closeMenu();
+        sleep(1500);
+        rig.stop();
+        rig.start();
+        assertEquals(1, rig.things().size());
+        steps("4");
+        for (int i = 0; i < 4; i++) {
+            tap(rig.find(C.UNDO));
+            sleep(300);
+        }
+        assertTrue("LOST: undo after closing and opening it", rig.things().isEmpty());
+
+        // a thing that was undone cannot be picked
+        rig.drawingOn();
+        rig.press(C.SELECT);
+        rig.closeMenu();
+        tapCanvas(start.centerX(), start.centerY());
+        sleep(500);
+        assertNull("LOST: a thing that is not there cannot be picked", canvas().getSelectedObject());
+    }
+
+    @Test @Covers({"O11", "O1", "D1"}) public void undoWords() {
+        rig.drawingOn();
+        rig.floorAside(true);
+        write("Joy");
+        tap(byId(R.id.btnDone));
+        until("the words land on the screen", 6000, () -> only(TextObject.class) != null);
+        sleep(800);
+        steps("1");
+        tap(rig.find(C.UNDO));
+        until("LOST: undo takes back words", 3000, () -> only(TextObject.class) == null);
+        tap(rig.find(C.REDO));
+        until("LOST: redo puts them back", 3000, () -> only(TextObject.class) != null);
+        TextObject t = only(TextObject.class);
+        pick(t);
+        RectF b = main(t::getBounds);
+        tapCanvas(b.centerX(), b.centerY() + b.height() / 2 * t.getScale() + 30);
+        until("the editor", 8000, () -> HoverRig.shown(byId(R.id.btnDelete)));
+        tap(byId(R.id.btnDelete));
+        until("Delete removes the text", 6000, () -> only(TextObject.class) == null);
+        sleep(800);
+        rig.open(C.UNDO);
+        tap(rig.find(C.UNDO));
+        until("LOST: undo brings deleted words back", 3000, () -> only(TextObject.class) != null);
+
+        // with drawing off, the app below has its touches back once the editor closes
+        rig.press(C.ANNOTATE);
+        until("drawing is off", 3000, () -> !canvas().isEnabled());
+        rig.closeMenu();
+        rig.app.sendBroadcast(new android.content.Intent("com.fadcam.fadrec.ADD_TEXT").setPackage(rig.app.getPackageName()));
+        until("the text editor opens", 8000, () -> HoverRig.shown(byId(R.id.btnDone)));
+        type("Low");
+        tap(byId(R.id.btnDone));
+        until("the words are there", 6000, () -> rig.things().size() == 2);
+        sleep(1000);
+        rig.floorAside(false);
+        int was = rig.fellThrough;
+        tapAt(rig.w * 0.3f, rig.h * 0.25f);
+        assertEquals("LOST: drawing is off, so the app below gets the touches", was + 1, rig.fellThrough);
+    }
+
+    @Test @Covers("O12") public void handlesCatchAFingertip() {
+        rig.drawingOn();
+        ShapeObject a = square();
+        pick(a);
+        RectF b = new RectF(main(a::getBounds));
+        float off = 20 * rig.dp;
+        dragCanvas(b.right + off, b.centerY(), b.right + off + 80, b.centerY(), 0);
+        assertTrue("LOST: a finger beside the side handle still catches it: " + a.getScale(), a.getScale() > 1.3f);
+        float top = b.centerY() - b.height() / 2 * a.getScale() - 30;
+        dragCanvas(b.centerX(), top - off, b.centerX() + 250, b.centerY(), 0);
+        assertTrue("LOST: a finger above the top handle still catches it: " + a.getRotation(), a.getRotation() > 60);
+        assertEquals("and it stayed where it was", b.centerX(), main(a::getBounds).centerX(), 1);
+    }
+
     @Test @Covers("O9") public void pickWhileDrawing() {
         rig.drawingOn();
         ShapeObject a = square();
@@ -384,7 +495,6 @@ public class HoverDrawTest extends HoverCase {
         assertTrue("LOST: guides are on at first", canvas().isSnapGuidesEnabled());
         rig.drawingOn();
         rig.press(C.SNAP);
-        if (canvas().isSnapGuidesEnabled()) rig.press(C.SNAP);      // today the switch starts out saying Off while they are on (fault 11)
         until("the switch turns the guides off", 3000, () -> !canvas().isSnapGuidesEnabled());
         rig.press(C.SNAP);
         until("and on", 3000, () -> canvas().isSnapGuidesEnabled());

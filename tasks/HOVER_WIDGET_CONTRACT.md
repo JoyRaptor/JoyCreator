@@ -86,6 +86,8 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **O8** The top handle turns it.
 - **O9** While drawing, holding a finger on a thing picks it up to move; a tap on it selects it.
 - **O10** Snap guides: lines appear at the middle and the safe edges and pull gently; a switch turns them off.
+- **O11** Undo takes back an added or deleted text, an added shape, a move, a size and a turn, one step each; redo puts them back, also after the widget was closed.
+- **O12** The handles catch a fingertip: a finger 20 dp beside one still takes hold of it.
 
 ## Layers
 

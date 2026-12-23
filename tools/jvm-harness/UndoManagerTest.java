@@ -505,6 +505,22 @@ public class UndoManagerTest {
                 @Override public String getDescription() { return "x"; }
             }));
 
+            // Where the layers stood belongs to the merged step too (12-23).
+            String[] at = {"3500"};
+            UndoManager where = new UndoManager();
+            where.setPositionKeeper(new UndoManager.PositionKeeper() {
+                @Override public Object capturePositions() { return at[0]; }
+                @Override public void restorePositions(Object p) { at[0] = (String) p; }
+            });
+            where.resetBaseline();
+            at[0] = "500";
+            where.recordAction(act(new StringBuilder(), "A", "a", "to a layer"));
+            where.amendTopAction(act(new StringBuilder(), "B", "b", "and along it"));
+            where.undo();
+            at[0] = "6500";                                  // the ripple, on its way back
+            eqB("amend: the layers' places are put back", true, where.applyPendingPositionRestore());
+            eq("amend: to where they stood", "3500", at[0]);
+
             UndoManager empty = new UndoManager();
             eqB("amend: refuses on an EMPTY stack so the caller can record normally", false,
                     empty.amendTopAction(new EditAction() {

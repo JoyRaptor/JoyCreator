@@ -685,7 +685,9 @@ def walk_twomin():
         p.tap("Record voiceover", wait=4)
         n = seen("asked to record")
         for w in ("While using the app", "Only this time", "Allow"):
-            if p.tap(w, n, wait=3):
+            b = next((x for x in n if x.text.strip().lower() == w.lower()), None)   # the question itself says "Allow" too
+            if b:
+                p.at(b.cx, b.cy, w, wait=3)
                 say("INFO", "Android asked for the microphone")
                 break
         time.sleep(4)

@@ -261,7 +261,7 @@ public class TranscriptPanelView extends View {
     private boolean strikeStarted;
     private boolean scrolling;
     private int scrollStartY;
-    private final int touchSlop;
+    private float touchSlop;
     private final Runnable longPressRunnable = this::onLongPress;
 
     // SPEC_20260829_WORD_SYNC — Word Sync mode (bulk fixing). While active, horizontal
@@ -861,6 +861,7 @@ public class TranscriptPanelView extends View {
             case MotionEvent.ACTION_DOWN:
                 downX = e.getX();
                 downY = e.getY();
+                touchSlop = com.fadcam.ui.faditor.pick.HoldSlop.px(e, density);
                 downIndex = -1;
                 downGutterParagraph = -1;
                 gutterDown = isGutterHit(downX);

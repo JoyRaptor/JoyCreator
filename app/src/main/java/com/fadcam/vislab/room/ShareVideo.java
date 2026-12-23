@@ -298,10 +298,15 @@ final class ShareVideo {
                 AudioClip music = RoomSend.songClip(app, dir, song);
                 String path = music.getSourceUri().getPath();
                 songCopy = path == null ? null : new File(path);
+                // only the piece goes in: asked for a range, the export draws the whole song first and cuts it after
+                long[] piece = piece(len, fromNow, now, music.getSourceDurationMs());
+                if (piece != null) {
+                    music.setOutPointMs(piece[1]);
+                    music.setInPointMs(piece[0]);
+                }
                 ProjectStorage storage = new ProjectStorage(app);
                 File snapshot = snapshot(storage.toJson(film(app, music, lookId, lookName, SHAPES[shape])));
-                long[] piece = piece(len, fromNow, now, music.getSourceDurationMs());
-                MAIN.post(() -> handOver(snapshot, piece));
+                MAIN.post(() -> handOver(snapshot));
             } catch (Exception | OutOfMemoryError e) {
                 FLog.w(TAG, "not started", e instanceof Exception ? (Exception) e : new RuntimeException(e));
                 MAIN.post(() -> failed(String.valueOf(e), e.getClass().getName()));
@@ -349,7 +354,7 @@ final class ShareVideo {
         return f;
     }
 
-    private void handOver(@NonNull File snapshot, @Nullable long[] piece) {
+    private void handOver(@NonNull File snapshot) {
         if (stopped) {                                     // Stop while the song was still being read
             //noinspection ResultOfMethodCallIgnored
             snapshot.delete();
@@ -377,7 +382,6 @@ final class ShareVideo {
                 .putExtra(ExportService.EXTRA_AUDIO_ONLY, false)
                 .putExtra(ExportService.EXTRA_OUTPUT_FILE_NAME, lookName)
                 .putExtra("extra_loudness_target", "OFF");
-        if (piece != null) i.putExtra(ExportService.EXTRA_RANGE_START_MS, piece[0]).putExtra(ExportService.EXTRA_RANGE_END_MS, piece[1]);
         try {
             androidx.core.content.ContextCompat.startForegroundService(app, i);
             handedOver = true;

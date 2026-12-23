@@ -70,6 +70,8 @@ public class MusicShareTest extends EdgeChecks {
                 Emu.sleep(700);
                 Emu.clickText("=15 s", 10_000);
                 Emu.sleep(700);
+                if (at == 2) Emu.clickText("Now, ", 10_000);   // a piece from the middle of the song
+                Emu.sleep(700);
                 shot(shapes[at] + "-card");
                 Emu.clickText("=Make the video", 10_000);
                 Emu.sleep(5000);

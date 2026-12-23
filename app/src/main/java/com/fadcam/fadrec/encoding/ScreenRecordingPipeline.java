@@ -211,6 +211,8 @@ public class ScreenRecordingPipeline {
     private volatile long picturesWritten;
     /** Tests only: this take gets no picture into its file. */
     private boolean filmless;
+    /** Longer than any healthy renderer needs to let go of its encoder. */
+    private static final long STUCK_MS = 2000;
 
     private static final class HeldPicture {
         final ByteBuffer data;
@@ -1654,7 +1656,23 @@ public class ScreenRecordingPipeline {
         // Release GL renderer first — this stops frame callbacks and clears the GL thread.
         // Must happen before releasing the encoder surface (GLWatermarkRenderer holds a
         // reference to encoderInputSurface via its EGL window surface).
+        // An encoder that takes no more pictures keeps the drawing thread waiting on it for ever, with the renderer's lock in
+        // its hand: letting the encoder go wakes it. Otherwise a take without film could never be stopped or started again.
+        final MediaCodec encoder = videoEncoder;
+        final java.util.concurrent.CountDownLatch letGo = new java.util.concurrent.CountDownLatch(1);
+        if (encoder != null && glWatermarkRenderer != null) {
+            new Thread(() -> {
+                try {
+                    if (letGo.await(STUCK_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) return;
+                    FLog.w(TAG, "the video encoder is stuck: let go of before the renderer");
+                    encoder.release();
+                } catch (InterruptedException | RuntimeException e) {
+                    FLog.w(TAG, "a stuck encoder would not be let go of", e);
+                }
+            }, "StuckEncoder").start();
+        }
         cleanupGLRenderer();
+        letGo.countDown();
 
         // Release VirtualDisplay
         if (virtualDisplay != null) {
@@ -1666,6 +1684,10 @@ public class ScreenRecordingPipeline {
         if (videoEncoder != null) {
             try {
                 videoEncoder.stop();
+            } catch (Exception e) {
+                FLog.w(TAG, "Error stopping video encoder", e);
+            }
+            try {
                 videoEncoder.release();
             } catch (Exception e) {
                 FLog.e(TAG, "Error releasing video encoder", e);

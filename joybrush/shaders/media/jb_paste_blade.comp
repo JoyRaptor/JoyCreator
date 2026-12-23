@@ -1,0 +1,114 @@
+#version 310 es
+// jb_paste_blade.comp — many steps of a rigid blade in one go (MED-c, 2026-12-23). A step at 110 px touches a few thousand
+// pixels, but as passes it cost the Note 9 about a millisecond whatever its size: each switches the frame buffer three times,
+// and a Scraper makes a step about every pixel of travel. Here one work group walks the steps in order over a copy of the
+// canvas around them (jb_paste_load.comp puts it there, jb_paste_store.frag takes it back), waiting for itself between steps,
+// so each step still reads what the one before it left. The rules are the passes' own text (jb_paste_blade.glsl).
+precision highp float;
+precision highp int;
+#ifdef JB_GROUP_1024
+const int GROUP = 1024;
+layout(local_size_x = 1024) in;
+#else
+const int GROUP = 128;
+layout(local_size_x = 128) in;
+#endif
+
+layout(std430, binding = 0) coherent buffer Canvas { vec4 b_canvas[]; };         // p0, p1 of each work cell
+layout(std430, binding = 1) coherent buffer Next { vec4 b_next[]; };             // what a step leaves of each cell it looks at, until all have read
+layout(std430, binding = 2) readonly buffer Paper { float b_paper[]; };          // the paper's height under each work cell
+layout(std430, binding = 3) buffer Steps { vec4 b_cells[64]; vec4 b_steps[]; };  // the edge's lanes after the last step (0..31 K and amount, 32..63 S); then 6 a step
+shared vec4 s_lane0[32];
+shared vec4 s_lane1[32];
+
+uniform ivec4 u_work;            // the work area: its first layer cell (x, y) and its size
+uniform int u_steps;
+uniform float u_half;            // 1: the canvas is kept in half floats (Fast paint), so each step's paint is rounded as a pass's would be
+uniform float u_pxPerMm;
+uniform float u_toothMm;
+uniform vec2 u_layerOrigin;
+uniform float u_layerScale;
+
+#include "media/jb_media_common.glsl"
+vec4 jb_lane0(int i) { return s_lane0[i]; }
+vec4 jb_lane1(int i) { return s_lane1[i]; }
+#include "media/jb_paste.glsl"
+
+// The work area holds everything the steps read (PasteBatch pads it); a cell past it reads as bare paper, as a tile that is
+// not here does in the passes.
+int workCell(ivec2 q) {
+    ivec2 c = q - u_work.xy;
+    return c.x < 0 || c.y < 0 || c.x >= u_work.z || c.y >= u_work.w ? -1 : c.y * u_work.z + c.x;
+}
+vec4 canvasAt(ivec2 q, int plane) { int c = workCell(q); return c < 0 ? vec4(0.0) : b_canvas[2 * c + plane]; }
+// jb_bilinearLS (jb_media_atlas.glsl), of the work area.
+vec4 canvasBilinear(vec2 px, int plane) {
+    vec2 p = px - 0.5;
+    ivec2 i = ivec2(floor(p));
+    vec2 f = p - vec2(i);
+    if (f == vec2(0.0)) return canvasAt(i, plane);
+    vec4 v00 = canvasAt(i, plane), v10 = canvasAt(i + ivec2(1, 0), plane);
+    vec4 v01 = canvasAt(i + ivec2(0, 1), plane), v11 = canvasAt(i + ivec2(1, 1), plane);
+    return mix(mix(v00, v10, f.x), mix(v01, v11, f.x), f.y);
+}
+vec4 jb_bladeP0(vec2 lp) { return canvasBilinear(lp, 0); }
+vec4 jb_bladeP1(vec2 lp) { return canvasBilinear(lp, 1); }
+float jb_bladePaper(vec2 lp) { int c = workCell(ivec2(floor(lp))); return c < 0 ? 0.0 : b_paper[c]; }
+#include "media/jb_paste_blade.glsl"
+
+// The i-th cell a step looks at: its box walked along the longer side, st_run cells across at each place, centred on the edge
+// (PasteBatch.pack: together they hold every cell the blade can change). False past the box.
+ivec4 st_box;                    // x0, y0, x1, y1 (layer cells)
+bool st_wide;                    // the longer side is x
+int st_run;
+float st_first, st_slope;        // the run's first cell at the box's first place, and how it moves a place along
+bool stepCell(int i, out ivec2 q) {
+    int along = i / st_run, across = i - along * st_run;
+    int c = int(floor(st_first + st_slope * float(along))) + across;
+    q = st_wide ? ivec2(st_box.x + along, c) : ivec2(c, st_box.y + along);
+    return st_wide ? c >= st_box.y && c < st_box.w : c >= st_box.x && c < st_box.z;
+}
+
+vec4 kept(vec4 v) {
+    return u_half > 0.5 ? vec4(unpackHalf2x16(packHalf2x16(v.xy)), unpackHalf2x16(packHalf2x16(v.zw))) : v;
+}
+
+void main() {
+    int me = int(gl_LocalInvocationID.x);
+    if (me < 32) { s_lane0[me] = texelFetch(u_brush0, ivec2(me, 0), 0); s_lane1[me] = texelFetch(u_brush1, ivec2(me, 0), 0); }
+    memoryBarrierShared(); barrier();
+    for (int s = 0; s < u_steps; s++) {
+        vec4 a = b_steps[6 * s], b = b_steps[6 * s + 1], c = b_steps[6 * s + 2];
+        vec4 d = b_steps[6 * s + 3], e = b_steps[6 * s + 4], f = b_steps[6 * s + 5];
+        u_center = a.xy; u_bladeDir = a.zw; u_travel = b.xy; u_bladeLen = b.z; u_bladeHalfW = b.w;
+        u_bladeH0 = c.x; u_bladeTan = c.y; u_bladePressMm = c.z; u_bladeLay = c.w;
+        u_bladeDrag = d.x; u_slideMm = d.y; u_pressure = d.z; st_wide = d.w > 0.5;
+        st_box = ivec4(e); st_run = int(f.x); st_first = f.y; st_slope = f.z;
+        int cells = int(f.w);
+        // Both sides of the trade read the state before this step.
+        for (int i = me; i < cells; i += GROUP) {
+            ivec2 q;
+            if (!stepCell(i, q)) continue;
+            int w = workCell(q);
+            if (w < 0) continue;
+            vec4 p0 = b_canvas[2 * w], p1 = b_canvas[2 * w + 1];
+            vec2 layerPx = vec2(q) + 0.5;
+            vec4 n0 = p0, n1 = p1;
+            if (!jb_bladeCanvas(u_layerOrigin + layerPx / u_layerScale, layerPx, n0, n1)) { n0 = p0; n1 = p1; }
+            b_next[2 * i] = kept(n0); b_next[2 * i + 1] = kept(n1);
+        }
+        vec4 l0 = vec4(0.0), l1 = vec4(0.0);
+        if (me < 32) { l0 = s_lane0[me]; l1 = s_lane1[me]; jb_bladeLane(me, l0, l1); }
+        memoryBarrierBuffer(); barrier();
+        if (me < 32) { s_lane0[me] = l0; s_lane1[me] = l1; }
+        for (int i = me; i < cells; i += GROUP) {
+            ivec2 q;
+            if (!stepCell(i, q)) continue;
+            int w = workCell(q);
+            if (w < 0) continue;
+            b_canvas[2 * w] = b_next[2 * i]; b_canvas[2 * w + 1] = b_next[2 * i + 1];
+        }
+        memoryBarrierBuffer(); memoryBarrierShared(); barrier();
+    }
+    if (me < 32) { b_cells[me] = s_lane0[me]; b_cells[32 + me] = s_lane1[me]; }
+}

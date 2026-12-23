@@ -33,6 +33,12 @@ float surfaceAt(vec2 lp) {
          + jb_bilinearL(u_p0, lp).a;
 }
 
+// How the blade's rules (jb_paste_blade.glsl) read the canvas: the layer's own planes.
+vec4 jb_bladeP0(vec2 lp) { return jb_bilinearL(u_p0, lp); }
+vec4 jb_bladeP1(vec2 lp) { return jb_bilinearL(u_p1, lp); }
+float jb_bladePaper(vec2 lp) { return jb_fetch(u_paperBake, jb_cellAt(lp, u_layerSize)).b; }
+#include "media/jb_paste_blade.glsl"
+
 void main() {
     ivec2 cell = ivec2(gl_FragCoord.xy);
     vec4 b0 = texelFetch(u_brush0, cell, 0);
@@ -42,47 +48,8 @@ void main() {
         // Rigid blade: only row 0 is used; each lane is a stretch of the edge. It gains what it scrapes off
         // above its underside and gives paint into the lows below it (mirror of jb_paste_dab.frag).
         if (cell.y != 0 || u_active < 0.5) { o_b0 = b0; o_b1 = b1; return; }
-        // Paint creeps along the edge as it drags, so neighbouring lanes run dry together, not one by one.
-        ivec2 before = ivec2(max(cell.x - 1, 0), 0), after = ivec2(min(cell.x + 1, int(JB_LANES) - 1), 0);
-        float creep = 0.5 * (1.0 - exp(-u_slideMm));
-        b0 = mix(b0, 0.5 * (texelFetch(u_brush0, before, 0) + texelFetch(u_brush0, after, 0)), creep);
-        b1 = mix(b1, 0.5 * (texelFetch(u_brush1, before, 0) + texelFetch(u_brush1, after, 0)), creep);
-        float xb = (float(cell.x) + 0.5) / JB_LANES * u_bladeLen;
-        float half_ = jb_bladeHalf(xb);
-        vec2 n = vec2(-u_bladeDir.y, u_bladeDir.x);
-        vec2 docBase = u_center + xb * u_bladeDir * u_pxPerMm;
-        float gain = 0.0, give = 0.0;
-        vec3 gainK = vec3(0.0); float gainS = 0.0;
-        for (int k = 0; k < 5; k++) {
-            float yb = ((float(k) + 0.5) / 5.0 * 2.0 - 1.0) * half_;
-            vec2 docPos = docBase + yb * n * u_pxPerMm;
-            vec2 pos = (docPos - u_layerOrigin) * u_layerScale;
-            vec4 p0 = jb_bilinearL(u_p0, pos);
-            vec4 p1 = jb_bilinearL(u_p1, pos);
-            float t = p0.a;
-            float valley = (1.0 - jb_fetch(u_paperBake, jb_cellAt(pos, u_layerSize)).b) * u_toothMm;
-            jb_lumpN = jb_bladeLumpAt(docPos / u_pxPerMm);
-            float target = jb_bladeTarget(xb, yb, valley, b0.a);
-            float r = 1.0 - exp(-u_rate * u_slideMm / max(2.0 * half_, 0.3));
-            float rPick = jb_bladePick(half_);
-            if (t > target) {
-                float pick = (t - target) * rPick * max(p1.a, 0.15);
-                gain += pick;
-                gainK += (t > 1e-6 ? p0.rgb / t : vec3(0.0)) * pick;
-                gainS += (t > 1e-6 ? p1.r / t : 0.0) * pick;
-            } else {
-                give += min(target - t, b0.a) * r * jb_bladeReach(t - valley, u_toothMm) * jb_bladeThin(b0.a) * u_bladeLay;
-            }
-        }
-        // The cell trades the AVERAGE of its strip (the same per-pixel units the canvas pass uses).
-        float strip = 0.2;
-        give = min(give * strip, b0.a);
-        float kb = b0.a > 1e-6 ? 1.0 - give / b0.a : 0.0;
-        b0.rgb *= kb; b1.r *= kb; b0.a -= give;
-        b0.rgb += gainK * strip; b1.r += gainS * strip; b0.a += gain * strip;
-        if (any(isnan(b0)) || any(isnan(b1))) { o_b0 = texelFetch(u_brush0, cell, 0); o_b1 = texelFetch(u_brush1, cell, 0); return; }
-        o_b0 = max(b0, vec4(0.0));
-        o_b1 = max(b1, vec4(0.0));
+        jb_bladeLane(cell.x, b0, b1);
+        o_b0 = b0; o_b1 = b1;
         return;
     }
     float a = ((float(cell.x) + 0.5) / JB_LANES) * 2.0 - 1.0;

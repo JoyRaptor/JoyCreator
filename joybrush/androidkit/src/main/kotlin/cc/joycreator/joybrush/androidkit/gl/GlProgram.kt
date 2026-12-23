@@ -6,20 +6,23 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** A compiled and linked shader program with cached uniform locations. GL thread only. */
-class GlProgram(vertexSrc: String, fragmentSrc: String, private val label: String) {
+class GlProgram private constructor(val id: Int) {
 
-    val id: Int
+    constructor(vertexSrc: String, fragmentSrc: String, label: String) :
+        this(GlProgramConstruction.build(vertexSrc, fragmentSrc, label, GlesProgramDriver()))
+
     private val uniforms = HashMap<String, Int>()
-
-    init {
-        id = GlProgramConstruction.build(vertexSrc, fragmentSrc, label, GlesProgramDriver())
-    }
 
     fun use() = GLES30.glUseProgram(id)
 
     fun loc(name: String): Int = uniforms.getOrPut(name) { GLES30.glGetUniformLocation(id, name) }
 
     fun release() = GLES30.glDeleteProgram(id)
+
+    companion object {
+        /** A compute program (OpenGL ES 3.1): the caller checks the phone has it. */
+        fun compute(src: String, label: String) = GlProgram(GlProgramConstruction.buildCompute(src, label, GlesProgramDriver()))
+    }
 
 }
 

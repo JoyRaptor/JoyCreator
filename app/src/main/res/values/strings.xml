@@ -3410,7 +3410,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="lobby_floor_setup">Setup</string>
     <string name="lobby_empty_studio">Nothing edited yet. Start a project and it will wait for you here.</string>
     <string name="lobby_empty_sprites">No sheets yet. Bring a drawing in and slice it into frames.</string>
-    <string name="lobby_empty_avatar">No characters yet. Rig a picture and it will move.</string>
+    <string name="lobby_empty_avatar">No characters yet. Make one and it moves.</string>
     <string name="lobby_empty_viz">No visualisers yet. Make one from any sound you have.</string>
     <string name="lobby_empty_textlab">Words that look like a film poster: chrome, gold, neon, fire. Pick a look and type.</string>
     <string name="lobby_empty_joybrush">Draw something. It saves itself.</string>

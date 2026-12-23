@@ -123,7 +123,7 @@ public class ExportManager {
     @Nullable
     private ExportListener listener;
 
-    private boolean isExporting = false;
+    private volatile boolean isExporting = false;
 
     /** When true, the export was written to a temp file that needs to be copied to SAF. */
     private boolean pendingSafCopy = false;

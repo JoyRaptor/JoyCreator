@@ -54803,16 +54803,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.warn(this, R.string.studio_toast_no_project, Toast.LENGTH_SHORT).show();
             return;
         }
-        // Resolve selected audio: prefer the audio-band selection, else the master clip's audio
-        AudioClip clip = null;
-        int selIdx = -1;
-        if (editorTimeline != null) {
-            try { selIdx = editorTimeline.getSelectedAudioIndex(); } catch (Exception ignored) {}
-        }
-        if (selIdx >= 0 && selIdx < project.getTimeline().getAudioClips().size()) {
-            clip = project.getTimeline().getAudioClips().get(selIdx);
-        }
+        // The selected sound, else the selected film clip's or picture-in-picture's own (it used to be passed over, and
+        // the music under the playhead was cleaned instead), else the sound under the playhead.
+        AudioClip clip = selectedAudioClipOrNull();
         if (clip == null) {
+            Clip film = selectedClipWithSound();
+            if (film != null) { cleanFilmVoice(film); return; }
             // Fallback: audio at playhead
             clip = findAudioClipAtTimelineMs(lastPlayheadAbsoluteMs);
         }
@@ -54821,6 +54817,40 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         cleanVoice(java.util.Collections.singletonList(clip), did -> { });
+    }
+
+    /** The selected film clip or picture-in-picture whose own sound is heard, or null. */
+    @Nullable
+    private Clip selectedClipWithSound() {
+        Clip c = selectedTargetClip();
+        return c == null || c.isImageClip() || c.isGeneratedSlide() || c.isAudioMuted() ? null : c;
+    }
+
+    /** "Do it all" on a film clip's own sound: the picture stays, the cleaned copy plays in place of the sound. One Undo. */
+    private void cleanFilmVoice(@NonNull Clip target) {
+        final com.fadcam.ui.faditor.tools.sound.CleanUpTarget t = com.fadcam.ui.faditor.tools.sound.CleanUpTarget.of(target);
+        if (t == null) return;
+        if (t.hasCard()) {
+            JoyToast.makeText(this, R.string.aud1_fx_one_cleanup, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final FaditorProject owner = project;
+        final Uri source = target.getSourceUri();
+        final com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = new ClipSound(target).host;
+        doItAll(source, t.bakeStartMs(), t.bakeEndMs(), result -> {
+            if (owner != project || !source.equals(target.getSourceUri()) || t.hasCard()) return;
+            String label = getString(R.string.vox1_all);
+            Object before = t.snapshot();
+            t.apply(result.bakedFile, label);
+            Object after = t.snapshot();
+            host.recordUndo(label,
+                    () -> { t.restore(after); host.onChanged(); host.onCleanSoundChanged(); },
+                    () -> { t.restore(before); host.onChanged(); host.onCleanSoundChanged(); });
+            host.onChanged();
+            host.onCleanSoundChanged();
+            if (result.levelled) JoyToast.done(this, R.string.studio_toast_audio_fixed_revert_in_clean_tab, Toast.LENGTH_SHORT).show();
+            else JoyToast.warn(this, R.string.vox_not_levelled, Toast.LENGTH_LONG).show();
+        }, () -> { });
     }
 
     /** "Do it all" on the pieces of one recording: one copy of the stretch they play, one Undo. */
@@ -54846,6 +54876,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             endMs = com.fadcam.ui.faditor.audio.CleanSpan.to(endMs, target.getSourceDurationMs());
             startMs = com.fadcam.ui.faditor.audio.CleanSpan.from(startMs);
         }
+        doItAll(target.getSourceUri(), startMs, endMs, result -> {
+            for (int i = 0; i < pieces.size(); i++) {
+                if (i > 0) undoManager.mergeNextIntoTop();
+                applyBakedAudio(pieces.get(i), result.bakedFile, getString(R.string.vox1_all));
+            }
+            if (!result.levelled) JoyToast.warn(this, R.string.vox_not_levelled, Toast.LENGTH_LONG).show();
+            done.accept(true);
+        }, () -> done.accept(false));
+    }
+
+    /** The voice clean-up over a stretch of a file, with its progress dialog; a failure is said here. */
+    private void doItAll(@NonNull Uri source, long startMs, long endMs,
+                         @NonNull androidx.core.util.Consumer<com.fadcam.ui.faditor.audio.BakedAudioCache.Result> then,
+                         @NonNull Runnable failed) {
         java.io.File projectDir = projectStorage.projectDir(project.getId());
         com.fadcam.ui.faditor.audio.BakedAudioCache cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(this);
         // Progress dialog (honest, not instant — §6.2 baked)
@@ -54857,7 +54901,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         pd.setCancelable(false);
         pd.show();
         com.fadcam.ui.faditor.audio.BakedAudioCache.Request req =
-                new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(target.getSourceUri(), startMs, endMs,
+                new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(source, startMs, endMs,
                         com.fadcam.ui.faditor.audio.VoiceCleanChains.ALL);   // VOX-1: the wand runs Do it all (the old chain lifted the background)
         cache.bakeAsync(projectDir, req, fraction -> runOnUiThread(() -> {
             if (fraction >= 0) pd.setProgress((int) (fraction * 100));
@@ -54868,15 +54912,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Plain words for the person; the ffmpeg detail goes to the log only.
                 FLog.w(TAG, "Fix audio failed: " + error);
                 JoyToast.error(this, R.string.studio_d3_fix_audio_failed, Toast.LENGTH_LONG).show();
-                done.accept(false);
+                failed.run();
                 return;
             }
-            for (int i = 0; i < pieces.size(); i++) {
-                if (i > 0) undoManager.mergeNextIntoTop();
-                applyBakedAudio(pieces.get(i), result.bakedFile, getString(R.string.vox1_all));
-            }
-            if (!result.levelled) JoyToast.warn(this, R.string.vox_not_levelled, Toast.LENGTH_LONG).show();
-            done.accept(true);
+            then.accept(result);
         }));
     }
 
@@ -55034,6 +55073,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         try { idx = editorTimeline.getSelectedAudioIndex(); } catch (Exception ignored) {}
         if (idx >= 0 && idx < project.getTimeline().getAudioClips().size()) {
             ac = project.getTimeline().getAudioClips().get(idx);
+        }
+        if (ac == null) {
+            Clip film = selectedClipWithSound();   // the film clip's own sound, as Clean voice does
+            if (film != null) {
+                ac = new ClipSound(film).synth;
+                ac.setSpeed(film.getSpeedMultiplier());
+                ac.setLabel(film.getDisplayName());
+                editorTimeline.analysisEnvelopeFor(ac);   // reading it starts now, so it is there when Find beats is pressed
+            }
         }
         if (ac == null) {
             ac = findAudioClipAtTimelineMs(lastPlayheadAbsoluteMs);

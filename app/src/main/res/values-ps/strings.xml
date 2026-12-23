@@ -2873,7 +2873,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_relink_replace_msg">د دې کلیپ لپاره بله فایل غوره کړئ. ستاسو ټول سمونونه (غوڅونه، پرې کول، سرلیکونه) ساتل کېږي.</string>
     <string name="faditor_relink_replace">ویډیو بدله کړئ</string>
     <string name="faditor_relink_catalog_title">د رسنۍ لېست</string>
-    <string name="faditor_relink_repaired">%1$d له %2$d سم شول — د بیا وصلولو لپاره پر کوم ✗ کېکاږئ</string>
     <string name="faditor_relink_all_ok">ټول رسنۍ فایلونه لاسرسي وړ دي ✓</string>
     <string name="faditor_relink_all">↻ ټول ورک بیا وصل کړئ</string>
     <string name="faditor_relink_done">بشپړ</string>

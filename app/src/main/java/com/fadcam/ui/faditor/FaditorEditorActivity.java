@@ -27030,12 +27030,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /**
+     * No captions on anything the drawer could mean: no track pill in its header and no captioned clip selected. Its
+     * sliders and colours then changed nothing anyone could see, so it says how to start instead (12-22).
+     */
+    private boolean captionDrawerHasNothing() {
+        AudioClip a = getActiveAudioClip();
+        Clip v = getActiveCaptionClip();
+        return (a == null || a.getCaptionBindings().isEmpty()) && (v == null || v.getCaptionBindings().isEmpty())
+                && captionAnimTarget() == null;
+    }
+
     private android.view.View buildCaptionStyleTab(@NonNull android.content.Context ctx) {
         float d = ctx.getResources().getDisplayMetrics().density;
         int pad = (int)(12 * d);
         android.widget.LinearLayout root = new android.widget.LinearLayout(ctx);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
         root.setPadding(pad, 0, pad, pad);
+        if (captionDrawerHasNothing()) {
+            root.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.note(ctx, getString(R.string.caption_drawer_none_yet)));
+            return root;
+        }
         com.fadcam.ui.faditor.transcript.CaptionStyle cur = currentCaptionStyle();
         // Track pills moved to the drawer HEADER (SPEC_20260831_CAPTION_SLIDES_UX §7.2.3) —
         // no longer repeated at the top of each tab.
@@ -27659,6 +27674,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         root.setPadding(pad, 0, pad, pad);
         // Track pills moved to the drawer HEADER (SPEC_20260831_CAPTION_SLIDES_UX §7.2.3) —
         // tracks stay selectable from either tab via the header row.
+        if (captionDrawerHasNothing()) {
+            root.addView(com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.note(ctx, getString(R.string.caption_drawer_none_yet)));
+            return root;
+        }
         // ── Fit mode ── Off / Uniform / Per cue (SPEC §3.2)
         android.widget.LinearLayout modeRow = new android.widget.LinearLayout(ctx);
         modeRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -39687,6 +39706,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         /** The whole-box look (colour, font, outline, glow, shadow, plate...) as the session opened. */
         @NonNull final com.fadcam.ui.faditor.undo.TextBoxLook startLook;
+        /** A saved look put a text look on the words (or took it off): it goes in this visit's one step. The drawer
+         *  re-opens right after, so no other look change can come between. */
+        boolean wordsSwapped;
+        @Nullable cc.joycreator.textlab.TitleLook wordsBefore;
 
         TextStyleSession(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item) {
             this.item = item;
@@ -39882,17 +39905,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.undo.TextBoxLook endLook = com.fadcam.ui.faditor.undo.TextBoxLook.of(session.item);
         final boolean spansChanged = !TextStyleResolver.spansEqual(session.startSpans, endSpans);
         final boolean lookChanged = !endLook.sameAs(session.startLook);
-        if (!spansChanged && !lookChanged) return;
+        final cc.joycreator.textlab.TitleLook wordsNow = session.item.getTextLook();
+        final cc.joycreator.textlab.TitleLook wordsAfter = wordsNow == null ? null : wordsNow.copy();
+        final boolean wordsChanged = session.wordsSwapped && !(session.wordsBefore == null ? wordsAfter == null
+                : wordsAfter != null && session.wordsBefore.toJson().equals(wordsAfter.toJson()));
+        if (!spansChanged && !lookChanged && !wordsChanged) return;
         EditActions.LambdaAction act = new EditActions.LambdaAction(
                 getString(R.string.faditor_text_style_undo),
                 () -> {
                     if (spansChanged) session.item.setStyleSpans(endSpans);
                     endLook.applyTo(session.item);
+                    if (wordsChanged) session.item.setTextLook(wordsAfter == null ? null : wordsAfter.copy());
                     refreshOverlayPreview();
                 },
                 () -> {
                     if (spansChanged) session.item.setStyleSpans(session.startSpans);
                     session.startLook.applyTo(session.item);
+                    if (wordsChanged) session.item.setTextLook(session.wordsBefore == null ? null : session.wordsBefore.copy());
                     refreshOverlayPreview();
                 });
         // Fold ONLY into the add-undo this very close recorded (amendTopAction undoes the fold
@@ -45940,13 +45969,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             box.addView(com.fadcam.ui.faditor.tools.PresetRow.build(this, "textlook",
                     new com.fadcam.ui.faditor.tools.PresetRow.Tool() {
                         @NonNull @Override public com.google.gson.JsonObject capture() {
-                            return com.fadcam.ui.faditor.undo.TextBoxLook.of(item).toJson();
+                            return com.fadcam.ui.faditor.tools.SavedTextLook.capture(item);
                         }
                         @Override public boolean apply(@NonNull com.google.gson.JsonObject s,
                                                        @NonNull String name) {
-                            com.fadcam.ui.faditor.undo.TextBoxLook look =
-                                    com.fadcam.ui.faditor.undo.TextBoxLook.fromJson(s);
+                            com.fadcam.ui.faditor.tools.SavedTextLook look =
+                                    com.fadcam.ui.faditor.tools.SavedTextLook.read(s);
                             if (look == null) return false;
+                            session.wordsBefore = item.getTextLook() == null ? null : item.getTextLook().copy();
+                            session.wordsSwapped = look.saysTextLook;
                             look.applyTo(item);
                             refreshOverlayPreview();
                             scheduleAutoSave();

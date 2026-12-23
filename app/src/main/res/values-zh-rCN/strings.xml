@@ -4708,7 +4708,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="faditor_relink_replace_msg">为这个片段选另一个文件。你所有的编辑（修剪、剪切、字幕）都会保留。</string>
     <string name="faditor_relink_replace">替换视频</string>
     <string name="faditor_relink_catalog_title">媒体目录</string>
-    <string name="faditor_relink_repaired">已修复 %1$d / %2$d，点按任意 ✗ 重新链接</string>
     <string name="faditor_relink_all_ok">所有媒体文件都能正常访问 ✓</string>
     <string name="faditor_relink_all">↻ 重新链接所有缺失项</string>
     <string name="faditor_relink_done">完成</string>

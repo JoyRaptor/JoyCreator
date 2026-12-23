@@ -2765,7 +2765,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="faditor_relink_replace_msg">Bu klip için başka bir dosya seç. Tüm düzenlemelerin (kırpma, kesimler, altyazılar) korunur.</string>
     <string name="faditor_relink_replace">Videoyu değiştir</string>
     <string name="faditor_relink_catalog_title">Medya Kataloğu</string>
-    <string name="faditor_relink_repaired">%2$d içinden %1$d onarıldı — yeniden bağlamak için herhangi bir ✗ işaretine dokun</string>
     <string name="faditor_relink_all_ok">Tüm medya dosyalarına erişilebiliyor ✓</string>
     <string name="faditor_relink_all">↻ Eksiklerin Tümünü Yeniden Bağla</string>
     <string name="faditor_relink_done">Bitti</string>

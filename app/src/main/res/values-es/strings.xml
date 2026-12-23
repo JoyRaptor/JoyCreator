@@ -2979,7 +2979,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="faditor_relink_replace_msg">Elige otro archivo para este clip. Se conservan todas tus ediciones (recortes, cortes, subtítulos).</string>
     <string name="faditor_relink_replace">Reemplazar video</string>
     <string name="faditor_relink_catalog_title">Catálogo de archivos</string>
-    <string name="faditor_relink_repaired">%1$d de %2$d reparados — toca cualquier ✗ para vincularlo</string>
     <string name="faditor_relink_all_ok">Se puede acceder a todos los archivos ✓</string>
     <string name="faditor_relink_all">↻ Vincular todos los que faltan</string>
     <string name="faditor_relink_done">Listo</string>

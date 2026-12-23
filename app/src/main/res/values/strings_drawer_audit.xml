@@ -259,6 +259,7 @@
     <string name="caption_box">Box</string>
     <string name="caption_box_more">Box…</string>
     <string name="caption_box_more_desc">More box options</string>
+    <string name="caption_drawer_none_yet">No captions here yet. Pick a clip that has captions, or tap + to add some.</string>
     <string name="caption_drawer_empty">No captioned clip selected</string>
     <string name="caption_fit_uniform">Uniform</string>
     <string name="caption_fit_per_cue">Per cue</string>

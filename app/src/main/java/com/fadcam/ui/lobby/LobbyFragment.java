@@ -307,6 +307,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         Type.display((TextView) v.findViewById(R.id.lobby_hero_overlay_label), Type.SEMIBOLD);
         Motion.press(heroOverlay);
         heroOverlay.setOnClickListener(b -> toggleOverlay());
+        View overlaySwitch = v.findViewById(R.id.lobby_overlay_switch);
+        Motion.press(overlaySwitch);
+        overlaySwitch.setOnClickListener(b -> toggleOverlay());
+        // changed from Android's quick settings: the lobby never pauses under the shade, but it gets its window back
+        overlaySwitch.getViewTreeObserver().addOnWindowFocusChangeListener(has -> {
+            if (has && isAdded()) { paintOverlayPill(); paintOverlaySoon(); }
+        });
         statIcon   = v.findViewById(R.id.lobby_stat_icon);
         statText   = v.findViewById(R.id.lobby_stat_text);
         com.fadcam.ui.WordFit.hideWhenCut(statText, v.findViewById(R.id.lobby_stat_icon));   // a small phone showed "0..."
@@ -1462,10 +1469,32 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         paintOverlayPill(com.fadcam.fadrec.ui.OverlayLauncher.isRunning());
     }
 
+    /** The switch in the top bar, whatever room is showing. Off: grey like the search beside it. On: solid cyan, icon cut out. */
+    private void paintOverlaySwitch(@NonNull View root, boolean on) {
+        View box = root.findViewById(R.id.lobby_overlay_switch);
+        TextView icon = root.findViewById(R.id.lobby_overlay_switch_icon);
+        if (box == null || icon == null) return;
+        icon.setTextColor(on ? Studio.GROUND : Studio.INK_FAINT);
+        if (on) {
+            android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
+            d.setCornerRadius(dp(999));
+            d.setColor(Studio.ARMED);
+            icon.setBackground(d);
+        } else {
+            icon.setBackground(null);
+        }
+        String says = getString(on ? R.string.lobby_a11y_overlay_on : R.string.lobby_a11y_overlay_off);
+        box.setContentDescription(says);
+        box.setSelected(on);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(box, says);
+    }
+
     /** Shown in the Capture room only. Off: a quiet outline. On: solid cyan, icon and word cut out of it. */
     private void paintOverlayPill(boolean on) {
         View root = getView();
-        if (root == null || rooms.isEmpty()) return;
+        if (root == null) return;
+        paintOverlaySwitch(root, on);
+        if (rooms.isEmpty()) return;
         View pill = root.findViewById(R.id.lobby_hero_overlay);
         if (pill == null) return;
         boolean show = room().id == ROOM_CAPTURE;

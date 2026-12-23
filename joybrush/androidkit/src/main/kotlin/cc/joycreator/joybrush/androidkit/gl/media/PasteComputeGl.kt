@@ -40,7 +40,11 @@ internal abstract class PasteComputeGl(protected val shaders: ShaderLibrary, pri
 
     /** Whether [compileNext] has a program left to build. */
     val hasMore: Boolean get() = able != false && made < builds.size
-    val usable: Boolean get() { while (compileNext()) Unit; return able == true && made == builds.size }
+    /** Whether every program is built by now: a stroke asks this, and paints as passes until then (the same picture), rather
+     *  than wait for them. */
+    val ready: Boolean get() = able == true && made == builds.size
+    /** Builds what is left and says whether this phone can (a probe's question; a stroke asks [ready]). */
+    val usable: Boolean get() { while (compileNext()) Unit; return ready }
 
     protected fun limit(name: Int): Int { val v = IntArray(1); GLES30.glGetIntegerv(name, v, 0); return v[0] }
 

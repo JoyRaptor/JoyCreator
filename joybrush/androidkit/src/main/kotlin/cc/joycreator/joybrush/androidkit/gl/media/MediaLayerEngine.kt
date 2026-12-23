@@ -1420,12 +1420,12 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
 
     /** MED-c (12-23): a blade's steps many at a time; made on the first blade frame that could use it. */
     private var blade: PasteBladeGl? = null
-    /** Whether this phone paints a blade's steps many at a time (asked, and its programs built, by now). */
-    internal val bladeAtOnce get() = blade?.usable == true
+    /** Whether this phone can paint a blade's steps many at a time; builds the programs now (a probe's). */
+    internal val bladeAtOnce get() = (blade ?: PasteBladeGl(shaders).also { blade = it }).usable
     /** MED-f (12-23): a hair brush's steps in compute; made likewise. */
     private var hair: PasteHairGl? = null
-    /** Whether this phone paints a hair brush's steps that way (asked, and its programs built, by now). */
-    internal val hairAtOnce get() = hair?.usable == true
+    /** Whether this phone can paint a hair brush's steps that way; likewise. */
+    internal val hairAtOnce get() = (hair ?: PasteHairGl(shaders).also { hair = it }).usable
     /** Compiles the next program of [pasteStepsAtOnce] or [hairStepsAtOnce], an idle moment (MediaCanvas.prewarmStep); true while there are more. */
     fun compilePasteSteps(): Boolean = atlasMode && ((stepsAtOnce && (blade ?: PasteBladeGl(shaders).also { blade = it }).compileNext()) ||
         (hairStepsAtOnce && (hair ?: PasteHairGl(shaders).also { hair = it }).compileNext()))
@@ -1458,7 +1458,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         for (s in steps) boxes += layerRect(PasteFootprint.docBounds(s, b, scale.toDouble(), pxPerMm), 2.0) ?: return false
         val reach = MediaAtlasPlacement.PASTE_REACH
         val runs = PasteBatch.runs(boxes, reach) ?: return false
-        val gl = (blade ?: PasteBladeGl(shaders).also { blade = it }).takeIf { it.usable } ?: return false
+        val gl = (blade ?: PasteBladeGl(shaders).also { blade = it }).takeIf { it.ready } ?: return false
         val tooth = paper.stats.toothMm
         if (stepList.size < steps.size * PasteBatch.STEP_FLOATS) stepList = FloatArray(steps.size * PasteBatch.STEP_FLOATS)
         var most = 0; var cells = 0L
@@ -1518,7 +1518,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         if (a == null || !free || clipping || legacyRect || pasteWithout != 0) return false
         val boxes = ArrayList<FloatArray>(steps.size)
         for (s in steps) boxes += layerRect(PasteFootprint.docBounds(s, b, scale.toDouble(), pxPerMm), 2.0) ?: return false
-        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.usable } ?: return false
+        val gl = (hair ?: PasteHairGl(shaders).also { hair = it }).takeIf { it.ready } ?: return false
         if (stepList.size < steps.size * HairBatch.STEP_FLOATS) stepList = FloatArray(steps.size * HairBatch.STEP_FLOATS)
         val carry = heapCarry.copyOf()   // the passes work these pushes out again if this frame turns out to be theirs
         var reach = 0; var most = 0
@@ -2873,15 +2873,17 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
          * false = a pass a side a step, as before.
          */
         @Volatile @JvmStatic var stepsAtOnce = STEPS_AT_ONCE_SHIPPED
-        /** MED-f (12-23, bench `jb_blade_wide` A/B): a blade's steps as jobs of their own ([PasteBladeGl.paintWide]), of any size; false = one work group a run. */
+        /** MED-f (12-23, bench `jb_blade_wide` A/B): a blade's steps as jobs of their own ([PasteBladeGl.paintWide]), of any size; false = one work group a run.
+         *  On since 12-23: Note 9 queue 1370, 0 px different; a step 0.5 -> 0.3 ms (Scraper 110 px), 2.6 -> 0.9 (440 px), 1.7 -> 0.7 (Palette knife 2). */
         @Volatile @JvmStatic var bladeStepsWide = BLADE_WIDE_SHIPPED
-        const val BLADE_WIDE_SHIPPED = false
+        const val BLADE_WIDE_SHIPPED = true
         /**
          * MED-f (12-23, bench `jb_hair_at_once` A/B): a hair brush's (and the trowel's) steps in compute ([hairStepsAtOnce]).
-         * false = passes, as before.
+         * false = passes, as before. On since 12-23: Note 9 queues 1369 and 1370, 0 px different; the longest gap of a quick stroke at
+         * 60 % zoom 168-403 -> 90-147 ms.
          */
         @Volatile @JvmStatic var hairStepsAtOnce = HAIR_AT_ONCE_SHIPPED
-        const val HAIR_AT_ONCE_SHIPPED = false
+        const val HAIR_AT_ONCE_SHIPPED = true
         /** On since 12-23: Note 9 queue 1356, 0 px different on every media brush, the Scraper at 110 px about 100 -> 30 ms a frame. */
         const val STEPS_AT_ONCE_SHIPPED = true
         /** Off until the Note 9 has proved it (atlas probe 0 px, knife speed; the 12-22 runs were lost with the phone). */

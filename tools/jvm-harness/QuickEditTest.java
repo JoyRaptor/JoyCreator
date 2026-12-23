@@ -43,6 +43,7 @@ public final class QuickEditTest {
         straighten();
         shrink();
         keepCut();
+        picky();
         looks();
         recipes();
         trail();
@@ -192,6 +193,39 @@ public final class QuickEditTest {
         eq(vf, "select='between(t,0.000,10.000)+between(t,20.000,60.000)',setpts='PTS-STARTPTS-(10.000*gte(T,20.000))/TB'",
                 "each kept frame moves back by the gaps before it");
         check(KeepCut.audio(k).startsWith("aselect='") && KeepCut.audio(k).contains("asetpts='"), "the sound is cut the same way");
+    }
+
+    /** 12-22: a clip with no sound, a bit picked at the very end, a bit too long, a fast or tall clip. */
+    static void picky() {
+        java.util.Set<String> silent = new java.util.HashSet<>();
+        for (QuickEdit e : QuickEdits.forFile(true)) if (!QuickEdits.forFile(true, false).contains(e)) silent.add(e.id);
+        eq(new java.util.TreeSet<>(silent).toString(), "[captions, clean_voice, even_sound, mute, silences]", "what a silent clip isn't offered");
+        MediaFacts quiet = new MediaFacts(20_000, 720, 1280, 30, true, false, 8_000_000, "", 20_000_000, "mp4");
+        for (QuickEdit e : QuickEdits.forFile(true, false)) {
+            if (!e.texts.isEmpty()) continue;
+            Map<String, Double> v = new HashMap<>();
+            v.put("angle", 5.0);
+            try { EditRecipe.plan(e, v, 10, quiet, "in", "out"); }
+            catch (EditRecipe.Refused r) { check(!r.getMessage().contains("sound"), e.id + " on a silent clip never talks of sound: " + r.getMessage()); }
+            catch (IllegalStateException twoPass) { /* made by the runner */ }
+        }
+        check(!QuickEdits.chatRow(true, false).contains(QuickEdits.CLEAN_VOICE) && QuickEdits.chatRow(true, false).contains(QuickEdits.CUT_BIT)
+                && QuickEdits.chatRow(true, false).contains("group:sound"), "the chat's first row for a silent clip");
+        eq(QuickEdits.group("sound", true, false).size() + "", "1", "its sound row is Add music alone");
+        QuickEdit gif = QuickEdits.byId(QuickEdits.GIF), loop = QuickEdits.byId(QuickEdits.LOOP), bit = QuickEdits.byId(QuickEdits.CUT_BIT);
+        eq(gif.start(gif.value("from"), 20, 20) + " " + gif.start(gif.value("to"), 20, 20), "17.0 20.0", "a bit at the very end keeps its three seconds");
+        eq(gif.start(gif.value("from"), 5, 20) + " " + gif.start(gif.value("to"), 5, 20), "5.0 8.0", "elsewhere it starts at the playhead");
+        eq(bit.start(bit.value("from"), 1, 2) + " " + bit.start(bit.value("to"), 1, 2), "0.0 2.0", "a very short clip");
+        Map<String, Double> none = new HashMap<>(), far = new HashMap<>();
+        for (QuickEdit e : new QuickEdit[]{gif, loop, bit}) check(!EditRecipe.plan(e, none, 20, quiet, "in", "out").tries.isEmpty(), e.id + " at the very end works");
+        far.put("from", 0.0); far.put("to", 20.0);
+        check(EditRecipe.shortened(gif, far, 0, quiet).contains("first 15 s") && EditRecipe.shortened(loop, far, 0, quiet).contains("first 6 s"),
+                "a bit cut short says so");
+        check(EditRecipe.shortened(gif, none, 0, quiet) == null && EditRecipe.shortened(bit, far, 0, quiet) == null, "and only then");
+        MediaFacts fast = new MediaFacts(20_000, 1080, 1920, 60, true, true, 20_000_000, "aac", 50_000_000, "mp4");
+        check(String.join(" ", EditRecipe.plan(loop, none, 0, fast, "in", "out").tries.get(0)).contains("fps=30,"), "a 60 fps loop is held at 30");
+        check(!String.join(" ", EditRecipe.plan(loop, none, 0, quiet, "in", "out").tries.get(0)).contains("fps=30,"), "a 30 fps one as it is");
+        check(String.join(" ", EditRecipe.plan(gif, none, 0, fast, "in", "out").tries.get(0)).contains("scale=360:"), "a tall GIF is 360 wide");
     }
 
     static void looks() {

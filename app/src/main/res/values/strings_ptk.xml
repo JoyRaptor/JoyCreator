@@ -6,6 +6,11 @@
     <string name="ptk_tools_hide">Hide the quick edits</string>
     <string name="ptk_still_working">Still making the last one. A moment.</string>
     <string name="ptk_making">Making it: %1$s, %2$d%%</string>
+    <string name="ptk_making_stop">Making it: %1$s, %2$d%% · Stop</string>
+    <string name="ptk_stopping">Stopping…</string>
+    <string name="ptk_stop_hint">Tap to stop: nothing changes</string>
+    <string name="ptk_a_bit_earlier">%1$s: a tenth of a second earlier</string>
+    <string name="ptk_a_bit_later">%1$s: a tenth of a second later</string>
     <string name="ptk_nothing_removed">Nothing to remove.</string>
     <string name="ptk_slider_do_it">Do it</string>
     <string name="ptk_slider_do_it_hint">Add this edit (the original is never changed)</string>

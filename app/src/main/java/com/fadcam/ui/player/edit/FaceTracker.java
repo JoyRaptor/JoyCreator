@@ -83,6 +83,7 @@ final class FaceTracker {
                 }
                 decoded.countDown();
             });
+            QuickEditRunner.mayStop(dec);
             Bitmap bmp = Bitmap.createBitmap(aw, ah, Bitmap.Config.ARGB_8888);
             byte[] buf = new byte[aw * ah * 4];
             long lastStamp = -1;

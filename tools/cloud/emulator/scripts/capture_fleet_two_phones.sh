@@ -81,14 +81,14 @@ PY
 ); [ -n "$2" ] && adb shell input tap "$1" "$2"; }
 join() {
     for k in 1 2 3; do sees "Add a phone" && break; adb shell input swipe 500 1700 500 700 300; settle 1; done
-    # Escape puts the keyboard away. With no keyboard on screen (some emulators never show it) Escape closes the sheet and
-    # the number with it, so it is pressed only when Android says the keyboard is up.
+    # No Escape to put the keyboard away: it closes the sheet, and the number with it. The button is above the keyboard,
+    # and pressing it puts the keyboard away, as for a person.
     for k in 1 2 3; do
         sees "Let it join" || { tap_text "Add a phone" >/dev/null 2>&1; settle 2; }
         tap_text "Or type the number it shows" >/dev/null 2>&1; settle 3
         adb shell input text 10.0.2.2:18096; settle 1
-        adb shell dumpsys input_method | grep -q "mInputShown=true" && { key 111; settle 2; }
         sees "10.0.2.2" && break
+        shot number_missing
         echo "the number is not in the box, once more ($k)"
     done
     tap_lowest "Let it join"; settle 4

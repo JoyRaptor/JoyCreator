@@ -141,6 +141,19 @@ def walk_play():
     time.sleep(6)
 
 
+def walk_carried():
+    """For a build that carries a studio.mp4 of its own (none does until the owner's clips are in)."""
+    p = Person("demo")
+    fresh()
+    sh("settings put global animator_duration_scale 1")
+    to_lobby(p)
+    time.sleep(6)
+    room("STUDIO", 5)
+    shot("the app's own clip")
+    moving("the app's own clip")
+    said("plays studio.mp4", "it plays from inside the app")
+
+
 def walk_own():
     """A broken clip leaves today's box; the first drawing takes the demo's place for good."""
     open("/tmp/bad.mp4", "w").write("not a film")

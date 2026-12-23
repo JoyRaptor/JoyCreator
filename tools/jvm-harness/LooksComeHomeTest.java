@@ -122,10 +122,9 @@ public class LooksComeHomeTest {
         check("Save as is offered while editing a title too (before the !titleMode block)",
                 more > 0 && saveAsRow > 0 && saveAsRow < titleGate);
         String marks = new String(Files.readAllBytes(new File(
-                "app/src/main/java/com/fadcam/ui/faditor/markers/TimelineMarksPopup.java").toPath()), StandardCharsets.UTF_8);
-        check("the marks popup's buttons are described by what they show, never a raw format string",
-                !marks.contains("setContentDescription(context.getString(text))")
-                        && marks.contains("exportButton.setContentDescription(exportButton.getText())"));
+                "app/src/main/java/com/fadcam/ui/faditor/markers/MarksDrawer.java").toPath()), StandardCharsets.UTF_8);
+        check("the marks drawer's Export button is described by what it shows, never a raw format string",
+                marks.contains("chip(more, export, export,"));
         String session = new String(Files.readAllBytes(new File(
                 "app/src/main/java/com/fadcam/vislab/room/VisLabSession.java").toPath()), StandardCharsets.UTF_8);
         check("a VisLab part that fails to write is retried and the person told",

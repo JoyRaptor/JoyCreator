@@ -501,7 +501,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private TextView timeTotal;
     private com.fadcam.ui.faditor.markers.MarkerWorkspace.State markerState;
     private String markerProjectId;
-    private com.fadcam.ui.faditor.markers.TimelineMarksPopup markerPopup;
+    private com.fadcam.ui.faditor.markers.MarksDrawer markerPopup;
     private boolean markerPlaybackRequested, markerLoopSeeking;
     private long markerLoopRestartAfterMs;
     @Nullable private java.util.List<com.fadcam.ui.faditor.markers.MarkerWorkspace.Region> pendingMarkerExportRegions;
@@ -6999,7 +6999,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         com.fadcam.ui.faditor.markers.MarkerWorkspace.State next = markerState.copy();
         next.points.add(new com.fadcam.ui.faditor.markers.MarkerWorkspace.Point(
-                getString(R.string.markers_host_bookmark_number, next.points.size() + 1), time, 1));
+                getString(R.string.markers_host_bookmark_number, next.points.size() + 1), time,
+                com.fadcam.ui.faditor.markers.MarkColour.last(this)));
         changeMarkerState(next, getString(R.string.markers_host_add_bookmark));
     }
 
@@ -7145,8 +7146,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project == null || editorTimeline == null) return;
         if (markerState == null || !project.getId().equals(markerProjectId)) wireBookmarks();
         if (markerPopup != null) markerPopup.dismiss();
-        markerPopup = new com.fadcam.ui.faditor.markers.TimelineMarksPopup(this,
-                new com.fadcam.ui.faditor.markers.TimelineMarksPopup.Host() {
+        markerPopup = new com.fadcam.ui.faditor.markers.MarksDrawer(this,
+                new com.fadcam.ui.faditor.markers.MarksDrawer.Host() {
+            @Override public com.fadcam.ui.faditor.tools.ObjectDrawer drawer() { return ensureObjectDrawer(); }
             @Override public com.fadcam.ui.faditor.markers.MarkerWorkspace.State snapshot() { return markerState.copy(); }
             @Override public void apply(com.fadcam.ui.faditor.markers.MarkerWorkspace.State next, String label) { changeMarkerState(next, label); }
             @Override public long playheadMs() { return editorTimeline.getPlayheadPositionMs(); }
@@ -7159,7 +7161,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public com.fadcam.ui.faditor.markers.RegionDraft draft() { return regionDraft; }
             @Override public void draftChanged() { refreshRegionChip(); }
         });
-        markerPopup.show(editorTimeline, pointId);
+        markerPopup.show(pointId);
     }
 
     /**

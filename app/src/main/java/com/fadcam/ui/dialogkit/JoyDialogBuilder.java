@@ -110,8 +110,21 @@ public class JoyDialogBuilder extends MaterialAlertDialogBuilder {
 
     // ── kinds the kit does not draw yet: the old path ─────────────────────
 
-    @NonNull @Override public JoyDialogBuilder setCustomTitle(@Nullable View v) { legacy = true; super.setCustomTitle(v); return this; }
-    @NonNull @Override public JoyDialogBuilder setAdapter(@Nullable ListAdapter a, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setAdapter(a, l); return this; }
+    @NonNull @Override public JoyDialogBuilder setCustomTitle(@Nullable View v) { spec.titleView = v; super.setCustomTitle(v); return this; }
+    @NonNull @Override
+    public JoyDialogBuilder setAdapter(@Nullable ListAdapter a, @Nullable DialogInterface.OnClickListener l) {
+        if (a instanceof com.fadcam.ui.faditor.PartThumbs.Names) {
+            // Names with pictures: the kit draws them in its own rows.
+            com.fadcam.ui.faditor.PartThumbs.Names n = (com.fadcam.ui.faditor.PartThumbs.Names) a;
+            rows(n.names, n.ticks ? KitList.MULTI : KitList.NONE);
+            spec.pictures = n.source;
+            spec.onItem = l;
+        } else {
+            legacy = true;
+        }
+        super.setAdapter(a, l);
+        return this;
+    }
     @NonNull @Override public JoyDialogBuilder setCursor(@Nullable Cursor c, @Nullable DialogInterface.OnClickListener l, @NonNull String col) { legacy = true; super.setCursor(c, l, col); return this; }
     @NonNull @Override public JoyDialogBuilder setMultiChoiceItems(@Nullable Cursor c, @NonNull String isOn, @NonNull String label, @Nullable DialogInterface.OnMultiChoiceClickListener l) { legacy = true; super.setMultiChoiceItems(c, isOn, label, l); return this; }
     @NonNull @Override public JoyDialogBuilder setSingleChoiceItems(@Nullable Cursor c, int on, @NonNull String label, @Nullable DialogInterface.OnClickListener l) { legacy = true; super.setSingleChoiceItems(c, on, label, l); return this; }
@@ -137,6 +150,9 @@ public class JoyDialogBuilder extends MaterialAlertDialogBuilder {
      * else the box's state. The row's words stay the same either way; a tap still picks and closes the menu.
      */
     @NonNull public JoyDialogBuilder setRowTicks(@Nullable Boolean[] ticks) { spec.ticks = ticks; return this; }
+
+    /** A small picture before each list row's words; the rows themselves are set as usual. */
+    @NonNull public JoyDialogBuilder setRowPictures(@Nullable com.fadcam.ui.faditor.PartThumbs.Source s) { spec.pictures = s; return this; }
 
     private void rows(@Nullable CharSequence[] i, int mode) {
         spec.items = i == null ? new CharSequence[0] : i;

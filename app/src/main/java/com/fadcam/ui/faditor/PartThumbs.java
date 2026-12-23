@@ -79,6 +79,88 @@ public final class PartThumbs {
     public interface Source {
         @Nullable String key(int position);
         @Nullable Bitmap load(int position);
+
+        /** A picture that moves, drawn on the main thread; null for a row whose picture stands still. */
+        @Nullable default Drawable live(int position) { return null; }
+        /** Frames to loop, made on a worker thread; used when there are two or more. */
+        @Nullable default Bitmap[] frames(int position) { return null; }
+        /** Frames a second for {@link #frames}. */
+        default float fps(int position) { return 8f; }
+        /** True for a row that names something wrong (a missing sheet): its words are red. */
+        default boolean warns(int position) { return false; }
+        /** True for the row in use now: it is lit. */
+        default boolean chosen(int position) { return false; }
+    }
+
+    /** The names with their pictures: the kit's pop-up reads the pictures from here and draws its own rows. */
+    public static final class Names extends android.widget.ArrayAdapter<String> {
+        public final String[] names;
+        public final Source source;
+        public final boolean ticks;
+
+        Names(@NonNull Context c, int rowLayout, @NonNull String[] names, @NonNull Source source) {
+            super(c, rowLayout, names);
+            this.names = names;
+            this.source = source;
+            this.ticks = rowLayout == android.R.layout.simple_list_item_multiple_choice;
+        }
+
+        @NonNull
+        @Override
+        public android.view.View getView(int position, @Nullable android.view.View convertView,
+                                         @NonNull android.view.ViewGroup parent) {
+            android.view.View v = super.getView(position, convertView, parent);
+            if (v instanceof TextView) onText((TextView) v, source, position);
+            return v;
+        }
+    }
+
+    /** Put row {@code i}'s picture before its words: moving when there is one, else still, else none. */
+    public static void onText(@NonNull TextView row, @NonNull Source source, int i) {
+        float d = row.getResources().getDisplayMetrics().density;
+        int px = (int) (DP * d);
+        Drawable live = source.live(i);
+        String key = live == null ? source.key(i) : null;
+        if (live != null) {
+            row.setTag(com.fadcam.R.id.part_thumb_key, null);
+            row.setCompoundDrawablePadding((int) (10 * d));
+            live.setBounds(0, 0, px, px);
+            row.setCompoundDrawablesRelative(live, null, null, null);
+        } else if (key != null) {
+            startOf(row, key, () -> source.load(i));
+            movingFrames(row, key, source, i, px);
+        } else {
+            row.setTag(com.fadcam.R.id.part_thumb_key, null);
+            row.setCompoundDrawablesRelative(null, null, null, null);
+        }
+    }
+
+    /** When the row's part has several frames, swap the still picture for a loop of them. */
+    private static void movingFrames(@NonNull TextView row, @NonNull String key, @NonNull Source source, int i, int px) {
+        POOL.execute(() -> {
+            Bitmap[] got = null;
+            try {
+                got = source.frames(i);
+            } catch (Throwable ignored) {
+                // the still picture stays
+            }
+            if (got == null || got.length < 2) return;
+            final Bitmap[] f = got;
+            final float fps = Math.max(1f, Math.min(20f, source.fps(i)));
+            MAIN.post(() -> {
+                if (!key.equals(row.getTag(com.fadcam.R.id.part_thumb_key))) return;
+                android.graphics.Rect dst = new android.graphics.Rect();
+                Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+                Drawable loop = new MovingThumb((long) (f.length * 1000f / fps), (c, w, h, at) -> {
+                    Bitmap b = f[Math.min(f.length - 1, (int) (at * f.length))];
+                    if (b == null) return;
+                    dst.set(0, 0, w, h);
+                    c.drawBitmap(b, null, dst, p);
+                });
+                loop.setBounds(0, 0, px, px);
+                row.setCompoundDrawablesRelative(loop, null, null, null);
+            });
+        });
     }
 
     /** A plain list of names where each row gets its picture; a null key leaves a row as a name. For {@code setAdapter}. */
@@ -92,20 +174,7 @@ public final class PartThumbs {
     @NonNull
     public static android.widget.ArrayAdapter<String> listAdapter(@NonNull Context c, @NonNull String[] names,
                                                                   @NonNull Source source, int rowLayout) {
-        return new android.widget.ArrayAdapter<String>(c, rowLayout, names) {
-            @NonNull
-            @Override
-            public android.view.View getView(int position, @Nullable android.view.View convertView,
-                                             @NonNull android.view.ViewGroup parent) {
-                android.view.View v = super.getView(position, convertView, parent);
-                if (v instanceof TextView) {
-                    String key = source.key(position);
-                    if (key != null) startOf((TextView) v, key, () -> source.load(position));
-                    else ((TextView) v).setCompoundDrawablesRelative(null, null, null, null);
-                }
-                return v;
-            }
-        };
+        return new Names(c, rowLayout, names, source);
     }
 
     /** The same for a sheet row: the glyph gives way to the picture. */
@@ -130,6 +199,24 @@ public final class PartThumbs {
         Rect rc = r.cellRectBitmap(cell);
         rc.intersect(0, 0, src.getWidth(), src.getHeight());
         return square(src, rc);
+    }
+
+    /** A sheet's first {@code most} cells in order, small, for a moving preview. Worker thread only. */
+    @Nullable
+    public static Bitmap[] sheetCells(@NonNull Context c, @NonNull SpriteSheet sheet, int most) {
+        int n = Math.min(most, sheet.cellCount());
+        if (n < 2) return null;
+        SpriteSheetRenderer r = SpriteSheetRenderer.load(c, sheet);
+        if (r == null) return null;
+        Bitmap[] out = new Bitmap[n];
+        for (int i = 0; i < n; i++) {
+            Bitmap src = r.isSequence() ? r.frameBitmap(i) : r.getBitmap();
+            if (src == null || src.isRecycled()) return null;
+            Rect rc = r.cellRectBitmap(i);
+            rc.intersect(0, 0, src.getWidth(), src.getHeight());
+            out[i] = square(src, rc);
+        }
+        return out;
     }
 
     /**

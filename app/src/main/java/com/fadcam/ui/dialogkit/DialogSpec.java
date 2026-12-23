@@ -11,6 +11,8 @@ final class DialogSpec {
     @Nullable CharSequence positive, negative, neutral;
     @Nullable DialogInterface.OnClickListener onPositive, onNegative, onNeutral;
     @Nullable View view;
+    /** A title that does something (a name with its rename pencil), in the title's place. */
+    @Nullable View titleView;
     int viewRes;
     boolean cancelable = true;
     /** Draw the bare X even with a neutral button beside the go button (no Cancel): an export sheet's Send to Studio. */
@@ -28,6 +30,8 @@ final class DialogSpec {
     @Nullable boolean[] checkedItems;
     /** A menu's on/off rows: null for a plain row, else its tick box's state (a tap still picks and closes). */
     @Nullable Boolean[] ticks;
+    /** A small picture before each row's words (and which rows are red or lit). */
+    @Nullable com.fadcam.ui.faditor.PartThumbs.Source pictures;
     @Nullable DialogInterface.OnClickListener onItem;
     @Nullable DialogInterface.OnMultiChoiceClickListener onMulti;
 }

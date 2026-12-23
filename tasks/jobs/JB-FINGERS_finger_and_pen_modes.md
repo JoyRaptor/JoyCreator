@@ -63,6 +63,8 @@ drag that changes a value or walks through history. Those two are ours.
 ## Files and traps
 - `androidkit/CanvasGestures.kt`, `JbCanvasView.kt` (jb-paint and jb-lines also work here), `JoyBrushActivity.kt`.
 - Joybot's words and buttons are joybot-closeout's; JoyBrush offers the calls through `JoybotEnv`.
+- A resting hand never reaches the gestures: `androidkit/input/RestingHand` stands before the canvas and before the whole window. A finger that
+  lands while the pen touches, or hovers or lifted under 0.4 s ago (page only), or is still down when the pen lands, is no finger. Test with `jb_rest_bench`.
 - The canvas engine holds one stroke at a time: Kids must not start a second engine stroke.
 - A finger beside the first in Kids is a lane of the same stroke (`FingerPens.kt`, `MediaCanvas.addFinger`); fill, smudge and
   push cannot share one, so theirs are laid when the last finger lifts and joined into the same Undo.

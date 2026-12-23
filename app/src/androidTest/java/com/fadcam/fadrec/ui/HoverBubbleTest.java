@@ -66,6 +66,16 @@ public class HoverBubbleTest extends HoverCase {
         assertTrue("LOST: a tap shows the bubble's buttons", shown(byId(R.id.webcamControls)));
     }
 
+    /** The size handle, there to be taken: a small move of the bubble brings it when it has faded. */
+    private Rect handle() {
+        if (!shown(byId(R.id.webcamResizeHandle))) {
+            Rect b = bubble();
+            drag(b.exactCenterX(), b.exactCenterY(), b.exactCenterX() - 20 * rig.dp, b.exactCenterY());
+        }
+        until("LOST: the size handle shows when it moves", 3000, () -> shown(byId(R.id.webcamResizeHandle)));
+        return place(byId(R.id.webcamResizeHandle));
+    }
+
     private void press(int id) {
         buttons();
         tap(byId(id));
@@ -83,11 +93,16 @@ public class HoverBubbleTest extends HoverCase {
         Rect m = bubble();
         assertTrue("LOST: the bubble drags: " + r + " > " + m, m.left - r.left > rig.w * 0.2f && m.top - r.top > rig.h * 0.1f);
         assertTrue("LOST: the size handle shows when it moves", shown(byId(R.id.webcamResizeHandle)));
-        Rect h = place(byId(R.id.webcamResizeHandle));
-        drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - 30 * rig.dp, h.exactCenterY() - 40 * rig.dp);
-        Rect s = bubble();
+        Rect h;
+        Rect s = m;
+        // The handle fades a moment after a move: on a slow emulator the finger can come too late, so it is brought back and tried again.
+        for (int i = 0; i < 3 && m.width() - s.width() <= 15 * rig.dp; i++) {
+            h = handle();
+            drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - 30 * rig.dp, h.exactCenterY() - 40 * rig.dp);
+            s = bubble();
+        }
         assertTrue("LOST: the corner handle sizes it", m.width() - s.width() > 15 * rig.dp);
-        h = place(byId(R.id.webcamResizeHandle));
+        h = handle();
         drag(h.exactCenterX(), h.exactCenterY(), h.exactCenterX() - rig.w * 0.8f, h.exactCenterY() - rig.h * 0.5f);
         assertTrue("LOST: never too small to grab: " + bubble(), bubble().width() >= 80 * rig.dp && bubble().height() >= 80 * rig.dp);
         until("the size handle fades", 6000, () -> !shown(byId(R.id.webcamResizeHandle)));

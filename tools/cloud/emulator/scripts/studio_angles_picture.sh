@@ -45,7 +45,7 @@ for s in a:0x9fd8ff b:0xffd89f; do
         -b:v 8M -pix_fmt yuv420p -c:a aac -movflags frag_keyframe+empty_moov+default_base_moof $M/angle_${s%:*}.mp4
 done
 angles() {
-    proj TEST-angles "{'clips':[c('angle_a',40000,takeId='TEST-take',audioMuted=True)],'overlayClips':[c('angle_a',40000,1,takeId='TEST-take',audioMuted=True,objHidden=True,objLocked=True,layerId='TEST-la',overlayStartMs=0),c('angle_b',40000,2,takeId='TEST-take',audioMuted=True,objHidden=True,objLocked=True,layerId='TEST-lb',overlayStartMs=0)],'audioClips':[{'id':'TEST-s','sourceUri':'project://angle_a.mp4','inPointMs':0,'outPointMs':40000,'sourceDurationMs':40000,'offsetMs':0,'layerId':'audio','label':'Take sound'}],'layers':{'layers':[{'id':'TEST-la','kind':'VIDEO','name':'Phone A','collapsed':True,'items':[]},{'id':'TEST-lb','kind':'VIDEO','name':'Phone B','collapsed':True,'items':[]}]}}"
+    proj TEST-angles "{'clips':[c('angle_a',40000,takeId='TEST-take',audioMuted=True)],'overlayClips':[c('angle_a',40000,1,takeId='TEST-take',audioMuted=True,objHidden=True,objLocked=True,layerId='TEST-la',overlayStartMs=0),c('angle_b',40000,2,takeId='TEST-take',audioMuted=True,objHidden=True,objLocked=True,layerId='TEST-lb',overlayStartMs=0)],'audioClips':[{'id':'TEST-s','sourceUri':'project://angle_a.mp4','inPointMs':0,'outPointMs':40000,'sourceDurationMs':40000,'offsetMs':0,'layerId':'audio','label':'Take sound'}],'layers':{'trackDefs':[{'id':'TEST-la','kind':'VIDEO','name':'Phone A'},{'id':'TEST-lb','kind':'VIDEO','name':'Phone B'}]}}"
 }
 angles; round q1 "quiet"
 angles; round q2 "quiet again"

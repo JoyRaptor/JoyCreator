@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Tier** | T2 |
-| **Status** | 📝 Draft spec — see ROADMAP.md |
+| **Status** | Superseded 2026-12-23 by [JB-FINGERS](../../jobs/JB-FINGERS_finger_and_pen_modes.md): finger and pen modes. Kept as history |
 | **Needs** | JB-2.02 (`ViewTransform`, `CanvasGestures` — Built), JB-2.05 (selection + transform UI) |
 | **Owner area** | NEW `joybrush/core/src/commonMain/kotlin/cc/joycreator/joybrush/core/tool/ToolFinger.kt`, NEW `.../tool/GestureMap.kt`; NEW `.../commonTest/.../tool/ToolFingerTest.kt`, `GestureMapTest.kt`; NEW `joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/ToolFingerRouter.kt`; EDIT `.../androidkit/CanvasGestures.kt` (call the map instead of the hard-coded taps); EDIT `joybrush-android/.../JoyBrushActivity.kt` (a mode badge + a settings screen) |
 | **Estimated size** | ~200 lines of core + ~180 lines of tests; ~150 lines of wiring |

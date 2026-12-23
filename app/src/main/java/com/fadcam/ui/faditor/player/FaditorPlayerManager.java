@@ -335,8 +335,8 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * The live FX preview letting go of the picture: give the PlayerView's own surface back to the
      * player it took, {@link #activeVideoPlayer()} (the gapless engine's while that drives;
      * {@link #restoreVideoOutput} only ever restores the legacy player, which left the engine's
-     * frames going to the hidden FX view). Paused, a zero-distance seek re-renders the current
-     * frame: a decoder sends a newly attached surface nothing until it decodes again (12-13).
+     * frames going to the hidden FX view). Paused, the current frame is asked for again
+     * ({@link #showSameFrame}).
      */
     public void restoreLiveVideoOutput() {
         ExoPlayer p = activeVideoPlayer();
@@ -348,7 +348,21 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         // An older restore may have given the legacy player this view while the engine drove.
         if (player != null && player != p) player.clearVideoTextureView(tv);
         p.setVideoTextureView(tv);
-        if (!p.getPlayWhenReady()) p.seekTo(p.getCurrentMediaItemIndex(), p.getCurrentPosition());
+        showSameFrame(p);
+    }
+
+    /**
+     * After a paused player was given another surface: put the frame it was on back on screen. Left alone the decoder
+     * sends the new surface the NEXT frame, so every title added, undone or redone moved the paused film on by one
+     * while the playhead stayed (Note 9, 12-22). A seek to where the player already is does nothing at all, so this
+     * goes one millisecond away and back; only the second seek's frame is shown.
+     */
+    public static void showSameFrame(@NonNull ExoPlayer p) {
+        if (p.getPlayWhenReady() || p.getPlaybackState() != Player.STATE_READY) return;
+        int item = p.getCurrentMediaItemIndex();
+        long at = p.getCurrentPosition();
+        p.seekTo(item, at + 1);
+        p.seekTo(item, at);
     }
 
     /** Undo {@link #retargetVideoOutput}: reattach the PlayerView's own video surface. */

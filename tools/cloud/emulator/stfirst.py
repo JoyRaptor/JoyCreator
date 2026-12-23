@@ -1,6 +1,6 @@
 """Studio's first five minutes on a fresh install: every touch to a first finished film, counted, as two people.
 
-  python3 stfirst.py <walk>      walks: beginner, pro, picks, spot, twomin. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
+  python3 stfirst.py <walk>      walks: beginner, pro, picks, spot, steps, twomin. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
 
 The film: two clips from the phone (one red, one blue), one trimmed, a title, a song, exported, shared. What each step did is
 read from the saved project; what a stranger sees is on record as a picture and the words on it.
@@ -538,6 +538,68 @@ def walk_spot():
     order(["dog", "Blank", "beach", "dog", "cat", "fox"], "the black clip goes right after it")
     add_video(p, ["cat.mp4", "fox.mp4"])
     order(["dog", "Blank", "cat", "fox", "beach", "dog", "cat", "fox"], "two at once go after that, in the order picked")
+    p.done()
+
+
+def clock():
+    for _ in range(4):
+        n = by_id("time_current") or next((x for x in ui() if x.id == "time_current"), None)
+        if n:
+            return n.text or n.desc or ""
+        time.sleep(1)
+    return "?"
+
+
+def step(p, want, words):
+    """What the film is after one step, where the playhead stands, and a picture to look at."""
+    order(want, words)
+    say("INFO", "%s: the clock says %s" % (words, clock()))
+    shot("look_" + re.sub(r"[^a-z0-9]+", "_", words.lower())[:40])
+
+
+def walk_steps():
+    """The rule for a new clip in steps the size of a hand's: add one, look, add another, move the playhead, add another."""
+    global MORE
+    MORE = (("cat", "0x2FA84F", 3), ("fox", "0xE0B020", 2))
+    p = person("steps")
+    new_film(p, ["beach"])
+    step(p, ["beach"], "one clip")
+    p.goal("add one, look at it by playing it, add another")
+    add_video(p, ["dog.mp4"])
+    step(p, ["beach", "dog"], "a second clip")
+    n = by_id("btn_play_pause")
+    p.at(n.cx, n.cy, "Play", wait=9)
+    step(p, ["beach", "dog"], "played to the end")
+    add_video(p, ["cat.mp4"])
+    step(p, ["beach", "dog", "cat"], "after playing it the next one goes last")
+    p.goal("look at the join, add another")
+    v = by_id("editor_timeline_view")
+    y = v.b[1] + int((v.b[3] - v.b[1]) * .5)
+    p.count("a little back")
+    swipe(500, y, 620, y, 700)
+    time.sleep(3)
+    step(p, ["beach", "dog", "cat"], "a little back, over the join")
+    add_video(p, ["fox.mp4"])
+    step(p, ["beach", "dog", "fox", "cat"], "the playhead just before the join, the new one goes into it")
+    p.goal("and another straight after")
+    add_video(p, ["fox.mp4"])
+    step(p, ["beach", "dog", "fox", "fox", "cat"], "one more, nothing touched")
+    p.goal("move the playhead by a tap, add another")
+    scrub()
+    e = film_edge(RED)
+    if check(bool(e), "the first clip is in sight"):
+        # 3.5 s into the first clip of 5 s: past its middle, so after it.
+        p.at(e[0] + int(3.5 * 98), e[1], "tap the first clip", wait=3)
+    step(p, ["beach", "dog", "fox", "fox", "cat"], "a tap late in the first clip")
+    add_video(p, ["cat.mp4"])
+    step(p, ["beach", "cat", "dog", "fox", "fox", "cat"], "the new one goes after the clip that was tapped")
+    p.goal("Undo by hand, one at a time")
+    undo()
+    step(p, ["beach", "dog", "fox", "fox", "cat"], "one Undo")
+    undo()
+    step(p, ["beach", "dog", "fox", "cat"], "two Undos")
+    add_video(p, ["cat.mp4"])
+    step(p, ["beach", "dog", "fox", "cat", "cat"], "after the clip that was added before the undone ones")
     p.done()
 
 

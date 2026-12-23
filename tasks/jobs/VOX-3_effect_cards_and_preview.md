@@ -94,11 +94,12 @@ lanes nothing runs out, but they sit 17 to 41 ms ahead: `AudioLayerSync` measure
    Undo: within 20 ms of the film, no silence that is not in the project. Memory before and after, also on a 2 GB emulator.
 10. **Not in it.** The film's own player, picture-in-picture sound and scrub sound stay as they are.
 
-## AUD-live: built, three rounds on the Note 9, stopped there (2026-12-23)
+## AUD-live: built and landed after three rounds on the Note 9 (2026-12-23)
 
-**State.** Built and off (Studio setting "Preview in step"), on branch `claude/stu-aud-live4`, version `45a132f82`, not on
-joy-creator. The orchestrator allowed three rounds after the first good emulator run; the third did not meet the bar, so work
-stopped here and the sound cards came next. What it still needs is at the end.
+**State.** On joy-creator since 12-23 as "Preview in step: Automatic, On, Off" (Studio settings), Automatic from the start:
+above 16 pieces of sound, or once Android refuses an output, the new way; else the way it was (`audio/live/LaneWay`). It changes
+only while nothing plays and goes back by itself where it fails. History: branch `claude/stu-aud-live4`. What is left is
+AUD-live2; no more tuning before that row is picked up.
 
 **What the new way does (Note 9, round three, volume 0).** Film and lanes as recorded from the phone's own mixer:
 

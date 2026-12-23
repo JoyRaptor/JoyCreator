@@ -99,7 +99,7 @@ final class DetailsSheet {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(WRAP, WRAP);
         cp.gravity = Gravity.END;
         cp.setMargins(0, dp(10), dp(16), 0);
-        root.addView(SheetKit.pillButton(c, c.getString(R.string.details_copy), false, v -> copy()), cp);
+        root.addView(SheetKit.pillButton(c, c.getString(R.string.details_copy), false, v -> copy((TextView) v)), cp);
 
         androidx.core.widget.NestedScrollView scroll = new androidx.core.widget.NestedScrollView(c);
         scroll.addView(root, new ViewGroup.LayoutParams(FILL, WRAP));
@@ -303,12 +303,13 @@ final class DetailsSheet {
         try {
             c.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("geo:" + at + "?q=" + at)));
         } catch (ActivityNotFoundException none) {
+            d.dismiss();
             JoyToast.makeText(c, c.getString(R.string.details_no_map), Toast.LENGTH_SHORT).show();
         }
     }
 
     /** The lines as they stand, the length and speed with them, and the whole path instead of the folder's name. */
-    private void copy() {
+    private void copy(TextView button) {
         StringBuilder b = new StringBuilder();
         for (Map.Entry<Integer, TextView> e : lines.entrySet()) {
             int label = e.getKey();
@@ -323,11 +324,19 @@ final class DetailsSheet {
         }
         ClipboardManager m = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
         if (m == null) {
+            d.dismiss();
             JoyToast.error(c, R.string.videoinfo_no_clipboard, Toast.LENGTH_SHORT).show();
             return;
         }
         m.setPrimaryClip(ClipData.newPlainText(c.getString(R.string.library_action_details), b.toString().trim()));
-        JoyToast.done(c, R.string.details_copied, Toast.LENGTH_SHORT).show();
+        // said on the button: a message would come up on the screen under this sheet, where nobody sees it
+        button.setText(R.string.details_copied);
+        button.setContentDescription(c.getString(R.string.details_copied));
+        MAIN.removeCallbacksAndMessages(button);
+        MAIN.postAtTime(() -> {
+            button.setText(R.string.details_copy);
+            button.setContentDescription(c.getString(R.string.details_copy));
+        }, button, android.os.SystemClock.uptimeMillis() + 2000);
     }
 
     private int dp(float v) { return SheetKit.dp(c, v); }

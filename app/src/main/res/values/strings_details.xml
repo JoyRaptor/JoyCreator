@@ -34,5 +34,5 @@
     <string name="details_map">Show on a map</string>
     <string name="details_no_map">No map app on this phone</string>
     <string name="details_copy">Copy all</string>
-    <string name="details_copied">Details copied</string>
+    <string name="details_copied">Copied</string>
 </resources>

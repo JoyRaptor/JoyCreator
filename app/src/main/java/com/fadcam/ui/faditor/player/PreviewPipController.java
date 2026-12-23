@@ -149,6 +149,49 @@ public class PreviewPipController {
     /** The small floating window the picture stands in, or null while the picture is in its own place. */
     @Nullable public View floatingWindow() { return promoted ? pipShell : null; }
 
+    /** What stands under the small picture, and where the window stood before it came. */
+    @Nullable private View under;
+    private float tyBefore, tyWith;
+
+    /** Stands {@code v} under the small picture, inside its window, so it moves with it; false when there is no room. */
+    public boolean takeUnder(@NonNull View v, float heightPx) {
+        if (!promoted || pipShell == null || mutating) return false;
+        if (v.getParent() == pipShell) return true;
+        ViewGroup.LayoutParams clp = playerContainer.getLayoutParams();
+        int gap = (int) (4 * density);
+        float tall = CHROME_HEIGHT_DP * density + Math.max(playerContainer.getHeight(), clp.height) + heightPx + 2 * gap;
+        if (tall > rootFrame.getHeight()) return false;
+        if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        v.setTranslationX(0f);
+        v.setTranslationY(0f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = lp.bottomMargin = gap;
+        pipShell.setClipChildren(false);
+        tyBefore = tyWith = pipShell.getTranslationY();
+        pipShell.addView(v, lp);
+        under = v;
+        final LinearLayout shell = pipShell;
+        shell.post(() -> {
+            if (shell != pipShell || under == null) return;
+            clampShellIntoRoot(shell);
+            tyWith = shell.getTranslationY();
+        });
+        return true;
+    }
+
+    /** Puts what stood under the picture back into it, and the window back where it was unless it was dragged since. */
+    public void giveBackUnder() {
+        View v = under;
+        if (v == null) return;
+        under = null;
+        if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+        playerContainer.addView(v, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (pipShell != null && pipShell.getTranslationY() == tyWith) pipShell.setTranslationY(tyBefore);
+    }
+
     public boolean isPromoted() {
         return promoted;
     }
@@ -575,6 +618,7 @@ public class PreviewPipController {
         if (!promoted || pipShell == null) return;
         mutating = true;
         try {
+            giveBackUnder();
             LinearLayout shell = pipShell;
             lastPipTx = shell.getTranslationX();
             lastPipTy = shell.getTranslationY();

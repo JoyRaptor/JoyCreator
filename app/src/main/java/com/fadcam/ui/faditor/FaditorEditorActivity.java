@@ -13443,19 +13443,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
-     * Watch and Share under the finished film, for as long as the screen is up: the notice that offered Watch goes by
-     * itself, and Share was only in the Library (first five minutes, 12-22). Hidden when the file cannot be found.
+     * Watch, Share and Show in Library under the finished film, for as long as the screen is up: the notice that
+     * offered Watch goes by itself, and Share was only in the Library (first five minutes, 12-22). Hidden when the file cannot be found.
      */
     private void offerFinishedFilm(@Nullable String outputPath) {
         com.fadcam.ui.library.ExportNotice.whenFound(this, outputPath, card -> {
             View row = findViewById(R.id.export_finished_row);
             TextView watch = findViewById(R.id.export_btn_watch);
             TextView share = findViewById(R.id.export_btn_share);
-            if (row == null || watch == null || share == null || isExportRunning()) return;
+            TextView library = findViewById(R.id.export_btn_library);
+            if (row == null || watch == null || share == null || library == null || isExportRunning()) return;
             watch.setText(com.fadcam.ui.library.ExportNotice.word(card));
             watch.setOnClickListener(v -> com.fadcam.ui.library.ExportNotice.watch(this, card));
             share.setOnClickListener(v -> com.fadcam.ui.library.ExportNotice.share(this, card));
-            for (TextView b : new TextView[]{watch, share}) {
+            library.setOnClickListener(v -> com.fadcam.ui.library.ExportNotice.showInLibrary(this, card));
+            for (TextView b : new TextView[]{watch, share, library}) {
                 androidx.appcompat.widget.TooltipCompat.setTooltipText(b, b.getText());
             }
             row.setVisibility(View.VISIBLE);
@@ -13518,11 +13520,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 && exportProgressOverlay.getVisibility() != View.VISIBLE) {
                             reacquirePreviewIfReleased();
                         }
-                        // LIB-x1: the finished notice, on the finished screen or over the editor, with Watch and
-                        // Show in Library (owner 12-16: one click to see it, no hunting in the Library).
+                        // LIB-x1 (owner 12-16: one click to see it, no hunting in the Library): the finished screen
+                        // has Watch, Share and Show in Library itself; over the editor the notice has them.
+                        boolean onFinishedScreen = exportProgressOverlay != null && exportProgressOverlay.isShown();
                         if (copyFailed || audioOnly) {
                             JoyToast.done(FaditorEditorActivity.this, completeSummaryRes, Toast.LENGTH_LONG).show();
-                        } else {
+                        } else if (!onFinishedScreen) {
                             com.fadcam.ui.library.ExportNotice.show(FaditorEditorActivity.this,
                                     getString(completeSummaryRes), com.fadcam.ui.dialogkit.JoyBanner.Kind.EXPORTED,
                                     outputPath);

@@ -312,7 +312,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
         @Override
         public boolean step(String name, RoomEdit.Change change) {
-            return edit != null && edit.apply(name, change);
+            return edit != null && swapped(name, change);
         }
 
         @Override
@@ -418,7 +418,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         final org.json.JSONObject fresh = copy;
-        boolean ok = edit.apply(getString(R.string.avatar_step_drawing_again), d -> {
+        boolean ok = swapped(getString(R.string.avatar_step_drawing_again), d -> {
             d.json.put("root", fresh.getJSONObject("root"));
             d.json.put("pictures", fresh.getJSONObject("pictures"));
             if (fresh.has("triggers")) d.json.put("triggers", fresh.getJSONArray("triggers"));
@@ -442,6 +442,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             JoyToast.warn(this, R.string.avatar_drawing_again_moved_on, Toast.LENGTH_LONG).show();   // something else was done since
             return;
         }
+        rebindCards();
         saveCurrent(rel -> JoyFolderHome.io().execute(() -> {
             incoming.json.remove("uid");                                    // a character of its own
             CharacterDoc mine = cc.joycreator.avatar.file.CharacterOpen.read(incoming.json.toString());
@@ -2700,6 +2701,16 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         stage.tryDrawing(null, null);
         if (parts != null) parts.clearTrying();
+    }
+
+    /**
+     * A step that puts another body, face or set of drawings in the character: the Motion and Perform cards are drawn again, or the
+     * buttons and the head pad stay the old character's until the next Undo (jb-tools' walk, 12-23: Topps's buttons under Stripes).
+     */
+    private boolean swapped(String stepName, RoomEdit.Change change) {
+        boolean ok = edit.apply(stepName, change);
+        if (ok) rebindCards();
+        return ok;
     }
 
     /** After Undo or Redo the Motion and Perform cards are drawn again, or their rows would hold parts the history replaced. */
@@ -5233,7 +5244,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     return;
                 }
                 if (character != now) return;                       // another character came on the stage meanwhile
-                edit.apply(getString(R.string.avatar_step_update_art), d -> {
+                swapped(getString(R.string.avatar_step_update_art), d -> {
                     d.json.put("root", fresh.getJSONObject("root"));
                     d.json.put("pictures", fresh.getJSONObject("pictures"));
                     if (fresh.has("fine")) d.json.put("fine", fresh.getJSONObject("fine"));

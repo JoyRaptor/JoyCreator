@@ -1529,6 +1529,4 @@ public class ExportService extends Service {
             notificationManager.notify(NOTIFICATION_ID_DONE, notification);
         }
     }
-
-    @NonNull
 }

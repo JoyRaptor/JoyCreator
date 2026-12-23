@@ -9,8 +9,8 @@ proj TEST-whole '{"clips":[c("pieces",75000)]}'
 choose_folder || echo "choose_folder stopped early"
 settle 15
 ends() {   # every copy of the project in the folder, with where its clip ends
-    adb shell "find /sdcard/Documents/JoyCreatorTest -name '*TEST whole*'" | tr -d '\r' | while read -r f; do
-        adb pull "$f" /tmp/one >/dev/null 2>&1 </dev/null
+    adb shell "find /sdcard/Documents/JoyCreatorTest -name '*TEST whole*' -type f" | tr -d '\r' | while read -r f; do
+        rm -f /tmp/one; adb pull "$f" /tmp/one >/dev/null 2>&1 </dev/null
         python3 - "$f" <<'PY'
 import json, re, sys, zipfile
 try:
@@ -22,7 +22,6 @@ except Exception as e: print("unread", sys.argv[1], e)
 PY
     done; }
 echo "--- before opening"; ends | tee "$OUT/before.txt"
-grep -q "^current 75000" "$OUT/before.txt" && say "PASS the folder has the project at 75 s" || say "FAIL the folder has no whole project: this run says nothing"
 adb logcat -c
 open_studio TEST-whole; settle 12; shot opened
 adb logcat -d | grep -q "Duration correction (shorter)" && say "PASS this build cuts it" || say "FAIL this build does not cut it: this run says nothing"

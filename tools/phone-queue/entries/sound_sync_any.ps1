@@ -31,8 +31,13 @@ Start-Sleep 2
 Add-Result "INFO device $((& $adb -s $ser shell getprop ro.product.model) -join '')"
 & $ph install $apk *> (Join-Path $Out "install-app.txt")
 $want = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLower()
-$path = ((& $adb -s $ser shell "pm path $pkg") | Where-Object { $_ -match 'base\.apk' } | Select-Object -First 1) -replace '^package:', ''
-$have = ("$(& $adb -s $ser shell "sha256sum $("$path".Trim())")" -split '\s+')[0].ToLower()
+# Asked with a time limit, three times: now and then this one call never comes back (1356 and 1359, 12-23), and the queue then ends the entry.
+$have = ""
+for ($t = 0; $t -lt 3 -and -not $have; $t++) {
+    $job = Start-Job { param($adb, $ser, $pkg) $p = ((& $adb -s $ser shell "pm path $pkg") | Where-Object { $_ -match 'base\.apk' } | Select-Object -First 1) -replace '^package:', ''; "$(& $adb -s $ser shell "sha256sum $("$p".Trim())")" } -ArgumentList $adb, $ser, $pkg
+    if (Wait-Job $job -Timeout 60) { $have = ("$(Receive-Job $job)" -split '\s+')[0].ToLower() }
+    Remove-Job $job -Force
+}
 if ($have -ne $want) { Add-Result "FAIL GUARD: the installed app is not this APK; nothing run (install-app.txt)"; exit 0 }
 Add-Result "PASS installed $build"
 & $ph shell-write "mkdir -p $dev" | Out-Null

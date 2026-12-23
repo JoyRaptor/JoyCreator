@@ -108,7 +108,7 @@ def kids_brushes():
         j.finish()
     drag(1, .5, 0)                  # the page is somebody's now
     mode("Kids")
-    for name, shelf in (("Sable", "All"), ("Marker", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oil"), ("Smudge", "All")):
+    for name, shelf in (("Sable", "All"), ("Marker", "All"), ("Pencil", "All"), ("Round", "Watercolour"), ("Oil flat", "Oils"), ("Smudge", "All")):
         if not j.pick_brush(name, shelf):
             say("INFO", "no brush called %s" % name)
             continue

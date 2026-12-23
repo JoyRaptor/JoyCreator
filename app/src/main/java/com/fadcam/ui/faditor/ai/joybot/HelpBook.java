@@ -1844,6 +1844,13 @@ public final class HelpBook {
                             + "them. Tap one again to pick just that one, and once more to work on it. To free them, tap "
                             + "one and tap Together again; to let only one go, pick just that one and tap Take out.",
                     "studio", null, "select"),
+            new Topic("studio_stitch", "stitch|music moves when|music+moves with|sound moves when|sound+stay put|sound+own time|stop+music+moving"
+                    + "|tie sound|sound+goes with",
+                    "In the Studio, the small round stitch at the start of a sound says whether it goes with the clip above it. "
+                            + "Closed, the sound moves whenever that clip does. Tap it to open it, and the sound keeps its own "
+                            + "time whatever you do to the film; tap again to stitch it back. A short sound shows its stitch "
+                            + "once you zoom in.",
+                    "studio", null),
             new Topic("studio_push_tab", "everything after|make room|open a gap|close a gap|close the gap|push+along|slide everything|insert+space",
                     "Put the playhead where the gap should start, then drag the small arrow tab beside the playhead's time. "
                             + "Everything after it slides together, clips and sounds too: right opens a gap, left closes one. "

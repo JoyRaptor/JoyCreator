@@ -302,6 +302,20 @@ public class PickMoveTest {
         record(new PushMove(tl, tl.getClipStartMs(1), GAPS).commit(2_000));
         eq(onA.getStartMs(), 3_000, "push: what is kept with C goes with C");
 
+        // the stitch: open, the sound keeps its own time; closed, it goes with the clip above it
+        project();
+        song.setFreeOfFilm(true);
+        x = tl.beginStructural();
+        tl.addClip(0, clip("Z", 2_500));
+        tl.endStructural(x);
+        eq(song.getOffsetMs(), 8_500, "stitch open: an insert before it does not move the sound");
+        song.setFreeOfFilm(false);
+        x = tl.beginStructural();
+        tl.removeClip(0);
+        tl.endStructural(x);
+        eq(song.getOffsetMs(), 6_000, "stitch closed: it goes with the film again");
+        check(new AudioClip(song).isFreeOfFilm() == song.isFreeOfFilm(), "a copy keeps its stitch");
+
         // cut one of a group in two: the pieces stay in it, and nothing moves
         project();
         Together.join(tl, these(b.getId(), onB.getId(), song.getId()));

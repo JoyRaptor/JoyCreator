@@ -2775,6 +2775,7 @@ public class Timeline {
             res.movedObjectIds.add(pip.getId());
         }
         for (AudioClip a : audioClips) {
+            if (a.isFreeOfFilm()) continue;                // its stitch is open: it keeps its own time
             long d = unanchoredDeltaAt(a.getOffsetMs(), beforeStarts, after);
             if (d == 0) continue;
             a.setOffsetMs(AnchorMath.shiftStart(a.getOffsetMs(), d));

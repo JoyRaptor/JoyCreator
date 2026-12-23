@@ -33,7 +33,7 @@ final class PlayerEditStrip {
     private final HorizontalScrollView scroll;
     private final LinearLayout row;
     private boolean open;
-    private boolean builtForPicture;
+    private boolean builtForPicture, builtForSound;
     private boolean built;
 
     PlayerEditStrip(@NonNull PlayerActivity a) {
@@ -55,9 +55,9 @@ final class PlayerEditStrip {
         paint();
     }
 
-    /** The file changed (a new copy is playing): its tools, sound or picture, follow. */
+    /** The file changed (a new copy is playing) or its sound was found: its tools, sound or picture, follow. */
     void refresh() {
-        if (built && builtForPicture != !a.item.isAudio()) { built = false; if (open) build(!a.item.isAudio()); }
+        if (built && (builtForPicture != !a.item.isAudio() || builtForSound != a.hasSound())) { built = false; if (open) build(!a.item.isAudio()); }
     }
 
     private void paint() {
@@ -77,19 +77,21 @@ final class PlayerEditStrip {
     }
 
     private void build(boolean picture) {
-        if (built && builtForPicture == picture) return;
+        boolean sound = a.hasSound();
+        if (built && builtForPicture == picture && builtForSound == sound) return;
         row.removeAllViews();
-        for (QuickEdit e : QuickEdits.forFile(picture)) row.addView(button(e));
+        for (QuickEdit e : QuickEdits.forFile(picture, sound)) row.addView(button(e));
         if (picture) {
             // LIB-m's keepers (a picture or the sound out of the video, beside it), hosted here so the player keeps one
             // row of tools; JPG and MP3 are a word to Joybot ("save the sound as MP3")
             row.addView(pill("photo_camera", a.getString(R.string.keep_save_frame),
                     a.getString(R.string.keep_save_frame_png), false, v -> keep(true)));
-            row.addView(pill("music_note", a.getString(R.string.keep_save_sound),
+            if (sound) row.addView(pill("music_note", a.getString(R.string.keep_save_sound),
                     a.getString(R.string.keep_save_sound_m4a), false, v -> keep(false)));
         }
         built = true;
         builtForPicture = picture;
+        builtForSound = sound;
     }
 
     private View button(@NonNull QuickEdit e) {

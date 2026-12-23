@@ -137,7 +137,7 @@ public final class DirectRunner {
             try {
                 out = ex.executeTool(s.tool, toJson(s.args));
             } catch (Exception e) {
-                out = "Error: " + e.getMessage();
+                out = "Error: " + PlainTrouble.why(e, PlainTrouble.STEP_FAILED);
             }
             if (!isFailure(out) && JoybotStorage.saveFailures() != unsaved) {
                 out = "Error: the project couldn't be saved just now, so that part didn't happen. Try it again.";

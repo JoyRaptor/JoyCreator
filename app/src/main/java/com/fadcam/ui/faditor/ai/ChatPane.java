@@ -408,7 +408,7 @@ public final class ChatPane extends android.content.ContextWrapper {
 
         setupActor();
         JoybotJobs.attach(jobListener);
-        if (JoybotJobs.isRunning()) {
+        if (JoybotJobs.isRunning(projectId)) {   // this film's: another film's job never leaves this chat waiting
             setBusy(true);
             actor.setMood(JoybotView.Mood.WORK);
             showStatus("Still working…");
@@ -420,7 +420,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             waitingOnAgent = true;
             setBusy(true);
             actor.setMood(JoybotView.Mood.WORK);
-            addBotMessage("Still working on \u201c" + JoybotAgent.shortOf(running.text) + "\u201d\u2026");
+            // His answer was already coming in: the same bubble goes on, or the half of it stood above the whole.
+            String[] newest = messageLog.isEmpty() ? null : messageLog.get(messageLog.size() - 1);
+            if (newest == null || !"bot".equals(newest[0])) {
+                addBotMessage("Still working on \u201c" + JoybotAgent.shortOf(running.text) + "\u201d\u2026");
+            }
         }
         showFinishedWhileAway();
         offerCarryOn();
@@ -449,6 +453,9 @@ public final class ChatPane extends android.content.ContextWrapper {
             // TOP of itself and doubled at every reopen (two "Hi, I'm Joybot" on the Note 9).
             messageLog.clear();
         }
+        // Closed (or the phone made the screen anew) before he had an answer: that empty "Thinking…" is not a message, and
+        // stood above the real answer for good. A live request says "Still working on…" below (BOT2-m).
+        snapshot.removeIf(m -> "bot".equals(m[0]) && isWaitingWords(m[1]));
         for (String[] msg : snapshot) {
             if ("user".equals(msg[0])) {
                 addUserMessage(msg[1]);
@@ -907,7 +914,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             } catch (com.fadcam.ui.faditor.ai.joybot.JoybotPictures.Problem p) {
                 runOnUiThread(() -> addBotMessage(p.getMessage()));
             } catch (Exception e) {
-                runOnUiThread(() -> addBotMessage("I couldn't keep that " + what + ": " + e.getMessage()));
+                runOnUiThread(() -> addBotMessage(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't keep that " + what, e)));
             }
         }, "joybot-keep-file").start();
     }
@@ -1717,6 +1724,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         ask.imageH = imgH;
         ask.director = director;
         ask.maxSteps = maxSteps;
+        ask.resumes = carriedStep;
+        carriedStep = null;
         waitingOnAgent = true;
         JoybotAgent.ask(this, ask);
     }
@@ -1832,13 +1841,14 @@ public final class ChatPane extends android.content.ContextWrapper {
             // Debug builds: live-model phone checks read the outcome from the log (tag JoybotDone).
             if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotDone", "ok " + f.ok + " | step " + (f.step != null)
                     + " | held " + (f.held != null) + " | reply " + (f.reply == null ? "(stopped)" : f.reply.replace('\n', ' ')));
-            if (gone() || !java.util.Objects.equals(projectId, f.projectId)) return false;
-            waitingOnAgent = false;
+            if (gone() || !chatKey.equals(f.key)) return false;
+            waitingOnAgent = JoybotAgent.liveFor(chatKey) != null;   // one asked right after a Stop is still to come
             if (host.inRoom()) host.afterStep();
             // Stopped (reply null): stopWorking already said so, but a stopped Director run still
             // made changes that the Review card should offer to put back.
             if (f.reply == null) {
                 com.fadcam.ui.faditor.ai.actions.AppActions.takePendingTrick();   // stopped: no trick later
+                sayHowItStands(f);
                 endHandsFree(); renderFinishedExtras(f); return true;
             }
             if (handsFree && f.ok) {
@@ -2393,13 +2403,13 @@ public final class ChatPane extends android.content.ContextWrapper {
             try {
                 RecipeStore.save(this, recipe);
             } catch (Exception e) {
-                failed = e.getMessage() == null ? "something went wrong" : e.getMessage();
+                failed = com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't save that recipe", e);
             }
             final String why = failed;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (why != null) {
-                    addBotMessage("I couldn't save that recipe: " + why);
+                    addBotMessage(why);
                     return;
                 }
                 card.retire("Saved as a recipe.");
@@ -2498,13 +2508,13 @@ public final class ChatPane extends android.content.ContextWrapper {
                     try {
                         RecipeStore.delete(this, s.file);
                     } catch (Exception e) {
-                        failed = e.getMessage() == null ? "something went wrong" : e.getMessage();
+                        failed = com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't delete that recipe", e);
                     }
                     final String why = failed;
                     runOnUiThread(() -> {
                         if (isFinishing() || isDestroyed()) return;
                         if (why != null) {
-                            addBotMessage("I couldn't delete that recipe: " + why);
+                            addBotMessage(why);
                             return;
                         }
                         row.setVisibility(View.GONE);
@@ -2530,8 +2540,8 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     /** Joybot's jobs report here while the chat is open (see onCreate / onDestroy). */
     private final JoybotJobs.Listener jobListener = new JoybotJobs.Listener() {
-        @Override public void onProgress(@NonNull String task, int percent) {
-            if (!isFinishing() && !isDestroyed()) showStatusProgress(task, percent);
+        @Override public void onProgress(@NonNull String of, @NonNull String task, int percent) {
+            if (!isFinishing() && !isDestroyed() && of.equals(projectId)) showStatusProgress(task, percent);
         }
 
         @Override public boolean onDone(@NonNull JoybotJobs.Done done) {
@@ -2551,8 +2561,10 @@ public final class ChatPane extends android.content.ContextWrapper {
     private void showFinishedWhileAway() {
         // Requests the MODEL carried out after the chat closed (JoybotAgent): what was asked, what
         // it did, what it said — and its Undo while that step is still the newest.
-        for (JoybotAgent.Finished f : JoybotAgent.takeWaiting(projectId)) {
-            addBotMessage("While you were away I finished “" + JoybotAgent.shortOf(f.asked) + "”:");
+        for (JoybotAgent.Finished f : JoybotAgent.takeWaitingFor(chatKey)) {
+            String was = "“" + JoybotAgent.shortOf(f.asked) + "”";
+            addBotMessage(f.reply == null ? "You stopped me at " + was + ". " + f.standing
+                    : (f.ok ? "While you were away I finished " : "While you were away I couldn't finish ") + was + ":");
             for (String line : f.toolLines) addToolResultMessage(line);
             if (f.reply != null) addBotMessage(f.reply);
             if (f.step != null && projectId != null && AIChatState.peekStep(projectId) == f.step) addUndoRow(f.step);
@@ -2831,6 +2843,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         JobFile.Interrupted j = JoybotAgent.interrupted(this);
         // Offered where the job ran: its project, or its VisLab / JoyBrush / TextLab room (BOT-A16).
         if (j == null || !j.key.equals(JoybotAgent.conversationKey(projectId, room))) return;
+        // What it had already changed stays undoable, and carrying on joins that same step (BOT2-m).
+        final String made = JoybotAgent.reviveStep(this, j);
+        if (made != null && projectId != null) addUndoRow(AIChatState.peekStep(projectId));
         String steps = j.round + (j.round == 1 ? " step" : " steps");
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this,
                 "The phone stopped me in the middle of “" + JoybotAgent.shortOf(j.text) + "” (after " + steps + ").",
@@ -2838,6 +2853,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         card.buttons.addView(primaryCardButton("Carry on", "Pick the job up where it stopped", v -> {
             if (!idleOrSay()) return;
             card.retire("Carrying on.");
+            carriedStep = made;   // only for this: an unrelated request typed instead keeps an Undo of its own
             carryOn(j);
         }));
         card.buttons.addView(JoybotChatViews.cardButton(this, "Leave it", "Forget the unfinished job", v -> {
@@ -2849,6 +2865,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         addTickerTick(false);
         scrollToBottom();
     }
+
+    /** The undo step of the killed job's first part, for the request that carries it on; null once used. */
+    @Nullable private String carriedStep;
 
     /** Puts the killed job's conversation back, then carries on with it as a Director run. */
     private void carryOn(@NonNull JobFile.Interrupted j) {
@@ -3055,17 +3074,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** Joybot's tool vocabulary turned into something a person would say. */
     @NonNull
     private static String plainError(@NonNull String raw) {
-        String t = raw.replaceFirst("^(Error|Apply failed|Validation failed|Synthesis failed|Fix failed):?\\s*", "")
-                .replaceFirst("^(Op \\d+ \\([A-Z_]+\\)|Failed applying op \\d+ \\([A-Z_]+\\))( would fail)?:?\\s*", "").trim();
-        if (t.contains("newOrder")) return "That didn't fit the film as it is now, so nothing was changed. Ask me again and I'll take a fresh look.";
-        if (t.toLowerCase(java.util.Locale.US).contains("timed out")) {
-            return "That took longer than I can wait. Try a shorter clip, or run it from the editor's tools.";
-        }
-        if (t.toLowerCase(java.util.Locale.US).contains("unknownhost")
-                || t.toLowerCase(java.util.Locale.US).contains("unable to resolve")) {
-            return "I need the internet once to download the speech model. Connect and try again.";
-        }
-        return t.isEmpty() ? "Something went wrong." : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+        return com.fadcam.ui.faditor.ai.joybot.PlainTrouble.step(raw);
     }
 
     /** A change to the open video, with its own Undo on the card (the row's Undo button is thirty buttons along). */
@@ -3961,6 +3970,37 @@ public final class ChatPane extends android.content.ContextWrapper {
         });
     }
 
+    private static final String STOPPED = "Stopped.";
+
+    /** A stopped request has let go: his "Stopped." bubble now also says what was already done, or that nothing was. */
+    private void sayHowItStands(@NonNull JoybotAgent.Finished f) {
+        if (f.standing.isEmpty()) return;
+        String full = STOPPED + " " + f.standing;
+        for (int i = messagesContainer.getChildCount() - 1; i >= 0; i--) {
+            View v = messagesContainer.getChildAt(i);
+            if (!"bot".equals(v.getTag()) || !(v instanceof FrameLayout) || !(((FrameLayout) v).getChildAt(0) instanceof TextView)) continue;
+            TextView tv = (TextView) ((FrameLayout) v).getChildAt(0);
+            if (!STOPPED.contentEquals(tv.getText())) continue;
+            tv.setText(JoybotChatViews.styled(full));
+            for (int k = 1; k < ((FrameLayout) v).getChildCount(); k++) ((FrameLayout) v).getChildAt(k).setTag(full);   // copy, report
+            synchronized (messageLog) {
+                for (int k = messageLog.size() - 1; k >= 0; k--) {
+                    if (!STOPPED.equals(messageLog.get(k)[1])) continue;
+                    messageLog.get(k)[1] = full;
+                    break;
+                }
+            }
+            if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotSay", full);
+            return;
+        }
+    }
+
+    /** What his bubble says while there is no answer in it yet. */
+    private static boolean isWaitingWords(@Nullable String said) {
+        return said != null && (said.equals("Thinking…") || said.equals("Looking…") || said.equals("Working…")
+                || said.startsWith("I'm finishing “") && said.endsWith("first, then I'll do this."));
+    }
+
     /** Stop button: end the reply being written; tool runs stop between steps. */
     private void stopWorking() {
         if (talkWaiting) {
@@ -3968,7 +4008,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             return;
         }
         cancelled = true;
-        JoybotJobs.cancel();
+        JoybotJobs.cancel(projectId);
         voice.hush();
         endHandsFree();
         JoybotAgent.cancel(chatKey);   // this chat's requests only
@@ -3978,8 +4018,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             String[] m = messageLog.isEmpty() ? null : messageLog.get(messageLog.size() - 1);
             if (m != null && "bot".equals(m[0])) last = m[1];
         }
-        if ("Thinking…".equals(last) || "Looking…".equals(last)) updateLastBotMessage("Stopped.");
-        else addBotMessage("Stopped.");
+        if (isWaitingWords(last)) updateLastBotMessage(STOPPED);
+        else addBotMessage(STOPPED);
         actor.setMood(JoybotView.Mood.IDLE);
         setBusy(false);
         refreshIdeas(false);
@@ -4305,7 +4345,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             try {
                 r = com.fadcam.ui.faditor.ai.actions.AppActions.execute(getApplicationContext(), null, tool, args);
             } catch (Throwable t) {
-                r = "Error: " + t.getMessage();
+                r = "Error: " + com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(t, com.fadcam.ui.faditor.ai.joybot.PlainTrouble.STEP_FAILED);
             }
             final String result = r;
             runOnUiThread(() -> {
@@ -5096,8 +5136,11 @@ public final class ChatPane extends android.content.ContextWrapper {
         tv.setTextSize(12);
         tv.setTextColor(failed ? com.fadcam.ui.faditor.Studio.CAREFUL : com.fadcam.ui.faditor.Studio.INK_FAINT);
         tv.setPadding(dp(16), dp(2), dp(60), dp(2));
-        tv.setOnClickListener(v -> tv.setText(tv.getText().toString().equals(line) ? line + "\n" + body : line));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(tv, "Tap to see the details");
+        if (!failed) {   // a failure's own report is codes and ids: the line above already says what it means
+            final String more = com.fadcam.ui.faditor.ai.joybot.PlainTrouble.hideKeys(body);
+            tv.setOnClickListener(v -> tv.setText(tv.getText().toString().equals(line) ? line + "\n" + more : line));
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(tv, "Tap to see the details");
+        }
         messagesContainer.addView(tv);
         synchronized (messageLog) { messageLog.add(new String[]{"tool", toolMsg}); trimMessageLog(); }
         scrollToBottom();
@@ -5191,7 +5234,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 args.put("chunks", out);
                 applyProposal("apply_narrative_proposal", args);
             } catch (Exception e) {
-                addBotMessage("Could not build proposal: " + e.getMessage());
+                addBotMessage(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't put that new order together", e) + " Nothing was changed.");
             }
         });
         messagesContainer.addView(card);
@@ -5233,7 +5276,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 args.put("cutaways", out);
                 applyProposal("apply_broll_proposal", args);
             } catch (Exception e) {
-                addBotMessage("Could not build cutaways: " + e.getMessage());
+                addBotMessage(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't put those pictures together", e) + " Nothing was changed.");
             }
         });
         messagesContainer.addView(card);
@@ -5281,7 +5324,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 args.put("rig", rig);
                 applyProposal("apply_avatar_rig", args);
             } catch (Exception e) {
-                addBotMessage("Could not build rig: " + e.getMessage());
+                addBotMessage(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't put that avatar together", e) + " Nothing was changed.");
             }
         });
         messagesContainer.addView(card);
@@ -5401,7 +5444,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     }
                 }
             } catch (Exception e) {
-                problem = "The export didn't start: " + e.getMessage();
+                problem = com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("The export didn't start", e);
             }
             final String result = problem;
             runOnUiThread(() -> addBotMessage(result != null ? result

@@ -121,7 +121,7 @@ final class SlideActions {
         try {
             file = SlideFiles.writeHtml(projectDir, f.id + "-" + shortHash(hash), html);
         } catch (Exception e) {
-            throw new ActionError("Couldn't save the slide's new code: " + e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.because("I couldn't save the slide", e));
         }
 
         // Stamp the recipe the way applySlideCodeEdit does, keeping the clip's own trim and freeze zones.

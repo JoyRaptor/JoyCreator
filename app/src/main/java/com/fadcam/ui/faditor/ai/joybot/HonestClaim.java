@@ -100,7 +100,10 @@ public final class HonestClaim {
             if (n++ > 0) b.append("; ");
             String k = e.getKey();
             int z = k.indexOf('\u0000');
-            String what = (z < 0 ? k : k.substring(0, z)).replace('_', ' ') + (z < 0 ? "" : " " + k.substring(z + 1));
+            // An id the app made up means nothing to a person; a short name does.
+            String item = z < 0 ? "" : k.substring(z + 1);
+            String what = (z < 0 ? k : k.substring(0, z)).replace('_', ' ')
+                    + (item.isEmpty() || PlainTrouble.isTechnical(item) ? "" : " " + item);
             b.append('“').append(what).append("” didn't work (")
                     .append(shortError(e.getValue())).append(')');
         }
@@ -114,6 +117,10 @@ public final class HonestClaim {
         String t = e.replaceFirst("^\\s*Error:\\s*", "").trim();
         int nl = t.indexOf('\n');
         if (nl >= 0) t = t.substring(0, nl).trim();
+        if (PlainTrouble.isTechnical(t)) {   // "there is no such clip", never the app's own insides
+            t = PlainTrouble.step(e);
+            t = t.equals(PlainTrouble.STEP_FAILED) ? "it wouldn't go through" : t;
+        }
         if (t.length() > 90) t = t.substring(0, 87).trim() + "…";
         if (t.endsWith(".")) t = t.substring(0, t.length() - 1);
         return t.isEmpty() ? "no reason given" : t;

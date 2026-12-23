@@ -51,17 +51,26 @@ public final class JoybotJobs {
     }
 
     public interface Listener {
-        /** Progress for the status line (main thread). */
-        void onProgress(@NonNull String task, int percent);
+        /** Progress of this project's job, for the status line (main thread). */
+        void onProgress(@NonNull String projectId, @NonNull String task, int percent);
         /** The job finished (main thread). Return false if the screen can't show it now. */
         boolean onDone(@NonNull Done done);
     }
 
     @Nullable private static Listener listener;
     private static final List<Done> waiting = new ArrayList<>();
-    /** Each queued or running job's own stop switch (a new job never un-stops an old one). */
-    private static final java.util.Set<java.util.concurrent.atomic.AtomicBoolean> LIVE =
-            java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    /** One queued or running job: whose it is, what it is called, and its own stop switch (a new job never un-stops an old one). */
+    private static final class Job {
+        final String projectId, label;
+        volatile boolean stop;
+
+        Job(String projectId, String label) {
+            this.projectId = projectId;
+            this.label = label;
+        }
+    }
+
+    private static final List<Job> LIVE = java.util.Collections.synchronizedList(new ArrayList<>());
 
     /** The chat attaches while it is open; null when it closes. */
     public static synchronized void attach(@Nullable Listener l) {
@@ -75,10 +84,28 @@ public final class JoybotJobs {
 
     public static boolean isRunning() { return !LIVE.isEmpty(); }
 
-    /** Stop between steps (a step already under way finishes). */
-    public static void cancel() {
+    /** Whether a job of this project is queued or running: another film's job must not leave this chat waiting for it. */
+    public static boolean isRunning(@Nullable String projectId) {
         synchronized (LIVE) {
-            for (java.util.concurrent.atomic.AtomicBoolean b : LIVE) b.set(true);
+            for (Job j : LIVE) if (j.projectId.equals(projectId)) return true;
+        }
+        return false;
+    }
+
+    /** What the newest queued or running job is called, or null. */
+    @Nullable
+    static String newestLabel() {
+        String last = null;
+        synchronized (LIVE) {
+            for (Job j : LIVE) if (!j.stop) last = j.label;
+        }
+        return last;
+    }
+
+    /** Stop this project's jobs between steps (a step already under way finishes); another film's carry on (BOT2-m). */
+    public static void cancel(@Nullable String projectId) {
+        synchronized (LIVE) {
+            for (Job j : LIVE) if (j.projectId.equals(projectId)) j.stop = true;
         }
     }
 
@@ -96,8 +123,8 @@ public final class JoybotJobs {
     public static void run(@NonNull Context context, @NonNull String projectId, @NonNull IdeaEngine.Room room,
                            @NonNull Idea idea, @Nullable String job) {
         final Context app = context.getApplicationContext();
-        final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
-        LIVE.add(stop);
+        final Job me = new Job(projectId, idea.label);
+        LIVE.add(me);
         AIJobService.start(app, "Joybot: " + idea.label);
         WORKER.execute(() -> {
             // Writes that reach the editor while it is on screen are one undo step, named like this.
@@ -110,16 +137,16 @@ public final class JoybotJobs {
                     AIJobService.update(app, "Joybot: " + task, percent);
                     MAIN.post(() -> {
                         Listener l = listener;
-                        if (l != null) l.onProgress(task, percent);
+                        if (l != null) l.onProgress(projectId, task, percent);
                     });
-                }, stop::get);
+                }, () -> me.stop);
             } catch (Throwable t) {
                 FLog.e("JoybotJobs", "job failed: " + idea.label, t);
                 r = new DirectRunner.Result();
-                r.error = "Something went wrong: " + t.getMessage();
+                r.error = PlainTrouble.why(t, "Something went wrong on my side.");
             }
-            LIVE.remove(stop);
-            AIJobService.stop(app);
+            LIVE.remove(me);
+            if (!isRunning() && JoybotAgent.idle()) AIJobService.stop(app);   // the next one waiting keeps the notice
             final Done done = new Done(projectId, r.ran != null ? r.ran : idea, r);
             MAIN.post(() -> deliver(done));
         });

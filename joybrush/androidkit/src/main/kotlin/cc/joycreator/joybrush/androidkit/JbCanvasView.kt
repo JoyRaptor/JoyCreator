@@ -1037,7 +1037,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     /** Whether the page has nothing on it as the engine has it now, answered on the UI thread. */
-    fun askBlankPage(answer: (Boolean) -> Unit) = onGl { val blank = engine.pageIsBlank(); post { answer(blank) } }
+    fun askBlankPage(answer: (Boolean) -> Unit) = onGl {
+        val there = engine.whatIsOnThePage()
+        if (there != onPageBefore) { onPageBefore = there; android.util.Log.i("JoyBrushPage", "on the page: ${there ?: "nothing"}") }
+        post { answer(there == null) }
+    }
+    private var onPageBefore: String? = ""
 
     val layers: LayerStack get() = stackUi
     val activeLayerId: String get() = activeLayer

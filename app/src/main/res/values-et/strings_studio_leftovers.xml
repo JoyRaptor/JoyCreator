@@ -83,7 +83,10 @@
     <string name="studio_export_nothing_to_export">Pole veel midagi eksportida – lisa esmalt heli või video</string>
     <string name="studio_export_missing_media">Eksport ei õnnestu: %1$d meediafaili puudub. Seo need esmalt uuesti.</string>
     <string name="studio_export_preparing_slides">Valmistan ette %1$d animeeritud slaidi…</string>
-    <string name="studio_marquee_objects_selected">%1$d objekti valitud</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d objekt valitud</item>
+        <item quantity="other">%1$d objekti valitud</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d kustutatud</string>
     <string name="studio_marquee_locked_kept">\" · %1$d lukus, jäeti alles\"</string>
     <string name="studio_marquee_skipped">\" · %1$d vahele jäetud\"</string>
@@ -119,7 +122,9 @@
     <string name="studio_puppet_islands_warning">See pilt koosneb %1$d eraldi tükist – ainult suurim saab luustiku. Ühenda need või tee ühe tüki kaupa.</string>
     <string name="studio_time_jump_unreadable">Seda aega ei saanud lugeda</string>
     <string name="studio_dual_stream_prompt">“%1$s” juures on sünkroonitud veebikaamera fail (“%2$s”). Kas lisada mõlemad seotud ekraani + veebikaamera paarina?</string>
-    <string name="studio_duplicate_undo_label">Dubleeri %1$d objekti</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">Dubleeri %1$d objekti</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d dubleeritud</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d lukus, vahele jäetud\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d vahele jäetud\"</string>

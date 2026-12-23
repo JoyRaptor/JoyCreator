@@ -83,7 +83,9 @@
     <string name="studio_export_nothing_to_export">Henüz dışa aktaracak bir şey yok: önce ses ya da video ekle</string>
     <string name="studio_export_missing_media">Dışa aktarılamıyor: %1$d medya dosyası eksik. Lütfen önce yeniden bağla.</string>
     <string name="studio_export_preparing_slides">%1$d animasyonlu slayt hazırlanıyor…</string>
-    <string name="studio_marquee_objects_selected">%1$d nesne seçildi</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="other">%1$d nesne seçildi</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d silindi</string>
     <string name="studio_marquee_locked_kept">\" · %1$d kilitli, korundu\"</string>
     <string name="studio_marquee_skipped">\" · %1$d atlandı\"</string>
@@ -119,7 +121,9 @@
     <string name="studio_puppet_islands_warning">Bu resim %1$d ayrı parçadan oluşuyor, yalnızca en büyüğüne iskelet kuruldu. Parçaları birleştir ya da her seferinde bir parçaya iskelet kur.</string>
     <string name="studio_time_jump_unreadable">Bu zaman okunamadı</string>
     <string name="studio_dual_stream_prompt">“%1$s” klibinin eşzamanlı bir web kamerası dosyası var (“%2$s”). İkisi de bağlı ekran + web kamerası çifti olarak eklensin mi?</string>
-    <string name="studio_duplicate_undo_label">%1$d nesneyi çoğalt</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">%1$d nesneyi çoğalt</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d çoğaltıldı</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d kilitli, atlandı\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d atlandı\"</string>

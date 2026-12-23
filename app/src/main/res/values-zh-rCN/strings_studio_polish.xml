@@ -133,7 +133,9 @@
     <string name="export_keep_awake_desc">屏幕关闭时，手机为了省电会放慢导出，最多慢到 4 倍。导出结束前屏幕会一直亮着，即使你继续编辑也是。</string>
     <string name="export_range_error">请输入早于结束时间的开始时间，比如 0:12.5 → 0:30，并且要在项目范围内（%1$s）。</string>
     <string name="drawer_frost">磨砂：把抽屉后面的画面模糊</string>
-    <string name="group_move_undo">移动 %1$d 个项目</string>
+    <plurals name="group_move_undo">
+        <item quantity="other">移动 %1$d 个项目</item>
+    </plurals>
     <string name="pip_sound_off">这个叠加层的声音是关着的。在它的抽屉里打开，就能看到它的声音条。</string>
     <string name="text_done">完成</string>
     <string name="text_done_desc">完成这段文字的编辑：收起键盘并关闭抽屉</string>

@@ -83,7 +83,10 @@
     <string name="studio_export_nothing_to_export">Rien à exporter pour l\'instant : ajoute d\'abord de l\'audio ou de la vidéo</string>
     <string name="studio_export_missing_media">Export impossible : %1$d fichier(s) média manquant(s). Relie-les d\'abord.</string>
     <string name="studio_export_preparing_slides">Préparation de %1$d diapo(s) animée(s)…</string>
-    <string name="studio_marquee_objects_selected">%1$d objets sélectionnés</string>
+    <plurals name="studio_marquee_objects_selected">
+        <item quantity="one">%1$d objet sélectionné</item>
+        <item quantity="other">%1$d objets sélectionnés</item>
+    </plurals>
     <string name="studio_marquee_deleted">%1$d supprimé(s)</string>
     <string name="studio_marquee_locked_kept">\" · %1$d verrouillé(s), gardé(s)\"</string>
     <string name="studio_marquee_skipped">\" · %1$d ignoré(s)\"</string>
@@ -119,7 +122,9 @@
     <string name="studio_puppet_islands_warning">Cette image est en %1$d morceaux séparés : seul le plus grand est équipé. Réunis-les, ou équipe un morceau à la fois.</string>
     <string name="studio_time_jump_unreadable">Impossible de lire cet instant</string>
     <string name="studio_dual_stream_prompt">« %1$s » a un fichier webcam synchronisé (« %2$s »). Ajouter les deux comme paire écran + webcam liée ?</string>
-    <string name="studio_duplicate_undo_label">Dupliquer %1$d objets</string>
+    <plurals name="studio_duplicate_undo_label">
+        <item quantity="other">Dupliquer %1$d objets</item>
+    </plurals>
     <string name="studio_duplicate_done">%1$d dupliqué(s)</string>
     <string name="studio_duplicate_locked_skipped">\" · %1$d verrouillé(s), ignoré(s)\"</string>
     <string name="studio_duplicate_skipped">\" · %1$d ignoré(s)\"</string>

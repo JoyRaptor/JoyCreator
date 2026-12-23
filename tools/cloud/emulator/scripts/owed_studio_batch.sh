@@ -12,14 +12,11 @@ echo "timeline box: $L $T $R $B"
 if tap_text btn_select_mode >/dev/null 2>&1 && [ -n "${B:-}" ]; then
     settle 2; shot p012_select_on
     swipe $((L + 20)) $((B - 15)) $((R - 20)) $((T + 60)) 900; settle 2; shot p012_boxed
-    # long-press a selected object: walk up the rows until the batch menu opens
+    # the list behind More (12-23: a hold picks now, it no longer opens a menu). Joybot moves beside the list, which can
+    # keep the screen from being read: a stale read is thrown away and it is read again
     open_menu() {
-        local y
-        for y in $((T + 150)) $((T + 210)) $((T + 270)) $((T + 330)) $((T + 390)) $((B - 60)); do
-            hold $((L + (R - L) * 3 / 5)) "$y" 900; settle 2
-            has "Trim selected" && return 0
-        done
-        return 1
+        tap_text "Fade, trim, line up" >/dev/null || return 1
+        settle 2; has_fresh "Trim selected"
     }
     if open_menu; then
         shot p012_menu; pass "P012 the batch menu offers Fade selected and Trim selected"
@@ -32,7 +29,7 @@ if tap_text btn_select_mode >/dev/null 2>&1 && [ -n "${B:-}" ]; then
         tap_text btn_undo >/dev/null 2>&1 || tap_text "=Undo" >/dev/null 2>&1; settle 4; shot p012_undone
         echo "after one undo: $(ends TEST-p012)"
         # fade all three together, then one undo (the selection stays after a batch step)
-        if open_menu || { tap_text btn_select_mode >/dev/null 2>&1; settle 1; has btn_select_mode; swipe $((L + 20)) $((B - 15)) $((R - 20)) $((T + 60)) 900; settle 2; open_menu; }; then
+        if open_menu; then
             tap_text "Fade selected" >/dev/null; settle 2; shot p012_fade_side; listing fade_side 20
             tap_text "Fade in and out" >/dev/null 2>&1; settle 2; shot p012_fade_len; listing fade_len 20
             tap_text "0.5" >/dev/null 2>&1; settle 4; shot p012_faded

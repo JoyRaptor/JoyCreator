@@ -275,6 +275,35 @@ final class CaptureCamera {
         if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.setExposureCompensation(c, ev));
     }
 
+    /** Focus stays where it is, or follows by itself. The recorder saves it too; saved here for when it is not running. */
+    void holdFocus(@NonNull Context c, boolean hold) {
+        int af = hold ? android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_OFF
+                : android.hardware.camera2.CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO;
+        SharedPreferencesManager.getInstance(c).setSavedAfMode(af);
+        if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.setAfMode(c, af));
+    }
+
+    /** Brightness stays where it is, or follows by itself. */
+    void holdLight(@NonNull Context c, boolean hold) {
+        SharedPreferencesManager.getInstance(c).setSavedAeLock(hold);
+        if (serviceRunning(c)) startQuiet(c, RecordingControlIntents.toggleAeLock(c, hold));
+    }
+
+    /** The front camera's picture as in a mirror, or as others see you. */
+    void mirror(@NonNull Context c, boolean on) {
+        SharedPreferencesManager.getInstance(c).setFrontVideoMirrorEnabled(on);
+        if (!serviceRunning(c)) return;
+        startQuiet(c, new Intent(c, RecordingService.class).setAction(Constants.INTENT_ACTION_SET_FRONT_VIDEO_MIRROR)
+                .putExtra(Constants.EXTRA_FRONT_VIDEO_MIRROR_ENABLED, on));
+    }
+
+    /** How much brighter one exposure step is, in stops; a third when the camera will not say. */
+    static float exposureStep(@NonNull Context c) {
+        CameraCharacteristics ch = characteristics(c);
+        android.util.Rational r = ch == null ? null : ch.get(CameraCharacteristics.CONTROL_AE_COMPENSATION_STEP);
+        return r != null && r.floatValue() > 0f ? r.floatValue() : 1f / 3f;
+    }
+
     /** {min ev, max ev} for the chosen camera; ±6 when the camera will not say. */
     static int[] exposureRange(@NonNull Context c) {
         CameraCharacteristics ch = characteristics(c);

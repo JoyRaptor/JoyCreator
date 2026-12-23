@@ -22,6 +22,8 @@ final class CapturePicture implements View.OnTouchListener {
         /** The slide's vertical travel so far since the finger went down ({@code begin}: a new slide). */
         void onSlide(float dySinceStart, int height, boolean begin);
         void onDoubleTap();
+        /** A finger resting on the picture. */
+        default void onHold() { }
     }
 
     private final Host host;
@@ -44,6 +46,10 @@ final class CapturePicture implements View.OnTouchListener {
                 View v = currentView;
                 if (v != null) host.onFocusAt(e.getX(), e.getY(), v.getWidth(), v.getHeight());
                 return true;
+            }
+
+            @Override public void onLongPress(@NonNull MotionEvent e) {
+                if (!sliding && !pinching) host.onHold();
             }
 
             @Override public boolean onDoubleTap(@NonNull MotionEvent e) {

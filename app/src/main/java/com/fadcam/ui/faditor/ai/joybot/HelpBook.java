@@ -203,8 +203,8 @@ public final class HelpBook {
                             + "the file in your Joy Creator folder and offers to add it to the open project.",
                     "studio", null, "add_asset"),
             new Topic("transitions", "transition|crossfade|wipe",
-                    "Tap Transitions in the tool row, then tap a card (Crossfade, Fade Black, Wipe...) to put it at "
-                            + "the nearest seam, or drag it onto a cut. You need at least two video clips. Or I can put a "
+                    "Tap Transitions in the tool row, then tap a card (Crossfade, Fade to black, Wipe...) to put it "
+                            + "at the nearest seam, or drag it onto a cut. You need at least two video clips. Or I can put a "
                             + "gentle crossfade on every cut.",
                     "studio", "transitions", "transitions"),
             new Topic("visualizer", "visuali|waveform|spectrum|bars that move|audio bars",
@@ -219,8 +219,8 @@ public final class HelpBook {
             new Topic("opacity", "opacity|transparen|see through|fade a clip",
                     "Opacity is in the tool strip.", "studio", null, "opacity"),
             new Topic("effects", "filter|color|colour|effect|fx|adjust|grade|blur",
-                    "Filter is in the tool strip. Adjust opens the effects for whatever is selected. For a layer that "
-                            + "grades everything below it, tap Add, then FX Adjustment Layer.",
+                    "Filter is in the tool strip. Adjust opens the effects for whatever is selected. For a layer "
+                            + "that grades everything below it, tap Add, then FX adjustment layer.",
                     "studio", null, "filter"),
             new Topic("beats", "beat|rhythm|on the beat",
                     "Select a music or sound clip and tap Beats in the tool row (swipe up on the row to see every "
@@ -237,7 +237,7 @@ public final class HelpBook {
             new Topic("export", "export|save the video|render|share the video|post|upload|finished video|save my video|"
                     + "save+video|download my video|finish+video|export my video",
                     "Tap the Export icon at the top right of the Studio, next to me (on a wide or sideways screen it "
-                            + "is at the end of the play row). Then tap Export Now. The video lands in your Joy Creator "
+                            + "is at the end of the play row). Then tap Export now. The video lands in your Joy Creator "
                             + "folder; find it in the Library.", "studio", null),
             new Topic("export_safety", "cancel an export|cancel the export|stop an export|stop the export"
                     + "|export stuck|export is stuck|export failed|export went wrong|export overwrote|export replaced"
@@ -375,9 +375,8 @@ public final class HelpBook {
                             + "app's rebuildable caches, and lists your biggest files so an unused one can go to Trash.",
                     "space", null),
             new Topic("trash", "trash|deleted|bin|recover",
-                    "Hold the Joy Creator logo at the top of the lobby to open Recently deleted, where things you "
-                            + "deleted wait 30 days before they go for good. The Library's sliders button, then Trash, opens "
-                            + "the same place.", "trash", null),
+                    "Hold the Joy Creator logo at the top of the lobby to open Trash, where things you deleted wait "
+                            + "30 days before they go for good. The Library's sliders button, then Trash, opens the same place.", "trash", null),
             new Topic("ai", "api key|key|openrouter|model|ai setting|connect|free ai|need an ai key|ai key|need a key",
                     "Say “connect an AI” and I'll walk you through it, step by step (there's a free one). "
                             + "Or tap ⚙ at the top of this chat: paste an OpenRouter key (the free model costs nothing), "
@@ -500,8 +499,8 @@ public final class HelpBook {
                             + "|reorder an image sequence|sprite export order"
                     + "|sprite frames as files|export the frames",
                     "In Sprite Lab's Export section, open Bake a new sheet: Bake sheet + JSON makes a new sheet, and "
-                            + "Frames saves numbered PNGs into a new folder in the project each time. Pictures keep their order"
-                            + " and detail; if memory forced a smaller size, the message says so.",
+                            + "Frames saves numbered PNGs into a new folder in the project each time. Pictures keep their "
+                            + "order and detail; if memory forced a smaller size, the message says so.",
                     "spritelab", null),
 
             // ── Second batch of STATE rows that said Help: pending (cloud job 20, 12-03) ──
@@ -659,8 +658,8 @@ public final class HelpBook {
             new Topic("sprite_bake", "bake a clean sprite sheet|bake a sprite sheet|bake my sprite sheet"
                             + "|bake the sprite sheet|bake a clean sheet|bake a new sheet|bake the sheet|bake|clean sheet"
                             + "|flatten the sheet",
-                    "In Sprite Lab, open Bake a new sheet and pick Fit to art, Keep cell size or Fill. Choose PNG or JPG, "
-                            + "then tap Bake sheet + JSON. The original sheet is never changed.",
+                    "In Sprite Lab, open Bake a new sheet and pick Fit to art, Keep cell size or Fill. Choose PNG or "
+                            + "JPG, then tap Bake sheet + JSON. The original sheet is never changed.",
                     "spritelab", null),
             new Topic("sprite_export", "sprite json|export a sprite|export the sprite|export sprite|export my sprite"
                             + "|sprite file|sidecar|save the sprite",
@@ -673,7 +672,7 @@ public final class HelpBook {
                             + "Then drag the sprite on the preview.", "studio", null, "sprites"),
             new Topic("joybrush_open", "open a drawing|open my drawing|my drawings|drawing library|saved drawing"
                             + "|open joy brush|open joybrush",
-                    "Open Joy Brush from the lobby: the big picture (Carry on) opens your last drawing, and the "
+                    "Open JoyBrush from the lobby: the big picture (Carry on) opens your last drawing, and the "
                             + "Drawings row under it has the rest, newest first. Tap one to open it. Your drawings also sit in "
                             + "your Joy Creator folder, and the Library shows them under Drawings.", "joybrush", null),
             new Topic("record_screen", "screen recording|record my screen|record the screen|record a screen|record my phone|"
@@ -690,7 +689,7 @@ public final class HelpBook {
                             + "Start one in Capture as usual.", "record", null),
             new Topic("library_open_studio", "edit a recording|edit my recording|edit a video|edit my video"
                             + "|open a recording|open my recording|recording in the studio|recording into the studio",
-                    "In the Studio, tap Add, then Video clip, and pick the recording from Your Recordings.",
+                    "In the Studio, tap Add, then Video clip, and pick the recording from Your recordings.",
                     "studio", null, "add_asset"),
             new Topic("library_exports", "where is my export|where did my export|my exports|exported video|exported file"
                             + "|find my export|export file",
@@ -700,22 +699,22 @@ public final class HelpBook {
                     + "undo delete|undo a delete|deleted by accident|deleted+accident|deleted+back|get it back|"
                     + "deleted my|deleted something|undelete|recover",
                     "Right after you delete something in the Library, tap Undo at the bottom. Later: Settings › "
-                            + "Folder and storage › Recently deleted (or hold the Joy Creator logo at the top of the lobby). "
-                            + "Press and hold the thing you want back, then tap Restore. Things wait there 30 days. In a room, "
-                            + "the Undo button takes back your last steps.",
+                            + "Folder and storage › Trash (or hold the Joy Creator logo at the top of the lobby). Press and "
+                            + "hold the thing you want back, then tap Restore. Things wait there 30 days. In a room, the Undo "
+                            + "button takes back your last steps.",
                     "setup", null),
             new Topic("chroma", "green screen|greenscreen|chroma|blue screen|key out|remove the green"
                     + "|luma key|black see through|black see-through|white see through|white see-through"
                     + "|remove the black|remove black background|remove the white|remove white background"
                     + "|key out black|key out white|key out the dark|key out the bright",
-                    "Double-tap a picture or video overlay, open its Chroma key tab, turn on Key out a colour, then "
-                            + "pick Colour (for a green screen: tap the green swatch or Pick from video, then tap the green), "
-                            + "Dark (black turns see-through) or Bright (white turns see-through). Adjust Tolerance, Edge "
-                            + "softness and Choke / spread until the edges look clean.",
+                    "Double-tap a picture or video overlay, open its Green screen tab, turn on Key out a colour, "
+                            + "then pick Colour (for a green screen: tap the green swatch or Pick from video, then tap the "
+                            + "green), Dark (black turns see-through) or Bright (white turns see-through). Adjust Tolerance, "
+                            + "Edge softness and Choke / spread until the edges look clean.",
                     "studio", null),
             new Topic("mask", "mask|spotlight|show only inside|shape over|cut out a shape|circle around",
                     "Double-tap a picture or video overlay, open its Mask tab and tap + (Add a mask shape). Set "
-                            + "Center X, Center Y, Width and Height. The shape cuts that part out; turn on Show only inside "
+                            + "Centre X, Centre Y, Width and Height. The shape cuts that part out; turn on Show only inside "
                             + "the box to keep only that part instead. On a picture, the mask is applied when you export.",
                     "studio", null),
             new Topic("puppet", "puppet|bend a picture|bend the picture|bend my picture|bend a photo|rig a picture"
@@ -750,9 +749,9 @@ public final class HelpBook {
                             + "the preview too; a video overlay's blend shows only in the export.", "studio", null),
             new Topic("fx_layer", "adjustment layer|fx layer|fx adjustment|effect over everything|effects over everything"
                             + "|effect on everything|effects on everything|grade everything|adjust everything",
-                    "Tap Add in the tool strip, then FX Adjustment Layer. It grades everything beneath it, over the "
-                            + "whole project to start with, and its drawer opens with Effects, Mask, Chroma key and Blend mode "
-                            + "tabs. The Start here and End here chips in the Effects tab shorten it.", "studio", null, "add_asset"),
+                    "Tap Add in the tool strip, then FX adjustment layer. It grades everything beneath it, over the "
+                            + "whole project to start with, and its drawer opens with Effects, Mask, Green screen and Blend "
+                            + "mode tabs. The Start here and End here chips in the Effects tab shorten it.", "studio", null, "add_asset"),
             new Topic("share_add", "add to timeline|drop it on the timeline|onto the timeline|shared clip|shared video"
                             + "|shared picture|after sharing"
                     + "|start a project with|share to start a project|start a project from shared"
@@ -884,10 +883,9 @@ public final class HelpBook {
                     + "|library chips|sort the library|sort my library|grid or list|list view|library view|shared in"
                     + "|find a recording|classic records",
                     "In the Library, the chips across the top filter by kind and show a count for each; Recordings "
-                            + "adds a second row (All, Camera, Screen, Stream, Dual). Search sits above "
-                            + "the keyboard, and “shared in” shows what you shared into Joy Creator. The header buttons "
-                            + "cycle the sort and switch between grid and list. The old Records tab is still there as "
-                            + "Classic Records.",
+                            + "adds a second row (All, Camera, Screen, Stream, Dual). Search sits above the keyboard, and "
+                            + "“shared in” shows what you shared into Joy Creator. The header buttons cycle the sort and "
+                            + "switch between grid and list. The old Records tab is still there as Classic Library.",
                     "library", null),
             new Topic("library_projects", "new project|make a project|start a project|create a project|rename a project"
                     + "|rename my project|projects view|my projects",
@@ -914,8 +912,8 @@ public final class HelpBook {
                     "setup", null),
             new Topic("settings_location", "location in video|location in my video|gps in|embed location|location metadata"
                     + "|put my location|location in the file",
-                    "In Settings, under Recording, the “Location in video files” row opens Location & Privacy > "
-                            + "Embed Location Metadata, the switch that puts the GPS position in your videos.",
+                    "In Settings, under Recording, the “Location in video files” row opens Location & Privacy > Save "
+                            + "location in the video, the switch that puts the GPS position in your videos.",
                     "setup", null),
             new Topic("settings_tips", "camera tips|tips carousel|tips in settings|the tips row|tips row",
                     "In Settings, under About and help, the Tips row opens 11 tips about Joy Creator: your folder, "
@@ -964,9 +962,9 @@ public final class HelpBook {
                     "setup", null),
             new Topic("watermark", "watermark|stamp on my video|stamp the time|time stamp on|timestamp on"
                     + "|burn the time|captured by|recorded by joy",
-                    "Settings › Recording › Watermark. Watermark Style picks what's stamped on camera recordings, "
-                            + "photos and screen recordings: Time with Joy Creator, Brand Label Only, Timestamp, or No "
-                            + "Watermark (the default). The same screen can add your location and your own text.",
+                    "Settings › Recording › Watermark. Watermark style picks what's stamped on camera recordings, "
+                            + "photos and screen recordings: Time with Joy Creator, Brand label only, Timestamp, or No "
+                            + "watermark (the default). The same screen can add your location and your own text.",
                     "setup", null),
             new Topic("about", "about joy creator|about the app|about this app|app version|what version|which version"
                     + "|version number|licences|licenses|open source|who made",
@@ -983,7 +981,7 @@ public final class HelpBook {
                     + "|find cars|find a car|find my pet|events timeline|activity summary|snapshot gallery|who came",
                     "Smart Detection (Detect on the lobby floor) keeps snapshots of people, vehicles, pets and "
                             + "objects your camera saw while it recorded. Open one to jump to that moment in the video. The "
-                            + "menu button at the top has Activity Summary and Export Center. Switch it on in Settings › Labs "
+                            + "menu button at the top has Activity summary and Export Center. Switch it on in Settings › Labs "
                             + "› Smart Detection › Enable Smart Detection; it also needs Motion Lab turned on.",
                     "finder", null),
             // ── 11-13 (BOT-A7): STATE rows that had "help mapping pending" ──
@@ -992,7 +990,7 @@ public final class HelpBook {
                     "In the Library, hold anything for its options: Open, Save to gallery, Open in Studio, Details "
                             + "(videos), Rename, Move, Save the sound (videos), Share and Move to Trash (tap it twice). Choose "
                             + "several, at the top, lets you pick many: the bar at the bottom saves them to the gallery, opens "
-                            + "one video in the Studio or moves them to Trash. Recently deleted brings things back.",
+                            + "one video in the Studio or moves them to Trash, where you can put them back.",
                     "library", null),
             new Topic("vislab_words_look", "words in a look|textlab look in vislab|my words in a look|title look in vislab"
                     + "|chrome words in vislab|poster words in vislab",
@@ -1178,7 +1176,7 @@ public final class HelpBook {
             new Topic("send_to_studio", "send to studio|send my drawing to studio|send a board|open in spritelab"
                     + "|send this to studio|export to another place|use my drawing in a video",
                     "In JoyBrush, a board's Export sheet has Send to Studio (animation or picture board) or Open in "
-                            + "Sprite Lab (sprite board). For the whole drawing: Joybot → Files → Export…, pick Whole drawing "
+                            + "SpriteLab (sprite board). For the whole drawing: Joybot → Files → Export…, pick Whole drawing "
                             + "and Flat picture, then Send to Studio. It arrives as a new project, or a new layer in one you "
                             + "pick.", "joybrush", null),
             new Topic("paint_on_frame", "paint on a frame|draw on a frame|draw on my video|paint on this frame"
@@ -1216,7 +1214,7 @@ public final class HelpBook {
             new Topic("studio_audio_only", "audio only|just the audio|only the audio|export the audio|export audio|m4a|sound only export"
                     + "|save the sound|music only|extract the soundtrack",
                     "Tap Export (the arrow icon in the top bar, beside Joybot), tick Export audio only (.m4a), then "
-                            + "tap Export Now. It saves the project's whole sound, including the parts of video clips that "
+                            + "tap Export now. It saves the project's whole sound, including the parts of video clips that "
                             + "have none (they stay silent), as one audio file with no video. The file lands in your Joy "
                             + "Creator folder; find it in the Library.",
                     "studio", null),
@@ -1430,7 +1428,7 @@ public final class HelpBook {
             new Topic("joybot_beside", "chat beside|beside my work|joybot side panel|side panel|floating card|chat on a wide screen"
                     + "|chat covers|keep working while joybot|keep editing while|move the chat",
                     "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and in "
-                            + "the lobby, Studio, Library, SpriteLab, MusicScape and TitleScreen you can keep working. In ⚙, "
+                            + "the lobby, Studio, Library, Sprite Lab, MusicScape and TitleScreen you can keep working. In ⚙, "
                             + "“The chat on a wide screen” picks Side panel or Floating card. On an upright phone ⚙ has a tick "
                             + "box instead: “A card I can move and size, instead of the full screen”.",
                     null, null),
@@ -1627,9 +1625,9 @@ public final class HelpBook {
             new Topic("avatar_act_from_video", "act from a video|act from video|copy a video onto my character|character follow a video"
                     + "|avatar follow a video|lip sync from a video|keep as driver|bake the acting",
                     "In Studio tap your character's layer, then the film button, Act from a video. For each video or "
-                            + "sound tick Lips, Head, Eyes and blinks, Brows or Leaning, nudge Earlier or Later, then tap Read."
-                            + " Keep as driver leaves the video hidden and re-reads it if you move or trim it; Bake keeps the "
-                            + "keyframes.",
+                            + "sound tick Lips, Head, Eyes and blinks, Brows or Leaning, nudge Earlier or Later, then tap "
+                            + "Read. Keep as driver leaves the video hidden and re-reads it if you move or trim it; Lock in "
+                            + "keeps the keyframes.",
                     "studio", null),
             new Topic("avatar_scenes", "avatar scene|new scene|make a scene|director's chair|directors chair|director chair"
                     + "|several characters|two characters|more than one character|add a backdrop to my scene",
@@ -1689,16 +1687,16 @@ public final class HelpBook {
                     "record", null),
             new Topic("sprite_merge", "merge sprite sheets|merge sheets|merge my sheets|combine sprite sheets|combine my sheets"
                     + "|bake several sheets|bake all my sheets|sheets into one",
-                    "In Sprite Lab's Export section, open Bake a new sheet and tap the sheets under merge in. All and"
-                            + " None set them all (shown with two or more other sheets); hold a sheet to switch the whole run "
-                            + "from the last one you tapped. Then tap Bake sheet + JSON.",
+                    "In Sprite Lab's Export section, open Bake a new sheet and tap the sheets under merge in. All "
+                            + "and None set them all (shown with two or more other sheets); hold a sheet to switch the whole "
+                            + "run from the last one you tapped. Then tap Bake sheet + JSON.",
                     "spritelab", null),
             new Topic("sprite_rig", "build a rig|build a rig from my sprite sheet|build a rig from a sprite sheet"
                     + "|rig from a sprite sheet|rig from my sheet|avatar from a sprite sheet|avatar from my sheet"
                     + "|avatar from a sheet|viseme|mouth shapes for an avatar",
-                    "In Sprite Lab, pick a cell and tag its mouth sound under Viseme. Then in the Export section open"
-                            + " JSON and tap Build a rig: it makes an avatar in this project with those mouth shapes already "
-                            + "matched, and opens Avatar Studio.",
+                    "In Sprite Lab, pick a cell and tag its mouth sound under Mouth shape. Then in the Export "
+                            + "section open JSON and tap Build a rig: it makes an avatar in this project with those mouth "
+                            + "shapes already matched, and opens Avatar Studio.",
                     "spritelab", null),
             new Topic("sprite_keyboard", "sprite keyboard|keyboard in sprite|keyboard in the sprite|keyboard shortcuts in sprite"
                     + "|sprite shortcuts|arrow keys|nudge with the arrows",
@@ -1767,10 +1765,9 @@ public final class HelpBook {
             // 12-22: what a new person asks first, in their words (tools/jvm-harness/help_questions.txt).
             new Topic("lost_drawing", "where did my drawing go|where are my drawings|where is my drawing|lost my drawing|"
                     + "drawing disappeared|drawing+gone|find+drawing|where+drawing|old drawing",
-                    "Your drawing saved itself. In the lobby's Joy Brush room, the big picture (Carry on) opens your "
+                    "Your drawing saved itself. In the lobby's JoyBrush room, the big picture (Carry on) opens your "
                             + "last one, and the Drawings row under it has the rest. The Library shows them too, under "
-                            + "Drawings. If it was deleted: Settings › Folder and storage › Recently deleted, hold it, then "
-                            + "Restore.",
+                            + "Drawings. If it was deleted: Settings › Folder and storage › Trash, hold it, then Restore.",
                     "joybrush", null),
             new Topic("uninstall_keep", "uninstall|delete the app|remove the app|reinstall|lose everything|lose my work|lose my stuff",
                     "Everything in your Joy Creator folder stays on the phone if the app is removed. Install it "
@@ -1782,8 +1779,8 @@ public final class HelpBook {
                     + "running out of space|taking up space|out of storage",
                     "Settings › Folder and storage › Space (or tap the storage line at the top of the lobby). Clear, "
                             + "under Inside the app, clears the part that can be made again; your work is not touched. Biggest "
-                            + "files shows what else takes room, and an unused one can go to Trash. Emptying Recently deleted "
-                            + "is what really frees that room.",
+                            + "files shows what else takes room, and an unused one can go to Trash. Emptying Trash is what "
+                            + "really frees that room.",
                     "space", null),
             new Topic("crash_report", "app crashed|crashed|crash report|crash+report|keeps crashing|keeps closing|app froze|app+closed|"
                     + "stopped working|app+freez",
@@ -1825,8 +1822,8 @@ public final class HelpBook {
                     "setup", null),
             new Topic("new_project", "start a new video|start+video|new video|new project|start+project|make a video|make a movie|"
                     + "edit a video|start editing|edit my video",
-                    "In the lobby, tap Project in the New row. Start New Project asks where your video comes from: "
-                            + "Browse Device, Your Recordings, Blank audio project or Start from a template. Pick one and the "
+                    "In the lobby, tap Project in the New row. Start new project asks where your video comes from: "
+                            + "Browse device, Your recordings, Blank audio project or Start from a template. Pick one and the "
                             + "Studio opens. Already have the video in the Library? Hold it and tap Open in Studio.",
                     "studio", null),
             new Topic("send_video", "send+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"
@@ -1947,19 +1944,19 @@ public final class HelpBook {
             new Topic("studio_colours", "colours look better|colors look better|colour+better|color+better|brighter|too dark|lighting|"
                     + "colour correct|color correct|contrast|saturation|look warmer|more colourful|more colorful",
                     "Select the clip and tap Filter in the tool strip. Pick a look, or slide Exposure, Contrast, "
-                            + "Saturation, Temperature and more. To grade everything at once, tap Add, then FX Adjustment "
-                            + "Layer.",
+                            + "Saturation, Temperature and more. To grade everything at once, tap Add, then FX adjustment "
+                            + "layer.",
                     "studio", null, "filter"),
             new Topic("studio_fade", "fade in|fade out|fade+out|fade to black|fade the music|fade+music|fade+sound|fade a clip",
                     "Sound: open the clip's drawer and slide Fade in and Fade out. Pictures and titles: drag the "
                             + "little knob at the start or end of its bar on the timeline. Between two video clips: tap "
-                            + "Transitions, then Crossfade or Fade Black.",
+                            + "Transitions, then Crossfade or Fade to black.",
                     "studio", null, "transitions"),
             new Topic("studio_blur_face", "blur a face|blur+face|hide a face|hide+face|blur something|blur+out|pixelate|censor a face|"
                     + "blur+number plate|blur part",
                     "Quickest: open the video from the Library, tap the scissors beside me, then Blur faces. The "
                             + "blur follows each face, and your original is never changed. For anything else, in the Studio: "
-                            + "tap Add, then FX Adjustment Layer, add Gaussian Blur, then in its Mask tab tap + and turn on "
+                            + "tap Add, then FX adjustment layer, add Gaussian Blur, then in its Mask tab tap + and turn on "
                             + "Show only inside the box. That one stays where you put it.",
                     "studio", null),
             new Topic("studio_zoom", "zoom in|zoom on|zoom+video|zoom+clip|zoom+picture|ken burns|slow zoom|close up",
@@ -1982,9 +1979,9 @@ public final class HelpBook {
             new Topic("studio_remove_background", "remove the background|remove+background|background+video|green screen|greenscreen|"
                     + "cut out a person|background+gone|change the background",
                     "If the background is one plain colour, like a green screen: tap Add, then Video overlay (PiP), "
-                            + "and pick that video. Double-tap it, open its Chroma key tab, turn on Key out a colour, tap Pick "
-                            + "from video and tap the colour, then slide Tolerance until it's gone. I can't cut a person out "
-                            + "of an ordinary background; a Mask can hide the edges.",
+                            + "and pick that video. Double-tap it, open its Green screen tab, turn on Key out a colour, tap "
+                            + "Pick from video and tap the colour, then slide Tolerance until it's gone. I can't cut a person "
+                            + "out of an ordinary background; a Mask can hide the edges.",
                     "studio", null, "add_asset"),
             new Topic("studio_reverse", "reverse|backward|rewind a video|play+back to front",
                     "There is no reverse yet. The nearest: select the clip, tap Loop, pick Ping-pong and extend it. "
@@ -2014,7 +2011,7 @@ public final class HelpBook {
                             + "padlock) stops it being moved. Each is one Undo. Sounds have Lock and Mute.",
                     "studio", null),
             new Topic("joybrush_new", "start a drawing|start+drawing|new drawing|make a drawing|start drawing|new canvas|new page",
-                    "In the lobby's Joy Brush room, tap New: a page the size of your screen. Hold it instead to pick "
+                    "In the lobby's JoyBrush room, tap New: a page the size of your screen. Hold it instead to pick "
                             + "a size: square, wide, tall, A4 or from a photo. Already in JoyBrush: Joybot → Files → New "
                             + "drawing.",
                     "joybrush", null),
@@ -2073,8 +2070,8 @@ public final class HelpBook {
                             + "turn it. Once you have drawn with a pen, one finger moves the page too.",
                     "joybrush", null),
             new Topic("delete_drawing", "delete a drawing|delete+drawing|throw away a drawing|remove+drawing",
-                    "In the lobby's Joy Brush room, open Drawings, hold the drawing and tap Delete. Or hold it in "
-                            + "the Library and tap Move to Trash. It waits in Recently deleted, so you can get it back.",
+                    "In the lobby's JoyBrush room, open Drawings, hold the drawing and tap Delete. Or hold it in the "
+                            + "Library and tap Move to Trash. It waits in Trash, so you can get it back.",
                     "joybrush", null),
             new Topic("avatar_me", "cartoon of me|cartoon+me|cartoon+talk|character that talks|cartoon that talks|animated me|"
                     + "talking character|avatar of me|looks like me",
@@ -2129,7 +2126,7 @@ public final class HelpBook {
                     + "visualizer+video|visualiser+video|export this look|export",
                     "MusicScape has no export of its own. Tap A song and pick your song, choose a look, then tap "
                             + "Send to Studio at the top. The Studio opens with the look on your music; tap its Export icon, "
-                            + "then Export Now.",
+                            + "then Export now.",
                     "vislab", null),
             new Topic("vislab_song", "my own song|use my song|own music|play my song|choose a song|pick a song|different song|"
                     + "change the song|change+song|change the music",

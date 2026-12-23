@@ -22,6 +22,7 @@ Paths are under `app/src/main/java/`. Behind [owner question 14](owner-questions
 | **Lists of AI models** | Nothing about you. From OpenRouter or your AI service | `ModelCatalog.java`, `ai/ModelCapabilities.java` |
 | **Speech model downloads** | Nothing about you. From alphacephei.com, huggingface.co | `com/fadcam/ui/faditor/transcript/TranscriptionEngine.java` |
 | **Weather, place names** (off at the start) | Your location. To Open-Meteo, OpenStreetMap | `com/fadcam/network/WeatherService.java`, `com/fadcam/services/LocationGeocoder.java` |
+| **Cards (slides) that use something from the web** (built, not landed yet; told by the Joybot closeout session, not read in the code) | The full address asked for, the app's name "JoyCreator", and what any website sees (internet address, time). No cookies, no phone model. Asked again whenever the card is shown or drawn. To whichever website the card names, always over https. Our own cards load nothing; a person's own card isn't asked about; someone else's card waits for Allow | `com/fadcam/ui/faditor/slides/` |
 | **Update check and What's New** (not in the Play build) | Nothing about you. From github.com | `cc/joycreator/updates/` |
 
 `app/src/main/res/xml/network_security_config.xml` makes Android refuse unencrypted web addresses, except this phone itself.
@@ -36,10 +37,11 @@ Paths are under `app/src/main/java/`. Behind [owner question 14](owner-questions
 
 ## To check
 
-- **Joybot talking to an AI on the computer over Wi-Fi probably doesn't work.** It uses a plain address such as
-  `http://192.168.1.20:4096`, which the rule above refuses; over the USB cable it is allowed. Read, not tried.
-- **AI-made slides** are web pages. Outside scripts are refused, but an outside https picture is not
-  (`slides/SlideContract.java`).
+- **Joybot talking to an AI on the computer over Wi-Fi doesn't work for now** (confirmed by the Joybot closeout session). It uses a plain address such as
+  `http://192.168.1.20:4096`, which the rule above refuses; over the USB cable it is allowed. Once their work
+  lands, Joybot says so on screen.
+- **Cards (slides):** until that work lands, outside scripts are refused but an outside https picture is not
+  (`slides/SlideContract.java`). After it lands, read the code and compare it with the row above.
 
 ## What must be true before we may answer "Yes"
 

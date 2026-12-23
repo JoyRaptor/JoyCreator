@@ -424,3 +424,11 @@ can my kid draw with all fingers	JOYBRUSH	joybrush_fingers
 what do three fingers do	JOYBRUSH	joybrush_fingers
 where are the pen settings	JOYBRUSH	joybrush_fingers
 how do i change the finger gestuers	JOYBRUSH	joybrush_fingers
+# the sound editor (W1-P014)
+how do I make a podcast	LOBBY	sound_project
+can I edit just sound without a video	LOBBY	sound_project
+how do I edit a voice memo	LOBBY	sound_project
+how do I cut a word out of my recording	STUDIO	sound_cut
+how do I put a cut back	STUDIO	sound_cut
+what does tidy do	STUDIO	sound_tidy
+how do I clean up my podcast recording	STUDIO	sound_tidy

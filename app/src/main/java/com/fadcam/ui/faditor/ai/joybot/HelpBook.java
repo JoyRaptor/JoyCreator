@@ -90,10 +90,29 @@ public final class HelpBook {
                             + "Zoom, Bounce…): that puts them on the video. The Style and Fit tabs change the look and the "
                             + "size. I can do both in one go.",
                     "studio", "captions_new", "captions"),
+            // W1-P014: the sound editor.
+            new Topic("sound_project", "podcast|audio only|sound only|just sound|without film|record a voiceover with no|audio project|sound project|"
+                    + "record+only my voice|edit+audio file|edit+voice memo",
+                    "In the lobby, tap Project in the New row, then Sound. Tap Record and talk, or Bring in a sound for one "
+                            + "you have. A big close-up of it opens over the timeline, with Mark, Ums, gaps, Tidy and Words "
+                            + "above it.",
+                    "studio", null),
+            new Topic("sound_cut", "cut a word+recording|cut out of my recording|cut+out of my recording|cut+from my recording|cut a bit of the sound|cut+sentence|remove+sentence|"
+                    + "remove a word+recording|close-up|close up of the sound|cut+back in|put+cut back|bring back+cut",
+                    "Select the voice or sound clip and tap Close-up in the tool strip. Hold and sweep across the bit you "
+                            + "don't want (or tap Mark at each end), then tap Cut: the rest closes up. The + on the join puts "
+                            + "it back, even later. Words shows the talk as text, and sweeping works there too.",
+                    "studio", null),
+            new Topic("sound_tidy", "tidy|clean up my recording|clean up+podcast|clean up+voiceover|all in one go+recording",
+                    "Select the voice recording, tap Close-up in the tool strip, then Tidy. Tick what you want: Clean the "
+                            + "voice, Trim the quiet ends, and closing the long gaps. Taking out ums is a guess, so it starts "
+                            + "off. Tap Do it; one Undo takes it all back.",
+                    "studio", null),
             new Topic("ums", "ums|filler words|"
                     + "um |ums|filler|uh |stutter",
                     "Open Transcript (run it first if the clip has none), then tap Clean fillers. It lists the words it "
-                            + "found; tap Take out and they are skipped, and one Undo puts them back. Or just ask me to cut the ums.",
+                            + "found; tap Take out and they are skipped, and one Undo puts them back. For a voice recording, tap Close-up "
+                            + "in the tool strip, then Ums, gaps. Or just ask me to cut the ums.",
                     "studio", "cut_ums", "transcript"),
             new Topic("silence", "silen|quiet part|dead air|pause|gap",
                     "Select the clip and tap Clean in the Studio's tool strip (swipe up on the strip to see every "
@@ -1941,8 +1960,8 @@ public final class HelpBook {
             new Topic("new_project", "start a new video|start+video|new video|new project|start+project|make a video|make a movie|"
                     + "edit a video|start editing|edit my video",
                     "In the lobby, tap Project in the New row. Start new project asks where your video comes from: "
-                            + "Browse device, Your recordings, Blank audio project or Start from a template. Pick one and the "
-                            + "Studio opens. Already have the video in the Library? Hold it and tap Open in Studio.",
+                            + "Browse device, Your recordings, Sound or Start from a template. Pick one and the Studio opens. "
+                            + "Sound is for a podcast, a voiceover or music with no film. Already have the video in the Library? Hold it and tap Open in Studio.",
                     "studio", null),
             new Topic("send_video", "share+movie|share+film|video+someone|video+to someone else|clip+whatsapp|video+whatsapp|"
                     + "send+video|send+finished+video|share+finished+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"

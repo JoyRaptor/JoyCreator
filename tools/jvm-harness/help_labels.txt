@@ -622,7 +622,7 @@ app_language	Appearance	app/src/main/res/values/strings_settings_hub.xml	name="s
 new_project	Start new project	app/src/main/res/values/strings.xml	<string name="faditor_start_project">Start new project<
 new_project	Browse device	app/src/main/res/values/strings.xml	<string name="faditor_browse_device">Browse device<
 new_project	Your recordings	app/src/main/res/values/strings.xml	<string name="faditor_your_recordings">Your recordings<
-new_project	Blank audio project	app/src/main/res/values/strings_studio_leftovers.xml	<string name="studio_videosource_blank_audio_title">Blank audio project<
+new_project	Sound	app/src/main/res/values/strings_sound.xml	<string name="sound_door">Sound<
 new_project	Start from a template	app/src/main/res/values/strings_templates.xml	<string name="template_source_row_title">Start from a template<
 new_project	Open in Studio	app/src/main/res/values/strings_library.xml	>Open in Studio<
 send_video	Share	app/src/main/res/values/strings.xml	<string name="button_share">Share<
@@ -867,3 +867,21 @@ transcribe_ask	Don't ask me again	app/src/main/res/values/strings.xml	<string na
 transcribe_ask	Ask to transcribe when adding videos	app/src/main/res/values/strings.xml	<string name="faditor_settings_ask_transcribe_title">Ask to transcribe when adding videos<
 ums	Take out	app/src/main/res/values/strings_studio_leftovers.xml	<string name="filler_list_go">Take out<
 joybrush_fingers	Fingers and pen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/JbMenuGroups.kt	PEN("pen", "Fingers and pen"
+sound_project	Sound	app/src/main/res/values/strings_sound.xml	<string name="sound_door">Sound<
+sound_project	Record	app/src/main/res/values/strings_sound.xml	<string name="sound_start_record">Record<
+sound_project	Bring in a sound	app/src/main/res/values/strings_sound.xml	<string name="sound_start_open">Bring in a sound<
+sound_project	Mark	app/src/main/res/values/strings_sound.xml	<string name="sound_mark">Mark<
+sound_project	Ums, gaps	app/src/main/res/values/strings_sound.xml	<string name="sound_find">Ums, gaps<
+sound_project	Tidy	app/src/main/res/values/strings_sound.xml	<string name="sound_tidy">Tidy<
+sound_project	Words	app/src/main/res/values/strings_sound.xml	<string name="sound_words">Words<
+sound_cut	Close-up	app/src/main/res/values/strings_sound.xml	<string name="sound_closeup">Close-up<
+sound_cut	Mark	app/src/main/res/values/strings_sound.xml	<string name="sound_mark">Mark<
+sound_cut	Cut	app/src/main/res/values/strings_sound.xml	<string name="sound_cut">Cut<
+sound_cut	Words	app/src/main/res/values/strings_sound.xml	<string name="sound_words">Words<
+sound_tidy	Close-up	app/src/main/res/values/strings_sound.xml	<string name="sound_closeup">Close-up<
+sound_tidy	Tidy	app/src/main/res/values/strings_sound.xml	<string name="sound_tidy">Tidy<
+sound_tidy	Clean the voice	app/src/main/res/values/strings_sound.xml	<string name="sound_tidy_clean">Clean the voice<
+sound_tidy	Trim the quiet ends	app/src/main/res/values/strings_sound.xml	<string name="sound_tidy_ends">Trim the quiet ends<
+sound_tidy	Do it	app/src/main/res/values/strings_sound.xml	<string name="sound_tidy_go">Do it<
+ums	Close-up	app/src/main/res/values/strings_sound.xml	<string name="sound_closeup">Close-up<
+ums	Ums, gaps	app/src/main/res/values/strings_sound.xml	<string name="sound_find">Ums, gaps<

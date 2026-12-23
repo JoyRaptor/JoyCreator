@@ -116,7 +116,8 @@ public final class StudioHoldsTogetherTest {
         clear();
 
         // Held and carried up without lifting, the clip becomes a layer; the rest of the film closes up behind it.
-        sweep(mid(b), mid(oneId));
+        float[] up = mid(b);
+        sweep(up, new float[]{up[0], up[1] - 64 * d});
         check("a clip held and lifted out leaves the film", timeline(a).getOverlayClips().size() == 1, state());
         oneUndo("lifting a clip out", steps);
         clear();
@@ -130,8 +131,7 @@ public final class StudioHoldsTogetherTest {
         shot("swept");
         clear();
 
-        float[] free = {xOf(1500), mid(oneId)[1]};
-        sweep(free, new float[]{xOf(4000), free[1] + 2 * d});
+        boxOverOne();
         check("a box from an empty spot takes what it touches", pickedIds().contains(oneId), "" + pickedIds().size());
         look("and moves nothing (box)", -1, false, steps);
         clear();
@@ -145,6 +145,13 @@ public final class StudioHoldsTogetherTest {
                 (now[0] - was[0]) + " and " + (now[1] - was[1]));
         oneUndo("dragging a group", steps);
         clear();
+    }
+
+    /** Holds an empty spot of ONE's lane and slides over it: from its left on a wide screen, from its right on a narrow one. */
+    private void boxOverOne() throws Exception {
+        boolean wide = t.getWidth() > 600 * d;
+        float y = mid(oneId)[1];
+        sweep(new float[]{xOf(wide ? 1500 : 5900), y}, new float[]{xOf(wide ? 4000 : 4600), y + 2 * d});
     }
 
     /** Things picked and a stretch picked take turns, whichever came first. */
@@ -170,8 +177,7 @@ public final class StudioHoldsTogetherTest {
 
         closeUp();
         sweep(onWave(w, 3520), onWave(w, 4350));
-        float[] free = {xOf(1500), mid(oneId)[1]};
-        sweep(free, new float[]{xOf(4000), free[1] + 2 * d});
+        boxOverOne();
         check("a box with a stretch picked takes the title", pickedIds().contains(oneId), "" + pickedIds().size());
         look("and lets the stretch go", -1, false, steps);
         clear();
@@ -323,7 +329,7 @@ public final class StudioHoldsTogetherTest {
         StringBuilder b = new StringBuilder();
         onMain(() -> {
             Timeline tl = timeline(a);
-            for (Clip c : tl.getClips()) b.append(c.getId(), 0, 4).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs()).append(' ');
+            for (Clip c : tl.getClips()) b.append(com.fadcam.ui.faditor.model.SpineTail.isAutoBlank(c) ? "tail" : c.getId().substring(0, 4)).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs()).append(' ');
             for (Clip c : tl.getOverlayClips()) b.append("layer ").append(c.getId(), 0, 4).append(' ');
             for (TextOverlayItem o : tl.getTextOverlays()) b.append(o.getText()).append('=').append(o.getStartMs()).append('-').append(o.getEndMs()).append(' ');
             for (AudioClip c : tl.getAudioClips()) {

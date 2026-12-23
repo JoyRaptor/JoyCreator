@@ -15,6 +15,8 @@
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),
 #                                                   runs tools/cloud/emulator/scripts/<script>.sh on them, waits (run it in the background)
 #                                                   and downloads screenshots and logs to build\cloud\emulator-<run>\<name>\
+#   .\tools\cloud-build.ps1 runs  <branch>          the latest runs of a branch, with their numbers
+#   .\tools\cloud-build.ps1 cancel <runId>          stops one run you started
 #   .\tools\cloud-build.ps1 avatar-emu <ref> [tests] [fault] [device] [gpu] [msaa]
 #                                                   builds <ref> and its androidTest, boots an Android emulator on GitHub and runs the Avatar Studio
 #                                                   instrumented tests (.github/workflows/avatar-emulator.yml); waits, then fetches
@@ -652,6 +654,13 @@ switch ($Cmd) {
             $lines | Select-Object -Last 40 | ForEach-Object { Write-Host "  $_" }
         }
     }
+    "runs" {
+        # The latest runs of one branch, with their numbers: a start whose answer got lost may have started all the same.
+        if ($Rest.Count -lt 1) { throw "runs needs a branch" }
+        foreach ($r in (Api GET "/actions/runs?branch=$([Uri]::EscapeDataString($Rest[0]))&per_page=12").workflow_runs) {
+            Write-Host ("{0}  {1,-11} {2,-9} {3}  {4}" -f $r.id, $r.status, $r.conclusion, $r.created_at, $r.display_title)
+        }
+    }
     "cancel" {
         # Stops one run YOU started; its number must be given (never "the last one", which may be somebody else's).
         if ($Rest.Count -lt 1 -or $Rest[0] -notmatch '^\d+$') { throw "cancel needs the run's number" }
@@ -673,7 +682,7 @@ switch ($Cmd) {
         } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
         if (-not $ok) { exit 1 }
     }
-    default { Get-Content $PSCommandPath -TotalCount 25 | ForEach-Object { $_ -replace '^# ?', '' } }
+    default { Get-Content $PSCommandPath -TotalCount 27 | ForEach-Object { $_ -replace '^# ?', '' } }
 }
 } catch {
     Write-Host "ERROR: $($_.Exception.Message)"

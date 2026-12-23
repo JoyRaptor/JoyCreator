@@ -117,15 +117,31 @@ public final class HearProofActivity extends Activity {
             new Thread(this::listen, "hearproof").start();
             if (what.equals("two")) {
                 new Thread(() -> {
-                    for (int k = 0; k < 10; k++) two(k);
+                    for (int k = 0; k < 10; k++) {
+                        if (k == 5) keepAwake();
+                        two(k);
+                        android.os.SystemClock.sleep(k < 5 ? 4_500 : 500);   // after three seconds of nothing Android's mixer sleeps
+                    }
                     on = false;
                     main.postDelayed(this::stopSelf, 1_500);
                 }, "hearproof-two").start();
                 return START_NOT_STICKY;
             }
+            keepAwake();
             getApplication().registerActivityLifecycleCallbacks(this);
             startActivity(new Intent(this, FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return START_NOT_STICKY;
+        }
+
+        /** A silent sound all along, so that the recorder is running before the first sound of the test comes. */
+        private void keepAwake() {
+            new Thread(() -> {
+                android.media.AudioTrack t = track(250);
+                t.play();
+                short[] nothing = new short[4_800];
+                while (on) t.write(nothing, 0, nothing.length);
+                t.release();
+            }, "hearproof-awake").start();
         }
 
         /** Two sweeps twice a second, a low and a high one, the second begun a while after the first. */
@@ -137,7 +153,7 @@ public final class HearProofActivity extends Activity {
             b.start();
             android.os.SystemClock.sleep(2_600);
             long[] x = begun(low), y = begun(high);
-            Log.i(TAG, "TWO " + k + " low " + x[0] + " high " + y[0] + " known " + (x[1] > 0 && y[1] > 0));
+            Log.i(TAG, "TWO " + k + " low " + x[0] + " high " + y[0] + " known " + (x[1] > 0 && y[1] > 0) + " recorder " + (k < 5 ? "asleep" : "awake"));
             try { a.join(); b.join(); } catch (InterruptedException ignored) { }
             low.release();
             high.release();

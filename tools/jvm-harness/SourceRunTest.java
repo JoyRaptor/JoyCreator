@@ -104,6 +104,23 @@ public final class SourceRunTest {
             r2.remove(whole);
             check(r2.reaches(2_400_000), "after a cut at the playhead the same reader goes on, packets of " + f.packet);
         }
+        // the film jumps back (a dissolve plays a little of the next clip twice): what was read is given again, not opened again
+        for (File f : files) {
+            SourceRun r3 = new SourceRun(0);
+            r3.format(f.rate, 1);
+            Piece whole = new Piece(0, f.rate * 9, f.rate * 9);
+            r3.add(whole);
+            for (long k = 0; f.us(k) < 5_000_000; k++) {
+                byte[] b = new byte[f.packet * 2];
+                for (int i = 0; i < f.packet; i++) { int v = (int) ((k * f.packet + i) % 65536); b[i * 2] = (byte) v; b[i * 2 + 1] = (byte) (v >> 8); }
+                r3.sound(b, f.packet, f.us(k));
+            }
+            r3.remove(whole);
+            Piece again = new Piece(3_300_000, f.rate / 2, f.rate);
+            boolean there = r3.reaches(again.from);
+            if (there) r3.add(again);
+            check(there && again.got.equals(alone(f, again.from, f.rate / 2)), "0.6 s back while a second ahead is read: the same samples at once, packets of " + f.packet);
+        }
         SourceRun run = new SourceRun(0);
         run.format(48_000, 1);
         Piece one = new Piece(0, 48_000, 24_000), gone = new Piece(2_000_000, 4_800, 24_000);

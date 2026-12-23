@@ -37,9 +37,10 @@ final class SourceRun {
      * How much of what was read is kept. A piece is read a quarter of a second past its end, for steps that look ahead, and the
      * next one begins at that end: without this every touching piece was too late for the reader and opened the file again, two
      * readers for each lane (2 GB emulator, 12-23: 1.4 s to open, and the lanes silent). A cut at the playhead asks for more:
-     * the reader is a second ahead (FilePieceSound.KEEPS_MS), and the new clip begins 0.4 s ahead (LaneMixer.HAND_OVER).
+     * the reader is a second ahead (FilePieceSound.KEEPS_MS), and the new clip begins 0.4 s ahead (LaneMixer.HAND_OVER);
+     * and at a dissolve the preview's film goes back by the length of it, and the lanes with it.
      */
-    static final int BACK_MS = 800;
+    static final int BACK_MS = 2_000;
 
     private static final class Packet {
         byte[] pcm = new byte[0];

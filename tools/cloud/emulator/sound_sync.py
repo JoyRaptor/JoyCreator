@@ -322,7 +322,8 @@ def place(got, want, reach):
     n = 1 << int(np.ceil(np.log2(len(got) + len(want))))
     c = np.fft.irfft(np.fft.rfft(got, n) * np.conj(np.fft.rfft(want, n)), n)[:len(got) - len(want) + 1]
     run = np.concatenate([[0], np.cumsum(got ** 2)])
-    size = np.sqrt(np.maximum(1e-12, run[len(want):] - run[:-len(want)]) * max(1e-12, np.dot(want, want)))
+    there = run[len(want):] - run[:-len(want)]
+    size = np.sqrt(np.maximum(max(1e-12, 0.02 * there.max()), there) * max(1e-12, np.dot(want, want)))   # next to nothing resembles anything
     s = c / size
     i = int(np.argmax(s))
     return i - reach, float(s[i])
@@ -592,15 +593,16 @@ def two(pcmfile, logfile):
             else:
                 groups.append([h])
         hits.append(groups)
-    said, off = re.findall(r"TWO (\d+) low (-?\d+) high (-?\d+) known (\w+)", open(logfile, encoding="utf8", errors="ignore").read()), []
+    said, off, awake = re.findall(r"TWO (\d+) low (-?\d+) high (-?\d+) known (\w+)", open(logfile, encoding="utf8", errors="ignore").read()), {"asleep": [], "awake": []}, re.findall(r"TWO \d+ .* recorder (\w+)", open(logfile, encoding="utf8", errors="ignore").read())
     print(f"INFO {len(said)} tries, {len(hits[0])} and {len(hits[1])} found in the recording")
-    for (k, a, b, known), g, h in zip(said, *hits):
+    for (k, a, b, known), g, h, how in zip(said, *hits, awake or ["asleep"] * len(said)):
         real, rec = (int(b) - int(a)) / 1000, h[0] - g[0]
-        print(f"INFO try {k}: the second begins {real:.1f} ms after the first, Android says ({known}); in the recording {rec:.1f} ms: the recording is off by {rec - real:+.1f} ms")
+        print(f"INFO try {k}: the second begins {real:.1f} ms after the first, the recorder {how}, Android says ({known}); in the recording {rec:.1f} ms: the recording is off by {rec - real:+.1f} ms")
         if known == "true":
-            off.append(rec - real)
-    if off:
-        print(f"INFO the recording puts two outputs {min(off):+.1f} to {max(off):+.1f} ms from where they are, spread {max(off) - min(off):.1f} ms")
+            off[how].append(rec - real)
+    for how, o in off.items():
+        if o:
+            print(f"INFO with the recorder {how} it puts the second output {min(o):+.1f} to {max(o):+.1f} ms from where it is (middle {np.median(o):+.1f}), against the first")
     return 0
 
 

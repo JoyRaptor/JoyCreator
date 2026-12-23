@@ -104,7 +104,7 @@ try {
         $n, $way, $scene = $run.Split(":")
         if ($n -eq "two") {   # two test sounds instead of a project: how far can the recording itself be trusted?
             Add-Result "INFO --- two test sounds"
-            $got = Hear-Project "two" "old" "two" 45000
+            $got = Hear-Project "two" "old" "two" 90000
             if ($got) { foreach ($l in (& python $py two $got (Join-Path $Out "logcat-two-old-two.txt") 2>&1)) { Add-Result "$l" } }
             continue
         }

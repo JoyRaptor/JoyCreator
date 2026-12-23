@@ -34,7 +34,7 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 class FilePieceSound implements PieceSound, SourceRun.Feed {
     private static final String TAG = "FilePieceSound";
-    /** What is read ahead, in ms; what a reader has kept for the next piece (SourceRun.BACK_MS) and a packet must fit at once. */
+    /** What is read ahead, in ms. */
     private static final int KEEPS_MS = 1_100;
 
     /** What all pieces share. */
@@ -107,7 +107,14 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
     @Override public int take(byte[] pcm, int fromFrame, int frames) {
         int frame = channels * 2, n = (int) Math.min(frames, (needBytes - cameBytes + frame - 1) / frame) * frame;
         synchronized (lock) {
-            if (n > ring.length - held) { FLog.w(TAG, "a packet did not fit: " + n); n = (ring.length - held) / frame * frame; }
+            if (n > ring.length - held) {   // what the reader had kept comes at once
+                byte[] more = new byte[(held + n) / frame * frame + ring.length / 4 / frame * frame];
+                int part = Math.min(held, ring.length - head);
+                System.arraycopy(ring, head, more, 0, part);
+                System.arraycopy(ring, 0, more, part, held - part);
+                ring = more;
+                head = 0;
+            }
             int at = (head + held) % ring.length, first = Math.min(n, ring.length - at);
             System.arraycopy(pcm, fromFrame * frame, ring, at, first);
             System.arraycopy(pcm, fromFrame * frame + first, ring, 0, n - first);

@@ -23,9 +23,10 @@ New-Item -ItemType Directory -Force $pad | Out-Null
 [IO.File]::WriteAllText("$queue\disk-care-keep.txt", "# names to keep`r`nfilms-judged   # why`r`n")
 Git init -q --bare $srv; Git init -q $repo
 Git -C $repo config user.email t@example.com; Git -C $repo config user.name test; Git -C $repo config core.autocrlf false; Git -C $repo remote add origin $srv
-Put (Join-Path $repo '.gitignore') 48 0 "build/`nsecret.txt`n.claude/`n" | Out-Null
+Put (Join-Path $repo '.gitignore') 48 0 "build/`nsecret.txt`n.claude/worktrees/`n.claude/settings.local.json`n" | Out-Null
 Put (Join-Path $repo 'a.txt') 48 0 'one' | Out-Null
-Git -C $repo add .; Git -C $repo commit -qm one; Git -C $repo push -q origin HEAD:joy-creator
+Put (Join-Path $repo '.claude\settings.local.json') 48 0 '{"same":1}' | Out-Null
+Git -C $repo add .; Git -C $repo update-index --add --cacheinfo '160000,adfa73b0904f0a1c5b7639c4e3f925381c2d6988,old/Other.wiki'; Git -C $repo commit -qm one; Git -C $repo push -q origin HEAD:joy-creator
 $sha = (& git.exe -C $repo rev-parse HEAD).Trim(); $s9 = $sha.Substring(0, 9)
 if ($s9 -notmatch '[a-f]' -or $s9 -notmatch '\d') { $s9 = $sha.Substring(0, 20) }
 
@@ -114,7 +115,12 @@ try {
     }
     function Quiet([string]$p, [double]$days) {
         Get-ChildItem -LiteralPath $p -Recurse -File -Force | ForEach-Object { Age $_.FullName ($days * 24) }
-        $l = Join-Path $repo ".git\worktrees\$(Split-Path $p -Leaf)\logs\HEAD"; if (Test-Path $l) { Age $l ($days * 24) }
+        $l = Join-Path $repo ".git\worktrees\$(Split-Path $p -Leaf)\logs\HEAD"
+        if (Test-Path $l) {   # what git wrote there happened that long ago, and then git tidied up: a line that says nothing, a file dated now
+            $t = [DateTimeOffset]::Now.AddDays(-$days).ToUnixTimeSeconds()
+            $x = @([IO.File]::ReadAllLines($l) | ForEach-Object { $_ -replace '> \d+ ', "> $t " }); $h = $x[-1].Split(' ')[1]
+            [IO.File]::WriteAllText($l, (($x + "$h $h test <t@example.com> $([DateTimeOffset]::Now.ToUnixTimeSeconds()) -0500") -join "`n") + "`n")
+        }
     }
     $w = @{}
     $w.ok = Copy-Project 'agent-ok'; Put "$($w.ok)\build\out.bin" 200 | Out-Null
@@ -131,12 +137,25 @@ try {
     $w.link = Copy-Project 'agent-link'; New-Item -ItemType Directory -Force "$base\outside", "$($w.link)\build" | Out-Null; Put "$base\outside\precious.txt" 200 | Out-Null
     New-Item -ItemType Junction -Path "$($w.link)\build\j" -Target "$base\outside" | Out-Null
     $w.busy = Copy-Project 'agent-busy'
+    $w.same = Copy-Project 'agent-same'; Put "$($w.same)\.claude\settings.local.json" 200 0 '{"same":1}' | Out-Null
+    $w.differs = Copy-Project 'agent-differs'; Put "$($w.differs)\.claude\settings.local.json" 200 0 '{"mine":1}' | Out-Null
+    $w.nolink = Copy-Project 'agent-nolink'; if (Test-Path "$($w.nolink)\old\Other.wiki") { [IO.Directory]::Delete("$($w.nolink)\old\Other.wiki") }
+    $w.moved = Copy-Project 'agent-moved'; Git -C $w.moved checkout -q --detach HEAD
+    $w.queued = Copy-Project 'agent-queued'; Put "$queue\held\12-copy.ps1" 1 0 'run tools in agent-queued' | Out-Null
+    $w.proof = Copy-Project 'agent-proof'; Put "$($w.proof)\build\cloud\emulator-47374873712\a.png" 200 | Out-Null; Put "$($w.proof)\build\cloud\emulator-47374873713\a.png" 200 | Out-Null
+    foreach ($x in '47374873712', '47374873713') { Age "$($w.proof)\build\cloud\emulator-$x" 200 }
+    Put "$repo\tasks\proof.md" 200 0 'seen in run 47374873712' | Out-Null
     $w.session = Copy-Project 'happy-session'
     $w.stray = Join-Path $wt 'agent-stray'; Put "$($w.stray)\x.txt" 200 | Out-Null
     $proc = Start-Process powershell -ArgumentList '-NoProfile', '-Command', "Start-Sleep 600 # $($w.busy)" -WindowStyle Hidden -PassThru
     $o = Run
     Check 'a quiet copy with everything on the server goes' (Goes $o $w.ok) (Line $o $w.ok)
     Check 'its own commit pushed: goes' (Goes $o $w.pushed) (Line $o $w.pushed)
+    Check 'the project''s own settings copied into it: goes' (Goes $o $w.same) (Line $o $w.same)
+    Check 'settings of its own stay' (Stays $o $w.differs 'not build output') (Line $o $w.differs)
+    Check 'a missing link to an old project is no work: goes' (Goes $o $w.nolink) (Line $o $w.nolink)
+    Check 'moved to a commit just now stays' (Stays $o $w.moved 'under 3 days') (Line $o $w.moved)
+    Check 'a copy a queue entry names stays' (Stays $o $w.queued 'a queue entry names it') (Line $o $w.queued)
     Check 'activity 2 days ago stays' (Stays $o $w.recent 'under 3 days')
     Check 'a new file stays' (Stays $o $w.loose 'uncommitted')
     Check 'an edited file stays' (Stays $o $w.edited 'uncommitted')
@@ -152,6 +171,23 @@ try {
     Git -C $repo remote set-url origin "$base\no-such-server"
     Check 'the server out of reach: no copy goes' (Stays (Run) $w.ok 'could not be listed')
     Git -C $repo remote set-url origin $srv
+
+    # ---- app copies for phone checks ----
+    $a = @{}
+    $a.ran = Put "$queue\apk\1290-ran-note9\app.apk" 4; Put "$queue\done\1290-ran-note9.ps1" 4 0 'x' | Out-Null
+    $a.path = Put "$queue\apk\quick-look.apk" 4; Put "$queue\failed\55-other.ps1" 4 0 "install $queue\apk\quick-look.apk" | Out-Null
+    $a.fresh = Put "$queue\apk\1291-ran-note9\app.apk" 2; Put "$queue\done\1291-ran-note9.ps1" 2 0 'x' | Out-Null
+    $a.never = Put "$queue\apk\1292-ran-note9\app.apk" 4
+    $a.again = Put "$queue\apk\1293-ran-note9\app.apk" 4; Put "$queue\done\1293-ran-note9.ps1" 4 0 'x' | Out-Null
+    Put "$queue\pending\1294-again.ps1" 1 0 "install $queue\apk\1293-ran-note9\app.apk" | Out-Null
+    $a.owner = Put "$queue\apk\1295-for-note20\app.apk" 4; Put "$queue\done\1295-for-note20.ps1" 4 0 'x' | Out-Null
+    $o = Run
+    Check 'the app of a finished check goes after 3 hours' (Goes $o $a.ran) (Line $o $a.ran)
+    Check 'also when the finished entry spells its path' (Goes $o $a.path) (Line $o $a.path)
+    Check 'finished under 3 hours ago stays' (Stays $o $a.fresh 'under 3 hours') (Line $o $a.fresh)
+    Check 'a check that never ran keeps its app' (Stays $o $a.never 'under 24 hours') (Line $o $a.never)
+    Check 'a second check that waits for it keeps it' (Stays $o $a.again 'a queue entry names it') (Line $o $a.again)
+    Check 'one for the Note 20 stays' (Stays $o $a.owner 'its name says') (Line $o $a.owner)
 
     # ---- old results ----
     $r = @{}
@@ -237,6 +273,9 @@ try {
     Check 'removed: the build and its companion' (-not (Test-Path $b.old) -and -not (Test-Path $b.side))
     Check 'removed: the fetched folder' (-not (Test-Path $folder))
     Check 'removed: the quiet copy, and git knows' (-not (Test-Path $w.ok) -and -not ((& git.exe -C $repo worktree list) -match 'agent-ok'))
+    Check 'removed: the copy with the missing old link, and the one with the project''s settings' (-not (Test-Path $w.nolink) -and -not (Test-Path $w.same)) (@($o | Where-Object { $_ -like 'LEFT*' }) -join '; ')
+    Check 'a run cited in tasks outlives its copy; one nobody names does not' (-not (Test-Path $w.proof) -and (Test-Path "$temp\kept-cloud-proof\emulator-47374873712\a.png") -and -not (Test-Path "$temp\kept-cloud-proof\emulator-47374873713"))
+    Check 'removed: the finished check''s app' (-not (Test-Path $a.ran) -and -not (Test-Path $a.path))
     Check 'its branch is still there' ((& git.exe -C $repo branch --list wt-agent-ok) -match 'wt-agent-ok')
     Check 'removed: the old raw results' (-not (Test-Path $r.old) -and -not (Test-Path $r.pcm))
     Check 'a build in use is left' (Test-Path $inuse)
@@ -245,7 +284,7 @@ try {
     Check 'removed once live: the old run and the old build' (-not (Test-Path $k.old) -and -not (Test-Path $k.build) -and -not (Test-Path $k.other))
     $must = @($b.young, $b.fetched, $b.nocommit, $b.unknown, $b.date, $b.door, $b.owner, $b.genesis, $b.notpad, $b.take, $b.text, $b.checkout, $b.otherzip,
         $fsound, $fodd, $flie, $w.recent, "$($w.loose)\new.txt", "$($w.edited)\a.txt", "$($w.ignored)\secret.txt", $w.sound, $w.ahead, $w.gone, $w.locked, "$base\outside\precious.txt",
-        $w.busy, $w.stray, $w.session, $r.png, $r.txt, $r.wav, $r.small, $r.new, $r.named, $r.owner,
+        $w.busy, $w.stray, $w.session, $w.differs, $w.moved, $w.queued, $a.fresh, $a.never, $a.again, $a.owner, $r.png, $r.txt, $r.wav, $r.small, $r.new, $r.named, $r.owner,
         $k.young, $k.week, $k.zip, $k.doc, $k.typed, $k.short, $k.star, $k.nocommit, $k.sound, $k.list, $k.link, $k.beside, $k.work, $kl, $kr)
     $lost = @($must | Where-Object { -not (Test-Path -LiteralPath $_) })
     Check "everything else is still there ($($must.Count) looked at)" ($lost.Count -eq 0) ($lost -join '; ')

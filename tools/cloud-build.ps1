@@ -100,6 +100,19 @@ function New-Client([string] $token) {
 
 $script:api = $null
 function Api([string] $method, [string] $path, $body = $null) {
+    # 12-23: a line that drops for a minute ended the wait while the run went on: a read is asked again for up to ten minutes.
+    # (A dispatch is not: it may have arrived, and would start a second run.)
+    if ($method -ne "GET") { return (Api-Once $method $path $body) }
+    for ($n = 1; ; $n++) {
+        try { return (Api-Once $method $path) }
+        catch {
+            if ("$_" -match "GitHub answered 4" -or $n -ge 20) { throw }
+            if ($n -eq 1) { Write-Host "no answer from GitHub, asking again" }
+            Start-Sleep -Seconds 30
+        }
+    }
+}
+function Api-Once([string] $method, [string] $path, $body = $null) {
     if ($null -eq $script:api) { $script:api = New-Client (Get-GitHubToken) }
     $req = New-Object System.Net.Http.HttpRequestMessage((New-Object System.Net.Http.HttpMethod($method)), "https://api.github.com/repos/$Repo$path")
     if ($null -ne $body) {
@@ -606,7 +619,9 @@ switch ($Cmd) {
         }
         if ($Rest.Count -ge 5) { $x.gpu = $Rest[4] }
         if ($Rest.Count -ge 6) { $x.msaa = $Rest[5] }
-        $id = Start-Build $Rest[0] "" "" $x
+        if ($env:CLOUD_EMU_API) { $x.api = $env:CLOUD_EMU_API }   # another Android than 11, e.g. 34 (with gpu swiftshader)
+        # a run number instead of a branch: takes up the wait for a run that was started before
+        $id = if ("$($Rest[0])" -match '^\d{9,}$') { $Rest[0] } else { Start-Build $Rest[0] "" "" $x }
         $ok = Wait-Build $id
         # "all" runs as six shards, one artifact each (avatar-emulator-<sha>-none-shardN): fetch every one
         try {

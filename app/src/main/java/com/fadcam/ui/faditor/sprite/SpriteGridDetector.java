@@ -85,7 +85,31 @@ public final class SpriteGridDetector {
         r.marginY = Math.round((yRuns[0] + (h - yRuns[yRuns.length - 1])) / 2f);
         r.spacingX = avgInteriorGutter(xRuns);
         r.spacingY = avgInteriorGutter(yRuns);
+        // Drawings of different sizes in equal cells (most sheets): the averages above cut feet and hands off
+        // (spfirst.py, 12-23). An even split whose lines all fall in the gutters holds every drawing whole.
+        if (!sameCells(xRuns, w) && evenSplitFits(xRuns, w)) { r.marginX = 0; r.spacingX = 0; }
+        if (!sameCells(yRuns, h) && evenSplitFits(yRuns, h)) { r.marginY = 0; r.spacingY = 0; }
         return r;
+    }
+
+    /** Filled cells of one size, evenly spaced (within a pixel): what was measured is the grid itself. */
+    private static boolean sameCells(@NonNull int[] runs, int size) {
+        int n = runs.length / 2, len = runs[1] - runs[0];
+        if (Math.abs(runs[0] - (size - runs[2 * n - 1])) > 1) return false;
+        for (int i = 1; i < n; i++) {
+            if (Math.abs(runs[2 * i + 1] - runs[2 * i] - len) > 1) return false;
+            if (Math.abs((runs[2 * i] - runs[2 * i - 1]) - (runs[2] - runs[1])) > 1) return false;
+        }
+        return true;
+    }
+
+    private static boolean evenSplitFits(@NonNull int[] runs, int size) {
+        int n = runs.length / 2;
+        for (int i = 1; i < n; i++) {
+            float cut = size * i / (float) n;
+            if (cut < runs[2 * i - 1] || cut > runs[2 * i]) return false;
+        }
+        return true;
     }
 
     /** Alternating gutter/content walk → flat [start,end) pairs of CONTENT runs. */

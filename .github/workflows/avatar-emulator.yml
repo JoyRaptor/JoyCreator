@@ -45,6 +45,10 @@ on:
         description: "Samples for the off-screen drawing in AvatarDrawParityTest: 4 or 0"
         required: false
         default: '4'
+      api:
+        description: "Android of the emulator, as its API number: 30 (Android 11, the default), 33, 34, 35. From 33 use gpu=swiftshader"
+        required: false
+        default: '30'
       request_id:
         description: Tag that tools/cloud-build.ps1 uses to find its run (any short text)
         required: false
@@ -58,6 +62,7 @@ on:
       orientation: { type: string, default: portrait }
       gpu: { type: string, default: guest }
       msaa: { type: string, default: '4' }
+      api: { type: string, default: '30' }
       request_id: { type: string, default: call }
   push:
     # 12-11: the heavy emulator run on joy-creator only; a branch asks for it with workflow_dispatch (frequent branch pushes were
@@ -76,7 +81,7 @@ on:
 run-name: "avatar emulator ${{ inputs.tests || 'all' }} fault=${{ inputs.fault || 'none' }} ${{ inputs.device || 'pixel_4' }} ${{ inputs.orientation || 'portrait' }} @ ${{ inputs.ref || github.ref_name }} [${{ inputs.request_id || 'push' }}]"
 
 concurrency:
-  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}
+  group: avatar-emulator-${{ inputs.ref || github.ref }}-${{ inputs.tests || 'all' }}-${{ inputs.fault || 'none' }}-${{ inputs.device || 'pixel_4' }}-${{ inputs.orientation || 'portrait' }}-${{ inputs.gpu || 'guest' }}-${{ inputs.msaa || '4' }}-${{ inputs.api || '30' }}
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 permissions:
@@ -102,6 +107,7 @@ jobs:
         # "all": six shards, each running every sixth class; a named test: one job
         shard: ${{ fromJSON((inputs.tests || 'all') == 'all' && '[0,1,2,3,4,5]' || '[0]') }}
     env:
+      API: ${{ inputs.api || '30' }}
       SHARDS: 6
       SHARD: ${{ matrix.shard }}
     steps:
@@ -120,6 +126,7 @@ jobs:
           # the artifact's name: <sha>-<fault>, plus the screen when it is not the default phone upright
           shape="$DEVICE"; [ "$ORIENT" != portrait ] && shape="$shape-$ORIENT"
           if [ "$shape" = pixel_4 ]; then shape=""; else shape="-$shape"; fi
+          [ "$API" = 30 ] || shape="$shape-api$API"
           [ "${{ inputs.tests || 'all' }}" = all ] && shape="$shape-shard$SHARD"   # one artifact per shard
           echo "shape=$shape" >> "$GITHUB_OUTPUT"
           echo "Testing $(git rev-parse HEAD)"
@@ -140,7 +147,7 @@ jobs:
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "platforms;android-36" "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" \
-            emulator platform-tools "system-images;android-30;google_apis;x86_64" > /dev/null
+            emulator platform-tools "system-images;android-$API;google_apis;x86_64" > /dev/null
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
 
       - name: Outside sources (whisper.cpp, patched Media3)
@@ -197,7 +204,7 @@ jobs:
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name avatar \
-            --package 'system-images;android-30;google_apis;x86_64' --device "$DEVICE"
+            --package "system-images;android-$API;google_apis;x86_64" --device "$DEVICE"
           # (a front and a back camera, both the emulator's own moving picture: AvatarCameraTest opens each)
           printf 'hw.ramSize=3072\nvm.heapSize=512\ndisk.dataPartition.size=4G\nhw.keyboard=yes\nhw.camera.front=emulated\nhw.camera.back=emulated\n' >> "$ANDROID_AVD_HOME/avatar.avd/config.ini"
           "$ANDROID_HOME/emulator/emulator" -avd avatar -no-window -no-audio -no-boot-anim -no-snapshot \

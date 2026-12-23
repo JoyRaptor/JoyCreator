@@ -2878,7 +2878,9 @@ public final class ChatPane extends android.content.ContextWrapper {
             title = r.summary + (r.error != null ? "\n\nThen I hit a snag: " + plainError(r.error) : "");
         } else if (changed) {
             // No measurable headline (a layer's edge moved): the tool's own sentence says what.
-            title = r.details != null && !r.details.contains("\n") ? r.details : "Done.";
+            title = r.error != null ? plainError(r.error)   // part of it landed (so Undo stays), but say what stopped it
+                    : "find_ums".equals(idea.key) ? "I listened twice and found no ums to cut."
+                    : r.details != null && !r.details.contains("\n") ? r.details : "Done.";
         } else {
             // Information rather than a change (chapters, say): show it, in its own words.
             title = idea.kind == Idea.Kind.DIRECT && "chapters".equals(idea.key)

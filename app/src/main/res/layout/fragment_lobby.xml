@@ -124,6 +124,28 @@
                     android:ellipsize="end" />
             </LinearLayout>
 
+            <!-- The floating recorder, on and off from any room (owner, 12-23). On: solid cyan, the icon cut out of it. -->
+            <FrameLayout
+                android:id="@+id/lobby_overlay_switch"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:contentDescription="@string/lobby_a11y_overlay_off">
+
+                <TextView
+                    android:id="@+id/lobby_overlay_switch_icon"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:fontFamily="@font/materialicons"
+                    android:text="touch_app"
+                    android:textColor="@color/s_ink_faint"
+                    android:textSize="18sp"
+                    android:importantForAccessibility="no" />
+            </FrameLayout>
+
             <TextView
                 android:id="@+id/lobby_search"
                 android:layout_width="40dp"

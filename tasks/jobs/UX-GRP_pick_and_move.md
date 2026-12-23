@@ -19,16 +19,19 @@ Hold to pick; buttons by the thumb; a Together button or drop one on the other; 
 for one; the push tab and After; hold the picture for the pile; a stitch between a sound and its film clip.
 
 ## To build, each landing by itself
-- [ ] d. Hold picks, hold an empty spot and sweep for a box, a sweep adds, no mode to leave, the buttons by the thumb with
-  After, the pile on a hold.
+- [x] d. Hold picks, drag on an empty lane for a box, a sweep adds, no mode to leave, the buttons by the thumb with
+  After, the pile on a hold. Landed 3b7a2fd78 (12-23): Studio suite 423 passed, emulator walk `ux_grp_hold.sh` 21 of 21
+  (run 51291766778), [pictures](../screens/ux-grp-hold-20261223/after_holding_and_sweeping.png). The Note 9 run is owed.
+  Left out: the design page's Add button (a hold or a sweep adds). "More" stays until Joybot takes line up, fade and trim.
 - [ ] e. Together, in time and on the picture, with the tie and tap / tap again. Old links open unchanged.
 - [ ] f. Drop one thing on another to join. Nothing moves.
 - [ ] g. The stitch between a sound and its film clip.
 - [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.
 
-## One hold rule (proposed to player-toolkit 12-23, whose sound editor pick B4 uses the same hold)
+## One hold rule (agreed with player-toolkit 12-23, whose sound editor pick B4 uses the same hold)
 A hold takes what is under the finger. On anything on the timeline, a sound's bar included: let go to pick it, drag to move
-it. On an empty spot: sweep a box. On the sound editor's big close-up wave: sweep a stretch of time. A plain swipe always
+it. Film is the exception (the owner, STU-8c): let go picks it, sideways goes on scrubbing, up or down lifts it. On an
+empty spot: sweep a box. On the sound editor's big close-up wave: sweep a stretch of time. A plain swipe always
 scrubs. Only one row of buttons by the thumb at a time.
 
 ## Settings (hold the Select button): today's ways stay reachable

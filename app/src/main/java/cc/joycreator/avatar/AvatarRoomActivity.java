@@ -1085,6 +1085,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private View exportButton;
 
     private void openExport() {
+        openExport(false);
+    }
+
+    private void openExport(boolean share) {
         if (sceneRoom != null && sceneRoom.isOpen()) {                       // a scene in hand exports as a scene
             sceneRoom.exportSheet();
             return;
@@ -1094,15 +1098,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         exportWaits = true;
         if (exportButton != null) exportButton.setAlpha(0.45f);
         final java.util.Map<String, Object> sig = lastSignals;
+        final String snap = share ? character.json.toString() : null, from = characterPath, called = character.name;    // (taken now, on this thread)
         saveCurrent(rel -> {
             exportWaits = false;
             if (exportButton != null) exportButton.setAlpha(1f);
             if (isFinishing()) return;
+            if (rel == null && share) {                         // no folder to save in: the copy can still go, whole (nothing to film from)
+                cc.joycreator.avatar.file.CharacterSend.send(this, () -> new org.json.JSONObject(snap), from,
+                        cc.joycreator.avatar.file.CharacterShare.fileName(called));
+                return;
+            }
             if (rel == null) {
                 JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
                 return;
             }
-            cc.joycreator.avatar.studio.RoomExportSheet.show(this, rel, characterName(), sig);
+            cc.joycreator.avatar.studio.RoomExportSheet.show(this, rel, characterName(), sig, share);
         });
     }
 
@@ -4925,12 +4935,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void characterAction(CharacterStore.Entry entry, String what, String arg) {
-        if (what.equals("share")) {                              // P054: a character in the folder, as one file (its pictures read in from beside it if it keeps them there)
-            cc.joycreator.avatar.file.CharacterSend.send(this, () -> {
-                CharacterDoc d = CharacterStore.read(this, entry.path);
-                if (d == null) throw new java.io.IOException("not read");
-                return d.json;
-            }, entry.path);
+        if (what.equals("share")) {                              // P054: a character in the folder: a video, a picture or its editable copy
+            cc.joycreator.avatar.studio.RoomExportSheet.show(this, entry.path, entry.name, null, true);
             return;
         }
         if (what.equals("rename") && (arg == null || arg.trim().isEmpty() || arg.trim().equals(entry.name))) {      // the same name is no change
@@ -5475,10 +5481,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
-    public void shareNow() {                                    // the Menu's Share icon (P054): what is on the stage, as one file
-        if (character == null) return;
-        final String snap = character.json.toString();           // taken now, on this thread: the folder thread must not read what the screen is changing
-        cc.joycreator.avatar.file.CharacterSend.send(this, () -> new org.json.JSONObject(snap), characterPath);
+    public void shareNow() {                                    // the Menu's Share icon (P054): Export's sheet under its own title, a video first (12-23)
+        openExport(true);
     }
 
     @Override

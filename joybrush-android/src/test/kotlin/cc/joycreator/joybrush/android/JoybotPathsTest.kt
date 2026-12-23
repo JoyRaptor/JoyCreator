@@ -113,4 +113,32 @@ class JoybotPathsTest {
         val s = JoybotPaths.svg("M1e1,1e1L.5e2,10")[0]
         near(s[0], 10f, 10f); near(s[1], 50f, 10f)
     }
+
+    // Edge hunt 12-23: shapes at tiny and huge sizes.
+
+    /** The way tools (and AIs) pack an arc: its two flags run into the numbers after them. */
+    @Test fun packedArcFlagsReadAsFlags() {
+        val spaced = JoybotPaths.svg("M10 50 a 20 20 0 0 1 40 0 a 20 20 0 1 0 -40 0")
+        assertEquals(spaced, JoybotPaths.svg("M10 50a20 20 0 0140 0a20 20 0 10-40 0"))
+    }
+
+    /** A circle 1% of a 4000 px page across the radius is 40 px: its flat sides must stay under a quarter of a pixel. */
+    @Test fun aSmallCircleIsRound() {
+        for (r in listOf(0.5f, 1f, 3f, 20f, 100f)) {
+            val c = JoybotPaths.svg("M ${50 + r} 50 A $r $r 0 1 1 ${50 - r} 50 A $r $r 0 1 1 ${50 + r} 50")[0]
+            val a = JoybotPaths.arc(50f, 50f, r, 0f, 360f)
+            for (pts in listOf(c, a)) for (i in 1 until pts.size) {
+                val mx = (pts[i].first + pts[i - 1].first) / 2 - 50; val my = (pts[i].second + pts[i - 1].second) / 2 - 50
+                val flat = (r - hypot(mx.toDouble(), my.toDouble())) * 40
+                assertTrue("radius $r%: a side is $flat px flat", flat < 0.25)
+            }
+        }
+    }
+
+    /** A number too big to be a place, or a shape of millions of points, is refused in words, not a frozen app. */
+    @Test fun aHugeShapeStaysAShape() {
+        val big = JoybotPaths.arc(0f, 0f, 1_000_000f, 0f, 360f)
+        assertTrue("${big.size} points", big.size < 100_000)
+        refuses("M 0 0 L 1e60 0", "too big")
+    }
 }

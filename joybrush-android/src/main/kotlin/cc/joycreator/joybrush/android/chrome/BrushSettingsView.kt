@@ -68,6 +68,23 @@ class BrushSettingsView(
     private val groupStarts = LinkedHashMap<cc.joycreator.joybrush.core.chrome.BrushKnobGroups.Group, View>()
     private lateinit var header: BrushEditorHeader
     private lateinit var scroll: ScrollView
+    private val stage = preview
+    /** The most the settings' list may take, for the screen as it is now. */
+    private var listMaxPx = 0
+
+    /**
+     * JBW-2: with the phone sideways the test pad left the settings a sliver (74 of 344 dp). A short screen gets the pad
+     * Unibrush's settings already use there, and the list has the rest. Read at every measure, so a turn follows.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Preview + sliders take at most ~55% of a short screen, so the drawing above stays free for test strokes; on a
+        // taller one the cap stops at what the Note 9 had (dp as drawn: a 20:9 phone must not stretch the sheet).
+        val sheet = minOf((resources.displayMetrics.heightPixels * 0.55f).toInt(), kit.dpi(MAX_SHEET_DP))
+        val pad = if (sheet < kit.dpi(SHORT_SHEET_DP)) SHORT_PREVIEW_DP else PREVIEW_DP
+        stage.layoutParams?.height = kit.dpi(pad)
+        listMaxPx = sheet - kit.dpi(pad + 48f)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
 
     /**
      * What the pen reads now, from the drawing or the preview: the pen dot, and the markers on the two curves. [tilt] in
@@ -160,12 +177,9 @@ class BrushSettingsView(
         scroll.setOnScrollChangeListener { _, _, y, _, _ ->
             header.active = groupStarts.entries.lastOrNull { it.value.top <= y + kit.dpi(12f) }?.key ?: groups.firstOrNull()
         }
-        // Preview + sliders take at most ~55% of a short screen, so the drawing above stays free for test strokes; on a
-        // taller one the cap stops at what the Note 9 had (dp as drawn: a 20:9 phone must not stretch the sheet).
-        val maxH = minOf((context.resources.displayMetrics.heightPixels * 0.55f).toInt(), kit.dpi(MAX_SHEET_DP)) - kit.dpi(PREVIEW_DP + 48f)
         addView(object : LinearLayout(context) {
             override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(listMaxPx.coerceAtLeast(1), MeasureSpec.AT_MOST))
             }
         }.apply { addView(scroll, LayoutParams(MATCH, WRAP)) }, LayoutParams(MATCH, WRAP))
         footprint.show(tuned())
@@ -321,6 +335,9 @@ class BrushSettingsView(
     companion object {
         /** The live preview's height, dp. */
         const val PREVIEW_DP = 180f
+        /** The preview's height on a short screen, and the sheet height that counts as short (as Unibrush's settings). */
+        const val SHORT_PREVIEW_DP = 96f
+        const val SHORT_SHEET_DP = 400f
         /** The most the preview and sliders take: 55% of the Note 9's 846 dp. Taller screens get no more. */
         const val MAX_SHEET_DP = 465f
         private const val STEPS = 100

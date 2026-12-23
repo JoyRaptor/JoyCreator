@@ -91,6 +91,13 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("folder-news".equals(room)) {
+            // --ei ms N: a file another process put in the folder is heard of N ms late (a slow device), -1 = never, 0 = as normal.
+            com.fadcam.ui.library.LibraryArrivals.debugNewsMs = getIntent().getIntExtra("ms", 0);
+            Log.i(TAG, "folder news " + com.fadcam.ui.library.LibraryArrivals.debugNewsMs);
+            finish();
+            return;
+        }
         if (backupDoor(room)) return;
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).

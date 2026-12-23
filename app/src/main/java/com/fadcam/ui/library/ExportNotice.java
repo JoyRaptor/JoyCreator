@@ -33,32 +33,43 @@ public final class ExportNotice {
      */
     public static void show(@NonNull Activity a, @NonNull CharSequence words, @NonNull JoyBanner.Kind kind,
                             @Nullable String output) {
-        find(a, output, it -> {
-            if (it != null) showWith(a, words, kind, it);
-            else JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show();
-        });
+        find(a, output, it -> showWith(a, words, kind, it),
+                () -> JoyToast.makeText(a, words, Toast.LENGTH_LONG).kind(kind).show());
     }
 
-    /** The finished file's card, once it is known; never called when it cannot be found. Main thread. */
+    /** The finished file's card as soon as it is known, however long that takes while this screen lives. Main thread. */
     public static void whenFound(@NonNull Activity a, @Nullable String output,
                                  @NonNull java.util.function.Consumer<LibraryItem> then) {
-        find(a, output, it -> { if (it != null) then.accept(it); });
+        find(a, output, then, () -> { });
     }
 
+    /**
+     * {@code found} once the file's card is known; {@code notYet} once, when it is not known within 2 s or never can be.
+     * A folder export is known here by its name only: the export's process tells this one where the file is a moment apart
+     * from "finished", and a slow device takes many seconds over it. So this keeps asking the shelf (a map lookup) for as
+     * long as the screen lives, and looks in the folder itself after 2 s, then 4, 8, 16..., in case the news was lost.
+     */
     private static void find(@NonNull Activity a, @Nullable String output,
-                             @NonNull java.util.function.Consumer<LibraryItem> then) {
+                             @NonNull java.util.function.Consumer<LibraryItem> found, @NonNull Runnable notYet) {
         LibraryItem it = itemFor(output);
-        if (it != null || !waitsForFolder(output)) { then.accept(it); return; }
-        // A folder export known by its name only: the export's process tells this one about the file a moment
-        // apart from "finished". Look for its card every 100 ms for up to 2 s (a map lookup), then answer either way.
+        if (it != null) { found.accept(it); return; }
+        if (!waitsForFolder(output)) { notYet.run(); return; }
         final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
-        final int[] tries = {0};
         main.postDelayed(new Runnable() {
+            private long waited, lookAt = 2_000L;
+
             @Override public void run() {
                 if (a.isFinishing() || a.isDestroyed()) return;
-                LibraryItem found = itemFor(output);
-                if (found == null && ++tries[0] < 20) { main.postDelayed(this, 100L); return; }
-                then.accept(found);
+                LibraryItem card = itemFor(output);
+                if (card != null) { found.accept(card); return; }
+                long step = waited < 2_000L ? 100L : 500L;
+                waited += step;
+                if (waited >= lookAt) {
+                    if (lookAt == 2_000L) notYet.run();
+                    lookAt *= 2;
+                    LibraryArrivals.lookFor(a, output);
+                }
+                main.postDelayed(this, step);
             }
         }, 100L);
     }

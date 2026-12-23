@@ -578,6 +578,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private TextView exportProgressPercent;
     private TextView exportEtaText;
     private TextView exportStatusIcon;
+    /** VOX-3f: the Rendering animation; shown while the film is made, the status icon (the tick) when it is done. */
+    private com.fadcam.ui.faditor.rendering.RenderingFilmView exportFilm;
     private TextView exportBtnDone;
     private TextView exportTitle;
     private com.google.android.material.progressindicator.LinearProgressIndicator exportProgressBar;
@@ -4805,6 +4807,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         exportProgressPercent = findViewById(R.id.export_progress_percent);
         exportEtaText = findViewById(R.id.export_eta_text);
         exportStatusIcon = findViewById(R.id.export_status_icon);
+        exportFilm = findViewById(R.id.export_film);
         exportBtnDone = findViewById(R.id.export_btn_done);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(exportBtnDone, getString(R.string.faditor_export_done));
         exportTitle = findViewById(R.id.export_title);
@@ -5418,6 +5421,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (chatPane != null) chatPane.onConfigurationChanged(newConfig);
+        sizeExportFilm();
         if (topBarPlacement != null) {
             topBarPlacement.apply();
             View root = findViewById(R.id.editor_root);
@@ -13442,12 +13446,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return sb.toString();
     }
 
+    /** The film the finished screen is about. */
+    @Nullable private String finishedFilm;
+
     /**
      * Watch, Share and Show in Library under the finished film, for as long as the screen is up: the notice that
-     * offered Watch goes by itself, and Share was only in the Library (first five minutes, 12-22). Hidden when the file cannot be found.
+     * offered Watch goes by itself, and Share was only in the Library (first five minutes, 12-22). They come as soon as the app
+     * knows where the file is, however long that takes.
      */
     private void offerFinishedFilm(@Nullable String outputPath) {
+        finishedFilm = outputPath;
         com.fadcam.ui.library.ExportNotice.whenFound(this, outputPath, card -> {
+            if (!java.util.Objects.equals(finishedFilm, outputPath)) return;   // a later film is on the screen
             View row = findViewById(R.id.export_finished_row);
             TextView watch = findViewById(R.id.export_btn_watch);
             TextView share = findViewById(R.id.export_btn_share);
@@ -13482,6 +13492,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             exportProgressText.setTextColor(Studio.INK);
                         }
                         if (exportStatusIcon != null) exportStatusIcon.setText("check_circle");
+                        showExportFilm(false);
                         exportHoldsScreen = false;
                         syncKeepScreenOn();
                         if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
@@ -18327,6 +18338,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return com.fadcam.ui.faditor.export.ExportSheetParts.note(this, root, textRes);
     }
 
+    /** VOX-3f: Studio is not built again when the phone is turned, so the animation takes its size for this way up
+     *  here; left at the upright size it pushed Cancel off a phone held sideways. */
+    private void sizeExportFilm() {
+        if (exportFilm == null) return;
+        android.view.ViewGroup.MarginLayoutParams lp = (android.view.ViewGroup.MarginLayoutParams) exportFilm.getLayoutParams();
+        lp.width = getResources().getDimensionPixelSize(R.dimen.rendering_film_width);
+        lp.bottomMargin = getResources().getDimensionPixelSize(R.dimen.rendering_film_gap);
+        exportFilm.setLayoutParams(lp);
+    }
+
+    /** VOX-3f: while a film is being made the Rendering animation stands where the status icon is; it stops the
+     *  moment it is hidden (the view sees to that itself) and gives the place back to the tick when the film is done. */
+    private void showExportFilm(boolean making) {
+        if (exportFilm != null) {
+            exportFilm.setPlaying(making);
+            exportFilm.setVisibility(making ? View.VISIBLE : View.GONE);
+        }
+        if (exportStatusIcon != null) exportStatusIcon.setVisibility(making && exportFilm != null ? View.GONE : View.VISIBLE);
+    }
+
     private void showExportProgress() {
         if (exportProgressOverlay == null) return;
         exportMinimizedByUser = false;
@@ -18344,6 +18375,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         if (exportEtaText != null) exportEtaText.setVisibility(View.GONE);
         if (exportStatusIcon != null) exportStatusIcon.setText("movie");
+        showExportFilm(true);
         if (exportTitle != null) exportTitle.setText(R.string.faditor_exporting);
         if (exportBtnDone != null) exportBtnDone.setVisibility(View.INVISIBLE);
         View finishedRow = findViewById(R.id.export_finished_row);

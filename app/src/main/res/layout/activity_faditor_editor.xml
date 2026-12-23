@@ -1916,6 +1916,13 @@
             android:paddingStart="40dp"
             android:paddingEnd="40dp">
 
+            <!-- VOX-3f: the Rendering animation while the film is being made (the tick takes its place when done) -->
+            <com.fadcam.ui.faditor.rendering.RenderingFilmView
+                android:id="@+id/export_film"
+                android:layout_width="@dimen/rendering_film_width"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/rendering_film_gap" />
+
             <!-- Export icon -->
             <TextView
                 android:id="@+id/export_status_icon"

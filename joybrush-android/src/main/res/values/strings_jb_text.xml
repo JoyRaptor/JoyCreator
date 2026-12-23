@@ -41,6 +41,8 @@
     <string name="jb_text_keep_editable">Keep the words editable</string>
     <string name="jb_text_keep_editable_label">On: the words go on a text layer of their own, and the Text button changes them later. Off: they are painted onto this layer, as plain paint</string>
     <string name="jb_text_editing_hint">This redraws the words on their text layer, where they are now and as big as they are shown. Paint added on this layer is redrawn away; one Undo brings it back.</string>
+    <string name="jb_text_too_long">That is %1$d characters. One text layer takes up to %2$d: put the rest on another.</string>
+    <string name="jb_text_too_long_look">That is %1$d characters. A TitleScreen look takes up to %2$d: use Plain letters for longer words.</string>
     <string name="jb_text_too_big">Those words are too big to draw at this size. Try a smaller size.</string>
     <string name="jb_text_placed_editable">Words on a text layer of their own. Drag the box to move them; Text changes the words.</string>
     <string name="jb_text_changed">Words changed. One Undo brings the old words back.</string>

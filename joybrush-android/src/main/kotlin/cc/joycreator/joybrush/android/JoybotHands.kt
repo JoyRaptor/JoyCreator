@@ -825,6 +825,7 @@ object JoybotHands {
         val c = e.canvas
         if (c.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
         if (!layer.isNullOrBlank()) c.selectLayer(resolve(c, layer).id)
+        e.selectTool()?.end()   // a paint selection would keep the shape inside itself; a floating piece is put down first
         val done = ArrayList<String>()
         val w = c.pageWidth.toFloat(); val h = c.pageHeight.toFloat()
         var strokes = 0
@@ -832,7 +833,9 @@ object JoybotHands {
             val line = raw.trim()
             if (line.isEmpty()) continue
             for (pts in shapeStrokes(line, w, h)) {
-                if (!c.drawStrokeAsPen(pts)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")
+                if (pts.size > MAX_STROKE_POINTS || pts.any { !it.first.isFinite() || !it.second.isFinite() })
+                    throw HandsException("“${line.substringBefore(' ')}” is far bigger than the page. Coordinates are percent of the page, 0 to 100.")
+                if (!c.drawStrokeAsPen(pts, exact = true)) throw HandsException(refusals.lastOrNull() ?: "The stroke didn't start (is the layer locked or hidden?).")
                 if (refusals.isNotEmpty()) throw HandsException(refusals.last())
                 strokes++
             }
@@ -846,7 +849,7 @@ object JoybotHands {
      * `svg <path data>` (several strokes when the path has several parts), `star cx,cy r points [inner]`,
      * `ngon cx,cy r sides`, `arc cx,cy r start end` (degrees clockwise from 3 o'clock).
      */
-    private fun shapeStrokes(line: String, w: Float, h: Float): List<List<Pair<Float, Float>>> {
+    internal fun shapeStrokes(line: String, w: Float, h: Float): List<List<Pair<Float, Float>>> {
         val kind = line.substringBefore(' ').lowercase(Locale.US)
         val rest = line.substringAfter(' ', "")
         val n = numbers(rest)
@@ -866,8 +869,11 @@ object JoybotHands {
         }
     }
 
+    /** The most points one drawn shape may take: about twenty times round the biggest page. */
+    private const val MAX_STROKE_POINTS = 60_000
+
     private fun numbers(s: String): List<Float> =
-        Regex("-?\\d+(?:\\.\\d+)?").findAll(s).map { it.value.toFloat() }.toList()
+        Regex("-?(?:\\d+\\.?\\d*|\\.\\d+)(?:[eE][-+]?\\d+)?").findAll(s).map { it.value.toFloat() }.toList()
 
     /** One shape as document-pixel points, ~every 5 px along it. Coordinates are percent of the page (0–100). */
     private fun shapePoints(line: String, w: Float, h: Float): List<Pair<Float, Float>> {
@@ -886,7 +892,8 @@ object JoybotHands {
                 need(n, 3, kind)
                 val cx = px(n[0]); val cy = py(n[1])
                 val rx = px(n[2]); val ry = if (n.size > 3) py(n[3]) else rx
-                val steps = max(24, (PI * (rx + ry) / 5f).toInt())
+                if (kotlin.math.abs(rx) + kotlin.math.abs(ry) > 100_000f) throw HandsException("“$kind” is far bigger than the page. Sizes are percent of the page, 0 to 100.")
+                val steps = max(24, (PI * (kotlin.math.abs(rx) + kotlin.math.abs(ry)) / 5f).toInt())
                 return (0..steps).map { i -> val a = 2 * PI * i / steps; (cx + rx * cos(a)).toFloat() to (cy + ry * sin(a)).toFloat() }
             }
             "polyline", "path", "polygon" -> {
@@ -909,6 +916,7 @@ object JoybotHands {
         for (i in 1 until corners.size) {
             val (ax, ay) = corners[i - 1]; val (bx, by) = corners[i]
             val d = kotlin.math.hypot((bx - ax).toDouble(), (by - ay).toDouble()).toFloat()
+            if (!(d < 5f * MAX_STROKE_POINTS) || out.size > MAX_STROKE_POINTS) throw HandsException("That shape is far bigger than the page. Coordinates are percent of the page, 0 to 100.")
             val steps = max(1, (d / 5f).toInt())
             for (s in 1..steps) out.add((ax + (bx - ax) * s / steps) to (ay + (by - ay) * s / steps))
         }

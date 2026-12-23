@@ -1033,3 +1033,9 @@ From jb-tools' walk on a fresh install (`avfirst.py`), fixed the same night:
   again (`swapped` in the room). Before, Topps's buttons and head pad stood under Stripes until the next Undo.
 - Export writes the file first; a second tap meanwhile no longer opens a second sheet, and the icon rests dimmed.
 - For the owner: Topps's first button is called "Layer 7", a layer name from his file. The name is his to choose.
+
+## 12-23 Export opens on Video (orchestrator's call for the owner)
+- [x] Export and Share, for a character and a scene, open on **Video** the first time and on the last kind made after that. The Joy Creator file is the chip **Editable copy**, one tap away.
+- [x] Share with no folder chosen did nothing after this change; it now sends the character whole. Seen by AvatarShareLipTest first, fixed.
+- [x] Double tap on New: one Avatar room, on the first visit and on a later one (`avfirst_twice_new`, 5 pass).
+- The web pilot's Export still opens on the file.

@@ -118,6 +118,18 @@ public class SpineTailTest {
         check(body.contains("SpineTail.plan("), "the editor's tail sync asks SpineTail");
         check(!body.contains("if (n == 0) return false;"), "the editor no longer skips a project with no clips");
 
+        // 11. STF-a: the film's end leaves out the song and the black it brought; new clips never go after that black.
+        tl = new Timeline();
+        tl.addClip(clip(8_000));
+        tl.addClip(clip(6_000));
+        tl.addAudioClip(song(0, 20_000));
+        tl.addClip(autoBlank(6_000));
+        eq(SpineTail.filmEndMs(tl), 14_000, "the film ends with its last clip, not with the song");
+        eq(SpineTail.realClipCount(tl), 2, "the automatic black is not one of the user's clips");
+        tl.addTextOverlay(picture(12_000, 16_000));
+        eq(SpineTail.filmEndMs(tl), 16_000, "a title that stays longer is still the film");
+        eq(SpineTail.filmEndMs(new Timeline()), 0, "nothing to see has no end");
+
         System.out.println("SpineTailTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }

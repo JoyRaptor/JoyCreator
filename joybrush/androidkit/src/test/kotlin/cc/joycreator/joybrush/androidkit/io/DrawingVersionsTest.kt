@@ -41,4 +41,20 @@ class DrawingVersionsTest {
         val other = File(folder, "drawing-2.joybrush").apply { writeBytes(byteArrayOf(1)) }
         assertEquals(0, DrawingHistory.list(DrawingVersions.directory(other)).size)
     }
+
+    /** The drawing's file gone, or it and its backup both damaged: the newest version opens, never a blank page. */
+    @Test fun aLostOrDamagedDrawingOpensItsNewestVersion() {
+        val whole = JbArchive.open(File(folder, "x").also { JbArchive.save(it, LineArchiveFixture.linesOnly()) })
+        JbArchive.save(drawing, whole)
+        DrawingVersions.keep(drawing, gapMs = 0)
+        for (lose in listOf<() -> Unit>({ drawing.delete() }, {
+            drawing.writeText("torn"); File(drawing.path + ".bak").writeText("torn too")
+        })) {
+            File(drawing.path + ".bak").delete()
+            lose()
+            val opened = DrawingHistory.readWorking(drawing) { JbArchive.open(it) }
+            assertEquals(whole.doc, opened?.contents?.doc)
+            assertEquals(true, opened?.recoveredBackup)
+        }
+    }
 }

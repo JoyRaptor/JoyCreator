@@ -27,15 +27,19 @@ PY
     [ -n "$IX" ] || { fail "no button called $1 on the screen"; return; }
     echo "icon $1 at $IX,$IY"; tap "$IX" "$IY"; settle 2
 }
-# asked up to three times: while Joybot flies in, the screen cannot be read and the dump is the old one
-yes_no() { local i; for i in 1 2 3; do if has "$1"; then echo yes; return; fi; sleep 2; done; echo no; }
+yes_no() { if has "$1"; then echo yes; else echo no; fi; }
+# asked: is a question or a list open? Told by the picture behind it going dark: while Joybot moves beside a question the
+# screen cannot be read as text
+asked() {
+    adb exec-out screencap -p > /tmp/asked.png
+    python3 -c 'from PIL import Image; print("yes" if Image.open("/tmp/asked.png").convert("RGB").getpixel((540, 1000))[1] < 100 else "no")'
+}
+close_it() { [ "$(asked)" = no ] || { key KEYCODE_BACK; settle 2; }; check "and Back closes it" "$(asked)" no; }
 timeline_box; find_film
 hold "$X_B" $((FILM_Y - 118)) 700; settle 1; shot picked; check "a hold picks one" "$(picked)" "1 picked"
-icon "Delete what is picked"; shot delete; check "the bin asks" "$(yes_no "Delete 1 picked")" yes
-[ "$(yes_no "Delete 1 picked")" = no ] || { tap_text "=Cancel" >/dev/null; settle 1; }
-icon "Fade, trim"; shot more; check "More opens its list" "$(yes_no "Trim selected")" yes
-[ "$(yes_no "Trim selected")" = no ] || { key KEYCODE_BACK; settle 1; }
-park_x=$((TL + 220)); [ "$(picked)" = "1 picked" ] || { tap $park_x $((FILM_Y - 118)); settle 1; hold "$X_B" $((FILM_Y - 118)) 700; settle 1; }
+icon "Delete what is picked"; shot delete; check "the bin asks" "$(asked)" yes; close_it
+icon "Fade, trim"; shot more; check "More opens its list" "$(asked)" yes; close_it
+check "still picked" "$(picked)" "1 picked"
 icon "Pick everything after"; shot after; N="$(picked)"; if [ "${N%% *}" -gt 1 ] 2>/dev/null; then pass "After picks what follows: $N"; else fail "After: $N"; fi
 icon "Keep these together"; shot together; check "Together ties them" "$(yes_no "Kept together")" yes
 icon "Done picking"; shot done; check "Done leaves picking" "$(picked)" ""

@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.android.board
 
 import cc.joycreator.joybrush.androidkit.io.JbArchiveException
+import java.io.File
 import java.io.OutputStream
 
 /**
@@ -21,18 +22,26 @@ object ExportWrite {
      * @param remove removes the file at the chosen place; true when it went
      * @throws JbArchiveException with a sentence for the person when the file did not arrive whole
      */
-    fun write(bytes: ByteArray, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean) {
+    fun write(bytes: ByteArray, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean) =
+        copy(bytes.size.toLong(), { it.write(bytes) }, open, writtenSize, remove)
+
+    /** The same for a finished file too big to hold in memory (a layered Photoshop or OpenRaster file). */
+    fun write(finished: File, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean) =
+        copy(finished.length(), { out -> finished.inputStream().use { it.copyTo(out, 1 shl 16) } }, open, writtenSize, remove)
+
+    private fun copy(length: Long, send: (OutputStream) -> Unit, open: () -> OutputStream?, writtenSize: () -> Long?,
+        remove: () -> Boolean) {
         val out = open() ?: throw JbArchiveException("the export destination could not be opened")
         try {
-            out.use { it.write(bytes) }
+            out.use(send)
         } catch (e: Exception) {
             val gone = runCatching(remove).getOrDefault(false)
             throw JbArchiveException(cutOff(gone, e.message))
         }
         val size = runCatching(writtenSize).getOrNull()
-        if (size != null && size != bytes.size.toLong()) {
+        if (size != null && size != length) {
             val gone = runCatching(remove).getOrDefault(false)
-            throw JbArchiveException(cutOff(gone, "$size of ${bytes.size} bytes arrived"))
+            throw JbArchiveException(cutOff(gone, "$size of $length bytes arrived"))
         }
     }
 

@@ -178,4 +178,34 @@ class PsdExportTest {
     @Test fun anOversizeSideIsRefusedBeforeAnyByte() {
         assertFailsWith<IllegalArgumentException> { PsdWriter.write(ByteArrayOutputStream(), 30001, 1, emptyList(), ByteArray(30001 * 4)) }
     }
+
+    @Test fun aFileWrittenInSmallBandsReadsBackTheSame() {
+        val w = 37; val h = 23
+        fun noise(seed: Int) = ByteArray(w * h * 4).also { java.util.Random(seed.toLong()).nextBytes(it) }
+        val a = noise(1); val b = ByteArray(w * h * 4); val merged = noise(3)
+        fun cut(all: ByteArray): (Int, Int) -> ByteArray = { y, n -> all.copyOfRange(y * w * 4, (y + n) * w * 4) }
+        val asked = ArrayList<Int>()
+        for (rows in listOf(1, 5, 23, 100)) {
+            val out = ByteArrayOutputStream()
+            PsdWriter.writeInBands(out, w, h, rows, listOf(PsdBandLayer("noise", 1f, "norm", cut(a)),
+                PsdBandLayer("clear", 0.5f, "mul ", { y, n -> asked.add(n); cut(b)(y, n) })), cut(merged))
+            val got = read(out.toByteArray())
+            assertContentEquals(a, got.layers[0].rgba)
+            assertContentEquals(b, got.layers[1].rgba)
+            assertContentEquals(merged, got.merged)
+            assertTrue(asked.all { it <= rows }); asked.clear()
+        }
+    }
+
+    @Test fun aRefusedBandLeavesNothingWrittenAndNoSpoolBehind() {
+        val dir = java.nio.file.Files.createTempDirectory("psd-spool").toFile()
+        val out = ByteArrayOutputStream()
+        assertFailsWith<JbArchiveException> {
+            PsdWriter.writeInBands(out, 4, 4, 2, listOf(PsdBandLayer("a", 1f, "norm", { _, _ -> throw JbArchiveException("no") })),
+                { _, n -> ByteArray(4 * n * 4) }, dir)
+        }
+        assertEquals(0, out.size())
+        assertEquals(0, dir.listFiles()!!.size)
+        dir.delete()
+    }
 }

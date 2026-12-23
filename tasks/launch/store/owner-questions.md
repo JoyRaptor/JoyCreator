@@ -49,7 +49,7 @@ public until these are answered and the drafts are approved.
     page and the computer link to Joybot. Both stay on your own Wi-Fi. Google's rule is all or nothing, so we can (a) answer
     No, and the store page will say data isn't encrypted; (b) answer Yes, reasoning that your own Wi-Fi doesn't count,
     which Google might not accept; or (c) leave those two out of the first Play version and answer Yes.
-    **Answer for now (12-23, relayed by the lead): No. Not final:** you asked how hard it would be to encrypt everything.
+    **Decided (12-23, relayed by the lead): No, for the launch.** Encrypting everything is planned for after it (P123).
     The full list, and what must change before Yes is true: [what-the-app-sends.md](what-the-app-sends.md).
     What it would take, and that it would not slow the picture: [one page](../../specs/ENCRYPT_EVERYTHING.md).
 

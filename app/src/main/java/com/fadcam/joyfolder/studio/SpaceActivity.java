@@ -102,6 +102,9 @@ public class SpaceActivity extends AppCompatActivity {
         long working, caches, otherInside;
         /** PTK-r: the player toolkit's edited versions (a part of {@link #caches}). */
         long edits;
+        /** FR2-d: recordings kept only inside the app, which go with an uninstall. */
+        int insideTakes;
+        long insideTakesBytes;
     }
 
     private void load() {
@@ -164,6 +167,9 @@ public class SpaceActivity extends AppCompatActivity {
         long cachesInFiles = 0;
         for (String d : CACHE_DIRS_IN_FILES) cachesInFiles += sizeOf(new File(c.getFilesDir(), d));
         r.otherInside = Math.max(0, inside - cachesInFiles - r.working);
+        List<File> takes = com.fadcam.joyfolder.InsideTakes.list(com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(c));
+        r.insideTakes = takes.size();
+        r.insideTakesBytes = com.fadcam.joyfolder.InsideTakes.bytes(takes);
         return r;
     }
 
@@ -227,6 +233,12 @@ public class SpaceActivity extends AppCompatActivity {
         inside.addView(text("Inside the app · " + size(r.working + r.caches + r.otherInside), 15, TEXT, true));
         inside.addView(row("Working copies of projects and drawings", size(r.working)));
         inside.addView(row("Older recordings and app files", size(r.otherInside)));
+        if (r.insideTakes > 0) {
+            TextView only = line(getResources().getQuantityString(com.fadcam.R.plurals.space_only_inside, r.insideTakes,
+                    r.insideTakes, size(r.insideTakesBytes)));
+            only.setTextColor(CAREFUL);
+            inside.addView(only);
+        }
         inside.addView(row("Made again when needed (previews, waveforms, playback copies)", size(r.caches)));
         inside.addView(line("Clearing that part is safe: it's made again when needed, which takes a little longer the first time."));
         if (r.caches > 0) {

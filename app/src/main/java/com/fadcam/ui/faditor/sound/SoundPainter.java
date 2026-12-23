@@ -81,6 +81,31 @@ public final class SoundPainter {
         c.restore();
     }
 
+    /** Who talks when, over the wave in the colour of their name, and by how much each turn is brought up or down. */
+    public void voices(@NonNull Canvas c, @NonNull com.fadcam.ui.faditor.model.AudioClip a, @NonNull X x, float left, float right, float top) {
+        com.fadcam.ui.faditor.audio.fx.AudioFxCard k = VoicesDesk.card(a);
+        if (k == null || !k.enabled || k.turns == null) return;
+        words.setTextSize(11 * d);
+        for (com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn t : k.turns) {
+            if (t.to <= a.getInPointMs() || t.from >= a.getOutPointMs()) continue;
+            float x0 = x.of(SoundWords.at(a, t.from)), x1 = x.of(SoundWords.at(a, t.to));
+            if (x1 < left || x0 > right) continue;
+            int colour = t.who == null ? Studio.INK : com.fadcam.ui.faditor.transcript.TranscriptPanelView.getSpeakerColor(t.who);
+            r.set(x0 + d, top, Math.max(x1 - d, x0 + 3 * d), top + 4 * d);
+            fill.setColor(colour);
+            c.drawRoundRect(r, 2 * d, 2 * d, fill);
+            int db = Math.round(k.gainOf(t));
+            if (db == 0 || x1 - x0 < 30 * d) continue;
+            String s = (db > 0 ? "+" : "\u2212") + Math.abs(db);
+            float mid = Math.max(Math.max(x0, left) + 16 * d, Math.min(Math.min(x1, right) - 16 * d, (x0 + x1) / 2)), w = words.measureText(s) / 2 + 5 * d;
+            r.set(mid - w, top + 7 * d, mid + w, top + 22 * d);
+            fill.setColor(Studio.alpha(Studio.GROUND, 0xB3));
+            c.drawRoundRect(r, 7.5f * d, 7.5f * d, fill);
+            words.setColor(colour);
+            c.drawText(s, mid, top + 18.5f * d, words);
+        }
+    }
+
     private final android.graphics.Path dip = new android.graphics.Path();
 
     /** One bar, lit as far as {@code lit}. Clean has a row of its own: it can stand with either of the others. */

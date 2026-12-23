@@ -9,6 +9,7 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 
 import com.fadcam.FLog;
+import com.fadcam.ui.faditor.audio.fx.VoiceTurns;
 
 import java.nio.ByteBuffer;
 import java.nio.ShortBuffer;
@@ -80,6 +81,49 @@ public class SilenceDetector {
         });
     }
 
+    public interface TurnsCallback {
+        void onTurns(@NonNull List<VoiceTurns.Turn> turns);
+        void onError(@NonNull Exception e);
+    }
+
+    /** The last file whose loudness was read, so other names on its words cost no second reading. */
+    private Uri levelsOf;
+    private float[] levels;
+
+    /** Who talks when in the whole file, and how loud (W1-P014, F3); {@code people} = who has which part, empty without names. */
+    public void turns(@NonNull Uri uri, long lengthMs, @NonNull List<VoiceTurns.Turn> people, @NonNull TurnsCallback callback) {
+        executor.execute(() -> {
+            try {
+                if (!uri.equals(levelsOf)) {
+                    levels = levels(decodeEnvelope(uri, 0, lengthMs));
+                    levelsOf = uri;
+                }
+                List<VoiceTurns.Turn> t = VoiceTurns.listen(levels, people);
+                runOnMain(() -> callback.onTurns(t));
+            } catch (Exception e) {
+                FLog.e(TAG, "Could not listen to who talks", e);
+                runOnMain(() -> callback.onError(e));
+            }
+        });
+    }
+
+    /** The envelope as one loudness for each {@link VoiceTurns#STEP_MS}. */
+    @NonNull
+    private static float[] levels(@NonNull List<Env> envelope) {
+        if (envelope.isEmpty()) return new float[0];
+        int n = (int) (envelope.get(envelope.size() - 1).timeMs / VoiceTurns.STEP_MS) + 1;
+        double[] sum = new double[n];
+        int[] of = new int[n];
+        for (Env e : envelope) {
+            int i = (int) Math.max(0, Math.min(n - 1, e.timeMs / VoiceTurns.STEP_MS));
+            sum[i] += e.power;
+            of[i]++;
+        }
+        float[] out = new float[n];
+        for (int i = 0; i < n; i++) out[i] = of[i] > 0 ? VoiceTurns.db(sum[i] / of[i]) : i > 0 ? out[i - 1] : VoiceTurns.db(0);
+        return out;
+    }
+
     private static class Result {
         List<long[]> keepRanges = new ArrayList<>();
         int gapsRemoved;
@@ -90,7 +134,8 @@ public class SilenceDetector {
     private static class Env {
         final long timeMs;
         final float amp; // 0..1
-        Env(long t, float a) { timeMs = t; amp = a; }
+        final double power; // mean square, full scale 1
+        Env(long t, float a, double p) { timeMs = t; amp = a; power = p; }
     }
 
     @NonNull
@@ -254,9 +299,14 @@ public class SilenceDetector {
                                 * pcm.getInteger(MediaFormat.KEY_CHANNEL_COUNT) / 1000);
                         int step = STEP_MS * perMs;
                         for (int at = 0; sb.hasRemaining(); at += step) {
-                            int peak = 0;
-                            for (int i = 0; i < step && sb.hasRemaining(); i++) peak = Math.max(peak, Math.abs(sb.get()));
-                            envelope.add(new Env(timeMs + at / perMs, peak / 32768f));
+                            int peak = 0, n = 0;
+                            long square = 0;
+                            for (; n < step && sb.hasRemaining(); n++) {
+                                int v = sb.get();
+                                peak = Math.max(peak, Math.abs(v));
+                                square += v * v;
+                            }
+                            envelope.add(new Env(timeMs + at / perMs, peak / 32768f, square / (32768.0 * 32768.0) / n));
                         }
                     }
                     codec.releaseOutputBuffer(outIdx, false);

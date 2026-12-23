@@ -106,7 +106,7 @@ public final class SoundWords {
 
     /** A name put on one piece's paragraph is the name in all of them. */
     @Nullable
-    private static String speaker(@NonNull List<AudioClip> pieces, int paragraph) {
+    static String speaker(@NonNull List<AudioClip> pieces, int paragraph) {
         if (paragraph < 0) return null;
         for (AudioClip p : pieces) {
             Transcript t = p.getTranscript();

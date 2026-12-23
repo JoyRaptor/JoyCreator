@@ -83,6 +83,11 @@ public final class JoyTrashBridge {
      * @return how many were put back
      */
     public static int restore(Context context, List<TrashItem> items) {
+        return restore(context, items, null);
+    }
+
+    /** As above; {@code gone} (may be null) hears the items whose file is no longer in the folder's Trash. */
+    public static int restore(Context context, List<TrashItem> items, @Nullable List<TrashItem> gone) {
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf == null) return 0;
         int n = 0;
@@ -95,6 +100,7 @@ public final class JoyTrashBridge {
                 if (FileKind.of(rel) == FileKind.PROJECT) project = true;
             } catch (Exception e) {
                 Log.w(TAG, "Could not put back " + item.getOriginalDisplayName(), e);
+                if (gone != null && isGone(context, jf, item)) gone.add(item);
             }
         }
         if (project) {
@@ -105,6 +111,24 @@ public final class JoyTrashBridge {
             }
         }
         return n;
+    }
+
+    /** Its file is not in the folder's Trash. Never said when the folder cannot be reached (a card taken out). */
+    private static boolean isGone(Context context, JoyFolder jf, TrashItem item) {
+        try {
+            return jf.trashSize(nameOf(item)) < 0 && JoyFolderHome.isReachable(context);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Drops the entries of folder items whose file is gone (never one whose file is there). How many went. */
+    public static int clearGone(Context context, List<TrashItem> items) {
+        JoyFolder jf = JoyFolderHome.open(context);
+        if (jf == null) return 0;
+        List<TrashItem> lost = new ArrayList<>();
+        for (TrashItem item : items) if (isFolderItem(item) && isGone(context, jf, item)) lost.add(item);
+        return delete(context, lost);
     }
 
     /** Remove folder items for good. Returns how many went. */

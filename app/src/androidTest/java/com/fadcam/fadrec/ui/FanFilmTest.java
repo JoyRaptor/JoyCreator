@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -56,11 +58,12 @@ public class FanFilmTest extends HoverCase {
         File film = films().iterator().next();
         MediaMetadataRetriever m = new MediaMetadataRetriever();
         try {
-            m.setDataSource(film.getAbsolutePath());
-            long ms = Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-            assertTrue("it has film: " + ms, ms > 8000);
             File d = new File(rig.app.getFilesDir(), "avatar-emu/hover");
             d.mkdirs();
+            java.nio.file.Files.copy(film.toPath(), new File(d, "fan_20_film.mp4").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            m.setDataSource(film.getAbsolutePath());
+            long ms = length(film);
+            assertTrue("it has film: " + ms, ms > 8000);
             Bitmap last = null;
             for (int i = 0; i < 10; i++) {
                 Bitmap b = m.getFrameAtTime((ms - 300) * i / 9 * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
@@ -71,6 +74,25 @@ public class FanFilmTest extends HoverCase {
             assertTrue("the drawing is in the film", last != null && red(last) > last.getWidth() / 4);
         } finally {
             m.release();
+        }
+    }
+
+    /** By its last picture: the recorder writes in pieces, and the file's own header does not know the length. */
+    private static long length(File f) throws Exception {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(f.getAbsolutePath());
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                if (String.valueOf(x.getTrackFormat(i).getString(MediaFormat.KEY_MIME)).startsWith("video/")) x.selectTrack(i);
+            }
+            long last = 0;
+            while (x.getSampleTime() >= 0) {
+                last = Math.max(last, x.getSampleTime());
+                if (!x.advance()) break;
+            }
+            return last / 1000;
+        } finally {
+            x.release();
         }
     }
 

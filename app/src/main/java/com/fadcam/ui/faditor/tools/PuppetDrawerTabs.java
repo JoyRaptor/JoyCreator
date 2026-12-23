@@ -294,6 +294,12 @@ public final class PuppetDrawerTabs {
         // 3 · scope.
         root.addView(scopeRow(ctx, host, d));
         gap(ctx, root, d, 7);
+        // Upright, the first pin's rows covered the picture, so there was nowhere to put a second one (12-23): only what
+        // places pins stays open, the rest is under MORE. Sideways the opening height is PuppetDrawerPeek's.
+        if (rig.pinCount() > 0 && PuppetDrawerPeek.shortUpright(host.scope() == Scope.SELECTED,
+                ctx.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE)) {
+            root.setTag(R.id.drawer_peek_rows, root.getChildCount());
+        }
 
         // The helper strip (58 dp wide) lies over the drawer's right edge on a short picture; the Recording rows are the
         // ones it used to hide (Record on touch, the slider values), so they stop short of it.

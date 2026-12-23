@@ -3,6 +3,8 @@
     <item name="shimmer_animator_tag" type="id"/>
     <item name="part_thumb_key" type="id"/>
     <item name="skeleton_tag" type="id"/>
+    <!-- On a drawer tab's rows: how many of them to show on opening (faditor/tools/ObjectDrawer). -->
+    <item name="drawer_peek_rows" type="id"/>
     <!-- The floating recorder's fan (fadrec/ui/fan) builds its buttons in code; the hover contract finds them by these. -->
     <item name="fan_panel" type="id"/>
     <item name="fan_record" type="id"/>

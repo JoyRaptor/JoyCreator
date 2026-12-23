@@ -830,8 +830,8 @@ public final class HelpBook {
             new Topic("voiceover", "record a voiceover|record voiceover|record my voice|record voice|narrate|narration|"
                     + "talk over the video|my voice over|voice over the video|talk over|narrat",
                     "Tap Add in the tool strip, then Record voiceover (or the little mic by the time). The video "
-                            + "plays from the playhead while you talk, so your words line up with the picture; tap the mic "
-                            + "again to stop. Without headphones the playback is muted so it isn't recorded too.", "studio", null, "add_asset"),
+                            + "plays from the playhead while you talk, so your words line up with the picture; tap the red "
+                            + "Stop, where Play was, to stop. Without headphones the playback is muted so it isn't recorded too.", "studio", null, "add_asset"),
             new Topic("extract_audio", "extract audio|extract the audio|separate the audio|split the audio"
                             + "|audio from the video|audio from a video|take the sound out|pull the sound out",
                     "Select the video clip and tap Extract audio in the tool strip to split its sound onto its own track.",

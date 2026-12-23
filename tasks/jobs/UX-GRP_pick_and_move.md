@@ -83,3 +83,14 @@ scrubs. Only one row of buttons by the thumb at a time.
 - The pile's chip: seen in time (four seconds), and not in the way of a second tap or a double tap on a title.
 - The pen: hover labels on the tab, the chip and the buttons.
 - Forty things picked and dragged, by hand.
+
+## 12-23: holds and sound editing tried together
+
+`StudioHoldsTogetherTest` (motion-emu `holds`): hold and sweep on a clip, a wave, the words and empty lanes, with groups, stitches
+and a picked stretch mixed, upright and sideways, finger and pen. One hold does one thing; Undo takes back one act.
+Emulator: 4 of 4. Note 9 (12-23, queue 1425, 34907af28): 4 of 4, 138 checks, pictures looked at.
+Found and fixed:
+- One Undo of a cut that also moved a layer left a kept-together group 3 seconds off (`UndoManager.amendTopAction`).
+- A pen that drifts a little while holding did not pick (`pick/HoldSlop`: pen 14 dp, finger 8).
+- Sideways, the close-up was squeezed into the small picture; it stands beside it now.
+- The tip about dragging swallowed the very drag it teaches.

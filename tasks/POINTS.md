@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 296 points**
+**Total open: 298 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 13 |
-| App-wide UI | 21 |
+| App-wide UI | 23 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 21 |
-| **Total** | **296** |
+| **Total** | **298** |
 
 **Owner (needs the owner): 153 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 143.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 145.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -258,7 +258,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (21)
+## App-wide UI (23)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -268,7 +268,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
-| TAB-f | Owner picks where Puppet's four buttons stand on a sideways phone; now they lie on the picture where pins are placed ([one picture](screens/studio-wide-20261223/puppet_buttons_choice.png)) | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | owner |
+| ~~TAB-f~~ | Puppet's four buttons on a sideways phone: under the picture, two by two (the orchestrator's call, 12-23). **Built.** Upright, the drawer no longer grows over the pinned picture either ([picture](screens/studio-joint-20261223/puppet_upright_first_pin.png)) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| STF-b | A quick flick along the film that happens to start on a clip's cyan end trims the clip, unasked (seen 12-23: 12 s became 8, while a song was picked). Wanted: a flick moves along the film; a trim needs a slower drag or a clip that was picked on purpose | 2 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
+| STF-c | Owner picks three small things of a first film: a title wider than the picture, where the playhead rests after a voice, how long the long song's note stays ([one picture](screens/studio-joint-20261223/film_choices.png)) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Owner picked 12-22, built and wired:** the lobby floor's Detect, Remote and Setup and the Settings hub's Space and Recently deleted rows wear `ic_nav_*` from studiokit, hover labels unchanged. Seen on the cloud emulator (run 51094801281, pictures in [screens/icon-b-20261222](screens/icon-b-20261222/)). **Left:** a Note 9 look | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
@@ -1096,3 +1098,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1tm opened: picture 4 frames early after Undo of a delete, right before a cut on a 2x clip: +1
 - 2026-12-23 jb-tools JBF-a closed: the line on the empty page landed: -1
 - 2026-12-23 jb-tools DOC-1: one real document walked through all four rooms; pictures, callouts, links, Hebrew, outside edits, one-tap glide and grey or missing titles fixed: 0. DOC-1v opened for what is left: +4
+- 2026-12-23 TAB-f closed: Puppet's buttons stand under the small picture, two by two; upright, the drawer keeps to the rows that place pins (emulator walks, all checks passed, pictures looked at). -1. The joint test of holds and sound editing found and fixed five faults the same day (one Undo that shifted a group, a drifting pen, a squeezed close-up, a tip that ate the drag, a voice that recorded on unseen): 0. A two-minute film by one thumb opened STF-b (+2) and STF-c (+1). Net +2

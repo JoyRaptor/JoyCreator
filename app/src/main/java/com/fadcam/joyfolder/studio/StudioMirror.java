@@ -125,6 +125,15 @@ public final class StudioMirror {
     private static final java.util.concurrent.atomic.AtomicBoolean CAUGHT_UP = new java.util.concurrent.atomic.AtomicBoolean();
 
     /**
+     * Does the app hold this project? Its newest save can be missing for the moment (a save stopped between its two
+     * renames) with the one before it, and the new one whole beside it, still there: that is not a deleted project,
+     * and a folder copy must not be put in its place.
+     */
+    private static boolean hasSave(File dir) {
+        return new File(dir, "project.json").isFile() || new File(dir, "project.json.bak").isFile();
+    }
+
+    /**
      * Write the folder copies that were owed when the app last closed. Once per run, a little after
      * the app opens, on the folder's thread. Costs nothing when nothing is owed (most starts).
      */
@@ -138,7 +147,7 @@ public final class StudioMirror {
         MAIN.postDelayed(() -> JoyFolderHome.io().execute(() -> {
             for (String id : owed) {
                 try {
-                    if (!new File(new File(projectsRoot(app), id), "project.json").isFile()) {
+                    if (!hasSave(new File(projectsRoot(app), id))) {
                         noteDone(app, id);   // deleted since: nothing is owed
                         continue;
                     }
@@ -823,7 +832,7 @@ public final class StudioMirror {
             if (!root.has("id")) continue;
             String id = root.get("id").getAsString();
             File dir = new File(projectsRoot(context), id);
-            if (new File(dir, "project.json").isFile()) {
+            if (hasSave(dir)) {
                 if (st.projectPath(id) == null) st.projects.put(id, new State.Project(it.path, null));
                 continue;
             }

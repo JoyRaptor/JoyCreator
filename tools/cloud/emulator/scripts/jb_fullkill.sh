@@ -23,6 +23,8 @@ PY
 files=/sdcard/Android/data/$PKG/files
 adb shell am force-stop "$PKG"; adb shell mkdir -p "$files"; for k in 0 1 2; do adb push /tmp/big$k.png "$files/big$k.png" >/dev/null; done
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --es jb_test_import big0.png,big1.png,big2.png >/dev/null; settle 30
+# Opened afresh: the task would otherwise keep the test extra and bring the pictures in again after the kill.
+settle 10; adb shell am force-stop "$PKG"; open_room 15
 add_layer; settle 25
 space() { echo "-- space $1: $(adb shell run-as $PKG df -k $jb | tail -1 | awk '{print $4}') K free to an app, $(adb shell df -k $jb | tail -1 | awk '{print $4}') K to the system"; }
 adb shell mount | grep -E " /data | /storage/emulated | /mnt/runtime/write/emulated " | tr -d '\r'

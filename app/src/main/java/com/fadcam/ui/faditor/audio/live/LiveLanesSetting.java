@@ -53,6 +53,17 @@ public final class LiveLanesSetting {
         return true;
     }
 
+    /** Which of these get a player of their own, when each has one. */
+    @NonNull
+    public static boolean[] playersFor(@NonNull java.util.List<com.fadcam.ui.faditor.model.AudioClip> clips, long playheadMs) {
+        long[][] at = new long[clips.size()][];
+        for (int i = 0; i < at.length; i++) {
+            com.fadcam.ui.faditor.model.AudioClip c = clips.get(i);
+            at[i] = c == null ? new long[2] : new long[]{c.getOffsetMs(), c.getEndOnTimelineMs()};
+        }
+        return LaneWay.near(at, playheadMs);
+    }
+
     // The library's clock: by itself it asks Android every ten seconds what is really heard and guesses in between; after a
     // stall of a tenth of a second the film's picture and the lanes were off by that for seconds (120 cuts, Note 9, 12-23).
     // Asking twice a second instead made it worse where the answers are noisy (2 GB emulator).

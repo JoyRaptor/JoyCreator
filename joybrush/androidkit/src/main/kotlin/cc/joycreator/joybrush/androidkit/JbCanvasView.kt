@@ -5704,6 +5704,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // EVD-m: no paint here, but a layer above or below has some inside the loop: that layer is picked and comes into
         // the hand (the selection stays up through the switch); [picked] hears it, to say so with a way back.
         val layers = if (editingMask) listOf(activeLayer) else cc.joycreator.joybrush.core.select.PaintLayerPick.candidates(stackUi)
+        if (layers.isEmpty()) { refused(hiddenSentence(activeLayer)); return null }
         return cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paintLiftGl, layers, mask, keepSource, { to ->
             val from = activeLayer
             if (to != from && stackUi[to] != null) {
@@ -5718,10 +5719,77 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     var pickingPaintLayer = false
         private set
 
+    private fun hiddenSentence(id: String): String = "\"${stackUi[id]?.name ?: "This layer"}\" is hidden. Show it to select its paint."
+
+    /**
+     * Before a paste of [clip], looking at [onLayer]: which of [moves] to use ([cc.joycreator.joybrush.androidkit.select.PasteLook.step],
+     * [from] the step of the newest copy put there) and what would keep it out of sight. [done] on the main thread.
+     */
+    fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<cc.joycreator.joybrush.core.select.Homography>, from: Int,
+                  onLayer: String, done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) {
+        val layer = stackUi[onLayer] ?: run { done(cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(0, null)); return }
+        val base = stackUi.clipBaseOf(layer.id)
+        val veils = ArrayList<cc.joycreator.joybrush.androidkit.select.PasteLook.Veil>()
+        // a mask with nothing on it yet shows everything (white); what a clipped layer is clipped to shows where it has paint
+        if (layer.hasMask) veils += cc.joycreator.joybrush.androidkit.select.PasteLook.Veil("The mask on \"${layer.name}\" hides it here.") { k ->
+            val t = engine.readTile(maskStoreId(layer.id), k)
+            fun(p: Int) = t == null || t[p * 4].toInt() != 0
+        }
+        if (base != null) veils += cc.joycreator.joybrush.androidkit.select.PasteLook.Veil(
+            "\"${layer.name}\" is clipped to \"${base.name}\", which has no paint here, so it can't be seen.") { k ->
+            val t = engine.readTile(base.id, k)
+            fun(p: Int) = t != null && t[p * 4 + 3].toInt() != 0
+        }
+        onGl {
+            val answer = try {
+                val at = cc.joycreator.joybrush.androidkit.select.PasteLook.step(clip, moves, from) { engine.readPaintTile(layer.id, it) }
+                cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(at, when {
+                    layer.opacity <= 0f -> "\"${layer.name}\" is at 0% opacity, so it can't be seen."
+                    base != null && !base.visible -> "\"${layer.name}\" is clipped to \"${base.name}\", which is hidden, so it can't be seen."
+                    else -> cc.joycreator.joybrush.androidkit.select.PasteLook.hidden(clip, moves[at], veils)
+                }, bare = clip.words != null && engine.tileKeys(layer.id).none { k -> engine.readTile(layer.id, k)?.any { it.toInt() != 0 } == true })
+            } catch (e: Exception) {
+                android.util.Log.w("JoyBrushSelect", "paste look: ${e.message}")
+                cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(0, null)
+            } catch (e: OutOfMemoryError) { cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(0, null) }
+            post { done(answer) }
+        }
+    }
+
+    /** Is there paint (not editable lines) of the ACTIVE layer inside [mask]? [done] on the main thread. */
+    fun paintInside(mask: cc.joycreator.joybrush.core.select.SelectionMask, done: (Boolean) -> Unit) {
+        val layer = activeLayer
+        onGl {
+            val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+            val any = try {
+                mask.tileKeys.any { key ->
+                    val t = engine.readPaintTile(layer, key)
+                    val ox = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * s; val oy = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * s
+                    t != null && (0 until s * s).any { p -> t[p * 4 + 3].toInt() != 0 && mask.coverage(ox + p % s, oy + p / s) > 127 }
+                }
+            } catch (e: Exception) { false } catch (e: OutOfMemoryError) { false }
+            post { done(any) }
+        }
+    }
+
+    /** The lines [ids] alone, as paint tiles (for other apps' clipboards); null = can't be had. [done] on the main thread. */
+    fun linePicture(ids: Set<cc.joycreator.joybrush.core.stroke.LineAddress>, done: (Map<Long, ByteArray>?) -> Unit) {
+        onGl {
+            val tiles = try { engine.liftedLineTiles(ids) } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+            post { done(tiles) }
+        }
+    }
+
     /** Paste a [clip] of paint onto the ACTIVE layer through [h], as ONE undo step, floating there for the box. Main thread. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? {
         paintLiftRefusal()?.let { refused(it); return null }
+        // As a stroke on a hidden layer does: shown again, and said.
+        if (!stackUi.active.visible) {
+            val name = stackUi.active.name
+            setLayerVisible(activeLayer, true)
+            onNotice?.invoke("\"$name\" was hidden, so it is shown again for your paint.")
+        }
         return cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paintLiftGl, activeLayer, clip, h, refused)
     }
 

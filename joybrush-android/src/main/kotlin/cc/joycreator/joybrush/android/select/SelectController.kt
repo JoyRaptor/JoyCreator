@@ -213,7 +213,8 @@ class SelectController(
             onSelectAllLines = { popovers.close(); tool.selectAllLines(); refresh() },
             onSelectAllPaint = (host as? CanvasSelectionHost)?.let { h -> {
                 popovers.close()
-                h.paintBounds { r ->
+                if (!canvas.layers.active.visible) h.toast("\"${canvas.layers.active.name}\" is hidden. Show it to select its paint.")
+                else h.paintBounds { r ->
                     if (r == null) h.toast("There is no paint on this layer.")
                     else { tool.selectAllPaint(r.x.toDouble(), r.y.toDouble(), (r.x + r.w).toDouble(), (r.y + r.h).toDouble()); refresh() }
                 }
@@ -575,13 +576,22 @@ class SelectController(
         val h = host as? CanvasSelectionHost ?: return
         val copied = tool.selection
         h.copyPaint { ok ->
-            if (!ok) { host.toast("That paint could not be copied."); return@copyPaint }
-            PaintClipboard.clip?.cover?.bounds()?.let { b -> PaintClipboard.fromPage = PastePlace.overlap(b, page()) }
+            if (!ok) {
+                host.toast(if (cut) "That paint could not be copied, so nothing was taken away. Try a smaller selection." else "That paint could not be copied. Try a smaller selection.")
+                return@copyPaint
+            }
+            PaintClipboard.clip?.ink?.let { b -> PaintClipboard.fromPage = PastePlace.overlap(b, page()) }
             // SEL-f: other apps can paste it too (a picture on the phone's clipboard; Joy Brush pastes its own exact copy).
             PaintClipboard.clip?.let { SystemPaintClipboard.offer(kit.context, it) }
-            if (cut && tool.selection === copied) tool.deleteSelection()
+            val gone = cut && tool.selection === copied && tool.deleteSelection()
             refresh()
-            host.toast(if (cut) "Paint cut" else "Paint copied", "Paste") { pastePaint() }
+            val lines = (copied as? SelectionState.Pixels)?.linesInLoop ?: 0
+            val they = if (lines == 1) "The line" else "The $lines lines"
+            host.toast(when {
+                cut && !gone -> "Paint copied, but the selection changed, so nothing was taken away."
+                cut -> if (lines == 0) "Paint cut" else "Paint cut. $they inside the loop stayed."
+                else -> if (lines == 0) "Paint copied" else "Paint copied. $they inside the loop ${if (lines == 1) "wasn't" else "weren't"}: tap Lines, then Copy."
+            }, "Paste") { pastePaint() }
         }
     }
 
@@ -595,7 +605,7 @@ class SelectController(
         val picked = tool.selection
         lift.copy { clip ->
             if (tool.selection !== picked) return@copy
-            val copy = clip?.takeIf { it.words != null }?.moved(nudged())
+            val copy = clip?.takeIf { it.words != null }?.moved(nudged(1))
             if (copy == null || !app.placeWords(copy)) otherwise() else refresh()
         }
     }
@@ -604,36 +614,64 @@ class SelectController(
     internal fun copyForBench() = copyPaint(cut = false)
     internal fun duplicateForBench() = RowActions().duplicate()
 
-    /** 16 dp right and down, on whole pixels. */
-    private fun nudged(): cc.joycreator.joybrush.core.select.Homography {
-        val o = (kit.dp(16f) / canvas.view.zoom).toDouble()
-        return cc.joycreator.joybrush.core.select.Homography.translate(o, o).wholePixels()
+    /** [step] times 16 dp right and down, on whole pixels (never less than one, however far zoomed in). */
+    private fun nudged(step: Int): cc.joycreator.joybrush.core.select.Homography {
+        val o = step * maxOf(1.0, Math.round(kit.dp(16f) / canvas.view.zoom).toDouble())
+        return cc.joycreator.joybrush.core.select.Homography.translate(o, o)
     }
 
     /**
-     * Where a paste goes: 16 dp right and down of where it was copied; when that is out of sight (another drawing, a page of
-     * another size, the canvas moved since), the middle of what is on screen, or it seemed not to have been pasted at all.
+     * Where a paste goes: exactly where it was copied (cut from one layer and pasted on another, nothing shifts), or [step]
+     * nudges from there when copies already stand in the way. When that is out of sight (another drawing, a page of another
+     * size, the canvas moved since), the middle of what is on screen, or it seemed not to have been pasted at all.
      */
-    private fun pasteMove(b: cc.joycreator.joybrush.core.doc.RectPx): cc.joycreator.joybrush.core.select.Homography =
-        cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(), canvas.view, canvas.width, canvas.height,
-            page().takeIf { PaintClipboard.fromPage })
+    private fun pasteMove(b: cc.joycreator.joybrush.core.doc.RectPx, step: Int, fromPage: Boolean): cc.joycreator.joybrush.core.select.Homography =
+        cc.joycreator.joybrush.android.select.PastePlace.move(b, nudged(step), canvas.view, canvas.width, canvas.height, page().takeIf { fromPage })
 
     private fun page() = cc.joycreator.joybrush.core.doc.RectPx(0, 0, canvas.pageWidth, canvas.pageHeight)
 
     /** G9: the copied paint onto the active layer ([pasteMove]), ONE step; it is then the selection. A text layer's words go on their own. */
     fun pastePaint() {
         val h = host as? CanvasSelectionHost ?: return
-        val loop = PaintClipboard.loop() ?: return
         val copied = PaintClipboard.clip ?: return
+        val box = copied.ink ?: return
         tool.updateView(canvas.view)
-        val move = pasteMove(copied.cover.bounds() ?: return)
-        if (copied.words != null) {
-            val words = copied.moved(move)
-            if (words != null && app.placeWords(words)) { refresh(); return }
+        val here = PaintClipboard.place(h.selectionEpoch, h.activeLayerId())
+        // Words are pasted on a layer of their own, so only the layer they were copied from can already hold them.
+        val ownLayer = copied.words != null
+        val beside = if (ownLayer) PaintClipboard.source else here
+        val newest = PaintClipboard.landedAt(if (ownLayer) WORDS else here)
+        val known = !ownLayer || beside.substringBefore('/') == h.selectionEpoch.toString()
+        val from = if (known) newest ?: 0 else -1
+        val moves = List((newest ?: 0) + 2) { pasteMove(box, it, PaintClipboard.fromPage) }
+        h.pasteLook(copied, moves, from, beside.substringAfter('/')) { look ->
+            // another layer, drawing or copy since the question was asked: ask again about that one
+            if (PaintClipboard.clip !== copied) return@pasteLook
+            if (PaintClipboard.place(h.selectionEpoch, h.activeLayerId()) != here) { pastePaint(); return@pasteLook }
+            // pasted words stand on layers this did not look at: always a step past the newest of them
+            putDown(h, copied, if (ownLayer && newest != null) newest + 1 else look.step, moves, look, here)
         }
+    }
+
+    private fun putDown(h: CanvasSelectionHost, copied: cc.joycreator.joybrush.androidkit.select.PaintClip, step: Int,
+                        moves: List<cc.joycreator.joybrush.core.select.Homography>, look: cc.joycreator.joybrush.androidkit.select.PasteLook.Answer, here: String) {
+        val move = moves[step]
+        if (copied.words != null) {
+            // Cut, then pasted with their own emptied layer still in the hand: back onto it, not onto one more layer.
+            val back = look.bare && step == 0 && here == PaintClipboard.source && move.m[2] == 0.0 && move.m[5] == 0.0 &&
+                canvas.layerText(h.activeLayerId()) == copied.words
+            val words = if (back) null else copied.moved(move)
+            if (words != null && app.placeWords(words)) { PaintClipboard.landed(WORDS, step); refresh(); return }
+        }
+        val layer = canvas.layers.active
+        val loop = PaintClipboard.loop() ?: return
         val lift = h.pastePaint(move) ?: return
+        PaintClipboard.landed(here, step)
         tool.adoptPastedPaint(loop.map(move::apply), lift)
         refresh()
+        if (look.hidden != null) host.toast("Pasted. ${look.hidden}", "Undo") { canvas.undo() }
+        else if (copied.words == null && canvas.layerText(layer.id) != null)
+            host.toast("Pasted onto the words of \"${layer.name}\". If you change those words later, this paint goes.", "Undo") { canvas.undo() }
     }
 
     /**
@@ -742,6 +780,11 @@ class SelectController(
         else { report("Made ${addressed.size} editable line${if (addressed.size == 1) "" else "s"}", true); refresh() }
     }
 
+    private fun sameLine(a: cc.joycreator.joybrush.core.stroke.StrokeRecord, b: cc.joycreator.joybrush.core.stroke.StrokeRecord, dx: Float, dy: Float): Boolean =
+        a.samples.size == b.samples.size && a.samples.indices.all { i ->
+            Math.abs(a.samples[i].x - b.samples[i].x - dx) < 0.05f && Math.abs(a.samples[i].y - b.samples[i].y - dy) < 0.05f
+        }
+
     private fun preparePastedLines(): List<cc.joycreator.joybrush.core.stroke.AddressedStroke>? {
         tool.updateView(canvas.view)
         val copied = LineSelectionClipboard.snapshot()
@@ -766,15 +809,22 @@ class SelectController(
         val x1 = points.maxOfOrNull { it.x } ?: 0f
         val y0 = points.minOfOrNull { it.y } ?: 0f
         val y1 = points.maxOfOrNull { it.y } ?: 0f
-        val cx = (x0 + x1) / 2f
-        val cy = (y0 + y1) / 2f
-        val (screenX, screenY) = tool.viewTransform.docToScreen(cx, cy)
-        val (viewX, viewY) = if (screenX in 0f..canvas.width.toFloat() && screenY in 0f..canvas.height.toFloat())
-            cx to cy else tool.viewTransform.screenToDoc(canvas.width / 2f, canvas.height / 2f)
-        val dx = viewX - cx
-        val dy = viewY - cy
-        val plane = host.linePlaneAt(viewX, viewY)
-            ?: run { host.toast("Choose an editable layer before pasting lines."); return null }
+        val left = Math.floor(x0.toDouble()).toInt(); val top = Math.floor(y0.toDouble()).toInt()
+        val box = cc.joycreator.joybrush.core.doc.RectPx(left, top, maxOf(1, Math.ceil(x1.toDouble()).toInt() - left), maxOf(1, Math.ceil(y1.toDouble()).toInt() - top))
+        // Where they were copied, or the first nudge from there with no copy of them standing on it already.
+        val first = copied.first().record
+        val standing = host.visibleLines()
+        var dx = 0f; var dy = 0f
+        var plane: cc.joycreator.joybrush.androidkit.lines.LinePlane? = null
+        for (step in 0..standing.size) {
+            val move = pasteMove(box, step, LineSelectionClipboard.fromPage)
+            dx = move.m[2].toFloat(); dy = move.m[5].toFloat()
+            val p = host.linePlaneAt((x0 + x1) / 2f + dx, (y0 + y1) / 2f + dy)
+                ?: run { host.toast("Choose an editable layer before pasting lines."); return null }
+            plane = p
+            if (standing.none { it.address.layerId == p.layerId && it.address.celId == p.celId && sameLine(it.record, first, dx, dy) }) break
+        }
+        if (plane == null) return null
         for (i in copied.indices) {
             val entry = copied[i]
             val preset = try { sourceBrushes.getOrPut(entry.record.brushId) { entry.brush() } }
@@ -828,6 +878,8 @@ class SelectController(
     }
 
     private companion object {
+        /** Where pasted words are counted: each lands on a layer of its own, whatever layer is in the hand. */
+        const val WORDS = "words"
         /** HOV-b: what a pen or mouse over the words of a text layer is told. */
         const val TEXT_BOX_LABEL = "Words on a text layer: drag to move them; the T button changes the words"
         /** The top bar's reserve (JoyBrushActivity.TOP_RESERVE_DP): the row never sits under it. */

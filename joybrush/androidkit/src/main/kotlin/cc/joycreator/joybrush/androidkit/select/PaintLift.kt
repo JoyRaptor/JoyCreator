@@ -62,6 +62,22 @@ class PaintMoveItems(val from: Any?, val to: Any?, val sourceCover: Map<Long, By
  * the whole of a text layer was copied, so pasted it can be a text layer again (edge hunt 12-23).
  */
 class PaintClip(val tiles: Map<Long, ByteArray>, val cover: SelectionMask, val words: TextRecipe? = null) {
+    /**
+     * The box of the paint itself. The lasso's own box ([cover]) can be far larger, and a paste placed by it could leave a
+     * small mark out of sight. Worked out once, on the thread that asks first (the copy does, off the main thread).
+     */
+    val ink: cc.joycreator.joybrush.core.doc.RectPx? by lazy {
+        val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+        var x0 = Int.MAX_VALUE; var y0 = Int.MAX_VALUE; var x1 = Int.MIN_VALUE; var y1 = Int.MIN_VALUE
+        for ((key, t) in tiles) {
+            val ox = cc.joycreator.joybrush.core.paint.Tiles.tx(key) * s; val oy = cc.joycreator.joybrush.core.paint.Tiles.ty(key) * s
+            for (y in 0 until s) for (x in 0 until s) if (t[(y * s + x) * 4 + 3].toInt() != 0) {
+                if (ox + x < x0) x0 = ox + x; if (ox + x > x1) x1 = ox + x; if (oy + y < y0) y0 = oy + y; if (oy + y > y1) y1 = oy + y
+            }
+        }
+        if (x1 < x0) null else cc.joycreator.joybrush.core.doc.RectPx(x0, y0, x1 - x0 + 1, y1 - y0 + 1)
+    }
+
     /** This paint moved by [h] (a plain move lands on whole pixels), its words with it; null = that can't be done. */
     fun moved(h: Homography): PaintClip? {
         val at = h.wholePixels()
@@ -399,8 +415,11 @@ class PaintLift private constructor(
         if (dead) { done(null); return }
         gl.onGl {
             val f = float
-            val clip = try { f?.let { PaintClip(it.paintNow(), it.coverNow(), wordsOf(it)) } } catch (_: Exception) { null }
-            gl.post { done(clip?.takeIf { it.tiles.isNotEmpty() }) }
+            val clip = try {
+                if (f == null || !gl.roomFor(f.floatingTiles.size * COPY_BYTES_PER_TILE)) null
+                else PaintClip(f.paintNow(), f.coverNow(), wordsOf(f)).takeIf { it.ink != null }
+            } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }   // a huge selection: said in words, never a crash
+            gl.post { done(clip) }
         }
     }
 
@@ -421,6 +440,8 @@ class PaintLift private constructor(
          */
         const val LIFT_BYTES_PER_TILE = 900L * 1024
         const val PLAN_BYTES_PER_TILE = 1280L * 1024
+        /** A copy: the paint and its coverage once more. */
+        const val COPY_BYTES_PER_TILE = 330L * 1024
 
         /** [mask]'s paint on [layerId], lifted (kept in place when [keepSource]: Duplicate). */
         fun lift(gl: PaintLiftGl, layerId: String, mask: SelectionMask, keepSource: Boolean, refused: (String) -> Unit): PaintLift =
@@ -460,7 +481,10 @@ class PaintLift private constructor(
         fun paste(gl: PaintLiftGl, layerId: String, clip: PaintClip, h: Homography, refused: (String) -> Unit): PaintLift =
             PaintLift(gl, layerId, refused).also { l ->
                 gl.onGl {
-                    l.startGl({ PaintFloat.pasted(clip.tiles, clip.cover, h) }, writeAtOnce = true)
+                    l.startGl({
+                        if (!gl.roomFor(clip.tiles.size * PLAN_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
+                        else PaintFloat.pasted(clip.tiles, clip.cover, h)
+                    }, writeAtOnce = true)
                 }
             }
     }

@@ -4575,6 +4575,17 @@ class GlPaintEngine(
         }
     }
 
+    /**
+     * [ids] alone as they stand, their pixels per tile (a picture of the copied lines for other apps). The lift the Select box
+     * already holds is read as it is; without one a lift is made and put back. GL thread.
+     */
+    internal fun liftedLineTiles(ids: Set<cc.joycreator.joybrush.core.stroke.LineAddress>): Map<Long, ByteArray> {
+        val held = lift
+        if (held != null && held.ids != ids) return emptyMap()
+        if (held == null) beginLift(ids)
+        try { return lift?.lifted.orEmpty().associate { (key, tex) -> key to readTexture(tex) } } finally { if (held == null) endLift() }
+    }
+
     /** Put every set-aside tile back and free the preview's textures (no history). GL thread. */
     internal fun endLift() {
         val l = lift ?: return

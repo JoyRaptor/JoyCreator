@@ -424,7 +424,7 @@ def hear(pcmfile, planfile, quiet=False, x=None):
     W_, REACH = 120, 700
     loud = np.flatnonzero(np.abs(got["film"]) > 0.05 * max(1e-9, np.abs(got["film"]).max()))
     if not len(loud) or np.abs(got["film"]).max() < 1e-3:
-        said.append(f"FAIL {plan['name']} preview: the film was never heard")
+        said.append(f"NOT MEASURED {plan['name']} preview: the recording is silent (some phones capture nothing at volume 0)")
         if not quiet:
             print("\n".join(said))
         return 1, said

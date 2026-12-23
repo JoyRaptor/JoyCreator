@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 308 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 41 |
-| JoyBrush | 62 |
+| JoyBrush | 63 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,9 +35,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **307** |
+| **Total** | **308** |
 
-**Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -81,7 +81,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (62)
+## JoyBrush (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -109,6 +109,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | JBF-a | Owner picks how a photo gets into JoyBrush: a button under the layers' +, a line on the empty page, or Files on the top bar ([three pictures](screens/jbf-first-five-20261222/photo_in_options.png); none is built) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
+| JBF-b | Owner picks what a whole hand does on the JoyBrush page, before any pen has been used: every finger paints, one finger paints, or the page keeps still ([four pictures](screens/jbf-first-five-20261222/whole_hand_options.png); none is built) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -1006,3 +1007,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 Avatar, Happy's eyes (points unchanged, no row was open): the lower lid at 0.55, the owner's pick between 0.80 and middle, and the risk he named closed: Happy stacked with Sleepy or with a laugh on the camera shut every character's eyes completely; two lids now leave about 45% of the eye open, a blink and a wink still close (`run-avatar-lidlimit.sh`, failed first; the pilot page matches): 0
 - 2026-12-22 capture-edges: BOT2-j (orchestrator's ask, opened and closed the same day): every "Do it for me" walked on the emulator with its Undo and the awkward presses; seven faults fixed (only the first clip done, a second press doubled the change, a stale button failed, twin buttons, no Undo beside an open Studio, one job as two undo steps, Rename and Move closing the chat on their refusal). Transcribe and captions passed on the Note 9. BOT2-k new, hidden ums and the player card's Undo on a real phone: +1
 - 2026-12-22 AUD-late closed: exported sound is in step with its picture (Note 9: 0.0 ms at every place of a twenty-minute film in 200 pieces; 120 shuffled pieces of three kinds of film with music under them; before, up to 0.8 s off after 25 cuts): -2. Found on the way and opened: AUD-live +5, AUD-slow +2, AUD-rec +2
+- 2026-12-23 jb-tools: JBF-4b (Ink's own starting size 14 px), JBF-5 (calmer words for a slow autosave) and AVF-1 (the lobby's Character button makes a character; it opened an empty project list) found and closed the same day, no row was open. JBF-b opened (+1): the owner picks what a whole hand does. Totals re-counted by script

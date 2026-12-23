@@ -57,6 +57,17 @@ class WordsTest {
         assertEquals("the same lines", ink(b).h * 3.0, ink(big).h.toDouble(), 12.0)
     }
 
+    /** Wrapped lines are placed by what is seen: no empty strip beside them, or changed words land off to one side. */
+    @Test fun wrappedWordsAreInTheMiddleOfTheirPicture() {
+        for (w in listOf("Hello there", "\u05E9\u05DC\u05D5\u05DD \u05E2\u05D5\u05DC\u05DD")) {
+            val one = ink(PlainLetters.render(w, "sans-serif", black, 100.0)!!).w
+            val b = PlainLetters.render(w, "sans-serif", black, 100.0, one * 0.95 / 100)!!
+            val r = ink(b)
+            assertTrue("$w wrapped", r.h > 150)
+            assertEquals("$w sits in the middle of its picture ($r of ${b.width})", b.width / 2.0, r.x + r.w / 2.0, 12.0)
+        }
+    }
+
     /** Too long for one picture: drawn smaller and shown larger, not refused and not cut. */
     @Test fun aPageOfWordsIsStillDrawn() {
         val words = List(300) { "lorem ipsum" }.joinToString(" ").take(TextStamp.MAX_CHARS)

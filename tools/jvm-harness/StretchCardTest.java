@@ -141,6 +141,80 @@ public final class StretchCardTest {
         check(log.equals("" + rec.length), "the card chain passes a Clean card by");
     }
 
+    static java.util.List<long[]> spans(long... v) {
+        java.util.List<long[]> out = new java.util.ArrayList<>();
+        for (int i = 0; i < v.length; i += 2) out.add(new long[]{v[i], v[i + 1]});
+        return out;
+    }
+
+    static String show(java.util.List<long[]> l) {
+        StringBuilder b = new StringBuilder();
+        for (long[] r : l) b.append(r[0]).append('-').append(r[1]).append(' ');
+        return b.toString().trim();
+    }
+
+    static double level(com.fadcam.ui.faditor.model.AudioClip m, long atTimelineMs) { return GainCurveProcessor.at(com.fadcam.ui.faditor.audio.StepBack.card(m), atTimelineMs - m.getOffsetMs()); }
+
+    /** G1: music that goes down while somebody talks, and keeps to it when the voice moves. */
+    static void stepBack() throws Exception {
+        java.util.List<com.fadcam.ui.faditor.transcript.TranscriptWord> w = new java.util.ArrayList<>();
+        w.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("Hello", 1000, 1500));
+        w.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("there", 2500, 3000));
+        w.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("um", 6000, 6500));
+        w.get(2).struck = true;
+        w.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("later", 9000, 9500));
+        java.util.List<long[]> t = com.fadcam.ui.faditor.audio.StepBack.talk(Arrays.asList(new com.fadcam.ui.faditor.audio.StepBack.Voice(10_000, 0, 9200, 1, w, null)));
+        check(show(t).equals("11000-13000 19000-19200"), "from the words: no pause for a breath, nothing under a struck word, nothing past the clip: " + show(t));
+        t = com.fadcam.ui.faditor.audio.StepBack.talk(Arrays.asList(
+                new com.fadcam.ui.faditor.audio.StepBack.Voice(0, 2000, 12_000, 2, null, spans(1000, 4000, 9000, 20_000)),
+                new com.fadcam.ui.faditor.audio.StepBack.Voice(0, 0, 60_000, 1, null, spans(0, 59_900))));
+        check(show(t).equals("0-1000 3500-5000"), "from listening, at double speed; a street or a song is nobody talking: " + show(t));
+
+        com.fadcam.ui.faditor.model.Timeline tl = new com.fadcam.ui.faditor.model.Timeline();
+        com.fadcam.ui.faditor.model.AudioClip music = clip(5000, 1, new AudioFxStack());
+        music.setOffsetMs(2000);
+        com.fadcam.ui.faditor.audio.StepBack.onMusic(music);
+        com.fadcam.ui.faditor.audio.StepBack.onMusic(music);
+        check(music.getAudioFx().size() == 1 && music.getAudioFx().get(0).get("under") == 0.25f, "added music has the card, once");
+        tl.addAudioClip(music, false);
+        check(com.fadcam.ui.faditor.audio.StepBack.apply(tl).isEmpty() && level(music, 6000) == 1, "nobody talks: as it was");
+        tl.setTalk(spans(5000, 8000), "a");
+        AudioFxStack before = music.getAudioFx().copy();
+        check(com.fadcam.ui.faditor.audio.StepBack.apply(tl).size() == 1 && level(music, 6000) == 0.25 && level(music, 4700) == 1 && level(music, 5000) == 0.25
+                && level(music, 8300) == 0.25 && level(music, 9300) == 1, "down by the first word, up again a little after the last");
+        check(com.fadcam.ui.faditor.audio.StepBack.apply(tl).isEmpty(), "asked again, nothing is new");
+        check(music.getAudioFx().equals(before) && !music.getAudioFx().toJson().toString().contains("curve"), "nothing is written on the music");
+        tl.setTalk(spans(12_000, 13_000), "b");
+        com.fadcam.ui.faditor.audio.StepBack.apply(tl);
+        check(level(music, 6000) == 1 && level(music, 12_500) == 0.25, "the voice moved, and the music with it");
+        music.getAudioFx().get(0).set("under", 1);
+        com.fadcam.ui.faditor.audio.StepBack.apply(tl);
+        check(level(music, 12_500) == 1, "all of it left is not stepping back");
+
+        // what is heard
+        music.getAudioFx().get(0).set("under", 0.25f);
+        music.setOffsetMs(0);
+        tl.setTalk(spans(500, 1000), "c");
+        com.fadcam.ui.faditor.audio.StepBack.apply(tl);
+        short[] flat = new short[SR * 5 / 2];
+        Arrays.fill(flat, (short) 10000);
+        AudioFxCardChain c = chain(music.getAudioFx(), 1);
+        short[] x = EqCardTest.run(c, flat, 1, null);
+        int jump = 0;
+        for (int i = 1; i < x.length; i++) jump = Math.max(jump, Math.abs(x[i] - x[i - 1]));
+        check(x[4800] == 10000 && Math.abs(x[800 * 48] - 2500) <= 1 && x[2400 * 48] == 10000, f("heard: %d, %d under the voice, %d", x[4800], x[800 * 48], x[2400 * 48]));
+        check(jump <= 3, "smoothly (the biggest step is " + jump + " of 10000)");
+        AudioFxCardChain live = chain(music.getAudioFx(), 1);
+        EqCardTest.run(live, Arrays.copyOf(flat, 700 * 48), 1, null);
+        tl.setTalk(spans(), "d");
+        com.fadcam.ui.faditor.audio.StepBack.apply(tl);
+        live.setStack(music.getAudioFx());
+        short[] on = EqCardTest.run(live, Arrays.copyOf(flat, 200 * 48), 1, null);
+        check(on[0] < 2600 && on[199 * 48] == 10000 && on[96] - on[0] < 2000, "the voice is taken away while it plays: it glides up");
+        short[] song = noise(SR, 9);
+        check(Arrays.equals(play(music.getAudioFx(), song, 1), song), "with nobody talking the music passes bit for bit");
+    }
+
     public static void main(String[] args) throws Exception {
         for (int ch = 1; ch <= 2; ch++) {
             short[] in = noise(SR * 2 * ch, 1), out = play(quiet(500, 900).onClip(0, 1), in, ch);
@@ -217,6 +291,7 @@ public final class StretchCardTest {
         check(!new AudioFxCard("echo", 0).toJson().has("s"), "a card on the whole clip is saved as before");
         check(q.onClip(0, 1) != q && new AudioFxStack().onClip(5, 1).isEmpty(), "the clip's own cards are not changed");
         clean();
+        stepBack();
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

@@ -110,6 +110,8 @@ public final class StudioSoundDeskTest {
             Thread.sleep(800);
             onMain(() -> desk(a).focus().pick(5300, 6800));
             Thread.sleep(400);
+            boolean phone = !android.os.Build.SUPPORTED_ABIS[0].startsWith("x86");
+            if (!phone) onMain(() -> plantClean(p, timeline(a).getAudioClips().get(0).getSourceUri()));
             pressBar(a, "Clean");
             Thread.sleep(700);
             shot(p, "4-cleaning");
@@ -154,6 +156,71 @@ public final class StudioSoundDeskTest {
             }
             throw new AssertionError("no " + what);
         });
+    }
+
+    /** The voice cleaner is an ARM library the cloud emulator cannot run: there its copy lies ready. */
+    private static void plantClean(FaditorProject p, Uri file) {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        com.fadcam.ui.faditor.audio.BakedAudioCache c = new com.fadcam.ui.faditor.audio.BakedAudioCache(app);
+        File f = c.fileFor(new com.fadcam.ui.faditor.project.ProjectStorage(app).projectDir(p.getId()),
+                com.fadcam.ui.faditor.audio.BakedAudioCache.stretch(file, 5300, 6800));
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(44 + 1700 * 96).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        b.put("RIFF".getBytes()).putInt(36 + 1700 * 96).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
+                .putInt(48000).putInt(96000).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(1700 * 96);
+        try { java.nio.file.Files.write(f.toPath(), b.array()); } catch (java.io.IOException e) { throw new AssertionError(e); }
+    }
+
+    /** G1: music goes under the voice by itself, stays with it when it moves, and comes back when it is muted. */
+    @Test public void musicStepsBackByItself() throws Exception {
+        FaditorProject p = new FaditorProject("p014-steps-back");
+        AudioClip talk = voice(), music = sound("music", "m", 0, 14_000, true);
+        com.fadcam.ui.faditor.audio.StepBack.onMusic(music);
+        p.getTimeline().addAudioClip(talk, false);
+        p.getTimeline().addAudioClip(music, false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            for (int i = 0; i < 40 && under(a, 4000) == 1; i++) Thread.sleep(500);
+            shot(p, "1-under-the-voice");
+            onMain(() -> {
+                assertEquals("down while it talks", 0.25, under(a, 4000), 0.01);
+                assertEquals("up after it", 1, under(a, 13_000), 0.01);
+            });
+            choose(a, "music");
+            seek(a, 6500);
+            Thread.sleep(2500);
+            tap("Close-up");
+            Thread.sleep(1500);
+            shot(p, "2-close-up");
+            onMain(() -> {
+                for (AudioClip c : timeline(a).getAudioClips()) if ("voice".equals(c.getLabel())) c.setOffsetMs(4000);
+                invoke(a, "scheduleAutoSave", new Class<?>[0]);
+            });
+            Thread.sleep(1500);
+            onMain(() -> {
+                assertEquals("the voice begins later now", 1, under(a, 2500), 0.01);
+                assertEquals("and the music goes with it", 0.25, under(a, 13_000), 0.01);
+            });
+            shot(p, "3-moved");
+            onMain(() -> {
+                for (AudioClip c : timeline(a).getAudioClips()) if ("voice".equals(c.getLabel())) c.setMuted(true);
+                invoke(a, "scheduleAutoSave", new Class<?>[0]);
+            });
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("a muted voice moves nothing", 1, under(a, 8000), 0.01));
+        }
+    }
+
+    /** How loud the music is at a moment of the timeline. */
+    private static double under(FaditorEditorActivity a, long ms) {
+        for (AudioClip c : timeline(a).getAudioClips()) {
+            com.fadcam.ui.faditor.audio.fx.AudioFxCard k = com.fadcam.ui.faditor.audio.StepBack.card(c);
+            if (k == null) continue;
+            if (k.curveMs == null) return 1;
+            double g = k.curveGain[0];
+            for (int i = 0; i < k.curveMs.length; i++) if (k.curveMs[i] + c.getOffsetMs() <= ms) g = k.curveGain[i];
+            return g;
+        }
+        throw new AssertionError("the music lost its card");
     }
 
     private static String cards(FaditorEditorActivity a) {

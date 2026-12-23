@@ -708,8 +708,10 @@ public final class SoundDesk {
                                float left, float right) {
         Timeline tl = host.timeline();
         if (tl != null) for (AudioClip s : tl.getAudioClips()) {
-            if (StretchEdit.bars(s).isEmpty() && making().isEmpty()) continue;
+            boolean steps = com.fadcam.ui.faditor.audio.StepBack.card(s) != null;
+            if (StretchEdit.bars(s).isEmpty() && making().isEmpty() && !steps) continue;
             RectF r = body.apply(s.getId());
+            if (r != null && steps) painter.steps(c, s, x, left, right, r.top, r.bottom);
             if (r != null) painter.stretches(c, s, making(), x, left, right, r.top, r.bottom, false);
         }
         rows(body, (s, r) -> {

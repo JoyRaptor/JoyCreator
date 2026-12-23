@@ -161,6 +161,8 @@ public class BakedAudioCache {
         }
     }
 
+    /** A cleaned stretch reaches this much past both its ends, for the melt ({@code CleanPatchProcessor}). */
+    private static final long STRETCH_SPARE_MS = 100;
     /** How long a preview plays (VOX-3b). */
     public static final long PREVIEW_MS = 5000;
     /** How much sound before the preview the voice model hears first, so it starts settled. */
@@ -184,8 +186,8 @@ public class BakedAudioCache {
      */
     @NonNull
     public static Request stretch(@NonNull Uri sourceUri, long fromMs, long toMs) {
-        long from = Math.max(0, fromMs - com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.SPARE_MS);
-        return new Request(sourceUri, Math.max(0, from - PREVIEW_WARM_MS), toMs + com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.SPARE_MS,
+        long from = Math.max(0, fromMs - STRETCH_SPARE_MS);
+        return new Request(sourceUri, Math.max(0, from - PREVIEW_WARM_MS), toMs + STRETCH_SPARE_MS,
                 VoiceCleanChains.NOISE, from, true);
     }
 

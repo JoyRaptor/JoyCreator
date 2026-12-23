@@ -42,10 +42,10 @@ public class SoundDrawerTest {
                 "picker families: Clean up, Tone, Space, Character, Make a sound, Older clean-ups");
         // VOX-1: named by the problem they fix, Do it all first
         List<Entry> clean = SoundEffectCatalog.family(Family.CLEAN_UP);
-        String[] want = {"voice_all", "voice_noise", "voice_wind", "voice_echo", "voice_room", "voice_mic", "normalize", "voice_cleanup"};
+        String[] want = {"voice_all", "voice_noise", "voice_wind", "voice_echo", "voice_room", "voice_mic", "normalize", "voice_cleanup", "step_back"};
         boolean order = clean.size() == want.length;
         for (int i = 0; order && i < want.length; i++) order = clean.get(i).key.equals(want[i]);
-        check(order, "Clean up: Do it all, Remove background noise, Windy outside, Remove room echo, Cut hum & room ring, Good mic, Even out loudness, Live voice polish");
+        check(order, "Clean up: Do it all, Remove background noise, Windy outside, Remove room echo, Cut hum & room ring, Good mic, Even out loudness, Live voice polish, Step back for a voice");
         boolean bakes = true;
         for (int i = 0; i < 7; i++) bakes &= clean.get(i).kind == Kind.BAKE;
         check(bakes && clean.get(7).kind == Kind.VOICE, "the seven clean-ups are bake cards (B1), the live polish is the voice card");

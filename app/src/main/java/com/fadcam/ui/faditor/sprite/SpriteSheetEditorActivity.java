@@ -2278,7 +2278,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         final EditText field = new EditText(this);
         field.setSingleLine(true);
         field.setHint(R.string.sprite_editor_cell_name_hint);
-        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
         box.addView(field, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

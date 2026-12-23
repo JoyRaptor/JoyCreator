@@ -168,7 +168,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
     // below the live top-most by definition).
     private static final long STILL_BUCKET_MS = 400;
     private final java.util.Map<String, StillFrame> stills = new java.util.HashMap<>();
-    private final java.util.concurrent.ExecutorService stillExecutor =
+    private java.util.concurrent.ExecutorService stillExecutor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
     private final android.graphics.Paint stillPaint = new android.graphics.Paint(
             android.graphics.Paint.FILTER_BITMAP_FLAG | android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -1797,6 +1797,19 @@ public class OverlayVideoPreviewView extends FrameLayout {
         return Math.max(0f, Math.min(1f, v));
     }
 
+    /**
+     * Back in a window after leaving one: the picture moved into its small floating window or home again (a phone turned
+     * sideways). Leaving let the decoder and the stills go, and a paused editor has no tick to ask for them again, so the
+     * video over the film stayed missing until play was pressed.
+     */
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (!stillExecutor.isShutdown()) return;
+        stillExecutor = java.util.concurrent.Executors.newSingleThreadExecutor();
+        post(this::syncToTime);
+    }
+
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
@@ -1806,5 +1819,7 @@ public class OverlayVideoPreviewView extends FrameLayout {
         }
         stills.clear();
         stillExecutor.shutdownNow();
+        // The composite's surface went with its own view; it offers a new one when it is back.
+        fxSurface = null;
     }
 }

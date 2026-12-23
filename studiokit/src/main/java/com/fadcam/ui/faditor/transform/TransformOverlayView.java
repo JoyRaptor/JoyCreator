@@ -971,6 +971,9 @@ public class TransformOverlayView extends View {
     private boolean showBendPill() {
         Host h = host;
         if (!bendPillVisible || h == null || !haveQuad || !ringBendEnabled || !h.supportsBend()) return false;
+        // In the small floating picture (a phone held sideways) the pill covered what it belongs to and took its taps.
+        // Making the picture big again brings it back; while Bend is on it stays, as the way out.
+        if (!bendMode && getWidth() < dp(220f)) return false;
         return dragKind == null && bendDragIndex < 0 && !pinching && !ringOpen;
     }
 

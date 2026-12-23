@@ -227,6 +227,10 @@ public class TransitionPreviewCardView extends View {
         onDraw(canvas);
     }
 
+    /** In a list row the picture is tiny: no "+" badge there. */
+    public void noBadge() { badge = false; }
+    private boolean badge = true;
+
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
@@ -246,7 +250,7 @@ public class TransitionPreviewCardView extends View {
         }
         canvas.restore();
 
-        if (hasOptions) {
+        if (hasOptions && badge) {
             float cx = w - 9f * density, cy = 9f * density, rad = 7f * density;
             badgePaint.setStyle(Paint.Style.FILL);
             badgePaint.setColor(Studio.alpha(Studio.LANE_B, 0xCC));

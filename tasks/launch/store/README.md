@@ -7,6 +7,7 @@ submitted, posted or sent.** Read against `joy-creator` at `df73aef74`; each cla
 |---|---|
 | [privacy-policy.md](privacy-policy.md) | The privacy policy, plain English. Becomes `PRIVACY.md` and `docs/privacy.html` once approved |
 | [data-safety.md](data-safety.md) | Play's Data safety form, question by question, with code evidence |
+| [what-the-app-sends.md](what-the-app-sends.md) | Everything the app sends, what is encrypted, and what must change before we may say Yes |
 | [store-listing.md](store-listing.md) | Title, short and full description, what's new, category, tags, pictures needed |
 | [permissions.md](permissions.md) | Why each sensitive permission and foreground service; what the Play build removes |
 | [release-checklist.md](release-checklist.md) | Signing, size, target SDK, Play Console forms, content rating, closed test, going public |

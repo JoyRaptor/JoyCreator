@@ -48,9 +48,10 @@ public until these are answered and the drafts are approved.
 14. **Google asks: "Is everything the app sends encrypted?"** Almost everything is. Two things are not: Remote's browser
     page and the computer link to Joybot. Both stay on your own Wi-Fi. Google's rule is all or nothing, so we can (a) answer
     No, and the store page will say data isn't encrypted; (b) answer Yes, reasoning that your own Wi-Fi doesn't count,
-    which Google might not accept; or (c) leave those two out of the first Play version and answer Yes. Suggestion: (a).
-    It is true, and nothing has to be removed. What it would take to say Yes, and that it would not slow the picture:
-    [one page](../../specs/ENCRYPT_EVERYTHING.md).
+    which Google might not accept; or (c) leave those two out of the first Play version and answer Yes.
+    **Answer for now (12-23, relayed by the lead): No. Not final:** you asked how hard it would be to encrypt everything.
+    The full list, and what must change before Yes is true: [what-the-app-sends.md](what-the-app-sends.md).
+    What it would take, and that it would not slow the picture: [one page](../../specs/ENCRYPT_EVERYTHING.md).
 
 15 to 17. **Decided by the lead on 12-23, built the more private way.** Say so if you want any of them back.
     - Remote's page shows the camera only, never a recording of your screen.

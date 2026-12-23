@@ -100,7 +100,7 @@ public final class ExportNotice {
     }
 
     /** The Library over the lobby, the new card scrolled to and lit. The room stays where it was, under it. */
-    static void showInLibrary(@NonNull Activity a, @NonNull LibraryItem card) {
+    public static void showInLibrary(@NonNull Activity a, @NonNull LibraryItem card) {
         showInLibrary(a, card.key);
     }
 

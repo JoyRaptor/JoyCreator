@@ -1,6 +1,5 @@
 package com.fadcam.ui.capture;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -12,7 +11,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.util.AttributeSet;
 import android.view.View;
-import android.view.animation.LinearInterpolator;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,8 +26,8 @@ import com.fadcam.R;
  * they're on"); a slow swell against a hard blink tells the two apart without the colours too. Shared by the Capture screen and the voice recorder.
  *
  * <p>The cut-out is a {@link PorterDuff.Mode#DST_OUT} on a saved layer over a black disc, so he reads black on any
- * ground. The glow is a blurred copy of his mask made once per size; the pulse only changes its alpha, from one
- * cheap {@link ValueAnimator} that stops when the view leaves the window.
+ * ground. The glow is a blurred copy of his mask made once per size; the pulse only changes its alpha, on one
+ * cheap beat that stops when the view cannot be seen.
  */
 public class RecordButton extends View {
 
@@ -56,7 +54,6 @@ public class RecordButton extends View {
 
     private boolean recording, paused;
     private float pulse = 0f;
-    @Nullable private ValueAnimator pulser;
     @Nullable private CharSequence idleLabel, recordingLabel;
 
     public RecordButton(@NonNull Context c) { this(c, null); }
@@ -128,32 +125,37 @@ public class RecordButton extends View {
         super.onDetachedFromWindow();
     }
 
-    private void updatePulse() {
-        boolean want = recording && isAttachedToWindow();
-        if (want && pulser == null) {
-            ValueAnimator a = ValueAnimator.ofFloat(0f, 1f);
-            a.setDuration(paused ? BLINK_MS : PULSE_MS);
-            a.setRepeatMode(paused ? ValueAnimator.RESTART : ValueAnimator.REVERSE);
-            a.setRepeatCount(ValueAnimator.INFINITE);
-            a.setInterpolator(new LinearInterpolator());
-            a.addUpdateListener(v -> {
-                float was = pulse;
-                pulse = (float) v.getAnimatedValue();
-                if (!paused || (pulse < LIT) != (was < LIT)) invalidate();
-            });
-            pulser = a;
-            a.start();
-        } else if (!want) {
-            stopPulse();
+    /** By the clock, not by an animator: it says what mode the person is in, so it also moves on a phone with animations switched off. */
+    private final Runnable beat = new Runnable() {
+        @Override public void run() {
+            long now = android.os.SystemClock.uptimeMillis();
+            float was = pulse;
+            if (paused) {
+                pulse = now % BLINK_MS / (float) BLINK_MS;
+                if ((pulse < LIT) != (was < LIT)) invalidate();
+            } else {
+                float up = now % (2 * PULSE_MS) / (float) PULSE_MS;
+                pulse = up <= 1f ? up : 2f - up;
+                invalidate();
+            }
+            postDelayed(this, paused ? 50L : 33L);
         }
+    };
+
+    private void updatePulse() {
+        stopPulse();
+        if (recording && isAttachedToWindow() && getWindowVisibility() == VISIBLE && isShown()) beat.run();
     }
 
     private void stopPulse() {
-        if (pulser != null) {
-            pulser.cancel();
-            pulser = null;
-        }
+        removeCallbacks(beat);
         pulse = 0f;
+    }
+
+    @Override
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        updatePulse();
     }
 
     @Override
@@ -224,8 +226,7 @@ public class RecordButton extends View {
         }
 
         if (paused) {
-            // Without animations (the phone's own setting) he stays lit.
-            int lit = Math.round(255 * (pulse < LIT || !ValueAnimator.areAnimatorsEnabled() ? 1f : DIM));
+            int lit = Math.round(255 * (pulse < LIT ? 1f : DIM));
             face.setColor(yellow);
             face.setAlpha(lit);
             if (neutral != null) canvas.drawBitmap(neutral, offX, offY, face);

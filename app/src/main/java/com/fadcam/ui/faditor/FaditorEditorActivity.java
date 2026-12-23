@@ -2028,6 +2028,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         soundDesk = new com.fadcam.ui.faditor.sound.SoundDesk(this, (android.widget.FrameLayout) editorRoot.getParent(),
                 stage, tools, soundDeskHost());
         editorTimeline.setSoundDesk(soundDesk);
+        editorTimeline.picked().listen(set -> { if (set.isPicking()) soundDesk.pickingStarted(); });
         if (transcriptView != null) soundDesk.setTranscript(transcriptView);
         applyPreviewStackElevations();
         soundDesk.look();
@@ -2042,6 +2043,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override public long playheadMs() { return editorTimeline.getPlayheadPositionMs(); }
             @Override public long endMs() { return project == null ? 0 : markerDurationMs(); }
             @Override public void seek(long ms) { if (project != null) seekMarkerPosition(ms); }
+            @Override public void endPicking() { if (isPicking()) editorTimeline.picked().setPicking(false); }
             @Override public void pause() { stopTransportForHistoryStep(); }
             @Override public void soundsChanged(@Nullable String select) {
                 if (project == null) return;

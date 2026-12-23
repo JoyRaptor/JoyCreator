@@ -34,6 +34,8 @@ public class SilenceDetector {
     private static final long PAD_MS = 90;
     /** Drop keep ranges shorter than this (slivers), ms. */
     private static final long MIN_KEEP_MS = 120;
+    /** How finely the loudness is read, ms: about one AAC frame. */
+    private static final int STEP_MS = 24;
 
     public interface Callback {
         /**
@@ -245,12 +247,17 @@ public class SilenceDetector {
                         outBuf.position(info.offset);
                         outBuf.limit(info.offset + info.size);
                         ShortBuffer sb = outBuf.asShortBuffer();
-                        int peak = 0;
-                        while (sb.hasRemaining()) {
-                            int a = Math.abs(sb.get());
-                            if (a > peak) peak = a;
+                        // A WAV (every recording made in the app) arrives in pieces of up to a second: look at it in
+                        // steps, or a gap is found half a second late, or not at all.
+                        MediaFormat pcm = codec.getOutputFormat();
+                        int perMs = Math.max(1, pcm.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                                * pcm.getInteger(MediaFormat.KEY_CHANNEL_COUNT) / 1000);
+                        int step = STEP_MS * perMs;
+                        for (int at = 0; sb.hasRemaining(); at += step) {
+                            int peak = 0;
+                            for (int i = 0; i < step && sb.hasRemaining(); i++) peak = Math.max(peak, Math.abs(sb.get()));
+                            envelope.add(new Env(timeMs + at / perMs, peak / 32768f));
                         }
-                        envelope.add(new Env(timeMs, peak / 32768f));
                     }
                     codec.releaseOutputBuffer(outIdx, false);
                     if (timeMs > outMs) {

@@ -32,6 +32,7 @@ on:
           - both
           - phone33
           - tablet33
+          - phone2g
       apk_run:
         description: "Optional: id of an earlier emulator run whose APK to reuse (skips the 6 minute build; script changes only)"
         required: false

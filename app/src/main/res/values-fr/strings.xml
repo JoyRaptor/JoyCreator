@@ -4508,7 +4508,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="faditor_relink_replace_msg">Choisis un autre fichier pour ce clip. Toutes tes modifications (découpe, coupes, sous-titres) sont conservées.</string>
     <string name="faditor_relink_replace">Remplacer la vidéo</string>
     <string name="faditor_relink_catalog_title">Catalogue des médias</string>
-    <string name="faditor_relink_repaired">%1$d sur %2$d réparés — touche un ✗ pour le relier</string>
     <string name="faditor_relink_all_ok">Tous les fichiers médias sont accessibles ✓</string>
     <string name="faditor_relink_all">↻ Relier tous les manquants</string>
     <string name="faditor_relink_done">Terminé</string>

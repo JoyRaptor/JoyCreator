@@ -200,13 +200,13 @@ public class RelinkCatalogBottomSheet extends BottomSheetDialogFragment {
 
         // Update subtitle
         if (subtitleText != null) {
-            int repaired = totalCount - missingCount;
+            int found = totalCount - missingCount;
             if (missingCount == 0) {
                 subtitleText.setText(R.string.faditor_relink_all_ok);
                 subtitleText.setTextColor(Studio.GO);
             } else {
                 subtitleText.setText(getString(
-                        R.string.faditor_relink_repaired, repaired, totalCount));
+                        R.string.faditor_relink_found, found, totalCount));
                 subtitleText.setTextColor(Studio.CAREFUL);
             }
         }

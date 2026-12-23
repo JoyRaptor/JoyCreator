@@ -50,6 +50,30 @@ public class PresetBlobTest {
         broken.remove("font");
         check("a damaged look is null, not a crash", TextBoxLook.fromJson(broken) == null);
 
+        // A saved look keeps the text look the words wear (it kept the box style only, 12-22).
+        com.fadcam.ui.faditor.model.TextOverlayItem worn = new com.fadcam.ui.faditor.model.TextOverlayItem("Hello", 0xFFFFFFFF, .5f, .5f, .1f, 0f);
+        cc.joycreator.textlab.TitleLook chrome = cc.joycreator.textlab.TitleLook.of("factory:chrome-84", "Chrome '84", "{\"id\":\"chrome-84\",\"sample\":\"RAPTOR\"}");
+        chrome.light = cc.joycreator.textlab.TitleLook.STILL;
+        chrome.stillX = 0.4f;
+        chrome.pinProgress(500, 0.5f);
+        worn.setTextLook(chrome);
+        worn.setBold(true);
+        String blob = PresetBlob.put(null, "Mine", com.fadcam.ui.faditor.tools.SavedTextLook.capture(worn));
+        com.fadcam.ui.faditor.model.TextOverlayItem other = new com.fadcam.ui.faditor.model.TextOverlayItem("Other", 0xFFFFFFFF, .5f, .5f, .1f, 0f);
+        com.fadcam.ui.faditor.tools.SavedTextLook.read(PresetBlob.get(blob, "Mine")).applyTo(other);
+        check("a saved look puts the text look on another title", other.getTextLook() != null
+                && "Chrome '84".equals(other.getTextLook().name) && other.getTextLook().stillX == 0.4f && other.isBold());
+        check("its moves over time stay with the first title", other.getTextLook() != null && other.getTextLook().keys.isEmpty()
+                && !worn.getTextLook().keys.isEmpty());
+        String two = PresetBlob.put(blob, "Bare", com.fadcam.ui.faditor.tools.SavedTextLook.capture(new com.fadcam.ui.faditor.model.TextOverlayItem("Plain", 0xFFFFFFFF, .5f, .5f, .1f, 0f)));
+        com.fadcam.ui.faditor.tools.SavedTextLook.read(PresetBlob.get(two, "Bare")).applyTo(other);
+        check("a look saved from plain words takes the text look off", other.getTextLook() == null);
+        com.fadcam.ui.faditor.tools.SavedTextLook.read(look).applyTo(worn);
+        check("a look saved by an older version leaves the text look alone", worn.getTextLook() != null && worn.isBold());
+        JsonObject bent = com.fadcam.ui.faditor.tools.SavedTextLook.capture(worn);
+        bent.addProperty("textLook", 7);
+        check("a damaged text look is refused, not a crash", com.fadcam.ui.faditor.tools.SavedTextLook.read(bent) == null);
+
         System.out.println(failed == 0 ? "PresetBlobTest: all passed" : "PresetBlobTest: " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

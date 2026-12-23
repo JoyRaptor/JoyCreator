@@ -2810,7 +2810,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="faditor_relink_replace_msg">Wähle eine andere Datei für diesen Clip. Alle deine Bearbeitungen (Trimmen, Schnitte, Untertitel) bleiben erhalten.</string>
     <string name="faditor_relink_replace">Video ersetzen</string>
     <string name="faditor_relink_catalog_title">Medienkatalog</string>
-    <string name="faditor_relink_repaired">%1$d von %2$d repariert — tippe auf ein ✗, um neu zu verknüpfen</string>
     <string name="faditor_relink_all_ok">Alle Mediendateien sind erreichbar ✓</string>
     <string name="faditor_relink_all">↻ Alle fehlenden neu verknüpfen</string>
     <string name="faditor_relink_done">Fertig</string>

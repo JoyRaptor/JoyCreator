@@ -4578,7 +4578,6 @@
     <string name="faditor_relink_replace_msg">اختر ملفًا آخر لهذا المقطع. كل تعديلاتك (القص والقطع والتسميات) محفوظة.</string>
     <string name="faditor_relink_replace">استبدال الفيديو</string>
     <string name="faditor_relink_catalog_title">فهرس الوسائط</string>
-    <string name="faditor_relink_repaired">أُصلح %1$d من %2$d — اضغط على أي ✗ لإعادة الربط</string>
     <string name="faditor_relink_all_ok">كل ملفات الوسائط متاحة ✓</string>
     <string name="faditor_relink_all">↻ إعادة ربط كل المفقود</string>
     <string name="faditor_relink_done">تم</string>

@@ -1350,7 +1350,7 @@
     <string name="faditor_relink_replace_msg">Pick a different file for this clip. All your edits (trim, cuts, captions) are kept.</string>
     <string name="faditor_relink_replace">Replace video</string>
     <string name="faditor_relink_catalog_title">Media catalog</string>
-    <string name="faditor_relink_repaired">%1$d of %2$d repaired — tap any ✗ to relink</string>
+    <string name="faditor_relink_found">%1$d of %2$d found. Tap a missing one to relink it.</string>
     <string name="faditor_relink_all_ok">All media files are accessible ✓</string>
     <string name="faditor_relink_all">↻ Relink All Missing</string>
     <string name="faditor_relink_done">Done</string>

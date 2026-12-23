@@ -72,6 +72,11 @@ def time_pill(vs):
     return bool(got) and not any(v.cut for v in got), str([(v.text, v.cut, v.b) for v in got])
 
 
+def paused_sign(vs):
+    got = [v.text for v in vs if v.id == "capture_time_pill"]
+    return bool(got) and "\u25cf" not in got[0], str(got)
+
+
 CHECKS = [
     ("Studio: every tool's name and picture is whole", "editor", tool_names),
     ("Studio: the numbers under undo and redo are whole", "editor", counts),
@@ -81,6 +86,7 @@ CHECKS = [
     ("Avatar: a screen reader can hold Talk and Blink", "avatar", taps("Hold to talk", "Blink (hold")),
     ("Avatar: the first cards' names are whole", "avatar", whole("Draw it in JoyBrush", "Bring pictures or a PSD", "Play with Topps")),
     ("Capture: the running time is whole", "camera_recording", time_pill),
+    ("Capture: a paused film shows a pause sign, not the recording dot", "camera_paused", paused_sign),
     ("Lobby: Detect and Remote are whole", "lobby", whole("Detect", "Remote")),
     ("Library: no nameless button behind the chips", "library", dock),
     ("Story Board: no icon's word is read out", "storyboard", no_icon_words),

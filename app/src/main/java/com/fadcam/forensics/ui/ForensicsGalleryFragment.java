@@ -322,7 +322,7 @@ public class ForensicsGalleryFragment extends Fragment {
         chipObject.setOnClickListener(v -> { selectedType = "OBJECT"; applyFiltersAndRender(); });
 
         ImageView sortButton = view.findViewById(R.id.button_gallery_sort);
-        com.fadcam.ui.TouchDelegates.growChildren((ViewGroup) sortButton.getParent());   // 28 dp drawings, bigger to hit
+        com.fadcam.ui.TouchDelegates.growChildren((android.view.ViewGroup) sortButton.getParent());   // 28 dp drawings, bigger to hit
         if (sortButton != null) sortButton.setOnClickListener(this::showSortMenu);
         ImageView gridButton = view.findViewById(R.id.button_gallery_grid);
         if (gridButton != null) gridButton.setOnClickListener(this::showGridMenu);

@@ -4078,7 +4078,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onTrimChanged(int segmentIndex, float startFraction, float endFraction, boolean isLeft) {
                 if (isWordSyncActive()) return; // §3.1 lockout
-                if (!userDragging) {
+                if (!userDragging || preTrimInMs < 0) {
                     // First drag callback — capture pre-trim values for undo — target the clip being trimmed
                     Clip clip = project != null ? project.getTimeline().getClip(segmentIndex) : null;
                     if (clip != null) {
@@ -4112,6 +4112,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // View handles its own visual update during drag.
                 // setTrimFromClip is called in onTrimFinished for the final commit.
                 updateCurrentTimeDisplay(0);
+                refreshTotalTimeDisplay();
+            }
+
+            @Override
+            public void onTrimTakenBack(int segmentIndex) {
+                userDragging = false;
+                Clip clip = project != null ? project.getTimeline().getClip(segmentIndex) : null;
+                long in = preTrimInMs, out = preTrimOutMs;
+                preTrimInMs = -1;
+                preTrimOutMs = -1;
+                if (clip == null || in < 0) return;
+                setTrimRange(clip, in, out);
+                editorTimeline.setTrimFromClip(clip);
+                if (!clip.isImageClip() && playerManager != null) playerManager.setExactSeek(false);
+                seekMarkerPosition(editorTimeline.getPlayheadPositionMs());     // the trim showed its own frame
                 refreshTotalTimeDisplay();
             }
 
@@ -4324,6 +4339,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onLoopTrimFinished(int segmentIndex, long oldBefore, long oldAfter, long newBefore, long newAfter) {
+                preTrimInMs = -1;   // the next trim measures from its own start
+                preTrimOutMs = -1;
                 // NOTE: as of the resize-revert fix, a loop-extension edge drag fires THIS callback
                 // ONLY (never onTrimFinished — see EditorTimelineView ACTION_UP), because the clip's
                 // in/out points did not change (they were pinned to source bounds while the handle

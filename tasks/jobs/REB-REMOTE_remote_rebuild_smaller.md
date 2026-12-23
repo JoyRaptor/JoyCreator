@@ -204,6 +204,18 @@ not saved), the auto-lock timer, the alarm's sound files.
   film in 8 s (run 51301882163); somebody joining mid-take 0.3 s. Attack walk again 51/51 (51301978690).
 - Under 3 s in all is **not** reached on the Note 9: its camera alone takes about 3 s, in the recorder's own start-up.
 
+## 12-23 The camera phone froze when asked to let another in
+- `capture_fleet_two_phones` (phone33) stopped passing: on newer code "JoinCameraActivity is not responding" as the question
+  "Let it in?" opened (51308717553, 51314924412, 51325410489, 51330552200). Its glass blurs the screen behind it, and the live
+  picture behind made that anew for every frame: 4 to 9 s a frame there, in the versions that still passed too.
+- Fix: the picture rests while the question is up (it is dimmed to 12% then anyway) and moves again after; a running take's
+  picture is left alone. With it the newest code joins 2 of 2 (51334130552, 51334215446), slow frames there under 3.3 s.
+  Also fixed: leaving with the question open left the picture dim on return.
+- Not explained: why versions up to 828b797d28 joined 7 of 7 and later ones 0 of 6. Nothing changed in between runs on this screen.
+- Still red now and then on that slow pair of emulators, in old and new code alike: Studio's picture black at the start, when
+  paused after a cut, or after an undo. Not looked into; not known on a phone. And "out of reach after leaving" looks after
+  4 s, sometimes too soon (strangers were still refused).
+
 ## Owed: checks only the owner can do (steps, 12-23)
 These need Wi-Fi, and for the second and third a second phone. Where a step goes differently, that is the finding: say which step.
 

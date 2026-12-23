@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 305 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 42 |
+| Studio | 41 |
 | JoyBrush | 65 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -30,19 +30,19 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
-| Library/files/safety | 14 |
+| Library/files/safety | 13 |
 | App-wide UI | 27 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **307** |
+| **Total** | **305** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (42)
+## Studio (41)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -77,8 +77,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AUD-live | The PREVIEW is out of step where the export now is not (recorded from the Note 9's own mixer 12-22, `HearProofActivity`): two whole lanes play 17 to 41 ms ahead of the film; with 25 pieces on each of three lanes about 2 s of the film's sound go missing and lanes wander up to 0.7 s. Likely cause: every sound piece has a player of its own, started when the playhead has passed its start, and whatever lateness it has then is kept as normal (`AudioLayerSync`). Aim: as the export, within 10 ms | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-rec | Our own recorders stamp each block of sound with the time it was read, not when it was heard, and leave their encoder's run-up in: new recordings may carry their sound a little late. Read from the code only; needs a clap in front of a camera to measure. Old recordings must not shift | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| STU-1ta | The paused film slipped one frame at every add, Undo and Redo of a title (Note 9). The first Undo's stall is fixed 12-22; Undo and Redo keep the frame since 12-23. Left: the very first title added to a project still slips one frame | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1te | Leave Studio with Home and come back: the paused film shows a frame from another moment while the playhead stays (Note 9 12-23: playhead 18.24 s, picture 16.67 s; the same on the build before the slip fix). Likely cause, not proven: the player built again on return seeks to the nearest keyframe (`FaditorPlayerManager.initializePlayer`, CLOSEST_SYNC); it needs the exact frame when paused | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| JB-exp-gone | If the Joy Creator folder goes away in the moment between JoyBrush's check and the copy, the finished export is thrown away after the message (`FolderExport.file`); it should be kept or offered to save elsewhere. Seen in the code by the JoyBrush session, not on a device | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
@@ -237,12 +236,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (14)
+## Library/files/safety (13)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
-| JF-gone | A clip removed from the Joy Creator folder with another app is not copied there again at the next save, only after the app next reads the whole folder | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
@@ -1040,3 +1038,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 UX-GRP-e built and landed (3677e29ee; Studio suite 423 passed, move checks 8,672, emulator walk 25 of 25, pictures looked at): 8 -> 1, the Note 9 run is left. Net -7
 - 2026-12-23 capture-edges: BOT2-l (orchestrator's ask, opened and closed the same day): Joybot asked by somebody in a hurry. Typing slips, half sentences and loose word order are understood; a question about something else gets "I can't work that one out"; a misspelt question ("hwo do i cut the silences") or "stop asking to transcribe" no longer changes the project; the answers follow the floating recorder's switch, Stay ready to record, the finished screen, Music or sound, and the list Clean fillers shows. No change to the count.
 - 2026-12-23 LF-b closed (front door + files): MusicScape looks draw themselves on their Library cards, and keep their glow on a second visit (`lfb_looks`). Also fixed, no row was open: a clip made longer swings on (`lfb_dangle`); the lobby's Library number and row went stale after a change in the Library (`lobfirst_count`): -2
+- 2026-12-23 STU-1te closed: a paused film shows the playhead's frame after Home and back, a blend stays a blend and a 2x clip stays at 2x (it came back at 1x). Emulator `studio_home_frame.sh`: six films, not one point of the picture changed (51297133756); the build before fails five of the six (51290923994). Note 9: a 1.09 GB, 35-minute recording, same frame 3 and 10 s after coming back, twice: -1
+- 2026-12-23 STU-1ta closed: the first title keeps the paused frame (Note 9 1303: 0 and 180 before, with the title, and after Home; 0 -> 1 and 182 -> 183 on the try before, because Media3 skips a seek to where the player already is): -1
+- 2026-12-23 JF-gone closed: a clip another app deletes from the Joy Creator folder is copied there again at the next save, a moved one is found and not copied twice, a folder that goes away and comes back keeps its clips. Emulator `folder_clip_gone.sh` 7 of 7 (51297146924); the build before never copies it again (51297194323): -1
+- 2026-12-23 STU-1tl found and closed the same day: a film in pieces from ffmpeg or OBS was cut short, and saved so, as Studio opened it (34 s of a 35-minute film on the Note 9). The index reads each piece's own start and frame length now. Emulator `studio_fmp4_length.sh`: 75 s stays 75 s (51309131916), the build before saves 60 s (51309191130): 0
+- 2026-12-23 JB-exp-gone opened: a JoyBrush export is thrown away if the Joy Creator folder vanishes between the check and the copy: +1

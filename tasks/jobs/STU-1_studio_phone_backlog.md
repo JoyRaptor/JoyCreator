@@ -269,3 +269,8 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - 2026-12-23 STU-1ta: Undo and Redo keep the paused frame. The live preview moved the player to a new surface each time the last title
   went or came back; it now stays (`FxLivePreviewController.sync`). Left: the first title added. Found beside it: STU-1te, the wrong
   frame after Home and back, on the old build too.
+- 2026-12-23 STU-1te, STU-1ta closed. A player made again after Home opens AT the place it was left, with its speed, and a paused film is
+  drawn again by an exact seek after every change of surface. That seek steps 1 ms aside first: Media3 returns without drawing when it is
+  already at that millisecond. The emulator passed without the step and the Note 9 did not, so check such things on the phone.
+- 2026-12-23 JF-gone closed: `FolderIndex.findThere` looks before it believes the index. 
+- 2026-12-23 STU-1tl: the index of a fragmented film guessed 2 s for a piece that names its frames' length once, and `correctDurationFromPlayer` trimmed the clip to it. Fixed in the index; kept indexes are made again (FM42).

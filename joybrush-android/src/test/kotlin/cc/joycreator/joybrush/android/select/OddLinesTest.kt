@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.android.select
 
 import android.view.MotionEvent
 import cc.joycreator.joybrush.androidkit.select.SelectTool
+import cc.joycreator.joybrush.androidkit.select.SelectionHost
 import cc.joycreator.joybrush.androidkit.select.StrokeEraserTool
 import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.select.SelectionState
@@ -9,6 +10,7 @@ import cc.joycreator.joybrush.core.stroke.StrokeRecord
 import cc.joycreator.joybrush.core.vector.InkEraseMode
 import cc.joycreator.joybrush.core.view.ViewTransform
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -68,6 +70,21 @@ class OddLinesTest {
             !tool.selectAllLines() || (tool.selection as? SelectionState.Lines)?.ids?.size != 1
         }.map { it.id }
         assertEquals(emptyList<String>(), missed)
+    }
+
+    /** A line that cannot be worked out used to end the cut in silence: the eraser passed over the page and nothing happened. */
+    @Test fun anEraserThatCannotCutSaysSo() {
+        val rig = rig(odd.first())
+        val broken = object : SelectionHost by rig.host { override fun brushPreset(brushId: String) = throw IllegalStateException("no brush") }
+        val tool = StrokeEraserTool(host = { broken }, inHand = { true }, radiusDoc = { 4f }, next = { null }, fingersErase = { true },
+            say = { rig.ui.notes += it }, mode = { InkEraseMode.PARTIAL })
+        fun ev(a: Int, y: Float) = MotionEvent.obtain(0L, 0L, a, 30f, y, 0)
+        val view = ViewTransform()
+        tool.down(ev(MotionEvent.ACTION_DOWN, 0f), 0, view)
+        for (k in 1..8) tool.event(ev(MotionEvent.ACTION_MOVE, k * 8f), view)
+        tool.event(ev(MotionEvent.ACTION_UP, 64f), view)
+        assertTrue(rig.canvas.submitted.isEmpty())
+        assertEquals(listOf("These lines couldn't be cut, so nothing was erased. The whole-line eraser takes them away."), rig.ui.notes)
     }
 
     @Test fun oddLinesAreErasedWholeInPartToACrossingAndSliced() {

@@ -155,6 +155,7 @@ class StrokeEraserTool(
         val removed = LinkedHashSet<LineAddress>()
         val cuts = ArrayList<cc.joycreator.joybrush.androidkit.lines.LineCutPlan.Cut>()
         val path = cc.joycreator.joybrush.core.vector.EraserPath(pathX.toDoubleArray(), pathY.toDoubleArray(), radius)
+        var failed = false
         for ((plane, planeLines) in byPlane) {
             // Each line is measured as Select sees it (its geometry was made with the brush's own pictures), so a line of a
             // brush that stamps pictures is cut like any other and never stops the lines beside it.
@@ -162,7 +163,7 @@ class StrokeEraserTool(
             val outcome = try {
                 cc.joycreator.joybrush.core.vector.InkErase.run(plane.celId ?: plane.layerId, planeLines.map { it.record }, path, mode(),
                     null, { r -> drawn[r.id] }) { r -> h.brushPreset(r.brushId) }
-            } catch (e: Exception) { continue }
+            } catch (e: Exception) { android.util.Log.w("JoyBrushLines", "eraser: lines of $plane could not be cut", e); failed = true; continue }
             val erased = outcome as? cc.joycreator.joybrush.core.vector.InkEraseOutcome.Erased ?: continue
             for ((id, pieces) in erased.pieces) {
                 val address = plane.address(id)
@@ -174,6 +175,7 @@ class StrokeEraserTool(
             }
         }
         if (shortened.isNotEmpty() || removed.isNotEmpty() || cuts.isNotEmpty()) { h.eraseParts(shortened, removed, cuts); return }
+        if (failed) { say("These lines couldn't be cut, so nothing was erased. The whole-line eraser takes them away."); return }
         val shapes = touchable.map { it.geometry }.filter { it.filled }
         if (shapes.isNotEmpty() && (0 until pathX.size).any { i ->
                 val from = maxOf(0, i - 1)

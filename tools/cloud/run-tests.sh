@@ -117,6 +117,7 @@ for s in $SUITES; do
             harness joybot-markerundo "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --markerundo
             harness joybot-twolistens "passed, .* failed" bash tools/jvm-harness/run-twolistens.sh
             harness joybot-doit "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --doit
+            harness joybot-trouble "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --trouble
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-androidkit jb-android studio joybot)" ;;
     esac

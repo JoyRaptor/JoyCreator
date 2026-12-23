@@ -212,7 +212,7 @@ public final class JoybotPictures {
         } catch (java.net.SocketTimeoutException e) {
             throw new Problem("The picture service took too long. Try again in a moment.");
         } catch (Exception e) {
-            throw new Problem("Making the picture failed: " + e.getMessage());
+            throw new Problem(PlainTrouble.because("Making the picture didn't work", e));
         }
     }
 
@@ -227,7 +227,8 @@ public final class JoybotPictures {
         if (l.contains("moderation") || l.contains("safety") || l.contains("policy")) {
             return "The picture service turned that one down. Try describing it differently.";
         }
-        return "The picture service said no (" + code + "). Try again, or describe it differently.";
+        return code >= 500 ? "The picture service is having trouble right now. Try again in a minute."
+                : "The picture service said no. Try again, or describe it differently.";
     }
 
     /** The service's ratios: close enough to the canvas, from the set FLUX and friends accept. */
@@ -292,7 +293,7 @@ public final class JoybotPictures {
         } catch (Problem p) {
             throw p;
         } catch (Exception e) {
-            throw new Problem("I couldn't save the picture: " + e.getMessage());
+            throw new Problem(PlainTrouble.because("I couldn't save the picture", e));
         }
     }
 

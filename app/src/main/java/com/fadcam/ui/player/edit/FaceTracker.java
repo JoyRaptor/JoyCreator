@@ -51,34 +51,49 @@ final class FaceTracker {
     @NonNull
     static List<FacePath.Sample> track(@NonNull Context app, @NonNull String input, @NonNull MediaFacts f,
                                        @NonNull double[] times, @Nullable IntConsumer percent) throws Exception {
-        return scan(app, input, f, times, percent, 1, (t, r) -> new FacePath.Sample(t, eyes(r, f.width, f.height)), s -> s.eyes != null);
+        return scan(app, input, f, times, percent, 1, false, (t, r) -> new FacePath.Sample(t, eyes(r, f.width, f.height)), s -> s.eyes != null);
+    }
+
+    /**
+     * A quick look at the key frames alone (a phone films one a second), so a long clip with nobody in it says so in
+     * seconds. Not for Blur faces: a face there for half a second must still be found.
+     *
+     * @return true only when there were enough key frames to be sure and none had a face
+     */
+    static boolean nobody(@NonNull Context app, @NonNull String input, @NonNull MediaFacts f) throws Exception {
+        List<Boolean> keys = scan(app, input, f, new double[0], null, 1, true, (t, r) -> eyes(r, f.width, f.height) != null, b -> b);
+        return !keys.contains(true) && keys.size() * 2.5 >= f.seconds();
     }
 
     /** PTK-18: every face's box in every analysed frame (up to {@link FaceBlur#MAX_FACES} at once). */
     @NonNull
     static List<FaceBlur.Frame> boxes(@NonNull Context app, @NonNull String input, @NonNull MediaFacts f,
                                       @NonNull double[] times, @Nullable IntConsumer percent) throws Exception {
-        return scan(app, input, f, times, percent, FaceBlur.MAX_FACES,
+        return scan(app, input, f, times, percent, FaceBlur.MAX_FACES, false,
                 (t, r) -> new FaceBlur.Frame(t, boxes(r, f.width, f.height)), s -> !s.boxes.isEmpty());
     }
 
     /** One analysed frame: its time and what the model saw (null when it could not read the frame). */
     private interface Look<T> { T of(double t, @Nullable FaceLandmarkerResult r); }
 
+    /** @param quick only the key frames, and only until the first one with a face */
     private static <T> List<T> scan(Context app, String input, MediaFacts f, double[] times, @Nullable IntConsumer percent,
-                                    int faces, Look<T> look, java.util.function.Predicate<T> found) throws Exception {
+                                    int faces, boolean quick, Look<T> look, java.util.function.Predicate<T> found) throws Exception {
         int aw = W, ah = Math.max(2, (int) Math.round(W * (double) f.height / f.width) & ~1);
-        int every = f.fps > 33 ? (int) Math.round(f.fps / 30.0) : 1;     // up to 30 looks a second
+        int every = !quick && f.fps > 33 ? (int) Math.round(f.fps / 30.0) : 1;     // up to 30 looks a second
         FaceLandmarker lm = landmarker(app, faces);
         if (lm == null) throw new IllegalStateException("the face model didn't load");
         String pipe = FFmpegKitConfig.registerNewFFmpegPipe(app);
         CountDownLatch decoded = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicBoolean open = new java.util.concurrent.atomic.AtomicBoolean();
         List<T> out = new ArrayList<>();
         try {
             FFmpegSession dec = FFmpegKit.executeWithArgumentsAsync(new String[]{"-nostdin", "-y", "-hide_banner",
-                    "-v", "error", "-i", input, "-map", "0:v:0", "-vf", "scale=" + aw + ":" + ah + ",format=rgba",
+                    "-v", "error", "-skip_frame", quick ? "nokey" : "default", "-i", input, "-map", "0:v:0", "-vf", "scale=" + aw + ":" + ah + ",format=rgba",
                     "-fps_mode", "passthrough", "-f", "rawvideo", pipe}, s -> {
-                if (!ReturnCode.isSuccess(s.getReturnCode())) {
+                // It died before it opened the pipe: open it, so the reader below isn't left waiting. Never once the
+                // reader has it: with the reader gone, opening it would wait for ever.
+                if (!ReturnCode.isSuccess(s.getReturnCode()) && !open.get()) {
                     try { new FileOutputStream(pipe).close(); } catch (Exception ignored) { }
                 }
                 decoded.countDown();
@@ -89,10 +104,11 @@ final class FaceTracker {
             long lastStamp = -1;
             int i = 0, seen = 0;
             try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(pipe), buf.length * 2))) {
+                open.set(true);
                 while (true) {
                     try { in.readFully(buf); } catch (EOFException e) { break; }
                     double t = i < times.length ? times[i] : (times.length > 0 ? times[times.length - 1] : 0) + (i - times.length + 1) / f.fps;
-                    if (i % every == 0) {
+                    if (i % every == 0 && !(quick && seen > 0)) {
                         bmp.copyPixelsFromBuffer(ByteBuffer.wrap(buf));
                         long stamp = Math.max(lastStamp + 1, Math.round(t * 1000));
                         lastStamp = stamp;
@@ -103,7 +119,7 @@ final class FaceTracker {
                             // one bad frame never sinks the read
                         }
                         T one = look.of(t, r);
-                        if (found.test(one)) seen++;
+                        if (found.test(one) && ++seen == 1 && quick) FFmpegKit.cancel(dec.getSessionId());
                         out.add(one);
                     }
                     i++;

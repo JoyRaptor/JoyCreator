@@ -59,9 +59,12 @@ class SelectWordsTest {
         val view = ViewTransform()   // zoom 1, no pan: a 200 x 100 screen shows document 0,0 to 200,100
         val beside = Homography.translate(16.0, 16.0)
         assertEquals("beside the original", beside.m.toList(), PastePlace.move(RectPx(20, 20, 10, 10), beside, view, 200, 100).m.toList())
-        val far = PastePlace.move(RectPx(5000, 4000, 20, 10), beside, view, 200, 100).m
+        val still = Homography.translate(0.0, 0.0)
+        val far = PastePlace.move(RectPx(5000, 4000, 20, 10), still, view, 200, 100).m
         assertEquals("out of sight: the middle of the screen", listOf(90.0, 45.0), listOf(5000 + far[2], 4000 + far[5]))
-        val small = PastePlace.move(RectPx(150, 60, 20, 10), beside, view, 200, 100, page = RectPx(0, 0, 80, 40)).m
+        val second = PastePlace.move(RectPx(5000, 4000, 20, 10), beside, view, 200, 100).m
+        assertEquals("the next one out of sight is not on top of it", listOf(106.0, 61.0), listOf(5000 + second[2], 4000 + second[5]))
+        val small = PastePlace.move(RectPx(150, 60, 20, 10), still, view, 200, 100, page = RectPx(0, 0, 80, 40)).m
         assertEquals("a smaller page: on it, not beside it", listOf(30.0, 15.0), listOf(150 + small[2], 60 + small[5]))
     }
 }

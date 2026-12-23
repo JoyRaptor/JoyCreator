@@ -21,6 +21,14 @@ class PaintLayerPickTest {
         assertEquals(listOf("c", "b"), PaintLayerPick.candidates(stack))
     }
 
+    /** 12-23: a loop on a hidden layer picked up, moved and deleted paint nobody could see. */
+    @Test
+    fun theLayerInTheHandIsLeftOutWhileItIsHidden() {
+        val stack = LayerStack(listOf(LayerState("a", "a", visible = false), LayerState("b", "b")), "a")
+        assertEquals(listOf("b"), PaintLayerPick.candidates(stack))
+        assertEquals(emptyList(), PaintLayerPick.candidates(LayerStack(listOf(LayerState("a", "a", visible = false)), "a")))
+    }
+
     @Test
     fun oneLayerIsJustThatLayer() {
         assertEquals(listOf("layer-1"), PaintLayerPick.candidates(LayerStack.single()))

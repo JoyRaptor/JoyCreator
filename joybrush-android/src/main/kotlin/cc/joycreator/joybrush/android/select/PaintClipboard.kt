@@ -17,7 +17,18 @@ object PaintClipboard {
     /** The copied paint was on its drawing's page, so in another drawing it goes on the page too, not beside a smaller one. */
     @Volatile var fromPage = true
 
-    fun put(c: PaintClip) { clip = c }
+    /** The place ([place]: one layer of one opened drawing) the paint was copied from; "" = unknown. Main thread, as below. */
+    var source: String = ""
+        private set
+    private val landed = HashMap<String, Int>()
+
+    fun put(c: PaintClip, from: String = "") { clip = c; source = from; landed.clear() }
+
+    /** The step (0 = where it was copied) the newest copy went down at in [place]; null = none yet. */
+    fun landedAt(place: String): Int? = landed[place]
+    fun landed(place: String, step: Int) { landed[place] = step }
+
+    fun place(drawing: Int, layerId: String) = "$drawing/$layerId"
 
     /** The copied selection's outline where it was copied: its coverage's bounds, as a loop (TL, TR, BR, BL). */
     fun loop(): List<Pt>? {
@@ -26,5 +37,5 @@ object PaintClipboard {
         return listOf(Pt(x0, y0), Pt(x1, y0), Pt(x1, y1), Pt(x0, y1))
     }
 
-    internal fun clearForTest() { clip = null }
+    internal fun clearForTest() { clip = null; source = ""; landed.clear() }
 }

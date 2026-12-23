@@ -1025,3 +1025,11 @@ the eyes looking closed with extreme expressions, which is why something closer 
 - Still closing fully: a blink, a wink, the blink drawings, the upper lid by itself. Wary and the other moods are as they were.
 - Proof: `run-avatar-lidlimit.sh` (Topps, Pip, six starters, nine head turns, Cheek reach at 150% too; failed first),
   `run-avatar-solve.sh` against the pilot.
+
+## The first five minutes 12-23
+
+From jb-tools' walk on a fresh install (`avfirst.py`), fixed the same night:
+- A step that swaps the whole character (the guided path, a drawing sent back, an art update) now draws the Motion and Perform cards
+  again (`swapped` in the room). Before, Topps's buttons and head pad stood under Stripes until the next Undo.
+- Export writes the file first; a second tap meanwhile no longer opens a second sheet, and the icon rests dimmed.
+- For the owner: Topps's first button is called "Layer 7", a layer name from his file. The name is his to choose.

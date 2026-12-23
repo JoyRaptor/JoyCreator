@@ -25,6 +25,11 @@ public final class LiveCutter {
     static final long WAIT_FOR_ALL_US = 1_500_000;
     /** Sound with no picture beside it does not pile up. */
     private static final long MOST_US = 2_000_000;
+    /**
+     * The recorder reads the time of each bit of sound off a clock, a little early or late, though each lasts exactly as
+     * long as the one before. Laid out by that clock, sound crackles and the picture stops; so only a gap this long is one.
+     */
+    private static final long GAP_US = 100_000;
 
     private static final class Sample {
         byte[] data;
@@ -37,6 +42,8 @@ public final class LiveCutter {
         long perSecond = 90_000;
         boolean picture;
         boolean begun;
+        long each;              // how long one bit of sound lasts, or nought for pictures
+        long end;               // where the last piece ended
         long zero;              // like the file, each track begins at nought
         final List<Sample> waiting = new ArrayList<>();
 
@@ -104,14 +111,20 @@ public final class LiveCutter {
             int n = t.ready(t == by);
             ByteBuffer run = ByteBuffer.allocate(12 + 12 * n);
             run.putInt(0x01000701).putInt(n).putInt(head + 8 + film.size());
+            long starts = t.each > 0 ? t.end : t.ticks(t.waiting.get(0).us), at = starts;
             for (int i = 0; i < n; i++) {
                 Sample s = t.waiting.get(i);
                 long next = i + 1 < t.waiting.size() ? t.waiting.get(i + 1).us : nextUs;
-                run.putInt((int) Math.max(1, t.ticks(next) - t.ticks(s.us))).putInt(s.data.length).putInt(s.whole ? 0x02000000 : 0x01010000);
+                long lasts = t.ticks(next) - at;
+                if (t.each > 0 && Math.abs(lasts - t.each) < t.ticks(GAP_US)) lasts = t.each;
+                lasts = Math.max(1, lasts);
+                at += lasts;
+                run.putInt((int) lasts).putInt(s.data.length).putInt(s.whole ? 0x02000000 : 0x01010000);
                 film.write(s.data, 0, s.data.length);
             }
+            t.end = at;
             byte[] traf = box("traf", box("tfhd", ints(0x00020000, t.id)),
-                    box("tfdt", ByteBuffer.allocate(12).putInt(0x01000000).putLong(t.ticks(t.waiting.get(0).us)).array()),
+                    box("tfdt", ByteBuffer.allocate(12).putInt(0x01000000).putLong(starts).array()),
                     box("trun", run.array()));
             trafs.write(traf, 0, traf.length);
             t.waiting.subList(0, n).clear();
@@ -130,7 +143,7 @@ public final class LiveCutter {
             int end = (int) (at + size), body = at + 8;
             boolean longTimes = body < end && b[body] == 1;
             switch (new String(b, at + 4, 4, StandardCharsets.US_ASCII)) {
-                case "moov": case "mdia":
+                case "moov": case "mdia": case "minf": case "stbl":
                     readTracks(b, body, end, in);
                     break;
                 case "trak":
@@ -146,6 +159,13 @@ public final class LiveCutter {
                     break;
                 case "hdlr":
                     if (in != null) in.picture = u32(b, body + 8) == 0x76696465;     // vide
+                    break;
+                case "stsd":
+                    readTracks(b, body + 8, end, in);
+                    break;
+                case "mp4a":
+                    long rate = u32(b, body + 24) >>> 16;
+                    if (in != null && rate > 0) in.each = 1024 * in.perSecond / rate;
                     break;
                 default:
             }

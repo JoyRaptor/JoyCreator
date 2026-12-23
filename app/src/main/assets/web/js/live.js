@@ -29,6 +29,11 @@ class LivePicture {
         if (this.running && !this.busy) { clearTimeout(this.timer); this.loop(); }
     }
 
+    /** One answer that did not come is asked for again, and the picture plays on; the film itself going wrong is not. */
+    static lost(e, missed) {
+        return !(e instanceof TypeError) || missed >= LivePicture.MISSES;
+    }
+
     /** How long until the next look: often while a picture is due, seldom while nothing is filmed. */
     static wait(state, hurried) {
         return state === 'live' ? LivePicture.LIVE_MS : hurried ? LivePicture.HURRY_MS : LivePicture.POLL_MS;
@@ -55,9 +60,13 @@ class LivePicture {
         this.busy = true;
         try {
             await this.step();
+            this.missed = 0;
         } catch (e) {
-            this.drop(); // a broken piece or a lost connection: start again from the newest
-            this.say('waiting');
+            this.missed = (this.missed || 0) + 1;
+            if (LivePicture.lost(e, this.missed)) {
+                this.drop(); // a broken piece or a lost connection: start again from the newest
+                this.say('waiting');
+            }
         }
         this.busy = false;
         if (this.running) this.timer = setTimeout(() => this.loop(), LivePicture.wait(this.state, Date.now() < this.hurryUntil));
@@ -309,6 +318,7 @@ LivePicture.POLL_MS = 1000;
 LivePicture.LIVE_MS = 250;
 LivePicture.HURRY_MS = 200;
 LivePicture.HURRY_FOR_MS = 20000;
+LivePicture.MISSES = 4;
 LivePicture.AHEAD_S = 1;
 LivePicture.START_PIECES = 2;   // begin this many pieces behind now
 LivePicture.ODD_PIECES = 6;     // about three seconds

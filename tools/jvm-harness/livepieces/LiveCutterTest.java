@@ -107,6 +107,18 @@ public class LiveCutterTest {
         all.clear();
         for (P p : got) all.addAll(only(read(p.data), 1));
         check(joined(all) && all.size() > 150, "sound at uneven times leaves no holes between pieces");
+        boolean even = true;
+        for (S x : all) even &= x.ticks == 1024;
+        check(even, "and each bit lasts as long as it really does");
+        got.clear();
+        c = cutter(got, true);
+        for (int i = 0, k = 0; i < 180; i++) {      // nothing from the microphone between 2 s and 3 s
+            for (; k * 21_333L < i * 33_333L; k++) if (k < 94 || k > 140) c.add(0, ByteBuffer.wrap(new byte[]{1}), k * 21_333L, false);
+            c.add(1, ByteBuffer.wrap(picture(i)), i * 33_333L, i % 60 == 0);
+        }
+        List<S> gone = new ArrayList<>();
+        for (P p : got) gone.addAll(only(read(p.data), 1));
+        check(joined(gone) && Math.abs(gone.get(94).at - 141 * 1024) < 40, "after a real gap sound is where it belongs (" + gone.get(94).at + ")");
 
         got.clear();
         c = cutter(got, false);
@@ -222,7 +234,9 @@ public class LiveCutterTest {
         ByteBuffer tkhd = ByteBuffer.allocate(84).putInt(0).putInt(0).putInt(0).putInt(id);
         ByteBuffer mdhd = ByteBuffer.allocate(24).putInt(0).putInt(0).putInt(0).putInt(perSecond);
         ByteBuffer hdlr = ByteBuffer.allocate(25).putInt(0).putInt(0).put(kind.getBytes(StandardCharsets.US_ASCII));
-        return box("trak", box("tkhd", tkhd.array()), box("mdia", box("mdhd", mdhd.array()), box("hdlr", hdlr.array())));
+        ByteBuffer entry = ByteBuffer.allocate(28).putInt(24, 48000 << 16);
+        byte[] table = kind.equals("soun") ? box("minf", box("stbl", box("stsd", new byte[]{0, 0, 0, 0, 0, 0, 0, 1}, box("mp4a", entry.array())))) : new byte[0];
+        return box("trak", box("tkhd", tkhd.array()), box("mdia", box("mdhd", mdhd.array()), box("hdlr", hdlr.array()), table));
     }
 
     static byte[] join(byte[]... parts) {

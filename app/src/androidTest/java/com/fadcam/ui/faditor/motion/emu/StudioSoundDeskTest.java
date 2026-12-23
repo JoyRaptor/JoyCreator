@@ -97,20 +97,20 @@ public final class StudioSoundDeskTest {
             onMain(() -> desk(a).focus().pick(3500, 4400));
             Thread.sleep(800);
             shot(p, "1-picked");
-            tap("Quiet");
+            pressBar(a, "Quiet");
             Thread.sleep(1500);
             shot(p, "2-quiet");
             onMain(() -> assertEquals("quiet 3500-4400", cards(a)));
-            tap("Bleep");
+            pressBar(a, "Bleep");
             Thread.sleep(1500);
             shot(p, "3-bleep");
             onMain(() -> assertEquals("a bleep takes the quiet's place", "bleep 3500-4400", cards(a)));
             onMain(() -> desk(a).focus().pick(5300, 7400));
-            tap("Quiet");
+            pressBar(a, "Quiet");
             Thread.sleep(800);
             onMain(() -> desk(a).focus().pick(5300, 6800));
             Thread.sleep(400);
-            tap("Clean");
+            pressBar(a, "Clean");
             Thread.sleep(700);
             shot(p, "4-cleaning");
             for (int i = 0; i < 240 && !cards(a).contains("clean"); i++) Thread.sleep(500);
@@ -135,11 +135,25 @@ public final class StudioSoundDeskTest {
             onMain(() -> assertEquals("Redo", "bleep 3500-4400 quiet 5300-7400 clean 5300-6800", cards(a)));
             onMain(() -> desk(a).focus().pick(5300, 6800));
             Thread.sleep(500);
-            tap("Clean");
+            pressBar(a, "Clean");
             Thread.sleep(800);
             onMain(() -> assertEquals("a lit button takes it off", "bleep 3500-4400 quiet 5300-7400", cards(a)));
             shot(p, "7-off");
         }
+    }
+
+    /** A button of the picked stretch's own row: the tools under it have a Clean of their own. */
+    private static void pressBar(FaditorEditorActivity a, String what) {
+        onMain(() -> {
+            ViewGroup tools = a.findViewById(R.id.faditor_tools_overlay);
+            ViewGroup bar = (ViewGroup) tools.getChildAt(tools.getChildCount() - 1);
+            assertEquals("the stretch's row is on top", "SoundBar", bar.getClass().getSimpleName());
+            for (int i = 0; i < bar.getChildCount(); i++) {
+                View b = bar.getChildAt(i);
+                if (what.contentEquals(String.valueOf(b.getContentDescription()))) { assertTrue(b.isShown() && b.performClick()); return; }
+            }
+            throw new AssertionError("no " + what);
+        });
     }
 
     private static String cards(FaditorEditorActivity a) {

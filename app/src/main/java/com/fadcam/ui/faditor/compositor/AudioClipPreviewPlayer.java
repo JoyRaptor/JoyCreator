@@ -177,7 +177,10 @@ public final class AudioClipPreviewPlayer {
                             .build())
                     .build();
 
-            ExoPlayer p = new ExoPlayer.Builder(context, rf).build();
+            ExoPlayer p = new ExoPlayer.Builder(context, rf)
+                    .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context,
+                            com.fadcam.ui.faditor.audio.CleanSoundSource.exactExtractors()))   // the same place in a song as the export
+                    .build();
             p.addListener(new Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {

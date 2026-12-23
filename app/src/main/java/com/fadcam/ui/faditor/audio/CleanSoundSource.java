@@ -45,10 +45,20 @@ public final class CleanSoundSource implements MediaSource.Factory {
         this.base = base;
     }
 
+    /**
+     * Media3's readers, with an MP3 found by counting its frames. Its other ways (a table of a hundred points, or the
+     * average size of a frame) put a cut from the middle of a song some way off its place.
+     */
+    @NonNull
+    public static DefaultExtractorsFactory exactExtractors() {
+        return new DefaultExtractorsFactory().setMp3ExtractorFlags(
+                androidx.media3.extractor.mp3.Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING);
+    }
+
     /** The factory the export's asset loader and the preview players use: media3's own, wrapped. */
     @NonNull
     public static CleanSoundSource create(@NonNull Context context) {
-        return new CleanSoundSource(new DefaultMediaSourceFactory(context, new DefaultExtractorsFactory()));
+        return new CleanSoundSource(new DefaultMediaSourceFactory(context, exactExtractors()));
     }
 
     /** Mark {@code b} with {@code clip}'s clean copy when it has one that is On; a no-op otherwise. */
@@ -115,7 +125,7 @@ public final class CleanSoundSource implements MediaSource.Factory {
                                              @NonNull MediaItem item, @Nullable Clip clip) {
         String path = clip == null ? null : clip.getCleanSoundFile();
         if (path == null || !new File(path).isFile()) return picture;
-        MediaSource.Factory base = new DefaultMediaSourceFactory(context, new DefaultExtractorsFactory());
+        MediaSource.Factory base = new DefaultMediaSourceFactory(context, exactExtractors());
         return new MergingMediaSource(new FilteringMediaSource(picture, C.TRACK_TYPE_VIDEO),
                 new FilteringMediaSource(base.createMediaSource(soundItem(item, path)), C.TRACK_TYPE_AUDIO));
     }

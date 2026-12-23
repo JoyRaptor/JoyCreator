@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 295 points**
+**Total open: 294 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 43 |
+| Studio | 42 |
 | JoyBrush | 71 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 24 |
-| **Total** | **295** |
+| **Total** | **294** |
 
 **Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (43)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -76,7 +76,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-3d | Run time before Apply, from the preview's own speed: **built 12-22** (PreviewTapeTest). Left: check the estimate against a real long run on a phone | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch: he picked Lively 12-22** ("put it in once those rough spots are fixed"). Fixed: each sprocket hole rides its row whole. **Movement redone 12-23 (a498eef30)** because the fix had lost the story: one piece at a time tumbles out of its place, speeds up toward the mouth, is still two thirds of its size at the lip, is squashed thin through it and pops up in the frame coming out; a new one grows where it was. A moving piece carries a thin gap of ground round its edge (2 dp at 200 dp wide) so it passes in front of what it crosses (`film/check.py` measures every step: nothing cut by the edge, no two resting pieces touching, one mover at a time, never over anything without that gap; `film/preview/follow_star_12.png` follows one piece). One shared view, `RenderingFilmView` in studiokit (landed 12d20d35d): about 20 frames a second, the still when the phone's animations are off, stops when hidden. Seen moving on the emulator's look screen (51194692924) and on Studio's real export screen (51198643758, pictures `film/preview/export_screen_emulator.png`, `export_done_emulator.png`); Studio suite 406/0 with it in. **On the export screens since 12-23** (Studio export, which MusicScape and Avatar exports use; the player's quick edits; TextLab's video export): it also takes its size again when the phone is turned during an export. Seen on the phone and tablet emulators (51283907656, walk `rendering_places`, all pass): the percentage and Cancel stay in place upright and turned, a still when the phone's animations are off, nothing drawn behind the home screen, the tick in its place when done. Seen on the Note 9, moving, in the player while a quick edit is made and in TextLab's video export box (queue 1360, `film/preview/note9_player.png`, `note9_textlab.png`); Studio's own export screen on the Note 9 only through the debug export. **Note 9 export cost** with the new movement (queue 1361, a 60 s 1080p film, four exports of each): with it 19.86 s, without 19.65 s, +1.1%, under the 2% limit and inside what like runs differ by (the earlier movement: +0.6%, queue 1346); it stays at 20 frames a second asked (about 15 drawn). Left on the Note 9 by these checks, because the delete guard refuses them: six empty `TEST-vox3f-N` Studio projects and `/data/local/tmp/vox3f_clip.mp4` (91 MB). **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| AUD-live | The PREVIEW is out of step where the export now is not (recorded from the Note 9's own mixer 12-22, `HearProofActivity`): two whole lanes play 17 to 41 ms ahead of the film; with 25 pieces on each of three lanes about 2 s of the film's sound go missing and lanes wander up to 0.7 s. Likely cause: every sound piece has a player of its own, started when the playhead has passed its start, and whatever lateness it has then is kept as normal (`AudioLayerSync`). Aim: as the export, within 10 ms | 5 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-live2 | What Preview in step still needs (landed 12-23, setting Automatic, On, Off). (1) In 2 of 6 recordings the lanes read a steady 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) 120 shuffled pieces: the film ends 1.1 s behind (today 3.9). (4) The 20-minute run with memory and heat was never measured. (5) The 8 ms fade at cut seams (`JoinFadeProcessor`) in `FilePieceSound.begin` | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-first | The first hundredth of a second of an exported film is nearly silent (the sound encoder comes up from nothing at 0:00 only; every cut is right). Heard only when a film opens on a sharp sound | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-rec | Our own recorders stamp each block of sound with the time it was read, not when it was heard, and leave their encoder's run-up in: new recordings may carry their sound a little late. Read from the code only; needs a clap in front of a camera to measure. Old recordings must not shift | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | JB-exp-gone | If the Joy Creator folder goes away in the moment between JoyBrush's check and the copy, the finished export is thrown away after the message (`FolderExport.file`); it should be kept or offered to save elsewhere. Seen in the code by the JoyBrush session, not on a device | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
@@ -1083,3 +1084,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 OWN-24: every old question has a one-line recommended answer; 8 of the 29 parts were already settled by what is built. Points unchanged until he answers: 0
 - 2026-12-23 FR2-d: the Space page says how many recordings are kept only inside the app, their size, what an uninstall would do and how to keep a copy (emulator space_inside_line). Encryption for everything goes to after launch as P123 (16), by the owner's "No" for Google. Points unchanged
 - 2026-12-23 INT-save-late and INT-folder fixed, each test failing first: -2. Small-memory emulator walk (jb_lowmem) added: 12 and 48 MP photos, ten at once, a big PSD, paint, undo, export, no crash. Found and fixed: photo-sized and A4 pages could not export as PNG, PSD or ORA, and a second Photoshop export was named so nothing could open it: 0. INT-psd-mem opened: +1. Net -1
+- 2026-12-23 AUD-live closed: Preview in step landed (Automatic, On, Off). 25 cuts on three lanes: the film ends 21 ms off where it was 3.8 s, no sound refused where Android refused 181; 120 pieces: 92% of the film heard where it was 13%. Suites `livelanes`, `gaplesselig`, `helppick`; Note 9 walk of both ways in one project and the export check on the landed version. Opened: AUD-live2 +3, AUD-first +1. Net -1

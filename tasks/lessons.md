@@ -1468,3 +1468,8 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   end of a sound while the last output may be unread, and `replaceOutputBuffer` hands out that same memory: write a tail with
   `TailAudioProcessor.endBuffer`. (4) An empty export or a silent recording is a broken test, not a result: Git Bash rewrites
   `/sdcard/...` in arguments (`MSYS_NO_PATHCONV=1`).
+- 2026-12-23 (AUD-live, preview in step): (1) A recording of the phone's own mixer is an instrument with an error of its own:
+  two test sounds showed it 40 ms out whenever the recorder had been asleep. Measure the instrument before chasing a number.
+  (2) A better way that is not better everywhere can still land: let the app choose by what was measured, keep the old way one
+  tap off, and fall back by itself. (3) A phone-queue entry over 30 minutes is cut off: split long rounds. (4) The cloud
+  emulator cannot run our FFmpeg or the voice cleaner (ARM code on a PC chip): plant their output there, run them on a phone.

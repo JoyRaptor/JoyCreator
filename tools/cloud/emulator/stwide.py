@@ -205,7 +205,7 @@ def frozen(path):
 def see(name):
     """Picture, controls, and what a panel does to the picture."""
     if frozen(shot(name)):
-        say("FROZEN", "[%s] the picture does not change any more" % name)
+        say("LOOK", "FROZEN [%s] the picture does not change any more" % name)
     nodes = ui(2)
     w, h = j.size_now
     with open("%s/ui_%03d.txt" % (j.OUT, j.shots), "w", encoding="utf-8") as o:

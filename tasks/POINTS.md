@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 300 points**
+**Total open: 301 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 36 |
-| JoyBrush | 60 |
+| JoyBrush | 61 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 32 |
-| **Total** | **300** |
+| **Total** | **301** |
 
-**Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
+**Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -80,7 +80,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1td | Moving pictures of text looks from older versions are never cleared (380 files, 22 MB on the Note 9 for 43 looks): clear old sets when the look engine changes | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (60)
+## JoyBrush (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -105,6 +105,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
+| JBF-a | Owner picks how a photo gets into JoyBrush: a button under the layers' +, a line on the empty page, or Files on the top bar ([three pictures](screens/jbf-first-five-20261222/photo_in_options.png); none is built) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -990,3 +991,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-22 UX-GRP-a and -c closed on the Note 9 (465a0efab): 45 things dragged at 19 ms a frame against 18 for a plain scrub; no black as a first drag on the picture begins, photo or film (was 133 ms: the photo's view now stays until the effects engine has a frame); the pile's list goes about 0.15 s after the tap is sent. a -1, c -1. Net -2
 - 2026-12-22 Studio edge hunt, found and fixed in one landing (465a0efab): Home while the push tab was held saved titles and sound moved but not the film; Home while several titles were dragged kept the move with no Undo; Undo by a second finger during a trim cut a clip nobody touched. Emulator: 20 interrupted drags pass (4 fail without the fix), two-finger Undo passes, seven kinds of edit undone and redone exactly (16 of 16). Studio suite 415 of 415. Net 0
 - 2026-12-22 edge hunt, Avatar, SpriteLab, MusicScape and TitleScreen (points unchanged, no row was open): 30-odd ways to lose work, crash or meet a dead button, found by reading, by a mash test and by a first-timer / hurried-pro walk, failing first on the old code on the emulator and passing after (TitleScreen's old run stops at its first crash; list in the AVA-1 card, "Edge hunt 12-22"). Not seen on a phone. Android 13 and up: Back now reaches these rooms by the documented setting, but the Android 13 emulator could not carry the rooms, so that one is owed a look on a real one.
+- 2026-12-22 jb-tools, JoyBrush's first five minutes (fresh install, emulator, touches counted): four gaps found and closed in the same turn, no row was open (JBF-1 no Share anywhere, JBF-2 no favourites on a phone, JBF-3 no way to a chosen page size from a new lobby, JBF-4 day-one Ink a 6 px hairline; before 51212886745, after 51223633698). JBF-a opened (+1): the owner picks how a photo gets in

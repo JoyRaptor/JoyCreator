@@ -192,8 +192,9 @@ not saved), the auto-lock timer, the alarm's sound files.
 - **A real phone with a real browser** (queue `1293-remote-real-phone-r4-note9`, `tools/phone-checks/remote_browser.js`, Edge
   on this PC through a forwarded USB port, code from the card): refused without the code, signs in, Record starts the phone
   0.4 s after the tap, live picture and sound, Stop, the take plays 24 s with its sound, sign-out and Remote off shut the
-  browser out, no crash. **Not proven: what the picture shows.** It was black in the browser and in the take alike (3 am, dark
-  room). `1294-...-r5` picks the front camera and runs after 9 am.
+  browser out, no crash. **The picture, in daylight (9:50 am, build 7ef8da8db, volume 0, 25 of 25):** real in the browser
+  (brightness 136 of 255, moving, 29 a second) and in the take (131), sound in both, **4.5 s from the tap** (9.1 s before the
+  fix below). No picture kept, only numbers.
 - Three tries before it found two faults, both fixed: the server sent Content-Length twice (d90f25ff3), and the code box
   showed before it worked, so a code typed on a slow Wi-Fi was lost (6c65cfdf8).
 - **The slow start** (9.1 s from Record to a picture on the Note 9): about 3 s are the camera, 5 s were the page waiting for two

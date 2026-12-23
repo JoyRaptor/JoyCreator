@@ -510,7 +510,7 @@ public final class SoundEffectsTab {
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
         AudioFxTypes.Type type = c.type();
         SoundEffectCatalog.Entry entry = SoundEffectCatalog.forCardType(c.id);
-        String part = com.fadcam.ui.faditor.sound.StretchEdit.kind(c), key = part != null ? part : entry != null ? entry.key : null;
+        String part = com.fadcam.ui.faditor.sound.StretchEdit.kind(c), key = part != null ? part : entry != null ? entry.key : AudioFxTypes.VOICES.equals(c.id) ? c.id : null;
         String name = key != null ? entryName(ctx, key) : c.id;
         final boolean folded = FOLDED.contains(c);
         LinearLayout card = cardFrame(ctx);
@@ -553,6 +553,7 @@ public final class SoundEffectsTab {
         if (part != null) card.addView(cardNote(ctx, ctx.getString(R.string.sound_stretch_note, seconds(c.stretchTo() - c.stretchFrom()))));
         if (com.fadcam.ui.faditor.sound.StretchCards.CLEAN.equals(part)) return card;
         if (AudioFxTypes.STEP_BACK.equals(c.id)) card.addView(cardNote(ctx, ctx.getString(c.curveMs == null ? R.string.sound_steps_back_nobody : R.string.sound_steps_back_note)));
+        if (AudioFxTypes.VOICES.equals(c.id)) card.addView(cardNote(ctx, ctx.getString(R.string.sound_voices_note)));
         if (time != null) {   // a group's cards are heard in the export only: nothing to light them
             if (c.live == null) {
                 c.live = new com.fadcam.ui.faditor.audio.fx.EqLive();
@@ -576,7 +577,7 @@ public final class SoundEffectsTab {
 
     /** A knob with a slider of its own: not a tone's kind of wave, nor the pitch of noise, which has none. */
     private static boolean hasRow(@NonNull AudioFxCard c, @NonNull AudioFxTypes.Param p) {
-        return !p.name.equals("wave") && !p.name.equals("bleep") && !p.name.equals("auto")
+        return !p.name.equals("wave") && !p.name.equals("bleep") && !p.name.equals("auto") && !p.name.equals("even")
                 && !(p.name.equals("hz") && AudioFxTypes.TONE.equals(c.id) && c.get("wave") >= com.fadcam.ui.faditor.audio.fx.ToneProcessor.WHITE);
     }
 
@@ -835,6 +836,7 @@ public final class SoundEffectsTab {
             case "step_back": return ctx.getString(R.string.sound_steps_back);
             case "clean": return ctx.getString(R.string.sound_clean);
             case "quiet": return ctx.getString(R.string.sound_quiet);
+            case "voices": return ctx.getString(R.string.sound_voices);
             case "bleep": return ctx.getString(R.string.sound_bleep);
             case "pitch": return ctx.getString(R.string.aud1_fx_pitch);
             case "telephone": return ctx.getString(R.string.aud1_fx_telephone);
@@ -878,6 +880,7 @@ public final class SoundEffectsTab {
             case "voice_all": return "auto_fix_high";
             case "quiet": return "volume_off";
             case "step_back": return "volume_down";
+            case "voices": return "record_voice_over";
             case "bleep": return "graphic_eq";
             case "voice_noise": return "blur_off";   // noise_control_off drew as a dot at chip size
             case "voice_wind": return "air";

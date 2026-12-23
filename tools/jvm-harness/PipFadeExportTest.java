@@ -122,7 +122,7 @@ public class PipFadeExportTest {
         int sonicAdd = pip.indexOf("fitToSpan(processors, speed,");
         int vpAdd = pip.indexOf("processors.add(vp)", Math.max(0, setFade));
         check(sonicAdd >= 0 && vpAdd > sonicAdd, "the volume stage runs after the speed change (timeline clock)");
-        String fit = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/com/fadcam/ui/faditor/export/PieceSpan.java")), java.nio.charset.StandardCharsets.UTF_8);
+        String fit = read("app/src/main/java/com/fadcam/ui/faditor/export/PieceSpan.java");
         check(body(em, "private void fitToSpan(").contains("PieceSpan.addTo(aps, speed,") && fit.contains("aps.add(at++, sonic);") && fit.indexOf("new SpanEnd(") > fit.indexOf("aps.add(at++, sonic)"),
                 "the speed goes in first of all, then the end of the piece");
         if (ramp != null) {

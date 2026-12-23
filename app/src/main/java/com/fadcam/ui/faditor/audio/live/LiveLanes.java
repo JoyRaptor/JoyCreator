@@ -121,7 +121,8 @@ public final class LiveLanes implements LaneSync {
                     if (asked.add(uri.toString())) indexer.post(() -> { AacIndex.fit(app, uri, 0, 1); main.post(this::fitKnown); });
                 }
                 LaneSpec s = new LaneSpec(c, uri, in, out, c.getSpeed(), fit, k[0] - start);
-                all.add(new LanePiece(s.key(), frames(map.editorToFileMs(k[0])), frames(k[1] - k[0]), s));
+                long at = map.editorToFileMs(k[0]);
+                all.add(new LanePiece(s.key(), s.line(at), frames(at), frames(k[1] - k[0]), s));
             }
         }
         pieces = all;

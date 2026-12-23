@@ -233,6 +233,8 @@ public final class ObjectDrawer extends LinearLayout {
     /** A second header line, used only beside the picture when one line cannot hold everything; see {@link #fitHeader}. */
     private final LinearLayout tabLine;
     private final View headerGap = new View(getContext());
+    /** The drawer's own buttons (where it stands, Frost) at the end of the second line, when the first cannot hold them. */
+    private final LinearLayout placeLine = new LinearLayout(getContext());
     /** The longest the name may be drawn when there is room. */
     private int titleCap;
     /** The tab strip's width when last laid out; 0 before that. */
@@ -298,6 +300,10 @@ public final class ObjectDrawer extends LinearLayout {
         titleView.setMaxWidth(titleCap);
         boolean two = width > 0 && fixed + wide(titleView) + (middleView != null ? wide(middleView) + dp(6) : 0)
                 + (tabs.size() > 1 ? wide(tabRow) : 0) > width;
+        // A sound has eight buttons up here: the name was squeezed to three letters and the close button pushed off the edge.
+        int own2 = two && width - fixed < dp(64) ? placeToggles.size() + (frostSource != null ? 1 : 0) : 0;
+        fixed -= dp(32) * own2;
+        placeIcons(own2);
         if (width > 0) titleView.setMaxWidth(Math.max(dp(48), Math.min(titleCap, width - fixed)));
         LinearLayout to = two ? tabLine : header;
         if (tabScroll.getParent() != to) {
@@ -315,7 +321,18 @@ public final class ObjectDrawer extends LinearLayout {
             detach(middleView);
             if (two) tabLine.addView(middleView); else header.addView(middleView, header.indexOfChild(pencilView) + 1);
         }
+        detach(placeLine);
+        if (own2 > 0) tabLine.addView(placeLine);   // last, so it stands at the right edge
         tabLine.setVisibility(two ? VISIBLE : GONE);
+    }
+
+    /** The last {@code own} header buttons go to {@link #placeLine}, the rest stay in the header, in their order. */
+    private void placeIcons(int own) {
+        if (placeLine.getChildCount() == own) return;
+        iconRow.removeAllViews();
+        placeLine.removeAllViews();
+        int stay = toggleIcons.size() - own;
+        for (int i = 0; i < toggleIcons.size(); i++) (i < stay ? iconRow : placeLine).addView(toggleIcons.get(i));
     }
 
     private static void detach(@NonNull View v) {
@@ -1337,6 +1354,7 @@ public final class ObjectDrawer extends LinearLayout {
     /** The header's action toggles. Tabs have their own row now — see {@link #buildTabRow}. */
     private void buildIconRow() {
         iconRow.removeAllViews();
+        placeLine.removeAllViews();
         toggleIcons.clear();
         for (Toggle t : toggles) {
             ImageView iv = iconButton(t.iconOff);

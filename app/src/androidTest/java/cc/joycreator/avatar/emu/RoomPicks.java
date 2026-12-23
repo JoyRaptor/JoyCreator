@@ -236,7 +236,7 @@ abstract class RoomPicks extends EdgeChecks {
 
     // ---- small helpers -----------------------------------------------------------------------------
 
-    private TextLabActivity titles() {
+    TextLabActivity titles() {
         TextLabActivity a = open(TextLabActivity.class, new Intent());
         if (emulator()) try {
             ui(() -> { call(get(a, "stage"), "setHeld", true); return null; });
@@ -254,7 +254,7 @@ abstract class RoomPicks extends EdgeChecks {
     }
 
     /** The lobby on this room. */
-    private Fragment lobby(int room) throws Exception {
+    Fragment lobby(int room) throws Exception {
         Activity up = Emu.resumed();
         MainActivity m = up instanceof MainActivity ? (MainActivity) up : open(MainActivity.class, new Intent());
         Fragment[] f = new Fragment[1];
@@ -314,7 +314,7 @@ abstract class RoomPicks extends EdgeChecks {
     }
 
     /** The words {@code says} on screen in {@code root}, or null. */
-    private static TextView shown(View root, String says) {
+    static TextView shown(View root, String says) {
         try {
             return (TextView) ui(() -> find(root, v -> v instanceof TextView && v.isShown() && says.contentEquals(((TextView) v).getText())));
         } catch (Exception e) {
@@ -323,7 +323,7 @@ abstract class RoomPicks extends EdgeChecks {
     }
 
     /** Read from the views: this room draws all the time, and Android's own reading of the screen waits for it to rest. */
-    private static boolean inAnyWindow(String says) throws Exception {
+    static boolean inAnyWindow(String says) throws Exception {
         for (View w : ui(android.view.inspector.WindowInspector::getGlobalWindowViews)) if (shown(w, says) != null) return true;
         return false;
     }

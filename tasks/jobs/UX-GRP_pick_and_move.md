@@ -44,7 +44,12 @@ for one; the push tab and After; hold the picture for the pile; a stitch between
   them as one, they were still one after opening the project again, a tap on one picked all 37, one drag moved every one by
   1,995 ms and one Undo put every one back; the same on the picture, which was never black (0 of 7,033 ms filmed); freed, and
   nothing moved. The drag's middle frame is 24 ms against 19 ms for a plain scrub: a little slower, and it still follows.
-- [ ] The Note 9 check of a hold, a sweep, After, drop to join and the stitch (queue 1366, `ux_grp_drop_note9.ps1`).
+- [x] The Note 9 check of a hold, a sweep, After, drop to join and the stitch: 16 of 16 (queue 1370, 12-23, build ec34fab66,
+  `ux_grp_drop_note9.ps1`), one Undo each, pictures looked at.
+- [x] Found on the way (queue 1366): a tap on the ICON of After, Together, More, Delete or Done did nothing, only the word
+  under it worked. The icon had its own hover label, and Android gives the touch to any view with one. Fixed 88fd02442;
+  `ux_grp_icons.sh` taps the icons: all five dead without the fix, all five work with it. The older walks missed it because
+  the cloud phone reports the button's box cut short, so they tapped a strip above the icon.
 - Older emulator walks that open a drawer by holding something on the timeline (`owed_studio_batch.sh`,
   `stu8v_line_up_many.sh`) now pick instead: they need a double tap, or the old hold in the Select button's settings.
 

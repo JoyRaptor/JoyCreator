@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 304 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 13 |
-| App-wide UI | 20 |
+| App-wide UI | 17 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **307** |
+| **Total** | **304** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
@@ -258,14 +258,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (20)
+## App-wide UI (17)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
-| UX-GRP-d | Hold to pick, sweep to add, a box, After, the pile on a hold: landed 3b7a2fd78 (12-23, emulator); the Note 9 check of the hold and the sweep is left (queue 1366) | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
-| UX-GRP-f | Drop to join: landed 18f3f8d4d (12-23, emulator); a try on the Note 9 is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
-| UX-GRP-g | The sound stitch: landed 46fa08b96 (12-23, emulator); a try on the Note 9 is left | 1 | [UX-GRP](jobs/UX-GRP_pick_and_move.md) | ux-grp-build |
 | STF-a | Owner picks two things in a first film: what a song longer than the film does, and where a second clip goes with the playhead at the start ([one picture](screens/studio-first-five-20261222/two_choices.png); none is built) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
 | TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -1061,3 +1058,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1tl, second half: a project an older build already cut short gets its film's end back in one tap (`studio_cut_short.sh`, phone and tablet, 8 of 8). Earlier versions can't be relied on for it: the old build had cut the film before the project's first copy was made, so the kept version is short too: 0
 - 2026-12-23 Studio's export screen (orchestrator's ask, no row was open): the percentage once, one readable line with the time left, no clip count, MB or "0s" (`export_time_left.sh`), and looked at on the Note 9 with the Rendering animation (1370): 0
 - 2026-12-23 First minutes in MusicScape and TitleScreen: no row was open, points unchanged. Typing takes the sample's place (it gave TITANHELLO), another look keeps your words without asking, a song keeps its name in Studio, one door in an empty lobby. Sprite Lab's sheet can't be lost and a tap while playing adds nothing. Five design picks wait for the owner (TEXT-1 card): 0
+- 2026-12-23 UX-GRP-d, f and g closed on the Note 9 (queue 1370, 16 of 16). Net -3. Found and fixed on the way: the icons of the picked set's buttons swallowed the tap (88fd02442; no row was open)

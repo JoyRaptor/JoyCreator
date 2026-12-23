@@ -4,7 +4,7 @@
 ORIG_SCALE=$(adb shell settings get global animator_duration_scale 2>/dev/null | tr -d '\r')
 trap 'adb shell settings put global animator_duration_scale "${ORIG_SCALE:-0}"' EXIT
 through_intro; settle 2
-ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1920x1080:rate=30 -t 90 -c:v libx264 -preset ultrafast -pix_fmt yuv420p $M/long.mp4
+ffmpeg -loglevel error -y -f lavfi -i smptehdbars=size=1280x720:rate=30 -t 90 -c:v libx264 -preset ultrafast -pix_fmt yuv420p $M/long.mp4
 proj TEST-left '{"clips":[c("long",90000)],"textOverlays":[t(0,"TITLE",0.3,endMs=90000)]}'
 open_studio TEST-left; settle 6
 for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done

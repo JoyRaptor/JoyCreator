@@ -8371,8 +8371,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /**
      * STU-1tl: older builds cut the end off films from ffmpeg and OBS as they opened them, and saved that. Such clips
-     * are known by the exact wrong length saved with them; one tap puts their end back (one undo step). Asked again at
-     * the next opening until it is done.
+     * are known by the exact wrong length saved with them. Asked once: put the end back (one undo step) or leave it;
+     * a question closed unanswered comes back at the next opening.
      */
     private void offerCutShortFilms(@NonNull com.fadcam.ui.faditor.model.FaditorProject p) {
         final java.util.LinkedHashSet<Uri> films = new java.util.LinkedHashSet<>();
@@ -8407,8 +8407,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         FLog.i(TAG, "CUT SHORT: offered");
-        JoyToast.warn(this, R.string.studio_cut_short_found, Toast.LENGTH_LONG)
-                .action(getString(R.string.studio_cut_short_put_back), () -> {
+        StudioDialog.builder(this).kind(DialogKind.WARN)
+                .setTitle(R.string.studio_cut_short_title)
+                .setMessage(getString(R.string.studio_cut_short_message, TimeFormatter.formatAuto(
+                        com.fadcam.ui.faditor.project.CutShortClips.missingMs(p.getTimeline(), old))))
+                .setNegativeButton(R.string.studio_cut_short_leave, (d, w) -> {
+                    if (project == null) return;
+                    com.fadcam.ui.faditor.project.CutShortClips.leave(project.getTimeline(), old);
+                    saveProjectNow();
+                    FLog.i(TAG, "CUT SHORT: left as it is");
+                })
+                .setPositiveButton(R.string.studio_cut_short_put_back, (d, w) -> {
                     if (project == null) return;
                     final long[] ms = {0};
                     timingEdit("cutShortFilms", getString(R.string.studio_cut_short_undo),

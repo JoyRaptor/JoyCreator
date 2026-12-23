@@ -1171,7 +1171,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
      * instance carries its own piece and u_rect is not read (jb_media_quad.vert), so one set-up serves every rectangle.
      */
     private fun copyRects(src: State, dstFbo: Int, rects: List<FloatArray>) {
-        if (rects.isEmpty()) return
+        if (rects.isEmpty() || pasteWithout and 4 != 0) return
         if (atlas == null) { for (r in rects) copyRect(src, dstFbo, r); return }
         copySetUp(src, dstFbo, rects[0]); quads(rects)
     }
@@ -1299,6 +1299,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
     // brackets) would measure the brackets. The canvas times all of a frame's steps at once (paste.frame).
     /** Codex audit round 4, OIL-STEP: CPU time the paste steps spent asking the page table for their 5x5 tiles (bench report). */
     @JvmField var pasteNbrNs = 0L
+    /** Bench: the atlas area the passes so far loaded and stored (MediaAtlasGl.scissorPx); -1 without an atlas. */
+    internal val scissoredPx: Long get() = atlas?.scissorPx ?: -1L
     /** Paste steps drawn band by band ([pasteBands]); the parity probe checks it is not zero. */
     @JvmField var pasteBandedSteps = 0L
 
@@ -1360,7 +1362,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         // P034: bare ground (the layer's own pixels) dirties the hairs; the wet sheet's engine has no ground to read.
         bu.tex("u_ground", groundTex); bu.f1("u_groundPick", if (lookPaintOnly) 0f else groundPick)
         bu.tex("u_pasteNoise", pasteNoise)
-        stepPart("JB.media.paste.brush") { GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4) }
+        if (pasteWithout and 2 == 0) stepPart("JB.media.paste.brush") { GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4) }
         // Canvas side, from the same (old) brush cells. The dab shader hands back its input untouched wherever the brush
         // has no coverage (jb_paste_dab.frag lines 40/47/83), so only the oriented box around the real footprint
         // ([PasteFootprint], ~7-10x smaller than the old square for Oil round) has to be shaded and copied back.
@@ -1392,7 +1394,8 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
             du.tex("u_pasteNoise", pasteNoise)
             // Window: the square, trimmed by the scissor to the footprint box. Free placement: the box itself, slot by slot
             // (the same pixels: no varying is interpolated across the quad any more).
-            stepPart("JB.media.paste.dab") { if (bands != null) quads(bands) else quad(if (free) rect else square) }
+            if (pasteWithout and 1 != 0) du.f2("u_center", 1.0e6, 1.0e6)
+            if (pasteWithout and 8 == 0) stepPart("JB.media.paste.dab") { if (bands != null) quads(bands) else quad(if (free) rect else square) }
             if (tight) GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
             when {
                 // B: its box (or bands) is in state[0] now; what is left of A's in state[1] comes back, and state[0] is all of it.
@@ -1403,6 +1406,7 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
                     if (bands != null || held.size > 1) { pastePairedBandSteps++; MediaPhases.timer?.invoke("paste.paired bands (count)", 1.0) }
                 }
                 // Bands with pairing off: each goes back to state[0] (nothing is held for a pair).
+                pasteWithout and 4 != 0 -> Unit
                 bands != null && !pairBands -> stepPart("JB.media.paste.copy") { if (bandBatch) copyRects(state[1], pFbo0, bands) else for (r in bands) copyRect(state[1], pFbo0, r) }
                 // A: its box (or bands) stays in state[1] for the next step to read.
                 pastePairs -> pasteHeld = drawn
@@ -2688,6 +2692,14 @@ class MediaLayerEngine(private val shaders: ShaderLibrary = ShaderLibrary(), val
         @Volatile @JvmStatic var groundPick = 1f
         /** The bench's `jb_paste_detail`. */
         @Volatile @JvmStatic var pasteDetail = false
+        /**
+         * MED-c (12-23), the bench's `jb_paste_without`: a paste step with parts left out, to find what its time goes on (the paint
+         * comes out wrong, so never in the app). 1 = the canvas pass's sums (it hands every pixel back), 2 = the brush's cells,
+         * 4 = the copies, 8 = the canvas pass. 0 = everything.
+         */
+        @Volatile @JvmStatic var pasteWithout = 0
+        /** The bench's `jb_step_cost`: [PasteCostProbe] once, before the next paste frame. */
+        @Volatile @JvmStatic var stepCostWanted = false
         /**
          * Most bands a paste step's box is cut into in free atlas placement ([PasteFootprint.bands]; MEDIA-SPEED 12-09: a turned
          * knife edge shaded and copied a square around a thin line). The same pixels, bit for bit. The bench's `jb_paste_bands`;

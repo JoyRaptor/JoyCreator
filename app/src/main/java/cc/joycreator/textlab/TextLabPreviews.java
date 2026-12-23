@@ -227,6 +227,7 @@ public final class TextLabPreviews {
     private synchronized String engineStamp() {
         if (engineStamp != null) return engineStamp;
         StringBuilder all = new StringBuilder();
+        boolean read = true;
         try {
             String[] names = app.getAssets().list("textlab/shaders");
             if (names != null) {
@@ -237,8 +238,16 @@ public final class TextLabPreviews {
             all.append(com.fadcam.vislab.gl.ShaderLib.readAll(app.getAssets().open("textlab/tubefont.json")));
         } catch (Exception e) {
             Log.w(TAG, "engine files not read for the preview key", e);
+            read = false;   // half a stamp: never clear anything by it
         }
         engineStamp = hash(all.toString());
+        // the first job on the GL thread, so before any picture of today's is written there
+        File dir = new File(app.getCacheDir(), "textlab/previews");
+        String engine = engineStamp;
+        if (read && OldLookPictures.due(dir, engine)) glThread().post(() -> {
+            int gone = OldLookPictures.clear(dir, engine);
+            if (gone > 0) Log.i(TAG, gone + " look pictures from an older version cleared");
+        });
         return engineStamp;
     }
 

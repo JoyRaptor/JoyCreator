@@ -2445,8 +2445,12 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         float iw = d.getIntrinsicWidth(), ih = d.getIntrinsicHeight();
         if (iw <= 0 || ih <= 0) return;
         float s = banner.getHeight() / ih;
+        // A very narrow screen (320dp): the lettering shrinks so the three buttons beside it stay whole.
+        float room = banner.getWidth() - dp(10 + CHROME_BUTTONS);
+        if (room > 0) s = Math.min(s, room / (iw * BANNER_INK_END));
         android.graphics.Matrix m = new android.graphics.Matrix();
         m.setScale(s, s);
+        m.postTranslate(0, (banner.getHeight() - ih * s) / 2f);
         banner.setImageMatrix(m);
         // DR2-d (Fold cover screen, ~411dp): the stat line grew left over the word CREATOR, because the transparent
         // wordmark that holds its place is far narrower than the drawn lettering. It now reserves the lettering's
@@ -2467,6 +2471,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     /** Where the drawn lettering (the end of CREATOR) stops, as a share of the banner art's width. */
     private static final float BANNER_INK_END = 0.57f;
+    /** The floating recorder's switch, search and Joybot, in dp. */
+    private static final int CHROME_BUTTONS = 122;
 
     // ── the floor ───────────────────────────────────────────────────────────
 

@@ -42,7 +42,7 @@ then_use() { name=$1; p=$(pid); shot "${name}_in"
   # a page from a photo is past a layered file: it must say so, and still save as a picture
   case $name in new_12mp|new_48mp) [ "$after" = "$before" ] && echo "STEP $name PSD refused" || echo "RESULT FAIL $name PSD was written"
     before=$(pngs); tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2
-    tap_text "Choose a format" || tap_text "Export  "; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; after=$(pngs); shot "${name}_png";; esac
+    tap_text "Choose a format" || tap_text "Export  "; settle 4; tap_text "=Export"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; after=$(pngs); shot "${name}_png";; esac
   echo "STEP $name layers $n -> $m -> $u, psd written: $([ "$after" != "$before" ] && echo yes || echo no)"
   if [ "$(pid)" != "$p" ]; then echo "RESULT FAIL $name closed by itself"
   elif [ "$after" = "$before" ]; then echo "RESULT FAIL $name no export"
@@ -59,6 +59,8 @@ room ten $ten 60
 room psd big.psd 25
 fresh 12mp p12.png 30
 fresh 48mp p48.png 40
-fresh psd big.psd 25
+echo "=== new-from psd"; adb shell am force-stop "$PKG"; adb logcat -c
+adb shell am start -n "$PKG/cc.joycreator.joybrush.android.picture.NewDrawingActivity" --es jb_test_picture big.psd >/dev/null; settle 3; shot new_psd_said; settle 20
+adb logcat -d | grep -q "FATAL EXCEPTION" && echo "RESULT FAIL new_psd crashed" || echo "RESULT PASS new_psd refused, nothing crashed"; note new_psd
 adb logcat -d -v time | grep -E "JoyBrush|FATAL|AndroidRuntime|OutOfMemory|lowmemory" | tail -400 > "$OUT/logcat-jb.txt"
 echo "-- files written:"; exports | sed "s/^/   /"

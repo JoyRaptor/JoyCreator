@@ -52,7 +52,66 @@ final class HoverRig {
         BAR_TURN, BAR_FULL
     }
 
-    static int id(C c) {
+    /** The fan look instead of the classic menu. */
+    boolean fan;
+
+    int id(C c) {
+        int f = fan ? fanId(c) : 0;
+        return f != 0 ? f : classicId(c);
+    }
+
+    /** The fan's own ids; 0 for what both looks share (the tab, the small bar). */
+    private int fanId(C c) {
+        AnnotationView v = firstOf(AnnotationView.class);
+        boolean drawing = v != null && v.isEnabled();
+        switch (c) {
+            case MENU: return R.id.fan_panel;
+            case WEBCAM_ROW: case WEBCAM_STATE: return R.id.fan_webcam;
+            case VIS_ROW: case VIS_STATE: return R.id.fan_visualiser;
+            case COMPACT: return R.id.fan_small_bar;
+            case RECORD: return R.id.fan_record;
+            case STOP: return R.id.fan_stop;
+            case PAUSE: case PAUSE_WORD: return R.id.fan_pause;
+            case TIMER: return R.id.fan_time;
+            case ANNOTATE: return R.id.fan_draw;
+            case HIDE_CANVAS: return drawing ? R.id.fan_hide : R.id.fan_hide_idle;
+            case PROJECT_NAME: return R.id.fan_project_name;
+            case PROJECT_ABOUT: return R.id.fan_project_about;
+            case PROJECT_ROW: return R.id.fan_project_row;
+            case PROJECT_LIST: return R.id.fan_project_list;
+            case SNAP: return R.id.fan_snap;
+            case UNDO: return R.id.fan_undo;
+            case UNDO_N: return R.id.fan_undo_n;
+            case REDO: return R.id.fan_redo;
+            case REDO_N: return R.id.fan_redo_n;
+            case PAGES: return drawing ? R.id.fan_pages : R.id.fan_pages_idle;
+            case PAGES_N: return drawing ? R.id.fan_pages_n : R.id.fan_pages_idle;
+            case LAYERS: return drawing ? R.id.fan_layers : R.id.fan_layers_idle;
+            case LAYERS_N: return drawing ? R.id.fan_layers_n : R.id.fan_layers_idle;
+            case CLEAR: return R.id.fan_clear;
+            case SELECT: return R.id.fan_select;
+            case PEN: case RED: return R.id.fan_red;        // a colour picks up the pen
+            case ERASER: return R.id.fan_eraser;
+            case TEXT: return R.id.fan_text;
+            case SHAPE: return R.id.fan_shape;
+            case BLUE: return R.id.fan_blue;
+            case GREEN: return R.id.fan_green;
+            case YELLOW: return R.id.fan_yellow;
+            case WHITE: return R.id.fan_white;
+            case BLACK: return R.id.fan_black;
+            case PALETTE: return R.id.fan_any_colour;
+            case THIN: return R.id.fan_thin;
+            case MEDIUM: return R.id.fan_medium;
+            case THICK: return R.id.fan_thick;
+            case EXTRA: return R.id.fan_extra;
+            case BOARD_NONE: return R.id.fan_board_none;
+            case BOARD_BLACK: return R.id.fan_board_black;
+            case BOARD_WHITE: return R.id.fan_board_white;
+            default: return 0;
+        }
+    }
+
+    private static int classicId(C c) {
         switch (c) {
             case TAB: return R.id.btnExpandCollapseContainer;
             case MENU: return R.id.expandableContent;
@@ -317,7 +376,14 @@ final class HoverRig {
     }
 
     String words(C c) { return words(find(c)); }
-    static String words(View v) { return v == null ? null : ((TextView) v).getText().toString(); }
+
+    /** What it says; a button of the fan says it in its label ("Webcam: On"). */
+    static String words(View v) {
+        if (v == null) return null;
+        if (v instanceof TextView) return ((TextView) v).getText().toString();
+        String s = String.valueOf(v.getContentDescription());
+        return s.substring(s.indexOf(": ") < 0 ? 0 : s.indexOf(": ") + 2);
+    }
 
     interface Is { boolean ok() throws Exception; }
 
@@ -426,6 +492,12 @@ final class HoverRig {
         sleep(500);
     }
 
+    /** Moves the tab. The fan's tab is held first: a quick pull out of it opens the fan. */
+    void dragTab(float x, float y) {
+        Rect r = place(C.TAB);
+        drag(r.exactCenterX(), r.exactCenterY(), x, y, fan ? 450 : 0);
+    }
+
     // ---- the menu
 
     boolean menuOpen() { return shown(C.MENU) || shown(C.BAR); }
@@ -451,9 +523,26 @@ final class HoverRig {
 
     void open(C c) {
         if (shown(c)) return;
+        if (fan) { openFan(c); return; }
         if (c.ordinal() >= C.SNAP.ordinal() && c.ordinal() <= C.BOARD_WHITE.ordinal()) tap(find(C.TOOLS));
         else if (c == C.PROJECT_NAME || c == C.PROJECT_ROW || c == C.PROJECT_ABOUT || c == C.PROJECT_LIST) tap(find(C.PROJECT));
         until(c + " is in its section", 3000, () -> shown(c));
+    }
+
+    /** In the fan a control is on the ring, or on one of its cards. */
+    private void openFan(C c) {
+        if (!shown(byId(R.id.fan_draw))) {      // a card is up
+            closeMenu();
+            openMenu();
+        }
+        if (!shown(c)) {
+            boolean drawing = firstOf(AnnotationView.class).isEnabled();
+            boolean project = c == C.PROJECT_NAME || c == C.PROJECT_ABOUT || c == C.PROJECT_ROW || c == C.PROJECT_LIST || c == C.COMPACT;
+            if (c == C.THIN || c == C.MEDIUM || c == C.THICK || c == C.EXTRA) tap(byId(R.id.fan_width));
+            else tap(byId(drawing ? R.id.fan_more : R.id.fan_drawings));
+            if (drawing && project) tap(byId(R.id.fan_to_drawings));
+        }
+        until(c + " is on the ring or on its card", 3000, () -> shown(c));
     }
 
     void drawingOn() {

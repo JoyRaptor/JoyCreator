@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The floating recorder's mark: its own tab on the edge, the arrow cut out, and the dot of a take. The lobby's switch, the Capture
+     room's pill, the quick settings tile and the settings rows all wear it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M22 1.5V22.5L14.6 19.4Q12.5 18.5 12.5 16.3V7.7Q12.5 5.5 14.6 4.6ZM18.8 8L14.8 12L18.8 16L20 14.8L17.2 12L20 9.2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6 8A4 4 0 1 1 6 16A4 4 0 1 1 6 8Z" />
+</vector>

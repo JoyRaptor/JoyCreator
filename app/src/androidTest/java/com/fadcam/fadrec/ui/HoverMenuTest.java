@@ -132,10 +132,9 @@ public class HoverMenuTest extends HoverCase {
         float[][] to = {{0.02f, 0.45f}, {0.5f, 0.05f}, {0.5f, 0.96f}, {0.98f, 0.5f}};
         List<Integer> arrows = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
-            Rect r = rig.place(C.TAB);
-            drag(r.exactCenterX(), r.exactCenterY(), to[i][0] * rig.w, to[i][1] * rig.h);
+            rig.dragTab(to[i][0] * rig.w, to[i][1] * rig.h);
             sleep(500);
-            r = rig.place(C.TAB);
+            Rect r = rig.place(C.TAB);
             boolean at = i == 0 ? r.left <= 4 * rig.dp : i == 1 ? r.top <= 40 * rig.dp : i == 2 ? r.bottom >= rig.h - 60 * rig.dp
                     : r.right >= rig.w - 4 * rig.dp;
             assertTrue("LOST: it snaps to the " + name[i] + " edge: " + r, at);
@@ -151,9 +150,8 @@ public class HoverMenuTest extends HoverCase {
     }
 
     @Test @Covers("T4") public void tabStaysInTheMiddle() {
+        rig.dragTab(rig.w * 0.5f, rig.h * 0.4f);
         Rect r = rig.place(C.TAB);
-        drag(r.exactCenterX(), r.exactCenterY(), rig.w * 0.5f, rig.h * 0.4f);
-        r = rig.place(C.TAB);
         assertEquals("LOST: it stays where it is let go", rig.w * 0.5f, r.exactCenterX(), 30 * rig.dp);
         assertEquals(rig.h * 0.4f, r.exactCenterY(), 40 * rig.dp);
         rig.openMenu();
@@ -250,6 +248,7 @@ public class HoverMenuTest extends HoverCase {
     // ---- recording (the states a take goes through, as the recorder announces them)
 
     @Test @Covers({"R3", "R4", "R6", "T6", "B4"}) public void takeControls() {
+        SharedPreferencesManager.getInstance(rig.app).setMenuAutoPauseEnabled(false);      // menuPausesTheTake looks at that
         Rect t = rig.place(C.TAB);
         rig.openMenu();
         assertTrue("LOST: Record is there before a take", rig.shown(C.RECORD));
@@ -261,7 +260,7 @@ public class HoverMenuTest extends HoverCase {
         until("the time runs", 5000, () -> !rig.words(C.TIMER).equals(first));
         rig.shot("10_menu_recording");
         rig.closeMenu();
-        assertTrue("LOST: the tab is red during a take", warm(HoverRig.screen(), t, false) > 10);
+        assertTrue("LOST: the tab is red during a take", warm(t, false) > 10);
         rig.shot("11_tab_recording");
         rig.openMenu();
         say("PAUSED");
@@ -271,7 +270,7 @@ public class HoverMenuTest extends HoverCase {
         assertEquals("LOST: the time stands still while paused", held, rig.words(C.TIMER));
         rig.shot("12_menu_paused");
         rig.closeMenu();
-        assertTrue("LOST: the tab is orange while paused", warm(HoverRig.screen(), t, true) > 10);
+        assertTrue("LOST: the tab is orange while paused", warm(t, true) > 10);
         rig.shot("13_tab_paused");
         rig.press(C.COMPACT);
         until("the bar", 4000, () -> rig.shown(C.BAR));
@@ -289,7 +288,7 @@ public class HoverMenuTest extends HoverCase {
         Rect t = rig.place(C.TAB);
         say("IN_PROGRESS");
         sleep(600);
-        assertFalse("LOST: the tab's colour can be switched off", warm(HoverRig.screen(), t, false) > 10);
+        assertFalse("LOST: the tab's colour can be switched off", warm(t, false) > 10);
         say("NONE");
     }
 
@@ -331,7 +330,7 @@ public class HoverMenuTest extends HoverCase {
     }
 
     // what the recorder says when it is asked and no take is running: proof that the widget asked it
-    private static final String PAUSED = "Cannot pause: not in progress", RESUMED = "Cannot resume: not paused", STOPPED = "No recording in progress";
+    static final String PAUSED = "Cannot pause: not in progress", RESUMED = "Cannot resume: not paused", STOPPED = "No recording in progress";
 
     @Test @Covers({"R3", "R5", "G1"}) public void menuPausesTheTake() {
         say("IN_PROGRESS");
@@ -353,13 +352,13 @@ public class HoverMenuTest extends HoverCase {
         rig.openMenu();
         sleep(1200);
         assertEquals("LOST: pausing for the menu can be switched off", p + 1, heard(PAUSED));
-        tap(rig.find(C.PAUSE));
+        rig.press(C.PAUSE);
         until("Pause pauses", 5000, () -> heard(PAUSED) == p + 2);
         say("PAUSED");
-        tap(rig.find(C.PAUSE));
+        rig.press(C.PAUSE);
         until("Resume resumes", 5000, () -> heard(RESUMED) == r + 2);
         say("IN_PROGRESS");
-        tap(rig.find(C.STOP));
+        rig.press(C.STOP);
         until("Stop stops", 5000, () -> heard(STOPPED) > s);
         say("NONE");
     }
@@ -388,13 +387,13 @@ public class HoverMenuTest extends HoverCase {
     // ---- helpers
 
     /** How often the recorder has said this. */
-    private static int heard(String words) {
+    static int heard(String words) {
         int n = 0;
         for (String l : HoverRig.shell("logcat -d -s ScreenRecordingService").split("\n")) if (l.contains(words)) n++;
         return n;
     }
 
-    private void say(String state) {
+    void say(String state) {
         if (state.equals("IN_PROGRESS")) {
             SharedPreferencesManager.getInstance(rig.app).sharedPreferences.edit()
                     .putLong("screen_recording_start_time", android.os.SystemClock.elapsedRealtime()).commit();
@@ -404,7 +403,7 @@ public class HoverMenuTest extends HoverCase {
         sleep(400);
     }
 
-    private void onScreen() {
+    void onScreen() {
         Rect m = rig.place(rig.shown(C.BAR) ? C.BAR : C.MENU);
         assertTrue("LOST: the menu opens on the screen: " + m, m.left >= 0 && m.right <= rig.w && m.top >= 0 && m.top < rig.h * 0.9f);
     }
@@ -428,7 +427,7 @@ public class HoverMenuTest extends HoverCase {
         return n.extras.getCharSequence(Notification.EXTRA_TITLE) + " / " + n.extras.getCharSequence(Notification.EXTRA_TEXT);
     }
 
-    private static boolean labelled(View v) {
+    static boolean labelled(View v) {
         if (v == null) return false;
         if (v.getContentDescription() != null || v.getTooltipText() != null) return true;
         if (v instanceof ViewGroup && ((ViewGroup) v).getChildCount() == 2) return true;   // an icon with its word under it
@@ -459,13 +458,19 @@ public class HoverMenuTest extends HoverCase {
     }
 
     /** Pixels of the tab in the take's red or the pause's orange. */
-    private static int warm(Bitmap b, Rect r, boolean orange) {
-        int n = 0;
-        for (int y = r.top; y < r.bottom; y++) {
-            for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x++) {
-                if (HoverRig.near(b.getPixel(x, y), orange ? 0xFFFFB74D : 0xFFFF5252)) n++;
+    static int warm(Rect r, boolean paused) {
+        int most = 0;
+        for (int i = 0; i < 5; i++) {       // the fan's tab swells and blinks: its brightest moment counts
+            Bitmap b = HoverRig.screen();
+            int n = 0;
+            for (int y = Math.max(0, r.top); y < Math.min(b.getHeight(), r.bottom); y++) {
+                for (int x = Math.max(0, r.left); x < Math.min(b.getWidth(), r.right); x++) {
+                    int p = b.getPixel(x, y);
+                    if (paused ? HoverRig.near(p, 0xFFFFB74D) || HoverRig.near(p, 0xFFFBBF24) : HoverRig.near(p, 0xFFFF5252)) n++;
+                }
             }
+            most = Math.max(most, n);
         }
-        return n;
+        return most;
     }
 }

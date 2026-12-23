@@ -89,8 +89,55 @@ public class Fmp4IndexCacheTest {
         check("a player that is closed stops waiting", Boolean.TRUE.equals(stopped[0]));
         check("a missing file has no index", first.of(new File(root, "nope.mp4")) == null);
 
+        // Files from ffmpeg, OBS: the frames' length is named once, 1.9 s a fragment (Note 9, 12-23: 34 s were cut off)
+        Files.write(rec.toPath(), named(100, 8, 0, false));
+        check("a length named by the fragment", length(rec) == 190_000_000L);
+        Files.write(rec.toPath(), named(100, 0, 3000, false));
+        check("a length named by the track", length(rec) == 190_000_000L);
+        Files.write(rec.toPath(), named(100, 8, 0, true));
+        FragmentedMp4IndexBuilder.FragmentIndex timed = new FragmentedMp4IndexBuilder().buildIndex(rec);
+        check("a fragment's own start time wins over the sum: " + timed.fragments.get(99).timeUs,
+                timed.fragments.get(99).timeUs == 198_000_000L && timed.fragments.get(98).durationUs == 2_000_000L
+                        && timed.durationUs == 199_900_000L);
+
         System.out.println(failed == 0 ? "ALL PASS" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
+    }
+
+    static long length(File f) { return new FragmentedMp4IndexBuilder().buildIndex(f).durationUs; }
+
+    /** 57 frames of 3000 / 90000 s a fragment, in two runs, no length beside the frames; {@code timed}: starts 2 s apart. */
+    static byte[] named(int count, int tfhdFlags, int trexFrame, boolean timed) throws Exception {
+        byte[] head = (byte[]) call("recording", new Class<?>[]{int.class, int.class}, 0, 1);
+        if (trexFrame > 0) {   // moov is the last box: put mvex inside it
+            byte[] mvex = box("mvex", box("trex", ints(0, 1, 1, trexFrame, 0, 0)));
+            int moov = 16, size = head.length - moov + mvex.length;
+            byte[] more = java.util.Arrays.copyOf(head, head.length + mvex.length);
+            System.arraycopy(mvex, 0, more, head.length, mvex.length);
+            java.nio.ByteBuffer.wrap(more).putInt(moov, size);
+            head = more;
+        }
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        all.write(head);
+        for (int i = 0; i < count; i++) {
+            byte[] tfhd = tfhdFlags == 0 ? box("tfhd", ints(0, 1)) : box("tfhd", ints(tfhdFlags, 1, 3000));
+            byte[] tfdt = timed ? box("tfdt", ints(1 << 24, 0, i * 180000)) : new byte[0];
+            all.write(box("moof", box("mfhd", ints(0, 1)), box("traf", tfhd, tfdt, box("trun", ints(0, 40)), box("trun", ints(0, 17)))));
+            all.write(box("mdat", new byte[64]));
+        }
+        return all.toByteArray();
+    }
+
+    static byte[] box(String type, byte[]... parts) throws Exception {
+        return (byte[]) call("box", new Class<?>[]{String.class, byte[][].class}, type, parts);
+    }
+
+    static byte[] ints(int... v) throws Exception { return (byte[]) call("ints", new Class<?>[]{int[].class}, (Object) v); }
+
+    static Object call(String name, Class<?>[] types, Object... args) throws Exception {
+        java.lang.reflect.Method m = Class.forName("Fmp4OpenTest").getDeclaredMethod(name, types);
+        m.setAccessible(true);
+        return m.invoke(null, args);
     }
 
     /** By hand, on a real recording: prints the index so two versions of the scanner can be compared. */

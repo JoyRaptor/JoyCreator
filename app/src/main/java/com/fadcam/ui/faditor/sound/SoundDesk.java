@@ -915,7 +915,7 @@ public final class SoundDesk {
 
         @Override public int colour(int i) {
             SoundWords.Word k = w(i);
-            return k == null || k.speaker == null ? 0 : TranscriptPanelView.getSpeakerColor(k.speaker);
+            return k == null || k.speaker == null ? 0 : TranscriptPanelView.getSpeakerColor(k.speaker, words().people);
         }
 
         @Override public boolean gone(int i) {

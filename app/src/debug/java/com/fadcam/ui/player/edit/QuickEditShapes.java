@@ -231,7 +231,7 @@ final class QuickEditShapes {
     private void stops(LibraryItem it) throws Exception {
         String key = LibraryEditCopies.keyOf(it);
         File scratch = new File(b.getCacheDir(), "player-edit");
-        for (String id : new String[]{QuickEdits.LOOK_WARM, QuickEdits.STEADY, QuickEdits.BLUR_FACES, QuickEdits.CLEAN_VOICE,
+        for (String id : new String[]{QuickEdits.SLOW, QuickEdits.STEADY, QuickEdits.BLUR_FACES, QuickEdits.CLEAN_VOICE,
                 QuickEdits.EVEN_SOUND, QuickEdits.SILENCES, QuickEdits.SHRINK}) {
             QuickEdit e = QuickEdits.byId(id);
             AtomicReference<QuickEditRunner.Outcome> out = new AtomicReference<>();
@@ -318,6 +318,22 @@ final class QuickEditShapes {
             while (QuickEditRunner.busy() && System.currentTimeMillis() < until) Thread.sleep(200);
             b.check(!QuickEditRunner.busy() && EditStackStore.read(b).steps(LibraryEditCopies.keyOf(longOne)).isEmpty(), "a tap on it stops the edit, nothing changed");
             back();
+            // the colour looks show at once, on the long clip too
+            for (String look : new String[]{"Warm", "Faded"}) {
+                open(longOne);
+                b.shot("before-" + look.toLowerCase(Locale.ROOT));
+                press(R.id.player_edit);
+                tap(look + " — ");
+                Thread.sleep(5000);
+                tap("Add this edit");
+                Thread.sleep(2500);
+                b.check(!QuickEditRunner.busy() && EditStackStore.read(b).steps(LibraryEditCopies.keyOf(longOne)).size() == 1, look + " is on within 2.5 s of the tap");
+                main(() -> { if (!(front instanceof PlayerActivity)) front.finish(); });
+                Thread.sleep(3000);
+                b.shot("live-" + look.toLowerCase(Locale.ROOT));
+                back();
+                b.job(QuickEditRunner::undo, longOne);
+            }
         } finally {
             b.getApplication().unregisterActivityLifecycleCallbacks(see);
         }

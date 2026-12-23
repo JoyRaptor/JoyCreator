@@ -40,7 +40,8 @@ internal abstract class PasteComputeGl(protected val shaders: ShaderLibrary, pri
 
     /** Whether [compileNext] has a program left to build. */
     val hasMore: Boolean get() = able != false && made < builds.size
-    private val ready: Boolean get() = able == true && made == builds.size
+    /** Whether every program is built by now; builds none. */
+    val ready: Boolean get() = able == true && made == builds.size
     /**
      * A stroke's frame asks: whether every program is built, building what the idle moments did not get to for at most about
      * [STROKE_BUILD_MS] of this frame (one program at least). Until then its steps go through the passes, the same picture. All at
@@ -51,7 +52,7 @@ internal abstract class PasteComputeGl(protected val shaders: ShaderLibrary, pri
         if (ready || able == false) return ready
         val t0 = android.os.SystemClock.uptimeMillis(); val before = made
         while (compileNext()) if (android.os.SystemClock.uptimeMillis() - t0 >= STROKE_BUILD_MS) break
-        android.util.Log.i("JoyBrushMedia", "$what programs built during a stroke: ${made - before} in ${android.os.SystemClock.uptimeMillis() - t0} ms, $made of ${builds.size}")
+        android.util.Log.i("JoyBrushMedia", "$what programs built at a stroke: ${made - before} in ${android.os.SystemClock.uptimeMillis() - t0} ms, $made of ${builds.size}")
         return ready
     }
     /** Builds what is left and says whether this phone can (a probe's question; a stroke asks [readyForStroke]). */

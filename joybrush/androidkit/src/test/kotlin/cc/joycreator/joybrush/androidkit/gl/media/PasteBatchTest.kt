@@ -128,11 +128,13 @@ class PasteBatchTest {
         assertTrue("e.compileNext() || e.compilePasteSteps()" in step, "an engine compiled ahead leaves the blades' programs to the first stroke")
         assertTrue("engine?.compilePasteSteps()" in step, "an engine made before its turn came leaves them too")
         assertTrue(MediaLayerEngine.STEPS_AT_ONCE_SHIPPED && MediaLayerEngine.HAIR_AT_ONCE_SHIPPED && MediaLayerEngine.BLADE_WIDE_SHIPPED)
-        // A stroke that comes first builds them a little a frame: not all in one frame, and not none (queue 1374).
+        // A stroke that comes first: a blade builds them a little a frame (as passes it is far slower, queue 1374); a hair brush paints
+        // as passes to its end and builds them when the pen lifts (their first use held a frame for 0.2 s, queue 1391).
         val engine = src("joybrush/androidkit/src/main/kotlin/cc/joycreator/joybrush/androidkit/gl/media/MediaLayerEngine.kt")
-        for (f in listOf("pasteStepsAtOnce", "hairStepsAtOnce")) {
+        for ((f, ask) in listOf("pasteStepsAtOnce" to "readyForStroke()", "hairStepsAtOnce" to "ready")) {
             val body = engine.substringAfter("private fun $f(").substringBefore("\n    }\n")
-            assertTrue("takeIf { it.readyForStroke() }" in body && ".usable" !in body, "$f builds every program in one frame of a stroke, or never")
+            assertTrue("takeIf { it.$ask }" in body && ".usable" !in body, "$f does not ask for its programs that way")
         }
+        assertTrue("st.brush?.let(e::strokeLifted)" in src(k).substringAfter("    fun end() {").substringBefore("    fun cancel()"), "a hair brush's programs are never built if the idle moments miss them")
     }
 }

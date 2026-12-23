@@ -847,6 +847,7 @@ class MediaCanvas(
             // The stroke is over: the window follows the pen again.
             (w as? MediaWindow)?.unpin()
         }
+        st.brush?.let(e::strokeLifted)
     }
 
     /**

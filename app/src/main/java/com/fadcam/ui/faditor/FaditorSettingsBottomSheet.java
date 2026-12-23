@@ -290,6 +290,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         com.google.android.material.checkbox.MaterialCheckBox box = SheetKit.tickBox(requireContext());
         box.setChecked(on);
         SheetKit.label(box, name);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(box, what);   // holding the tick explains, like the row
         box.setOnCheckedChangeListener((b, checked) -> onToggle.onToggle(checked));
         parent.addView(SettingsRows.row(requireContext(), name, what, box, box::toggle));
     }
@@ -313,6 +314,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         slider.setValue(Math.round(cur / 5f) * 5f);
         slider.setLabelBehavior(com.google.android.material.slider.LabelFormatter.LABEL_GONE);
         slider.setTickVisible(false);
+        slider.setTrackStopIndicatorSize(0);   // no dot at the far end: it read as a second thumb
         SheetKit.label(slider, getString(R.string.settings_drawer_see_through));
         final TextView pct = new TextView(ctx);
         pct.setText(cur + "%");

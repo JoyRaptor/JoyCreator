@@ -8633,6 +8633,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /**
+     * The picture follows a clip that was just added and selected. Two things left it on the old film (12-23, a film's
+     * second clip): a one-clip film plays on the single-clip player, where the resync below does nothing, and a clip
+     * added in front of clip 1 takes the index that was already selected, which {@link #selectSegment} reads as the
+     * same clip picked again, so it loads nothing.
+     */
+    private void showAddedClip(@NonNull Clip added) {
+        if (playerManager == null) return;
+        if (playerManager.isGapless()) {
+            resyncGaplessAfterStructuralEdit(added.getId(), 0L, false);
+        } else {
+            rebuildGeneration++;
+            playerManager.rebuildGaplessResumingAt(added.getId(), 0L, false);   // two clips may play gapless now
+            if (playerManager.isGapless()) updatePreviewTransforms();
+        }
+        int at = selectedClipIndex;
+        selectedClipIndex = -1;   // so the clip counts as newly picked and is loaded
+        selectSegment(at);
+    }
+
     private void resyncGaplessAfterStructuralEdit(@Nullable String homeClipId, long clipLocalMs,
                                                   boolean playAfter) {
         if (playerManager == null || !playerManager.isGapless()) return;
@@ -56069,8 +56089,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.invalidate();
             refreshTotalTimeDisplay();
             // GAPLESS: new clip (and possibly a fresh-id split pair around it) isn't in the
-            // engine's playlist — rebuild and home to the inserted clip. No-op on legacy.
-            resyncGaplessAfterStructuralEdit(newClip.getId(), 0L, false);
+            // engine's playlist — rebuild and home to the inserted clip.
+            showAddedClip(newClip);
             saveProjectNow();
             toastInsertedWhere(insertIndex, 1);
         } catch (Exception e) {
@@ -56127,8 +56147,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             syncTimelineOverlays();
             editorTimeline.invalidate();
             refreshTotalTimeDisplay();
-            // GAPLESS: new clip isn't in the engine's playlist — rebuild, home to it. No-op legacy.
-            resyncGaplessAfterStructuralEdit(newClip.getId(), 0L, false);
+            // GAPLESS: new clip isn't in the engine's playlist — rebuild, home to it.
+            showAddedClip(newClip);
             saveProjectNow();
             JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
             if (item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
@@ -56648,7 +56668,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 syncTimelineOverlays();
                 editorTimeline.invalidate();
                 refreshTotalTimeDisplay();
-                resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
+                showAddedClip(createdClips.get(createdClips.size() - 1));
                 saveProjectNow();
                 toastInsertedWhere(createdIdx.get(0), createdClips.size());
                 FLog.d(TAG, "Image-as-clip multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
@@ -56976,7 +56996,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     syncTimelineOverlays();
                     editorTimeline.invalidate();
                     refreshTotalTimeDisplay();
-                    resyncGaplessAfterStructuralEdit(createdClips.get(createdClips.size() - 1).getId(), 0L, false);
+                    showAddedClip(createdClips.get(createdClips.size() - 1));
                     saveProjectNow();
                     toastInsertedWhere(createdIdx.get(0), createdClips.size());
                     if (createdClips.size() == 1) maybeShowTranscribePrompt();
@@ -57528,7 +57548,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             syncTimelineOverlays();
             editorTimeline.invalidate();
             refreshTotalTimeDisplay();
-            resyncGaplessAfterStructuralEdit(imageClip.getId(), 0L, false);   // the picture follows, as for a video
+            showAddedClip(imageClip);   // the picture follows, as for a video
             saveProjectNow();
 
             toastInsertedWhere(insertIndex, 1);
@@ -57607,7 +57627,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     editorTimeline.invalidate();
                     refreshTotalTimeDisplay();
                     // Without this the picture stayed on the old film while the timeline showed the new clip (12-22).
-                    resyncGaplessAfterStructuralEdit(videoClip.getId(), 0L, false);
+                    showAddedClip(videoClip);
                     saveProjectNow();
 
                     toastInsertedWhere(insertIndex, 1);

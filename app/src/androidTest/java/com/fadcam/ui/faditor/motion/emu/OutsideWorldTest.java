@@ -80,6 +80,11 @@ public class OutsideWorldTest {
                     String[] path = first.split(" ");
                     Object[] page = path.length > 1 ? site.get(path[1]) : null;
                     if (page != null && page.length > 2) Thread.sleep((Integer) page[2]);   // a slow website
+                    if (page != null && "to".equals(page[0])) {   // passes it on to another address
+                        o.write(bytes("HTTP/1.1 302 Found\r\nLocation: " + page[1] + "\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"));
+                        o.flush();
+                        continue;
+                    }
                     byte[] body = page == null ? pink : (byte[]) page[1];
                     o.write(("HTTP/1.1 200 OK\r\nContent-Type: " + (page == null ? "image/png" : page[0]) + "\r\nConnection: close\r\n"
                             + "Access-Control-Allow-Origin: *\r\nContent-Length: " + body.length + "\r\n\r\n")
@@ -187,6 +192,62 @@ public class OutsideWorldTest {
         MotionEmu.ins().waitForIdleSync();
         assertTrue("it waited, and not for ever: " + took, took > 5000 && took < 45_000);
         assertEquals("the address that didn't answer", "[" + url("never.json") + "]", said.toString());
+    }
+
+    // ── a website that passes the request on to another one ──────────────
+
+    private File passedOn(String name, String to) throws Exception {
+        site.put("/moved.png", new Object[]{"to", to});
+        return write(name, page("<img src=\"" + url("moved.png") + "\" style=\"position:absolute;left:100px;top:300px;width:300px;height:300px\">", ""));
+    }
+
+    private static List<String> listen() {
+        List<String> said = Collections.synchronizedList(new ArrayList<>());
+        SlideWeb.setAsker(new SlideWeb.Asker() {
+            @Override public void wants(String project, String place, boolean picture) { said.add("may I: " + place); }
+            @Override public void failed(String project, String url) { said.add("failed: " + url); }
+        });
+        return said;
+    }
+
+    @Test public void anAllowedWebsiteCannotPassAStrangersCardOnWithoutAsking() throws Exception {
+        File html = passedOn("passed", "http://localhost:" + server.getLocalPort() + "/second.png");
+        SlideWeb.allow(app, "outside-passed", Collections.singleton("127.0.0.1"));
+        List<String> said = listen();
+        int pink = count(film(html, "passed"))[0];
+        MotionEmu.ins().waitForIdleSync();
+        assertFalse("the second website was not asked: " + asked, asked.toString().contains("/second.png"));
+        assertEquals("the person was", "[may I: localhost]", said.toString());
+        assertEquals("the picture is left out", 0, pink);
+        SlideWeb.allow(app, "outside-passed", Collections.singleton("localhost"));
+        assertTrue("allowed, it is there", count(film(html, "passed"))[0] > 1000);
+    }
+
+    @Test public void aPersonsOwnCardIsPassedOnWithoutAQuestion() throws Exception {
+        File html = passedOn("passed-own", "http://localhost:" + server.getLocalPort() + "/second.png");
+        SlideWeb.personWrote(app, "outside-passed-own", "<img src=\"" + url("moved.png") + "\">", null);
+        List<String> said = listen();
+        assertTrue("the picture is there", count(film(html, "passed-own"))[0] > 1000);
+        MotionEmu.ins().waitForIdleSync();
+        assertEquals("nobody asked", "[]", said.toString());
+    }
+
+    @Test public void nobodyIsPassedOnToTheAppsOwnDoor() throws Exception {
+        List<String> knocks = Collections.synchronizedList(new ArrayList<>());
+        try (ServerSocket door = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))) {
+            Thread t = new Thread(() -> {
+                while (!door.isClosed()) {
+                    try (Socket k = door.accept()) { knocks.add("knock"); } catch (Exception ignored) { }
+                }
+            }, "own-door");
+            t.setDaemon(true);
+            t.start();
+            File html = passedOn("passed-door", "http://127.0.0.1:" + door.getLocalPort() + "/command");
+            SlideWeb.personWrote(app, "outside-passed-door", "<img src=\"" + url("moved.png") + "\">", null);
+            film(html, "passed-door");
+            assertTrue("the website was asked: " + asked, asked.toString().contains("/moved.png"));
+            assertEquals("the app's door was not", "[]", knocks.toString());
+        }
     }
 
     // ── a hostile page ───────────────────────────────────────────────────

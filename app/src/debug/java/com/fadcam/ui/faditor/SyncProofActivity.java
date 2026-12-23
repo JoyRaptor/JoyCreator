@@ -45,7 +45,7 @@ public final class SyncProofActivity extends Activity {
             groups.route(AudioGroups.laneSource("sync-lane-b"), g.id);
             save("lanes", p);
             save("cuts", cuts(dir, true, "high.wav", "top.mp3"));
-            save("splits", cuts(dir, false, "steady500.wav", "steady800.mp3", "steady1300.m4a"));
+            save("splits", cuts(dir, false, "hiss.wav", "hiss.mp3", "hiss.m4a"));
             Log.i(TAG, "SYNCPROOF READY");
         } catch (Exception e) {
             Log.e(TAG, "FAIL " + e, e);

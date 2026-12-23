@@ -45,6 +45,8 @@ public class FragmentedMp4IndexBuilder {
     private static final int TYPE_mdhd = 0x6D646864; // 'mdhd' (media header)
     private static final int TYPE_traf = 0x74726166; // 'traf' (track fragment)
     private static final int TYPE_tfdt = 0x74666474; // 'tfdt' (track fragment decode time)
+    private static final int TYPE_mvex = 0x6D766578; // 'mvex' (the fragments' defaults)
+    private static final int TYPE_trex = 0x74726578; // 'trex' (one track's defaults)
     private static final int TYPE_trun = 0x7472756E; // 'trun' (track fragment run)
 
     /**
@@ -226,6 +228,7 @@ public class FragmentedMp4IndexBuilder {
         List<FragmentEntry> fragments = new ArrayList<>();
         long timescale = 1000; // Default timescale
         int videoTrackId = 0; // Video track ID from moov (0 = unknown)
+        java.util.Map<Integer, Long> usual = new java.util.HashMap<>(); // a track's frame length when a fragment names none
         boolean complete = true;
 
         try {
@@ -263,6 +266,7 @@ public class FragmentedMp4IndexBuilder {
                     MoovInfo moovInfo = readMoovInfo(raf, position, atomSize);
                     timescale = moovInfo.videoTimescale;
                     videoTrackId = moovInfo.videoTrackId;
+                    usual = moovInfo.usual;
                     break;   // one moov per file; walking on would visit every fragment twice
                 }
 
@@ -271,8 +275,8 @@ public class FragmentedMp4IndexBuilder {
 
             // Second pass: find all moof boxes
             position = 0;
-            // Track cumulative decode time - since Media3's FragmentedMp4Muxer doesn't write tfdt,
-            // we need to calculate it from trun sample durations
+            // A fragment's own start time (tfdt) is used when it has one. Media3's FragmentedMp4Muxer didn't write any,
+            // so without one the time is added up from the frames' lengths.
             long cumulativeDecodeTimeUs = 0;
 
             while (position < fileLength) {
@@ -300,8 +304,17 @@ public class FragmentedMp4IndexBuilder {
 
                 if (atomType == TYPE_moof) {
                     // Found moof - read fragment duration from video track's trun
-                    long fragmentDurationUnits = readMoofFragmentDuration(raf, position, atomSize, timescale, videoTrackId);
-                    long fragmentDurationUs = (fragmentDurationUnits * 1000000L) / timescale;
+                    TrafInfo times = readMoofTimes(raf, position, atomSize, videoTrackId, usual);
+                    long fragmentDurationUs = times == null ? 0 : (times.duration * 1000000L) / timescale;
+                    if (times != null && times.start >= 0) {
+                        long startUs = times.start * 1000000L / timescale;
+                        FragmentEntry before = fragments.isEmpty() ? null : fragments.get(fragments.size() - 1);
+                        // one that doesn't move on (a writer that leaves them all at 0) says nothing
+                        if (before == null || startUs > before.timeUs) {
+                            cumulativeDecodeTimeUs = startUs;
+                            if (before != null) before.durationUs = startUs - before.timeUs;
+                        }
+                    }
 
                     // Find mdat size following moof
                     long mdatSize = 0;
@@ -364,6 +377,7 @@ public class FragmentedMp4IndexBuilder {
         long firstTrackTimescale = 0;
         long mvhdTimescale = 0;
         int videoTrackId = 0;
+        java.util.Map<Integer, Long> usual = new java.util.HashMap<>();
         int trackNumber = 0; // Counter for track ID (1-based)
 
         while (position < moovEnd) {
@@ -397,6 +411,16 @@ public class FragmentedMp4IndexBuilder {
                         mvhdTimescale = readUint32(header, 20);
                     }
                 }
+            } else if (atomType == TYPE_mvex) {
+                long at = position + 8, end = position + atomSize;
+                while (at + 8 <= end) {
+                    raf.seek(at);
+                    if (raf.read(header, 0, 24) < 8) break;
+                    long size = readUint32(header, 0);
+                    if (size < 8) break;
+                    if (readInt32(header, 4) == TYPE_trex) usual.put(readInt32(header, 12), readUint32(header, 20));
+                    at += size;
+                }
             } else if (atomType == TYPE_trak) {
                 // Track IDs are 1-based and assigned in order of trak appearance
                 trackNumber++;
@@ -425,6 +449,7 @@ public class FragmentedMp4IndexBuilder {
         MoovInfo moovInfo = new MoovInfo();
         moovInfo.videoTimescale = timescale;
         moovInfo.videoTrackId = videoTrackId;
+        moovInfo.usual = usual;
         return moovInfo;
     }
 
@@ -443,6 +468,7 @@ public class FragmentedMp4IndexBuilder {
     private static class MoovInfo {
         long videoTimescale;
         int videoTrackId; // Track ID of the video track
+        java.util.Map<Integer, Long> usual; // track ID to its frames' usual length (trex)
     }
 
     /**
@@ -544,8 +570,7 @@ public class FragmentedMp4IndexBuilder {
     }
 
     /**
-     * Reads the total duration of samples in a moof box from trun boxes.
-     * Media3's FragmentedMp4Muxer doesn't write tfdt, so we calculate duration from trun sample_duration.
+     * A fragment's start time (when it has one) and the total length of its frames.
      * 
      * <p>NOTE: Each moof may contain multiple traf boxes (one per track). We use the VIDEO
      * track's duration since we're using video timescale.
@@ -553,17 +578,17 @@ public class FragmentedMp4IndexBuilder {
      * @param raf The file to read from.
      * @param moofPosition The position of the moof box.
      * @param moofSize The size of the moof box.
-     * @param timescale The timescale (video timescale).
      * @param targetVideoTrackId The video track ID from moov (0 if unknown).
-     * @return Total fragment duration in timescale units.
+     * @param usual each track's frame length from moov, for a fragment that names none.
+     * @return in timescale units: the video track's, else the first track's; null when there is none.
      */
-    private long readMoofFragmentDuration(Source raf, long moofPosition, long moofSize, 
-            long timescale, int targetVideoTrackId) throws IOException {
+    private TrafInfo readMoofTimes(Source raf, long moofPosition, long moofSize,
+            int targetVideoTrackId, java.util.Map<Integer, Long> usual) throws IOException {
         long position = moofPosition + 8; // Skip moof header
         long moofEnd = moofPosition + moofSize;
         byte[] header = new byte[24];
-        long videoTrackDuration = 0;
-        long firstTrackDuration = 0;
+        TrafInfo video = null;
+        TrafInfo first = null;
 
         while (position < moofEnd) {
             raf.seek(position);
@@ -587,15 +612,11 @@ public class FragmentedMp4IndexBuilder {
 
             if (atomType == TYPE_traf) {
                 // Read tfhd to get track_id, then trun for duration
-                TrafInfo trafInfo = readTrafInfo(raf, position, atomSize);
+                TrafInfo trafInfo = readTrafInfo(raf, position, atomSize, usual);
                 if (trafInfo != null) {
-                    if (firstTrackDuration == 0) {
-                        firstTrackDuration = trafInfo.duration;
-                    }
+                    if (first == null || first.duration == 0) first = trafInfo;
                     // Match against the video track ID we found in moov
-                    if (trafInfo.trackId == targetVideoTrackId && videoTrackDuration == 0) {
-                        videoTrackDuration = trafInfo.duration;
-                    }
+                    if (trafInfo.trackId == targetVideoTrackId && (video == null || video.duration == 0)) video = trafInfo;
                 }
             }
 
@@ -603,8 +624,7 @@ public class FragmentedMp4IndexBuilder {
         }
 
         // Prefer video track duration, fall back to first track
-        long result = videoTrackDuration > 0 ? videoTrackDuration : firstTrackDuration;
-        return result;
+        return video != null && video.duration > 0 ? video : first;
     }
 
     /**
@@ -613,13 +633,15 @@ public class FragmentedMp4IndexBuilder {
     private static class TrafInfo {
         int trackId;
         long duration;
+        long start = -1;   // tfdt, -1 when the fragment has none
     }
 
     /**
      * Reads track_id from tfhd and duration from trun inside a traf.
      */
-    private TrafInfo readTrafInfo(Source raf, long trafPosition, long trafSize) 
+    private TrafInfo readTrafInfo(Source raf, long trafPosition, long trafSize, java.util.Map<Integer, Long> usual)
             throws IOException {
+        long frame = 0;   // each frame's length where the run doesn't list them
         long position = trafPosition + 8; // Skip traf header
         long trafEnd = trafPosition + trafSize;
         byte[] header = new byte[32];
@@ -649,15 +671,27 @@ public class FragmentedMp4IndexBuilder {
             }
 
             if (atomType == TYPE_tfhd) {
-                // Read tfhd: version(1) + flags(3) + track_id(4)
+                // Read tfhd: version(1) + flags(3) + track_id(4), then the fields its flags name
                 raf.seek(position + 8);
                 if (raf.read(header, 0, 8) == 8) {
+                    int flags = readInt32(header, 0);
                     info.trackId = readInt32(header, 4);
+                    Long known = usual.get(info.trackId);
+                    frame = known != null ? known : 0;
+                    if ((flags & 0x8) != 0) {
+                        raf.seek(position + 16 + ((flags & 0x1) != 0 ? 8 : 0) + ((flags & 0x2) != 0 ? 4 : 0));
+                        if (raf.read(header, 0, 4) == 4) frame = readUint32(header, 0);
+                    }
+                }
+            } else if (atomType == TYPE_tfdt) {
+                raf.seek(position + 8);
+                if (raf.read(header, 0, 8) == 8) {
+                    if (header[0] == 0) info.start = readUint32(header, 4);
+                    else if (raf.read(header, 8, 4) == 4) info.start = readInt64(header, 4);
                 }
             } else if (atomType == TYPE_trun) {
                 // Parse trun box for sample durations
-                long trunDuration = readTrunDuration(raf, position, atomSize);
-                info.duration = trunDuration;
+                info.duration += readTrunDuration(raf, position, atomSize, frame);   // a fragment may hold several runs
             }
 
             position += atomSize;
@@ -681,7 +715,7 @@ public class FragmentedMp4IndexBuilder {
      *   - if (tr_flags & 0x400) 4 bytes sample_flags
      *   - if (tr_flags & 0x800) 4 bytes sample_composition_time_offset
      */
-    private long readTrunDuration(Source raf, long trunPosition, long trunSize) 
+    private long readTrunDuration(Source raf, long trunPosition, long trunSize, long frame)
             throws IOException {
         // Read trun header: version (1) + flags (3) + sample_count (4)
         raf.seek(trunPosition + 8); // Skip box header
@@ -703,10 +737,9 @@ public class FragmentedMp4IndexBuilder {
         boolean hasSampleCTO = (flags & 0x800) != 0;
 
         if (!hasSampleDuration) {
-            // No per-sample duration - use default (typically from tfhd)
-            // For Media3 fMP4, default is typically fragment_duration / sample_count
-            // We'll use 2 seconds as fallback which matches the muxer config
-            return 0;
+            // All the same length, named once for the fragment or the track (ffmpeg, OBS). Guessing 2 s a fragment here cut
+            // 34 s off a 35-minute film (Note 9, 12-23). None named anywhere: 0, and the caller still guesses.
+            return sampleCount * frame;
         }
 
         // Calculate offset to sample table

@@ -2038,11 +2038,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 || !(editorRoot.getParent() instanceof android.widget.FrameLayout)) return;
         soundDesk = new com.fadcam.ui.faditor.sound.SoundDesk(this, (android.widget.FrameLayout) editorRoot.getParent(),
                 stage, tools, soundDeskHost());
+        soundDesk.setCards(new com.fadcam.ui.faditor.sound.StretchCardDesk(this, stretchCardHost()));
         editorTimeline.setSoundDesk(soundDesk);
         editorTimeline.picked().listen(set -> { if (set.isPicking()) soundDesk.pickingStarted(); });
         if (transcriptView != null) soundDesk.setTranscript(transcriptView);
         applyPreviewStackElevations();
         soundDesk.look();
+    }
+
+    /** W1-P014 (E1): Clean, Quiet and Bleep on a stretch. */
+    @NonNull
+    private com.fadcam.ui.faditor.sound.StretchCardDesk.Host stretchCardHost() {
+        return new com.fadcam.ui.faditor.sound.StretchCardDesk.Host() {
+            @Nullable @Override public Timeline timeline() { return project == null ? null : project.getTimeline(); }
+            @Override public void record(@NonNull EditActions.LambdaAction step) { undoManager.recordAction(step); }
+            @Override public void cardsChanged(@NonNull List<AudioClip> of) {
+                for (AudioClip c : of) refreshAudioClipCards(c);
+                soundDesk.cardsChanged();
+                scheduleAutoSave();
+            }
+            @Override public void redraw() { if (!isDestroyed()) soundDesk.cardsChanged(); }
+            @Nullable @Override public java.io.File projectDir() {
+                return project == null ? null : projectStorage.projectDir(project.getId());
+            }
+        };
     }
 
     @NonNull
@@ -13416,6 +13435,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void prepareAudioPlayer() {
+        if (project != null) com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.home = new java.io.File(
+                projectStorage.projectDir(project.getId()), com.fadcam.ui.faditor.audio.BakedAudioCache.BAKE_DIR);
         releaseAudioPlayer();
         if (project == null || !project.getTimeline().hasAudioClips()) return;
 
@@ -38713,7 +38734,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Studio Voice, Hear dry, the clean-up cache), so the one host serves every tab.
         com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
             private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
-            @Override public void refreshCards() { refreshAudioClipCards(ac); }
+            @Override public void refreshCards() {
+                refreshAudioClipCards(ac);
+                if (soundDesk != null) soundDesk.cardsChanged();
+            }
             @Override public void runStudioVoice() { applyStudioVoice(ac); }
             @Override public void hearDry(boolean dry) { soundHearDry(ac, dry); }
             @Override public void stopPlayback() { stopTransportForHistoryStep(); }

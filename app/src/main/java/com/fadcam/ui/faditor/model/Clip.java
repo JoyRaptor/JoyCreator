@@ -1012,6 +1012,8 @@ public class Clip implements AudioParams, MotionBlurItem {
         return sourceDurationMs;
     }
 
+    @Override public float soundSpeed() { return getSpeedMultiplier(); }
+
     public float getSpeedMultiplier() {
         return speedMultiplier;
     }

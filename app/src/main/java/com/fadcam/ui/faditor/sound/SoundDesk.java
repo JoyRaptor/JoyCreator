@@ -273,6 +273,7 @@ public final class SoundDesk {
             @NonNull @Override public List<AudioClip> lane() { return lane; }
             @NonNull @Override public SoundWords words() { return SoundDesk.this.words(); }
             @NonNull @Override public List<Seams.Seam> seams() { return seams; }
+            @NonNull @Override public List<StretchCards.Making> making() { return SoundDesk.this.making(); }
             @Override public long playheadMs() { return host.playheadMs(); }
             @Override public long endMs() { return host.endMs(); }
             @Nullable @Override public BandedTimelineWaveformCache.Shaped tape(@NonNull AudioClip c) { return host.tape(c); }
@@ -365,12 +366,30 @@ public final class SoundDesk {
         if (!marking) mark.setTextColor(Studio.INK);
         put(bar, tools, focus.picked(), true);
         if (focus.picked()) {
-            bar.show(focus, k -> cards != null && cards.can(k), focus.oneWord() >= 0 && host.wordsOpen());
+            showBar();
         }
         put(panel, root, focus.finding(), false);
         if (focus.finding()) panel.show(!words().words.isEmpty(), listening);
         host.redrawTimeline();
         if (transcript != null) transcript.soundChanged(false);
+    }
+
+    private void showBar() {
+        List<StretchCards.Part> parts = parts();
+        float cleaning = -1;
+        for (StretchCards.Making m : making()) for (StretchCards.Part p : parts) if (m.in(p.clip) && m.from < p.to && m.to > p.from) cleaning = m.done;
+        bar.show(focus, k -> cards != null && !parts.isEmpty() && cards.can(k), k -> cards != null && cards.on(k, parts), cleaning,
+                focus.oneWord() >= 0 && host.wordsOpen());
+    }
+
+    @NonNull
+    private List<StretchCards.Making> making() { return cards == null ? Collections.emptyList() : cards.making(); }
+
+    /** A sound's cards were changed, or a stretch being cleaned got further. */
+    public void cardsChanged() {
+        if (focus.picked()) showBar();
+        wave.invalidate();
+        host.redrawTimeline();
     }
 
     /** In the tool row's place, or standing on its foot when it is taller. */
@@ -491,14 +510,20 @@ public final class SoundDesk {
 
     private void addCard(@NonNull String kind) {
         if (cards == null || !focus.picked()) return;
+        List<StretchCards.Part> parts = parts();
+        for (StretchCards.Part p : parts) if (p.clip.isLocked()) { locked(); return; }
+        if (!parts.isEmpty()) cards.press(kind, parts);
+    }
+
+    /** The picked stretch in each piece it runs over: across a cut it is two. */
+    @NonNull
+    private List<StretchCards.Part> parts() {
+        List<StretchCards.Part> out = new ArrayList<>();
         for (AudioClip c : lane) {
             long from = Math.max(focus.from(), c.getOffsetMs()), to = Math.min(focus.to(), c.getEndOnTimelineMs());
-            if (to <= from) continue;
-            if (c.isLocked()) { locked(); return; }
-            cards.add(kind, c, c.timelineToSourceMs(from), c.timelineToSourceMs(to));
-            return;
+            if (to - from >= 10) out.add(new StretchCards.Part(c, c.timelineToSourceMs(from), c.timelineToSourceMs(to)));
         }
-        JoyToast.warn(a, R.string.sound_cut_nothing, Toast.LENGTH_SHORT).show();
+        return out;
     }
 
     // ── ums and gaps ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -681,6 +706,12 @@ public final class SoundDesk {
     /** Draws the seams, the marks and the picked stretch on the timeline's rows. */
     public void drawOnTimeline(@NonNull Canvas c, @NonNull Function<String, RectF> body, @NonNull SoundPainter.X x,
                                float left, float right) {
+        Timeline tl = host.timeline();
+        if (tl != null) for (AudioClip s : tl.getAudioClips()) {
+            if (StretchEdit.bars(s).isEmpty() && making().isEmpty()) continue;
+            RectF r = body.apply(s.getId());
+            if (r != null) painter.stretches(c, s, making(), x, left, right, r.top, r.bottom, false);
+        }
         rows(body, (s, r) -> {
             painter.seams(c, s, x, left, right, r.top, r.bottom, false);
             return false;

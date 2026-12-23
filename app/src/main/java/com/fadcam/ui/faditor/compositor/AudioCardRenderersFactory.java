@@ -49,7 +49,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
      */
     void bind(@NonNull com.fadcam.ui.faditor.model.Clip clip) {
         boundId = clip.getId();
-        cards.setStack(clip.getAudioFx());
+        cards.setStack(com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.cardsOf(clip));
         voice.setBypassed(!clip.isVoiceFxEnabled()
                 || com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed);
     }

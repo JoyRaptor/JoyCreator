@@ -38,6 +38,8 @@ public final class CloseUpView extends View {
         @NonNull List<AudioClip> lane();
         @NonNull SoundWords words();
         @NonNull List<Seams.Seam> seams();
+        /** The stretches being cleaned. */
+        @NonNull List<StretchCards.Making> making();
         long playheadMs();
         long endMs();
         @Nullable BandedTimelineWaveformCache.Shaped tape(@NonNull AudioClip a);
@@ -121,6 +123,7 @@ public final class CloseUpView extends View {
             }
             c.restore();
         }
+        for (AudioClip a : src.lane()) painter.stretches(c, a, src.making(), this::x, 0, w, top, bottom, true);
         painter.marks(c, focus, this::x, 0, w, top, bottom, true);
         painter.picked(c, focus, this::x, src.playheadMs(), top, bottom, true);
         words(c, bottom + 4 * d);
@@ -284,6 +287,11 @@ public final class CloseUpView extends View {
         if (!focus.picked() && py > waveBottom() - 44 * d && py < waveBottom() + 6 * d) {
             Seams.Seam s = painter.seamAt(src.seams(), this::x, px, true);
             if (s != null) { src.putBack(s); return; }
+        }
+        if (py > waveBottom() - 40 * d && py < waveBottom() + 2 * d) {   // a card's bar: that stretch is picked again
+            for (AudioClip a : src.lane()) for (StretchEdit.Bar b : StretchEdit.bars(a)) {
+                if (ms >= b.from - Math.round(8 * d / pxPerMs()) && ms <= b.to + Math.round(8 * d / pxPerMs())) { focus.pick(b.from, b.to); return; }
+            }
         }
         if (py > waveBottom() && !focus.finding()) {
             SoundWords.Word k = src.words().playingAt(ms, 120);

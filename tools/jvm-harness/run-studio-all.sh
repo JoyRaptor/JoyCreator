@@ -69,6 +69,7 @@ STUDIO_SUITES="$STUDIO_SUITES soundcuts" # AUD-late: a sound in 25 and in 200 pi
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
+STUDIO_SUITES="$STUDIO_SUITES stretchcard" # W1-P014 E1: Quiet, Bleep and Clean on only a stretch (own line)
 STUDIO_SUITES="$STUDIO_SUITES eqcard eqscale" # EQ-1: curve drawn = curve heard, no clicks, Linear phase in step; the graph's places and colours (own line)
 STUDIO_SUITES="$STUDIO_SUITES previewtape" # VOX-3c/d: a clean-up preview's tapes share one scale; run-time maths (own line)
 STUDIO_SUITES="$STUDIO_SUITES roomecho" # VOX-2 Remove room echo: LocalVQE mask on the 48 kHz voice (own line)

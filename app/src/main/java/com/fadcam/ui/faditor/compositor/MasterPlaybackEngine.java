@@ -611,7 +611,7 @@ public class MasterPlaybackEngine {
         if (cards == null) return;
         Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
                 ? spineClips.get(currentClipIndex) : null;
-        cards.setStack(c == null ? null : c.getAudioFx());
+        cards.setStack(com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.cardsOf(c));
         refreshAudioPan();
     }
 

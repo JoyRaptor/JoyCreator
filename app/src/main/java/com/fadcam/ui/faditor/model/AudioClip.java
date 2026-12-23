@@ -501,6 +501,8 @@ public class AudioClip implements AudioParams {
     /** Playback speed multiplier (1.0 = normal). */
     public float getSpeed() { return speed; }
 
+    @Override public float soundSpeed() { return speed; }
+
     /** Set the playback speed; clamped to the same 0.1–10 range {@link Clip} uses. */
     public void setSpeed(float speed) {
         this.speed = Math.max(0.1f, Math.min(speed, 10.0f));

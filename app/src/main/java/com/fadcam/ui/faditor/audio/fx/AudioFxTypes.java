@@ -29,6 +29,8 @@ public final class AudioFxTypes {
     public static final String REVERB = "reverb";
     public static final String EQ = "eq";
     public static final String TONE = "tone";
+    public static final String QUIET = "quiet";
+    public static final String CLEAN = "clean";
     /** How many waves a Tone card has (ToneProcessor names them). */
     static final int TONE_WAVES = 6;
 
@@ -97,8 +99,14 @@ public final class AudioFxTypes {
             new Param("cover", 0f, 1f, 0f).keyed(),
             new Param("bleep", 0f, 1f, 0f));   // made by bleeping words (Bleep)
 
+    /** W1-P014: the sound turned down; {@code left} is how much of it stays. */
+    public static final Type QUIET_TYPE = new Type(QUIET, new Param("left", 0f, 1f, 0f));
+
+    /** W1-P014: a stretch with a cleaned copy of its own ({@link CleanPatchProcessor}); nothing to run in the chain. */
+    public static final Type CLEAN_TYPE = new Type(CLEAN);
+
     public static final List<Type> ALL =
-            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE, TONE_TYPE));
+            Collections.unmodifiableList(Arrays.asList(ECHO_TYPE, REVERB_TYPE, EQ_TYPE, TONE_TYPE, QUIET_TYPE, CLEAN_TYPE));
 
     @Nullable
     public static Type get(@Nullable String id) {

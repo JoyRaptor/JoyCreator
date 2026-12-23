@@ -27,6 +27,9 @@ import java.util.Map;
  * clip's own clock, so a key is a whole setting of the card and the sound travels from one to the next. Which bands an EQ
  * has, and what kind they are, stays the same throughout.</p>
  *
+ * <p><b>Only a stretch (W1-P014):</b> {@code "s":[from,to]}, in the RECORDING's own milliseconds, so a cut, a trim or
+ * another speed leaves it on the same sound. The card is heard from the one to the other, with a short melt outside each.</p>
+ *
  * <p>An UNKNOWN id (saved by a newer build) loads, keeps its raw values and saves back unchanged;
  * the chain simply skips it.</p>
  */
@@ -39,6 +42,12 @@ public final class AudioFxCard {
     /** An open EQ card's wire to the sound playing through it: shared by copies, never saved, never compared. */
     @Nullable public EqLive live;
     @NonNull private final Map<String, Float> values = new LinkedHashMap<>();
+    /** The stretch of the recording it covers; {@code stretchTo} 0 = the whole clip. */
+    private long stretchFrom, stretchTo;
+    /** The cleaned copy of its stretch (a Clean card), else null. */
+    @Nullable public String file;
+    /** The same on the clip's clock, for the chain ({@link AudioFxStack#onClip}); never saved. */
+    double heardFrom, heardTo;
 
     public AudioFxCard(@NonNull String id, int slot) {
         this.id = id;
@@ -63,6 +72,20 @@ public final class AudioFxCard {
         if (t == null) { values.put(name, v); return; }
         AudioFxTypes.Param p = t.param(name);
         if (p != null) values.put(name, p.clamp(v));
+    }
+
+    // ── a stretch ──
+
+    public boolean hasStretch() { return stretchTo > stretchFrom; }
+
+    public long stretchFrom() { return stretchFrom; }
+
+    public long stretchTo() { return stretchTo; }
+
+    /** Heard only from {@code fromMs} to {@code toMs} of the recording. */
+    public void setStretch(long fromMs, long toMs) {
+        stretchFrom = Math.max(0, fromMs);
+        stretchTo = Math.max(stretchFrom, toMs);
     }
 
     // ── keys ──
@@ -182,6 +205,11 @@ public final class AudioFxCard {
         AudioFxCard c = new AudioFxCard(id, newSlot);
         c.enabled = enabled;
         c.live = live;
+        c.file = file;
+        c.stretchFrom = stretchFrom;
+        c.stretchTo = stretchTo;
+        c.heardFrom = heardFrom;
+        c.heardTo = heardTo;
         c.values.putAll(values);
         for (Map.Entry<Long, Map<String, Float>> e : keys.entrySet()) c.keys.put(e.getKey(), new LinkedHashMap<>(e.getValue()));
         return c;
@@ -193,6 +221,13 @@ public final class AudioFxCard {
         o.addProperty("id", id);
         o.addProperty("slot", slot);
         if (!enabled) o.addProperty("off", true);
+        if (hasStretch()) {
+            com.google.gson.JsonArray s = new com.google.gson.JsonArray();
+            s.add(stretchFrom);
+            s.add(stretchTo);
+            o.add("s", s);
+        }
+        if (file != null) o.addProperty("f", file);
         if (!values.isEmpty()) {
             JsonObject v = new JsonObject();
             for (Map.Entry<String, Float> e : values.entrySet()) v.addProperty(e.getKey(), e.getValue());
@@ -220,6 +255,8 @@ public final class AudioFxCard {
             AudioFxCard c = new AudioFxCard(o.get("id").getAsString(),
                     o.has("slot") ? o.get("slot").getAsInt() : 0);
             c.enabled = !(o.has("off") && o.get("off").getAsBoolean());
+            if (o.has("f")) c.file = o.get("f").getAsString();
+            if (o.has("s")) c.setStretch(o.getAsJsonArray("s").get(0).getAsLong(), o.getAsJsonArray("s").get(1).getAsLong());
             if (o.has("v") && o.get("v").isJsonObject()) {
                 for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("v").entrySet()) {
                     try {
@@ -252,7 +289,7 @@ public final class AudioFxCard {
         if (this == o) return true;
         if (!(o instanceof AudioFxCard)) return false;
         AudioFxCard c = (AudioFxCard) o;
-        return slot == c.slot && enabled == c.enabled && id.equals(c.id) && values.equals(c.values) && keys.equals(c.keys);
+        return slot == c.slot && enabled == c.enabled && stretchFrom == c.stretchFrom && stretchTo == c.stretchTo && java.util.Objects.equals(file, c.file) && id.equals(c.id) && values.equals(c.values) && keys.equals(c.keys);
     }
 
     @Override
@@ -260,6 +297,7 @@ public final class AudioFxCard {
         int r = id.hashCode();
         r = 31 * r + slot;
         r = 31 * r + (enabled ? 1 : 0);
+        r = 31 * r + Long.hashCode(stretchFrom * 31 + stretchTo);
         return 31 * (31 * r + values.hashCode()) + keys.hashCode();
     }
 }

@@ -31,17 +31,27 @@ FRAME_SQUASH = (0.9, 1.0, 1.0)  # his first frame is taller than the lane the ot
 BOTTOM = (551.0, 531.0)
 TOP_B = (701.0, 305.0)
 TOP_A = (539.0, 267.0, 0.295)  # start and slope of the three holes that climb the flare
-MOUTH = (492.0, 400.0)         # where pieces go in
-GO = 0.07                      # the share of the loop a piece takes to fly from its place into the mouth
-GROW = 0.08                    # and the next one takes to grow back where he drew it
-# piece, where he drew it (nudged in from the edges we cropped), when in the loop it leaves (one for each
-# frame that comes out, in the order the frames carry them), which way and how much it turns.
-# Every piece stays in the place he gave it: it sways there, flies into the mouth getting smaller (so it is a
-# speck by the time it crosses its neighbours), and a new one grows in the same place. Nothing enters from
-# outside the picture and nothing rests on anything else; check.py measures both for every step of the loop.
-PIECES = [('square', (404, 363), 0.01, 0.10), ('open_star', (316, 292), 0.177, -0.16),
-          ('star', (324, 452), 0.343, 0.20), ('note', (203, 292), 0.51, -0.12),
-          ('picture', (203, 510), 0.677, 0.14), ('bell', (297, 130), 0.843, -0.22)]
+MOUTH = (502.0, 390.0)         # inside the lip of the mouth, where a piece ends up as it goes in
+GO = 0.145                     # the share of the loop a piece takes from its place into the mouth
+SQUEEZE = 0.26                 # the last part of that: at the lip, stretched and squashed thin as it goes in
+GROW = 0.07                    # the share the next one takes to grow back where he drew it
+LIP_SIZE = 0.67                # how big a piece still is when it reaches the lip
+GAP = 1.9                      # the knock-out line round a moving piece, drawable units (2 dp at 200 dp wide)
+POP = 0.05                     # the share of the loop a piece takes to pop up inside its frame
+# piece, where he drew it (nudged in from the edges we cropped), when in the loop it leaves, which way it
+# tumbles, the point its path bends toward, where its middle is when its edge meets the lip, and how long after
+# it has gone in the next one starts to grow there.
+# One goes at a time. It tumbles out of its place, speeds up along a bend toward the mouth, is still two thirds
+# of its size at the lip, is squashed thin through it and pops up in the frame that is coming out. While it
+# moves it carries a thin gap of the ground round its edge, so it passes in front of whatever it crosses.
+# The order keeps crossings few: the note goes through the open star's place while that is empty, the picture
+# through the star's; the bell bends round the top. Only the square, which sits at the mouth, is brushed past.
+PIECES = [('square', (404, 363), 0.005, 1, None, (453, 371), 0.0),
+          ('open_star', (316, 292), 0.160, -1, (400, 262), (454, 350), 0.130),
+          ('note', (203, 292), 0.315, 1, (345, 262), (448, 350), 0.0),
+          ('star', (324, 452), 0.470, 1, (392, 474), (439, 420), 0.135),
+          ('picture', (203, 510), 0.625, -1, (345, 505), (430, 420), 0.0),
+          ('bell', (297, 130), 0.780, -1, (432, 165), (460, 348), 0.0)]
 # What each piece looks like once it is in a frame: shape, size, tilt, nudge from the frame's middle.
 MINI = dict(square=('square', 0.55, -8, (0, 0)), open_star=('open_star', 0.56, 6, (0, 2)), star=('star', 0.62, 10, (0, 0)),
             note=('note', 0.62, 0, (0, 0)), picture=('picture', 0.5, -6, (0, 0)), bell=('drop', 1.0, 0, (-30, 2)))
@@ -112,13 +122,54 @@ def lane_flat(m):
     return out
 
 
-def minis(m):
-    """The pieces as they sit in the frames. Frame -j carries piece j, so each turns up after it goes in."""
+def mini_list():
+    """The pieces as they sit in the frames: [(piece number, shape, size, tilt, (x, y) on the lane at rest, the time
+    it pops up)]. Frame -j-1 carries piece j: it is the frame coming out as that piece goes in. A frame from the
+    loop before is already full (time below 0); the one for the loop after is not there yet (time above 1)."""
     out = []
     for k in range(-SLOTS - 1, 2):
-        name = PIECES[(-k - 1) % SLOTS][0]
-        shape, size, tilt, (dx, dy) = MINI[name]
-        out.append(d(T[shape]['d'], mul(m, mat((size, size), tilt, (SLOT0 + PITCH * k + dx, FRAME_Y[k % 3] + dy)))))
+        j = (-k - 1) % SLOTS
+        loops = (-k - 1 - j) // SLOTS
+        shape_name, size, tilt, (dx, dy) = MINI[PIECES[j][0]]
+        # not before the piece has gone in, and not before its frame is far enough out of the mouth to be seen
+        born = max(PIECES[j][2] + GO + 0.01, j / float(SLOTS) + 0.115)
+        if j == SLOTS - 1:
+            born = min(born, 1.0 - POP - 0.002)        # the last is whole when the loop comes round
+        out.append((j, shape_name, size, tilt, (SLOT0 + PITCH * k + dx, FRAME_Y[k % 3] + dy), born + loops))
+    return out
+
+
+def mini_size(born, t, pop):
+    """0 before it pops up, a touch big as it lands, then 1."""
+    g = (t - born) / POP
+    if g <= 0:
+        return 0.0
+    if g >= 1:
+        return 1.0
+    return g * (1 + 2.5 * pop * math.sin(math.pi * g))
+
+
+def mini_d(mini, m=(1, 0, 0, 1, 0, 0)):
+    """A mini about its own middle, in drawable units."""
+    return d(T[mini[1]]['d'], mul(m, mul(mat((mini[2] / UNIT, mini[2] / UNIT)), mat(deg=mini[3]))))
+
+
+def mini_keys(mini, pop):
+    born = mini[5]
+    if born <= 0 or born >= 1:
+        s = 1.0 if born <= 0 else 0.0
+        return [(0.0, mini[4][0], mini[4][1], s, s, 0.0), (1.0, mini[4][0], mini[4][1], s, s, 0.0)]
+    ts = [0.0] + [born + POP * i / 6.0 for i in range(7)] + [1.0]
+    return [(t, mini[4][0], mini[4][1], mini_size(born, t, pop), mini_size(born, t, pop), 0.0) for t in ts]
+
+
+def minis(m, t, pop):
+    """The minis at time t, as path data under m (sketch pixels in)."""
+    out = []
+    for mini in mini_list():
+        s = mini_size(mini[5], t, pop)
+        if s > 0.01:
+            out.append(d(T[mini[1]]['d'], mul(m, mat((mini[2] * s, mini[2] * s), mini[3], mini[4]))))
     return ''.join(out)
 
 
@@ -222,34 +273,54 @@ class Model:
         self.spin, self.pop = spin, pop
 
     def piece_now(self, piece, t):
-        """(x, y, scale x, scale y, degrees) of a piece at share t of the loop. At t = 0 every piece is whole
-        and upright in its place, which is the still."""
-        (hx, hy), leave, turns = piece[1], piece[2], piece[3]
+        """(x, y, scale x, scale y, degrees, gap) of a piece at share t of the loop. gap is the width of the
+        knock-out line round it (0 while it rests). At t = 0 every piece is whole and upright in its place,
+        which is the still."""
+        (hx, hy), leave, way, bend, lip, wait = piece[1], piece[2], piece[3], piece[4], piece[5], piece[6]
         lean = math.sqrt(self.spin)
-        deg = math.copysign(2.0 + 8.0 * abs(turns), turns) * lean * math.sin(4 * math.pi * t)
-        y = hy + math.copysign(2.5, turns) * lean * math.sin(2 * math.pi * t)
+        sway = way * 3.0 * lean * math.sin(4 * math.pi * t)
+        y = hy + way * 2.5 * lean * math.sin(2 * math.pi * t)
         s = (t - leave) % 1.0
-        if s < GO:                                     # off it goes: slow to leave, fast into the mouth, shrinking
-            w = s / GO
-            far = w ** 2.5
-            size = (1 - w) ** 1.5
-            return (hx + (MOUTH[0] - hx) * far, y + (MOUTH[1] - y) * far, size, size,
-                    deg + 360.0 * turns * self.spin * 2.2 * w * w)
-        if s < GO + GROW:                              # a new one grows in its place, lands a touch big, settles
-            g = (s - GO) / GROW
+        run = GO * (1 - SQUEEZE)
+        if s < run:                                    # tumbles out of its place and speeds up toward the mouth
+            w = s / run
+            far = w ** 1.8
+            bx, by = bend if bend else ((hx + lip[0]) / 2.0, (y + lip[1]) / 2.0)
+            px = (1 - far) ** 2 * hx + 2 * far * (1 - far) * bx + far * far * lip[0]
+            py = (1 - far) ** 2 * y + 2 * far * (1 - far) * by + far * far * lip[1]
+            size = 1 - (1 - LIP_SIZE) * far ** 0.8
+            turn = w * w * (3 - 2 * w) * 0.35 + w * 0.65          # starts at once, eases upright at the lip
+            return (px, py, size, size, sway * (1 - w) + way * 360.0 * turn, GAP * min(1.0, w / 0.12))
+        if s < GO:                                     # at the lip: stretched tall, squashed thin, and in
+            v = (s - run) / (GO - run)
+            px = lip[0] + (MOUTH[0] - lip[0]) * v ** 0.8
+            py = lip[1] + (MOUTH[1] - lip[1]) * v
+            sx = LIP_SIZE * (0.07 + 0.93 * (1 - v) ** 1.7)
+            sy = LIP_SIZE * (1 + 0.32 * math.sin(math.pi * min(1.0, v / 0.55))) * (1 - 0.85 * max(0.0, (v - 0.45) / 0.55) ** 1.5)
+            return (px, py, sx, sy, 0.0, GAP * max(0.0, min(1.0, (0.92 - v) / 0.42)))
+        g = (s - GO - wait) / GROW
+        if g < 0:                                      # gone; the place waits for the next
+            return (hx, y, 0.0, 0.0, sway, 0.0)
+        if g < 1:                                      # a new one grows in its place, lands a touch big, settles
             size = g * (1 + 2 * self.pop * math.sin(math.pi * g))
-            return (hx, y, size, size, deg - math.copysign(50.0, turns) * (1 - g) ** 2)
-        return (hx, y, 1.0, 1.0, deg)
+            return (hx, y, size, size, sway - way * 50.0 * (1 - g) ** 2, 0.0)
+        return (hx, y, 1.0, 1.0, sway, 0.0)
+
+    def moving(self, piece, t):
+        return (t - piece[2]) % 1.0 < GO
 
     def keys(self, piece):
-        """[(time 0..1, x, y, sx, sy, deg)] for one loop, straight lines between them. The jump from the mouth
-        back to its place happens while it is nothing (scale 0), as two keys an instant apart."""
-        leave = piece[2]
+        """[(time 0..1, x, y, sx, sy, deg, gap)] for one loop, straight lines between them. The jump from the
+        mouth back to its place happens while it is nothing (scale 0), as two keys an instant apart."""
+        leave, wait = piece[2], piece[6]
+        run = GO * (1 - SQUEEZE)
         gone = leave + GO
         ts = {i / 24.0 for i in range(25)}
-        ts |= {leave + GO * i / 8.0 for i in range(8)}
-        ts |= {gone + 1e-4 + (GROW - 1e-4) * i / 6.0 for i in range(7)}
-        ts.add(gone - 1e-5)
+        ts |= {leave + run * i / 14.0 for i in range(15)}
+        ts |= {leave + run * 0.12 * i / 2.0 for i in range(3)}
+        ts |= {leave + run + (GO - run) * i / 8.0 for i in range(8)}
+        ts |= {gone - 1e-5, gone + 1e-5, gone + wait}
+        ts |= {gone + wait + 1e-4 + (GROW - 1e-4) * i / 6.0 for i in range(7)}
         return [(t,) + self.piece_now(piece, t) for t in sorted(x for x in ts if 0 <= x <= 1)]
 
 
@@ -287,16 +358,23 @@ final class RenderingFilmArt {{
 
     /** The still strip, drawn last. */
     static final String STRIP = "{strip}";
-    /** The frames (even-odd) and the pieces sitting in them; both slide by TRAVEL behind LANE_WINDOW. */
+    /** The frames (even-odd); they slide by TRAVEL behind LANE_WINDOW. */
     static final String LANE = "{lane}";
-    static final String IN_FRAMES = "{minis}";
+    /** The pieces as they sit in the frames, each about its own middle, and for each its keys as KEYS below (in
+     *  the lane's own place, before it slides): one pops up in the frame coming out as its piece goes in. */
+    static final String[] IN_FRAMES = {{
+{minis}
+    }};
+    static final float[][] IN_FRAME_KEYS = {{
+{mini_keys}
+    }};
     static final String LANE_WINDOW = "{clip_flat}";
     /** The ink the sprocket holes are cut in, and the holes, each about its own middle. */
     static final String BANDS = "{bands}";
     static final String[] HOLES = {{
 {holes}
     }};
-    /** For each hole, as KEYS below. A hole is never clipped: it grows and shrinks at the ends of its row. */
+    /** For each hole, as KEYS below (gap always 0). A hole is never clipped: it grows and shrinks at the ends of its row. */
     static final float[][] HOLE_KEYS = {{
 {hole_keys}
     }};
@@ -305,7 +383,10 @@ final class RenderingFilmArt {{
     static final String[] PIECES = {{
 {pieces}
     }};
-    /** For each piece: time (0..1 of the loop), x, y, scale x, scale y, degrees; straight lines between rows. */
+    /** For each piece: time (0..1 of the loop), x, y, scale x, scale y, degrees, gap; straight lines between rows.
+     *  gap is the width of the knock-out line round a piece on the move: everything else is cut back that far
+     *  from its edge, so it passes in front. 0 while it rests. */
+    static final int KEY = 7;
     static final float[][] KEYS = {{
 {keys}
     }};
@@ -326,12 +407,14 @@ def java_art(look):
             vals = []
             for k in keys:
                 ux, uy = units(k[1], k[2])
-                vals.append('%.4ff, %sf, %sf, %.3ff, %.3ff, %.1ff' % (k[0], f(ux), f(uy), k[3], k[4], k[5]))
+                gap = k[6] if len(k) > 6 else 0.0
+                vals.append('%.4ff, %sf, %sf, %.3ff, %.3ff, %.1ff, %.2ff' % (k[0], f(ux), f(uy), k[3], k[4], k[5], gap))
             rows.append('        {' + ',  '.join(vals) + '}')
         return ',\n'.join(rows)
 
     return JAVA.format(look=look, w=f(w), h=f(h), ms=ms, travel=f(PITCH * SLOTS / UNIT), strip=strip(m),
-                       lane=''.join(lane_flat(m)), minis=minis(m), clip_flat=window('flat', m), bands=bands(m),
+                       lane=''.join(lane_flat(m)), minis=',\n'.join('        "%s"' % mini_d(x) for x in mini_list()),
+                       mini_keys=table(mini_keys(x, model.pop) for x in mini_list()), clip_flat=window('flat', m), bands=bands(m),
                        holes=',\n'.join('        "%s"' % hole_d(h) for h in holes()),
                        hole_keys=table(hole_keys(h) for h in holes()), pieces=pieces,
                        keys=table(model.keys(p) for p in PIECES), still=data(frame(model, 0.0)))
@@ -361,7 +444,7 @@ def frame(model, t):
     travel = PITCH * SLOTS * t
     slide = mul(m, mat(move=(travel, 0)))
     out = shape(strip(m))
-    out = add(out, lane(lane_flat(slide), minis(slide), 'flat'))
+    out = add(out, lane(lane_flat(slide), minis(slide, t, model.pop), 'flat'))
     row = shape(bands(m))
     for hole in holes():
         x, y, size, deg = hole_now(hole, t)
@@ -369,12 +452,21 @@ def frame(model, t):
             ux, uy = units(x, y)
             row = cut(row, shape(hole_d(hole, mul(mat((size, size), 0, (ux, uy)), mat(deg=deg)))))
     out = add(out, row)
+    rest, moved = [], []
     for piece in PIECES:
-        x, y, sx, sy, deg = model.piece_now(piece, t)
-        if sx <= 0.001 or sy <= 0.001:
+        x, y, sx, sy, deg, gap = model.piece_now(piece, t)
+        if sx <= 0.002 or sy <= 0.002:
             continue
         ux, uy = units(x, y)
-        out = add(out, shape(piece_d(piece[0], mul(mat((sx, sy), 0, (ux, uy)), mat(deg=deg)))))
+        p = shape(piece_d(piece[0], mul(mat((sx, sy), 0, (ux, uy)), mat(deg=deg))))
+        (moved if gap > 0.01 else rest).append((p, gap))
+    for p, _ in rest:
+        out = add(out, p)
+    for p, gap in moved:                               # a piece on the move passes in front: the rest is cut back
+        ring = shape(data(p))                          # from its edge by the knock-out line, then it is drawn whole
+        ring.stroke(2 * gap, pathops.LineCap.ROUND_CAP, pathops.LineJoin.ROUND_JOIN, 4)
+        ring.convertConicsToQuads(0.05)
+        out = add(cut(out, ring), p)
     return out
 
 

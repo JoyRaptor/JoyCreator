@@ -53,6 +53,10 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     /** Load water as it comes in (a stroke) or leave it asleep (an undo reloading tiles, the Lead's rule). */
     private var resumeOnLoad = true
     private var dryPending = false
+    /** Water ran here at the last [flush]: when it no longer does, the wash has dried ([waterDried]). */
+    private var ranWet = false
+    /** Tiles that left the atlas while water ran: when it dries, their stored water goes too, not only that of the tiles here. */
+    private val leftWet = HashSet<Long>()
     private val groundFromLook = HashSet<Long>()
 
     /**
@@ -213,6 +217,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         for (r in slots.residents()) if (r.dirty) writeBackSlot(r.slot, r.page.tileKey)
         pinned.clear(); admitted = false; slots.clear(); borrowedBlockTiles.clear(); media.setResidency(emptyMap()); media.waterPaused = emptySet()
         unpark()   // the water sleeps from its stores (as before the park)
+        ranWet = false; leftWet.clear()
         resetWater()
         meterGl?.release(); meterGl = null
         media.sleep()
@@ -638,7 +643,11 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             borrowedBlockTiles.remove(page.tileKey)
             dropFromTable(page.tileKey)
         }
-        override fun evicted(slot: Int, page: MediaAtlasPage) { evictions++; parkIfLive(slot, page.tileKey) }
+        override fun evicted(slot: Int, page: MediaAtlasPage) {
+            evictions++
+            if (media.wetActive && page.tileKey !in borrowedBlockTiles) leftWet += page.tileKey
+            parkIfLive(slot, page.tileKey)
+        }
         override fun prepareCommitAdmission(page: MediaAtlasPage, victim: MediaAtlasSlots.Resident?) = prepareParkAdmissionCommit()
         override fun commitAdmission(page: MediaAtlasPage, victim: MediaAtlasSlots.Resident?) = commitParkAdmission()
         override fun rollbackAdmission(page: MediaAtlasPage, victim: MediaAtlasSlots.Resident?) = rollbackParkAdmission()
@@ -864,20 +873,22 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private fun publishParked(id: String) {
         val p = park
         if (p == null || parkedMoved.isEmpty()) return
+        // Dried water reaches no store: what a parked tile still holds of it is only the last damp the drying left there.
+        val stores = if (media.wetActive) MediaStores.ALL else MediaStores.ALL - MediaStores.WATER.toSet()
         val away = parkedMoved.filter { key -> key in parked && slots.resident(page(key)) == null }
         for (key in parkedMoved) slots.resident(page(key))?.let { r ->
             slots.markDirty(r.page)
             pendingRect = union(pendingRect, tileRect(key))
-            pendingStores.addAll(MediaStores.ALL)
+            pendingStores.addAll(stores)
         }
         parkedMoved.clear()
         if (away.isEmpty()) return
-        val targets = try { paint.writableMediaTiles(id, away, MediaStores.ALL, plane) } catch (x: MediaRoomException) {
+        val targets = try { paint.writableMediaTiles(id, away, stores, plane) } catch (x: MediaRoomException) {
             // No room for these: the looks stand instead of stores that are behind them, and the refusal is said as usual.
             paint.distrustLooks(id, away, plane)
             throw x
         }
-        for (key in away) for (store in MediaStores.ALL) media.parkToStore(p, parked.getValue(key), store, targets.getValue(store).getValue(key))
+        for (key in away) for (store in stores) media.parkToStore(p, parked.getValue(key), store, targets.getValue(store).getValue(key))
     }
 
     /**
@@ -1017,6 +1028,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
             pendingRect = union(pendingRect, rect)
             for (key in keysIn(rect)) slots.resident(page(key))?.let { slots.markDirty(it.page) }
         }
+        if (media.wetActive) ranWet = true else if (ranWet) { ranWet = false; waterDried(id) }
         if (admitted && media.wetActive) {
             // The water's rectangle is mostly tiles that did not change (dry, maybe not even here): the look is redone
             // where the frame drew and where water lies (its extent), whose every read is held (MediaAtlasWater.mustStay).
@@ -1356,7 +1368,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     private fun forget() {
         dropWaterLook()
         storesOwed = false
-        layerId = null; dryPending = false; pendingStores.clear(); pendingRect = null; pinned.clear(); admitted = false; slots.clear(); borrowedBlockTiles.clear(); media.setResidency(emptyMap()); media.waterPaused = emptySet()
+        layerId = null; dryPending = false; ranWet = false; leftWet.clear(); pendingStores.clear(); pendingRect = null; pinned.clear(); admitted = false; slots.clear(); borrowedBlockTiles.clear(); media.setResidency(emptyMap()); media.waterPaused = emptySet()
         unpark()
         resetWater()
         meterGl?.release(); meterGl = null
@@ -1381,8 +1393,20 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
     /** Water stores let go by [dropDryWater] (bench). */
     var driedTiles = 0; private set
 
+    /**
+     * The last of the water has just dried. What ran in the park reaches the stores as dry paint and the park is let go, and
+     * no tile keeps stored water, here or away: a tile that had left kept its old water, so the dried wash ran again the next
+     * time that tile was loaded (L2, Note 9, 2026-12-22: 22 tiles). Before anything is loaded again (the look, below).
+     */
+    private fun waterDried(id: String) {
+        try { publishParked(id) } catch (x: MediaRoomException) { android.util.Log.w(TAG, "parked paint not kept: ${x.message}") }
+        unpark()
+        if (paint.mediaStrokeInProgress) dryPending = true else dropWater(id)
+    }
+
     private fun dropWater(id: String) {
-        val keys = heldKeys()
+        val keys = (heldKeys() + leftWet).distinct()
+        leftWet.clear()
         for (store in MediaStores.WATER) paint.dropMediaTiles(id, store, keys.filter { paint.mediaTile(id, store, it, plane) != null }, plane)
     }
 
@@ -1395,6 +1419,7 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         storesOwed = false   // the stroke they belonged to is undone (its waiting dabs go with it: MediaLayerEngine.stopWater)
         media.stopWater()
         unpark()   // the water stopped: what the stores hold now is the state
+        ranWet = false; leftWet.clear()   // stopped, not dried: the stores keep their water
         resumeOnLoad = false
         try { for (r in slots.residents()) loadSlot(r.slot, r.page.tileKey) } finally { resumeOnLoad = true }
         media.takeDirty(); media.takeDirtyStores()

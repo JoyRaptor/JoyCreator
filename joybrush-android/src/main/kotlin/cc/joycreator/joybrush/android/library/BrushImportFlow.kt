@@ -24,7 +24,7 @@ class BrushImportFlow(
     private val say: (String) -> Unit,
     /** BIM-e: a sentence with one button (text, button, what it does). */
     private val offer: (String, String, () -> Unit) -> Unit = { text, _, _ -> say(text) },
-    /** JBR-1: brushes from a file are in the list now; the screen shows them. */
+    /** BRA-1: brushes from a file are in the list now; the screen shows them. */
     private val arrived: () -> Unit = {},
 ) {
     /** The person's brushes from `Supplies/Brushes/`, empty until [load] finishes. UI thread. */

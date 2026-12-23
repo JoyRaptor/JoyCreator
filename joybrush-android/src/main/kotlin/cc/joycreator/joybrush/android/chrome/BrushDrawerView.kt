@@ -69,11 +69,11 @@ class BrushDrawerView(
     /** TAB-1 K10: standing as a tall side panel, so the drawer takes the height it is given instead of 45% of the screen. */
     private val tall: Boolean = false,
     /**
-     * JBR-1: the drawer's Find field was entered (true) or left (false). The phone's screen stands the sheet at the top while
+     * BRA-1: the drawer's Find field was entered (true) or left (false). The phone's screen stands the sheet at the top while
      * it is true, so the keyboard covers none of what was found.
      */
     private val onFinding: (Boolean) -> Unit = {},
-    /** JBR-1: open on [startKind] whatever it is (brushes just came in); false lets the tall panel open on Mine. */
+    /** BRA-1: open on [startKind] whatever it is (brushes just came in); false lets the tall panel open on Mine. */
     openOnStart: Boolean = false,
 ) : LinearLayout(kit.context) {
 
@@ -131,7 +131,7 @@ class BrushDrawerView(
     private val kindViews = HashMap<BrushShelf.Kind, TextView>()
     private var shown: BrushShelf.Kind = shelves.firstOrNull { it.first == startKind }?.first ?: BrushShelf.Kind.ALL
     private val strokeScroll = ScrollView(context).apply { isVerticalScrollBarEnabled = false }
-    /** JBR-1: the brought-in sets standing open on the Imported shelf (by name); null until it is first shown. */
+    /** BRA-1: the brought-in sets standing open on the Imported shelf (by name); null until it is first shown. */
     private var openSets: MutableSet<String>? = null
 
     /** The look the pictures are drawn in: the drawer ink, and the eraser strip tinted with it. */
@@ -149,7 +149,7 @@ class BrushDrawerView(
 
     /**
      * A row's place in the list. A set of hundreds of brushes keeps only the rows near the screen filled: each filled row
-     * holds a picture as wide as the drawer, so 500 of them would be about 160 MB (JBR-1).
+     * holds a picture as wide as the drawer, so 500 of them would be about 160 MB (BRA-1).
      */
     private class Place(val preset: BrushPreset, val shell: FrameLayout) { var slot: Slot? = null }
 
@@ -165,7 +165,7 @@ class BrushDrawerView(
         strokeScroll.setOnScrollChangeListener { _, _, _, _, _ -> askVisible() }
         strokeScroll.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> post { askVisible() } }
         addView(kindScroll, LayoutParams(kit.dpi(104f), LayoutParams.WRAP_CONTENT))
-        // JBR-1: Find and Import… stand still above the strokes. At the foot of the kinds Import… was out of sight.
+        // BRA-1: Find and Import… stand still above the strokes. At the foot of the kinds Import… was out of sight.
         val right = LinearLayout(context).apply { orientation = VERTICAL }
         if (swap == null) right.addView(findRow(), LayoutParams(LayoutParams.MATCH_PARENT, kit.dpi(FIND_DP)).apply { bottomMargin = kit.dpi(4f) })
         right.addView(strokeScroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -364,7 +364,7 @@ class BrushDrawerView(
     }
 
     /**
-     * JBR-1: brushes brought in stand under the name of the set they came with, in the set's own order, the newest set
+     * BRA-1: brushes brought in stand under the name of the set they came with, in the set's own order, the newest set
      * first. A tap on the name folds it; the newest and the one holding the brush in hand start open.
      */
     private fun showSets(list: List<BrushPreset>) {

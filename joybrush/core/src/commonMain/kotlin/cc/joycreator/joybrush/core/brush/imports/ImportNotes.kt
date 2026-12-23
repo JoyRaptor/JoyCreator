@@ -3,7 +3,7 @@ package cc.joycreator.joybrush.core.brush.imports
 import cc.joycreator.joybrush.core.brush.BrushPreset
 
 /**
- * JBR-1: what a brush remembers about the file it came from, for the person: its set, its place in it, when it came in
+ * BRA-1: what a brush remembers about the file it came from, for the person: its set, its place in it, when it came in
  * and what could not come along. Kept in the brush's own `extensions`, so it travels with the brush file. Nothing here
  * changes how a brush paints.
  */

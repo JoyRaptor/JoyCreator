@@ -5937,10 +5937,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /**
      * Before a paste of [clip], looking at [onLayer]: which of [moves] to use ([cc.joycreator.joybrush.androidkit.select.PasteLook.step],
-     * [from] the step of the newest copy put there) and what would keep it out of sight. [done] on the main thread.
+     * [from] the step of the newest copy put there, [ours] whether one was) and what would keep it out of sight. [done] on the main thread.
      */
     fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<cc.joycreator.joybrush.core.select.Homography>, from: Int,
-                  onLayer: String, done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) {
+                  ours: Boolean, onLayer: String, done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) {
         val layer = stackUi[onLayer] ?: run { done(cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(0, null)); return }
         val base = stackUi.clipBaseOf(layer.id)
         val veils = ArrayList<cc.joycreator.joybrush.androidkit.select.PasteLook.Veil>()
@@ -5956,7 +5956,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
         onGl {
             val answer = try {
-                val at = cc.joycreator.joybrush.androidkit.select.PasteLook.step(clip, moves, from) { engine.readPaintTile(layer.id, it) }
+                val at = cc.joycreator.joybrush.androidkit.select.PasteLook.step(clip, moves, from, ours) { engine.readPaintTile(layer.id, it) }
                 cc.joycreator.joybrush.androidkit.select.PasteLook.Answer(at, when {
                     layer.opacity <= 0f -> "\"${layer.name}\" is at 0% opacity, so it can't be seen."
                     base != null && !base.visible -> "\"${layer.name}\" is clipped to \"${base.name}\", which is hidden, so it can't be seen."

@@ -685,7 +685,7 @@ class SelectController(
         val moves = List((newest ?: 0) + 2) { pasteMove(box, it, PaintClipboard.fromPage) }
         val asked = android.os.SystemClock.uptimeMillis().coerceAtLeast(1L)
         lookingSince = asked
-        h.pasteLook(copied, moves, from, beside.substringAfter('/')) { look ->
+        h.pasteLook(copied, moves, from, newest != null, beside.substringAfter('/')) { look ->
             if (lookingSince != asked) return@pasteLook   // given up on, and asked again since
             lookingSince = 0L
             // another layer, drawing or copy since the question was asked: ask again about that one

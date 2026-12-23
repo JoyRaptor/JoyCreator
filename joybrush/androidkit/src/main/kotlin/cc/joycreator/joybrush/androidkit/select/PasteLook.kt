@@ -21,10 +21,28 @@ object PasteLook {
     /**
      * The step past the newest copy still standing: [from] is the step the newest one was put at, and a copy that was cut
      * away, undone or painted over is not standing, so its place is free. 0 when none stands at or below [from].
+     * [ours]: copies of this clip were pasted here before.
      */
-    fun step(clip: PaintClip, moves: List<Homography>, from: Int, read: (Long) -> ByteArray?): Int {
-        for (k in from.coerceAtMost(moves.size - 2) downTo 0) if (stands(clip, moves[k], read)) return k + 1
+    fun step(clip: PaintClip, moves: List<Homography>, from: Int, ours: Boolean = false, read: (Long) -> ByteArray?): Int {
+        for (k in from.coerceAtMost(moves.size - 2) downTo 0) if (if (ours) covered(clip, moves[k], read) else stands(clip, moves[k], read)) return k + 1
         return 0
+    }
+
+    /**
+     * Copies were put here before, and they overlap: soft edges and see-through paint are blended with what is under them,
+     * so they are not the same pixels any more. One stands where there is at least as much paint as the clip has, in its
+     * colour where it is solid (1 pixel in 10 may differ: something drawn over a copy does not take it away).
+     */
+    private fun covered(clip: PaintClip, move: Homography, read: (Long) -> ByteArray?): Boolean {
+        var same = 0L; var other = 0L
+        eachPixel(clip, move, read) { t, i, there, j, x, y ->
+            val a = t[i + 3].toInt() and 255
+            val alike = there != null && (there[j + 3].toInt() and 255) >= a - 2 &&
+                (a < 255 || (0..2).all { c -> abs((t[i + c].toInt() and 255) - (there[j + c].toInt() and 255)) <= 2 })
+            if (alike) same++ else if (clip.cover.coverage(x, y) == 255) other++
+            true
+        }
+        return same > 0 && other * 9L <= same
     }
 
     /** The clip's own paint, wholly selected, is what the layer holds there (1 pixel in 100 may differ). */

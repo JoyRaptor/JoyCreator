@@ -92,9 +92,10 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
         later(200) { if (ready() || left == 0) later(500, then) else once(ready, left - 1, then) }
     }
 
-    private fun page(then: (BenchPage) -> Unit) = canvas.benchState { s, why ->
+    private fun page(then: (BenchPage) -> Unit) { val t0 = android.os.SystemClock.uptimeMillis(); canvas.benchState { s, why ->
+        Log.i(BenchRunner.TAG, "moves page read in ${android.os.SystemClock.uptimeMillis() - t0} ms")
         if (active) { if (s == null) problems.add("could not read the page: $why"); later(0) { then(BenchPage(s?.planes?.get("visible").orEmpty(), s?.undoDepth ?: -1)) } }
-    }
+    } }
     private fun page(layer: String, then: (BenchPage) -> Unit) { if (canvas.activeLayerId != layer) canvas.selectLayer(layer); later(400) { page(then) } }
 
     /** A fresh drawing with a wavy stroke of paint (soft edges, two colours) in the middle of the first layer. */
@@ -143,7 +144,8 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
                 later(900, then)
             } else later(50) { wait(left - 1) }
         }
-        wait(400)
+        // software graphics can be a long time over one frame: this waits for the paste, the time is in the log
+        wait(1200)
     }
     private fun said() = (heard + listOfNotNull(select.lastNote)).joinToString(" | ")
     private fun newLayer(): String { check(canvas.addLayer()) { "no new layer" }; return canvas.activeLayerId }

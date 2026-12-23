@@ -247,8 +247,13 @@ def walk_count():
     drawing(True)
     same("after a drawing with a mark")
     things()                      # the Library is open: what is in it changes while the lobby waits behind it
+    # and a drawing gets another name behind the app's back, as any change the lobby is not told of
+    ix = "/sdcard/Android/data/%s/files/joybrush/library.json" % j.PKG
+    sh("sed -i 's/Drawing \\([0-9]\\)/Pony \\1/' " + ix)
+    named = "\"Pony " in sh("cat " + ix)
     back()
     time.sleep(12)
+    check(named and bool(find("Pony ")) and not find("Drawing 1") and not find("Drawing 2"), "count: a drawing renamed while the Library was open has its new name in the lobby's row (renamed: %s)" % named)
     a = door()
     shot("lobby after things came while the Library was open")
     b = held()

@@ -422,7 +422,7 @@ object OraExport {
             // block path applies — so a translucent or wrong-length paper is refused here, while the
             // caller's stream is still untouched, instead of producing a `data/0.png` that disagrees
             // with the `mergedimage.png` written on the next line.
-            val paper = paperRenderer?.invoke(rect)
+            val paper = paperRenderer?.let { ExportPicture.renderInBands(rect, render = it) }
             if (paper != null) RegionRenderer.requireOpaquePaper(paper, rect)
             return paper ?: paperPixels(rect, requireNotNull(this.paper) { "a Paper entry with no paper colour" })
         }
@@ -436,8 +436,8 @@ object OraExport {
      * THREE SEPARATE CEILINGS, because they are three different facts and the smallest one is not
      * the interesting one. A board of no room is a document that cannot be drawn on. A side over
      * 65535 cannot be a PNG at all, which the renderer's pixel budget does not notice: 65536 by 1 is
-     * one pixel past the cap nowhere near it. And a board over [MAX_REGION_PX] is refused by the
-     * renderer itself, with the same number in the same words, a few lines later.
+     * one pixel past the cap nowhere near it. And a board over [ExportPicture.MAX_PICTURE_PX] holds more than
+     * one picture can; below that the layers and the merged picture are rendered in bands.
      */
     private fun boardOf(doc: JbDocument, boardId: String, maxSide: Int = MAX_PNG_SIDE): RectPx {
         val board = doc.boards.firstOrNull { it.id == boardId }
@@ -455,9 +455,9 @@ object OraExport {
             )
         }
         val px = rect.w.toLong() * rect.h.toLong()
-        if (px > MAX_REGION_PX) {
+        if (px > ExportPicture.MAX_PICTURE_PX) {
             throw JbArchiveException(
-                "board \"$boardId\" is $px pixels, and the most one export will render is $MAX_REGION_PX. " +
+                "board \"$boardId\" is $px pixels, and the most one export will render is ${ExportPicture.MAX_PICTURE_PX}. " +
                     "Export a smaller area, or a piece of it at a time.",
             )
         }

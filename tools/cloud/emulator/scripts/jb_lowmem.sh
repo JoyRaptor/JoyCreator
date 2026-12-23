@@ -39,10 +39,11 @@ then_use() { name=$1; p=$(pid); shot "${name}_in"
   n=$(layers "${name}_a"); tap_text "Add a layer above" >/dev/null; settle 4; m=$(layers "${name}_b")
   tap_text "=Undo" >/dev/null; settle 4; u=$(layers "${name}_c")
   before=$(exports); psd; after=$(exports); shot "${name}_out"
-  # a page from a photo is past a layered file: it must say so, and still save as a picture
-  case $name in new_12mp|new_48mp) [ "$after" = "$before" ] && echo "STEP $name PSD refused" || echo "RESULT FAIL $name PSD was written"
+  # a page from a photo must also save as a flat picture, from the export sheet
+  case $name in new_12mp|new_48mp)
     before=$(pngs); tap_text "Joybot"; settle 3; tap_text "Files:" || tap_text "Files"; settle 2; tap_text "Export…"; settle 3; tap_text "This board"; settle 2
-    tap_text "Choose a format" || tap_text "Export  "; settle 4; tap_text "=Export"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 25; after=$(pngs); shot "${name}_png";; esac
+    tap_text "Choose a format" || tap_text "Export  "; settle 4; tap_text "=Export" || tap_text "Export Board"; settle 6; tap_text "=SAVE" || tap_text "=Save" || tap_text "SAVE"; settle 30; after=$(pngs); shot "${name}_png"
+    [ "$after" != "$before" ] && echo "RESULT PASS ${name} png written" || echo "RESULT FAIL ${name} no png";; esac
   echo "STEP $name layers $n -> $m -> $u, psd written: $([ "$after" != "$before" ] && echo yes || echo no)"
   if [ "$(pid)" != "$p" ]; then echo "RESULT FAIL $name closed by itself"
   elif [ "$after" = "$before" ]; then echo "RESULT FAIL $name no export"

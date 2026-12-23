@@ -53,7 +53,7 @@ final class CaptureFull {
     private final CaptureCamera camera;
     private final SharedPreferencesManager prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final View top, row, eye, prompterToggle;
+    private final View top, row, eye, prompterToggle, asleep;
     private final LinearLayout content, side;
     private final LensRow lens;
     private final FrameLayout picture;
@@ -84,6 +84,7 @@ final class CaptureFull {
         lens = root.findViewById(R.id.capture_lens_row);
         picture = root.findViewById(R.id.capture_picture);
         eye = root.findViewById(R.id.capture_eye);
+        asleep = root.findViewById(R.id.capture_sleep_words);
         prompterToggle = root.findViewById(R.id.capture_prompter_toggle);
 
         bar = new FrameLayout(c);
@@ -238,6 +239,7 @@ final class CaptureFull {
         picture.setBackground(pictureWas);
         picture.setKeepScreenOn(false);
         for (Map.Entry<View, int[]> e : edges.entrySet()) margins(e.getKey(), e.getValue(), 0, 0, 0);
+        seatWords(Gravity.BOTTOM, dp(28));
         window(false);
     }
 
@@ -302,9 +304,21 @@ final class CaptureFull {
     private void seatPills() {
         FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) pills.getLayoutParams();
         int want = ((FrameLayout.LayoutParams) strip.getLayoutParams()).bottomMargin + strip.getHeight() + dp(10);
+        // "Picture hidden" keeps clear of the buttons: above the pills, or at the top when the phone lies on its side.
+        if (on) seatWords(sideways ? Gravity.TOP : Gravity.BOTTOM, sideways ? dp(60) : want + dp(46));
         if (p.bottomMargin == want) return;
         p.bottomMargin = want;
         pills.setLayoutParams(p);
+    }
+
+    private void seatWords(int gravity, int margin) {
+        FrameLayout.LayoutParams a = (FrameLayout.LayoutParams) asleep.getLayoutParams();
+        int top = gravity == Gravity.TOP ? margin : 0, bottom = gravity == Gravity.TOP ? 0 : margin;
+        if (a.gravity == gravity && a.topMargin == top && a.bottomMargin == bottom) return;
+        a.gravity = gravity;
+        a.topMargin = top;
+        a.bottomMargin = bottom;
+        asleep.setLayoutParams(a);
     }
 
     // ── the buttons come and go ───────────────────────────────────────────────

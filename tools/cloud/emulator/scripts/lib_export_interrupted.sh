@@ -1,5 +1,6 @@
 # A 15 minute film (three parts) while things go wrong: the export's process killed twice, the phone full halfway, then low
 # battery, battery saver, heat, a call, the screen off and another app in front. The person is told, and nothing made is lost.
+# One walk each (export_killed, export_killed_thrice, export_fills_up, export_busy_phone): together they outlast a run.
 . "$HERE_LIB/lib_edge_studio.sh"
 through_intro; settle 2
 yes_no() { if [ "$2" = 1 ]; then say "PASS $1"; else say "FAIL $1"; fi; }
@@ -26,10 +27,19 @@ length() {   # seconds of the newest exported film, wherever it landed
     case "$f" in /*) adb pull "$f" /tmp/out.mp4 >/dev/null;; ?*) adb exec-out run-as $PKG cat "$f" > /tmp/out.mp4;; esac
     ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/out.mp4 | cut -d. -f1
 }
+long_film() {   # <id> [quality]
+    proj $1 "$six"; sed -i "s/\"HIGH\"/\"${2:-LOW}\"/" /tmp/edge_p.json
+    adb push /tmp/edge_p.json /data/local/tmp/edge_p.json >/dev/null; in_app "cp /data/local/tmp/edge_p.json files/faditor/projects/$1/project.json"
+}
 adb shell touch /data/local/tmp/TEST_mark
 
+if [ "$ONLY" = killed ]; then
+echo "=== a small picture at the best quality does not ask for gigabytes"
+long_film TEST-small HIGH; start_export TEST-small
+[ -n "$(going)" ] && [ -z "$(ledger)" ] && r=1 || r=0; yes_no "small film: it starts" $r
+forget
 echo "=== the process is killed after the first part, with the person elsewhere"
-proj TEST-killed "$six"; start_export TEST-killed
+long_film TEST-killed; start_export TEST-killed
 wait_parts 1; before=$(stamps); echo "$before"
 in_app "kill -9 $(going)"; sleep 3; echo "right after: process '$(going)'"
 for i in $(seq 1 30); do [ -n "$(going)" ] && break; sleep 2; done
@@ -43,16 +53,20 @@ if [ $r = 1 ]; then
 fi
 calm killed
 
+fi
+if [ "$ONLY" = thrice ]; then
 echo "=== killed again and again: it stops trying and says so"
-forget; proj TEST-twice "$six"; start_export TEST-twice; wait_parts 1
+forget; long_film TEST-twice; start_export TEST-twice; wait_parts 1
 for k in 1 2 3; do in_app "kill -9 $(going)"; for i in $(seq 1 45); do [ -n "$(going)" ] && [ -n "$(notes | grep %)" ] && break; sleep 2; done; sleep 5; done
 [ -n "$(notes | grep %)" ] && r=0 || r=1; yes_no "killed three times: it is not still trying" $r
 notes | tee "$OUT/twice_notes.txt"; grep -qiE "stopped|did not finish" "$OUT/twice_notes.txt" && r=1 || r=0; yes_no "killed three times: the notice says it stopped" $r
 open_studio TEST-twice; settle 6; see twice_back
 has "Retry" && r=1 || r=0; yes_no "killed three times: the editor offers to go on" $r
 
+fi
+if [ "$ONLY" = fills ]; then
 echo "=== the phone fills up halfway"
-forget; proj TEST-fills "$six"; start_export TEST-fills; wait_parts 1; before=$(stamps)
+forget; long_film TEST-fills; start_export TEST-fills; wait_parts 1; before=$(stamps)
 FREE=$(adb shell df /data | tail -1 | awk '{print $4}')
 adb shell "fallocate -l $(( (FREE - 3000) * 1024 )) /data/local/tmp/TEST_fill"; adb shell df /data | tail -1
 wait_end 100; adb shell cmd statusbar expand-notifications; sleep 2; shot fills_notice; adb shell cmd statusbar collapse; notes | tee "$OUT/fills_notes.txt"
@@ -68,8 +82,10 @@ wait_end 300 error; [ "$(ledger)" = completed ] && r=1 || r=0; yes_no "full: wit
 first=$(echo "$before" | head -1); [ -n "$first" ] && stamps | grep -qF "$first" && r=1 || r=0; yes_no "full: the part already made is kept" $r
 adb shell rm -f /data/local/tmp/TEST_fill; calm full
 
+fi
+if [ "$ONLY" = busy ]; then
 echo "=== low battery, battery saver, heat, a call, the screen off, another app in front"
-forget; proj TEST-busy "$six"; start_export TEST-busy
+forget; long_film TEST-busy; start_export TEST-busy
 adb shell am start -a android.settings.SETTINGS >/dev/null; : > "$OUT/busy_said.txt"
 adb shell dumpsys battery unplug; adb shell dumpsys battery set level 4; adb shell settings put global low_power 1; adb shell cmd thermalservice override-status 4
 t0=$(date +%s); did=0
@@ -88,4 +104,5 @@ l=$(length busy); [ "${l:-0}" -ge 898 ] && [ "$l" -le 902 ] && r=1 || r=0; yes_n
 n=$(grep -cE " [0-9]*%" "$OUT/busy_said.txt"); k=$(grep -c "left" "$OUT/busy_said.txt"); echo "$k of $n looks said how long is left"
 [ "$n" -gt 0 ] && [ $(( k * 10 )) -ge $(( n * 7 )) ] && r=1 || r=0; yes_no "busy phone: how long is left is on the notice" $r
 calm busy
+fi
 grep -q "^F" "$RES" && echo "SOME FAILED" || echo "ALL PASS"

@@ -2000,8 +2000,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="32dp"
-                android:orientation="horizontal"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
                 android:visibility="gone">
+
+              <LinearLayout
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/export_btn_watch"
@@ -2023,6 +2029,16 @@
                     android:textColor="@color/s_go"
                     app:cornerRadius="24dp"
                     app:strokeColor="@color/s_go" />
+              </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/export_btn_library"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/library_export_show"
+                    android:textColor="@color/s_ink" />
             </LinearLayout>
         </LinearLayout>
     </FrameLayout>

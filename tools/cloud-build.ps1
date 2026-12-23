@@ -24,6 +24,8 @@
 #                                                   tests: all (default), draw, room, studio or a test class; fault: none, shift or rest; device: pixel_4
 #                                                   (default) or pixel_tablet, add :landscape or :portrait to turn it (pixel_4:landscape).
 #                                                   Exit code 0 = the tests passed.
+#   .\tools\cloud-build.ps1 gradle-cache [clear]    lists the Gradle caches all cloud builds start from; clear deletes them (the next
+#                                                   build fills them again). For a build that fails in seconds with "Could not find ....jar".
 # A debug build or emulator APK of a commit that is already built (or building) is reused; CLOUD_BUILD_FRESH=1 forces one.
 # runId defaults to the last run started from this worktree (build\cloud\last-run.json); "latest" = the newest run anyone started.
 #
@@ -667,6 +669,22 @@ switch ($Cmd) {
         Api "POST" "/actions/runs/$($Rest[0])/cancel" | Out-Null
         Write-Host "asked to stop run $($Rest[0])"
     }
+    "gradle-cache" {
+        # Only the home entries: they hold what Gradle remembers of the servers. The libraries themselves are kept apart and stay.
+        # CLOUD_BUILD_CACHE_REF=refs/heads/<branch> looks at one branch only.
+        $all = @(); $page = 1
+        do {
+            $got = @((Api GET "/actions/caches?per_page=100&page=$page$(if ($env:CLOUD_BUILD_CACHE_REF) { "&ref=$($env:CLOUD_BUILD_CACHE_REF)" })").actions_caches)
+            $all += $got; $page++
+        } while ($got.Count -eq 100)
+        $homes = @($all | Where-Object { $_.key -like "*gradle-home-v1*" })
+        foreach ($k in $homes) { Write-Host ("{0}  {1,5:N0} MB  {2}  {3}" -f $k.created_at, ($k.size_in_bytes / 1MB), $k.ref, $k.key) }
+        Write-Host "$($homes.Count) Gradle home entries, of $($all.Count) caches ($([math]::Round((($all | Measure-Object size_in_bytes -Sum).Sum) / 1GB, 1)) GB)"
+        if ($Rest.Count -ge 1 -and $Rest[0] -eq "clear") {
+            foreach ($k in $homes) { Api DELETE "/actions/caches/$($k.id)" | Out-Null }
+            Write-Host "deleted $($homes.Count)"
+        }
+    }
     "motion-emu" {
         # The Studio motion/order instrumented tests (.github/workflows/stu7-motion-emulator.yml): tests all, order, layer,
         # footage, ...; fault none or one the workflow lists; device pixel_4 or pixel_tablet.
@@ -682,7 +700,7 @@ switch ($Cmd) {
         } catch { Write-Host "no pictures to fetch: $($_.Exception.Message)" }
         if (-not $ok) { exit 1 }
     }
-    default { Get-Content $PSCommandPath -TotalCount 27 | ForEach-Object { $_ -replace '^# ?', '' } }
+    default { Get-Content $PSCommandPath -TotalCount 29 | ForEach-Object { $_ -replace '^# ?', '' } }
 }
 } catch {
     Write-Host "ERROR: $($_.Exception.Message)"

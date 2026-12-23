@@ -85,6 +85,8 @@ jobs:
           { echo "sdk.dir=$ANDROID_HOME"; echo "media3.patched.path=$RUNNER_TEMP/media3-patched"; echo "whisper.cpp.path=$RUNNER_TEMP/whisper.cpp"; } > local.properties
 
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true   # a job may end well after a build in it failed: it must not save the cache for everyone
 
       - name: Gradle settings for this runner
         run: |

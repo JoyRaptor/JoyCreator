@@ -140,6 +140,10 @@ jobs:
 
       - name: Gradle (with caching)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Never saved from a run that failed: a "this file does not exist" remembered in an outage broke every later build
+          # (12-23). job.status is read again when the job ends. Branches only read the cache, as the action does by itself.
+          cache-read-only: ${{ job.status != 'success' || github.ref_name != github.event.repository.default_branch }}
 
       - name: Harness jars (kept between runs; Maven Central answered 429 on every run)
         if: inputs.variant == 'tests'

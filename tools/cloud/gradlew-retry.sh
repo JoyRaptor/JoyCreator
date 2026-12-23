@@ -11,7 +11,7 @@
 NET='status code (429|5[0-9][0-9]) from server|Too Many Requests|Connection (reset|refused|timed out)|Read timed out|Remote host terminated|Premature end of Content-Length|Received fatal alert|Unexpected end of file from server|Could not install Gradle distribution'
 
 LOG="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/gradlew-retry-$$.log"
-MISSING='Could not find [^ ]+\.(jar|pom|module|aar) '
+MISSING='Could not find [^ ]+\.(jar|pom|module|aar) |Could not find [^ :]+:[^ :]+:[^ :]+\.$'
 tries=0
 refresh=()
 while :; do

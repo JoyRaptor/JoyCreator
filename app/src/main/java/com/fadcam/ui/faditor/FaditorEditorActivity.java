@@ -2043,7 +2043,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateVoiceoverButton();
         syncKeepScreenOn();
         placeSoundStart();
+        voiceClock.run();
     }
+
+    /**
+     * While the voice is recorded the play button is a red Stop, and the film's length gives its place to how long the
+     * recording is. Past the film's end nothing else moves: it went on unseen there, for minutes (12-23, a film by thumb).
+     */
+    private final Runnable voiceClock = new Runnable() {
+        @Override public void run() {
+            if (btnPlayPause == null || timeTotal == null || isDestroyed()) return;
+            btnPlayPause.removeCallbacks(this);
+            boolean on = recordingVoice();
+            btnPlayPause.setTextColor(on ? Studio.LIVE : Studio.INK);
+            com.fadcam.ui.faditor.SheetKit.label(btnPlayPause, getString(on ? R.string.sound_start_stop : R.string.faditor_play_pause));
+            timeTotal.setTextColor(on ? Studio.LIVE : Studio.INK_FAINT);
+            if (!on) { refreshTotalTimeDisplay(); return; }
+            btnPlayPause.setText("stop");
+            timeTotal.setText("\u25CF" + TimeFormatter.formatAuto(voiceoverRecorder.getDurationMs()));
+            btnPlayPause.postDelayed(this, 250);
+        }
+    };
 
     private void initSoundDesk() {
         android.widget.FrameLayout stage = findViewById(R.id.player_container);
@@ -14500,7 +14520,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void updatePlayPauseButton(boolean isPlaying) {
-        btnPlayPause.setText(isPlaying ? "pause" : "play_arrow");
+        btnPlayPause.setText(recordingVoice() ? "stop" : isPlaying ? "pause" : "play_arrow");
         cc.joycreator.textlab.LookQuiet.hold(cc.joycreator.textlab.LookQuiet.PLAYING, isPlaying);
         pokeRestFrame();   // STU-7 §K.3: play takes the frame at rest away; pause looks again
         // F3c (PERF_SPEC_LONGFILE_20260718): every play/pause transition funnels through

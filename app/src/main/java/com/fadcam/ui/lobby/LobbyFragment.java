@@ -190,7 +190,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     @Nullable private LobbyHeroMotion heroMotion;
     /** An overlay (Library, Settings, Trash...) covers the lobby: the hero holds still under it. */
     private final androidx.fragment.app.FragmentManager.OnBackStackChangedListener overlayWatch =
-            this::syncHeroMotion;
+            this::onOverlays;
     private View heroWash, heroBar;
     private TextView heroTag, heroEmpty, heroName, heroSub, heroAction;
     private TextView statIcon, statText, wordmark;
@@ -501,11 +501,28 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(() -> ui.post(() -> {
             if (!isAdded()) return;
             reloadAsync();
+            loadGlanceSoon();   // the Library's number too: it said "1 item" after a blank drawing was dropped
         }));
+    }
+
+    /** A screen over the lobby opened or closed. Closed: the Library may hold other things now, so count again. */
+    private void onOverlays() {
+        syncHeroMotion();
+        if (isResumed() && getActivity() != null
+                && getActivity().getSupportFragmentManager().getBackStackEntryCount() == 0) loadGlanceSoon();
+    }
+
+    private final Runnable glanceAgain = () -> { if (isAdded() && isResumed()) loadGlance(); };
+
+    /** Several changes close together (a drawing's file, then its picture) are one read of the Library. */
+    private void loadGlanceSoon() {
+        ui.removeCallbacks(glanceAgain);
+        ui.postDelayed(glanceAgain, 400);
     }
 
     @Override
     public void onPause() {
+        ui.removeCallbacks(glanceAgain);
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();

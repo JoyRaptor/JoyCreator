@@ -234,6 +234,13 @@ public final class TroubleE2E {
         check("offline from the start: says nothing was changed", nothing(t.said), "said: " + t.said);
     }
 
+    /** An AI on her own computer, by its Wi-Fi address: this phone refuses to send unprotected words, and says so. */
+    static void refusedHere() {
+        String s = JoybotAgent.friendlyNetworkError(new java.io.IOException("Cleartext HTTP traffic to 192.168.1.20 not permitted"));
+        plain("refused by this phone", s);
+        check("refused by this phone: points to the cable", s.contains("USB cable") && !s.contains("Try again in a moment"), "said: " + s);
+    }
+
     // ── 3. A reply cut off ──
     static void cut() throws Exception {
         Told t = run(project(), "what would suit the mood of this video?", turn("{\"text\":\"Something slow and warm, with\",\"drop\":true}"));
@@ -439,6 +446,7 @@ public final class TroubleE2E {
         fixture = JoybotBench.read(new File(JoybotBench.HOME, "fixtures/studio-basic.project.json"));
         service();
         halfway();
+        refusedHere();
         cut();
         impossible();
         closedAndTwo();

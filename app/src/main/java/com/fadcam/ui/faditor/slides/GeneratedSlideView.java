@@ -59,6 +59,7 @@ public class GeneratedSlideView extends WebView {
         settings.setUseWideViewPort(false);
         settings.setLoadWithOverviewMode(false);
 
+        SlideOfflineClient.guard(this);
         setWebChromeClient(new WebChromeClient() {
             @Override
             public void onReceivedTitle(WebView view, String title) {

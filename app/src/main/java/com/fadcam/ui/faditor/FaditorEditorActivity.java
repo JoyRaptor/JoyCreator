@@ -57996,6 +57996,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             if (asObject) {
                 finishSlideObjectImport(applier.getLastGeneratedClipId());
+                sayIfSlideKeptOffline(html);
                 FLog.d(TAG, "Imported external slide as an object at " + startMs
                         + "ms duration=" + durationMs + "ms source=" + sourceLabel);
                 return;
@@ -58016,6 +58017,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             // TODO(strings)
             JoyToast.done(this, R.string.studio_toast_animated_slide_added_preparing_video_in, Toast.LENGTH_SHORT).show();
+            sayIfSlideKeptOffline(html);
             FLog.d(TAG, "Imported external slide at index " + insertIndex
                     + " duration=" + durationMs + "ms source=" + sourceLabel
                     + " contractV=" + contractVersion);
@@ -58023,6 +58025,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.e(TAG, "Slide import failed", e);
             // TODO(strings)
             JoyToast.error(this, R.string.studio_toast_slide_import_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** A slide that asked for something from the internet: say it was left out (its picture is a note, SlideOffline). */
+    private void sayIfSlideKeptOffline(@NonNull String html) {
+        if (com.fadcam.ui.faditor.slides.SlideOffline.wantsOutside(html)) {
+            JoyToast.makeText(this, R.string.slide_kept_offline, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -58188,6 +58197,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 endStructuralEdit(slideAnchors, "slideCode");
             }
 
+            sayIfSlideKeptOffline(html);
             loadedSlideClipId = null;
             hideSlidePreview();
             selectSegment(clipIndex);

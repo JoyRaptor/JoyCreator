@@ -6,4 +6,8 @@
     <string name="studio_slideimport_as_object">An object on top (move and key it)</string>
     <string name="studio_slide_object_added">Slide added on top. Preparing it in the background…</string>
     <string name="studio_slide_object_undo">Add slide object</string>
+    <!-- Drawn in the slide where a picture was left out. Keep each short: it has to fit the picture's room. -->
+    <string name="slide_picture_left_out">Picture left out</string>
+    <string name="slide_picture_left_out_why">It was on the internet</string>
+    <string name="slide_kept_offline">This slide asked for something from the internet. Slides stay on your phone, so it was left out.</string>
 </resources>

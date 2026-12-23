@@ -14,6 +14,7 @@ import com.fadcam.ui.faditor.slides.SlideCache;
 import com.fadcam.ui.faditor.slides.SlideContract;
 import com.fadcam.ui.faditor.slides.SlideFiles;
 import com.fadcam.ui.faditor.slides.SlideHtmlReader;
+import com.fadcam.ui.faditor.slides.SlideOffline;
 import com.fadcam.ui.faditor.slides.SlideRenderer;
 
 import java.io.File;
@@ -145,7 +146,8 @@ final class SlideActions {
 
         String w = shorten(visibleWords(html));
         String name = w.isEmpty() ? "The slide" : "The slide \"" + w + "\"";
-        return ActionResult.changed(name + " has the new code. Its place and length on the timeline stay the same.",
+        return ActionResult.changed(name + " has the new code. Its place and length on the timeline stay the same."
+                                + (SlideOffline.wantsOutside(html) ? " " + ctx.app.getString(com.fadcam.R.string.slide_kept_offline) : ""),
                         Arrays.asList(f.id))
                 .withDetail("It is drawn again from the new code the next time it is needed.");
     }

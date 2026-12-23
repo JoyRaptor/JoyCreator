@@ -429,7 +429,7 @@ public final class HelpBook {
                             + "computer, then Open the door, and say the words it shows to Claude Code or Codex. Your phone "
                             + "and computer talk over your own Wi-Fi (or a USB cable); nothing goes through us. Locked things "
                             + "stay locked, deletes wait for your tap here, and each burst of changes is one Undo. To talk to "
-                            + "OpenCode or Hermes on your computer from this chat, say “talk to OpenCode”: I pass your words "
+                            + "OpenCode or Hermes on your computer from this chat, say “talk to OpenCode” (over a USB cable for now, not Wi-Fi): I pass your words "
                             + "on and bring its answers back. Claude Code and Codex can't be talked to from here yet; Claude "
                             + "Code's own Remote Control works from the Claude app.", "bridge", null),
             new Topic("joybot", "what can you do|who are you|help me|what do you do|what can joybot do",

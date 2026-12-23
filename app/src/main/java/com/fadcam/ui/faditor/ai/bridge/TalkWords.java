@@ -95,27 +95,51 @@ public final class TalkWords {
 
     /**
      * The steps on the computer. {@code doorOpen}: the computer already has my tools (the door is
-     * open); else step one is opening it.
+     * open); else step one is opening it. {@code wifi}: whether this phone may talk to it over Wi-Fi; when not, the
+     * cable is the only way shown.
      */
     @NonNull
-    public static String steps(@NonNull ComputerAi.Kind kind, @NonNull String secret, boolean doorOpen) {
+    public static String steps(@NonNull ComputerAi.Kind kind, @NonNull String secret, boolean doorOpen, boolean wifi) {
         StringBuilder b = new StringBuilder();
         int n = 1;
         if (!doorOpen) {
             b.append(n++).append(". Give ").append(kind.shown).append(" my tools first: tap “Connect my computer”.\n");
         }
+        if (!wifi) {
+            b.append(n++).append(". Plug this phone into your computer with a USB cable (USB debugging on, in the phone's "
+                    + "developer options).\n");
+            b.append(n++).append(". On your computer, in a terminal, run:\n").append(cableCommand(kind)).append('\n')
+                    .append(command(kind, secret)).append('\n')
+                    .append("(Windows PowerShell: the same first line, then ").append(windowsCommand(kind, secret)).append(")\n");
+            b.append(n).append(". Tap “USB cable”.\n\n").append(noWifiYet()).append("\n\n")
+                    .append("I made up its password, so there's nothing for you to type. It stays on this phone.");
+            return b.toString();
+        }
         b.append(n++).append(". On your computer, in a terminal, run:\n").append(command(kind, secret)).append('\n')
                 .append("(Windows PowerShell: ").append(windowsCommand(kind, secret)).append(")\n");
         b.append(n).append(". Tell me your computer's address (like 192.168.1.20). ")
                 .append(kind.shown).append(" shows it, or it's in your Wi-Fi settings.\n\n")
-                .append("A USB cable instead of Wi-Fi: run adb reverse tcp:").append(kind.port).append(" tcp:").append(kind.port)
+                .append("A USB cable instead of Wi-Fi: run ").append(cableCommand(kind))
                 .append(" on the computer and tell me “usb”.\n\n")
                 .append("I made up its password, so there's nothing for you to type. It stays on this phone.");
         return b.toString();
     }
 
+    /** Lets the computer's AI answer through the USB cable. */
     @NonNull
-    public static String askAddress(@NonNull ComputerAi.Kind kind, @Nullable String guess) {
+    public static String cableCommand(@NonNull ComputerAi.Kind kind) {
+        return "adb reverse tcp:" + kind.port + " tcp:" + kind.port;
+    }
+
+    /** Why only the cable, for now. */
+    @NonNull
+    public static String noWifiYet() {
+        return "Wi-Fi isn't ready yet: your words would cross it unprotected, so this phone doesn't let me.";
+    }
+
+    @NonNull
+    public static String askAddress(@NonNull ComputerAi.Kind kind, @Nullable String guess, boolean wifi) {
+        if (!wifi) return "When " + kind.shown + " is running and the cable is in, tap USB cable.";
         if (guess != null) {
             return "Your computer that has my tools is at " + guess + ". Is " + kind.shown + " on that one? "
                     + "Tap it, or type another address.";
@@ -219,6 +243,9 @@ public final class TalkWords {
             case OFFLINE:
                 return "I can't reach " + k + " on your computer. Is the computer awake, on the same Wi-Fi as this "
                         + "phone, and is " + k + " still running there?";
+            case WIFI_NOT_YET:
+                return "I can't talk to " + k + " over Wi-Fi yet. Your words would cross it unprotected, so this phone "
+                        + "stopped me, and nothing was sent. For now, use a USB cable between this phone and your computer.";
             case WRONG_PASSWORD:
                 return k + " didn't accept my password. Run the command I gave you again (it carries the password), "
                         + "or paste its password here.";

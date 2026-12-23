@@ -2456,6 +2456,11 @@ public final class JoybotAgent {
             return "I can't reach the AI service — check the internet, or the address in ⚙. "
                     + "The buttons below still work offline.";
         }
+        if (com.fadcam.ui.faditor.ai.bridge.TalkClient.isRefusedHere(e)) {
+            return "That address isn't protected, so this phone won't send your words to it over Wi-Fi, and nothing was sent. "
+                    + "For an AI on your own computer, use a USB cable for now: run adb reverse there with its port, and put "
+                    + "localhost with that port in ⚙ › Address.";
+        }
         if (e instanceof java.net.SocketTimeoutException) {
             return "The AI service took too long to answer. Try again in a moment.";
         }

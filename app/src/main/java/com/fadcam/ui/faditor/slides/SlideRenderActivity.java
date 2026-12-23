@@ -235,6 +235,7 @@ public class SlideRenderActivity extends Activity {
         // Map CSS px 1:1 to layout px regardless of device density.
         webView.setInitialScale(100);
 
+        SlideOfflineClient.guard(webView);
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onReceivedTitle(WebView view, String title) {

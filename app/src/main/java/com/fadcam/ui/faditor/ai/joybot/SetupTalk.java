@@ -69,7 +69,7 @@ public final class SetupTalk {
             default:
                 return "Paste its key here and I'll work out whose it is: I know OpenRouter, OpenAI, Anthropic, "
                         + "Google Gemini, Groq and xAI. An AI running on your own computer (like Ollama or "
-                        + "LM Studio) goes in ⚙ › Address instead.\n\n" + PROMISE;
+                        + "LM Studio) goes in ⚙ › Address instead, over a USB cable: Wi-Fi isn't ready yet.\n\n" + PROMISE;
         }
     }
 

@@ -90,11 +90,13 @@ public final class TalkFlow {
         secret = TalkWords.newSecret(new SecureRandom());
         boolean door = host.doorOpen();
         JoybotChatViews.Card card = JoybotChatViews.resultCard(c, "Let's connect " + which.shown + ".",
-                TalkWords.steps(which, secret, door));
+                TalkWords.steps(which, secret, door, wifi()));
+        // Over the cable, its line comes first (the same in every terminal).
+        final String cable = wifi() ? "" : TalkWords.cableCommand(which) + "\n";
         card.buttons.addView(JoybotChatViews.cardButton(c, "Copy", "Copy the command for a Mac or Linux terminal",
-                v -> copy(TalkWords.command(which, secret))));
+                v -> copy(cable + TalkWords.command(which, secret))));
         card.buttons.addView(JoybotChatViews.cardButton(c, "Copy (Windows)", "Copy the command for Windows PowerShell",
-                v -> copy(TalkWords.windowsCommand(which, secret))));
+                v -> copy(cable + TalkWords.windowsCommand(which, secret))));
         if (!door) {
             card.buttons.addView(JoybotChatViews.cardButton(c, "Connect my computer",
                     "Give " + which.shown + " my tools first", v -> host.openBridge()));
@@ -104,16 +106,24 @@ public final class TalkFlow {
         askAddress();
     }
 
+    /**
+     * Whether this phone lets me talk to a computer over Wi-Fi: its own rule (network_security_config) refuses unprotected
+     * addresses. Asked, not assumed, so the Wi-Fi way comes back by itself the day it is protected.
+     */
+    private static boolean wifi() {
+        return android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("192.168.1.20");
+    }
+
     private void askAddress() {
         ComputerAi.Kind k = kind;
         if (k == null) return;
         expectingAddress = true;
         String paired = host.pairedComputer();
         // A computer on the cable came in as the phone's own loopback: that's the USB button, not an address.
-        final String guess = paired == null || paired.startsWith("127.") || paired.contains(":") ? null : paired;
+        final String guess = !wifi() || paired == null || paired.startsWith("127.") || paired.contains(":") ? null : paired;
         String guessBase = guess == null ? null : ComputerAi.address(guess, k);
         Context c = host.context();
-        JoybotChatViews.Card card = JoybotChatViews.resultCard(c, TalkWords.askAddress(k, guessBase == null ? null : guess), null);
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(c, TalkWords.askAddress(k, guessBase == null ? null : guess, wifi()), null);
         if (guessBase != null) {
             card.buttons.addView(JoybotChatViews.cardButton(c, guess, "Talk to " + k.shown + " on that computer",
                     v -> gotAddress(guess)));
@@ -174,6 +184,8 @@ public final class TalkFlow {
                     host.show(card.root);
                     expectingSecret = true;
                     host.readyForSecret(true);
+                } else if (r.problem == TalkClient.Problem.WIFI_NOT_YET) {
+                    askAddress();
                 } else {
                     JoybotChatViews.Card card = JoybotChatViews.resultCard(c, "When it's running, try again.", null);
                     card.buttons.addView(JoybotChatViews.cardButton(c, "Try again", "Knock on its door again",

@@ -36,6 +36,7 @@ public class TalkTest {
         final List<Map<String, String>> headers = new ArrayList<>();
         final List<String> bodies = new ArrayList<>();
         boolean offline;
+        String refusal = "no route";
         boolean cancelled;
 
         void on(String methodPath, int code, String body) { answers.put(methodPath, new TalkClient.Response(code, body)); }
@@ -46,7 +47,7 @@ public class TalkTest {
             asked.add(method + " " + path);
             headers.add(h);
             bodies.add(body);
-            if (offline) throw new IOException("no route");
+            if (offline) throw new IOException(refusal);
             String key = method + " " + path.replaceFirst("\\?.*$", "");
             TalkClient.Response r = answers.get(key);
             return r != null ? r : new TalkClient.Response(404, "");
@@ -57,6 +58,7 @@ public class TalkTest {
 
     public static void main(String[] args) throws Exception {
         words();
+        wifiNotYet();
         addresses();
         openCodeLegacy();
         openCodeNew();
@@ -89,16 +91,38 @@ public class TalkTest {
             String s = TalkWords.problem(p, ComputerAi.Kind.OPENCODE);
             check("problem words in plain English: " + p, !s.isEmpty() && !s.matches("(?s).*(HTTP|[0-9]{3}|Exception|JSON|null).*"), s);
         }
-        String steps = TalkWords.steps(ComputerAi.Kind.OPENCODE, "s3cret-pass", true);
+        String steps = TalkWords.steps(ComputerAi.Kind.OPENCODE, "s3cret-pass", true, true);
         check("steps: OpenCode command carries the password and the port", steps.contains("opencode serve")
                 && steps.contains("s3cret-pass") && steps.contains("4096"), steps);
         check("steps: OpenCode offers the cable", steps.contains("adb reverse tcp:4096 tcp:4096"), steps);
-        String hs = TalkWords.steps(ComputerAi.Kind.HERMES, "k3y", true);
+        String hs = TalkWords.steps(ComputerAi.Kind.HERMES, "k3y", true, true);
         check("steps: Hermes turns on its API server with our key", hs.contains("API_SERVER_ENABLED=true")
                 && hs.contains("API_SERVER_KEY=k3y") && hs.contains("hermes gateway") && hs.contains("8642"), hs);
-        String noDoor = TalkWords.steps(ComputerAi.Kind.HERMES, "k3y", false);
+        String noDoor = TalkWords.steps(ComputerAi.Kind.HERMES, "k3y", false, true);
         check("steps: with the door shut, first open it (my tools)", noDoor.contains("Connect my computer"), noDoor);
         check("a made-up password is long and plain", TalkWords.newSecret(new java.security.SecureRandom()).matches("[a-z0-9]{16,}"), "");
+    }
+
+    /** This phone's own rule refuses unprotected words over Wi-Fi: said so, and the cable is the way shown. */
+    static void wifiNotYet() {
+        for (ComputerAi.Kind k : new ComputerAi.Kind[]{ComputerAi.Kind.OPENCODE, ComputerAi.Kind.HERMES}) {
+            FakeHttp h = new FakeHttp();
+            h.offline = true;
+            h.refusal = "Cleartext HTTP traffic to 192.168.1.20 not permitted";
+            TalkClient c = TalkClient.of(k, "http://192.168.1.20:4096", "p", h);
+            check("wifi: " + k.shown + " refused by this phone is told as such", c.check().problem == TalkClient.Problem.WIFI_NOT_YET, "");
+            check("wifi: " + k.shown + " a message too", c.send("hi").problem == TalkClient.Problem.WIFI_NOT_YET, "");
+            h.refusal = "no route";
+            check("wifi: " + k.shown + " a computer that is off is still just off", c.check().problem == TalkClient.Problem.OFFLINE, "");
+            String said = TalkWords.problem(TalkClient.Problem.WIFI_NOT_YET, k);
+            check("wifi: the words name the cable, say nothing was sent, and don't blame the computer", said.contains("USB cable")
+                    && said.contains("nothing was sent") && !said.contains("awake"), said);
+            String steps = TalkWords.steps(k, "s3cret", true, false);
+            check("wifi: the steps are the cable's, with both lines to run", steps.contains(TalkWords.cableCommand(k))
+                    && steps.contains(TalkWords.command(k, "s3cret")) && steps.contains("USB cable"), steps);
+            check("wifi: no address is asked for", !steps.contains("192.168") && !TalkWords.askAddress(k, null, false).contains("192.168"), steps);
+            check("wifi: when it is allowed again, the address is asked for", TalkWords.askAddress(k, null, true).contains("192.168"), "");
+        }
     }
 
     static void addresses() {

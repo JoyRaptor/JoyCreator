@@ -4931,7 +4931,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         TextView hint = new TextView(this);
         hint.setText("Free tiers available on OpenRouter for lower-end models.\n"
                 + "Any OpenAI-compatible service works: paste its key (the address fills in), or put "
-                + "its address above (https, or http://localhost for one running on this phone).\n"
+                + "its address above (https, or http://localhost for one running on this phone, "
+                + "or on your computer over a USB cable; not over Wi-Fi yet).\n"
                 + "More than one subscription? Add each as its own account: tap the model name at "
                 + "the top to switch.\n"
                 + "No key and no address: offline helper mode.");
@@ -6003,6 +6004,11 @@ public final class ChatPane extends android.content.ContextWrapper {
                     updateLastBotMessage(com.fadcam.ui.faditor.ai.bridge.TalkWords.problem(r.problem, link.kind));
                     nervous();
                     talkClient = null;   // the next message starts afresh
+                    if (r.problem == com.fadcam.ui.faditor.ai.bridge.TalkClient.Problem.WIFI_NOT_YET) {
+                        TalkLink.setOn(ChatPane.this, false);   // that link can't work: set it up over the cable
+                        refreshTalkBar();
+                        talkFlow.start(link.kind);
+                    }
                 }
                 // What it changed with my tools: now, and once its burst is over.
                 showBridgeTrails();

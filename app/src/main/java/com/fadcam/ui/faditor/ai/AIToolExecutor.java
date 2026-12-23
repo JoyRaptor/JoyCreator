@@ -22,6 +22,7 @@ import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.slides.SlideContract;
 import com.fadcam.ui.faditor.slides.SlideFiles;
+import com.fadcam.ui.faditor.slides.SlideOffline;
 import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.TranscriptionEngine;
 import com.fadcam.ui.faditor.transcript.Transcript;
@@ -859,7 +860,8 @@ public class AIToolExecutor {
             return "Created animated slide \"" + text + "\" (clip " + clipId + ", "
                     + w + "x" + h + ", " + durationMs + "ms, "
                     + (usedModel != null ? "model-authored" : "built-in template")
-                    + "). It will render to video on export.";
+                    + "). It will render to video on export."
+                    + (SlideOffline.wantsOutside(html) ? " " + context.getString(com.fadcam.R.string.slide_kept_offline) : "");
         } catch (Exception e) {
             FLog.e(TAG, "generate_slide failed", e);
             return "Error: " + e.getMessage();
@@ -888,10 +890,14 @@ public class AIToolExecutor {
         String reply = callOpenRouterForHtml(apiKey, model, system, text);
         if (reply != null) {
             String html = SlideContract.stripFences(reply);
-            if (SlideContract.validate(html) == null) {
+            String reason = SlideContract.validate(html);
+            if (reason == null && !SlideOffline.wantsOutside(html)) {
                 return new String[]{html, model};
             }
-            String reason = SlideContract.validate(html);
+            // Good but for something from the internet: asked once for one that holds everything itself. If that
+            // doesn't work out, this one is kept, with a note where the picture would have been.
+            String usable = reason == null ? html : null;
+            if (reason == null) reason = "it loads something from the internet. Everything must be inside the one file";
             String correction = system + "\n\nYour previous output violated: " + reason
                     + ". Fix and resend, raw HTML only.";
             String reply2 = callOpenRouterForHtml(apiKey, model, correction, text);
@@ -901,6 +907,7 @@ public class AIToolExecutor {
                     return new String[]{html2, model};
                 }
             }
+            if (usable != null) return new String[]{usable, model};
         }
         // Never let a bad model response break the user's project.
         return new String[]{builtInSlide(w, h, mode, text, durationMs, kind, mood), null};

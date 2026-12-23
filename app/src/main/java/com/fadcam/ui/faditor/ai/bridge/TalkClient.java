@@ -31,7 +31,7 @@ import java.util.Map;
 public abstract class TalkClient {
 
     /** What went wrong, in terms Joybot can explain ({@link TalkWords#problem}). */
-    public enum Problem { NONE, OFFLINE, WRONG_PASSWORD, NOT_THERE, ITS_OWN_TROUBLE, STOPPED }
+    public enum Problem { NONE, OFFLINE, WIFI_NOT_YET, WRONG_PASSWORD, NOT_THERE, ITS_OWN_TROUBLE, STOPPED }
 
     public static final class Reply {
         @NonNull public final Problem problem;
@@ -125,6 +125,20 @@ public abstract class TalkClient {
         return Problem.ITS_OWN_TROUBLE;
     }
 
+    /**
+     * A line that never opened. This phone refuses to send unprotected words over Wi-Fi (network_security_config); it says so
+     * as "Cleartext HTTP traffic to … not permitted" before anything is sent, and that is not the computer's fault.
+     */
+    @NonNull
+    static Problem problemOf(@NonNull IOException e) {
+        return isRefusedHere(e) ? Problem.WIFI_NOT_YET : Problem.OFFLINE;
+    }
+
+    /** Whether this phone itself refused the line because the address isn't protected (http over Wi-Fi). */
+    public static boolean isRefusedHere(@NonNull IOException e) {
+        return String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT).contains("cleartext");
+    }
+
     static boolean good(int code) { return code >= 200 && code < 300; }
 
     // ------------------------------------------------------------------ OpenCode
@@ -154,7 +168,7 @@ public abstract class TalkClient {
                 if (good(r.code)) { older = false; return Reply.of(""); }
                 return Reply.fail(problemOf(r.code));
             } catch (IOException e) {
-                return Reply.fail(stopped ? Problem.STOPPED : Problem.OFFLINE);
+                return Reply.fail(stopped ? Problem.STOPPED : problemOf(e));
             }
         }
 
@@ -167,7 +181,7 @@ public abstract class TalkClient {
                 }
                 return Boolean.TRUE.equals(older) ? sendOlder(text) : sendNewer(text);
             } catch (IOException e) {
-                return Reply.fail(stopped ? Problem.STOPPED : Problem.OFFLINE);
+                return Reply.fail(stopped ? Problem.STOPPED : problemOf(e));
             } catch (Exception e) {
                 return Reply.fail(stopped ? Problem.STOPPED : Problem.ITS_OWN_TROUBLE);
             }
@@ -274,7 +288,7 @@ public abstract class TalkClient {
                 r = http.send("GET", base + "/v1/models", headers(), null, CHECK_MS);   // this one checks the key
                 return good(r.code) ? Reply.of("") : Reply.fail(problemOf(r.code));
             } catch (IOException e) {
-                return Reply.fail(stopped ? Problem.STOPPED : Problem.OFFLINE);
+                return Reply.fail(stopped ? Problem.STOPPED : problemOf(e));
             }
         }
 
@@ -290,7 +304,7 @@ public abstract class TalkClient {
                 String said = m.optString("content").trim();
                 return said.isEmpty() ? Reply.fail(Problem.ITS_OWN_TROUBLE) : Reply.of(said);
             } catch (IOException e) {
-                return Reply.fail(stopped ? Problem.STOPPED : Problem.OFFLINE);
+                return Reply.fail(stopped ? Problem.STOPPED : problemOf(e));
             } catch (Exception e) {
                 return Reply.fail(stopped ? Problem.STOPPED : Problem.ITS_OWN_TROUBLE);
             }

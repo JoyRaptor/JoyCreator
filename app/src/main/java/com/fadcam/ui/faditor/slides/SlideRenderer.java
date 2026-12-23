@@ -72,9 +72,9 @@ public final class SlideRenderer {
     /**
      * Renderer/runtime revision folded into the state stamp: bumping it makes
      * every existing bake stale so runtime fixes (e.g. the true-duration seek
-     * rescale) reach already-rendered slides.
+     * rescale) reach already-rendered slides. r3: a picture from the internet is a note (12-23).
      */
-    private static final String RENDERER_REV = "r2";
+    private static final String RENDERER_REV = "r3";
 
     @NonNull
     public static String renderStateHash(@NonNull Clip clip, @NonNull GeneratedSource gs) {

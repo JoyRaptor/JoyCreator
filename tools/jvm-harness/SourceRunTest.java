@@ -52,7 +52,7 @@ public final class SourceRunTest {
         SourceRun run = null;
         long k = 0, startUs = 0;
         for (long[] p : pieces) {
-            int need = (int) Math.round((p[1] - p[0]) * f.rate / 1000.0);
+            int need = (int) Math.round((p[1] - p[0]) * f.rate / 1000.0) + f.rate / 4;   // a piece reads a little past its end, for steps that look ahead (FilePieceSound)
             Piece piece = new Piece(p[0] * 1000, need, keepMs * f.rate / 1000);
             if (run == null || !run.idle() || !run.reaches(piece.from)) {
                 run = new SourceRun(startUs = piece.from);

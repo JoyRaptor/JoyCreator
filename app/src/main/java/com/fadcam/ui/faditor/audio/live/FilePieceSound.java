@@ -34,8 +34,8 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 class FilePieceSound implements PieceSound, SourceRun.Feed {
     private static final String TAG = "FilePieceSound";
-    /** Half a second of 48 kHz stereo. */
-    private static final int KEEPS = 48_000 * 2 * 2 / 2;
+    /** What is read ahead, in ms; what a reader has kept for the next piece (SourceRun.BACK_MS) and a packet must fit at once. */
+    private static final int KEEPS_MS = 600;
 
     /** What all pieces share. */
     static final class Tools {
@@ -64,7 +64,8 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
     private long cameBytes;   // reading thread
 
     // the dry sound: written by the reading thread, taken by the mixer's
-    private final byte[] ring = new byte[KEEPS];
+    private final Object lock = new Object();
+    private byte[] ring = new byte[0];
     private int head, held;
     private int rate, channels;
 
@@ -92,19 +93,20 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
 
     @Override public boolean full() { return closed || ended || cameBytes >= needBytes; }
 
-    @Override public boolean room(int bytes) { synchronized (ring) { return ring.length - held >= bytes; } }
+    @Override public boolean room(int bytes) { synchronized (lock) { return ring.length == 0 || ring.length - held >= bytes; } }
 
     @Override public void begins(int rate, int channels) {
-        synchronized (ring) {
+        synchronized (lock) {
             this.rate = rate;
             this.channels = channels;
+            ring = new byte[(int) ((long) rate * KEEPS_MS / 1000) * channels * 2];
         }
         needed();
     }
 
     @Override public int take(byte[] pcm, int fromFrame, int frames) {
         int frame = channels * 2, n = (int) Math.min(frames, (needBytes - cameBytes + frame - 1) / frame) * frame;
-        synchronized (ring) {
+        synchronized (lock) {
             if (n > ring.length - held) { FLog.w(TAG, "a packet did not fit: " + n); n = (ring.length - held) / frame * frame; }
             int at = (head + held) % ring.length, first = Math.min(n, ring.length - at);
             System.arraycopy(pcm, fromFrame * frame, ring, at, first);
@@ -138,7 +140,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
     /** No more is read than what plays, and a little for steps that look ahead. */
     private void needed() {
         int r, c;
-        synchronized (ring) { r = rate; c = channels; }
+        synchronized (lock) { r = rate; c = channels; }
         if (r > 0) needBytes = Math.max(0, source(endFrame - skipped, r) + r / 4) * c * 2;
     }
 
@@ -155,7 +157,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
 
     @Override public boolean has(int frames) {
         if (ended) return true;
-        synchronized (ring) { return rate > 0 && held >= Math.min(ring.length * 3L / 4, source(frames, rate) * channels * 2); }
+        synchronized (lock) { return rate > 0 && held >= Math.min(ring.length * 3L / 4, source(frames, rate) * channels * 2); }
     }
 
     @Override public int skip(int frames) { return run(null, 0, frames); }
@@ -186,11 +188,11 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
         return 0;
     }
 
-    private boolean waiting() { synchronized (ring) { return held > 0; } }
+    private boolean waiting() { synchronized (lock) { return held > 0; } }
 
     private boolean begin() {
         int r, c;
-        synchronized (ring) { r = rate; c = channels; }
+        synchronized (lock) { r = rate; c = channels; }
         if (r <= 0) return false;
         LaneSpec s = spec;
         long inMs = skipped * 1000 / LaneMixer.RATE, local = s.localMs + inMs;
@@ -220,7 +222,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
 
     /** A hundredth of a second of the dry sound. */
     private boolean fetch() {
-        synchronized (ring) {
+        synchronized (lock) {
             int n = Math.min(held, rate / 100 * channels * 2);
             if (n <= 0) return false;
             if (dry.capacity() < n) dry = ByteBuffer.allocateDirect(n).order(ByteOrder.nativeOrder());

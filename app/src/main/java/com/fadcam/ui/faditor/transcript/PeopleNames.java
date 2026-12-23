@@ -51,6 +51,14 @@ public final class PeopleNames {
         return who;
     }
 
+    /** The same for a whole transcript, from its paragraphs alone. */
+    @NonNull
+    public static List<String> in(@NonNull Transcript t) {
+        List<String> out = new ArrayList<>();
+        for (String s : new java.util.TreeMap<>(t.paragraphSpeakers).values()) if (s != null && !s.trim().isEmpty() && !out.contains(s.trim())) out.add(s.trim());
+        return out;
+    }
+
     /** Everybody who has a name, in the order they first talk. */
     @NonNull
     public static List<String> all(@NonNull String[] each) {

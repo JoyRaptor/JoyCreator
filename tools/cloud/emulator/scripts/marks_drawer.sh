@@ -41,7 +41,8 @@ for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
 PY
 }
 open_marks; shot reopened; dump reopened
-if dump >/dev/null && python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Drop a bookmark" | grep -qv '^0$'; then
+dump >/dev/null   # (dump's own status is not the answer)
+if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Drop a bookmark" | grep -qv '^0$'; then
     tap_text "Bookmarks" >/dev/null 2>&1; settle 2
     N=$(count)
     tap_text "Move to the playhead" >/dev/null 2>&1; settle 2

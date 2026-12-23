@@ -259,6 +259,44 @@ def walk_toddler():
         check(not gone, "toddler: nothing in the folder is lost after tapping everything in %s %s" % (place, gone or ""))
 
 
+def walk_looks():
+    """The app's looks in the Library: each card draws its look, and a second visit has them at once."""
+    p = Person("looks")
+    fresh()
+    to_lobby(p)
+    goal(p, "a music visual, so the app's looks are there", "Make a new music visual", wait=20)
+
+    def supplies(name, waits):
+        library()
+        for _ in range(6):
+            if p.tap("Supplies and presets"):
+                break
+            swipe(900, 1972, 200, 1972, 300)
+            time.sleep(1.5)
+        for w in waits:
+            time.sleep(w)
+            shot("%s after %d s more" % (name, w))
+
+    def log(word):
+        return [l for l in sh("logcat -d | grep LookStripPictures").splitlines() if word in l]
+
+    p.goal("the pictures")
+    sh("logcat -c")
+    supplies("first visit", (1, 6, 12))
+    for i in range(5):
+        swipe(540, 1500, 540, 600, 500)
+        time.sleep(6)
+        shot("further down %d" % (i + 1))
+    p.done()
+    drawn, bad = log(": drawn"), log("no picture") + log("no answer") + log("cannot draw")
+    say("INFO", "looks: drawn %d, not drawn %d %s" % (len(drawn), len(bad), bad[:3]))
+    check(len(drawn) >= 20 and not bad, "looks: each look draws itself")
+    sh("am force-stop " + j.PKG + "; logcat -c")
+    restart()
+    supplies("second visit", (1, 3))
+    check(not log(": drawn"), "looks: a second visit draws nothing again (%d)" % len(log(": drawn")))
+
+
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}
 
 if __name__ == "__main__":

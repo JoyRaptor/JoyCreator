@@ -155,7 +155,7 @@ You can keep going without them, or open the last saved backup instead."</string
     <string name="filler_list_title">Take these words out?</string>
     <string name="filler_list_go">Take out</string>
     <string name="filler_list_none">No filler words found</string>
-    <string name="studio_silence_summary">%1$d gaps — %2$ds would be trimmed</string>
+    <string name="studio_silence_summary">%1$d gaps — %2$.1fs would be trimmed</string>
     <string name="studio_slide_prompt_copied">Prompt copied — send it to any AI chatbot, then paste back the HTML it writes</string>
     <string name="studio_slide_needs_newer_app">This slide needs a newer version of the app (slide version %1$d)</string>
     <string name="studio_timer_field_hours">Hours</string>

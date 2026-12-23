@@ -245,7 +245,7 @@ Waits for the Note 9 (unreachable 12-08: no USB device, Wi-Fi times out). Phone 
 - **Proven 12-08:** cloud Studio suite 181/181 on ba416fe83 (one more on-purpose change: `TitleStyleSaveTest` measures
   title stamps on an older-clock project). Cloud emulator run 48111153847 (`overlap_switch`, phone profile): the older
   project opens reading 00:11 (was 12 s), saved `clipsOverlapAtTransitions` true at schema 16, title 7000-9000 ms,
-  Settings shows "Clips overlap at transitions" ticked. Pictures: `build/cloud/emulator-48111153847/` (local).
+  Settings shows "Clips overlap at transitions" ticked. Pictures: `tasks/screens/stu5-overlap-20261208/`.
 - **Resume:** Note 9 owed before landing: open a two-clip project with a transition (length 1 blend shorter, the
   overlap drawn on the timeline, a title after the seam on its frame in preview and in a one-frame export), untick
   the Settings box (length back, title back), Undo. Then fast-forward `joy-creator` to the branch.

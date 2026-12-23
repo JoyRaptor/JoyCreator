@@ -50,7 +50,7 @@ internal object MediaAtlasProbe {
         // reusing the first's rectangle: the window's one 4-step job, so the window's bits.
         // parked (ATLAS_ROOM_20261023, P1): free placement as scrambled, and after every wet frame each of its tiles goes into
         // the water park and comes back in ANOTHER slot (the stores would lose the flow and round the state): the window's bits.
-        // atOnce (MED-c 12-23): scrambled, its blades' steps many at a time in compute. The same rules in another shader, so a
+        // atOnce (MED-c 12-23): scrambled, its paste steps in compute (blades' many at a time, MED-f: hair brushes' one by one). The same rules in another shader, so a
         // rounding may differ: how far any of it is from the window is reported, and the look must be the same to a level.
         val kinds = listOf("window", "atlas", "scrambled", "broken", "pasteCopy", "banded", "catchUp", "parked", "atOnce")
         val PK = kinds.indexOf("parked"); val AO = kinds.indexOf("atOnce")
@@ -167,6 +167,20 @@ internal object MediaAtlasProbe {
                 }
                 compare("oil round", frames)
             }
+            // 4a) MED-f 12-23: the other kinds of hair brush, over what is there: heaps, carry, cover, pull, uneven press.
+            for ((i4, name) in listOf("Impasto flat", "Oil flat", "Fan blender", "All-round").withIndex()) {
+                val brush = (PasteBrushes.ALL[name] ?: continue).let { it.copy(widthMm = minOf(it.widthMm, 5.0), lenMm = minOf(it.lenMm, 5.0)) }
+                engines.forEach { it.reloadBrush(opaquePaint(doubleArrayOf(0.15 + 0.2 * i4, 0.6 - 0.1 * i4, 0.3)), brush, 20 + i4) }
+                val paste = engines.map { PasteStroke(brush, ppm, 1.0) }
+                val splines = paste.map { p -> MediaSpline(sink = p::add) }
+                val pts = samples(50, if (i4 % 2 == 0) 250f else 520f, if (i4 % 2 == 0) 520f else 250f, 30f - 15f * i4, 0.4 * i4)
+                var frames = 0
+                for (chunk in pts.chunked(5)) {
+                    frames++
+                    for ((i, e) in engines.withIndex()) { for (s in chunk) splines[i].add(s); e.pasteSteps(paste[i].take(), brush, paper, ppm, 20 + i4, atOnce = i == AO) }
+                }
+                compare("hair: $name", frames)
+            }
             // 4b) a palette knife (trowel) back across it: many steps a frame, the paired steps' strips and leftovers
             run {
                 val brush = PasteBrushes.ALL["Palette knife 1"] ?: PasteBrushes.ALL.values.first()
@@ -201,7 +215,7 @@ internal object MediaAtlasProbe {
             report.put("pasteBandedSteps", engines[2].pasteBandedSteps)
             // MED-c 2: the scrambled engine pairs banded steps too; those pairs are inside its 0 px against the window.
             report.put("pastePairedBandSteps", engines[2].pastePairedBandSteps).put("pasteSettledPairs", engines[2].pasteSettledPairs)
-            report.put("pasteAtOnceSteps", engines[AO].pasteAtOnceSteps)
+            report.put("pasteAtOnceSteps", engines[AO].pasteAtOnceSteps).put("pasteHairSteps", engines[AO].pasteHairSteps)
             // 5) the eraser across everything, both seams
             run {
                 var frames = 0
@@ -242,7 +256,7 @@ internal object MediaAtlasProbe {
                 atOnceBad += it.getLong("pixels"); atOnceLevel = maxOf(atOnceLevel, it.optInt("look most"))
                 atOnceMost = maxOf(atOnceMost, it.optDouble("p0 most", 0.0), it.optDouble("p1 most", 0.0))
             }
-            val atOncePass = engines[AO].pasteAtOnceSteps > 0L && atOnceLevel <= 1
+            val atOncePass = engines[AO].pasteAtOnceSteps > 0L && engines[AO].pasteHairSteps > 0L && atOnceLevel <= 1
             report.put("atOnceVsWindowPixels", atOnceBad).put("atOnceLookLevels", atOnceLevel).put("atOnceMostPaintMm", atOnceMost).put("atOncePass", atOncePass)
             report.put("parkedVsWindowPixels", parkedBad).put("parkRoundTrips", parkTiles / 9)
                 .put("parkCopyMsPerTile", if (parkTiles > 0) parkNs / 1e6 / parkTiles else JSONObject.NULL)   // out AND back, 92 B a texel
@@ -266,7 +280,7 @@ internal object MediaAtlasProbe {
             val catchUpCoarse = engines[kinds.indexOf("catchUp")].coarseWater
             report.put("catchUpCompared", !catchUpCoarse)
             report.put("pass", atlasBad == 0L && scrambledBad == 0L && pasteBad == 0L && bandedBad == 0L && (catchUpCoarse || catchUpBad == 0L) && parkedBad == 0L &&
-                (atOncePass || !engines[AO].bladeAtOnce) && brokenSeen > 0L && !vacuous &&
+                (atOncePass || !engines[AO].bladeAtOnce || !engines[AO].hairAtOnce) && brokenSeen > 0L && !vacuous &&
                 (MediaLayerEngine.pasteBands < 2 || engines[2].pasteBandedSteps > 0L) &&
                 (MediaLayerEngine.pasteBands < 2 || !MediaLayerEngine.pairBands || engines[2].pastePairedBandSteps > 0L) && ledgerBad == 0 && ledger.length() > 0)
         } catch (e: Throwable) {

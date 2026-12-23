@@ -5,7 +5,13 @@ precision highp float;
 precision highp int;
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(std430, binding = 0) writeonly buffer Canvas { vec4 b_canvas[]; };
+#ifdef JB_LOAD_GROUND
+// A hair brush's run (jb_paste_hair.comp): the layer's own pixels too (RGBA8, exact), beside the paper's height.
+layout(std430, binding = 2) writeonly buffer Paper { uvec2 b_paper[]; };
+uniform highp sampler2D u_ground;
+#else
 layout(std430, binding = 2) writeonly buffer Paper { float b_paper[]; };
+#endif
 uniform highp sampler2D u_p0;
 uniform highp sampler2D u_p1;
 uniform highp sampler2D u_paperBake;
@@ -15,9 +21,17 @@ void main() {
     ivec2 g = ivec2(gl_GlobalInvocationID.xy);
     if (g.x >= u_part.z || g.y >= u_part.w) return;
     int w = (u_part.y + g.y) * u_from.z + u_part.x + g.x;
+#ifdef JB_LOAD_GROUND
+    if (u_from.x < 0) { b_canvas[2 * w] = vec4(0.0); b_canvas[2 * w + 1] = vec4(0.0); b_paper[w] = uvec2(0u); return; }
+#else
     if (u_from.x < 0) { b_canvas[2 * w] = vec4(0.0); b_canvas[2 * w + 1] = vec4(0.0); b_paper[w] = 0.0; return; }
+#endif
     ivec2 t = u_from.xy + g;
     b_canvas[2 * w] = texelFetch(u_p0, t, 0);
     b_canvas[2 * w + 1] = texelFetch(u_p1, t, 0);
+#ifdef JB_LOAD_GROUND
+    b_paper[w] = uvec2(floatBitsToUint(texelFetch(u_paperBake, t, 0).b), packUnorm4x8(texelFetch(u_ground, t, 0)));
+#else
     b_paper[w] = texelFetch(u_paperBake, t, 0).b;
+#endif
 }

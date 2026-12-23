@@ -12,7 +12,7 @@ import cc.joycreator.joybrush.androidkit.BrushLibrary
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.bench.FrameStats
 import cc.joycreator.joybrush.androidkit.bench.StrokeReplay
-import cc.joycreator.joybrush.androidkit.gl.media.MediaCanvas
+import cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine
 import cc.joycreator.joybrush.androidkit.io.JbContents
 import org.json.JSONArray
 import org.json.JSONObject
@@ -70,40 +70,23 @@ class MediaSoakBench(private val canvas: JbCanvasView, private val minutes: Doub
     }
 
     /**
-     * First, the two things a second medium or layer costs a stroke, each the old way and the new in turn (off, on, on, off):
-     * a wash still running, then only damp, on another layer ([MediaCanvas.sheetYields]); and the first stroke after another
-     * layer was picked ([MediaCanvas.warmOnLayer]).
+     * First, what a hair brush's steps cost as passes and in compute ([MediaLayerEngine.hairStepsAtOnce]), in turn (off, on, on,
+     * off): the quick strokes this run was found out by, zoomed out and at 1:1. Each is undone, so all paint over the same.
      */
     private fun beside(i: Int) {
-        val brushes = listOf("media:dry:2B" to "scribble", "media:paste:Oil round" to "slowC", "media:paste:Palette knife 2" to "turns")
-        val kinds = listOf("running wash", "damp wash", "layer change")
-        if (i >= kinds.size * brushes.size * 4) {
-            MediaCanvas.sheetYields = true; MediaCanvas.warmOnLayer = true
-            canvas.dryWashNow(); later(1500) { began = SystemClock.elapsedRealtime(); turn() }; return
+        val oils = listOf(Use("media:paste:Impasto flat", "band5", 160f), Use("media:paste:Oil round", "slowC", null), Use("media:paste:Palette knife 1", "slowC", null))
+        val at = listOf(2, 0)
+        if (i >= oils.size * at.size * 4) {
+            MediaLayerEngine.hairStepsAtOnce = asked
+            later(1500) { began = SystemClock.elapsedRealtime(); turn() }; return
         }
-        val kind = kinds[i / (brushes.size * 4)]; val (id, case) = brushes[i / 4 % brushes.size]; val on = i % 4 == 1 || i % 4 == 2
-        fun use(b: String) { canvas.preset = BenchBrushOverride.resolve(BrushLibrary.builtIn().first { it.id == b }, if (b.startsWith("media:paste:Pal")) 110f else null) }
-        fun go() { stroke(Use(id, case, null), 0, "$kind ${if (on) "new" else "old"}") { later(300) { beside(i + 1) } } }
-        MediaCanvas.sheetYields = on; MediaCanvas.warmOnLayer = on
-        look(0)
-        if (kind == "layer change") {
-            canvas.dryWashNow(); use(id)
-            canvas.selectLayer(layers[i % 2]); later(1200) { go() }
-            return
-        }
-        fun lay(wait: Long) {
-            canvas.dryWashNow()
-            later(800) {
-                canvas.selectLayer(layers[0]); use("media:wet:Wash")
-                later(300) { StrokeReplay.play(canvas, StrokeReplay.case("band3", canvas.width, canvas.height)!!, null, onDown = {}, onUp = {
-                    later(300) { canvas.selectLayer(layers[1]); use(id); later(wait) { go() } }
-                }) }
-            }
-        }
-        if (kind == "running wash") lay(900)
-        else if (i % 4 == 0) lay(32_000)   // one wash gone damp serves the four strokes
-        else later(600) { go() }
+        val v = at[i / (oils.size * 4)]; val u = oils[i / 4 % oils.size]; val on = i % 4 == 1 || i % 4 == 2
+        MediaLayerEngine.hairStepsAtOnce = on
+        look(v)
+        canvas.preset = BenchBrushOverride.resolve(BrushLibrary.builtIn().first { it.id == u.id }, u.sizePx)
+        later(1200) { stroke(u, v, if (on) "compute" else "passes") { later(200) { canvas.undo(); later(500) { beside(i + 1) } } } }
     }
+    private val asked = MediaLayerEngine.hairStepsAtOnce
 
     private fun turn() {
         if ((SystemClock.elapsedRealtime() - began) / 60_000.0 >= minutes) { canvas.dryWashNow(); later(300) { settle { finish() } }; return }

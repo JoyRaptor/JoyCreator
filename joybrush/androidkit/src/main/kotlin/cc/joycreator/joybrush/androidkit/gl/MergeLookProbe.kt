@@ -52,6 +52,7 @@ internal object MergeLookProbe {
             return ByteArray(W * H * 4).also { buf.rewind(); buf.get(it) }
         }
         fun same(a: ByteArray, b: ByteArray, what: String) {
+            if (a.contentEquals(b)) return
             var worst = 0; var at = 0; var off = 0
             for (i in a.indices step 4) {
                 var d = 0
@@ -72,7 +73,7 @@ internal object MergeLookProbe {
                 failed++; r.put("passed", false).put("error", e.message ?: e.toString())
                 while (GLES30.glGetError() != GLES30.GL_NO_ERROR) { /* the next row starts clean */ }
             }
-            rows.put(r)
+            rows.put(r); android.util.Log.i("JoyBrushPerf", "mergeLook $r")
         }
         /** Three layers: something underneath, L with every see-through strength, U over all of it and past L's edge. */
         fun load(change: (LayerStack) -> LayerStack): LayerStack {
@@ -83,11 +84,8 @@ internal object MergeLookProbe {
                 boards = listOf(Board("page", "Page", BoardKind.CANVAS, RectPx(0, 0, W, H))),
                 layers = ids.map { Layer(it, it, LayerKind.PAINT, sharedCelId = "$it-cel", cels = listOf(Cel("$it-cel"))) },
                 activeLayerId = "upper", activeBoardId = "page"))
-            for (t in 0..1) {
-                engine.writeTile("under", Tiles.key(t, 0), tile { x, y -> if (y in 40..90 || y in 150..200) intArrayOf(40, 120 + x / 4, 170, if (y < 100) 255 else 140) else null })
-                engine.writeTile("upper", Tiles.key(t, 0), tile { x, y -> intArrayOf(210, 60 + y / 2, 90 + (x and 127), if ((y / 32) % 2 == 0) 255 else 110) })
-            }
-            engine.writeTile("lower", Tiles.key(0, 0), tile { x, y -> if (x < 32) null else intArrayOf(90 + y / 2, 180, 60, minOf(255, (x - 32) * 255 / 160)) })
+            for (t in 0..1) { engine.writeTile("under", Tiles.key(t, 0), under); engine.writeTile("upper", Tiles.key(t, 0), upper) }
+            engine.writeTile("lower", Tiles.key(0, 0), lower)
             val plain = engine.stack("upper")
             val next = change(plain)
             if (next != plain) engine.pushStackStep(plain, next)
@@ -126,7 +124,7 @@ internal object MergeLookProbe {
                     row("merge clipped 60% $mode") { val s = load { blended(it).withClip("upper", true).withOpacity("upper", .6f) }; unchanged { merge(s) } }
                     row("merge masked $mode") {
                         val s = load { blended(it).withMask("upper", true) }
-                        engine.writeTile(maskStoreId("upper"), Tiles.key(0, 0), tile { x, _ -> intArrayOf(x, x, x, 255) })
+                        engine.writeTile(maskStoreId("upper"), Tiles.key(0, 0), across)
                         unchanged { merge(s) }
                     }
                     row("merge onto lines $mode") { val s = load(::blended); addLine("lower", "l1", 60f); addLine("lower", "l2", 170f); unchanged { merge(s) } }
@@ -154,7 +152,7 @@ internal object MergeLookProbe {
                             }
                         }
                         if (dress == "masked") for (id in listOf("upper", "lower"))
-                            engine.writeTile(maskStoreId(id), Tiles.key(0, 0), tile { x, down -> val v = (x + down) / 2; intArrayOf(v, v, v, 255) })
+                            engine.writeTile(maskStoreId(id), Tiles.key(0, 0), slanted)
                         addLine(where, "m", y)
                     }
                     dressed(170f); val want = picture()
@@ -175,6 +173,12 @@ internal object MergeLookProbe {
         }
         return report.put("ran", ran).put("failed", failed).put("passed", failed == 0 && ran > 0)
     }
+
+    private val under by lazy { tile { x, y -> if (y in 40..90 || y in 150..200) intArrayOf(40, 120 + x / 4, 170, if (y < 100) 255 else 140) else null } }
+    private val upper by lazy { tile { x, y -> intArrayOf(210, 60 + y / 2, 90 + (x and 127), if ((y / 32) % 2 == 0) 255 else 110) } }
+    private val lower by lazy { tile { x, y -> if (x < 32) null else intArrayOf(90 + y / 2, 180, 60, minOf(255, (x - 32) * 255 / 160)) } }
+    private val across by lazy { tile { x, _ -> intArrayOf(x, x, x, 255) } }
+    private val slanted by lazy { tile { x, down -> val v = (x + down) / 2; intArrayOf(v, v, v, 255) } }
 
     /** One premultiplied tile from straight RGBA per pixel; null is see-through. */
     private fun tile(at: (Int, Int) -> IntArray?): ByteArray {

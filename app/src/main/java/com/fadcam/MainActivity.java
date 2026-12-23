@@ -1339,6 +1339,43 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         }
     }
 
+    private boolean fullPicture;
+
+    /** Capture's camera picture fills the window: the phone's bars, the dock and its shades step aside. */
+    public void setFullPicture(boolean on) {
+        fullPicture = on;
+        androidx.core.view.WindowInsetsControllerCompat bars =
+                new androidx.core.view.WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        bars.setSystemBarsBehavior(
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if (on) bars.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        else bars.show(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = on
+                    ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+            getWindow().setAttributes(lp);
+        }
+        // Moved off the window, not hidden: whether they show belongs to the tabs.
+        float away = on ? 2f * getResources().getDisplayMetrics().heightPixels : 0f;
+        for (int id : new int[]{R.id.nav_container, R.id.dock_focus_gradient_scrim, R.id.status_bar_scrim}) {
+            View v = findViewById(id);
+            if (v != null) v.setTranslationY(away);
+        }
+        ViewCompat.requestApplyInsets(getWindow().getDecorView());
+    }
+
+    /** Back on the full-screen camera picture goes to the Capture room, not the lobby. */
+    private boolean leaveFullPicture() {
+        if (!fullPicture) return false;
+        for (Fragment f : getSupportFragmentManager().getFragments()) {
+            if (f instanceof com.fadcam.ui.capture.CaptureFragment
+                    && ((com.fadcam.ui.capture.CaptureFragment) f).leaveFull()) return true;
+        }
+        return false;
+    }
+
     private void setupBackPressedHandler() {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -1712,10 +1749,10 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
     private boolean handleOverlayBack() {
         View overlayContainer = findViewById(R.id.overlay_fragment_container);
         if (overlayContainer == null || overlayContainer.getVisibility() != View.VISIBLE)
-            return false;
+            return leaveFullPicture();
         Fragment top = getSupportFragmentManager().findFragmentById(R.id.overlay_fragment_container);
         if (top == null)
-            return false;
+            return leaveFullPicture();
         // Use popLevel: pops one sub-fragment if stacked, dismisses overlay if only one
         OverlayNavUtil.popLevel(this);
         return true;
@@ -2017,7 +2054,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 int contentBottomPadding = isFormFactorTV ? 0 : systemBars.bottom;
                 com.fadcam.ui.window.BarPadding fp = com.fadcam.ui.window.BarPadding.of(
                         0, 0, 0, 0, systemBars.left, contentTopPadding, systemBars.right, contentBottomPadding, false);
-                fragmentContainer.setPadding(fp.left, fp.top, fp.right, fp.bottom);
+                if (fullPicture) fragmentContainer.setPadding(0, 0, 0, 0);
+                else fragmentContainer.setPadding(fp.left, fp.top, fp.right, fp.bottom);
             }
             if (overlayContainer != null) {
                 // Apply same insets to overlay container (for Trash, Settings sheets, etc.)

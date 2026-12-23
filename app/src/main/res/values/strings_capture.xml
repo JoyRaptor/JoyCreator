@@ -22,6 +22,32 @@
 
     <string name="capture_ui_hint">Tap to focus · pinch to zoom · slide to brighten</string>
     <string name="capture_ui_fullscreen_hint">Double-tap for full screen</string>
+    <!-- The picture filling the screen (CaptureFull) -->
+    <item name="capture_full_bar" type="id" />
+    <item name="capture_full_leave" type="id" />
+    <item name="capture_full_tap_focus" type="id" />
+    <item name="capture_full_hold_focus" type="id" />
+    <item name="capture_full_hold_light" type="id" />
+    <item name="capture_full_mirror" type="id" />
+    <item name="capture_full_zoom" type="id" />
+    <item name="capture_full_light" type="id" />
+    <string name="capture_full_hint">Double-tap or Back to leave · hold to hide the picture</string>
+    <string name="capture_full_leave">Leave full screen</string>
+    <string name="capture_full_tap_focus">Tap focus</string>
+    <string name="capture_full_tap_focus_on">Tap to focus is on. Tap to turn it off.</string>
+    <string name="capture_full_tap_focus_off">Tap to focus is off. Tap to turn it on.</string>
+    <string name="capture_full_hold_focus">Hold focus</string>
+    <string name="capture_full_hold_focus_on">Focus is held where it is. Tap to let it follow again.</string>
+    <string name="capture_full_hold_focus_off">Hold the focus where it is</string>
+    <string name="capture_full_hold_light">Hold light</string>
+    <string name="capture_full_hold_light_on">Brightness is held where it is. Tap to let it follow again.</string>
+    <string name="capture_full_hold_light_off">Hold the brightness where it is</string>
+    <string name="capture_full_mirror">Mirror</string>
+    <string name="capture_full_mirror_on">Front camera is mirrored. Tap to show it as others see you.</string>
+    <string name="capture_full_mirror_off">Mirror the front camera</string>
+    <string name="capture_full_zoom_reset">Zoom %1$s. Tap for normal size.</string>
+    <string name="capture_full_light_reset">Brightness %1$s. Tap for normal brightness.</string>
+
     <string name="capture_ui_asleep">Picture hidden. Tap the eye to show it.</string>
     <string name="capture_ui_screen_note">Records everything on your screen</string>
 

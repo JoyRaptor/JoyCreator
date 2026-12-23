@@ -35,6 +35,17 @@ public final class CaptureRule {
     /** How many times the "tap to focus · pinch to zoom · slide to brighten" hint shows (E3: the first few). */
     public static final int HINT_TIMES = 3;
 
+    /**
+     * On the full-screen picture: whether a tap here only brings the buttons or puts them away, instead of focusing.
+     * Always with tap-to-focus off; otherwise near the edges where the buttons stand (top, bottom, and the right side
+     * when the phone lies on its side). {@code fx, fy}: 0 to 1 across and down the picture.
+     */
+    public static boolean tapIsForButtons(boolean tapToFocus, boolean sideways, float fx, float fy) {
+        if (!tapToFocus) return true;
+        if (fy < 0.12f || fy > (sideways ? 0.80f : 0.72f)) return true;
+        return sideways && fx > 0.86f;
+    }
+
     /** True while the hint should still show, after it has shown {@code shown} times. */
     public static boolean showHint(int shown) {
         return shown < HINT_TIMES;

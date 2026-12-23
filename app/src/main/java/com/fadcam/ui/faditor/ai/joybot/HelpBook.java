@@ -1840,7 +1840,7 @@ public final class HelpBook {
             new Topic("studio_together", "keep together|kept together|stay together|group things|group+objects|group+clips|ungroup|make a group"
                     + "|link objects|tie together|stick together|tied together|coloured line|colored line",
                     "In the Studio, pick two things or more (hold one, tap the others), then tap Together at the bottom. "
-                            + "Nothing moves, but from then on they're picked and moved as one, and a coloured line ties "
+                            + "Or hold one, drag it onto another and wait for the yellow light. Nothing moves, but from then on they're picked and moved as one, and a coloured line ties "
                             + "them. Tap one again to pick just that one, and once more to work on it. To free them, tap "
                             + "one and tap Together again; to let only one go, pick just that one and tap Take out.",
                     "studio", null, "select"),

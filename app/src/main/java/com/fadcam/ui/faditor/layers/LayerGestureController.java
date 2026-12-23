@@ -3116,6 +3116,10 @@ public final class LayerGestureController {
 
     // ── M10: drag-state queries for the caller's LayerRowRenderer#layout call ──
 
+    /** What the finger is on, held or not; null between touches. */
+    @Nullable
+    public String getActiveItemId() { return activeItem == null ? null : activeItem.getId(); }
+
     /**
      * True while a PICKED-UP MOVE (not TRIM, not a pre-pickup body touch) is in progress —
      * the only state that has a cross-row concept — so the caller knows whether to pass

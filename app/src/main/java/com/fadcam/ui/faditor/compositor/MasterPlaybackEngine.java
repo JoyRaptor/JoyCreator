@@ -103,6 +103,14 @@ public class MasterPlaybackEngine {
         default Uri resolveReversed(@NonNull Clip clip) {
             return null;
         }
+
+        /**
+         * True when {@code clip}'s file is gone or cannot be read. Its place is then kept by an empty stretch of the
+         * same length ({@code addGapWindow}), so the rest of the film still plays and nothing after it moves.
+         */
+        default boolean isUnplayable(@NonNull Clip clip) {
+            return false;
+        }
     }
 
     /**
@@ -380,6 +388,10 @@ public class MasterPlaybackEngine {
         for (int i = 0; i < count; i++) spineClips.add(timeline.getClip(i));
         for (int i = 0; i < count; i++) {
             Clip clip = timeline.getClip(i);
+            if (resolver.isUnplayable(clip)) {
+                addGapWindow(i, clip, items);
+                continue;
+            }
             if (clip.isImageClip()) {
                 // Image clip: one native image window for the clip's whole visual duration
                 // (loop extensions on a still are just more of the same frame). The RAW source
@@ -569,6 +581,25 @@ public class MasterPlaybackEngine {
         items.add(item);
         windows.add(new WindowInfo(clipIndex, clip.getId(), RepKind.MAIN,
                 /* visualStartMs = */ 0L, visualLenMs, /* speed = */ 1f, /* reverse = */ false));
+    }
+
+    /**
+     * A clip whose file is gone or damaged: a blank picture for as long as the clip lasts (12-23). With the broken
+     * file in the playlist the player failed at that clip, was rebuilt, and failed again; an empty file at the start
+     * of a project kept "Opening project" up for good. The editor covers the blank with its Missing card. It runs at
+     * the clip's own speed, so a seek measured in the clip's media time lands where it should.
+     */
+    private void addGapWindow(int clipIndex, @NonNull Clip clip, @NonNull List<MediaItem> items) {
+        long visualLenMs = Math.max(1L, clip.hasLoopExtension()
+                ? clip.getVisualDurationMs() : clip.getTrimmedDurationMs());
+        float speed = clip.isImageClip() || clip.getSpeedMultiplier() <= 0f ? 1f : clip.getSpeedMultiplier();
+        items.add(new MediaItem.Builder()
+                .setUri("android.resource://" + context.getPackageName() + "/" + com.fadcam.R.drawable.studio_gap)
+                .setMediaId(clip.getId())
+                .setMimeType(androidx.media3.common.MimeTypes.IMAGE_PNG)
+                .setImageDurationMs(Math.max(1L, Math.round(visualLenMs * (double) speed)))
+                .build());
+        windows.add(new WindowInfo(clipIndex, clip.getId(), RepKind.MAIN, 0L, visualLenMs, speed, false));
     }
 
     /**

@@ -347,7 +347,8 @@ public final class QuickEditRunner {
             EditStackStore.change(app, s -> s.add(key, step, System.currentTimeMillis()));
             FLog.i(TAG, e.id + " on " + key + " (" + steps.size() + " steps) in " + (System.currentTimeMillis() - t0) + " ms, live");
             progress(l, 100);
-            return Outcome.now(new Version(now.file, LiveLook.of(steps, base)), done(e, null));
+            return Outcome.now(new Version(now.file, LiveLook.of(steps, base)),
+                    done(e, LookFilters.finish(e.id) == null ? null : ", and the saved video gets " + LookFilters.finish(e.id) + " too"));
         }
         Version base = steps.isEmpty() ? new Version(null, null) : version(app, source, uri, l, 0, 40);
         File in = base.file;

@@ -249,7 +249,7 @@ public final class QuickEditBenchActivity extends Activity {
                 Map<String, Double> wv = new HashMap<>();
                 wv.put("amount", 20.0 + i * 15);
                 Result w = edit(video, warm, wv);
-                if (i == 0) check(w.version != null && w.look == null, "a colour grade on top bakes the whole recipe into the one render");
+                if (i == 0) check(w.version == null && w.look != null && w.look.colour() != null, "a colour look on top shows at once too");
                 job(QuickEditRunner::undo, video);
             }
             check(EditStackStore.read(this).steps(vkey).size() == 3 && mp4s(renders) <= r0 + 1,

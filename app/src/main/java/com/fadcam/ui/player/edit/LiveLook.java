@@ -10,11 +10,11 @@ import java.util.Set;
 /**
  * The cheap end of a recipe, shown live on the player instead of rendered (PTK-r, owner 12-18: "the player previews
  * the recipe live wherever it's cheap"). Trims become the player's clip of the file; turns, straighten, crops and
- * black and white become the player's GPU effects, in the recipe's order. Everything up to the last step that is NOT
+ * the colour looks become the player's GPU effects, in the recipe's order. Everything up to the last step that is NOT
  * cheap is baked into the file's one render ({@link #baked} steps); only the steps after it are live, so the live
  * part always starts from what the render shows. Save as new, Share, Shrink and GIF still render the whole recipe.
  *
- * <p>Pure: the player draws the {@link Op}s on its picture view ({@link #affine} and {@link #gray}; media3's own
+ * <p>Pure: the player draws the {@link Op}s on its picture view ({@link #affine} and {@link #colour}; media3's own
  * video effects do not draw in this app, as Studio found). Speed changes stay rendered: the player's clock,
  * scrubbing and playhead all read output time, which a live speed would bend.</p>
  */
@@ -23,14 +23,15 @@ public final class LiveLook {
     private static final Set<String> LIVE = new HashSet<>(Arrays.asList(
             QuickEdits.CUT_BEFORE, QuickEdits.CUT_AFTER,
             QuickEdits.TURN_RIGHT, QuickEdits.TURN_LEFT, QuickEdits.TURN_OVER, QuickEdits.STRAIGHTEN,
-            QuickEdits.CROP_TALL, QuickEdits.CROP_SQUARE, QuickEdits.CROP_WIDE, QuickEdits.LOOK_BW));
+            QuickEdits.CROP_TALL, QuickEdits.CROP_SQUARE, QuickEdits.CROP_WIDE, QuickEdits.LOOK_BW,
+            QuickEdits.LOOK_WARM, QuickEdits.LOOK_COOL, QuickEdits.LOOK_FILM, QuickEdits.LOOK_PUNCHY, QuickEdits.LOOK_FADED));
 
-    public enum Kind { TURN, STRAIGHTEN, CROP, GRAY }
+    public enum Kind { TURN, STRAIGHTEN, CROP, COLOUR }
 
     /** One picture step, as the player draws it. */
     public static final class Op {
         public final Kind kind;
-        /** TURN: degrees counter-clockwise (media3's sense); STRAIGHTEN: the slider's degrees; GRAY: 0..1. */
+        /** TURN: degrees counter-clockwise (media3's sense); STRAIGHTEN: the slider's degrees; COLOUR: how strong, 0..1. */
         public final double amount;
         /** STRAIGHTEN: how much it grows so no corner shows. */
         public final double zoom;
@@ -38,8 +39,14 @@ public final class LiveLook {
         public final int inW, inH;
         /** CROP: the kept window (size and top-left corner) in the incoming picture. */
         public final int cw, ch, cx, cy;
+        /** COLOUR: which look. */
+        public final String look;
 
         Op(Kind kind, double amount, double zoom, int inW, int inH, int cw, int ch, int cx, int cy) {
+            this(kind, amount, zoom, inW, inH, cw, ch, cx, cy, null);
+        }
+
+        Op(Kind kind, double amount, double zoom, int inW, int inH, int cw, int ch, int cx, int cy, String look) {
             this.kind = kind;
             this.amount = amount;
             this.zoom = zoom;
@@ -49,6 +56,7 @@ public final class LiveLook {
             this.ch = ch;
             this.cx = cx;
             this.cy = cy;
+            this.look = look;
         }
 
         /** CROP in media3's normalised coordinates: left, right, bottom, top (-1..1, y up). */
@@ -90,15 +98,22 @@ public final class LiveLook {
 
     /** True when a step moves, turns or crops the picture. */
     public boolean moves() {
-        for (Op op : ops) if (op.kind != Kind.GRAY) return true;
+        for (Op op : ops) if (op.kind != Kind.COLOUR) return true;
         return false;
     }
 
-    /** How far toward black and white the live steps take it (0 none, 1 all the way). */
-    public double gray() {
-        double keep = 1;
-        for (Op op : ops) if (op.kind == Kind.GRAY) keep *= 1 - Math.max(0, Math.min(1, op.amount));
-        return 1 - keep;
+    /**
+     * What the live looks do to a colour, in the recipe's order: rows red, green, blue; columns red, green, blue and
+     * what is added (0..1); null when no look is live.
+     */
+    public double[] colour() {
+        double[] m = null;
+        for (Op op : ops) {
+            if (op.kind != Kind.COLOUR) continue;
+            double[] n = LookFilters.matrix(LookFilters.yuv(op.look, op.amount));
+            m = m == null ? n : LookFilters.then(m, n);
+        }
+        return m;
     }
 
     /**
@@ -194,8 +209,9 @@ public final class LiveLook {
                     h = c[1];
                     break;
                 }
-                case QuickEdits.LOOK_BW:
-                    ops.add(new Op(Kind.GRAY, EditRecipe.value(e, s.values, "amount", s.playheadS, len) / 100.0, 1, w, h, 0, 0, 0, 0));
+                case QuickEdits.LOOK_BW: case QuickEdits.LOOK_WARM: case QuickEdits.LOOK_COOL:
+                case QuickEdits.LOOK_FILM: case QuickEdits.LOOK_PUNCHY: case QuickEdits.LOOK_FADED:
+                    ops.add(new Op(Kind.COLOUR, EditRecipe.value(e, s.values, "amount", s.playheadS, len) / 100.0, 1, w, h, 0, 0, 0, 0, s.id));
                     break;
                 default:
                     break;

@@ -37,7 +37,9 @@ clips = {"three": [a, b, c], "two": [b, c], "long": [clip("doit-l", "Talk", 7000
          "raw": [clip("doit-r", "Raw", 10000, None)]}.get(kind, [])
 audio = [{"id": "doit-s", "sourceUri": "project://tone.wav", "inPointMs": 0, "outPointMs": 15000, "sourceDurationMs": 20000,
           "offsetMs": 0, "volumeLevel": 1.0, "label": "Song"}] if kind == "song" else []
-print(json.dumps({"schemaVersion": 7, "id": "emu-kbd-0001", "name": "Do it check", "createdAt": 1795889329454,
+# "savedEmptyTimeline" is what the app writes when the person deletes everything; without it an empty file is taken for
+# a damaged one and the backup is opened instead (ProjectStorage.loadFromDisk)
+print(json.dumps({"savedEmptyTimeline": kind == "empty", "schemaVersion": 7, "id": "emu-kbd-0001", "name": "Do it check", "createdAt": 1795889329454,
     "lastModified": 1795889706543, "timeline": {"clips": clips, "rippleMode": "ripple", "audioClips": audio, "textOverlays": []},
     "canvasPreset": "original", "exportSettings": {"resolution": "ORIGINAL", "quality": "HIGH", "format": "MP4", "cleanAudio": False}}))
 PY
@@ -67,7 +69,7 @@ question() { ask "$1" STUDIO --es chat_project "$PID_KBD"; topic >/dev/null || {
 # changed <seconds> <before>: waits for the project to differ
 changed() { local i; for i in $(seq 1 "$1"); do [ "$(state)" != "$2" ] && { settle 3; return 0; }; sleep 1; done; return 1; }
 back() { local i; for i in $(seq 1 12); do [ "$(state)" = "$1" ] && return 0; sleep 1; done; return 1; }
-ok() { [ "$1" = 0 ] && res "PASS $2" || res "FAIL $2${3:+: $3}"; }
+ok() { if [ "$1" = 0 ]; then res "PASS $2"; else res "FAIL $2${3:+: $3}"; return 1; fi; }
 
 # finish: the crash check and the count
 finish() {

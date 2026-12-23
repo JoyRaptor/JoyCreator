@@ -33,12 +33,12 @@ public final class SoundFile {
         this.podcast = podcast;
     }
 
-    /** For an intent or a preference: "mp3 podcast". */
-    @NonNull public String id() { return kind.ext + (podcast ? " podcast" : ""); }
+    /** For an intent or a preference: "mp3-podcast". */
+    @NonNull public String id() { return kind.ext + (podcast ? "-podcast" : ""); }
 
     @Nullable
     public static SoundFile of(@Nullable String id) {
-        if (id != null) for (Kind k : Kind.values()) if (id.startsWith(k.ext)) return new SoundFile(k, id.endsWith(" podcast"));
+        if (id != null) for (Kind k : Kind.values()) if (id.startsWith(k.ext)) return new SoundFile(k, id.endsWith("-podcast"));
         return null;
     }
 

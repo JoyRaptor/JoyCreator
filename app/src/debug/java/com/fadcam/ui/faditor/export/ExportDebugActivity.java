@@ -265,7 +265,9 @@ public class ExportDebugActivity extends Activity {
         Intent si = new Intent(this, ExportService.class);
         si.setAction(ExportService.ACTION_START_EXPORT);
         si.putExtra(ExportService.EXTRA_PROJECT_SNAPSHOT_PATH, snap.getAbsolutePath());
-        si.putExtra(ExportService.EXTRA_AUDIO_ONLY, in.getBooleanExtra("audio_only", false));
+        // W1-P014: send just the sound, as SoundFile names it: m4a, mp3-podcast, wav ...
+        si.putExtra(ExportService.EXTRA_AUDIO_ONLY, in.getBooleanExtra("audio_only", false) || in.hasExtra("sound_file"));
+        si.putExtra(ExportService.EXTRA_SOUND_FILE, in.getStringExtra("sound_file"));
         // STU-5e: copy_after = the route before it (temporary folder, then a copy), for a before/after timing
         si.putExtra(ExportService.EXTRA_DEBUG_COPY_AFTER, in.getBooleanExtra("copy_after", false));
         // STU-5e: enc_perf = "rate,priority" for the video encoder ("x" leaves one unset), for an A/B timing

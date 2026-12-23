@@ -516,7 +516,7 @@ public final class StudioSoundDeskTest {
             Thread.sleep(4000);
             shot(p, "3-where-to");
             assertEquals("the file was made", null, field(a, "soundToSend"));
-            assertEquals(phone ? "mp3 podcast" : "m4a", MotionEmu.ins().getTargetContext().getSharedPreferences("studio_sound", 0).getString("send_sound_as", null));
+            assertEquals(phone ? "mp3-podcast" : "m4a", MotionEmu.ins().getTargetContext().getSharedPreferences("studio_sound", 0).getString("send_sound_as", null));
             MotionEmu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
             Thread.sleep(1000);
         }

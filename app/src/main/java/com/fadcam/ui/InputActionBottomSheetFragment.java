@@ -215,6 +215,9 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
             } else if (MODE_CONFIRM.equals(mode)) {
                 buildConfirm(list);
             }
+            View card = view.findViewById(R.id.picker_card_container);
+            if (card != null) card.setBackground(null);
+            com.fadcam.ui.dialogkit.KitRows.pills(list);
         }
     }
 
@@ -242,15 +245,13 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
             input.setText(initialValue);
         if (hint != null)
             input.setHint(hint);
-        input.setBackgroundResource(R.drawable.prefs_input_bg);
-        input.setPadding(dp(12), dp(10), dp(12), dp(10));
+        input.setBackgroundResource(R.drawable.kit_field_pill);
+        input.setPadding(dp(18), dp(12), dp(18), dp(12));
         input.setTextColor(getResources().getColor(android.R.color.white));
         input.setHintTextColor(0xFF777777);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(8);
-        lp.leftMargin = dp(16);
-        lp.rightMargin = dp(16);
         parent.addView(input, lp);
         parent.addView(makeDivider());
 
@@ -390,15 +391,13 @@ public class InputActionBottomSheetFragment extends BottomSheetDialogFragment {
         input.setHint(phrase);
         // Removed automatic all-caps transformation so user must manually enter correct
         // uppercase phrase (case sensitive requirement).
-        input.setBackgroundResource(R.drawable.prefs_input_bg);
-        input.setPadding(dp(12), dp(10), dp(12), dp(10));
+        input.setBackgroundResource(R.drawable.kit_field_pill);
+        input.setPadding(dp(18), dp(12), dp(18), dp(12));
         input.setTextColor(getResources().getColor(android.R.color.white));
         input.setHintTextColor(0xFF777777);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(8);
-        lp.leftMargin = dp(16);
-        lp.rightMargin = dp(16);
         parent.addView(input, lp);
         parent.addView(makeDivider());
 

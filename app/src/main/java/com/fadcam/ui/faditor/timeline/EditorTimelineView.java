@@ -643,7 +643,17 @@ public class EditorTimelineView extends View {
         @Override
         public void run() {
             if (!m7ItemPendingDown || layerGestureController == null || isScaling) return;
+            String held = layerGestureController.getActiveItemId();
+            if (holdPicks && held != null && inClosedGroup(held)) {
+                // One of several kept together: the hold picks them all, and dragging on moves them all.
+                m7ItemPendingDown = false;
+                layerGestureController.onRowBodyUp(false);
+                beginHeldPick(held);
+                return;
+            }
             if (layerGestureController.beginPickup()) {
+                dropCarry = held == null ? java.util.Collections.emptySet() : java.util.Collections.singleton(held);
+                dropFromY = downY;
                 m7ItemPendingDown = false;
                 m7ItemGestureActive = true;
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
@@ -8776,8 +8786,20 @@ if (sd.clip.hasVolumeKeyframes()) {
     private void beginHeldPick(@NonNull String id) {
         if (listener != null && listener.isTimelineEditLockedOut()) return;
         takeTouchForPicking();
-        marqueeBatchFired = true;       // the rest of this touch does nothing more
         picked.startWith(id);
+        // Still down: a drag from here moves what is picked now; letting go leaves it picked.
+        pickDownThing = pickDownId = id;
+        marqueeHeld = heldFresh = true;
+    }
+
+    /** This touch is the hold that picked it: letting go in place does nothing more. */
+    private boolean heldFresh;
+
+    /** Kept together with others, and not opened to work on it alone. */
+    private boolean inClosedGroup(@NonNull String id) {
+        if (liveTimeline == null) return false;
+        com.fadcam.ui.faditor.layers.LinkGroup g = com.fadcam.ui.faditor.pick.Together.of(liveTimeline, id);
+        return g != null && !g.id.equals(liveTimeline.getOpenLinkGroup());
     }
 
     /** Hold an empty spot, then sweep: a box from where the finger is. */
@@ -8878,16 +8900,21 @@ if (sd.clip.hasVolumeKeyframes()) {
         return layerRowRenderer.itemBodyRect(id, getM6RowsTopPx(), drawnSpanMs(), this::timeToX);
     }
 
+    /** What the finger carries, and where it took hold of it. */
+    private java.util.Set<String> dropCarry = java.util.Collections.emptySet();
+    private float dropFromY;
+
     /** Resting a dragged thing on another one, to keep them together. */
     private final com.fadcam.ui.faditor.pick.DropJoin dropJoin = new com.fadcam.ui.faditor.pick.DropJoin(this,
             new com.fadcam.ui.faditor.pick.DropJoin.Host() {
         @Nullable @Override public String under(float x, float y) {
             String film = pickableFilmAt(x, y);
+            if (film != null && spineDropIndex >= 0) return null;      // it would go into the film there
             String id = film != null ? film : layerRowRenderer.itemAt(x + scrollOffsetPx, y, getM6RowsTopPx(),
-                    drawnSpanMs(), EditorTimelineView.this::timeToX, picked.ids());
-            RectF r = id == null || picked.contains(id) ? null : barOf(id);
+                    drawnSpanMs(), EditorTimelineView.this::timeToX, dropCarry);
+            RectF r = id == null || dropCarry.contains(id) ? null : barOf(id);
             // In its own lane it is being put beside the other, not onto it.
-            return r == null || (marqueeDownViewY >= r.top && marqueeDownViewY <= r.bottom) ? null : id;
+            return r == null || (dropFromY >= r.top && dropFromY <= r.bottom) ? null : id;
         }
         @Nullable @Override public RectF bar(@NonNull String id) {
             RectF r = barOf(id);
@@ -8981,7 +9008,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         marqueeTouchActive = true;
         marqueeDragActive = false;
         marqueeBatchFired = false;
-        marqueeHeld = false;
+        marqueeHeld = heldFresh = false;
         sweeping = false;
         heldBox = false;
         boxBase.clear();
@@ -9075,7 +9102,11 @@ if (sd.clip.hasVolumeKeyframes()) {
                         startMarqueeEdgeScroll();
                     }
                 }
-                if (holdPicks && (marqueeGroupDragActive || marqueeItemDragActive)) dropJoin.at(x, y);
+                if (holdPicks && (marqueeGroupDragActive || marqueeItemDragActive)) {
+                    dropCarry = picked.ids();
+                    dropFromY = marqueeDownViewY;
+                    dropJoin.at(x, y);
+                }
                 if (marqueeGroupDragActive && marqueeListener != null) {
                     marqueeListener.onGroupMoveDelta(pxToMs(x - marqueeDownViewX));
                     invalidate();
@@ -9091,8 +9122,8 @@ if (sd.clip.hasVolumeKeyframes()) {
             case MotionEvent.ACTION_CANCEL: {
                 longPressHandler.removeCallbacks(marqueeBatchLongPressRunnable);
                 if (!marqueeTouchActive) return true;       // picking began under a finger that was already down
-                boolean wasHeld = marqueeHeld, wasSwept = sweeping, wasHeldBox = heldBox;
-                marqueeHeld = sweeping = heldBox = false;
+                boolean wasHeld = marqueeHeld, wasSwept = sweeping, wasHeldBox = heldBox, fresh = heldFresh;
+                heldFresh = marqueeHeld = sweeping = heldBox = false;
                 boolean wasDrag = marqueeDragActive;
                 boolean wasItemDrag = marqueeItemDragActive;
                 boolean wasGroupDrag = marqueeGroupDragActive;
@@ -9116,7 +9147,8 @@ if (sd.clip.hasVolumeKeyframes()) {
                 } else if (wasDrag || wasSwept) {
                     if (wasHeldBox && picked.isEmpty()) picked.setPicking(false);
                 } else if (e.getActionMasked() == MotionEvent.ACTION_UP && !batchFired) {
-                    if (!wasHeld) onMarqueeTap(x, y);
+                    if (fresh) { /* the hold did it */ }
+                    else if (!wasHeld) onMarqueeTap(x, y);
                     else if (pickDownId == null) picked.addAll(java.util.Collections.singleton(pickDownThing));
                     else if (marqueeListener != null) marqueeListener.onBatchActionRequested(getMarqueeSelectedItems());
                 }
@@ -9144,7 +9176,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         marqueeTouchActive = false;
         marqueeDragActive = false;
         marqueeBatchFired = false;
-        marqueeHeld = sweeping = false;
+        heldFresh = marqueeHeld = sweeping = false;
         boolean nothing = heldBox && picked.isPicking() && picked.isEmpty();
         heldBox = false;
         if (nothing) picked.setPicking(false);
@@ -9429,6 +9461,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             // interruptions, never deliberate drops — abort, don't commit (review fix).
             if (layerGestureController != null) layerGestureController.onRowBodyUp(false);
         }
+        dropJoin.end();
         cancelPendingExcursionEnter();
         if (excursionActive) endExcursion("reset:" + cause);
         m6RowDragActive = false;
@@ -10329,6 +10362,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             // onto the spine.
             boolean overSpine = updateSpineDropTarget(x, y);
             layerGestureController.setSpineHoverSuppressed(overSpine);
+            if (holdPicks && layerGestureController.isMoveDragActive()) dropJoin.at(x, y);
             layerGestureController.onRowBodyMove(scrolledX, y, getM6RowsTopPx(), totalEffectiveMs,
                     this::xToTimeSnapped);
             // Lift the lane item onto the floating card the first time it actually moves, then
@@ -10663,7 +10697,14 @@ if (sd.clip.hasVolumeKeyframes()) {
             // A spine drop deliberately takes the ABORT path too: the item is about to leave the
             // layer entirely, so committing a layer-position change first would record an edit to
             // a lane the object no longer lives on, and undo would walk back through it.
-            layerGestureController.onRowBodyUp(spineDrop >= 0 ? false : isUp);
+            String onto = dropJoin.end();
+            java.util.Set<String> carried = dropCarry;
+            boolean joins = onto != null && isUp && spineDrop < 0 && marqueeListener != null && !carried.isEmpty();
+            layerGestureController.onRowBodyUp(spineDrop >= 0 || joins ? false : isUp);
+            if (joins) {
+                picked.startWith(carried.iterator().next());
+                marqueeListener.onDroppedOn(onto);
+            }
             // §5.4 fluent creation: a fade-in dragged past its own clip's start asked for a
             // cross-fade. The controller detects it (it knows the fade geometry) but cannot
             // create it (no Timeline there); this view holds one, so it does the creating.

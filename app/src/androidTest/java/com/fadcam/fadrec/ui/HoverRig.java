@@ -277,6 +277,17 @@ final class HoverRig {
         });
     }
 
+    /** A box you type in: with the keyboard up, the line being typed and its button are all there. */
+    static void typable(String where, View line, View button) {
+        until(where + ": the keyboard comes up", 8000, () -> main(() -> {
+            androidx.core.view.WindowInsetsCompat w = androidx.core.view.ViewCompat.getRootWindowInsets(line);
+            return w != null && w.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime());
+        }));
+        sleep(1200);        // it slides in and the box moves out of its way
+        until(where + ": what you type can be seen above the keyboard", 5000, () -> whole(line));
+        until(where + ": its button can be seen above the keyboard", 5000, () -> whole(button));
+    }
+
     static Rect place(View v) {
         if (v == null) throw new AssertionError("LOST: a control the contract names is not there");
         // Not getLocationOnScreen: for a turned view (the visualiser's resize handle) that is a turned corner, beside the view.
@@ -505,9 +516,19 @@ final class HoverRig {
             return null;
         });
         if (all.isEmpty()) throw new AssertionError(where + ": no words in the front window");
-        Bitmap b = screen();
-        for (TextView t : all) {
-            Rect r = place(t);
+        Bitmap b = null;
+        List<Rect> at = null;
+        for (int i = 0; i < 12 && b == null; i++) {     // a picture of a box that is not on the move
+            List<Rect> was = places(all);
+            Bitmap now = screen();
+            at = places(all);
+            if (at.equals(was)) b = now;
+            else sleep(300);
+        }
+        if (b == null) throw new AssertionError(where + ": the box never came to rest");
+        for (int i = 0; i < all.size(); i++) {
+            TextView t = all.get(i);
+            Rect r = at.get(i);
             if (!r.intersect(0, 0, b.getWidth(), b.getHeight()) || r.width() < 8 || r.height() < 8) continue;
             java.util.Map<Integer, Integer> n = new java.util.HashMap<>();
             for (int y = r.top; y < r.bottom; y += 2) for (int x = r.left; x < r.right; x++) n.merge(b.getPixel(x, y) & 0xFFF8F8F8, 1, Integer::sum);
@@ -516,6 +537,12 @@ final class HoverRig {
             for (java.util.Map.Entry<Integer, Integer> e : n.entrySet()) if (e.getValue() > 3) best = Math.max(best, contrast(e.getKey(), paper));
             if (best < 3) throw new AssertionError(where + ": cannot be read: \"" + t.getText() + "\" " + String.format(java.util.Locale.US, "%.1f", best) + " to 1");
         }
+    }
+
+    private static List<Rect> places(List<TextView> all) {
+        List<Rect> out = new ArrayList<>();
+        for (TextView t : all) out.add(place(t));
+        return out;
     }
 
     private static double contrast(int a, int b) {

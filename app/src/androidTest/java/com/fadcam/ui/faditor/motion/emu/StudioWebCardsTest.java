@@ -1,0 +1,271 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.slides.SlideWeb;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Cards that use the web, in the real editor (owner, 12-23): a pasted card asks once; the person's own never does; a copy
+ * is offered; a film with something missing says so first. The website is a stand-in on this phone.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioWebCardsTest {
+
+    private ServerSocket server;
+    private final List<String> asked = Collections.synchronizedList(new ArrayList<>());
+    private Context app;
+
+    @Before public void website() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).edit().clear().commit();
+        server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        SlideWeb.standInPort = server.getLocalPort();
+        Bitmap b = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        new Canvas(b).drawColor(Color.MAGENTA);
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, png);
+        Thread t = new Thread(() -> {
+            while (!server.isClosed()) {
+                try (Socket k = server.accept()) {
+                    k.setSoTimeout(2000);
+                    asked.add("" + new BufferedReader(new InputStreamReader(k.getInputStream())).readLine());
+                    k.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: image/png\r\nConnection: close\r\nContent-Length: "
+                            + png.size() + "\r\n\r\n").getBytes());
+                    k.getOutputStream().write(png.toByteArray());
+                } catch (Exception ignored) { }
+            }
+        }, "website");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @After public void closed() throws Exception {
+        SlideWeb.standInPort = -1;
+        server.close();
+    }
+
+    @Test public void aPastedCardAsksAndTheFilmSaysWhatIsMissing() throws Exception {
+        FaditorProject p = project("TEST web card pasted");
+        FaditorEditorActivity a = open(app, p);
+        try {
+            onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(true), "external-paste", false));
+            await("the question", "This card wants to load a picture from 127.0.0.1.");
+            shot("1-question");
+            assertEquals("nothing loaded before the answer", "[]", asked.toString());
+            assertTrue(click("Not now"));
+            Thread.sleep(12000);   // the card is drawn for the film meanwhile
+            assertNull("not asked again", find("This card wants to load a picture from 127.0.0.1."));
+            shot("2-not-now");
+            File folder = new ProjectStorage(app).projectDir(p.getId());
+            onMain(() -> invoke(a, "startOutOfProcessExport", new Class<?>[]{boolean.class}, false));
+            await("said before the film", "Something is missing");
+            shot("3-before-the-film");
+            assertEquals("still nothing loaded", "[]", asked.toString());
+            assertTrue(click("Allow"));
+            for (int i = 0; i < 80 && !SlideWeb.missingFrom(folder, now(a)).isEmpty(); i++) Thread.sleep(500);
+            assertEquals("nothing is missing now", "[]", SlideWeb.missingFrom(folder, now(a)).toString());
+            Thread.sleep(1500);
+            shot("4-the-film-goes-on");
+            assertNull("no second question", find("Something is missing"));
+            assertEquals("the picture is in what the film uses", Color.MAGENTA, drawn(a) | 0xff000000);
+        } finally {
+            close(a);
+        }
+    }
+
+    @Test public void theirOwnCardNeverAsksAndACopyIsOffered() throws Exception {
+        FaditorProject p = project("TEST web card own");
+        FaditorEditorActivity a = open(app, p);
+        try {
+            onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(false), "external-paste", false));
+            Thread.sleep(10000);
+            onMain(() -> invoke(a, "applySlideCodeEdit", new Class<?>[]{Clip.class, String.class, String.class, boolean.class},
+                    slide(a), card(false), card(true), false));
+            await("a copy is offered", "Save a copy");
+            shot("5-offer");
+            assertNull("not asked", find("Load from the web?"));
+            File folder = new ProjectStorage(app).projectDir(p.getId());
+            onMain(() -> invoke(a, "showSlideCodeSheet", new Class<?>[]{Clip.class}, slide(a)));
+            Thread.sleep(2500);
+            shot("6-code-sheet");
+            assertTrue("in the code sheet too", click("Save a copy"));
+            Thread.sleep(2500);
+            shot("7-saved");
+            assertTrue("the copy is in the project", SlideWeb.hasCopies(folder));
+            assertEquals(Color.MAGENTA, drawn(a) | 0xff000000);
+            onMain(() -> invoke(a, "showSlideCodeSheet", new Class<?>[]{Clip.class}, slide(a)));
+            Thread.sleep(2500);
+            shot("8-refresh");
+            server.close();
+            assertTrue("refresh is offered", click("Refresh web copies"));
+            Thread.sleep(3000);
+            shot("9-didnt-load");
+            Thread.sleep(9000);
+            assertEquals("the old copy stays in the film", Color.MAGENTA, drawn(a) | 0xff000000);
+            assertTrue(SlideWeb.missingFrom(folder, now(a)).isEmpty());
+        } finally {
+            close(a);
+        }
+    }
+
+    // ── the pieces ───────────────────────────────────────────────────────────────────────────────────────────
+
+    private String card(boolean fromTheWeb) {
+        return "<!doctype html><!-- faditor-slide-contract v1 --><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;background:#222;color:#fff}"
+                + "#stage{width:1080px;height:1920px;position:relative;overflow:hidden}#label{font-size:90px}</style></head><body><div id=\"stage\">"
+                + (fromTheWeb ? "<img src=\"http://127.0.0.1:" + server.getLocalPort() + "/cat.png\" style=\"position:absolute;left:140px;top:500px;width:800px;height:800px\">" : "")
+                + "<div id=\"label\">HELLO</div></div><script src=\"gsap.min.js\"></script><script src=\"faditor_runtime.js\"></script><script>"
+                + "const tl = gsap.timeline({ paused: true });tl.to('#label', { x: 40, duration: 1 });Faditor.register(tl, 1000);</script></body></html>";
+    }
+
+    private FaditorProject project(String name) throws Exception {
+        File f = new File(app.getCacheDir(), "TEST_webcard.mp4");
+        MotionFootageTransitionTest.film(f, 640, 360, 90);
+        FaditorProject p = new FaditorProject(name);
+        Clip c = new Clip(Uri.fromFile(f), 3000);
+        c.setOutPointMs(3000);
+        p.getTimeline().addClip(c);
+        p.setCanvasPreset("9_16");
+        return p;
+    }
+
+    private static FaditorProject now(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }
+
+    private static Clip slide(FaditorEditorActivity a) {
+        for (Clip c : now(a).getTimeline().getClips()) if (c.isGeneratedSlide()) return c;
+        throw new AssertionError("no slide in the project");
+    }
+
+    /** The middle of the picture in the card's drawn film. */
+    private static int drawn(FaditorEditorActivity a) throws Exception {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(slide(a).getSourceUri().getPath());
+            Bitmap b = r.getFrameAtTime(300_000);
+            int c = b.getPixel(b.getWidth() / 2, b.getHeight() * 900 / 1920);
+            MotionEmu.log("drawn " + Integer.toHexString(c));
+            // Film colours are near, not exact.
+            return Color.red(c) > 200 && Color.green(c) < 60 && Color.blue(c) > 200 ? Color.MAGENTA : c;
+        } finally {
+            r.release();
+        }
+    }
+
+    private static AccessibilityNodeInfo find(String text) {
+        for (android.view.accessibility.AccessibilityWindowInfo w : MotionEmu.ins().getUiAutomation().getWindows()) {
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null) continue;
+            for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(text)) {
+                if (n.getText() != null && text.contentEquals(n.getText())) return n;
+            }
+        }
+        return null;
+    }
+
+    private static void await(String what, String text) throws Exception {
+        for (int i = 0; i < 160; i++) {
+            if (find(text) != null) return;
+            Thread.sleep(250);
+        }
+        shot("never-came");
+        assertFalse(what + ": \"" + text + "\" never came", true);
+    }
+
+    /** Started without ActivityScenario: with a dialog up Joybot always animates, and it would wait for idle for good. */
+    private static FaditorEditorActivity open(Context app, FaditorProject p) throws Exception {
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        app.startActivity(new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        AtomicReference<FaditorEditorActivity> found = new AtomicReference<>();
+        for (int i = 0; i < 60 && found.get() == null; i++) {
+            Thread.sleep(250);
+            onMain(() -> {
+                for (Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+                    if (x instanceof FaditorEditorActivity) found.set((FaditorEditorActivity) x);
+                }
+            });
+        }
+        assertTrue("the editor opened", found.get() != null);
+        Thread.sleep(5000);
+        return found.get();
+    }
+
+    private static void close(FaditorEditorActivity a) throws Exception {
+        onMain(a::finish);
+        Thread.sleep(2000);
+    }
+
+    private static boolean click(String text) {
+        for (AccessibilityNodeInfo at = find(text); at != null; at = at.getParent()) {
+            if (at.isClickable()) return at.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        return false;
+    }
+
+    private static void shot(String name) throws Exception {
+        MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(MotionEmu.dir("web-cards"), name + ".png"));
+    }
+
+    private static void onMain(Runnable r) { MotionEmu.ins().runOnMainSync(r); }
+
+    private static Object field(FaditorEditorActivity a, String name) {
+        try {
+            Field f = FaditorEditorActivity.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(a);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("could not read " + name, e);
+        }
+    }
+
+    private static Object invoke(Object on, String name) { return invoke(on, name, new Class<?>[0]); }
+
+    private static Object invoke(Object on, String name, Class<?>[] types, Object... args) {
+        try {
+            Method m = on.getClass().getDeclaredMethod(name, types);
+            m.setAccessible(true);
+            return m.invoke(on, args);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("could not call " + name, e);
+        }
+    }
+}

@@ -3673,7 +3673,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Override
     protected void onPause() {
         super.onPause();
-        com.fadcam.ui.faditor.slides.SlideWeb.clearAsker(slideWeb);
         cc.joycreator.textlab.LookQuiet.left();
         if (angleStrip != null) {
             angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, false);
@@ -3738,6 +3737,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     @Override
     protected void onDestroy() {
+        com.fadcam.ui.faditor.slides.SlideWeb.clearAsker(slideWeb);   // not on pause: drawing a card pauses this screen, and that is when it asks
         cc.joycreator.textlab.LookQuiet.exportingGone(exportRunning);
         dropChatHere();
         if (motionFrameDialog != null) motionFrameDialog.dismiss();

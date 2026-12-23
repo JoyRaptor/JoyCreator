@@ -55819,7 +55819,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateAudioToolUI();
         refreshTotalTimeDisplay();
         saveProjectNow();
-        JoyToast.done(this, R.string.faditor_audio_import_added, Toast.LENGTH_SHORT).show();
+        saySongAdded(ac, R.string.faditor_audio_import_added);
     }
 
     /**
@@ -56389,7 +56389,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
                 refreshTotalTimeDisplay();
                 saveProjectNow();
-                JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
+                saySongAdded(ac, R.string.faditor_asset_added);
                 return;
             } else {
                 long dur = getVideoDuration(uri);
@@ -56487,7 +56487,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // engine's playlist — rebuild and home to the inserted clip.
             showAddedClip(newClip);
             saveProjectNow();
-            toastInsertedWhere(insertIndex, 1);
+            // put into the middle of a clip on purpose: no way to the end is offered, and the cut stays
+            if (splitOriginal == null) toastInsertedWhere(insertIndex, 1);
+            else JoyToast.done(this, getString(R.string.studio_toast_added_before_clip, insertIndex + 1), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset at playhead", e);
             JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
@@ -56519,6 +56521,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 showAddedAudio(ac);   // SPEC_U §3 + STU-4: drawn at once
                 refreshTotalTimeDisplay();
                 saveProjectNow();
+                saySongAdded(ac, R.string.faditor_asset_added);
                 return;
             } else {
                 long dur = getVideoDuration(uri);
@@ -56548,7 +56551,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
             if (item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE
                     && item.type != com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
-                maybeShowTranscribePrompt();
+                maybeShowTranscribePrompt(null);
             }
         } catch (Exception e) {
             FLog.e(TAG, "Failed to insert asset", e);
@@ -56571,7 +56574,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             long span = tl.getClipSpanMs(i);
             if (timelineMs < start + span / 2) return i;
         }
-        return tl.getClipCount();
+        // never after the automatic black under a long song: that black belongs at the very end
+        return com.fadcam.ui.faditor.model.SpineTail.realClipCount(tl);
     }
 
     /**
@@ -56588,7 +56592,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Say exactly where the new clip(s) went, so before/after is never a guess. */
     private void toastInsertedWhere(int insertIndex, int count) {
         if (project == null) return;
-        int total = project.getTimeline().getClipCount();
+        int total = com.fadcam.ui.faditor.model.SpineTail.realClipCount(project.getTimeline());
         int others = total - count;
         if (others <= 0 || "gap".equals(project.getTimeline().getRippleMode())) {
             JoyToast.done(this, R.string.faditor_asset_added, Toast.LENGTH_SHORT).show();
@@ -56596,14 +56600,91 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         String msg;
         if (insertIndex + count < total) {
+            // STF-a (owner's pick, 12-23): the playhead decides where a clip goes, with no exception for the very start, and
+            // the note has the way to the end.
             int beforeNo = insertIndex + 1;   // the clip that now follows, by its OLD number
-            msg = count == 1 ? getString(R.string.studio_toast_added_before_clip, beforeNo)
-                    : getString(R.string.studio_toast_added_clips_before_clip, count, beforeNo);
+            final java.util.List<Clip> added = new java.util.ArrayList<>();
+            for (int i = 0; i < count; i++) added.add(project.getTimeline().getClip(insertIndex + i));
+            JoyToast.makeText(this, count == 1 ? getString(R.string.stf_added_before, beforeNo)
+                            : getString(R.string.stf_added_several_before, count, beforeNo), Toast.LENGTH_LONG)
+                    .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.DONE)
+                    .action(getString(count == 1 ? R.string.stf_move_to_end : R.string.stf_move_several_to_end),
+                            () -> moveClipsToEnd(added)).show();
+            return;
         } else {
             msg = count == 1 ? getString(R.string.studio_toast_added_after_clip, insertIndex)
                     : getString(R.string.studio_toast_added_clips_after_clip, count, insertIndex);
         }
         JoyToast.done(this, msg, Toast.LENGTH_LONG).show();
+    }
+
+    /** The note's "Move it to the end": the clips just added go last, in their order, in one step. */
+    private void moveClipsToEnd(@NonNull java.util.List<Clip> added) {
+        if (project == null) return;
+        final Timeline tl = project.getTimeline();
+        final java.util.List<int[]> moves = new java.util.ArrayList<>();
+        java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
+        for (Clip c : added) {
+            int from = -1, end = com.fadcam.ui.faditor.model.SpineTail.realClipCount(tl) - 1;
+            for (int i = 0; i <= end; i++) if (tl.getClip(i).getId().equals(c.getId())) from = i;
+            if (from < 0 || from == end) continue;   // undone or deleted meanwhile, or there already
+            tl.moveClip(from, end);
+            moves.add(new int[]{from, end});
+        }
+        endStructuralEdit(anchorsBefore, "reorder");
+        if (moves.isEmpty()) return;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.stf_move_to_end_undo),
+                () -> { for (int[] m : moves) tl.moveClip(m[0], m[1]); },
+                () -> { for (int i = moves.size() - 1; i >= 0; i--) tl.moveClip(moves.get(i)[1], moves.get(i)[0]); }));
+        int at = moves.get(0)[1] - moves.size() + 1;   // the first of them, where it is now
+        selectSegment(at);
+        editorTimeline.setTimeline(tl, at);
+        editorTimeline.setTransitions(tl.getTransitions());
+        editorTimeline.scrollToSegment(at);
+        syncTimelineOverlays();
+        editorTimeline.invalidate();
+        showAddedClip(tl.getClip(at));
+        saveProjectNow();
+    }
+
+    /** How long the end of a song fades when it is ended with the film. */
+    private static final long SONG_END_FADE_MS = 1_000;
+
+    /**
+     * STF-a (owner's pick, 12-23): a song longer than the film stays whole and the film grows with it, as before. The note
+     * says by how much, and has the one touch that ends it with the film.
+     */
+    private void saySongAdded(@NonNull AudioClip song, int plainWords) {
+        long filmEnd = project == null ? 0 : com.fadcam.ui.faditor.model.SpineTail.filmEndMs(project.getTimeline());
+        long past = song.getEndOnTimelineMs() - filmEnd;
+        if (filmEnd <= song.getOffsetMs() + 500 || past < 500) {
+            JoyToast.done(this, plainWords, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        long s = Math.max(1, Math.round(past / 1000f));
+        String howLong = s < 60 ? getString(R.string.stf_seconds, s) : getString(R.string.stf_minutes, s / 60, s % 60);
+        JoyToast.makeText(this, getString(R.string.stf_song_past_film, howLong), Toast.LENGTH_LONG)
+                .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.SOUND)
+                .action(getString(R.string.stf_song_end_with_film), () -> endSongWithFilm(song)).show();
+    }
+
+    /** The song stops where the film does, with a short fade. The rest is only hidden: pull its end out, or Undo. */
+    private void endSongWithFilm(@NonNull AudioClip song) {
+        if (project == null || !project.getTimeline().getAudioClips().contains(song)) return;
+        long length = com.fadcam.ui.faditor.model.SpineTail.filmEndMs(project.getTimeline()) - song.getOffsetMs();
+        if (length < 500 || length >= song.getTrimmedDurationMs()) return;   // the film changed meanwhile
+        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState before = com.fadcam.ui.faditor.model.ItemOpsBind.state(song);
+        song.setOutPointMs(song.getInPointMs() + Math.round((double) length * song.getSpeed()));
+        song.setFadeOutMs(SONG_END_FADE_MS);
+        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState after = com.fadcam.ui.faditor.model.ItemOpsBind.state(song);
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.stf_song_end_with_film),
+                () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(song, after),
+                () -> com.fadcam.ui.faditor.model.ItemOpsBind.restore(song, before)));
+        editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
+        syncTimelineOverlays();   // takes the black away again
+        prepareAudioPlayer();
+        refreshTotalTimeDisplay();
+        saveProjectNow();
     }
 
     /** Get audio file duration via MediaMetadataRetriever. */
@@ -57393,8 +57474,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     refreshTotalTimeDisplay();
                     showAddedClip(createdClips.get(createdClips.size() - 1));
                     saveProjectNow();
-                    toastInsertedWhere(createdIdx.get(0), createdClips.size());
-                    if (createdClips.size() == 1) maybeShowTranscribePrompt();
+                    if (createdClips.size() == 1) maybeShowTranscribePrompt(() -> toastInsertedWhere(createdIdx.get(0), 1));
+                    else toastInsertedWhere(createdIdx.get(0), createdClips.size());
                 }
                 FLog.d(TAG, "Multi-add: inserted " + ok.size() + "/" + ordered.size() + " in selection order (base=" + baseInsert + ")");
             });
@@ -58025,11 +58106,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     showAddedClip(videoClip);
                     saveProjectNow();
 
-                    toastInsertedWhere(insertIndex, 1);
                     FLog.d(TAG, "Video asset added at index " + insertIndex
                             + " duration=" + finalDuration + "ms uri=" + videoUri);
 
-                    maybeShowTranscribePrompt();
+                    maybeShowTranscribePrompt(() -> toastInsertedWhere(insertIndex, 1));
                 } catch (Exception e) {
                     FLog.e(TAG, "Failed to add video asset", e);
                     JoyToast.error(this, R.string.faditor_asset_error, Toast.LENGTH_SHORT).show();
@@ -58049,9 +58129,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * be re-enabled from the editor's Settings sheet
      * ({@link FaditorSettingsBottomSheet}).
      */
-    private void maybeShowTranscribePrompt() {
-        if (prefsManager == null || !prefsManager.isFaditorAskToTranscribeEnabled()) return;
-        if (project == null) return;
+    private void maybeShowTranscribePrompt(@Nullable Runnable afterwards) {
+        if (prefsManager == null || !prefsManager.isFaditorAskToTranscribeEnabled() || project == null) {
+            if (afterwards != null) afterwards.run();
+            return;
+        }
 
         float dp = getResources().getDisplayMetrics().density;
         int pad = (int) (20 * dp);
@@ -58156,6 +58238,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             startQueuedTranscriptions(selected);
         });
         root.addView(okButton);
+        // A note with a button waits for the answer: behind the question it would run out unseen.
+        if (afterwards != null) dialog.setOnDismissListener(d -> { if (!isFinishing() && !isDestroyed()) afterwards.run(); });
 
         dialog.show();
     }

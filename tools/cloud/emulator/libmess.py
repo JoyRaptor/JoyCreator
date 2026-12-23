@@ -130,6 +130,33 @@ def row(words):
     return True
 
 
+def plain_ui():
+    """The screen without writing a file on the phone, for when it has no room for one."""
+    import xml.etree.ElementTree as ET
+    x = j.adb("exec-out", "uiautomator", "dump", "/dev/tty", raw=True).split(b"</hierarchy>")[0] + b"</hierarchy>"
+    try:
+        root = ET.fromstring(x[x.index(b"<?xml"):])
+    except (ET.ParseError, ValueError):
+        return []
+    out = []
+
+    def walk(e, parents):
+        for c in e.findall("node"):
+            n = j.Node(c, parents)
+            if parents:
+                parents[-1].kids.append(n)
+            out.append(n)
+            walk(c, parents + [n])
+    walk(root, [])
+    return on_top(out)
+
+
+def app_log(what):
+    """The app's own account of the last action, kept beside the pictures."""
+    x = sh("logcat -d | grep -E 'LibraryActions|LibraryOpener|LibraryFolder|JoyFolder|SafJoyFs|START u0' | tail -25")
+    open(j.OUT + "/app_log.txt", "a", encoding="utf-8").write("== %s\n%s\n" % (what, x))
+
+
 def listen(sec=7):
     """What the app told the person in the next few seconds: every sentence on the screen, the banner's included."""
     out, end = [], time.time() + sec
@@ -154,7 +181,14 @@ def start(who):
     fresh()
     sh("logcat -b crash -c; logcat -G 8M")
     to_lobby(p)
+    sh("rm -rf /sdcard/Documents/JoyCreatorTest/*", 300)
     return p
+
+
+def shut():
+    """The app closed: whatever the last step left open (a sheet, a player) is not in the next one's way."""
+    sh("am force-stop " + j.PKG)
+    time.sleep(1)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -235,19 +269,44 @@ def walk_many():
     # each odd one is opened
     for name in ("تسجيل العيد", "half a film", "empty", "half a photo", "half a song", "words as film", "half a project", "half a drawing",
                  "half a look", "half a title", "half a sheet", "half a character", "half a pack", "half a font", "no ending", "Four hours"):
+        shut()
         n, _ = door(name)
         if not n:
+            say("INFO", "'%s' not opened: the Library shows %s" % (name, n))
             continue
         sh("logcat -c")
         tap_xy(270, 420)
         w = listen(5)
         shot("opened " + ({"تسجيل العيد": "arabic film"}.get(name) or name))
         say("INFO", "opened '%s': front %s; said %s" % (name, front(), w[:260]))
+        app_log("opened " + name)
         alive("opening '%s'" % name)
-        for _ in range(3):
-            if "MainActivity" in front():
-                break
-            back()
+        if name in ("half a look", "half a title", "half a character", "half a project", "half a drawing"):
+            check("MainActivity" in front() and "can't be opened" in w, "a broken file says so and opens nothing else: '%s'" % name)
+        if name == "half a project":
+            shut()
+            door(name, sheet=True)
+            shot("the sheet of a broken project")
+            row("Move to Trash")
+            time.sleep(1)
+            row("Tap again")
+            time.sleep(6)
+            left = sh("ls %s/Odd %s/.joycreator/Trash" % (F, F))
+            check(left.count("half a project.joyproject") == 1 and "half a project.joyproject" in left.split("Trash:")[-1], "a broken project can be moved to Trash")
+    # a second copy of a project, made with a file manager
+    shut()
+    j.adb("shell", "am start -n %s/com.fadcam.ui.RoomDoorActivity -e room studio --es seed_test 'TEST copied'" % j.PKG)
+    time.sleep(15)
+    back()
+    time.sleep(6)
+    own = [x for x in sh("find %s -name 'TEST copied*.joyproject'" % F).splitlines() if x.strip()]
+    say("INFO", "the project's file: %s" % own)
+    if own:
+        shut()
+        sh("mkdir -p '%s/Kept'; cp '%s' '%s/Kept/TEST copied by hand.joyproject'" % (F, own[0], F))
+        n, names = door("TEST copied")
+        shot("a project and a copy of it")
+        check(n == 2, "a project and the copy of its file both show (%s: %s)" % (n, names))
 
 
 def walk_behind():
@@ -262,6 +321,7 @@ def walk_behind():
 
     def gone_card(name, what):
         w = listen()
+        app_log(what)
         shot(what)
         still = bool(find(name))
         check(not still, "behind: %s: the card of a file that is gone leaves the list (said: %s)" % (what, w[:300]))
@@ -274,9 +334,7 @@ def walk_behind():
     tap_xy(270, 420)
     gone_card("tapped", "opening a deleted file")
     for name, r1 in (("renamed", "Rename"), ("moved", "Move to another"), ("binned", "Move to Trash"), ("shared", "Share")):
-        for _ in range(2):
-            if "MainActivity" not in front():
-                back()
+        shut()
         door(name, sheet=True)
         if name == "renamed":
             row("Rename")
@@ -299,12 +357,13 @@ def walk_behind():
         else:
             sh("rm '%s/Clips/%s.jpg'; logcat -c" % (F, name))
             row("Share")
-            time.sleep(4)
+            time.sleep(3)
             check("MainActivity" in front(), "behind: a file that is gone is not offered to other apps (front %s)" % front())
             if "MainActivity" not in front():
                 back()
         gone_card(name, "%s of a deleted file" % r1)
     # several chosen, one of them gone
+    shut()
     door("chosen")
     j.tap("Choose several", wait=2)
     j.tap("Choose all", wait=2) if find("Choose all") else [tap_xy(x, y) or time.sleep(.6) for x, y in ((270, 420), (800, 420), (270, 900))]
@@ -324,6 +383,7 @@ def walk_behind():
     check("chosen 1.jpg" in left and "chosen 3.jpg" in left, "behind: Undo brings both back (%s)" % left.split())
     # renamed by another app, and a new file with the same name: a rename in the Library must not write over it
     put("mine")
+    shut()
     door("mine", sheet=True)
     row("Rename")
     time.sleep(2)
@@ -377,15 +437,20 @@ def walk_full():
         j.adb("push", TMP + "/photo.jpg", "%s/Clips/Summer/tidy %d.jpg" % (F, i))
     j.adb("push", TMP + "/photo.jpg", F + "/Other/there.jpg")
     door("tidy")
+    j.ui = lf.ui = globals()["ui"] = plain_ui
     try:
         fill()
         for what, i in (("trash", 1), ("rename", 2), ("move", 3)):
+            shut()
             door("tidy %d" % i, sheet=True)
             sh("logcat -c")
             if what == "trash":
                 row("Move to Trash")
                 time.sleep(1)
                 row("Tap again")
+                for k in range(4):
+                    time.sleep(.7)
+                    shot("full phone, trash, said %d" % (k + 1))
             elif what == "rename":
                 row("Rename")
                 time.sleep(2)
@@ -393,17 +458,20 @@ def walk_full():
             else:
                 row("=Move")
                 time.sleep(4)
-                n = find("Other")
-                tap_xy(n.cx, n.cy) if n else say("INFO", "no folder Other to tap")
+                row("=Other")
             w = listen(8)
             shot("full phone, " + what)
+            app_log("full: " + what)
             say("INFO", "full, %s: said %s" % (what, w[:400]))
             alive("%s on a full phone" % what)
         e = everything()
         say("INFO", "full: " + "; ".join(e))
+        check(any("rash/" in x and "tidy 1" in x for x in e), "full: a file can be moved to Trash on a full phone")
+        check("Other/tidy 3.jpg" in e, "full: a file can be moved to another folder on a full phone")
         check(len(e) == 6, "full: all six files are still there, once each (%d)" % len(e))
         door("tidy")
         shot("full phone, the list after")
+        sh("logcat -d > /dev/null")
     finally:
         room()
     # the trashed one goes back where it came from
@@ -462,7 +530,7 @@ def walk_denied():
     w = " / ".join(x.text for x in n if x.text)
     say("INFO", "denied, the Library says: " + w[:500])
     check("reach" in w or "choose" in w.lower() or "folder" in w, "denied: the Library says its folder can't be read")
-    check("Nothing here yet" not in w, "denied: it does not say there is nothing")
+    check("Nothing here yet" not in w and "Nothing in it has been deleted" in w, "denied: it does not say there is nothing")
     alive("the Library without its folder")
     back()
     time.sleep(6)
@@ -470,9 +538,17 @@ def walk_denied():
     w = " / ".join(x.text for x in n if x.text)
     shot("the lobby without its folder")
     say("INFO", "denied, the lobby says: " + w[:500])
-    check(not re.search(r"\b0 items", w), "denied: the lobby does not say 0 items")
+    check(not re.search(r"\b0 items", w) and "Nothing yet" not in w, "denied: the lobby does not say 0 items or nothing yet")
     alive("the lobby without its folder")
     have = sh("ls %s/Clips | wc -l" % F).strip()
+    say("INFO", "denied, the way back:")
+    lobby()
+    library()
+    time.sleep(5)
+    if j.tap("Joy Creator folder settings", wait=5):
+        shot("the way back")
+        say("INFO", "folder settings says: " + " / ".join(x.text for x in ui() if x.text)[:400])
+        alive("the folder settings")
     check(have == "8", "denied: the files themselves are untouched (%s of 8)" % have)
 
 
@@ -500,7 +576,7 @@ def walk_card():
         sh("mkdir -p /mnt/media_rw/%s/JoyCreatorCard/Clips /mnt/media_rw/%s/JoyCreatorCard/Other" % (card, card))
     try:
         to_lobby(p)
-        for w, t in (("Setup", 4), ("Joy Creator folder", 5), ("Make my Joy Creator folder", 8)):
+        for w, t in (("Setup", 4), ("Joy Creator folder", 5), ("Use a different folder", 8)):
             p.tap(w, wait=t)
         for ws, t in ((("Show roots",), 3), (("Virtual", "SD card", card), 4), (("JoyCreatorCard",), 3), (("USE THIS FOLDER", "ALLOW ACCESS TO"), 3), (("ALLOW",), 6)):
             for w in ws:
@@ -531,14 +607,14 @@ def walk_card():
         w = " / ".join(x.text for x in ui() if x.text)
         say("INFO", "card out, the list says: " + w[:400])
         check("reach" in w, "card: the Library says the folder can't be reached")
-        check("Nothing here yet" not in w, "card: it does not say there is nothing")
+        check("Nothing here yet" not in w and "Nothing in it has been deleted" in w, "card: it does not say there is nothing")
         back()
         back()
         time.sleep(5)
         w = " / ".join(x.text for x in ui() if x.text)
         shot("card out, the lobby")
         say("INFO", "card out, the lobby says: " + w[:400])
-        check(not re.search(r"\b0 items", w), "card: the lobby does not say 0 items")
+        check(not re.search(r"\b0 items", w) and "Nothing yet" not in w, "card: the lobby does not say 0 items or nothing yet")
         alive("the lobby with the card out")
         sh("sm mount " + vol)
         time.sleep(8)

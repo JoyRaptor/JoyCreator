@@ -48,11 +48,13 @@ class BigTextAndReaderTest {
         val usual = kit(1f).let { it to sheet(it) }
         assertEquals("the usual size is as drawn", usual.first.dpi(44f), words(usual.second, "Bite").layoutParams.width)
         assertEquals(usual.first.dpi(28f), words(usual.second, "Rice paper, white").layoutParams.height)
+        assertEquals(2, words(usual.second, "Rice paper, white").maxLines)
         val kit = kit(2f); val big = sheet(kit)
         assertTrue("'Bite' broke in the middle", words(big, "Bite").layoutParams.width >= kit.dpi(80f))
         assertTrue("'100%' broke in the middle", words(big, "100%").layoutParams.width >= kit.dpi(80f))
         assertTrue("a paper's second line was cut", words(big, "Rice paper, white").layoutParams.height >= kit.dpi(56f))
-        assertTrue("'Construction' did not fit", (words(big, "Rice paper, white").parent as View).layoutParams.width >= kit.dpi(100f))
+        assertTrue("'Construction' did not fit", (words(big, "Rice paper, white").parent as View).layoutParams.width >= kit.dpi(116f))
+        assertEquals("'White paper, natural' lost its third line", 3, words(big, "Rice paper, white").maxLines)
     }
 
     @Test fun aScreenReaderIsToldWhichPaperIsChosen() {

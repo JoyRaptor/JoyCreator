@@ -6532,6 +6532,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int relinkSameFile(@NonNull Uri was, @NonNull Uri now, @NonNull String fileName, long durationMs,
                                boolean isImage) {
         if (was.equals(now) || isSourceResolvable(was)) return 0;   // the old file still plays: only this piece changes
+        // A shorter new file shortens main clips too, even when a layer's film or a sound was the one relinked: the
+        // layers after them move along. Inside applyRelink's own bracket this one is nested and does nothing.
+        java.util.Map<String, Long> anchors = beginStructuralEdit();
+        try {
+            return relinkSameFileNow(was, now, fileName, durationMs, isImage);
+        } finally {
+            endStructuralEdit(anchors, "relinkSameFile");
+        }
+    }
+
+    private int relinkSameFileNow(@NonNull Uri was, @NonNull Uri now, @NonNull String fileName, long durationMs,
+                                  boolean isImage) {
         final Timeline tl = project.getTimeline();
         int found = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
@@ -8033,6 +8045,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // as "my effects were lost" — the preview only syncs on a playhead tick, and
                 // opening a project produces none.
                 syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+                if (playerView != null) playerView.postDelayed(() -> checkFirstFrameArrived(), 600);
             }
 
             @Override
@@ -8628,6 +8641,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         refreshTotalTimeDisplay();
         scheduleAutoSave();
         return !step.isEmpty();
+    }
+
+    /** Whether the frame the player says it drew is really on the preview's surface. */
+    private void checkFirstFrameArrived() {
+        View v = playerView != null ? playerView.getVideoSurfaceView() : null;
+        if (!(v instanceof android.view.TextureView)) return;
+        android.graphics.SurfaceTexture st = ((android.view.TextureView) v).getSurfaceTexture();
+        FLog.d(TAG, "first frame check: surface " + (st == null ? "none" : "stamp " + st.getTimestamp()));
     }
 
     /**

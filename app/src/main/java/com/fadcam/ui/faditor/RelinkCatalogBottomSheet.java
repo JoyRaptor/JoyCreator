@@ -267,7 +267,7 @@ public class RelinkCatalogBottomSheet extends BottomSheetDialogFragment {
         detailLine.setTextColor(Studio.INK_FAINT);
         detailLine.setSingleLine(true);
         StringBuilder detail = new StringBuilder();
-        detail.append("#").append(entry.timelineIndex + 1);
+        detail.append("#").append(com.fadcam.ui.faditor.project.RelinkIndex.position(entry.timelineIndex) + 1);
         detail.append("  ").append(entry.type.name().toLowerCase());
         if (entry.durationMs > 0) {
             detail.append("  ").append(formatDuration(entry.durationMs));

@@ -33,8 +33,14 @@ echo "######## neither save can be read"
 proj TEST-dead '{"clips":[c("film",8000)]}'
 adb shell "run-as $PKG sh -c 'cd $(D TEST-dead) && head -c 200 project.json > x && cp x project.json.bak && mv x project.json'"
 open_it TEST-dead; see dead; echo "front: $(front)"; settle 3; see dead_later
-say "LOOK neither save can be read: see the pictures 'dead'"
+says "can.t be opened" && say "PASS neither save can be read: it says so" || say "FAIL neither save can be read: it closed without saying so"
 adb shell "run-as $PKG ls -lR $(D TEST-dead)"; calm dead
+
+echo "######## the first film is there but empty (a copy that never finished)"
+proj TEST-empty '{"clips":[c("film",3000),c("pip",5000,1)]}'
+adb shell "run-as $PKG sh -c ': > $(D TEST-empty)/film.mp4'"
+open_it TEST-empty; see empty; says "Opening project" && say "FAIL an empty film: the project never opens" || say "PASS an empty film: the project opens"
+calm empty
 
 echo "######## a film on a layer is gone"
 PIP='{"id":"TEST-pip","sourceUri":"project://%s.mp4","inPointMs":0,"outPointMs":6000,"sourceDurationMs":8000,"layerId":"video-a","overlayStartMs":0,"displayName":"holiday.mp4"}'

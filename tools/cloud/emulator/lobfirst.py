@@ -202,6 +202,64 @@ def walk_blank():
     check(j.in_jb(), "blank: and it opens (front: %s)" % front())
 
 
+def walk_count():
+    """The number beside the Library's door is what the Library holds: after a drawing, a blank one, and a change made inside it."""
+    import re
+    p = Person("count")
+    fresh()
+    to_lobby(p)
+
+    def door():
+        for m in ui():
+            g = re.match(r"(\d+) items?$", m.text.strip(), re.I)
+            if g:
+                return int(g.group(1))
+        return None
+
+    def held():
+        n = library()
+        shot("library")
+        return next((int(g.group(1)) for m in n for g in [re.match(r"(\d+) items?$", m.text.strip(), re.I)] if g), None)
+
+    def drawing(mark):
+        j.tap("Start a new drawing", wait=8)
+        if mark:
+            j.stroke(.2, .4, .8, .6)
+            time.sleep(3)
+        back()
+        time.sleep(2)
+        lobby()
+        time.sleep(10)
+
+    def same(name):
+        lobby()
+        time.sleep(4)
+        a = door()
+        shot("lobby " + name)
+        b = held()
+        check(a is not None and a == b, "count: %s: the lobby says %s, the Library holds %s" % (name, a, b))
+
+    # from another room the row counts the Library; in JoyBrush's it counts drawings
+    look("lobby at first")
+    drawing(False)
+    same("after a drawing nobody touched")
+    lobby()
+    drawing(True)
+    same("after a drawing with a mark")
+    things()                      # the Library is open: what is in it changes while the lobby waits behind it
+    # and a drawing gets another name behind the app's back, as any change the lobby is not told of
+    ix = "/sdcard/Android/data/%s/files/joybrush/library.json" % j.PKG
+    sh("sed -i 's/Drawing \\([0-9]\\)/Pony \\1/' " + ix)
+    named = "\"Pony " in sh("cat " + ix)
+    back()
+    time.sleep(12)
+    check(named and bool(find("Pony ")) and not find("Drawing 1") and not find("Drawing 2"), "count: a drawing renamed while the Library was open has its new name in the lobby's row (renamed: %s)" % named)
+    a = door()
+    shot("lobby after things came while the Library was open")
+    b = held()
+    check(a == b and (b or 0) >= 4, "count: things that came while the Library was open: the lobby says %s, the Library holds %s" % (a, b))
+
+
 def walk_pro():
     """Has things already and wants them in order: found, sorted, renamed, thrown away and brought back."""
     p = Person("pro")
@@ -329,9 +387,15 @@ def walk_looks():
     def log(word):
         return [l for l in sh("logcat -d | grep LookStripPictures").splitlines() if word in l]
 
+    def cards():
+        """Every 7th pixel's three colours over the first cards."""
+        w, h, d = j.pixels()
+        return [d[4 * (y * w + x) + k] for y in range(220, 1760, 7) for x in range(20, w - 20, 7) for k in range(3)]
+
     p.goal("the pictures")
     sh("logcat -c")
     supplies("first visit", (1, 6, 12))
+    fresh_px = cards()
     for i in range(5):
         swipe(540, 1500, 540, 600, 500)
         time.sleep(12)
@@ -345,6 +409,9 @@ def walk_looks():
     supplies("second visit", (1, 3))
     again = [l for l in log("still 320x240") if ": drawn" in l]
     check(not again and bool(find("SUPPLY") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
+    kept_px = cards()
+    off = sum(abs(a - b) for a, b in zip(fresh_px, kept_px)) / len(kept_px)
+    check(off < 2, "looks: kept pictures look as they did when drawn (%.2f of 255 apart; 7.8 when the glow was lost)" % off)
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

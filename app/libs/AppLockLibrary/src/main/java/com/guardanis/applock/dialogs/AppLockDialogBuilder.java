@@ -1,5 +1,6 @@
 package com.guardanis.applock.dialogs;
 
+import com.fadcam.R;
 import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
@@ -58,6 +59,12 @@ public abstract class AppLockDialogBuilder<ALVC extends AppLockViewController> {
         this.viewController.setupRootFlow();
 
         AppCompatDialog dialog = builder.show();
+
+        // The studio card behind it; what is inside stays where it was.
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(R.drawable.applock__dialog_card);
+            parent.setBackground(null);
+        }
 
         this.dialog = new WeakReference<AppCompatDialog>(dialog);
 

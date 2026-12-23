@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The PIN box as a studio card: the same round panel as the app's pop-ups. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/applock__activity_background"/>
+        <stroke android:width="1dp" android:color="@color/s_line"/>
+        <corners android:radius="28dp"/>
+    </shape>
+</inset>

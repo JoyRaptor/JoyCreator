@@ -68,7 +68,8 @@ adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es fa
 strip_to "tool_transcript" transcript && {
     dump >/dev/null; XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "TEST second listen")
     if [ -n "$XY" ]; then adb shell input swipe $XY $XY 900; settle 4; two version_menu
-        tap_or "edit" rename && { shot version_rename; res "SHOT version_rename"; }
+        tap_or "edit" rename && { settle 8; shot version_rename; res "SHOT version_rename"
+            adb shell dumpsys input_method | grep -q "mInputShown=true" && res "PASS renaming brings up the keyboard" || res "FAIL renaming: no keyboard"; }
     else res "MISS version_menu"; shot miss_version; dump miss_version; fi; }
 adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt"
 grep -q "FATAL" "$OUT/crashes.txt" && res "FAIL a crash, see crashes.txt" || res "PASS no crash"

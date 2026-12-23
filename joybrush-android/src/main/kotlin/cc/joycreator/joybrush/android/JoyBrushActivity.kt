@@ -821,6 +821,7 @@ class JoyBrushActivity : Activity() {
         root.addView(symmetryWidget, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         symmetryWidget.topClearance = { if (::topBar.isInitialized && topBar.visibility == View.VISIBLE && topBar.alpha > 0f) topBar.bottom else 0 }
         boardOverlay = cc.joycreator.joybrush.android.board.BoardUnderChrome(this) { listOf(strip, column) }
+            .apply { onMoved = { post { boardController?.refreshTransform() } } }
         root.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)

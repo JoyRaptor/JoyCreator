@@ -422,6 +422,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         val sizeW = parent.width + margin * 2; val sizeH = parent.height + margin * 2
         val density = context.resources.displayMetrics.density
         val now = SystemClock.uptimeMillis()
+        // Turned pages keep their icons: the view that holds the boards trims those under the strip.
+        val covers = if (t.rotation != 0f) emptyList() else (parent as? BoardUnderChrome)?.holes.orEmpty().map {
+            Chrome.Rect((it.left + margin).toFloat(), (it.top + margin).toFloat(), (it.right + margin).toFloat(), (it.bottom + margin).toFloat()) }
         current.boards.forEach { saved ->
             val b = geometryPreview?.takeIf { it.id == saved.id && geometryDrag?.board == saved } ?: saved
             val v = views[b.id] ?: return@forEach
@@ -466,7 +469,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 playingCell = if(spritePlaying == b.id) spritePlayingCell else spriteRolls[b.id]?.let { it.entries.getOrNull(it.cursor)?.cell },
                 liftedCell = spriteDrag?.takeIf { it.board.id == b.id }?.cell, targetCell = spriteTarget?.takeIf { spriteDrag?.board?.id == b.id },
                 liftedCellOffset = spriteLiftOffset, reducedMotion = reducedMotion, wiggleElapsedMs = now,
-                end=b.end,playingAll=allClips!=null,overlaps=overlaps,collapsed=b.doc?.collapsed == true)
+                end=b.end,playingAll=allClips!=null,overlaps=overlaps,covers=covers,collapsed=b.doc?.collapsed == true)
             v.show(penFades.getOrPut(b.id) { BoardChromePenFade() }.apply(input, now))
             if (b.kind == BoardKind.ANIMATION && session.selectedBoardId == b.id)
                 requestArt(b, rect, input.screen, t.panX + margin, t.panY + margin, t.rotation, density)

@@ -780,7 +780,7 @@ public class IdeaEngineTest {
                     {"how do I see all my regions on the timeline", "studio_region_chip"},
                     {"how do I record my screen in landscape", "record_orientation"},
                     {"my screen recording is the wrong way round", "record_orientation"},
-                    {"why does it ask permission to record the screen every time", "record_orientation"},
+                    {"why does it ask permission to record the screen every time", "record_stay_ready"},
                     {"capture looks stretched on my tablet", "capture_tablet"},
                     {"how do I add eyelids to my avatar", "avatar_eyelids"},
                     {"how do I make my character blink with lids", "avatar_eyelids"},
@@ -924,7 +924,7 @@ public class IdeaEngineTest {
             helpIs("How do I add my webcam bubble while I record?", "record_webcam");
             helpIs("Can I record with the screen off?", "record_background");
             helpIs("How do I edit a recording in the Studio?", "library_open_studio");
-            helpIs("Where did my export go?", "library_exports");
+            helpIs("Where did my export go?", "export_finished");
             helpIs("How do I restore a deleted video?", "trash_restore");
             helpIs("How do I use a green screen?", "chroma");
             helpIs("How do I put a mask on my video?", "mask");

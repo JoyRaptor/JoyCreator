@@ -1531,6 +1531,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         // Asked, not told ("how do I cut the pauses", "why is it paused"): the words are answered, with a button that does
         // it. Run straight away, a question used to change the project (12-22).
         boolean asking = HelpBook.asksOnly(text);
+        // Offline, words that name a job without asking for it ("stop asking to transcribe") are answered too (12-23).
+        // English only: the other languages' orders read as before.
+        if (!asking && !online && com.fadcam.ui.faditor.ai.joybot.JoybotWordsFiles.now(this).isEnglish() && !HelpBook.orders(text) && matchIdea(text, true) != null) asking = matchIdea(text, false) == null;
         Idea match = matchIdea(text, !online && !asking);
         if (match != null) {
             runIdea(match, false);
@@ -4512,6 +4515,8 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (t.equals(norm(i.label)) || t.equals(norm(i.say))) return i;
         }
         if (!loose) return null;
+        text = com.fadcam.ui.faditor.ai.joybot.HelpWords.mend(text);   // "cut teh silneces"
+        t = norm(text);
         if (room == IdeaEngine.Room.PLAYER) {          // PTK-1: "make it black and white", "cut the silences"
             Idea quick = com.fadcam.ui.faditor.ai.joybot.PlayerEditIdeas.typed(text);
             if (quick != null) return quick;

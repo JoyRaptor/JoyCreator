@@ -15,11 +15,12 @@ import java.util.Set;
 
 /**
  * What a new person asks first gets the right answer, and the buttons the answers name are really called that.
- * Two lists: help_questions.txt (question, room, topic) and help_labels.txt (topic, words, file, text in the file).
+ * Two lists: help_questions.txt (question, room, topic, or - for "he says he doesn't know") and help_labels.txt (topic, words, file, text in the file).
  * Rename a button and this fails, naming the answer that still says the old name. Run by run-helppick.sh.
  */
 public final class HelpQuestionsTest {
     private static int pass, fail;
+    private static final java.util.regex.Pattern USED = java.util.regex.Pattern.compile("(?:R\\.string\\.|@string/|@plurals/|R\\.plurals\\.)(\\w+)");
 
     private static void check(String what, boolean ok, String detail) {
         if (ok) { pass++; return; }
@@ -63,11 +64,31 @@ public final class HelpQuestionsTest {
             String[] c = line.split("\t");
             asked++;
             HelpBook.Topic t = HelpBook.find(c[0], JoybotWords.english(), IdeaEngine.Room.valueOf(c[1]));
+            if ("-".equals(c[2])) {
+                check("'" + c[0] + "' in " + c[1], t == null, "want 'I don't know', got " + (t == null ? "" : t.id));
+                continue;
+            }
             check("'" + c[0] + "' in " + c[1], t != null && t.id.equals(c[2]),
                     "want " + c[2] + ", got " + (t == null ? "no answer" : t.id));
             answered.add(c[2]);
         }
         check("60 questions or more", asked >= 60, String.valueOf(asked));
+
+        // The screens' own words: a button's text nobody shows any more is as wrong as one that was renamed ("Audio" in the
+        // Add sheet became "Music or sound", its old text stayed in the file, and the answer still said Audio, 12-23).
+        Set<String> shown = new HashSet<>();
+        for (String root : new String[]{"app/src/main", "joybrush-android/src/main", "studiokit/src/main"}) {
+            if (!Files.isDirectory(Paths.get(root))) continue;
+            try (java.util.stream.Stream<Path> all = Files.walk(Paths.get(root))) {
+                for (Path p : (Iterable<Path>) all::iterator) {
+                    String n = p.toString().replace('\\', '/');
+                    if (n.contains("/res/values-") || !n.matches(".*\\.(java|kt|xml|json)")) continue;
+                    java.util.regex.Matcher m = USED.matcher(read(n));
+                    while (m.find()) shown.add(m.group(1));
+                }
+            }
+        }
+        java.util.regex.Pattern named = java.util.regex.Pattern.compile("name=\"(\\w+)\"");
 
         Map<String, String> files = new HashMap<>();
         Set<String> labelled = new HashSet<>();
@@ -85,6 +106,10 @@ public final class HelpQuestionsTest {
                 Path p = Paths.get(c[2]);
                 src = Files.exists(p) ? new String(Files.readAllBytes(p), StandardCharsets.UTF_8) : "";
                 files.put(c[2], src);
+            }
+            java.util.regex.Matcher nm = named.matcher(c[3]);
+            if (c[2].contains("/res/values/") && nm.find() && !nm.group(1).startsWith("avatar_starter_")) {   // looked up by name
+                check(c[0] + ": '" + c[1] + "' is on a screen", shown.contains(nm.group(1)), "nothing shows " + nm.group(1) + " any more");
             }
             check(c[0] + " says '" + c[1] + "'", written(src, c[3]), "renamed or moved: " + c[3] + " is not in " + c[2]
                     + ". Fix the answer in HelpBook, then the row");
@@ -115,11 +140,26 @@ public final class HelpQuestionsTest {
 
         // A question is answered; it never sets off a change.
         for (String q : new String[]{"why is it paused", "how do I cut the silences", "what is a crossfade", "where is undo",
-                "can I reverse a video"}) {
+                "can I reverse a video",
+                // hurried (12-23): a slip in "how" or "where" used to turn the question into an order, and the project changed
+                "hwo do i cut the silences", "wheres the silence button", "whats a crossfade", "waht are captions",
+                "show me how to cut the silences", "tell me how to add captions", "cut the silences how",
+                "i dont know how to cut the pauses", "whre do i add captions"}) {
             check("only asks: " + q, HelpBook.asksOnly(q), "taken as an order");
         }
         for (String q : new String[]{"cut the silences", "make this vertical", "undo that", "add captions"}) {
             check("an order: " + q, !HelpBook.asksOnly(q), "taken as a question");
+        }
+        // Said without a question word: only what reads as an order is done at once; the rest is answered, with its button.
+        for (String q : new String[]{"cut the silences", "captions", "cut teh silneces", "take out the ums", "add captions pls",
+                "can you cut the pauses", "make it black and white", "black and white", "please transcribe it", "i want captions",
+                "get rid of the silences", "find the ums"}) {
+            check("does: " + q, HelpBook.orders(q), "only answered");
+        }
+        for (String q : new String[]{"stop asking to transcribe", "dont add captions", "captions wont show", "no captions",
+                "my captions are the wrong colour", "the transcript is missing words", "captions too small", "never cut the pauses",
+                "it paused by itself again"}) {
+            check("does not do: " + q, !HelpBook.orders(q), "taken as an order");
         }
         System.out.println("HelpQuestionsTest: " + asked + " questions, " + labelled.size() + " answers' buttons; "
                 + pass + " passed, " + fail + " failed");

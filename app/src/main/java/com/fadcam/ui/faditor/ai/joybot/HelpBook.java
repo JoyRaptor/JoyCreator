@@ -70,20 +70,30 @@ public final class HelpBook {
                             + "Hold the card’s little picture to see the frame sharp, and tap Show exact frame to see "
                             + "it as the export will. If something can’t be blurred yet, the card says why.",
                     "studio", null, "motion_blur"),
-            new Topic("transcribe", "transcri|speech to text|words of",
+            new Topic("transcribe_ask", "stop asking to transcribe|stop asking+transcribe|asks to transcribe|ask to transcribe|asking+transcribe|transcribe+every time",
+                    "Each time you add a video, the Studio asks whether to transcribe it. Tick a way of listening and tap Transcribe, "
+                            + "or tick none and tap Not now. To stop the question, tick Don't ask me again there, or tap Settings in "
+                            + "the tool strip and turn off Ask to transcribe when adding videos.",
+                    "studio", null),
+            new Topic("transcribe", "words people say|words+as text|speech+writing|written copy|text of what|write+what i say|talking+text|"
+                    + "words i said|words+i said|what i said|what they say+text|into text|everything said|words out of my video|write down+said|"
+                    + "transcri|speech to text|words of",
                     "Select a clip and tap Transcript in the Studio's tool strip (swipe up on the strip to see every "
                             + "tool). The first time, pick a speech model: Fast timing, Balanced or Best wording. It downloads "
                             + "once, then runs on the phone with no internet. Or I can do it for you.",
                     "studio", "transcribe", "transcript"),
-            new Topic("captions", "caption|subtitle",
+            new Topic("captions", "spoken words+screen|burn+words|"
+                    + "subtitle+on+video|caption+on+video|words at the bottom+talk|text+as spoken|text+spoken|words+while+talk|show what i say|show+words+talk|"
+                    + "caption|subtitle",
                     "Captions need a transcript first: select the clip and tap Transcript in the Studio's tool strip "
                             + "(swipe up on the strip to see every tool). Then tap Captions and tap a style in its row (Pop, "
                             + "Zoom, Bounce…): that puts them on the video. The Style and Fit tabs change the look and the "
                             + "size. I can do both in one go.",
                     "studio", "captions_new", "captions"),
-            new Topic("ums", "um |ums|filler|uh |stutter",
-                    "Open Transcript (run it first if the clip has none), then tap Clean fillers. The ums are struck "
-                            + "out, I tell you how many, and one Undo puts them back. Or just ask me to cut the ums.",
+            new Topic("ums", "ums|filler words|"
+                    + "um |ums|filler|uh |stutter",
+                    "Open Transcript (run it first if the clip has none), then tap Clean fillers. It lists the words it "
+                            + "found; tap Take out and they are skipped, and one Undo puts them back. Or just ask me to cut the ums.",
                     "studio", "cut_ums", "transcript"),
             new Topic("silence", "silen|quiet part|dead air|pause|gap",
                     "Select the clip and tap Clean in the Studio's tool strip (swipe up on the strip to see every "
@@ -234,7 +244,9 @@ public final class HelpBook {
             new Topic("slides", "slide|title card|intro card|chapter card|credits|end card",
                     "I can make an animated slide: title, chapter, quote, list or credits, in five moods. "
                             + "Or use Add → AI slide.", "studio", "slide"),
-            new Topic("export", "export|save the video|render|share the video|post|upload|finished video|save my video|"
+            new Topic("export", "mp4|editing+save it|editing+save|done editing|"
+                    + "export+video|save+movie|save+film|save+finished|make the file|get the video out|render+out|export quality|export+resolution|"
+                    + "export|save the video|render|share the video|post|upload|finished video|save my video|"
                     + "save+video|download my video|finish+video|export my video",
                     "Tap the Export icon at the top right of the Studio, next to me (on a wide or sideways screen it "
                             + "is at the end of the play row). Then tap Export now. The video lands in your Joy Creator "
@@ -439,12 +451,11 @@ public final class HelpBook {
                     "studio", null),
             new Topic("record_orientation", "record my screen in landscape|screen recording is the wrong way round|recording is the wrong way round|screen recording in landscape|record in landscape|record landscape|wrong way round"
                             + "|recording is sideways|recording sideways|recording upside|video is sideways|camera bubble sideways"
-                            + "|record the screen in landscape|record the screen sideways|screen recording turn with|recording turn with my phone|camera bubble turned|bubble turned|asks permission to record|ask permission to record the screen"
-                            + "|permission every time|casting permission|follow the screen|rotation of the recording",
+                            + "|record the screen in landscape|record the screen sideways|screen recording turn with|recording turn with my phone|camera bubble turned|bubble turned|follow the screen|rotation of the recording",
                     "Screen recording follows how you hold the phone. In Settings › Recording › Screen recording, "
                             + "Orientation is “Auto (follow the screen)”; Portrait or Landscape are there if you want to force "
                             + "one. Your camera bubble turns with it. Turning the phone in the middle of a take does not "
-                            + "resize it. How often Android asks to allow the recording is up to Android.",
+                            + "resize it.",
                     "record", null),
             new Topic("capture_tablet", "capture looks stretched|capture is stretched|capture stretched|stretched on my tablet"
                             + "|capture on a tablet|capture on my tablet|capture too wide|capture wide screen",
@@ -676,14 +687,42 @@ public final class HelpBook {
                     "Open JoyBrush from the lobby: the big picture (Carry on) opens your last drawing, and the "
                             + "Drawings row under it has the rest, newest first. Tap one to open it. Your drawings also sit in "
                             + "your Joy Creator folder, and the Library shows them under Drawings.", "joybrush", null),
-            new Topic("record_screen", "screen recording|record my screen|record the screen|record a screen|record my phone|"
+            new Topic("record_screen", "capture+phone+display|capture+phone+video|filming+display|film my screen|film+screen|tutorial+phone|record+display|"
+                    + "screen recording|record my screen|record the screen|record a screen|record my phone|"
                     + "screen recorder|record+screen",
                     "Open Capture from the lobby, pick Screen at the top, then tap the big round button. Android "
                             + "asks first; say yes. Stop it with the same button or from the notification.", "record", null),
-            new Topic("record_webcam", "webcam bubble|webcam overlay|camera bubble|webcam|face cam|facecam|show my face|bubble",
-                    "First switch on the floating menu: in the lobby's Capture room, tap Overlay beside New (Android "
-                            + "asks once to let Joy Creator show over other apps). While you record your screen, open that "
-                            + "floating menu and tap Webcam overlay to turn your camera bubble On or Off.", "record", null),
+            // The floating recorder's switch and asking once (12-23): LobbyFragment.toggleOverlay, fragment_settings_screen_recording
+            new Topic("record_floating", "floating+top bar|floating thing|thing that floats|"
+                    + "floating recorder|floating record|floating button|floating menu|floating toolbar|floating bubble"
+                    + "|record bubble|recorder bubble|recording bubble|overlay switch|overlay button|floats over|hover widget"
+                    + "|record+other apps|recorder+other apps|record+on top of|recorder+on top of|record+over other|record+over my"
+                    + "|button+other apps|button+over other|bubble+other apps|switch+bubble|switch+overlay|record+while in"
+                    + "|record a game|record my game|record gameplay|quick settings|record from another app|record in another app",
+                    "The floating recorder is a small button that stays on top of every app, so you can record from anywhere. "
+                            + "Tap the pointing finger at the top of the lobby, beside the search, to switch it on; it turns "
+                            + "cyan, and another tap puts it away. The Capture room's Overlay button does the same. The first time, "
+                            + "Android asks to let Joy Creator show over other apps. You can also add the Floating recorder "
+                            + "tile to Android's quick settings.",
+                    null, null),
+            new Topic("record_stay_ready", "stay ready|ready to record|asks every time|asks each time|ask every time|asks+every|ask+every"
+                    + "|asks+every time+record|ask+every time+record|asking+every|asks+each|ask+each|keeps asking|keep asking|asks+permission+record|ask+permission+record"
+                    + "|asking+permission+record|asks permission to record|ask permission to record the screen|permission every time"
+                    + "|casting permission|only ask once|ask once|asks once|ask+once|stop asking+record|stop asking+screen"
+                    + "|still sharing my screen|sharing my screen|screen is being shared|sharing+screen+not recording",
+                    "Turn on Stay ready to record, in Settings › Recording › Screen recording. Android then asks once, and you "
+                            + "can stop and record again without the question. While it is ready, Android shows that your screen "
+                            + "is being shared, but nothing is saved between recordings. To end it, tap Turn off on the Ready to "
+                            + "record your screen notice. Android asks again after Joy Creator has been closed, and on Android "
+                            + "15 and newer after the phone was locked.",
+                    "setup", null),
+            new Topic("record_webcam", "camera+small window|camera+window+screen recording|face cam+gameplay|face cam overlay|me+bubble+screen|me+talking+corner|"
+                    + "show my face+record|my face+record+screen|my face+record|my face+screen|my face+recording|me+corner+record|selfie bubble|selfie+screen|camera+little window|camera+corner|face+circle|"
+                    + "webcam bubble|webcam overlay|camera bubble|webcam|face cam|facecam|facecam+record|selfie bubble+record|show my face|bubble",
+                    "First switch on the floating recorder: tap the pointing finger at the top of the lobby, beside the "
+                            + "search (the first time, Android asks to let Joy Creator show over other apps). While you record "
+                            + "your screen, open the floating recorder's menu and tap Webcam overlay to turn your camera bubble "
+                            + "On or Off.", "record", null),
             new Topic("record_background", "with the screen off|record+screen off|screen off|background recording|record in background|keep recording"
                             + "|phone in my pocket|lock the screen",
                     "Camera recordings keep going with the screen off, so you can put the phone away. "
@@ -692,7 +731,15 @@ public final class HelpBook {
                             + "|open a recording|open my recording|recording in the studio|recording into the studio",
                     "In the Studio, tap Add, then Video clip, and pick the recording from Your recordings.",
                     "studio", null, "add_asset"),
-            new Topic("library_exports", "where is my export|where did my export|my exports|exported video|exported file"
+            new Topic("export_finished", "export finished|export+finished|finished exporting|done exporting|done exporting+video|exporting+done|export is done"
+                    + "|export+done|after exporting|after the export|after an export|exported+now what|done+now what|finished+now what"
+                    + "|watch+finished|watch the export|watch my export|watch+share|share it after|show in library|done screen|finished screen"
+                    + "|where did my export|exported+where|where+exported|where+export+go",
+                    "When an export is done, its screen has three buttons. Watch plays the film, Share sends it to another app, "
+                            + "and Show in Library shows where it is. If you have already closed that screen, the film is in the Library, "
+                            + "and in your Joy Creator folder too.",
+                    "library", null),
+            new Topic("library_exports", "where is my export|my exports|exported video|exported file"
                             + "|find my export|export file",
                     "Recordings and exports both show in the Library. An export is also saved in your Joy Creator folder.",
                     "library", null),
@@ -832,7 +879,8 @@ public final class HelpBook {
                             + "finger in the order you want; Preview plays them in that order. Rearrange, which swaps cells, "
                             + "is armed separately, and the stylus keeps painting.",
                     "joybrush", null),
-            new Topic("joybrush_export", "send to studio|send a drawing to studio|send to the studio|export a board"
+            new Topic("joybrush_export", "drawing+to studio|drawing+to the studio|"
+                    + "send to studio|send a drawing to studio|send to the studio|export a board"
                     + "|export my animation|export an animation|export a gif|gif|animation to studio|send to sprite lab"
                     + "|send to spritelab|export a drawing",
                     "In JoyBrush, the board's export icon exports an image, a range, a frame, an animation, a GIF or a "
@@ -921,7 +969,9 @@ public final class HelpBook {
                             + "Trash, Library search, sharing in, Joybot, TitleScreen, packs, Space, Settings "
                             + "search and MusicScape. Settings search finds it too.",
                     "setup", null),
-            new Topic("remote_lan", "remote control|remote camera|watch my phone camera|control the phone camera|lan remote"
+            new Topic("remote_lan", "remote+browser|remote+connect|code+type+pc|code+type+computer|find+code+pc|"
+                    + "remote on|remote page|remote let|remote wont|remote won't|remote+let me in|remote+wifi|remote+wi-fi|camera+laptop|camera+computer|camera+my pc|camera+from my pc|camera+browser|code+pc+phone|phone+from+browser|"
+                    + "remote control|remote camera|watch my phone camera|control the phone camera|lan remote"
                     + "|remote streaming|stream to my computer|stream to a browser|server room|remote studio"
                     + "|pairing code|remote code|unlock remote|remote password|remote is locked|sign in to remote|is remote private|is remote safe",
                     "Remote (on the lobby floor, or Settings › Labs › Remote Studio) lets a browser on the same Wi-Fi "
@@ -937,7 +987,8 @@ public final class HelpBook {
                             + "by itself on another network. A Wi-Fi with no password can't be trusted. Android asks for "
                             + "location because that is how an app reads the Wi-Fi's name; the name stays on the phone.",
                     "remote", null),
-            new Topic("remote_phones", "two phones|several phones|more phones|other phone as a camera|old phone as a camera"
+            new Topic("remote_phones", "2 phones|3 phones|three phones|4 phones|four phones|film+phones|film+phone+too|film+friends phone|film+friend's phone|phones+film|connect+phone+film|add another phone|another phone+angle|phone+remote+show up|other phone+remote|phone doesn't show up|second angle|few phones|switch+angles|"
+                    + "two phones|several phones|more phones|other phone as a camera|old phone as a camera"
                     + "|another phone as a camera|second phone|phone as a camera|join as a camera|add a phone|multicam|multi camera"
                     + "|cut between angles|camera angles",
                     "Film with up to four phones on the same Wi-Fi. On the other phone open Remote and tap Join as a "
@@ -946,14 +997,18 @@ public final class HelpBook {
                             + "recording here, locked so only your two phones can read it. Then tap Cut the angles in Studio. "
                             + "Keep Join as a camera open: leaving it stops the take.",
                     "remote", null),
-            new Topic("earlier_versions", "earlier version|earlier versions|older version|old version|previous version"
+            new Topic("earlier_versions", "yesterday+version|yesterdays version|earlier saves|earlier save+drawing|roll back|rollback|was better before|go back+version|"
+                    + "go back+drawing|go back+picture|go back+painting|go back+project|before+drawing|drawing+before|ruined+drawing|ruined+picture|restore+version|get+version+back|earlier one|earlier+back|undo everything+yesterday|yesterdays drawing|yesterday's drawing|yesterdays+drawing|bring back an old|"
+                    + "earlier version|earlier versions|older version|old version|previous version"
                     + "|version history|how it looked before|recent drawings|go back to how my drawing",
                     "In JoyBrush, tap Joybot, then Earlier versions… to see how the drawing looked before, up to eight "
                             + "of them; pick one to go back. The app keeps these itself, so they go when you delete the drawing "
                             + "or remove the app. In the Library, a project, drawing or look in your Joy Creator folder has "
                             + "Earlier versions too: up to twenty, kept in that folder, and one comes back as a copy.",
                     "library", null),
-            new Topic("joybrush_share", "share my drawing|share a drawing|send my drawing to a friend|send a drawing to a friend"
+            new Topic("joybrush_share", "mail this picture|mail+picture+friend|mail+drawing|give+drawing|show+drawing+friend|"
+                    + "share+drawing|share+painting|share+picture+this|share a picture of this|share+art|post my art|post+art|post+drawing|send+drawing|send+painting|send my art|text+drawing|text the picture|text+painting|email+drawing|email+painting|drawing+whatsapp|painting+whatsapp|"
+                    + "share my drawing|share a drawing|send my drawing to a friend|send a drawing to a friend"
                     + "|send my drawing to someone|email my drawing|share a picture of my drawing|text my drawing",
                     "In JoyBrush, tap Joybot, then Files, then Share a picture…. Pick the app to send it with, such as "
                             + "messages or email. It sends a picture (PNG) of the board you chose, or of the page; paint outside "
@@ -1135,8 +1190,8 @@ public final class HelpBook {
                     "vislab", null),
             new Topic("vislab_float", "over other apps|on top of other apps|floating visual|float the visual"
                     + "|visualiser while recording|visualizer while recording|visualiser over|visualizer over",
-                    "A visualiser can float over any app, in a box or full screen: open the screen recorder's "
-                            + "floating toolbar and turn on its Visualiser row, or ask me. It needs Android's “Display over "
+                    "A visualiser can float over any app, in a box or full screen: open the floating "
+                            + "recorder (the pointing finger at the top of the lobby) and turn on its Visualiser row, or ask me. It needs Android's “Display over "
                             + "other apps” (Samsung calls it “Appear on top”), which only you can switch on; I can open that "
                             + "page for you.",
                     "record", null),
@@ -1615,7 +1670,7 @@ public final class HelpBook {
                             + " for Strength or Remove. All pins turns every one up or down. Turn on Face in Perform to try "
                             + "them.",
                     "avatar", null),
-            new Topic("avatar_shrug", "shrug|my shoulders|shoulder sensitivity|arms lift|head sinks",
+            new Topic("avatar_shrug", "shrug|character+shrug|my shoulders|shoulder sensitivity|arms lift|head sinks",
                     "In Avatar Studio's Perform turn on Face, open Face settings and tick Shoulders; keep your "
                             + "shoulders in the picture and shrug. Shoulder sensitivity sets how big a shrug you need. In "
                             + "Motion, Shrug sets Arms lift and Head sinks, and Try shows it without the camera.",
@@ -1862,8 +1917,9 @@ public final class HelpBook {
                             + "Browse device, Your recordings, Blank audio project or Start from a template. Pick one and the "
                             + "Studio opens. Already have the video in the Library? Hold it and tap Open in Studio.",
                     "studio", null),
-            new Topic("send_video", "send+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"
-                    + "post+video|send+drawing",
+            new Topic("send_video", "share+movie|share+film|video+someone|video+to someone else|clip+whatsapp|video+whatsapp|"
+                    + "send+video|send+finished+video|share+finished+video|send+friend|share+video|share+friend|send it to|email+video|whatsapp|post it|"
+                    + "post+video|email+movie|send+movie|send+film|send+clip|give+video+friend|text+video",
                     "In the Library, hold it and tap Share, then pick the app. Too big to send? Open the video, tap "
                             + "the scissors beside me and pick Shrink to send. (If Location in video files is on in Settings, "
                             + "the video says where it was filmed.)",
@@ -1945,7 +2001,7 @@ public final class HelpBook {
                     "Look at what Capture says. If it asks for the camera or microphone, tap Allow and say yes. If "
                             + "the camera didn't start, another app may be using it: close that and try again. If the phone is "
                             + "full, free some room in Settings › Folder and storage › Space. If it only waits, set When to "
-                            + "record to Always. For the screen, Android asks each time and you say yes.",
+                            + "record to Always. For the screen, Android asks first and you say yes.",
                     "record", null),
             new Topic("studio_vertical", "vertical|tiktok|reel|9:16|shorts|portrait video|make+tall|instagram|make this square|"
                     + "square video|shape of my video",
@@ -1953,12 +2009,14 @@ public final class HelpBook {
                             + "black bars; to fill the screen, tap Crop and drag the box to the part you want. Undo puts it "
                             + "back.",
                     "studio", null, "canvas"),
-            new Topic("studio_music", "music behind|music under|add music|put music|background music|add a song|song+video|put+song|"
+            new Topic("studio_music", "music or sound|add a sound|sound effect|add+sound|own+mp3|background tune|background+tune|add a tune|"
+                    + "music behind|music under|add music|put music|background music|add a song|song+video|put+song|"
                     + "my own music|music+video",
-                    "Move the playhead to where the music should start, tap Add in the tool strip, then Audio, and "
-                            + "pick the song. It lands on its own lane. Select it and tap Sound to make it quieter or louder.",
+                    "Move the playhead to where the music should start, tap Add in the tool strip, then Music or "
+                            + "sound, and pick the song. It lands on its own lane. Select it and tap Sound to make it quieter or louder.",
                     "studio", null, "add_asset"),
-            new Topic("studio_duck", "quieter when|music quieter|music+quieter|music+talk|lower the music|duck|music too loud|"
+            new Topic("studio_duck", "music+quieter when|quieter+talk|music+when i talk|"
+                    + "quieter when|music quieter|music+quieter|music+talk|lower the music|duck|music too loud|"
                     + "music is too loud|hear my voice over",
                     "Select the music and tap Sound to turn it down everywhere. To turn it down only while you talk: "
                             + "hold the music lane's name on the timeline, tap Duck under… and pick the lane your voice is on. "
@@ -2028,7 +2086,9 @@ public final class HelpBook {
                     "Stop on the frame you want and tap Split. Select the piece before the cut, tap Loop and pick "
                             + "Still, then extend it: its last frame holds for as long as you make it.",
                     "studio", null, "loop"),
-            new Topic("studio_no_sound", "no sound|can't hear|cant hear|no audio|sound is gone|sound+gone|sound not working|sound+missing|"
+            new Topic("studio_no_sound", "nothing comes out|speaker+nothing|out of the speaker|"
+                    + "audio+missing|sound+gone|why is it silent|video+silent|hear anything|"
+                    + "no sound|can't hear|cant hear|no audio|sound is gone|sound+gone|sound not working|sound+missing|"
                     + "silent video|video is silent",
                     "Select the clip and look at the Sound tool: if it says Muted, tap it and tap the speaker, and "
                             + "raise the bar. For a video overlay or a sound, double-tap it and check Mute at the top. A lane "
@@ -2079,7 +2139,7 @@ public final class HelpBook {
                             + "own size, hold it in the Library and tap Paint in JoyBrush.",
                     "joybrush", null),
             new Topic("joybrush_save_picture", "save my drawing as a picture|drawing as a picture|save+drawing+picture|drawing+png|save+png|export my drawing|export+drawing|"
-                    + "drawing+gallery|drawing as an image|drawing as a photo|share my drawing",
+                    + "drawing+gallery|drawing as an image|drawing as a photo",
                     "In JoyBrush, tap Joybot, Files, Export…. Pick Whole drawing and Flat picture, then Export ›. "
                             + "The PNG goes in your Joy Creator folder and shows in the Library. The drawing itself saves by "
                             + "itself, so you never need this just to keep it.",
@@ -2230,8 +2290,9 @@ public final class HelpBook {
      */
     @Nullable
     public static Topic find(@NonNull String question, @NonNull JoybotWords words, @NonNull IdeaEngine.Room room) {
-        String q = normalise(question);
-        String local = words.isEnglish() || words.helpKeyCount() == 0 ? null
+        boolean english = words.isEnglish() || words.helpKeyCount() == 0;
+        String q = english ? normalise(question) : spaced(question);   // another language's words are not English ones misspelt
+        String local = english ? null
                 : " " + question.toLowerCase(Locale.ROOT).replaceAll("[“”\"?!.,¿¡？！。，、«»„:;]", " ")
                 .replaceAll("\\s+", " ") + " ";
         Topic best = null;
@@ -2246,6 +2307,8 @@ public final class HelpBook {
                 bestLen = s;
             }
         }
+        // Better to say he doesn't know than to answer another question.
+        if (best != null && english && HelpWords.beside(best, q)) return null;
         return best;
     }
 
@@ -2265,9 +2328,11 @@ public final class HelpBook {
         return room.name().toLowerCase(Locale.US).equals(t.route) ? HERE : 0;
     }
 
-    /** The question as {@link #score} reads it: lower case, padded, punctuation as spaces. */
+    /** The question as {@link #score} reads it: misspelt words put right, lower case, padded, punctuation as spaces. */
     @NonNull
-    static String normalise(@NonNull String question) {
+    static String normalise(@NonNull String question) { return spaced(HelpWords.mend(question)); }
+
+    private static String spaced(String question) {
         // NAME-1 (12-18): the rooms' names MusicScape and TitleScreen read as their ids, so every vislab / textlab key fits them
         return " " + question.toLowerCase(Locale.US).replaceAll("[“”\"?!.,]", " ")
                 .replaceAll("\\bmusic ?scapes?\\b", "vislab").replaceAll("\\btitle ?screens?\\b", "textlab")
@@ -2281,21 +2346,23 @@ public final class HelpBook {
      */
     static int score(@NonNull Topic t, @NonNull String q) {
         int best = 0;
-        for (String k : t.keys) {
-            if (k.indexOf('+') > 0) {
-                int letters = 0;
-                for (String w : k.split("\\+")) {
-                    if (!q.contains(" " + w)) { letters = 0; break; }
-                    letters += w.length();
-                }
-                if (letters > best) best = letters;
-                continue;
-            }
-            // Short keys only at a word start: "ums" must not match "drums".
-            boolean hit = k.length() <= 3 ? q.contains(" " + k) : q.contains(k);
-            if (hit && k.length() > best) best = k.length();
-        }
+        for (String k : t.keys) best = Math.max(best, fit(k, q));
         return best;
+    }
+
+    /** How well one key fits: all its letters word for word, a little less with its words apart ({@link HelpWords#loose}). */
+    static int fit(@NonNull String k, @NonNull String q) {
+        if (k.indexOf('+') > 0) {
+            int letters = 0;
+            for (String w : k.split("\\+")) {
+                if (!q.contains(" " + w)) return 0;
+                letters += w.length();
+            }
+            return letters;
+        }
+        // Only at the start of a word: "ums" is not in "drums", nor "title on my video" in "subtitle on my video".
+        if (q.contains(k.charAt(0) == ' ' ? k : " " + k)) return k.length();
+        return k.indexOf(' ') > 0 ? HelpWords.loose(k, q) : 0;
     }
 
     /**
@@ -2304,14 +2371,31 @@ public final class HelpBook {
      * "cut the pauses?" are requests.
      */
     public static boolean asksOnly(@NonNull String text) {
-        String t = text.toLowerCase(Locale.US).trim();
-        return t.matches("(so |ok |okay |hey |hi |joybot |and |but )*(how|where|why|what|which|when|who|can i|could i|is there"
+        String t = plain(text);
+        if (t.matches("(?s).*\\bhow (to|do i|do you|can i|does)\\b.*|(?s).*\\b(how|where)[ ?!.]*")) return true;
+        return t.matches("(so |ok |okay |hey |hi |joybot |and |but )*(how|hows|where|wheres|why|whys|what|whats|which|when|who|whos|can i|could i|is there"
                 + "|is it|is my|are my|are there|does|do i|will|won't|should i|help)\\b(?s).*") && !t.startsWith("how about");
+    }
+
+    /** Lower case, with slips of the thumb put right ("hwo do i"). */
+    private static String plain(String text) { return HelpWords.mend(text).toLowerCase(Locale.US).trim(); }
+
+    /**
+     * Words that name something Joybot can do are an order to do it: "cut the silences", "captions", "can you find the
+     * ums". "Stop asking to transcribe", "captions won't show" and "my captions are the wrong colour" name it too, but
+     * nobody asked for it: they get the answer, with a button that does it.
+     */
+    public static boolean orders(@NonNull String text) {
+        String t = plain(text).replaceAll("['’]", "");
+        if (asksOnly(text) || t.matches("(?s).*\\b(stop|dont|do not|never|no|not|without|wont|cant|doesnt|didnt|isnt|arent|missing|wrong"
+                + "|broken|gone|too|by itself)\\b.*")) return false;
+        return wantsChange(t) || t.split("\\s+").length <= 3
+                || t.matches("(can you|could you|please|i want|i need|lets|get rid|take out|clean|find|do)\\b(?s).*");
     }
 
     /** True for "how do I…", "where is…", "can I…" — a question, not an order. */
     public static boolean isQuestion(@NonNull String text) {
-        String t = text.toLowerCase(Locale.US).trim();
+        String t = plain(text);
         return t.startsWith("how") || t.startsWith("where") || t.startsWith("can i") || t.startsWith("what")
                 || t.startsWith("is there") || t.startsWith("why") || t.endsWith("?")
                 || t.startsWith("help");
@@ -2350,9 +2434,9 @@ public final class HelpBook {
 
     /** "How do I…", "where is…": a request for directions, which the book answers best. */
     public static boolean isHowTo(@NonNull String text) {
-        String t = text.toLowerCase(Locale.US).trim();
+        String t = plain(text);
         return t.startsWith("how do") || t.startsWith("how can i") || t.startsWith("how to")
-                || t.startsWith("how would i") || t.startsWith("where is") || t.startsWith("where's")
+                || t.startsWith("how would i") || t.startsWith("where is") || t.startsWith("where's") || t.startsWith("wheres")
                 || t.startsWith("where are") || t.startsWith("where do") || t.startsWith("where can")
                 || t.startsWith("what can you do") || t.startsWith("help me find");
     }

@@ -1410,9 +1410,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             startActivity(new Intent(requireContext(), cc.joycreator.textlab.TextLabActivity.class));
             return;
         }
-        if (r.id == ROOM_AVATAR) {                                   // a new character, as the room menu's Create new avatar
-            startActivity(new Intent(requireContext(), cc.joycreator.avatar.AvatarRoomActivity.class)
-                    .putExtra(cc.joycreator.avatar.RoomDoor.EXTRA_NEW, "true"));
+        if (r.id == ROOM_AVATAR) {                                   // a new character (the first ever: the three ways to start)
+            cc.joycreator.avatar.NewCharacterDoor.open(requireActivity());
             return;
         }
         openProjects(r.id == ROOM_STUDIO);
@@ -2211,23 +2210,11 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                     first, this::startNewVisual);
             first = false;
         }
-        // Character SELECTS the Sprite Lab and then ENTERS it. It used to only select —
-        // the dial turned, the hero changed, and nothing else happened. Three chips in this
-        // row act and one pointed, which reads as the chip not working; and a chip labelled
-        // "Character" is a promise to take you where characters are made.
-        //
-        // enterRoom() is what handles the awkward part: Sprite Lab lives INSIDE a project,
-        // so with no project to open it falls back to the Library's Projects view, which is
-        // where you would make one. Selecting first is what makes that legible — the dial has
-        // visibly moved to Sprite Lab, so the project list is obviously a step on the way
-        // rather than the wrong door.
-        if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_character") && indexOfRoom(ROOM_SPRITE) >= 0) {
-            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_spritelab, Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP, getString(R.string.lobby_new_character), R.string.lobby_a11y_new_character,
-                    first, () -> {
-                        int sprite = indexOfRoom(ROOM_SPRITE);
-                        if (sprite < 0) return;
-                        active = sprite; paintMarquee(); paintHero(); enterRoom(false);
-                    });
+        // Character makes a character in Avatar Studio, as its name says. (It went to Sprite Lab, from before the Avatar room,
+        // and with no project yet that was an empty project list.)
+        if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_character") && indexOfRoom(ROOM_AVATAR) >= 0) {
+            addNewChip(com.fadcam.studiokit.R.drawable.ic_room_avatar, Studio.ROOM_AVATAR, Studio.ROOM_AVATAR_DEEP, getString(R.string.lobby_new_character), R.string.lobby_a11y_new_character,
+                    first, () -> cc.joycreator.avatar.NewCharacterDoor.open(requireActivity()));
             first = false;
         }
         if (!com.fadcam.launch.LaunchGate.hidden(requireContext(), "new_import")) {

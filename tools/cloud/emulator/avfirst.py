@@ -239,7 +239,8 @@ def walk_twice_new():
     f.to_lobby(p)
     for when in ("New, first visit", "New, later visit"):
         p.goal(when)
-        p.tap("AVATAR", exact=True, wait=4)
+        if when == "New, first visit":                  # (the lobby stays on it; its name again would open the room)
+            p.tap("AVATAR", exact=True, wait=4)
         n = find("New", None, True)
         shot(when + " before")
         if not check(bool(n), "%s: the room's New is there" % when):

@@ -145,6 +145,9 @@ def walk_artist():
         lobby()
         goal(p, "start " + name, chip, wait=7)
         look("new " + name)
+        if name == "a drawing":         # one nobody touched isn't kept (walk_blank)
+            j.stroke(.2, .4, .8, .6)
+            time.sleep(2)
         print("in front:", front())
     lobby()
     look("lobby after looking into every room")
@@ -164,6 +167,39 @@ def walk_artist():
     for room in ("SPRITE LAB", "AVATAR", "MUSICSCAPE", "CAPTURE", "JOYBRUSH", "STUDIO"):
         if j.tap(room, lobby(), wait=3):
             look("lobby at " + room)
+
+
+def walk_blank():
+    """A new drawing is kept once anything was done to it, undone or not; one nobody touched isn't."""
+    p = Person("blank")
+    fresh()
+    to_lobby(p)
+
+    def new(name, then):
+        goal(p, "a drawing: " + name, "Start a new drawing", wait=8)
+        if not check(j.in_jb(), "blank: %s: JoyBrush opens (front: %s)" % (name, front())):
+            return []
+        then()
+        back()
+        time.sleep(5)
+        lobby()
+        return look("lobby after " + name)
+    n = new("nothing done", lambda: None)
+    check(not find("Drawing 1", n), "blank: left untouched, it isn't in the lobby")
+    look("library") if j.tap("Open the library", wait=4) else None
+    check(not find("Drawing 1"), "blank: nor in the Library")
+
+    def undone():
+        got = 100 * j.ink_from(lambda: j.stroke(.2, .4, .8, .6), wait=4)
+        check(got > .02, "blank: the stroke painted (%.2f %%)" % got)
+        j.tap("Undo", wait=3)
+    lobby()
+    n = new("a stroke undone", undone)
+    check(bool(find("Drawing 1", n)), "blank: a stroke, even undone, keeps the drawing")
+    n = new("nothing done again", lambda: None)
+    check(bool(find("Drawing 1", n)) and not find("Drawing 2", n), "blank: carry on is still the drawing with something done")
+    goal(p, "carry on", "Drawing 1", wait=6)
+    check(j.in_jb(), "blank: and it opens (front: %s)" % front())
 
 
 def walk_pro():

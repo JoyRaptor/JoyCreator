@@ -117,6 +117,14 @@ class SavedCelTileSourceTest {
         assertContentEquals(paintLook, source.tile("paint", "paint-cel", 0, 0))
     }
 
+    /** A line drawn inside an animation board is also recorded on the canvas under it, which shows none of it. */
+    @Test fun linesThatShowNothingDoNotStopAnExport() {
+        val hidden = Cel("under-the-board", strokesFile = "under.jbs")
+        val tiles = source(doc(hidden), TileSource { _, _, _, _ -> null })
+        tiles.validate()
+        assertNull(tiles.tile("paint", "under-the-board", 0, 0))
+    }
+
     @Test fun emptyDeclaredStrokeFileCanBeDistinguishedFromMissingLookBearingLines() {
         val empty = Cel("empty", tiles = listOf("0_0"), strokesFile = "empty.jbs")
         val base = solid(1, 2, 3)

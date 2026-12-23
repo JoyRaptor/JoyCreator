@@ -420,6 +420,7 @@ function hear(raw) {
     return set(on ? `${w} work${p ? '' : 's'} again.` : `${w} ${p ? 'are' : 'is'} locked.`, o => { if (turning) o.turn = on; if (zooming) o.zoom = on; });
   }
   if (/\b(every|all|any|each)\b.*\bfingers?\b.*\b(paint|draw)|\b(paint|draw)\w*\b.*\b(every|all)\b.*\bfingers?\b/.test(t)) return set(no ? 'One finger at a time.' : 'Every finger paints now.', o => o.all = !no);
+  if (/\b(one|1|single) finger (only )?at a time\b/.test(t)) return o.all ? set('One finger at a time.', o => o.all = false) : say('It is one finger at a time already.');
   if (/\b(reset|default|normal)\b/.test(t)) return F[cur] ? set(M[cur].n + ' is back to how it came.', () => M[cur].s = cp(F[cur].s)) : say(M[cur].n + ' is your own mode, so it has no first version to go back to.');
   if (/\bhold(s|ing)?\b/.test(t) && !n && /quick|fast|short|slow|long/.test(t)) { const v = Math.min(1.2, Math.max(.2, +(o.hold + (/quick|fast|short/.test(t) ? -.15 : .15)).toFixed(2))); return set(`Holding takes ${v} seconds now.`, o => o.hold = v); }
   // the pen
@@ -433,6 +434,7 @@ function hear(raw) {
   if (!n) return say(j.length && j[0] !== 'nothing' ? `Which fingers? ${cap(J[j[0]][0].toLowerCase())} can go on ${TAP.includes(j[0]) ? 'a tap or a hold' : DR.includes(j[0]) ? 'a drag with three or four' : 'one finger'}.`
     : 'That isn’t about fingers or the pen, so in JoyBrush the rest of Joybot would take it. Here you can say what you’re about to do, or what a gesture should do.', j.length && TAP.includes(j[0]) && j[0] !== 'nothing' ? [2, 3, 4].map(n => [cap(NUM[n]), as(`${NUM[n]} tap ${J[j[0]][0]}`)]) : j.length && DR.includes(j[0]) ? [3, 4].map(n => [cap(NUM[n]), as(`${NUM[n]} ${J[j[0]][0]}`)]) : []);
   if (n > 4) return say('I can tell up to four fingers apart. Three or four can have that job.');
+  if (/^(draw|paint)\b(?! (with|using))/.test(t)) return say('That sounds like something to draw, so in JoyBrush the rest of Joybot would take it.');
   // a gesture and its job
   const U = t.search(/\b(up|down|vertical\w*)\b/), A = t.search(/\b(side|sides|sideways|across|left|right|horizontal\w*)\b/), hold = /\b(hold|holds|holding|held|still|resting|long)\b/.test(t), tap = /\b(tap|touch)\w*/.test(t);
   if (!hold && !tap && n > 2 && U >= 0 && A >= 0) {
@@ -459,8 +461,8 @@ function hear(raw) {
     return say(`Up and down, or sideways? ${v === h ? `Both are ${J[v][0].toLowerCase()} now.` : `Up and down is ${J[v][0].toLowerCase()} now, sideways is ${J[h][0].toLowerCase()}.`}`, both(n, drag));
   }
   const k = (kind || 't') + n, x = j.find(x => G[k] && G[k][3].includes(x));
-  if (!x) return drag && drag !== 'pan' ? say(`${J[drag][0]} needs a drag, so you can say how much. ${cap(NUM[Math.max(3, n)])} can do it:`, both(Math.max(3, n), drag))
-    : TAP.includes(j[0]) ? say(`${J[j[0]][0]} is a tap or a hold.`, ['tap', 'hold'].map(w => [cap(w), as(`${NUM[Math.max(2, n)]} ${w} ${J[j[0]][0]}`)]))
+  if (!x) return drag && drag !== 'pan' && !taps ? say(`${J[drag][0]} needs a drag, so you can say how much. ${cap(NUM[Math.max(3, n)])} can do it:`, both(Math.max(3, n), drag))
+    : taps ? say(`${J[j[0]][0]} is a tap or a hold.`, ['tap', 'hold'].map(w => [cap(w), as(`${NUM[Math.max(2, n)]} ${w} ${J[j[0]][0]}`)]))
     : say(j[0] === 'erase' ? 'Fingers can’t erase by themselves yet. The pen’s eraser end can.' : j[0] === 'colour' ? 'Picking a colour takes one finger, held still on it.' : `${J[j[0]][0]} takes one finger, so you can point at what you mean.`,
         j[0] === 'erase' ? [] : [['One finger', as(`one finger ${j[0] === 'colour' ? 'hold ' : ''}${J[j[0]][0]}`)]]);
   if (k === 't1' && !free1()) return x === o.d1 ? say('A tap with one finger does that already.') : say(`One finger already uses its tap to ${J[o.d1][0].toLowerCase()}, but holding still can do that.`, [['Hold still', as('one finger hold ' + J[x][0])]]);

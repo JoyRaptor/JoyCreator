@@ -37,6 +37,9 @@ final class EncoderDelay {
 
     @WorkerThread
     static synchronized int of(@NonNull Context app, @NonNull String encoder, int rate, int channels, int bitrate) {
+        // An emulator on a PC chip cannot run our FFmpeg (ARM code): it does not fail there, it takes the whole export down
+        // with it. Its encoder is Android's own, whose run-up is known (the Note 9 has the same one).
+        if (Build.SUPPORTED_ABIS.length > 0 && Build.SUPPORTED_ABIS[0].startsWith("x86")) return encoder.contains(".android.aac") || encoder.contains(".google.aac") ? 2048 : 0;
         String key = encoder + "|" + rate + "|" + channels + "|" + Build.VERSION.INCREMENTAL;
         Integer had = KNOWN.get(key);
         if (had != null) return had;

@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 فایل ورک دی</string>
     <string name="studio_integrity_n_files_missing">%1$d فایلونه ورک دي</string>
     <string name="studio_integrity_missing_message">دا به تور وغږول شي او سم صادر نه به شي:\n\n%1$s\n\nکه چېرې دا په SD کارډ یا ورېځنۍ زېرمه کې وي، بیا یې ونښلوئ او پروژه بیا خلاص کړئ — هېڅ شی نه دی بدل شوی یا لرې شوی.</string>
-    <string name="studio_waveform_analyze_message">د غږ تفصيلي څپه کله تحلیل شي؟\n\n• سمدلاسه — همدا چې غږ زیات کړئ (لومړی ډېر کار کوي)\n• وروسته — یوازې کله چې کلیپ لومړی ځل خلاصېږي</string>
     <string name="studio_marquee_delete_title">%1$d غوره شوي شیان ړنګ کړو؟</string>
     <string name="studio_link_unlink_title">%1$s خلاص کړئ</string>
     <string name="studio_link_unlink_this_object_only">یوازې دا شی</string>

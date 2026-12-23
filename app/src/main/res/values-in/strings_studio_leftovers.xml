@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 file hilang</string>
     <string name="studio_integrity_n_files_missing">%1$d file hilang</string>
     <string name="studio_integrity_missing_message">File ini akan diputar hitam dan tidak akan diekspor dengan benar:\n\n%1$s\n\nJika ada di kartu SD atau penyimpanan cloud, sambungkan kembali lalu buka ulang proyeknya. Tidak ada yang diubah atau dihapus.</string>
-    <string name="studio_waveform_analyze_message">Kapan gelombang audio yang detail dianalisis?\n\n• Segera: saat kamu menambahkan audio (kerja di awal lebih berat)\n• Nanti saja: hanya saat klip pertama kali dibuka</string>
     <string name="studio_marquee_delete_title">Hapus %1$d objek terpilih?</string>
     <string name="studio_link_unlink_title">Lepas tautan %1$s</string>
     <string name="studio_link_unlink_this_object_only">Objek ini saja</string>

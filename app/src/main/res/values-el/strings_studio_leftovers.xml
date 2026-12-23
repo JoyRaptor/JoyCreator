@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">Λείπει 1 αρχείο</string>
     <string name="studio_integrity_n_files_missing">Λείπουν %1$d αρχεία</string>
     <string name="studio_integrity_missing_message">Αυτά θα παίξουν μαύρα και δεν θα εξαχθούν σωστά:\n\n%1$s\n\nΑν βρίσκονται σε κάρτα SD ή σε αποθήκευση στο σύννεφο, ξανασύνδεσέ την και άνοιξε πάλι το έργο — τίποτα δεν έχει αλλάξει ή αφαιρεθεί.</string>
-    <string name="studio_waveform_analyze_message">Πότε να αναλυθεί η αναλυτική κυματομορφή του ήχου;\n\n• Αμέσως — τη στιγμή που προσθέτεις ήχο (χρειάζεται περισσότερη δουλειά στην αρχή)\n• Όταν χρειαστεί — μόνο όταν ανοίξει για πρώτη φορά ένα κλιπ</string>
     <string name="studio_marquee_delete_title">Διαγραφή %1$d επιλεγμένων αντικειμένων;</string>
     <string name="studio_link_unlink_title">Αποσύνδεση: %1$s</string>
     <string name="studio_link_unlink_this_object_only">Μόνο αυτό το αντικείμενο</string>

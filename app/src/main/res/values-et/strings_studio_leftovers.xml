@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">1 fail puudub</string>
     <string name="studio_integrity_n_files_missing">%1$d faili puudub</string>
     <string name="studio_integrity_missing_message">Need mängivad musta ja ei ekspordi õigesti:\n\n%1$s\n\nKui need on SD-kaardil või pilvesalvestuses, ühenda see uuesti ja ava projekt uuesti – midagi pole muudetud ega eemaldatud.</string>
-    <string name="studio_waveform_analyze_message">Millal tuleks üksikasjalik heli lainekuju analüüsida?\n\n• Kohe – just siis, kui heli lisad (nõuab alguses rohkem tööd)\n• Vajaduse korral – alles siis, kui klipp esimest korda avatakse</string>
     <string name="studio_marquee_delete_title">Kas kustutada %1$d valitud objekti?</string>
     <string name="studio_link_unlink_title">Eralda %1$s</string>
     <string name="studio_link_unlink_this_object_only">Ainult see objekt</string>

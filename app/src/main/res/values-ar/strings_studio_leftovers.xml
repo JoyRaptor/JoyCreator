@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">ملف واحد مفقود</string>
     <string name="studio_integrity_n_files_missing">%1$d ملفات مفقودة</string>
     <string name="studio_integrity_missing_message">ستُعرض هذه سوداء ولن تُصدَّر بشكل صحيح:\n\n%1$s\n\nإذا كانت على بطاقة SD أو في التخزين السحابي، فأعد توصيلها وافتح المشروع من جديد. لم يتغير أو يُزال أي شيء.</string>
-    <string name="studio_waveform_analyze_message">متى يُحلَّل الشكل الموجي المفصّل للصوت؟\n\n• فورًا: لحظة إضافة الصوت (يتطلب جهدًا أكبر في البداية)\n• عند الحاجة: فقط عند فتح المقطع لأول مرة</string>
     <string name="studio_marquee_delete_title">حذف %1$d عناصر محددة؟</string>
     <string name="studio_link_unlink_title">فك ربط %1$s</string>
     <string name="studio_link_unlink_this_object_only">هذا العنصر فقط</string>

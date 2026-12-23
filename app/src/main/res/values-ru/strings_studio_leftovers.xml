@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">Не хватает 1 файла</string>
     <string name="studio_integrity_n_files_missing">Не хватает файлов: %1$d</string>
     <string name="studio_integrity_missing_message">Они будут чёрными и не экспортируются как надо:\n\n%1$s\n\nЕсли они на SD-карте или в облаке, подключи её снова и открой проект заново — ничего не изменено и не удалено.</string>
-    <string name="studio_waveform_analyze_message">Когда анализировать подробную звуковую волну?\n\n• Сразу — как только ты добавляешь звук (сначала работы больше)\n• Не спеша — только когда клип открывают впервые</string>
     <string name="studio_marquee_delete_title">Удалить выбранные объекты (%1$d)?</string>
     <string name="studio_link_unlink_title">Разъединить: %1$s</string>
     <string name="studio_link_unlink_this_object_only">Только этот объект</string>

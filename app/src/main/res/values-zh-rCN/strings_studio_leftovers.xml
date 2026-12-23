@@ -5,7 +5,6 @@
     <string name="studio_integrity_one_file_missing">缺少 1 个文件</string>
     <string name="studio_integrity_n_files_missing">缺少 %1$d 个文件</string>
     <string name="studio_integrity_missing_message">这些文件播放时会是黑屏，也无法正确导出：\n\n%1$s\n\n如果它们在存储卡或云存储里，请重新连接后再打开项目，什么都没有被改动或移除。</string>
-    <string name="studio_waveform_analyze_message">什么时候分析详细的音频波形？\n\n• 马上分析：添加音频时立刻分析（一开始会多花些功夫）\n• 需要时再分析：第一次打开片段时才分析</string>
     <string name="studio_marquee_delete_title">删除选中的 %1$d 个对象？</string>
     <string name="studio_link_unlink_title">取消链接 %1$s</string>
     <string name="studio_link_unlink_this_object_only">仅这个对象</string>

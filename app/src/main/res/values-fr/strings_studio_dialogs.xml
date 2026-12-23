@@ -5,7 +5,6 @@
     <string name="studio_ui_rename_project">Renommer le projet</string>
     <string name="studio_ui_make_project_self_contained">Rendre le projet autonome ?</string>
     <string name="studio_ui_consolidate">Regrouper</string>
-    <string name="studio_ui_analyze_audio_waveforms">Analyser les formes d\'onde audio</string>
     <string name="studio_ui_export_failed">Échec de l\'export</string>
     <string name="studio_ui_export_error_details">Détails de l\'erreur d\'export</string>
     <string name="studio_ui_link_objects">Lier des objets</string>
@@ -57,7 +56,6 @@
     <string name="studio_ui_running_fix_audio_chain">Réparation de la chaîne audio en cours…</string>
     <string name="studio_ui_rename">Renommer</string>
     <string name="studio_ui_copy_files">Copier les fichiers</string>
-    <string name="studio_ui_eagerly">Tout de suite</string>
     <string name="studio_ui_retry">Réessayer</string>
     <string name="studio_ui_copy">Copier</string>
     <string name="studio_ui_delete">Supprimer</string>
@@ -79,7 +77,6 @@
     <string name="studio_ui_delete_both">Supprimer les deux</string>
     <string name="studio_ui_later">Plus tard</string>
     <string name="studio_ui_cancel">Annuler</string>
-    <string name="studio_ui_lazily">Plus tard, au besoin</string>
     <string name="studio_ui_close">Fermer</string>
     <string name="studio_ui_export_anyway">Exporter quand même</string>
     <string name="studio_ui_open_last_backup">Ouvrir la dernière sauvegarde</string>

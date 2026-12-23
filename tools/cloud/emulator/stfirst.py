@@ -1,6 +1,6 @@
 """Studio's first five minutes on a fresh install: every touch to a first finished film, counted, as two people.
 
-  python3 stfirst.py <walk>      walks: beginner, pro, picks. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
+  python3 stfirst.py <walk>      walks: beginner, pro, picks, spot. Needs adb, ffmpeg, $OUT, $PKG. Uses jbfirst.py's Person and jbout.py.
 
 The film: two clips from the phone (one red, one blue), one trimmed, a title, a song, exported, shared. What each step did is
 read from the saved project; what a stranger sees is on record as a picture and the words on it.
@@ -28,16 +28,19 @@ EDITOR = "FaditorEditorActivity"
 RED, BLUE = (200, 40, 40), (40, 70, 200)
 
 
+MORE = ()       # further videos a walk asks for
+
+
 def media():
     """Two phone videos and a song, as a stranger's phone has them."""
     def ff(*a):
         subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
-    for name, colour, secs in (("beach", "0xC82828", 5), ("dog", "0x2846C8", 4)):
+    for name, colour, secs in (("beach", "0xC82828", 5), ("dog", "0x2846C8", 4)) + MORE:
         ff("-f", "lavfi", "-i", "color=c=%s:s=360x640:r=30:d=%d" % (colour, secs), "-f", "lavfi", "-i", "sine=f=330:d=%d" % secs,
            "-vf", "drawbox=x='mod(t*80,320)':y=290:w=40:h=40:color=white:t=fill", "-c:v", "libx264", "-preset", "ultrafast",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "/tmp/%s.mp4" % name)
     ff("-f", "lavfi", "-i", "sine=f=220:d=10", "-c:a", "aac", "/tmp/song.m4a")
-    for f in ("song.m4a", "dog.mp4", "beach.mp4"):
+    for f in ("song.m4a", "dog.mp4", "beach.mp4") + tuple(x[0] + ".mp4" for x in MORE):
         adb("push", "/tmp/" + f, "/sdcard/Download/" + f)
         sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/" + f)
 
@@ -450,44 +453,97 @@ def undo():
         time.sleep(3)
 
 
+def scrub(to_end=False):
+    """The person drags the timeline until the playhead is at the start (or the end) of the film."""
+    v = by_id("editor_timeline_view")
+    if not check(bool(v), "the timeline is in sight"):
+        return
+    y = v.b[1] + int((v.b[3] - v.b[1]) * .5)
+    a, b = (900, 180) if to_end else (180, 900)
+    for _ in range(6):
+        swipe(a, y, b, y, 350)
+        time.sleep(1.5)
+    shot("scrubbed_to_the_" + ("end" if to_end else "start"))
+
+
+def add_video(p, names, ask=False):
+    """Add, Video clip, the phone's own picker; "Not now" to the question about words."""
+    if not tool(p, "tool_add_asset", "Add"):
+        return False
+    p.tap("Video clip", wait=4)
+    n = ui()
+    if find("Browse files", n):
+        p.tap("Browse files", n, wait=6)
+    if not pick(p, names):
+        return False
+    no = None
+    if len(names) == 1:
+        for _ in range(6):
+            no = find("Not now", ui(), True)
+            if no:
+                break
+            time.sleep(2)
+        if ask:
+            check(bool(no), "the question about words comes first")
+        if no:
+            j.tap_xy(no.cx, no.cy)
+    return True
+
+
+def order(want, words):
+    names, t = film()       # told apart by their lengths: not every clip carries a name
+    got = ["Blank" if "Blank" in n else {5: "beach", 4: "dog", 3: "cat", 2: "fox"}.get(round((c["outPointMs"] - c["inPointMs"]) / 1000), "?")
+           for n, c in zip(names, t.get("clips", []))]
+    check(got == want, "%s: %s" % (words, got))
+    shot("film_" + "_".join(x[0] if x else "x" for x in got))
+
+
+def walk_spot():
+    """The owner's rule of 12-23: after the clip just added, until the person moves the playhead; Undo takes the spot along."""
+    global MORE
+    MORE = (("cat", "0x2FA84F", 3), ("fox", "0xE0B020", 2))
+    p = person("spot")
+    new_film(p, ["beach"])
+    p.goal("three more clips, one after the other")
+    for x in ("dog", "cat", "fox"):
+        add_video(p, [x + ".mp4"])
+    order(["beach", "dog", "cat", "fox"], "a new project, four clips, in the order they were added")
+    undo()
+    order(["beach", "dog", "cat"], "Undo took the last one out")
+    add_video(p, ["fox.mp4"])
+    order(["beach", "dog", "cat", "fox"], "add, undo, add: at the end again")
+    p.goal("clips at the start")
+    scrub()
+    add_video(p, ["dog.mp4"])
+    order(["dog", "beach", "dog", "cat", "fox"], "scrubbed to the start: the clip goes first")
+    if tool(p, "tool_add_asset", "Add"):
+        if not p.tap("Black clip", wait=3):
+            swipe(540, 1900, 540, 900, 500)
+            time.sleep(2)
+            p.tap("Black clip", wait=3)
+        shot("black_clip_length")
+        p.tap("OK", exact=True, wait=3)
+    order(["dog", "Blank", "beach", "dog", "cat", "fox"], "the black clip goes right after it")
+    add_video(p, ["cat.mp4", "fox.mp4"])
+    order(["dog", "Blank", "cat", "fox", "beach", "dog", "cat", "fox"], "two at once go after that, in the order picked")
+    p.done()
+
+
 def walk_picks():
     """STF-a, the owner's two picks: a clip added at the start can be moved to the end; a long song can be ended with the film."""
     p = person("picks")
     new_film(p, ["beach"])
     p.goal("a second clip with the playhead at the start")
-    if tool(p, "tool_add_asset", "Add"):
-        p.tap("Video clip", wait=4)
-        n = ui()
-        if find("Browse files", n):
-            p.tap("Browse files", n, wait=6)
-        pick(p, ["dog.mp4"])
-        for _ in range(6):
-            n = ui()
-            no = find("Not now", n, True)
-            if no:
-                break
-            time.sleep(2)
-        check(bool(no), "the question about words comes first")
-        if no:
-            j.tap_xy(no.cx, no.cy)
+    scrub()         # a new film counts as "just added", so the person moves the playhead first
+    if add_video(p, ["dog.mp4"], ask=True):
         at = note_button("note_added_before")
         names, _ = [], None
         if check(bool(at), "the note has a button"):
             names, _ = film()       # takes longer than the note stays: the clip is in front, as the rule says
             check(len(names) == 2 and "dog" in names[0], "the new clip went first: %s" % names)
             undo()                  # and again, for the button this time
-            tool(p, "tool_add_asset", "Add")
-            p.tap("Video clip", wait=4)
-            n = ui()
-            if find("Browse files", n):
-                p.tap("Browse files", n, wait=6)
-            pick(p, ["dog.mp4"])
-            for _ in range(6):
-                no = find("Not now", ui(), True)
-                if no:
-                    j.tap_xy(no.cx, no.cy)
-                    break
-                time.sleep(2)
+            scrub()
+            add_video(p, ["dog.mp4"])
             at = note_button("note_added_before_2")
             if check(bool(at), "the note has a button the second time"):
                 j.tap_xy(*at)

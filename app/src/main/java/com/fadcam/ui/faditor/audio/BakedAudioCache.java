@@ -136,18 +136,21 @@ public class BakedAudioCache {
          * only {@code [previewFromMs, endMs]}, starting at 0: no alignment silence.
          */
         public final long previewFromMs;
+        /** W1-P014: only a stretch of the recording, as plain samples ({@code CleanPatchProcessor} lays it in its place). */
+        public final boolean stretch;
 
         public Request(@NonNull Uri sourceUri, long startMs, long endMs,
                        @NonNull String chain) {
-            this(sourceUri, startMs, endMs, chain, -1);
+            this(sourceUri, startMs, endMs, chain, -1, false);
         }
 
-        private Request(@NonNull Uri sourceUri, long startMs, long endMs, @NonNull String chain, long previewFromMs) {
+        private Request(@NonNull Uri sourceUri, long startMs, long endMs, @NonNull String chain, long previewFromMs, boolean stretch) {
             this.sourceUri = sourceUri;
             this.startMs = startMs;
             this.endMs = endMs;
             this.chain = chain;
             this.previewFromMs = previewFromMs;
+            this.stretch = stretch;
             if (endMs <= startMs) {
                 throw new IllegalArgumentException("empty range: " + startMs + ".." + endMs);
             }
@@ -172,7 +175,18 @@ public class BakedAudioCache {
         if (!VoiceCleanChains.handles(chain)) throw new IllegalArgumentException("no preview for " + chain);
         long from = Math.max(0, fromMs);
         long end = Math.min(from + PREVIEW_MS, sourceEndMs > from ? sourceEndMs : from + PREVIEW_MS);
-        return new Request(sourceUri, Math.max(0, from - PREVIEW_WARM_MS), end, chain, from);
+        return new Request(sourceUri, Math.max(0, from - PREVIEW_WARM_MS), end, chain, from, false);
+    }
+
+    /**
+     * W1-P014: {@code [fromMs, toMs]} of the recording cleaned, with a little to spare at both ends. Noise only: loudness
+     * and tone stay as they are around it, so the stretch does not stand out.
+     */
+    @NonNull
+    public static Request stretch(@NonNull Uri sourceUri, long fromMs, long toMs) {
+        long from = Math.max(0, fromMs - com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.SPARE_MS);
+        return new Request(sourceUri, Math.max(0, from - PREVIEW_WARM_MS), toMs + com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.SPARE_MS,
+                VoiceCleanChains.NOISE, from, true);
     }
 
     /** The untouched "before" of a preview, beside its cleaned file (VOX-3b). */
@@ -259,6 +273,7 @@ public class BakedAudioCache {
     @NonNull
     public File fileFor(@NonNull File projectDir, @NonNull Request r) {
         File f = bakedFileFor(projectDir, r.sourceUri, r.startMs, r.endMs, r.chain);
+        if (r.stretch) return new File(f.getParentFile(), "s" + r.previewFromMs + "-" + f.getName().replace(".m4a", ".wav"));
         return r.previewFromMs < 0 ? f : new File(f.getParentFile(), "p" + r.previewFromMs + "-" + f.getName());
     }
 
@@ -307,7 +322,7 @@ public class BakedAudioCache {
     private static final long FIRST_USED_MS = System.currentTimeMillis() - 5000;   // file times can be rounded down
 
     /** A bake being written: "<name>.m4a.<uuid>.tmp" (a preview's "before" adds ".before"). */
-    private static final Pattern WORKING = Pattern.compile(".*\\.m4a\\.[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.tmp(\\.before)?");
+    private static final Pattern WORKING = Pattern.compile(".*\\.(m4a|wav)\\.[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.tmp(\\.before)?");
 
     /**
      * Clears what bakes left behind when the app was closed or killed half-way: raw sound in the cache (hundreds of MB
@@ -438,8 +453,9 @@ public class BakedAudioCache {
             // VOX-3b: a preview is seconds long; no foreground service, no "stopped" note.
             return VoiceCleanBake.start(context, input, request, tmp, progress, (error, found, levelled, workMs) -> {
                 File before = beforeTmp(tmp);
-                if (error == null && tmp.exists() && validAudio(tmp, writtenEndMs(request)) && before.isFile()
-                        && before.renameTo(previewBefore(out)) && commit(tmp, out)) {
+                boolean good = request.stretch ? tmp.length() >= writtenEndMs(request) * 96 - 9600   // 48 kHz, one channel
+                        : validAudio(tmp, writtenEndMs(request)) && before.isFile() && before.renameTo(previewBefore(out));
+                if (error == null && good && commit(tmp, out)) {
                     Result made = result(request, out);
                     made.levelled = levelled;
                     made.workMs = workMs;

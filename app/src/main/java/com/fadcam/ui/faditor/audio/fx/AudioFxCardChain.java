@@ -83,22 +83,65 @@ public final class AudioFxCardChain extends TailAudioProcessor {
     private double toldMs, toldPer;
     private boolean told;
 
-    private void drive(int i, @NonNull AudioProcessor p, @NonNull AudioFxCard c, @NonNull ByteBuffer in) {
+    /** Runs card {@code i} over {@code in} and gives what comes out; {@code in} itself where the card is not heard. */
+    @NonNull
+    private ByteBuffer drive(int i, @NonNull AudioProcessor p, @NonNull AudioFxCard c, @NonNull ByteBuffer in) {
         AudioFormat f = format;
         int frame = f == null ? 2 : 2 * f.channelCount;
         long frames = in.remaining() / frame;
-        if (!c.hasKeys() || f == null) {
+        if (f == null || !c.hasKeys() && !c.hasStretch()) {
             p.queueInput(in);
             fed[i] += frames;
-            return;
+            return p.getOutput();
         }
         double per = told ? toldPer : tickMs >= 0 ? 0 : 1000.0 / f.sampleRate / sourceRate;
         double ms = told ? toldMs : tickMs >= 0 ? tickMs : startMs + originMs / (double) sourceRate + fed[i] * per;
+        if (c.hasStretch()) {
+            fed[i] += frames;
+            return onStretch(i, p, c, in, ms, per);
+        }
         if (p instanceof EqCardProcessor) ((EqCardProcessor) p).clock(c, ms, per);
         else if (p instanceof ToneProcessor) ((ToneProcessor) p).clock(c, ms, per);
         else AudioFxRunners.applyParams(p, c.at(ms + frames * per / 2));
         p.queueInput(in);
         fed[i] += frames;
+        return p.getOutput();
+    }
+
+    /** How long a card on a stretch takes to come in, just before it, and to go, just after: all of the stretch is covered. */
+    static final double MELT_MS = 6;
+    /** How much of each card on a stretch is heard, where the chain only knows the playhead (a tick at a time). */
+    private double[] heard = new double[0];
+
+    /** How much of a card is heard at {@code ms}: 0 off its stretch, 1 on it. */
+    static double onStretch(@NonNull AudioFxCard c, double ms) {
+        return Math.max(0, Math.min(1, 1 + Math.min(ms - c.heardFrom, c.heardTo - ms) / MELT_MS));
+    }
+
+    /** W1-P014: the card between its ends, the sound as it came everywhere else, bit for bit. */
+    @NonNull
+    private ByteBuffer onStretch(int i, @NonNull AudioProcessor p, @NonNull AudioFxCard c, @NonNull ByteBuffer in, double ms, double per) {
+        int ch = format.channelCount, frames = in.remaining() / (2 * ch);
+        double step = 1000.0 / format.sampleRate / MELT_MS, want = onStretch(c, ms), g = heard[i];
+        boolean off = per > 0 ? ms + frames * per <= c.heardFrom - MELT_MS || ms >= c.heardTo + MELT_MS : want == 0 && g == 0;
+        if (off) {
+            heard[i] = 0;
+            return in;
+        }
+        java.nio.ShortBuffer dry = in.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer();
+        p.queueInput(in);
+        ByteBuffer out = p.getOutput();
+        java.nio.ShortBuffer wet = out.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer();
+        for (int f = 0, n = Math.min(frames, wet.remaining() / ch); f < n; f++) {
+            g = per > 0 ? onStretch(c, ms + f * per) : g + Math.max(-step, Math.min(step, want - g));
+            if (g >= 1) continue;
+            for (int k = f * ch; k < (f + 1) * ch; k++) {
+                short d = dry.get(k);
+                wet.put(k, g <= 0 ? d : (short) Math.round(d + (wet.get(k) - d) * g));
+            }
+        }
+        heard[i] = g;
+        return out;
     }
 
     public AudioFxCardChain(@Nullable AudioFxStack stack) {
@@ -158,6 +201,7 @@ public final class AudioFxCardChain extends TailAudioProcessor {
         }
         fed = new long[processors.size()];
         java.util.Arrays.fill(fed, arrived);
+        heard = new double[processors.size()];
     }
 
     private void takePending() {
@@ -194,10 +238,13 @@ public final class AudioFxCardChain extends TailAudioProcessor {
         for (int i = 0; i < processors.size(); i++) {
             AudioProcessor p = processors.get(i);
             AudioFxCard c = stack.get(i);
-            if (p == null || c == null || !c.enabled) continue;
+            if (p == null || c == null) continue;
+            if (!c.enabled) {   // switched on again while it plays, it is still where the sound is
+                if (now != null) fed[i] += out.remaining() / (2 * now.channelCount);
+                continue;
+            }
             if (out.remaining() == 0) break;
-            drive(i, p, c, out);
-            out = p.getOutput();
+            out = drive(i, p, c, out);
             EqLive l = c.live;
             if (l != null && l.watched()) {
                 l.heard(peak(out));
@@ -258,6 +305,7 @@ public final class AudioFxCardChain extends TailAudioProcessor {
         takePending();
         for (AudioProcessor p : processors) if (p != null) p.flush();
         java.util.Arrays.fill(fed, 0);
+        java.util.Arrays.fill(heard, 0);
         arrived = 0;
         originMs = 0;
         resync = streamClock != null;

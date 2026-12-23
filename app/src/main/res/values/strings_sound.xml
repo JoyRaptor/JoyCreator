@@ -13,6 +13,10 @@
     <string name="sound_clean">Clean</string>
     <string name="sound_quiet">Quiet</string>
     <string name="sound_bleep">Bleep</string>
+    <string name="sound_clean_done">Cleaned. Press Clean again to hear it as it was.</string>
+    <string name="sound_clean_already">This sound is cleaned all the way through already.</string>
+    <string name="sound_stretch_note">Only on a stretch, %1$s s long</string>
+    <string name="sound_left">What is left</string>
     <string name="sound_fix_word">Fix word</string>
     <string name="sound_done">Done</string>
     <string name="sound_cut_done">Cut %1$s s. Tap the + to put it back.</string>

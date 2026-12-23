@@ -137,7 +137,7 @@ public final class SoundEffectsTab {
             }
             if (hasCleanUp) root.addView(cleanUpCard(ctx, clip, cleanUp, host, fill));
             if (clip.isVoiceFxEnabled()) root.addView(voiceCard(ctx, clip, host, fill));
-            for (int i = 0; i < cards; i++) root.addView(liveCard(ctx, clip::getOrCreateAudioFx, host, fill, i, cards, time));
+            for (int i = 0; i < cards; i++) if (inPiece(clip, fx.get(i))) root.addView(liveCard(ctx, clip::getOrCreateAudioFx, host, fill, i, cards, time));
             LinearLayout pickerHolder = new LinearLayout(ctx);
             pickerHolder.setOrientation(LinearLayout.VERTICAL);
             TextView add = ObjectDrawer.Kit.chip(ctx, ctx.getString(R.string.aud1_fx_add));
@@ -167,6 +167,12 @@ public final class SoundEffectsTab {
             else for (Runnable r : ticks) r.run();   // EQ-1b: what follows the playhead
         });
         return root;
+    }
+
+    /** W1-P014: a card on a stretch belongs to the piece that plays it, though a cut leaves it with both. */
+    private static boolean inPiece(@NonNull AudioParams clip, @NonNull AudioFxCard c) {
+        return !c.hasStretch() || !(clip instanceof com.fadcam.ui.faditor.model.AudioClip)
+                || com.fadcam.ui.faditor.sound.StretchEdit.heard((com.fadcam.ui.faditor.model.AudioClip) clip, c) != null;
     }
 
     /** Everything the tab draws, as text, so the tick can tell when to redraw. */
@@ -503,7 +509,8 @@ public final class SoundEffectsTab {
         AudioFxCard c = clip.getOrCreateAudioFx().get(index);
         AudioFxTypes.Type type = c.type();
         SoundEffectCatalog.Entry entry = SoundEffectCatalog.forCardType(c.id);
-        String name = entry != null ? entryName(ctx, entry.key) : c.id;
+        String part = com.fadcam.ui.faditor.sound.StretchEdit.kind(c), key = part != null ? part : entry != null ? entry.key : null;
+        String name = key != null ? entryName(ctx, key) : c.id;
         final boolean folded = FOLDED.contains(c);
         LinearLayout card = cardFrame(ctx);
         LinearLayout head = cardHead(ctx);
@@ -515,7 +522,7 @@ public final class SoundEffectsTab {
             fill[0].run();
         });
         head.addView(caret);
-        head.addView(iconTile(ctx, entry == null ? null : entry.key, c.enabled));
+        head.addView(iconTile(ctx, key, c.enabled));
         head.addView(cardTitle(ctx, name), new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         if (count > 1) {
@@ -542,6 +549,8 @@ public final class SoundEffectsTab {
             fill[0].run();
         }));
         card.addView(head);
+        if (part != null) card.addView(cardNote(ctx, ctx.getString(R.string.sound_stretch_note, seconds(c.stretchTo() - c.stretchFrom()))));
+        if (com.fadcam.ui.faditor.sound.StretchCards.CLEAN.equals(part)) return card;
         if (time != null) {   // a group's cards are heard in the export only: nothing to light them
             if (c.live == null) {
                 c.live = new com.fadcam.ui.faditor.audio.fx.EqLive();
@@ -559,6 +568,9 @@ public final class SoundEffectsTab {
         if (!folded && time != null && CardKeys.canKey(c)) card.addView(CardKeys.row(ctx, clip, host, index, name, time));
         return card;
     }
+
+    @NonNull
+    private static String seconds(long ms) { return String.format(java.util.Locale.getDefault(), "%.1f", ms / 1000f); }
 
     /** A knob with a slider of its own: not a tone's kind of wave, nor the pitch of noise, which has none. */
     private static boolean hasRow(@NonNull AudioFxCard c, @NonNull AudioFxTypes.Param p) {
@@ -818,6 +830,9 @@ public final class SoundEffectsTab {
             case "reverb": return ctx.getString(R.string.aud1_fx_reverb);
             case "echo": return ctx.getString(R.string.aud1_fx_echo);
             case "tone": return ctx.getString(R.string.gen1_tone);
+            case "clean": return ctx.getString(R.string.sound_clean);
+            case "quiet": return ctx.getString(R.string.sound_quiet);
+            case "bleep": return ctx.getString(R.string.sound_bleep);
             case "pitch": return ctx.getString(R.string.aud1_fx_pitch);
             case "telephone": return ctx.getString(R.string.aud1_fx_telephone);
             case "megaphone": return ctx.getString(R.string.aud1_fx_megaphone);
@@ -855,7 +870,10 @@ public final class SoundEffectsTab {
     @Nullable
     static String entryIcon(@NonNull String key) {
         switch (key) {
+            case "clean":
             case "voice_all": return "auto_fix_high";
+            case "quiet": return "volume_off";
+            case "bleep": return "graphic_eq";
             case "voice_noise": return "blur_off";   // noise_control_off drew as a dot at chip size
             case "voice_wind": return "air";
             case "voice_echo": return "spatial_audio_off";
@@ -969,6 +987,7 @@ public final class SoundEffectsTab {
             case "hz": return ctx.getString(R.string.gen1_pitch);
             case "level": return ctx.getString(R.string.gen1_level);
             case "cover": return ctx.getString(R.string.gen1_cover);
+            case "left": return ctx.getString(R.string.sound_left);
             default: return param;
         }
     }

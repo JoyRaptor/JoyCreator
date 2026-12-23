@@ -46,6 +46,13 @@ public final class ToneProcessor extends BaseAudioProcessor {
         keyed = false;
     }
 
+    /** No tone, only the clip turned down by {@code cover} (the Quiet card). */
+    void setQuiet(float cover) {
+        toLevel = 0;
+        toCover = cover;
+        keyed = false;
+    }
+
     /** For a card with keys, before every buffer. */
     void clock(AudioFxCard c, double clipMs, double msPerFrame) {
         card = c;

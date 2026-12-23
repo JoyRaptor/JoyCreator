@@ -32,6 +32,9 @@ public interface AudioParams {
     /** Duration of the visible/trimmed portion. */
     long getTrimmedDurationMs();
 
+    /** How fast its sound plays: ms of the recording for each ms of the timeline. */
+    default float soundSpeed() { return 1f; }
+
     /** Current volume level (0.0–2.0). */
     float getVolumeLevel();
 

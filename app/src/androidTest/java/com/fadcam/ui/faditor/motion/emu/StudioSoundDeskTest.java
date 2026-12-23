@@ -84,6 +84,72 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** E1: Quiet, Bleep and Clean on the picked stretch: the button lights, the bar stands under the wave, each is one Undo. */
+    @Test public void cardsOnAStretch() throws Exception {
+        FaditorProject p = new FaditorProject("p014-cards");
+        p.getTimeline().addAudioClip(voice(), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            seek(a, 4500);
+            Thread.sleep(3000);
+            onMain(() -> desk(a).focus().pick(3500, 4400));
+            Thread.sleep(800);
+            shot(p, "1-picked");
+            tap("Quiet");
+            Thread.sleep(1500);
+            shot(p, "2-quiet");
+            onMain(() -> assertEquals("quiet 3500-4400", cards(a)));
+            tap("Bleep");
+            Thread.sleep(1500);
+            shot(p, "3-bleep");
+            onMain(() -> assertEquals("a bleep takes the quiet's place", "bleep 3500-4400", cards(a)));
+            onMain(() -> desk(a).focus().pick(5300, 7400));
+            tap("Quiet");
+            Thread.sleep(800);
+            onMain(() -> desk(a).focus().pick(5300, 6800));
+            Thread.sleep(400);
+            tap("Clean");
+            Thread.sleep(700);
+            shot(p, "4-cleaning");
+            for (int i = 0; i < 240 && !cards(a).contains("clean"); i++) Thread.sleep(500);
+            Thread.sleep(1200);
+            shot(p, "5-cleaned");
+            onMain(() -> assertEquals("bleep 3500-4400 quiet 5300-7400 clean 5300-6800", cards(a)));
+            onMain(() -> {
+                String f = timeline(a).getAudioClips().get(0).getAudioFx().get(2).file;
+                assertTrue("its copy is there, 1.7 s of it: " + f + " " + new File(f).length(), new File(f).length() > 1.65 * 96_000 && new File(f).length() < 1.85 * 96_000);
+            });
+            onMain(() -> desk(a).focus().dropPick());
+            Thread.sleep(600);
+            shot(p, "6-bars");
+            onMain(() -> a.findViewById(R.id.btn_play_pause).performClick());
+            Thread.sleep(2500);
+            onMain(() -> a.findViewById(R.id.btn_play_pause).performClick());
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(800);
+            onMain(() -> assertEquals("Undo takes the clean one off", "bleep 3500-4400 quiet 5300-7400", cards(a)));
+            onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+            Thread.sleep(800);
+            onMain(() -> assertEquals("Redo", "bleep 3500-4400 quiet 5300-7400 clean 5300-6800", cards(a)));
+            onMain(() -> desk(a).focus().pick(5300, 6800));
+            Thread.sleep(500);
+            tap("Clean");
+            Thread.sleep(800);
+            onMain(() -> assertEquals("a lit button takes it off", "bleep 3500-4400 quiet 5300-7400", cards(a)));
+            shot(p, "7-off");
+        }
+    }
+
+    private static String cards(FaditorEditorActivity a) {
+        StringBuilder b = new StringBuilder();
+        com.fadcam.ui.faditor.audio.fx.AudioFxStack s = timeline(a).getAudioClips().get(0).getAudioFx();
+        if (s != null) for (com.fadcam.ui.faditor.audio.fx.AudioFxCard c : s.cards())
+            b.append(com.fadcam.ui.faditor.sound.StretchEdit.kind(c)).append(' ').append(c.stretchFrom()).append('-').append(c.stretchTo()).append(' ');
+        return b.toString().trim();
+    }
+
     /** Hold and sweep in the close-up, Cut, and the + brings it back; each one Undo. */
     @Test public void aStretchIsSweptCutAndTappedBack() throws Exception {
         FaditorProject p = new FaditorProject("p014-stretch");

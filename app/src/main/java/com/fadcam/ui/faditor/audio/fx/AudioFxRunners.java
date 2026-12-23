@@ -6,6 +6,7 @@ import androidx.media3.common.audio.AudioProcessor;
 
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.ECHO;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.EQ;
+import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.QUIET;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.REVERB;
 import static com.fadcam.ui.faditor.audio.fx.AudioFxTypes.TONE;
 
@@ -20,7 +21,8 @@ final class AudioFxRunners {
             case ECHO: return new EchoProcessor();
             case REVERB: return new ReverbProcessor();
             case EQ: return new EqCardProcessor();
-            case TONE: return new ToneProcessor();
+            case TONE:
+            case QUIET: return new ToneProcessor();   // quiet = no tone, and the clip turned down
             default: return null;
         }
     }
@@ -36,7 +38,8 @@ final class AudioFxRunners {
         } else if (p instanceof EqCardProcessor) {
             ((EqCardProcessor) p).setCard(card);
         } else if (p instanceof ToneProcessor) {
-            ((ToneProcessor) p).setCard(card);
+            if (QUIET.equals(card.id)) ((ToneProcessor) p).setQuiet(1 - card.get("left"));
+            else ((ToneProcessor) p).setCard(card);
         }
     }
 }

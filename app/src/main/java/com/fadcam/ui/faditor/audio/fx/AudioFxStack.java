@@ -62,6 +62,24 @@ public final class AudioFxStack {
         return false;
     }
 
+    /**
+     * These cards for the chain of a clip that begins at {@code inMs} of its recording and plays it at {@code speed}:
+     * stretches are put on the clip's own clock. The same stack when no card has one.
+     */
+    @NonNull
+    AudioFxStack onClip(long inMs, float speed) {
+        boolean any = false;
+        for (AudioFxCard c : cards) any |= c.hasStretch();
+        if (!any) return this;
+        AudioFxStack s = copy();
+        double per = 1.0 / (speed > 0 ? speed : 1f);
+        for (AudioFxCard c : s.cards) {
+            c.heardFrom = (c.stretchFrom() - inMs) * per;
+            c.heardTo = (c.stretchTo() - inMs) * per;
+        }
+        return s;
+    }
+
     /** Append a card of {@code typeId} with default knobs, on a fresh slot. */
     @NonNull
     public AudioFxCard add(@NonNull String typeId) {

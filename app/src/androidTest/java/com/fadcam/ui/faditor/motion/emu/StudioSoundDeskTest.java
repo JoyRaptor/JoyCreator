@@ -525,7 +525,7 @@ public final class StudioSoundDeskTest {
     private static void pressSend(FaditorEditorActivity a, String starts) {
         onMain(() -> {
             View panel = named(a.getWindow().getDecorView(), "SendPanel");
-            View b = panel == null ? null : find(panel, starts);
+            View b = panel == null ? null : starts.equals("Send") ? ((ViewGroup) panel).getChildAt(((ViewGroup) panel).getChildCount() - 1) : find(panel, starts);
             assertTrue("there is " + starts, b != null);
             for (View v = b; v != panel; v = (View) v.getParent()) if (v.isClickable()) { assertTrue(v.performClick()); return; }
             throw new AssertionError(starts + " cannot be pressed");

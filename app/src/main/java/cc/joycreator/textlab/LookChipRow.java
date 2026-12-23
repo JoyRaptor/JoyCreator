@@ -130,6 +130,16 @@ public final class LookChipRow extends RecyclerView {
         askSoon();
     }
 
+    @Override
+    public void onScrolled(int dx, int dy) {
+        super.onScrolled(dx, dy);
+        askSoon();   // other chips are in view now
+    }
+
+    private boolean wanted() {
+        return onScreen && !LookQuiet.now();
+    }
+
     private void askSoon() {
         if (main == null) return;   // RecyclerView's own constructor
         main.removeCallbacks(makeNext);
@@ -137,22 +147,27 @@ public final class LookChipRow extends RecyclerView {
     }
 
     /**
-     * The missing pictures, one at a time: the chips in view first, then the rest, and only while the row is on
-     * screen. All of them used to be queued at once and went on being drawn after the drawer had closed: about 40
+     * The missing pictures of the chips in view, one at a time, while the row is on screen and nothing the person is
+     * doing needs the graphics chip ({@link LookQuiet}); until then a chip shows its name. All of them used to be queued at once and went on being drawn after the drawer had closed: about 40
      * moving pictures, which held up Undo and every other thing on screen until they were done (12-22).
      */
     private void makeNext() {
         while (onScreen && !making) {
             Chip c = nextWithoutPicture();
             if (c == null || c.look == null) return;
+            if (LookQuiet.now()) {
+                main.removeCallbacks(makeNext);
+                main.postDelayed(makeNext, 300);
+                return;
+            }
             making = true;
-            TextLabPreviews.get(getContext()).chip(c.look, c.words, () -> onScreen, f -> {
+            TextLabPreviews.get(getContext()).chip(c.look, c.words, this::wanted, f -> {
                 making = false;
                 if (f != null) {
                     c.sheet = f;
                     int at = chips.indexOf(c);
                     if (at >= 0) getAdapter().notifyItemChanged(at);
-                } else if (onScreen) {
+                } else if (wanted()) {
                     c.failed = true;
                 }
                 askSoon();
@@ -165,8 +180,8 @@ public final class LookChipRow extends RecyclerView {
         LinearLayoutManager lm = (LinearLayoutManager) getLayoutManager();
         int from = lm != null ? lm.findFirstVisibleItemPosition() : NO_POSITION;
         int to = lm != null ? lm.findLastVisibleItemPosition() : NO_POSITION;
-        if (from >= 0) for (int i = from; i <= to && i < chips.size(); i++) if (missing(chips.get(i))) return chips.get(i);
-        for (Chip c : chips) if (missing(c)) return c;
+        if (from < 0) return null;
+        for (int i = from; i <= to && i < chips.size(); i++) if (missing(chips.get(i))) return chips.get(i);
         return null;
     }
 

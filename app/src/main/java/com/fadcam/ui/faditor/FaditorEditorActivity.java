@@ -10448,6 +10448,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (next != null) next.setOnClickListener(v -> jumpCaptionStyleKeyframe(+1));
 
         View del = findViewById(R.id.caption_kf_delete);
+        for (View glyph : new View[]{arm, prev, next, del}) if (glyph != null) drawerTile(glyph);
         del.setContentDescription(getString(R.string.desc_keyframe_delete));
         androidx.appcompat.widget.TooltipCompat.setTooltipText(del, getString(R.string.desc_keyframe_delete));
         if (del != null) del.setOnClickListener(v -> deleteCurrentCaptionStyleKeyframe());
@@ -24087,6 +24088,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         wordScrubDrawerWired = true;
         // The Studio drawer look, same sizes (JoyRaptor, 2026-09-25) — see WordScrubDrawerStyle.
         com.fadcam.ui.faditor.transcript.WordScrubDrawerStyle.apply(wordScrubDrawer);
+        for (int id : new int[]{R.id.word_scrub_prev, R.id.word_scrub_next, R.id.word_scrub_center, R.id.word_scrub_bleep}) {
+            View glyph = wordScrubDrawer.findViewById(id);
+            if (glyph != null) drawerTile(glyph);
+        }
         wordScrubDrawer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (wordScrubDrawerOpen && (b - t != ob - ot || t != ot)) v.post(this::makeRoomUnderTopDrawers);
         });
@@ -50045,6 +50050,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (deleteView != null) {
             deleteView.setOnClickListener(v -> deleteTransition(index));
         }
+        // Each value opens its own list, so each reads as a button (the newer drawers' tile).
+        for (View value : new View[]{typeView, motionView, durationView}) if (value != null) drawerTile(value);
         inspector.setVisibility(View.VISIBLE);
     }
 

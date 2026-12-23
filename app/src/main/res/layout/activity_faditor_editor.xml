@@ -519,6 +519,10 @@
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink_60"
             android:textSize="12sp"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:layout_marginEnd="8dp" />
 
         <TextView
@@ -527,6 +531,10 @@
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink_60"
             android:textSize="12sp"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:layout_marginEnd="8dp"
             android:visibility="gone" />
 
@@ -536,6 +544,10 @@
             android:layout_height="wrap_content"
             android:textColor="@color/s_ink_60"
             android:textSize="12sp"
+            android:paddingStart="11dp"
+            android:paddingEnd="11dp"
+            android:paddingTop="9dp"
+            android:paddingBottom="9dp"
             android:layout_marginEnd="8dp" />
 
         <TextView

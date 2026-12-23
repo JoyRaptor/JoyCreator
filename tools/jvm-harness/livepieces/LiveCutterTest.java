@@ -99,6 +99,16 @@ public class LiveCutterTest {
         for (int i = 0; i < 60; i++) c.add(0, ByteBuffer.wrap(picture(i)), i * 33_333L, i == 0);
         check(got.size() >= 3 && got.get(0).ms <= 270, "a take without a microphone waits for nothing");
         got.clear();
+        c = cutter(got, true);
+        for (int i = 0, k = 0; i < 120; i++) {      // a busy phone: the sound's times are uneven too
+            for (; k * 21_333L < i * 33_333L; k++) c.add(0, ByteBuffer.wrap(new byte[]{1}), k * 21_333L + (k * k % 11) * 1_900L, false);
+            c.add(1, ByteBuffer.wrap(picture(i)), i * 33_333L, i % 60 == 0);
+        }
+        all.clear();
+        for (P p : got) all.addAll(only(read(p.data), 1));
+        check(joined(all) && all.size() > 150, "sound at uneven times leaves no holes between pieces");
+
+        got.clear();
         c = cutter(got, false);
         for (int i = 0; i < 60; i++) c.add(0, ByteBuffer.wrap(picture(i)), i * 33_333L + (i * i % 7) * 4_000L, i == 0);
         all.clear();
@@ -193,10 +203,11 @@ public class LiveCutterTest {
         });
         File[] files = in.listFiles((d, n) -> n.endsWith(".m4s"));
         Arrays.sort(files, (x, y) -> num(x) - num(y));
+        int uneven = Integer.getInteger("uneven", 0), k = 0;
         for (File f : files) {
             List<S> all = read(Files.readAllBytes(f.toPath()));
             all.sort((x, y) -> Long.compare(x.at * Integer.getInteger("t" + y.track), y.at * Integer.getInteger("t" + x.track)));
-            for (S s : all) c.add(s.track - 1, ByteBuffer.wrap(s.data), s.at * 1_000_000L / Integer.getInteger("t" + s.track), s.whole);
+            for (S s : all) c.add(s.track - 1, ByteBuffer.wrap(s.data), s.at * 1_000_000L / Integer.getInteger("t" + s.track) + (s.track == 2 ? k++ * k % 11 * uneven : 0), s.whole);
         }
         System.out.println(ms.size() + " pieces, lengths " + ms);
     }

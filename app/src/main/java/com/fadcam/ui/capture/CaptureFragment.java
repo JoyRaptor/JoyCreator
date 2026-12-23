@@ -37,7 +37,6 @@ import com.fadcam.R;
 import com.fadcam.RecordingState;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.motion.domain.trigger.CaptureTrigger;
-import com.fadcam.ui.FullscreenPreviewActivity;
 import com.fadcam.ui.capture.CaptureRule.Mode;
 import com.fadcam.ui.capture.prompter.Prompter;
 import com.fadcam.ui.dialogkit.JoyToast;
@@ -60,6 +59,7 @@ import java.util.concurrent.Executors;
 public class CaptureFragment extends Fragment implements CaptureCamera.Listener, CapturePicture.Host {
 
     static final String PREF_MODE = "capture_ui_mode";
+    private static final String STATE_FULL = "capture_full";
     static final String PREF_HINTS = "capture_ui_hints_shown";
     private static final long TICK_MS = 1000L;
     private static final long HINT_MS = 5000L;
@@ -94,7 +94,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     @Nullable private Surface surface;
     private int surfaceW, surfaceH;
-    private boolean launchingFull, returningFull;
+    /** FREE-1: the picture filling the screen, with the same buttons on it. */
+    @Nullable private CaptureFull full;
     /** A preview start was sent and not yet answered (keeps the ticker from sending it again). */
     private boolean previewAsked;
     private long previewAskedAt;
@@ -113,9 +114,6 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     private int evStart;
     private float zoomStart = 1f;
     private int lastW, lastH;
-
-    private final ActivityResultLauncher<Intent> fullscreen = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(), r -> backFromFullscreen());
 
     /** No camera permission: ask; a phone that will not ask again gets its settings page instead. */
     private final ActivityResultLauncher<String> cameraAsk = registerForActivityResult(
@@ -215,8 +213,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
         record.setOnClickListener(b -> onRecordTapped());
         pause.setOnClickListener(b -> onPauseTapped());
-        torch.setOnClickListener(b -> camera.torch(requireContext()));
+        torch.setOnClickListener(b -> {
+            camera.torch(requireContext());
+            full.poke();
+        });
         flip.setOnClickListener(b -> {
+            full.poke();
             camera.flip(requireContext());
             evRange = CaptureCamera.exposureRange(requireContext());
             zoomRange = CaptureCamera.zoomRange(requireContext());
@@ -227,6 +229,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
         texture.setSurfaceTextureListener(surfaces);
         prompter = new Prompter(this, v);
+        full = new CaptureFull(this, v, camera, this::leaveFull);
         joybot = CameraJoybot.replace(v.findViewById(R.id.capture_sleep_spot));
         if (joybot != null) joybot.show(false, false);
 
@@ -241,6 +244,13 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             }
         });
         applyMode(false);
+        if (state != null && state.getBoolean(STATE_FULL, false)) v.post(this::goFull);   // a fold opened mid-take
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean(STATE_FULL, isFull());
     }
 
     // ── looks ────────────────────────────────────────────────────────────
@@ -260,11 +270,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         ring.setStroke(dp(2), ContextCompat.getColor(c, R.color.s_ink));
         focusRing.setBackground(ring);
         for (TextView b : new TextView[]{torch, flip, pause, photo}) {
-            b.setBackground(oval(Studio.RAISED));
             b.setClickable(true);
             b.setFocusable(true);
             SheetKit.press(b);
         }
+        paintRow();
         SheetKit.label(torch, getString(R.string.capture_ui_torch));
         SheetKit.label(flip, getString(R.string.capture_ui_flip));
         SheetKit.label(pause, getString(R.string.capture_ui_pause));
@@ -330,19 +340,64 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         sideGap.setLayoutParams(sideways
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                 : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0));
+        if (full != null) full.arrange(w, h);
         row.post(this::placeRow);
+    }
+
+    /** The row's round buttons: raised grey in the room, dark glass on the picture. */
+    private void paintRow() {
+        for (TextView b : new TextView[]{flip, pause, photo}) b.setBackground(oval(chip()));
+        torchPainted = null;                       // the next tick paints the torch
+    }
+
+    private int chip() {
+        return isFull() ? CaptureFull.GLASS : Studio.RAISED;
+    }
+
+    // ── full screen (G3) ───────────────────────────────────────────────────
+
+    public boolean isFull() {
+        return full != null && full.on();
+    }
+
+    private void goFull() {
+        if (root == null || full == null || full.on() || mode != Mode.CAMERA || dualChosen() || !shown()) return;
+        hideHints.run();
+        full.enter();
+        afterFull();
+    }
+
+    /** Back to the room's own layout; true when the picture was filling the screen (Back asks this first). */
+    public boolean leaveFull() {
+        if (!isFull()) return false;
+        full.exit();
+        afterFull();
+        return true;
+    }
+
+    private void afterFull() {
+        paintRow();
+        applyMode(false);
+        arrange();
     }
 
     /** F2 + G3 as drawn: torch and flip 96 dp either side of the record button, photo at 162 dp; tighter if narrow. */
     private void placeRow() {
         if (row == null) return;
-        float half = row.getWidth() / 2f;
+        boolean down = full != null && full.rowRunsDown();
+        float half = (down ? row.getHeight() : row.getWidth()) / 2f;
         if (half <= 0) return;
         float scale = Math.min(1f, (half - dp(21)) / dp(162));
-        torch.setTranslationX(-dp(96) * scale);
-        flip.setTranslationX(dp(96) * scale);
-        pause.setTranslationX(dp(96) * scale);
-        photo.setTranslationX(-dp(162) * scale);
+        // On the full-screen picture the flip stays during a take, one place further out than Pause.
+        place(photo, -dp(162) * scale, down);
+        place(torch, -dp(96) * scale, down);
+        place(pause, dp(96) * scale, down);
+        place(flip, dp(isFull() && camera.live() ? 162 : 96) * scale, down);
+    }
+
+    private static void place(@NonNull View v, float at, boolean down) {
+        v.setTranslationX(down ? 0f : at);
+        v.setTranslationY(down ? at : 0f);
     }
 
     @Override
@@ -372,6 +427,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
+        if (hidden) leaveFull();
         if (!isResumed()) return;
         if (hidden) leave();
         else enter();
@@ -382,10 +438,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         camera.register(c);
         screen.register(c);
         hintShownThisVisit = false;
-        if (!launchingFull) {
-            camera.query(c);
-            screen.query(c);
-        }
+        camera.query(c);
+        screen.query(c);
         when.paint();
         applyMode(false);
         if (prompter != null) prompter.onEnter();
@@ -401,8 +455,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (voice != null && mode == Mode.AUDIO) voice.onHidden();
         if (prompter != null) prompter.onLeave();
         if (c == null) return;
-        // Leaving for full screen hands the picture over; leaving anywhere else lets the idle preview go.
-        if (!launchingFull && !camera.live() && (camera.previewOnly || previewAsked)) {
+        // Leaving lets the idle preview go.
+        if (!camera.live() && (camera.previewOnly || previewAsked)) {
             camera.stopPreview(c);
             previewAsked = false;
         }
@@ -413,6 +467,10 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
     @Override
     public void onDestroyView() {
         main.removeCallbacksAndMessages(null);
+        if (full != null) {
+            full.exit();
+            full = null;
+        }
         if (prompter != null) {
             prompter.release();
             prompter = null;
@@ -478,11 +536,12 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             }
             if (shown()) voice.onShown();
         }
+        if (isFull()) full.keep();
         if (prompter != null) prompter.onMode(mode, shown());
         paintEye(animate);
         syncPreview();
         tick();
-        if (cam && shown()) maybeHint();
+        if (cam && shown() && !isFull()) maybeHint();
     }
 
     // ── preview (H3) ──────────────────────────────────────────────────────────
@@ -507,8 +566,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (cameraAsk_ != null) cameraAsk_.setVisibility(
                 mode == Mode.CAMERA && !camera.live() && !cameraAllowed(c) ? View.VISIBLE : View.GONE);
         if (camera.live()) return;                 // a take owns the camera; the surface follows it instead
-        boolean want = shown() && mode == Mode.CAMERA && previewOn() && !dualChosen() && cameraAllowed(c)
-                && !launchingFull;
+        boolean want = shown() && mode == Mode.CAMERA && previewOn() && !dualChosen() && cameraAllowed(c);
         if (want) {
             long now = SystemClock.elapsedRealtime();
             // An unanswered ask is repeated after a while (a start deferred for a surface may never answer);
@@ -548,6 +606,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (camera.live()) camera.surface(c, on ? surface : null, surfaceW, surfaceH, false);
         paintEye(true);
         syncPreview();
+        if (full != null) full.poke();
     }
 
     private void paintEye(boolean animate) {
@@ -581,9 +640,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             surfaceH = h;
             Context c = getContext();
             if (c == null) return;
-            if ((camera.live() || camera.previewOnly) && previewOn() && !launchingFull) {
-                camera.surface(c, surface, w, h, returningFull);
-                returningFull = false;
+            if ((camera.live() || camera.previewOnly) && previewOn()) {
+                camera.surface(c, surface, w, h, false);
             }
             syncPreview();
         }
@@ -592,14 +650,14 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
             surfaceW = w;
             surfaceH = h;
             Context c = getContext();
-            if (c != null && (camera.live() || camera.previewOnly) && previewOn() && !launchingFull) {
+            if (c != null && (camera.live() || camera.previewOnly) && previewOn()) {
                 camera.surface(c, surface, w, h, false);
             }
         }
 
         @Override public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture st) {
             Context c = getContext();
-            if (c != null && (camera.live() || camera.previewOnly) && !launchingFull && !returningFull) {
+            if (c != null && (camera.live() || camera.previewOnly)) {
                 camera.surface(c, null, -1, -1, false);
             }
             if (surface != null) {
@@ -616,6 +674,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void onRecordTapped() {
         Context c = requireContext();
+        if (full != null) full.poke();
         if (mode == Mode.SCREEN) {
             if (screen.live()) screen.stop(c);
             else if (prompter == null || !prompter.guardScreenRecord(() -> screen.start(requireContext(), consent))) {
@@ -644,6 +703,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void onPauseTapped() {
         Context c = requireContext();
+        if (full != null) full.poke();
         if (mode == Mode.SCREEN) {
             if (screen.paused()) screen.resume(c);
             else if (screen.live()) screen.pause(c);
@@ -655,6 +715,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     private void takePhoto() {
         Context c = requireContext();
+        if (full != null) full.poke();
         if (camera.photoFromRecorder(c)) return;
         try {
             Intent i = new Intent(c, com.fadcam.PhotoCaptureActivity.class);
@@ -669,6 +730,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
 
     @Override
     public void onFocusAt(float x, float y, int width, int height) {
+        if (isFull() && full.tap(x, y, width, height)) return;
         if (mode != Mode.CAMERA || !previewOn() || width <= 0 || height <= 0) return;
         com.fadcam.FLog.i("CapturePicture", "focus at " + Math.round(x) + "," + Math.round(y));   // the prompter check reads it
         camera.focus(requireContext(), x / width, y / height);
@@ -690,6 +752,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (cam == null || cam.isDual()) return;
         if (begin) zoomStart = prefs.getSpecificZoomRatio(cam);
         camera.zoom(requireContext(), CaptureRule.zoom(zoomStart, scale, zoomRange[0], zoomRange[1]));
+        if (full != null) full.poke();
     }
 
     @Override
@@ -698,32 +761,18 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (begin) evStart = prefs.getSavedExposureCompensation();
         int ev = CaptureRule.exposure(evStart, dy, height, evRange[0], evRange[1]);
         if (ev != prefs.getSavedExposureCompensation()) camera.exposure(requireContext(), ev);
+        if (full != null) full.poke();
     }
 
     @Override
     public void onDoubleTap() {
-        if (mode != Mode.CAMERA || !previewOn() || dualChosen()) return;
-        launchingFull = true;
-        try {
-            fullscreen.launch(new Intent(requireContext(), FullscreenPreviewActivity.class));
-        } catch (Exception e) {
-            launchingFull = false;
-        }
+        if (!leaveFull() && previewOn()) goFull();
     }
 
-    /** Back from full screen: take the picture back, as the classic screen does (IS_FULLSCREEN_TRANSITION). */
-    private void backFromFullscreen() {
-        launchingFull = false;
-        Context c = getContext();
-        if (c == null) return;
-        if (surface != null && surface.isValid()) {
-            camera.surface(c, surface, surfaceW, surfaceH, true);
-        } else {
-            returningFull = true;                       // the texture's next surface goes back with the flag
-        }
-        camera.query(c);
-        previewAsked = false;
-        main.postDelayed(previewAgain, 600L);
+    /** Holding the full-screen picture hides it and holding again brings it back, during a take too. */
+    @Override
+    public void onHold() {
+        if (isFull()) toggleEye();
     }
 
     private void maybeHint() {
@@ -835,7 +884,11 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         pause.setVisibility(live && mode != Mode.AUDIO ? View.VISIBLE : View.GONE);
         pause.setText(paused ? "play_arrow" : "pause");
         SheetKit.label(pause, getString(paused ? R.string.capture_ui_resume : R.string.capture_ui_pause));
-        flip.setVisibility(cam && !live ? View.VISIBLE : View.GONE);
+        flip.setVisibility(cam && (!live || isFull()) ? View.VISIBLE : View.GONE);
+        if (isFull()) {
+            placeRow();
+            full.paint();
+        }
         // The lens row: camera mode with a choice of lenses; greyed during a take (no live lens change).
         java.util.List<LensRule.Lens> lenses = lensRow.lenses();
         boolean lensesShown = cam && LensRule.worthShowing(lenses) && !dualChosen();
@@ -847,7 +900,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         boolean torchLit = camera.torchOn;
         if (torchPainted == null || torchPainted != torchLit) {        // ON: solid cyan, the icon cut out
             torchPainted = torchLit;
-            torch.setBackground(oval(torchLit ? Studio.ARMED : Studio.RAISED));
+            torch.setBackground(oval(torchLit ? Studio.ARMED : chip()));
             torch.setTextColor(ContextCompat.getColor(c, torchLit ? R.color.s_on_go : R.color.s_ink));
             torch.setText(torchLit ? "flashlight_on" : "flashlight_off");
         }

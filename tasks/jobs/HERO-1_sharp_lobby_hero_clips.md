@@ -89,6 +89,8 @@ projects slow.
 - [x] The idle lobby draws only when something visibly moves (Joybot's hover, the hero drift).
 - [ ] Later job (not this card): JoyBrush time-lapse clip of the latest drawing.
 
+- [x] LOB-DEMO (owner, 12-23): a room with nothing of the person's own plays its demo clip. The slot is in; the clips are the owner's to cut ([what they should be](../lobby-demos/README.md)). Order in the box: own work, a live example, the clip, today's box. A live example turns it off in `LobbyFragment.showsDemo` (`liveExample`).
+
 ## Specs, handoffs and evidence
 - Owner-approved plan: the orchestrator's 12-05 brief (this card's "Done when").
 

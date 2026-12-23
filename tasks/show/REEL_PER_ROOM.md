@@ -6,7 +6,7 @@ Shot numbers refer to [SIZZLE_STORYBOARD.md](SIZZLE_STORYBOARD.md) and [SHOT_LIS
 ## Rules for every reel
 
 - **6 s seamless loop**, silent (the lobby makes no sound), no text longer than three words, **no price, no "free", no ad copy** (it is an ad for the room, never for money).
-- **Shape: the hero's shape is DOOR-2's to fix.** Master each at **9:16, 720 x 1280** with the subject inside the middle square, so DOOR-2 can crop to a square or a wide hero without a re-edit. Re-export, not re-film.
+- **Shape (settled 12-23, the slot is built):** 1280 x 720, lying down, at most 1.5 MB; the numbers, the file names and the tool that makes the file from any film are in [lobby-demos/README](../lobby-demos/README.md). A tall phone film is cropped to a lying-down piece, so keep the subject in one third of the height. The box shows one line of words in its middle.
 - **Size:** about 1 MB each, 30 fps. Seven reels is about 7 MB, a small cost against the Play build's 145 MB phone download (limit 200 MB, `tasks/launch/PLAY_BUILD_REPORT_20261114.md`). The way they ship (MP4, or the moving WebP sprite sheets the Library already plays, `.5x4.sprite.webp`) is DOOR-2's call; the Library's sprite-sheet player is the existing precedent (STATE 5.55).
 - **Real pixels only.** Every frame is a recording of the real app; a reel never shows a feature that is not in the build (no 🟡 without the owner's OK).
 - **Plays only when the room has no project.** Once a person has a project there, the room shows their own work (the existing recents and hero), as today.
@@ -31,9 +31,9 @@ Seven reels from 8 sizzle shots (S03 to S06 and S08 to S13); **zero new filming*
 
 ## Order of work
 
-1. After the sizzle shoot: crop each reel master (720 x 1280) from the sizzle takes and trim to 6 s with a loop point (first frame = last frame).
+1. After the sizzle shoot: cut each reel from the sizzle takes, 6 to 8 s; the tool crops it and melts the end into the beginning.
 2. Send the folder to DOOR-2 with a one-line table (reel name, room, size).
-3. DOOR-2 decides shape, playback (no audio, loop, pause when the room is not on screen to save battery and the 55-60 fps budget) and the "once there is a project, hide it" rule.
+3. Done 12-23 (LOB-DEMO): `tools/lobby-demos/make_clip.py <room> <film>` puts a reel in its place; playback, pausing and "their own work wins" are built. No code is needed per reel.
 4. Owner pass on the lobby once, after DOOR-2 builds it.
 
 ## Not in scope here

@@ -31,14 +31,17 @@ public final class LibraryGlance {
         @NonNull public final List<LibraryItem> recentParts;
         /** LIB-MESS: the Joy Creator folder is chosen and can't be read now: what is missing here is not gone. */
         public final boolean folderAway;
+        /** The person has filmed or photographed something here. */
+        public final boolean filmed;
 
         Glance(int count, @Nullable LibraryItem newestSheet, @Nullable LibraryItem newestCharacter,
-               @NonNull List<LibraryItem> recentParts, boolean folderAway) {
+               @NonNull List<LibraryItem> recentParts, boolean folderAway, boolean filmed) {
             this.count = count;
             this.newestSheet = newestSheet;
             this.newestCharacter = newestCharacter;
             this.recentParts = recentParts;
             this.folderAway = folderAway;
+            this.filmed = filmed;
         }
     }
 
@@ -73,7 +76,8 @@ public final class LibraryGlance {
                 complete ? new LibraryFilter().allCount(items) : -1,
                 newest(items, LibraryKind.SPRITE_SHEETS),
                 newest(items, LibraryKind.AVATARS),
-                recentParts(items), complete && folder == LibrarySource.FolderState.UNREACHABLE)));
+                recentParts(items), complete && folder == LibrarySource.FolderState.UNREACHABLE,
+                newest(items, LibraryKind.RECORDINGS) != null || newest(items, LibraryKind.PHOTOS) != null)));
     }
 
     @NonNull

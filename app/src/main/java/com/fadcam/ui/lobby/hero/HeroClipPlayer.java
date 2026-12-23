@@ -92,6 +92,11 @@ public final class HeroClipPlayer {
         set(Uri.fromFile(clip), new long[0], 0, onFail);
     }
 
+    /** The same for a clip known by its link (a room's demo, carried inside the app). */
+    public void play(@NonNull Uri clip, @Nullable Failed onFail) {
+        set(clip, new long[0], 0, onFail);
+    }
+
     /** Play one-second (or {@code pieceMs}) moments of {@code video}, starting at each of {@code startsMs}, as a loop. */
     public void playMoments(@NonNull Uri video, @NonNull long[] startsMs, long pieceMs, @Nullable Failed onFail) {
         set(video, startsMs.clone(), pieceMs, onFail);
@@ -161,6 +166,7 @@ public final class HeroClipPlayer {
         p.setVolume(0f);
         p.setVideoTextureView(tv);
         p.addListener(listener);
+        if (com.fadcam.BuildConfig.DEBUG && moments.length == 0) p.setVideoFrameMetadataListener(new LoopGap());
         p.setMediaItems(items(), Math.min(resumeItem, Math.max(0, moments.length - 1)), resumePos);
         p.setRepeatMode(Player.REPEAT_MODE_ALL);
         p.prepare();
@@ -181,6 +187,25 @@ public final class HeroClipPlayer {
                             .setStartPositionMs(at).setEndPositionMs(at + pieceMs).build()).build());
         }
         return out;
+    }
+
+    /** Debug builds: how long the last picture of a loop stayed before the first one came again (33 ms is no jump at all). */
+    private static final class LoopGap implements androidx.media3.exoplayer.video.VideoFrameMetadataListener {
+        private long lastUs = -1, lastNs, longestMs;
+
+        @Override
+        public void onVideoFrameAboutToBeRendered(long atUs, long releaseNs, @NonNull androidx.media3.common.Format format,
+                @Nullable android.media.MediaFormat mediaFormat) {
+            long ms = (releaseNs - lastNs) / 1_000_000;
+            if (atUs < lastUs) {
+                Log.i(TAG, "loop gap " + ms + " ms, longest elsewhere " + longestMs + " ms");
+                longestMs = 0;
+            } else if (lastUs >= 0) {
+                longestMs = Math.max(longestMs, ms);
+            }
+            lastUs = atUs;
+            lastNs = releaseNs;
+        }
     }
 
     private final Player.Listener listener = new Player.Listener() {
@@ -279,6 +304,7 @@ public final class HeroClipPlayer {
         ExoPlayer p = player;
         player = null;
         if (p != null) {
+            Log.i(TAG, "clip put away");
             p.removeListener(listener);
             p.release();
         }

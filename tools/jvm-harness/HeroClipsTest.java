@@ -30,8 +30,30 @@ public final class HeroClipsTest {
         sizes();
         moments();
         drift();
+        demos();
         System.out.println("hero clips: " + pass + " checks, " + fail + " failed");
         if (fail > 0) System.exit(1);
+    }
+
+    // ---- LOB-DEMO: a room's demo clip ----------------------------------------------------------------
+
+    static void demos() {
+        check("a room with nothing of its own plays its demo", HeroDemo.shows(true, false, false, false, true));
+        check("without a clip, today's box", !HeroDemo.shows(true, false, false, false, false));
+        check("the person's own work wins", !HeroDemo.shows(true, true, false, false, true));
+        check("a live example wins", !HeroDemo.shows(true, false, true, false, true));
+        check("nothing plays before their work has been looked for", !HeroDemo.shows(false, false, false, false, true));
+        check("a folder out of reach is not an empty room", !HeroDemo.shows(true, false, false, true, true));
+        check("it moves", HeroDemo.moves(HeroPick.Mode.SHARP, false, false));
+        check("the phone's animations off: it rests", !HeroDemo.moves(HeroPick.Mode.SHARP, true, false));
+        check("battery saver: it rests", !HeroDemo.moves(HeroPick.Mode.SHARP, false, true));
+        check("still pictures chosen: it rests", !HeroDemo.moves(HeroPick.Mode.STILL, false, false));
+        check("file names", HeroDemo.fileFor(HeroDemo.Room.JOYBRUSH).equals("joybrush.mp4"));
+        int ink = 0xE4E4E7, ground = 0x050507;
+        for (int picture : new int[]{0xFFFFFF, 0xFFFF00, 0x00FFFF, 0x808080, 0x000000})
+            check("the words read over " + Integer.toHexString(picture),
+                    HeroDemo.contrast(ink, ground, HeroDemo.BAND_ALPHA, picture) >= HeroDemo.WORDS_CONTRAST);
+        check("and would not without the band", HeroDemo.contrast(ink, ground, 0, 0xFFFFFF) < HeroDemo.WORDS_CONTRAST);
     }
 
     // ---- naming ------------------------------------------------------------------------------------

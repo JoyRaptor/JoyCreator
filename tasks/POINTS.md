@@ -38,7 +38,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **303** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -1073,3 +1073,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 FR2-d: found on the Note 9 and fixed: the Library never noticed a film that came into the app's own folders by itself (old folder or new). Points unchanged: they stand for the move
 - 2026-12-23 Remote: Auto quality could turn the saved films Low after a few short takes; found on the Note 9 and fixed the same day: 0
 - 2026-12-23 FR1-f: two cameras at once film from Capture itself, chosen in the lens row; FadCam's view stays with Classic Capture. Swapping them during a take could end the film; it cannot now. Points unchanged at 4: the settings pages and the engine split are what they stand for
+- 2026-12-23 LOB-DEMO the lobby's demo clip slot built and landed (the clips themselves are the owner's, SHOW-3); a drifting lobby picture no longer spills out of its box: 0

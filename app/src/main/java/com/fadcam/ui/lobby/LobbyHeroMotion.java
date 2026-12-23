@@ -97,6 +97,19 @@ final class LobbyHeroMotion {
         if (!paused) clip.resume();
     }
 
+    /** A room's demo clip (LOB-DEMO) over its first picture, already in the ImageView; {@code moving} false rests on it. */
+    void playDemo(@NonNull android.net.Uri uri, boolean moving) {
+        if (moving && clip.has()) return;      // the same one is on: carry on, never start over
+        stopDrift();
+        sheet = null;
+        live = null;
+        wantDrift = false;
+        clip.stop();
+        if (!moving) return;
+        clip.play(uri, () -> { });             // one that won't play leaves its first picture
+        if (!paused) clip.resume();
+    }
+
     /** One-second moments of a longer video (a Studio export), crossfaded, over the still. */
     void playMoments(@NonNull android.net.Uri video, @NonNull long[] startsMs, long pieceMs, @NonNull Runnable fallback) {
         stopDrift();

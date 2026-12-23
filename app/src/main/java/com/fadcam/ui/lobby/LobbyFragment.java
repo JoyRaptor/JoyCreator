@@ -270,6 +270,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 });
         heroArt    = v.findViewById(R.id.lobby_hero_art);
         heroMotion = new LobbyHeroMotion(hero, heroArt);
+        // The drift grows the picture past the box; nothing above clips, so it showed as a stripe over and under it.
+        hero.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
+        hero.setClipToOutline(true);
         // HERO-1: the rooms make their clips at the card's real pixel size, so remember it whenever it is laid out.
         heroArt.addOnLayoutChangeListener((hv, l, t, rr, b, ol, ot, or, ob) -> {
             if (rr - l != or - ol || b - t != ob - ot)
@@ -497,6 +500,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         syncDrawingsOnce();
         requireActivity().getSupportFragmentManager().addOnBackStackChangedListener(overlayWatch);
         syncHeroMotion();
+        heroRest.watch(requireContext(), () -> { if (isAdded() && getView() != null && !heroDemo.isEmpty()) paintHero(); });
         // A drawing just left is still saving: repaint when its picture lands.
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(() -> ui.post(() -> {
             if (!isAdded()) return;
@@ -529,6 +533,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         cc.joycreator.joybrush.android.library.DrawingLibrary.setOnChange(null);
         if (getActivity() != null) getActivity().getSupportFragmentManager().removeOnBackStackChangedListener(overlayWatch);
         if (heroMotion != null) heroMotion.pause();
+        heroRest.unwatch(requireContext());
         unregisterExportWatch();
         super.onPause();
     }
@@ -537,6 +542,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     public void onDestroyView() {
         if (statTick != null) ui.removeCallbacks(statTick);
         if (heroMotion != null) { heroMotion.pause(); heroMotion.still(); heroMotion = null; }
+        heroDemo = "";
         if (libraryGlance != null) libraryGlance.cancel();
         unregisterExportWatch();
         hairlineFill = null;
@@ -1303,13 +1309,28 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                            Studio.alpha(Studio.GROUND, 0x00), Studio.alpha(Studio.GROUND, 0x40),
                            Studio.alpha(Studio.GROUND, 0xD9) });
         wash.setGradientCenter(0.5f, 0.5f);
-        heroWash.setBackground(wash);
+        // LOB-DEMO: a room with nothing of the person's own plays its demo, when it has one. The one already playing is
+        // left alone (this method runs again as each read lands), so it never starts over.
+        Uri demo = showsDemo(r, hasContent) ? demoClip(r) : null;
+        String demoTag = demo == null ? "" : "demo:" + demo;
+        boolean carryOn = demo != null && demoTag.equals(heroDemo);
+        heroDemo = demoTag;
+        heroWash.setBackground(demo == null ? wash
+                : new com.fadcam.ui.lobby.hero.HeroWords(wash, heroEmpty, getResources().getDisplayMetrics().density));
+        heroEmpty.setTextColor(demo == null ? DIMMER : INK);
 
-
-        if (heroMotion != null) heroMotion.still();
-        heroArt.setImageDrawable(null);
-        heroArt.setTag(R.id.lobby_thumb_tag, null);
-        if (hasContent) {
+        if (!carryOn) {
+            if (heroMotion != null) heroMotion.still();
+            heroArt.setImageDrawable(null);
+            heroArt.setTag(R.id.lobby_thumb_tag, null);
+        }
+        if (demo != null) {
+            if (!carryOn) {
+                heroArt.setTag(R.id.lobby_thumb_tag, demoTag);
+                paintNothingYet(r);          // today's box, until the clip's first picture is read
+            }
+            playDemo(demo, demoTag);
+        } else if (hasContent) {
             heroArt.setBackgroundColor(Studio.SURFACE);
             // The designed stand-in: opaque old black, a faint wash in the room's colours and the
             // room's own icon. A real frame replaces it the moment one decodes (setImageBitmap);
@@ -1357,9 +1378,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             // rectangle reads as a failure rather than as an invitation. This is the ONE
             // case where the room's own colour fills the hero: with no content, the colour
             // is the only thing on screen saying which room you are standing in.
-            heroArt.setBackground(new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    new int[]{ withAlpha(r.gradA, 0x47), withAlpha(r.gradB, 0x2B), Studio.SURFACE }));
+            paintNothingYet(r);
         }
 
         // The biggest control on the screen announced NOTHING: it is a FrameLayout whose
@@ -1816,6 +1835,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private static int libraryItems = -1;
     /** LIB-MESS (12-23): the last full read could not reach the Joy Creator folder, so an empty row is not "nothing yet". */
     private static boolean folderAway;
+    /** Something has been filmed or photographed with Capture (the last Library read). */
+    private static boolean filmed;
     /** The Library's newest sprite sheet and character, for the Sprite Lab and Avatar heroes. */
     @Nullable private static com.fadcam.ui.library.LibraryItem newestSheet, newestCharacter;
     /** True once a Library read has landed, so "no sheet" means none rather than "not read yet". */
@@ -1832,6 +1853,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             if (g.count >= 0) {
                 libraryItems = g.count;
                 folderAway = g.folderAway;
+                filmed = g.filmed;
             }
             glanceRead = true;
             newestSheet = g.newestSheet;
@@ -1847,7 +1869,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 paintRecents();
             }
             paintLibraryCount();
-            if (!rooms.isEmpty() && (room().id == ROOM_SPRITE || room().id == ROOM_AVATAR)) paintHero();
+            if (!rooms.isEmpty() && (room().id == ROOM_SPRITE || room().id == ROOM_AVATAR
+                    || g.count >= 0 && demoClip(room()) != null)) paintHero();
         });
     }
 
@@ -3089,6 +3112,75 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         } catch (Exception | OutOfMemoryError e) {
             return null;
         }
+    }
+
+    // ── LOB-DEMO: a room's demo clip ───────────────────────────────────────────────────
+
+    /** The demo the hero shows now ("demo:" and its link), or "" for none. */
+    @NonNull private String heroDemo = "";
+    /** Clips that could not be read: their rooms keep today's box. */
+    private static final java.util.Set<String> BAD_DEMOS = new java.util.HashSet<>();
+    private final com.fadcam.ui.lobby.hero.HeroRest heroRest = new com.fadcam.ui.lobby.hero.HeroRest();
+
+    /** The room's own colour, filling a hero that has no picture. */
+    private void paintNothingYet(@NonNull Room r) {
+        heroArt.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{ withAlpha(r.gradA, 0x47), withAlpha(r.gradB, 0x2B), Studio.SURFACE }));
+    }
+
+    @NonNull
+    private static com.fadcam.ui.lobby.hero.HeroDemo.Room demoRoom(@NonNull Room r) {
+        switch (r.id) {
+            case ROOM_CAPTURE:  return com.fadcam.ui.lobby.hero.HeroDemo.Room.CAPTURE;
+            case ROOM_SPRITE:   return com.fadcam.ui.lobby.hero.HeroDemo.Room.SPRITELAB;
+            case ROOM_AVATAR:   return com.fadcam.ui.lobby.hero.HeroDemo.Room.AVATAR;
+            case ROOM_VIZ:      return com.fadcam.ui.lobby.hero.HeroDemo.Room.MUSICSCAPE;
+            case ROOM_JOYBRUSH: return com.fadcam.ui.lobby.hero.HeroDemo.Room.JOYBRUSH;
+            case ROOM_TEXTLAB:  return com.fadcam.ui.lobby.hero.HeroDemo.Room.TITLESCREEN;
+            default:            return com.fadcam.ui.lobby.hero.HeroDemo.Room.STUDIO;
+        }
+    }
+
+    @Nullable
+    private Uri demoClip(@NonNull Room r) {
+        Uri clip = com.fadcam.ui.lobby.hero.HeroDemoFiles.clipOf(requireContext(), demoRoom(r));
+        return clip == null || BAD_DEMOS.contains("demo:" + clip) ? null : clip;
+    }
+
+    /** Nothing of the person's own is in this room, for certain, and it has a clip to show instead. */
+    private boolean showsDemo(@NonNull Room r, boolean hasContent) {
+        // Capture always says it is ready; what is the person's own there is what they have filmed
+        boolean own = r.id == ROOM_CAPTURE ? filmed : hasContent;
+        boolean read = libraryItems >= 0 && (r.id != ROOM_STUDIO || lastProjects != null)
+                && (r.id != ROOM_JOYBRUSH || lastDrawings != null);
+        return com.fadcam.ui.lobby.hero.HeroDemo.shows(read, own, false, folderAway, demoClip(r) != null);
+    }
+
+    /** The clip's first picture at once, then the clip over it. */
+    private void playDemo(@NonNull Uri clip, @NonNull String tag) {
+        if (heroMotion == null) return;
+        android.content.Context app = requireContext().getApplicationContext();
+        if (heroArt.getDrawable() != null) { moveDemo(clip, app); return; }
+        THUMB_IO.execute(() -> {
+            Bitmap known = THUMBS.get(tag);
+            Bitmap first = known != null ? known : com.fadcam.ui.lobby.hero.HeroDemoFiles.firstPicture(app, clip);
+            if (first != null) THUMBS.put(tag, first);
+            ui.post(() -> {
+                if (first == null) BAD_DEMOS.add(tag);
+                if (!isAdded() || heroMotion == null || !tag.equals(heroArt.getTag(R.id.lobby_thumb_tag))) return;
+                if (first == null) { paintHero(); return; }      // not a clip: today's box
+                if (heroArt.getDrawable() == null) heroArt.setImageBitmap(first);
+                moveDemo(clip, app);
+            });
+        });
+    }
+
+    private void moveDemo(@NonNull Uri clip, @NonNull android.content.Context app) {
+        boolean moves = com.fadcam.ui.lobby.hero.HeroDemo.moves(com.fadcam.ui.lobby.hero.HeroPrefs.mode(app),
+                LobbyHeroMotion.animationsOff(app), com.fadcam.ui.lobby.hero.HeroRest.batterySaver(app));
+        heroMotion.playDemo(clip, moves);
+        FLog.i("LobbyDemo", (moves ? "plays " : "rests ") + clip.getLastPathSegment());
     }
 
     /** The hero's picture is in: drift slowly over it. */

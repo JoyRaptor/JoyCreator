@@ -5,6 +5,7 @@
     <string name="remote_card_ring_on">Turn Remote on</string>
     <string name="remote_card_ring_off">Turn Remote off</string>
     <string name="remote_card_off_note">Off. Tap the ring to let a browser on this Wi-Fi watch and control this phone.</string>
+    <string name="remote_card_open_air">Not encrypted. Others on the same Wi-Fi could see what Remote sends: the picture, the sound and the code. Use it on a Wi-Fi you trust.</string>
     <string name="remote_card_legend">Battery, storage, memory</string>
     <string name="remote_card_copy_address">Copy the address</string>
     <string name="remote_card_copied">Address copied</string>

@@ -168,6 +168,11 @@ public class RemoteCardFragment extends BaseFragment {
         who.setGravity(Gravity.CENTER);
         card.addView(who, wrap(0, 12, d));
 
+        // On or off: it has to be read before the ring is tapped too.
+        TextView openAir = text(c, getString(R.string.remote_card_open_air), 12f, Studio.INK_FAINT, true);
+        openAir.setGravity(Gravity.CENTER);
+        card.addView(openAir, wrap(0, 12, d));
+
         TextView codeLabel = text(c, getString(R.string.remote_card_code_label), 11f, Studio.INK_FAINT, true);
         card.addView(codeLabel, wrap(0, 16, d));
         code = text(c, "", 26f, Studio.INK, true);

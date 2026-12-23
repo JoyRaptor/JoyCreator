@@ -284,5 +284,7 @@ Not a new screen: Both is the last choice in Capture's lens row, and the small p
 
 **Fault found and closed:** FadCam's swap set both cameras up again on each other's surface. When one had not let go yet, the take stopped
 and the app closed (emulator run 51368694395). Now both keep filming and only the drawing changes.
-**Proof:** BothCamerasTest 2/2 and FullCameraTest 5/5 (emulator), BothRuleTest 4/4.
+**Second fault, older than this work:** after a slow last frame the camera's drawing thread and the stopping code could free the same
+picture context, and the app closed (emulator run 51385162090). Now the encoder stops first, the thread lets go, and only then is it freed.
+**Proof (at 1555956c3a, emulator):** BothCamerasTest 2/2, FullCameraTest 5/5, FilmlessTakeTest 6/6. BothRuleTest 4/4 on the PC.
 **Left:** a real phone that can run both cameras; the finished film watched there after a swap.

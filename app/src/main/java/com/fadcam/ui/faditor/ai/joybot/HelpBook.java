@@ -208,6 +208,12 @@ public final class HelpBook {
                             + "covered by a tone; tap again to bring it back. Your recording is not changed, and all the "
                             + "bleeps sit on one card in the clip's Effects tab.",
                     "studio", null),
+            new Topic("sound_stretch", "clean one part|clean a part|clean only|clean one bit|noise in one place|one noisy part|mute a part"
+                    + "|mute one part|silence a part|quiet one part|make a cough quiet|cough|lorry|car went past|bleep a part",
+                    "Select the sound and tap Close-up. Hold and sweep over the part, then tap Clean to take out the noise, Quiet to "
+                            + "silence it, or Bleep to put a tone over it. A bar under the wave shows it; tap the bar and the same "
+                            + "button to take it off. Nothing outside that part changes, and your recording is never touched.",
+                    "studio", null),
             new Topic("voice_which", "which clean up|which clean-up|which clean up button|do it all"
                     + "|older clean-ups|older clean ups|fix audio vs|what does each clean",
                     "Clean up, in the clip's Effects tab: Do it all runs every step in order. Remove background "
@@ -2076,10 +2082,10 @@ public final class HelpBook {
             new Topic("studio_duck", "music+quieter when|quieter+talk|music+when i talk|"
                     + "quieter when|music quieter|music+quieter|music+talk|lower the music|duck|music too loud|"
                     + "music is too loud|hear my voice over",
-                    "Select the music and tap Sound to turn it down everywhere. To turn it down only while you talk: "
-                            + "hold the music lane's name on the timeline, tap Duck under… and pick the lane your voice is on. "
-                            + "If your voice is inside the video, select the video and tap Extract audio first, so it has a "
-                            + "lane.",
+                    "Music you add goes down by itself while somebody talks, in the video or on another lane, and comes back "
+                            + "after. How far is on its card, Step back for a voice, in the music's Effects tab; add the card there "
+                            + "to older music. To turn music down everywhere, select it and tap Sound. Duck under…, on the "
+                            + "menu of the music lane's name, writes it as volume points you can move by hand.",
                     "studio", null, "mute"),
             new Topic("studio_cut_mistake", "mess up|messed up|cut out the part|cut out a part|cut+mistake|remove+mistake|cut+part|"
                     + "remove a part|take out a part|cut out the bit",

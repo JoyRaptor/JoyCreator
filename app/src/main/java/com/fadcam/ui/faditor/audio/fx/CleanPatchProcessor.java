@@ -117,7 +117,7 @@ public final class CleanPatchProcessor extends BaseAudioProcessor {
     }
 
     /** Export: the first sample is this moment of the recording. */
-    public void setStartMs(long sourceMs) { startMs = sourceMs; }
+    public void setStartMs(double sourceMs) { startMs = sourceMs; }
 
     /** Preview: where in the clip the sound goes on after a seek. */
     public void setStreamClock(@Nullable VolumeAudioProcessor.StreamClock c) {

@@ -13,6 +13,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.audio.bus.SoundLayers;
 import com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory;
+import com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor;
 import com.fadcam.ui.faditor.audio.fx.SoundLayerChain;
 import com.fadcam.ui.faditor.export.PieceSpan;
 import com.fadcam.ui.faditor.export.VolumeAudioProcessor;
@@ -209,6 +210,13 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
         for (AudioProcessor p : l) if (p instanceof VolumeAudioProcessor) ((VolumeAudioProcessor) p).setEnvelopeStartMs(local);
         AudioFxChainFactory.startCardsAt(l, local);
         PieceSpan.addTo(l, s.speed, s.fit, 0);
+        for (int i = 0; i < l.size(); i++) {
+            if (!(l.get(i) instanceof CleanPatchProcessor)) continue;   // cleaned stretches, on the recording itself: before its speed
+            CleanPatchProcessor clean = (CleanPatchProcessor) l.remove(i);
+            clean.setStartMs(fromUs / 1000.0);
+            l.add(0, clean);
+            break;
+        }
         SoundLayerChain layers = new SoundLayerChain(SoundLayers.Preview::beneathAll, null);
         layers.place(s.editorMs + inMs, 1f, null);
         l.add(layers);

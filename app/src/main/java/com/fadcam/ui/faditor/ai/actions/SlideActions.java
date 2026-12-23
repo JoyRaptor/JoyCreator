@@ -32,7 +32,7 @@ import java.util.Locale;
  * and applySlideCodeEdit). On-top slides are created by ADD_GENERATED_SLIDE / applyAddGeneratedOverlay, which
  * writes the HTML the same way and leaves the render cache empty; set_slide does the same for them.</p>
  */
-final class SlideActions {
+public final class SlideActions {
     private SlideActions() { }
 
     private static final String FAMILY = "slides";

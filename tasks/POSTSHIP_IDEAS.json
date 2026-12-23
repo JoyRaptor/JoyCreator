@@ -1063,5 +1063,21 @@
   "detail": "Paste a link: the page is saved into the project as one tall page, its scroll keyframed like a document's, and it glides to the paragraph you are talking about with the sentence highlighted. No Wi-Fi needed after saving; the link is kept for the credit.",
   "size": 5,
   "source": "Owner idea 12-23, after launch by the owner's word"
+},
+ {
+  "id": "P121",
+  "wing": "Studio",
+  "title": "My online library",
+  "detail": "Give one web address of your own, and pick your styles, pictures and fonts from it in any card. Nothing of the app's or of your projects goes there. A copy goes into the project, so films still work without internet.",
+  "size": 5,
+  "source": "Owner idea 12-23, after launch"
+ },
+ {
+  "id": "P122",
+  "wing": "Studio",
+  "title": "Explainer card from a Wikipedia article",
+  "detail": "Pick an article and get a card with its main points and a picture, ready to edit. The credit its licence asks for (the article, its authors and the licence, and the picture's own) is shown on the card. A copy is kept in the project.",
+  "size": 5,
+  "source": "Owner idea 12-23, after launch"
  }
 ]

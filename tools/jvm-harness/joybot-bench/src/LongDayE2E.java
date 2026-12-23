@@ -1,8 +1,11 @@
-package com.fadcam.ui.faditor.ai.joybot;
-
 import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.AiService;
 import com.fadcam.ui.faditor.ai.ChatKeep;
+import com.fadcam.ui.faditor.ai.joybot.DirectRunner;
+import com.fadcam.ui.faditor.ai.joybot.HelpBook;
+import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
+import com.fadcam.ui.faditor.ai.joybot.JoybotAgent;
+import com.fadcam.ui.faditor.ai.joybot.JoybotStorage;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.google.gson.JsonObject;
@@ -40,6 +43,13 @@ public final class LongDayE2E {
     static void check(String what, boolean ok, String detail) {
         if (ok) { pass++; System.out.println("PASS " + what); }
         else { fail++; System.out.println("FAIL " + what + "   " + detail); }
+    }
+
+    static void wipe(File f) {
+        File[] in = f.listFiles();
+        if (in != null) for (File c : in) wipe(c);
+        //noinspection ResultOfMethodCallIgnored
+        f.delete();
     }
 
     static String project(String id, String name) {
@@ -201,7 +211,7 @@ public final class LongDayE2E {
 
     public static void main(String[] args) throws Exception {
         File dir = new File("tools/jvm-harness/out-joybot-runs/longday");
-        MarkerUndoE2E.wipe(dir);
+        wipe(dir);
         ctx = new android.content.Context(new File(dir, "files"), new File(System.getProperty("bench.assets")));
         st = new ProjectStorage(ctx);
         File f = new File("tools/jvm-harness/joybot-bench/fixtures/studio-basic.project.json");

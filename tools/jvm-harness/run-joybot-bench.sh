@@ -40,7 +40,7 @@ printf -- '-cp "%s"\n' "$CP" > "$OUT/cp.txt"
 javac -nowarn -encoding UTF-8 -d "$OUT/bench" @"$OUT/cp.txt" $(find tools/jvm-harness/joybot-bench/src -name '*.java') || exit 1
 
 MAIN=JoybotBench
-for arg in "$@"; do [ "$arg" = "--probe" ] && MAIN=Probe; [ "$arg" = "--bridge" ] && MAIN=BridgeE2E; [ "$arg" = "--talk" ] && MAIN=TalkE2E; [ "$arg" = "--resume" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.JobResumeE2E; [ "$arg" = "--recipes" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.RecipeE2E; [ "$arg" = "--landings" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.CreateLandingE2E; [ "$arg" = "--markerundo" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.MarkerUndoE2E; [ "$arg" = "--doit" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.DoItE2E; [ "$arg" = "--trouble" ] && MAIN=TroubleE2E; [ "$arg" = "--longday" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.LongDayE2E; done
+for arg in "$@"; do [ "$arg" = "--probe" ] && MAIN=Probe; [ "$arg" = "--bridge" ] && MAIN=BridgeE2E; [ "$arg" = "--talk" ] && MAIN=TalkE2E; [ "$arg" = "--resume" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.JobResumeE2E; [ "$arg" = "--recipes" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.RecipeE2E; [ "$arg" = "--landings" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.CreateLandingE2E; [ "$arg" = "--markerundo" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.MarkerUndoE2E; [ "$arg" = "--doit" ] && MAIN=com.fadcam.ui.faditor.ai.joybot.DoItE2E; [ "$arg" = "--trouble" ] && MAIN=TroubleE2E; [ "$arg" = "--longday" ] && MAIN=LongDayE2E; done
 [ "$MAIN" != JoybotBench ] && set --
 # jdk.net.unixdomain.tmpdir: on this PC no AF_UNIX socket works under %LOCALAPPDATA%, so any JVM that
 # opens a selector (the fake service, OkHttp) dies with "Unable to establish loopback connection".

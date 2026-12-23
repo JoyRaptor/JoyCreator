@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 292 points**
+**Total open: 293 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 44 |
+| Studio | 45 |
 | JoyBrush | 70 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 21 |
-| **Total** | **292** |
+| **Total** | **293** |
 
 **Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 139.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (44)
+## Studio (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -84,6 +84,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JB-exp-gone | If the Joy Creator folder goes away in the moment between JoyBrush's check and the copy, the finished export is thrown away after the message (`FolderExport.file`); it should be kept or offered to save elsewhere. Seen in the code by the JoyBrush session, not on a device | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tm | After Undo of a deleted clip, with the playhead 1 ms before a cut at a clip playing at 2x, the paused picture settles 4 frames (0.13 s) too early (emulator phone, `studio` cut and Undo walk, 23 of 24 pass) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
 ## JoyBrush (70)
 
@@ -1088,3 +1089,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 INT-psd-mem fixed: Photoshop and OpenRaster files are built on disk, Photoshop layers a band at a time; on a 256 MB emulator the 12 and 48 MP photo drawings now save as layered Photoshop files (they were refused): -1
 - 2026-12-23 W1-P014 E1 and G1: Clean, Quiet and Bleep on only the picked stretch of a sound, and music that steps back by itself while somebody talks, on as soon as it is added (suites `stretchcard` 54/0, `stretch` 105/0; emulator `sounddesk` 8 of 8, pictures looked at; the cleaning itself on the Note 9): 6 to 3. Net -3
 - 2026-12-23 AUD-filmsound opened (Clean voice and Beats pass over a selected film clip's own sound): +2
+- 2026-12-23 STU-1, Play dead after the video chip refused a film: found and closed the same day (Note 9 `1399-studio-chipfull-note9`: before 0 of 2 play, after 2 of 2): 0
+- 2026-12-23 STU-1tm opened: picture 4 frames early after Undo of a delete, right before a cut on a 2x clip: +1

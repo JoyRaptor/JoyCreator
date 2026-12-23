@@ -54521,7 +54521,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playerManager.pause();
         final com.fadcam.ui.faditor.model.RippleAnswer.Times before =
                 com.fadcam.ui.faditor.model.RippleAnswer.capture(timeline);
-        final long trackBefore = timeline.getVideoTrackDurationMs();
         final com.fadcam.ui.faditor.model.FilmGapCut film =
                 new com.fadcam.ui.faditor.model.FilmGapCut(timeline, index, standIn, plan.cuts.get(standIn));
         final List<AudioClip> inPlace = new java.util.ArrayList<>();
@@ -54550,7 +54549,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         afterFilmGapsCut(index, film.clips(), plan.gaps, plan.savedMs);
         if (com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
             com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers,
-                    timeline.getVideoTrackDurationMs() - trackBefore);
+                    -plan.savedMs);   // what the clip lost: black under a longer sound can leave the whole just as long
         }
     }
 

@@ -49,6 +49,8 @@ export_psd
 # Back only once the picker has gone and the room is in front again: that is the middle of the export.
 for i in $(seq 1 40); do adb shell dumpsys window | grep mCurrentFocus | grep -q JoyBrushActivity && break; sleep 0.3; done
 key 4; shot 4_export_back; dump export_back; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -iE "export|closes" || echo "RESULT NOTE no words seen after Back"
-settle 40; shot 5_export_after; echo "-- files"; exported | tee "$OUT/psd.txt"
+# A many-layered PSD is slow on a software GPU: wait for the file to fill, and say how long it took.
+t0=$SECONDS; for i in $(seq 1 36); do settle 5; exported | grep -q . && ! exported | grep -q " 0 " && break; done
+echo "STEP export filled after $((SECONDS - t0)) s more"; settle 10; shot 5_export_after; echo "-- files"; exported | tee "$OUT/psd.txt"
 grep -q . "$OUT/psd.txt" && ! grep -q " 0 " "$OUT/psd.txt" && echo "RESULT PASS export finished" || echo "RESULT FAIL export missing or empty"
 crashes

@@ -420,9 +420,12 @@ def walk_behind():
 
 def fill():
     k = int(sh("df -k /data | tail -1").split()[3])
-    sh("fallocate -l %d /data/local/tmp/full.a" % ((k - 20000) * 1024))
-    sh("dd if=/dev/zero of=/data/local/tmp/full.b bs=65536 count=4000 2>/dev/null; dd if=/dev/zero of=/data/local/tmp/full.c bs=4096 count=400 2>/dev/null; sync", 120)
-    say("INFO", "free now: %s kB" % sh("df -k /data | tail -1").split()[3])
+    # filled as an ordinary user, the way apps fill a phone: root also takes the room Android keeps back from them
+    who = "" if sh("id -u").strip() != "0" else "su 2000 "
+    sh(who + "fallocate -l %d /data/local/tmp/full.a" % ((k - 200000) * 1024))
+    for f, bs, count in (("b", 65536, 8000), ("c", 4096, 400)):
+        sh("%sdd if=/dev/zero of=/data/local/tmp/full.%s bs=%d count=%d 2>/dev/null; sync" % (who, f, bs, count), 180)
+    say("INFO", "full (filled by user %s): %s / %s" % (sh(who + "id -u").strip(), sh("df -k /data | tail -1"), sh("ls -l /data/local/tmp | grep full").replace("\n", "; ")))
 
 
 def room():
@@ -469,6 +472,7 @@ def walk_full():
             w = listen(8)
             shot("full phone, " + what)
             app_log("full: " + what)
+            say("INFO", "full, %s: hidden folder: %s" % (what, sh("cd %s/.joycreator; ls -l | tr -s ' ' | cut -d' ' -f5,8-; tr -d '\\n' < trash.json" % F).replace("\n", "; ")[:500]))
             say("INFO", "full, %s: said %s" % (what, w[:400]))
             alive("%s on a full phone" % what)
         e = everything()

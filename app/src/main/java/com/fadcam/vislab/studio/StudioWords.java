@@ -28,6 +28,25 @@ public final class StudioWords {
     /** Changes when any word's text, time or struck state does. */
     public final long key;
 
+    private static final double SAMPLE_FROM = 2.84;   // the second sample word begins 2.0 s in
+    private static StudioWords sample;
+
+    /**
+     * VisLab's sample words, moved up so one is being sung 2.4 s in: for a still of a lyric look, which
+     * without words is an empty picture. Never for a person's own clip.
+     */
+    @Nullable
+    public static synchronized StudioWords sample(@NonNull android.content.Context c) {
+        if (sample == null) {
+            List<WordFeed.Word> out = new ArrayList<>();
+            for (WordFeed.Word w : WordFeed.withDemo(c).words()) {
+                out.add(new WordFeed.Word(w.text, w.start - SAMPLE_FROM, w.end - SAMPLE_FROM));
+            }
+            if (!out.isEmpty()) sample = new StudioWords(out, 0x53414D504C45L);
+        }
+        return sample;
+    }
+
     private StudioWords(@NonNull List<WordFeed.Word> words, long key) {
         this.words = Collections.unmodifiableList(words);
         this.key = key;

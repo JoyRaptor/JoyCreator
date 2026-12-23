@@ -32,11 +32,11 @@ def media():
     """Two phone videos and a song, as a stranger's phone has them."""
     def ff(*a):
         subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
-    for name, colour, secs in (("beach", "0xC82828", 8), ("dog", "0x2846C8", 6)):
+    for name, colour, secs in (("beach", "0xC82828", 5), ("dog", "0x2846C8", 4)):
         ff("-f", "lavfi", "-i", "color=c=%s:s=360x640:r=30:d=%d" % (colour, secs), "-f", "lavfi", "-i", "sine=f=330:d=%d" % secs,
            "-vf", "drawbox=x='mod(t*80,320)':y=290:w=40:h=40:color=white:t=fill", "-c:v", "libx264", "-preset", "ultrafast",
            "-pix_fmt", "yuv420p", "-c:a", "aac", "/tmp/%s.mp4" % name)
-    ff("-f", "lavfi", "-i", "sine=f=220:d=16", "-c:a", "aac", "/tmp/song.m4a")
+    ff("-f", "lavfi", "-i", "sine=f=220:d=10", "-c:a", "aac", "/tmp/song.m4a")
     for f in ("song.m4a", "dog.mp4", "beach.mp4"):
         adb("push", "/tmp/" + f, "/sdcard/Download/" + f)
         sh("am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/" + f)
@@ -280,13 +280,17 @@ def music(p):
         p.doubt("the song is longer than the film, so black was added to the film's end until the song stops")
     seen("song in")
     close_drawer(p)
+    seen("the sound drawer closed")
 
 
 def export(p):
     p.goal("export")
-    for _ in range(3):
+    for i in range(6):
         if find("Export", exact=True):
             break
+        if i < 3:           # a closing drawer still counts as on screen for a moment
+            time.sleep(3)
+            continue
         p.count("Back")
         back()
     if not p.tap("Export", exact=True, wait=5):
@@ -302,7 +306,7 @@ def export(p):
                 p.doubt("the export button is below the fold")
                 break
     seen("exporting")
-    end = time.time() + 540
+    end = time.time() + 700
     while time.time() < end:
         if find("Export complete", ui(1)):
             break

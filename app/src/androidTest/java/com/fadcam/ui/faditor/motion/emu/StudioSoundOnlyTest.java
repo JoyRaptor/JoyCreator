@@ -376,14 +376,14 @@ public final class StudioSoundOnlyTest {
         return tr;
     }
 
-    private static String struck(FaditorEditorActivity a) {
+    static String struck(FaditorEditorActivity a) {
         StringBuilder b = new StringBuilder();
         for (TranscriptWord w : clip(a, "voice").getTranscript().words) if (w.struck) b.append(w.text).append(' ');
         return b.toString();
     }
 
     /** Every piece of a sound as "start:in-out", in order. */
-    private static String places(FaditorEditorActivity a, String label) {
+    static String places(FaditorEditorActivity a, String label) {
         StringBuilder b = new StringBuilder();
         for (AudioClip c : timeline(a).getAudioClips()) {
             if (!label.equals(c.getLabel())) continue;
@@ -398,7 +398,7 @@ public final class StudioSoundOnlyTest {
     }
 
     /** Presses the button with this text in the window on top, as a finger would. */
-    private static void tap(String text) {
+    static void tap(String text) {
         android.view.accessibility.AccessibilityNodeInfo root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
         assertNotNull("a window is up", root);
         for (android.view.accessibility.AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(text)) {
@@ -413,7 +413,7 @@ public final class StudioSoundOnlyTest {
     // ── the project ──────────────────────────────────────────────────────────────────────────────────────────
 
     /** A TEST sound: a steady 220 Hz hum for music, else a voice speaking at 0-2, 3-6 and 8-10 s over a quiet room. */
-    private static AudioClip sound(String label, String lane, long at, long durMs, boolean steady) throws Exception {
+    static AudioClip sound(String label, String lane, long at, long durMs, boolean steady) throws Exception {
         File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_p014_" + label + ".wav");
         int n = (int) (durMs * RATE / 1000);
         ByteBuffer b = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN);
@@ -435,24 +435,24 @@ public final class StudioSoundOnlyTest {
         return a;
     }
 
-    private static ActivityScenario<FaditorEditorActivity> open(FaditorProject p) {
+    static ActivityScenario<FaditorEditorActivity> open(FaditorProject p) {
         Context app = MotionEmu.ins().getTargetContext();
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         return ActivityScenario.launch(new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()));
     }
 
-    private static FaditorEditorActivity activity(ActivityScenario<FaditorEditorActivity> sc) {
+    static FaditorEditorActivity activity(ActivityScenario<FaditorEditorActivity> sc) {
         AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
         sc.onActivity(ed::set);
         return ed.get();
     }
 
-    private static Timeline timeline(FaditorEditorActivity a) {
+    static Timeline timeline(FaditorEditorActivity a) {
         return ((FaditorProject) field(a, "project")).getTimeline();
     }
 
-    private static AudioClip clip(FaditorEditorActivity a, String label) {
+    static AudioClip clip(FaditorEditorActivity a, String label) {
         for (AudioClip c : timeline(a).getAudioClips()) if (label.equals(c.getLabel())) return c;
         throw new AssertionError("no sound called " + label);
     }
@@ -478,19 +478,19 @@ public final class StudioSoundOnlyTest {
         assertTrue(line, got[0] == next && got[1] == guest && got[2] == title);
     }
 
-    private static void shot(FaditorProject p, String name) throws Exception {
+    static void shot(FaditorProject p, String name) throws Exception {
         MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(),
                 new File(MotionEmu.dir(p.getName()), name + ".png"));
     }
 
     /** Runs on the main thread; a failure there comes back here instead of taking the app down. */
-    private static void onMain(Runnable r) {
+    static void onMain(Runnable r) {
         AtomicReference<Throwable> t = new AtomicReference<>();
         MotionEmu.ins().runOnMainSync(() -> { try { r.run(); } catch (Throwable e) { t.set(e); } });
         if (t.get() != null) throw new AssertionError(t.get());
     }
 
-    private static Object field(Object o, String name) {
+    static Object field(Object o, String name) {
         try {
             Field f = o.getClass().getDeclaredField(name);
             f.setAccessible(true);
@@ -502,7 +502,7 @@ public final class StudioSoundOnlyTest {
         }
     }
 
-    private static void invoke(FaditorEditorActivity a, String name, Class<?>[] types, Object... args) {
+    static void invoke(FaditorEditorActivity a, String name, Class<?>[] types, Object... args) {
         try {
             Method m = FaditorEditorActivity.class.getDeclaredMethod(name, types);
             m.setAccessible(true);

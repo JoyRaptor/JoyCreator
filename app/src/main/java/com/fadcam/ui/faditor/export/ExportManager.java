@@ -3868,6 +3868,8 @@ public class ExportManager {
             items.add(new EditedMediaItem.Builder(mediaItem)
                     .setRemoveVideo(true)
                     .setDurationUs(chunk * 1000)
+                    // to the sample, like every other piece: its last packet put the next sound up to 100 ms late (AUD-late)
+                    .setEffects(new Effects(Collections.singletonList(new SpanEnd(chunk * 1000)), Collections.emptyList()))
                     .build());
             remaining -= chunk;
         }

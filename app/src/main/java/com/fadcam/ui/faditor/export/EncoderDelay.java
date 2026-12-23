@@ -46,7 +46,7 @@ final class EncoderDelay {
             long t = System.nanoTime();
             try {
                 d = measure(app, encoder, rate, channels, bitrate);
-            } catch (Exception | LinkageError e) {
+            } catch (Throwable e) {   // FFmpegKit throws a bare Error where its library cannot load; no export may stop for this
                 FLog.w(TAG, "could not measure " + key + ": " + e);
                 d = 0;
             }

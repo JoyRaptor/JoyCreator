@@ -3126,10 +3126,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (pendingDocEditRel != null) {
             String rel = pendingDocEditRel;
             pendingDocEditRel = null;
-            if (overlayLayer != null) overlayLayer.forgetDocument(rel);
-            if (overlayLayerBelow != null) overlayLayerBelow.forgetDocument(rel);
-            if (docPages != null) docPages.forget(rel);
+            documentChanged(rel);
         }
+        docWatch().start();
 
         // A sequence offer parked by the picker's result callback (see the field's doc).
         if (pendingSequenceOffer != null) {
@@ -3496,6 +3495,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Override
     protected void onPause() {
         super.onPause();
+        docWatch().stop();
         cc.joycreator.textlab.LookQuiet.left();
         if (angleStrip != null) {
             angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, false);
@@ -44709,6 +44709,33 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable private String pendingDocEditRel;
     /** Pages for the document drawer's Outline tab (the preview layers keep their own). */
     @Nullable private com.fadcam.ui.faditor.doc.DocPages docPages;
+    /** The project's documents, saved by another app (or another room) while the editor shows them. */
+    @Nullable private com.fadcam.doc.DocWatch docWatch;
+
+    @NonNull
+    private com.fadcam.doc.DocWatch docWatch() {
+        if (docWatch == null) docWatch = new com.fadcam.doc.DocWatch(this, new com.fadcam.doc.DocWatch.Room() {
+            @NonNull @Override public java.util.Collection<String> documents() {
+                java.util.Set<String> out = new java.util.LinkedHashSet<>();
+                if (project != null) {
+                    for (com.fadcam.ui.faditor.model.TextOverlayItem o : project.getTimeline().getTextOverlays()) {
+                        if (o.getDocObject() != null) out.add(o.getDocObject().rel);
+                    }
+                }
+                return out;
+            }
+
+            @Override public void changed(@NonNull String rel) { documentChanged(rel); }
+        });
+        return docWatch;
+    }
+
+    /** {@code rel}'s words changed: the preview reads the file again. */
+    private void documentChanged(@NonNull String rel) {
+        if (overlayLayer != null) overlayLayer.forgetDocument(rel);
+        if (overlayLayerBelow != null) overlayLayerBelow.forgetDocument(rel);
+        if (docPages != null) docPages.forget(rel);
+    }
 
     /** Add > Document: choose one from the folder (or start a new one), then it lands at the playhead. */
     private void pickStudioDocument() {

@@ -114,4 +114,42 @@ public final class DocScroll {
         float k = (a - deadZone) / (1f - deadZone);
         return Math.signum(t) * k * k * maxPxPerSec;
     }
+
+    /**
+     * The words changed (edited in another app): the scroll that keeps the same line where it stood. Lines before the change
+     * keep their place, lines after it move with their words; a line that was itself rewritten goes to where the change begins.
+     */
+    public static float carry(DocLayout was, DocLayout now, float scroll) {
+        return carry(was, now, scroll, 0f);
+    }
+
+    /** As above for a reader whose eyes are {@code eyes} px below the window's top (the prompter's reading line). */
+    public static float carry(DocLayout was, DocLayout now, float scroll, float eyes) {
+        if (was == null || now == null || scroll <= 0 || was.lines.isEmpty() || now.lines.isEmpty()) return Math.max(0, scroll);
+        int at = Math.max(0, lineAt(was, scroll + eyes));
+        DocLayout.Line top = was.lines.get(at);
+        return Math.max(0, now.lines.get(sameLine(was, now, at)).y + (scroll - top.y));
+    }
+
+    /** The line of {@code now} that holds what line {@code at} of {@code was} held. */
+    static int sameLine(DocLayout was, DocLayout now, int at) {
+        int a = was.lines.size(), b = now.lines.size(), head = 0, tail = 0;
+        while (head < a && head < b && says(was.lines.get(head)).equals(says(now.lines.get(head)))) head++;
+        while (tail < a - head && tail < b - head && says(was.lines.get(a - 1 - tail)).equals(says(now.lines.get(b - 1 - tail)))) tail++;
+        if (at < head) return at;
+        if (at >= a - tail) return b - (a - at);
+        String want = says(was.lines.get(at));                                          // several changes: the nearest line saying the same
+        int guess = Math.min(b - 1, at), best = -1;
+        for (int i = head; i < b - tail; i++) {
+            if (!want.trim().isEmpty() && want.equals(says(now.lines.get(i))) && (best < 0 || Math.abs(i - guess) < Math.abs(best - guess))) best = i;
+        }
+        return best >= 0 ? best : Math.min(b - 1, Math.min(head + (at - head), Math.max(head, b - tail - 1)));
+    }
+
+    private static String says(DocLayout.Line l) {
+        if (l.kind == DocLayout.LineKind.PICTURE) return "picture " + l.src;
+        StringBuilder sb = new StringBuilder(l.kind == DocLayout.LineKind.TEXT ? "" : l.kind + " ");
+        for (DocLayout.Run r : l.runs) sb.append(r.text);
+        return sb.toString();
+    }
 }

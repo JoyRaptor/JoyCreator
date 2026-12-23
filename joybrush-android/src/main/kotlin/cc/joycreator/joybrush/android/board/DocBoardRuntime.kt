@@ -22,6 +22,7 @@ import cc.joycreator.joybrush.core.view.ViewTransform
  */
 class DocBoardRuntime(private val host: Host) {
     interface Host {
+        val context: android.content.Context
         val view: ViewTransform
         fun setUnderlay(id: String, rect: RectPx?, picture: Bitmap?, uploaded: () -> Unit)
         fun retainUnderlays(keep: Set<String>)
@@ -43,11 +44,59 @@ class DocBoardRuntime(private val host: Host) {
         host.retainUnderlays(keep)
         for (b in boards) {
             val s = shown[b.id]
-            if (s == null) { shown[b.id] = Shown(b, b.doc!!.scroll).also { push(it) }; continue }
+            if (s == null) { shown[b.id] = Shown(b, b.doc!!.scroll).also { push(it) }; freshen(b.doc!!.path); continue }
             val changed = s.board != b
+            val otherWords = s.board.doc?.path != b.doc?.path || s.board.doc?.text != b.doc?.text
             if (s !== dragging) s.scroll = b.doc!!.scroll
             s.board = b
             if (changed) push(s)
+            if (otherWords) readPictures(b.doc!!.path, b.doc!!.text)
+        }
+    }
+
+    // ── the file is the truth (owner, 12-23): changed in another app, the board shows the new words at the same line ──
+
+    private val watch by lazy {
+        com.fadcam.doc.DocWatch(host.context, object : com.fadcam.doc.DocWatch.Room {
+            override fun documents(): Collection<String> = shown.values.mapNotNull { it.board.doc?.path?.ifBlank { null } }.distinct()
+            override fun changed(rel: String) = freshen(rel)
+        })
+    }
+
+    /** The paint room is in front, or left it. */
+    fun front(on: Boolean) { if (on) watch.start() else watch.stop() }
+
+    /** Read [path] again; boards whose words differ get the new ones. A file that is gone leaves the board its words. */
+    private fun freshen(path: String) {
+        if (path.isBlank()) return
+        val had = shown.values.firstOrNull { it.board.doc?.path == path }?.board?.doc?.text ?: return
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val text = DocBoardFiles.read(host.context, path)
+            val pics = com.fadcam.doc.DocPictures.read(host.context, path, com.fadcam.markdoc.MdParser.parse(text ?: had))
+            main.post {
+                for (s in shown.values.toList()) {
+                    val d = s.board.doc ?: continue
+                    if (d.path != path) continue
+                    val again = pages.setPictures(s.board.id, pics)
+                    if (text == null || text == d.text) { if (again) push(s); continue }
+                    val was = pages.page(s.board)?.layout
+                    val now = s.board.copy(doc = d.copy(text = text))
+                    val to = pages.page(now)?.layout
+                    val scroll = if (was != null && to != null) com.fadcam.markdoc.DocScroll.carry(was, to, s.scroll) else s.scroll
+                    val max = pages.maxScroll(now)
+                    s.scroll = minOf(scroll, max)
+                    host.saveView { doc -> BoardDocumentOps.setDocScroll(BoardDocumentOps.setDocFile(doc, now.id, path, text), now.id, scroll, max) }
+                }
+            }
+        }
+    }
+
+    private fun readPictures(path: String, text: String) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        com.fadcam.joyfolder.android.JoyFolderHome.io().execute {
+            val pics = com.fadcam.doc.DocPictures.read(host.context, path, com.fadcam.markdoc.MdParser.parse(text))
+            main.post { for (s in shown.values) if (s.board.doc?.path == path && pages.setPictures(s.board.id, pics)) push(s) }
         }
     }
 
@@ -114,6 +163,7 @@ class DocBoardRuntime(private val host: Host) {
     }
 
     fun release() {
+        watch.stop()
         shown.keys.toList().forEach { host.setUnderlay(it, null, null) {} }
         shown.clear(); pages.retain(emptySet(), all = true); dragging = null
     }

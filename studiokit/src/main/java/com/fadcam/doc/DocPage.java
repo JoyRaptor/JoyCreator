@@ -26,10 +26,17 @@ public final class DocPage {
     @NonNull public final AndroidTextMeasurer measurer;
     /** Heading level by block index (absent: not a heading). */
     final Map<Integer, Integer> headingLevel = new HashMap<>();
-    /** Code boxes, top to bottom: {top, bottom} in document y. */
+    /** The document's pictures, already read (none when the host gave none). */
+    @NonNull public final DocPictures pictures;
+    /** Callout boxes, top to bottom: {top, bottom, left, right} and their type. */
+    final List<float[]> callouts = new ArrayList<>();
+    final List<String> calloutTypes = new ArrayList<>();
+    /** Code boxes, top to bottom: {top, bottom, left, right} in document px. */
     final List<float[]> codeBoxes = new ArrayList<>();
 
-    private DocPage(@NonNull DocLayout layout, @NonNull DocLook look, @NonNull DocStyle style, @NonNull AndroidTextMeasurer m) {
+    private DocPage(@NonNull DocLayout layout, @NonNull DocLook look, @NonNull DocStyle style, @NonNull AndroidTextMeasurer m,
+                    @NonNull DocPictures pictures) {
+        this.pictures = pictures;
         this.layout = layout;
         this.look = look;
         this.style = style;
@@ -37,10 +44,20 @@ public final class DocPage {
         for (DocLayout.Heading h : layout.headings) headingLevel.put(h.block, h.level);
         float[] box = null;
         int boxBlock = -1;
+        int calloutBox = 0;
         for (DocLayout.Line l : layout.lines) {
+            if (l.box > 0) {
+                if (l.box != calloutBox) {
+                    callouts.add(new float[]{l.y - style.codePad, 0f, style.margin, layout.width - style.margin});
+                    calloutTypes.add(l.callout);
+                }
+                float[] cb = callouts.get(callouts.size() - 1);
+                cb[1] = Math.max(cb[1], l.y + l.h + style.codePad + (l.kind == DocLayout.LineKind.CODE ? style.codePad : 0f));
+            }
+            calloutBox = l.box;
             if (l.kind != DocLayout.LineKind.CODE) continue;
             if (box == null || l.block != boxBlock) {
-                box = new float[]{l.y - style.codePad, l.y + l.h + style.codePad};
+                box = new float[]{l.y - style.codePad, l.y + l.h + style.codePad, l.left, l.right};
                 boxBlock = l.block;
                 codeBoxes.add(box);
             } else {
@@ -52,8 +69,7 @@ public final class DocPage {
     /** Lay out {@code blocks} at {@code widthPx} in {@code look}, measuring with {@code m} (the drawer paints with its Paints). */
     @NonNull
     public static DocPage of(@NonNull List<Block> blocks, float widthPx, @NonNull DocLook look, @NonNull AndroidTextMeasurer m) {
-        DocStyle st = look.style(widthPx);
-        return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m)), look, st, m);
+        return of(blocks, widthPx, widthPx, look, m, DocPictures.NONE);
     }
 
     /**
@@ -63,8 +79,22 @@ public final class DocPage {
     @NonNull
     public static DocPage of(@NonNull List<Block> blocks, float widthPx, float styleWidthPx, @NonNull DocLook look,
                              @NonNull AndroidTextMeasurer m) {
+        return of(blocks, widthPx, styleWidthPx, look, m, DocPictures.NONE);
+    }
+
+    /** As above with the document's pictures ({@link DocPictures#read}). */
+    @NonNull
+    public static DocPage of(@NonNull List<Block> blocks, float widthPx, float styleWidthPx, @NonNull DocLook look,
+                             @NonNull AndroidTextMeasurer m, @NonNull DocPictures pictures) {
         DocStyle st = look.style(styleWidthPx);
-        return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m)), look, st, m);
+        return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m), pictures), look, st, m, pictures);
+    }
+
+    /** Parse and lay out Markdown or plain text with its pictures. */
+    @NonNull
+    public static DocPage of(@NonNull String markdown, float widthPx, @NonNull DocLook look, @NonNull AndroidTextMeasurer m,
+                             @NonNull DocPictures pictures) {
+        return of(MdParser.parse(markdown), widthPx, widthPx, look, m, pictures);
     }
 
     /** Parse and lay out Markdown or plain text. */

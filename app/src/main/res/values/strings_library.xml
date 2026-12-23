@@ -350,5 +350,6 @@
     <string name="doc_edit_no_room">There is no room left for them on this phone. Stay here, make some room, and they will be saved. If you leave now they are gone.</string>
     <string name="doc_edit_leave">Leave without them</string>
     <string name="doc_edit_stay">Stay</string>
+    <string name="doc_edit_two_changed">Another app changed the same words. Yours were kept; the other copy is in Earlier versions.</string>
     <string name="doc_edit_save_failed">Couldn\'t save your words. They are still on screen: try again in a moment.</string>
 </resources>

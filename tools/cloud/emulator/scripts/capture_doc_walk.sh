@@ -64,7 +64,7 @@ tap_text "Record with the camera" >/dev/null 2>&1; settle 2
 tap_text "Hide the picture" >/dev/null 2>&1; settle 3
 tap_text "Show the teleprompter" >/dev/null; settle 5; shot cap_1_picker
 tap_text "$N.md" >/dev/null; settle 6; shot cap_2_top
-for i in 3 4 5; do swipe $((W / 2)) $((H * 38 / 100)) $((W / 2)) $((H * 20 / 100)) 1500; settle 3; shot cap_${i}_down; done
+for i in 3 4 5; do swipe $((W / 2)) $((H * 31 / 100)) $((W / 2)) $((H * 15 / 100)) 1500; settle 3; shot cap_${i}_down; done
 outside capture cap_6_after_outside
 tap_text "Look, size and mirror" >/dev/null; settle 3; shot cap_7_look; key 4; settle 2
 tap_text "Show the words as a ticker" >/dev/null; settle 3; shot cap_8_ticker
@@ -92,7 +92,7 @@ tap_text "$N" >/dev/null 2>&1; settle 8; shot stu_3_drawer
 up 88 66; shot stu_4_drawer_down
 up 88 66; shot stu_5_drawer_down
 dump stu_drawer >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60
-tap_text "=Outline" >/dev/null 2>&1; settle 6; shot stu_6_outline
+for i in 1 2 3; do tap_text "=Outline" >/dev/null 2>&1; settle 5; dump o >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "Tap a heading" | grep -qv '^0$' && break; done; shot stu_6_outline
 tap_text "What to say" >/dev/null 2>&1; settle 4; shot stu_7_jumped
 outside studio stu_8_after_outside
 if adb logcat -d -b crash | grep -q "com.fadcam"; then say "FAIL the app crashed"; adb logcat -d -b crash | tail -40; else say "PASS no crash"; fi

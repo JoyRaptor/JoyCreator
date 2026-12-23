@@ -13,7 +13,12 @@ import java.util.List;
  */
 public final class DocLayout {
 
-    public enum LineKind { TEXT, CODE, RULE, TABLE_ROW }
+    public enum LineKind { TEXT, CODE, RULE, TABLE_ROW, PICTURE }
+
+    /** How big a picture is, in its own px ({width, height}); null when it is not there (its words show instead). */
+    public interface Pictures {
+        float[] size(String src);
+    }
 
     /** One piece of text at an x (and a dy inside its line, for table cells that wrap), in one font with one span's marks. */
     public static final class Run {
@@ -21,8 +26,15 @@ public final class DocLayout {
         public final String text;
         public final TextMeasurer.Font font;
         public final Span span;
+        /** Drawn right to left (Hebrew, Arabic). A line's runs stay in reading order; {@link #x} says where each stands. */
+        public final boolean rtl;
 
         Run(float x, float dy, String text, TextMeasurer.Font font, Span span) {
+            this(x, dy, text, font, span, false);
+        }
+
+        Run(float x, float dy, String text, TextMeasurer.Font font, Span span, boolean rtl) {
+            this.rtl = rtl;
             this.x = x;
             this.dy = dy;
             this.text = text;
@@ -46,6 +58,15 @@ public final class DocLayout {
         /** Table rows: column left edges and the right edge (n+1 values); whether this is the header row. */
         public float[] cols;
         public boolean header;
+        /** The left and right edges the line's block was given (a callout's are inside its box). */
+        public float left, right;
+        /** Inside a callout: its type and box number; whether this is its title. */
+        public String callout;
+        public int box;
+        public boolean calloutTitle;
+        /** A picture: its source as written and the width it is drawn at (its height is {@link #h}). */
+        public String src;
+        public float w;
         /** First line of its block (block decorations such as a code box start here). */
         public boolean first;
 
@@ -82,12 +103,19 @@ public final class DocLayout {
     }
 
     public static DocLayout of(List<Block> blocks, float width, DocStyle st, TextMeasurer m) {
+        return of(blocks, width, st, m, null);
+    }
+
+    public static DocLayout of(List<Block> blocks, float width, DocStyle st, TextMeasurer m, Pictures pictures) {
         List<Line> out = new ArrayList<>();
         List<Heading> heads = new ArrayList<>();
         float y = 0;
-        float left = st.margin, right = Math.max(st.margin + 1, width - st.margin);
+        float pageLeft = st.margin, pageRight = Math.max(st.margin + 1, width - st.margin);
         for (int bi = 0; bi < blocks.size(); bi++) {
             Block b = blocks.get(bi);
+            boolean boxed = b.box > 0;
+            float left = pageLeft + (boxed ? st.codePad * 1.4f : 0), right = Math.max(left + 1, pageRight - (boxed ? st.codePad : 0));
+            if (boxed && (bi == 0 || blocks.get(bi - 1).box != b.box)) y += st.codePad;
             if (b.kind == Block.Kind.HEADING && bi > 0) y += st.base * st.headingGapAbove;
             int start = out.size();
             switch (b.kind) {
@@ -142,11 +170,41 @@ public final class DocLayout {
                     y += st.rule;
                     break;
                 }
+                case PICTURE: {
+                    float[] size = pictures == null ? null : pictures.size(b.src);
+                    if (size == null || size[0] <= 0 || size[1] <= 0) {                    // not there: its words, as a link would show
+                        y = flow(out, bi, b.spans, left, right, y, m, st::body, null, 0);
+                        break;
+                    }
+                    float room = right - left;
+                    float w = b.askedWidth > 0 ? b.askedWidth * st.base / 16f : Math.max(size[0], room);
+                    w = Math.min(w, room);
+                    float h = w * size[1] / size[0], tallest = width * 1.25f;                 // a tall picture never fills a whole screen
+                    if (h > tallest) { w *= tallest / h; h = tallest; }
+                    Line line = new Line(LineKind.PICTURE, bi);
+                    line.y = y;
+                    line.h = h;
+                    line.w = w;
+                    line.x = left + (room - w) / 2f;
+                    line.src = b.src;
+                    out.add(line);
+                    y += h;
+                    break;
+                }
                 case TABLE:
                     y = table(out, bi, b, left, right, y, st, m);
                     break;
             }
             if (out.size() > start) out.get(start).first = true;
+            for (int k = start; k < out.size(); k++) {
+                Line l = out.get(k);
+                l.left = left;
+                l.right = right;
+                l.callout = b.callout;
+                l.box = b.box;
+                l.calloutTitle = b.calloutTitle;
+            }
+            if (boxed && (bi + 1 == blocks.size() || blocks.get(bi + 1).box != b.box)) y += st.codePad;
             y += st.base * st.blockGap;
         }
         if (!blocks.isEmpty()) y -= st.base * st.blockGap;                             // no gap after the last block
@@ -214,12 +272,76 @@ public final class DocLayout {
             trimTrailingSpace(line, m);
             mine.add(line);
         }
+        boolean rtl = startsRtl(spans);
         for (Line l : mine) {
+            readingOrder(l, x0, x1, rtl, m);
             l.y = y;
             y += l.h;
             out.add(l);
         }
         return y;
+    }
+
+    /** A paragraph runs right to left when its first letter does (as a browser's and Obsidian's "auto"). */
+    static boolean startsRtl(List<Span> spans) {
+        for (Span sp : spans) {
+            for (int i = 0; i < sp.text.length(); ) {
+                int cp = sp.text.codePointAt(i);
+                byte d = Character.getDirectionality(cp);
+                if (d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) return true;
+                if (d == Character.DIRECTIONALITY_LEFT_TO_RIGHT) return false;
+                i += Character.charCount(cp);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Hebrew inside English (or the other way round) stands in its own direction: words were laid left to right one after
+     * another, which put a Hebrew sentence's words in the wrong order (12-23). The runs stay in reading order; only their
+     * places change. A line with no right-to-left letters is untouched.
+     */
+    private static void readingOrder(Line line, float x0, float x1, boolean base, TextMeasurer m) {
+        StringBuilder sb = new StringBuilder();
+        for (Run r : line.runs) sb.append(r.text);
+        char[] all = sb.toString().toCharArray();
+        if (all.length == 0 || (!base && !java.text.Bidi.requiresBidi(all, 0, all.length))) return;
+        java.text.Bidi bidi = new java.text.Bidi(sb.toString(), base ? java.text.Bidi.DIRECTION_RIGHT_TO_LEFT : java.text.Bidi.DIRECTION_LEFT_TO_RIGHT);
+        List<Run> pieces = new ArrayList<>();
+        List<Integer> levels = new ArrayList<>();
+        int at = 0;
+        for (Run r : line.runs) {
+            int from = 0;
+            while (from < r.text.length()) {
+                int level = bidi.getLevelAt(at + from), to = from + 1;
+                while (to < r.text.length() && bidi.getLevelAt(at + to) == level) to++;
+                pieces.add(new Run(0, r.dy, r.text.substring(from, to), r.font, r.span, (level & 1) == 1));
+                levels.add(level);
+                from = to;
+            }
+            at += r.text.length();
+        }
+        int n = pieces.size();
+        byte[] lv = new byte[n];
+        Object[] order = new Object[n];
+        float[] w = new float[n];
+        float total = 0;
+        for (int i = 0; i < n; i++) {
+            lv[i] = (byte) (int) levels.get(i);
+            order[i] = i;
+            w[i] = m.width(pieces.get(i).text, pieces.get(i).font);
+            total += w[i];
+        }
+        java.text.Bidi.reorderVisually(lv, 0, order, 0, n);
+        float x = base ? Math.max(x0, x1 - total) : x0;
+        for (Object o : order) {
+            int i = (Integer) o;
+            Run p = pieces.get(i);
+            pieces.set(i, new Run(x, p.dy, p.text, p.font, p.span, p.rtl));
+            x += w[i];
+        }
+        line.runs.clear();
+        line.runs.addAll(pieces);
     }
 
     private static Line newLine(int bi, float x0, String marker, int quote) {
@@ -266,12 +388,27 @@ public final class DocLayout {
         if (s.isEmpty()) { out.add(""); return out; }
         int start = 0;
         while (start < s.length()) {
-            int end = start + 1;
-            while (end < s.length() && m.width(s.substring(start, end + 1), f) <= Math.max(1, max)) end++;
+            int end = letterEnd(s, start);
+            while (end < s.length()) {
+                int next = letterEnd(s, end);
+                if (m.width(s.substring(start, next), f) > Math.max(1, max)) break;
+                end = next;
+            }
             out.add(s.substring(start, end));
             start = end;
         }
         return out;
+    }
+
+    /** The end of the letter at {@code i}: its accents, vowel points and second half belong to it. */
+    private static int letterEnd(String s, int i) {
+        int e = i + Character.charCount(s.codePointAt(i));
+        while (e < s.length()) {
+            int cp = s.codePointAt(e), t = Character.getType(cp);
+            if (t != Character.NON_SPACING_MARK && t != Character.ENCLOSING_MARK && t != Character.COMBINING_SPACING_MARK && cp != 0x200D) break;
+            e += Character.charCount(cp);
+        }
+        return e;
     }
 
     private static float table(List<Line> out, int bi, Block b, float left, float right, float y, DocStyle st, TextMeasurer m) {
@@ -330,7 +467,7 @@ public final class DocLayout {
                     for (Run run : cl.runs) used = Math.max(used, run.x - (cols[c] + pad) + m.width(run.text, run.font));
                     float inner = cols[c + 1] - cols[c] - 2 * pad;
                     float shift = al == Block.Align.RIGHT ? inner - used : al == Block.Align.CENTER ? (inner - used) / 2 : 0;
-                    for (Run run : cl.runs) row.runs.add(new Run(run.x + Math.max(0, shift), pad + cl.y, run.text, run.font, run.span));
+                    for (Run run : cl.runs) row.runs.add(new Run(run.x + Math.max(0, shift), pad + cl.y, run.text, run.font, run.span, run.rtl));
                     cellH = Math.max(cellH, cl.y + cl.h);
                 }
                 rowH = Math.max(rowH, cellH + 2 * pad);

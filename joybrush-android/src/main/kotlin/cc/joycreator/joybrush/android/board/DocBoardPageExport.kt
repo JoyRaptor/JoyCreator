@@ -23,7 +23,7 @@ object DocBoardPageExport {
         val d = b.doc ?: return null
         val r = b.rect
         if (r.w <= 0 || r.h <= 0 || r.w.toLong() * r.h > MAX_PX) return null
-        val page = DocPage.of(d.text, r.w.toFloat(), DocLooks.byId(d.look), AndroidTextMeasurer())
+        val page = DocPage.of(d.text, r.w.toFloat(), DocLooks.byId(d.look), AndroidTextMeasurer(), com.fadcam.doc.DocPictures.last(d.path))
         val scroll = DocBoardScroll.clamp(d.scroll, DocBoardScroll.max(page.layout.height, r.h.toFloat()))
         val bmp = Bitmap.createBitmap(r.w, r.h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)

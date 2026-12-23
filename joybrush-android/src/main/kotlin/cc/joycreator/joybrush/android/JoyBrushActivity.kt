@@ -1080,6 +1080,7 @@ class JoyBrushActivity : Activity() {
         })
         // DOC-1h: document boards' pages on the paper, and a finger scrolling them (web-page chaining, owner D1).
         val docBoards = cc.joycreator.joybrush.android.board.DocBoardRuntime(object : cc.joycreator.joybrush.android.board.DocBoardRuntime.Host {
+            override val context: android.content.Context get() = this@JoyBrushActivity
             override val view get() = canvas.view
             override fun setUnderlay(id: String, rect: cc.joycreator.joybrush.core.doc.RectPx?, picture: android.graphics.Bitmap?, uploaded: () -> Unit) =
                 canvas.setBoardUnderlay(id, rect, picture, uploaded)
@@ -1258,6 +1259,7 @@ class JoyBrushActivity : Activity() {
         super.onResume()
         activeBench?.screen("in front")
         if (chatMade) roomChat?.onResume()
+        docBoardsRef?.front(true)
         loadPalettes()
         // Back in front after a newer screen had this drawing: what this one shows is older than the file. Start again
         // from the file, which claims it for this screen.
@@ -1283,6 +1285,7 @@ class JoyBrushActivity : Activity() {
         if (::canvas.isInitialized) canvas.liftInterruptedStroke()
         if (drewThisVisit && !benchMode) { drewThisVisit = false; JoyBrushEvents.drew() }   // BOT5-d: the app counts a first drawing
         if (chatMade) roomChat?.onPause()
+        docBoardsRef?.front(false)
         activeBench?.screen("paused")
         activeBench?.abortSelect()
         paperTilt.onPause()

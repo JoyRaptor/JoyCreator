@@ -52,8 +52,10 @@ public final class LookPreview {
         return bo.toByteArray();
     }
 
-    @NonNull
-    public static Bitmap make(@NonNull TextLabRenderer r, @NonNull JSONObject look, @NonNull String words) {
+    /** The whole sheet, or null when {@code wanted} said no part of the way through (nobody is looking any more). */
+    @androidx.annotation.Nullable
+    public static Bitmap make(@NonNull TextLabRenderer r, @NonNull JSONObject look, @NonNull String words,
+                              @NonNull java.util.function.BooleanSupplier wanted) {
         r.setLook(look);
         r.setText(words);
         r.setSize(CELL_W * 3 / 2, CELL_H * 3 / 2);
@@ -63,6 +65,10 @@ public final class LookPreview {
         Paint p = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
         int ticksPerFrame = 60 / SheetName.FPS, tick = 0;
         for (int i = 0; i < COLS * ROWS; i++) {
+            if (!wanted.getAsBoolean()) {
+                sheet.recycle();
+                return null;
+            }
             if (i > 0) {
                 for (int k = 0; k < ticksPerFrame; k++) {
                     tick++;

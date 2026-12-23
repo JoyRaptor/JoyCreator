@@ -50,7 +50,7 @@ editor; strip_to "tool_settings" ask && { settle 6
     adb shell input tap 300 2070; settle 3
     adb shell input keyevent KEYCODE_MOVE_END
     adb shell input text "turn%sthe%ssafe%szone%son"; settle 3; shot chat_typed
-    adb shell input keyevent 66; settle 10; shot chat_changed
+    adb shell input tap 1036 1488; settle 10; shot chat_changed
     adb logcat -d | grep -qi "safe zone guide is on" ; dump chat2
     grep -q "safe zone guide is on" /tmp/ui.xml && res "PASS Joybot turned the safe zone on" || res "NOTE read chat_changed.png for the answer"; }
 # the fourth opening: he has made his flights and simply sits in the corner beside the ×

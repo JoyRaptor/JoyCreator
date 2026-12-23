@@ -164,7 +164,16 @@ public final class LiveLanesTest {
         check(!LaneWay.inStep(auto, LaneWay.MANY, false, false) && LaneWay.inStep(auto, LaneWay.MANY + 1, false, false),
                 "automatic: as it was up to " + LaneWay.MANY + " sounds, in step above");
         check(LaneWay.inStep(auto, 2, true, false), "automatic: in step once the phone refused an output");
-        check(LaneWay.inStep(on, 1, false, false) && !LaneWay.inStep(off, 500, true, false), "on and off mean it");
+        check(LaneWay.inStep(on, 1, false, false) && !LaneWay.inStep(off, LaneWay.MOST, true, false), "on and off mean it");
+        check(LaneWay.inStep(off, LaneWay.MOST + 1, false, false), "off, with more pieces than fit in memory one player each: the mix");
+        long[][] talk = new long[317][];
+        for (int i = 0; i < talk.length; i++) talk[i] = new long[]{i * 3000L, i * 3000L + 2500};
+        boolean[] near = LaneWay.near(talk, 300_000);
+        int players = 0;
+        for (boolean b : near) if (b) players++;
+        check(players == LaneWay.MOST && near[99] && near[100] && near[120] && !near[0] && !near[316], "a talk in 317 pieces: a player for the ones around the playhead only");
+        near = LaneWay.near(new long[][]{{0, 9}, {500_000, 500_009}}, 0);
+        check(near[0] && near[1], "a few pieces: a player for each, however far");
         check(!LaneWay.inStep(auto, 500, true, true) && !LaneWay.inStep(on, 500, false, true), "where it failed, the way it was, whatever is set");
     }
 

@@ -8893,7 +8893,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (!held || rowScrubVelocityTracker == null) return;
         rowScrubVelocityTracker.computeCurrentVelocity(1000, maxFlingVelocityPx);
         float vx = rowScrubVelocityTracker.getXVelocity();
-        if (!endGrab.wasFlick(e.getEventTime(), vx / density)) return;
+        if (!endGrab.wasFlick(e.getEventTime(), vx / density)) {
+            readLength();
+            return;
+        }
         stopEdgeScroll();
         if (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE) {
             if (loopChangedDuringDrag && selectedIndex >= 0 && selectedIndex < segments.size()) {
@@ -8924,7 +8927,16 @@ if (sd.clip.hasVolumeKeyframes()) {
     private static final long LENGTH_PILL_STAYS_MS = 1200;
 
     private void drawLengthPill(@NonNull Canvas canvas, int viewW, float trackTop) {
-        long now = android.os.SystemClock.uptimeMillis();
+        boolean live = readLength();
+        long left = lengthPillUntilMs - android.os.SystemClock.uptimeMillis();
+        if (!live && (loopReadoutActive || left <= 0)) lengthPill = null;
+        if (lengthPill == null) return;
+        drawReadoutPill(canvas, lengthPill, viewW, trackTop);
+        if (!live) postInvalidateDelayed(left + 5);
+    }
+
+    /** Read at every drawing and once more on letting go: a quick trim can be over before anything was drawn. */
+    private boolean readLength() {
         boolean trimming = !endGrab.isWaiting() && !loopReadoutActive;
         long is = -1, was = -1;
         if (trimming && (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE)
@@ -8936,13 +8948,10 @@ if (sd.clip.hasVolumeKeyframes()) {
             was = layerGestureController.trimWasMs();
             is = layerGestureController.trimIsMs();
         }
-        if (is >= 0) {
-            lengthPill = lengthText(is, was);
-            lengthPillUntilMs = now + LENGTH_PILL_STAYS_MS;
-        } else if (loopReadoutActive || now >= lengthPillUntilMs) lengthPill = null;
-        if (lengthPill == null) return;
-        drawReadoutPill(canvas, lengthPill, viewW, trackTop);
-        if (is < 0) postInvalidateDelayed(lengthPillUntilMs - now + 5);
+        if (is < 0) return false;
+        lengthPill = lengthText(is, was);
+        lengthPillUntilMs = android.os.SystemClock.uptimeMillis() + LENGTH_PILL_STAYS_MS;
+        return true;
     }
 
     /** "8.07 s  (−3.93)", and "1:08.07  (+2.50)" past a minute. */
@@ -12091,7 +12100,7 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     private void doTransitionTrimDrag(float x) {
         if (transitionDragIndex < 0 || transitionDragIndex >= transitions.size()) return;
-        Transition t = transitions.get(transitionDragIndex);
+        transitionDragX = x;    // the release reads this: left at the grab, every drag was undone as it was let go
         long newDuration = transitionDurationFromDragX(x);
         if (listener != null) {
             listener.onTransitionDurationChanged(transitionDragIndex, newDuration);

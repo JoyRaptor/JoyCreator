@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 315 points**
+**Total open: 317 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 41 |
-| JoyBrush | 63 |
+| JoyBrush | 65 |
 | VisLab | 6 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **315** |
+| **Total** | **317** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 127.
@@ -81,11 +81,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (63)
+## JoyBrush (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, a full phone, the folder removed (covered by code and tests only) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-export | Back or a screen rebuild while a picture is being exported drops it without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-full | Full phone, then Home, then Android ends the app: the marks made while full are gone (read; the save says so while open) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1022,3 +1024,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 UX-GRP: the owner picked A1 B1 C3 D1 E1 F3 G2 H1, exactly as recommended. The picks row closes (-2) and becomes build rows d (+6), e (+8), f (+3), g (+5). Net +20
 - 2026-12-23 capture-edges: BOT2-k closed on the Note 9 (`1298-bot2k-ums-r7-note9`; the player card's Undo in `1298-bot2k-ums-player-r2-note9`): "Find the ums" could never find one. Without Whisper on the phone it compared the fast engine with itself, and the pauses it needs were never passed on. Rebuilt (`TwoListens`): six of six ums cut on two test clips, one Undo: -1
 - 2026-12-23 W1-P019 5.1 export closed: channel order fixed (c9b6dfc9e) and proven on the Note 9 (queue 1352, files read with the PC's FFmpeg: six tones each on their own channel, stereo fold-down right, sound on time): -1
+- 2026-12-23 interruptions (jb-checks): split screen/dark mode/text size no longer rebuild the room, no half copy, a picked picture waits, export asks where when the folder is gone; INT-export, INT-full added: +2

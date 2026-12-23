@@ -922,6 +922,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // ~500ms. REMOVE once the root cause is fixed.
     private int phDiagTick = 0;
 
+    /** When the playhead's place was last read from what plays: the drawing between that and the sound lanes takes its time. */
+    private long playheadReadNs;
+
     private final Runnable playheadUpdater = new Runnable() {
         @Override
         public void run() {
@@ -929,6 +932,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             boolean markersWerePlaying = markerPlaybackRequested || markerMediaPlaying();
             try {
                 updateMarkerAudioOnlyClock();
+                playheadReadNs = System.nanoTime();
                 updatePlayheadPosition();
                 maybeLoopMarkerRegion(markersWerePlaying);
                 syncAudioPlayerWithPlayhead();
@@ -12891,7 +12895,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 || imagePlaybackActive || audioTailActive;
         long playheadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
         // Delegate all drift/park/trim logic to AudioLayerSync (single source of truth).
-        audioLayerSync.tick(playheadMs, playing);
+        audioLayerSync.tick(playheadMs, playing, playheadReadNs != 0 ? playheadReadNs : System.nanoTime());
     }
 
     /**

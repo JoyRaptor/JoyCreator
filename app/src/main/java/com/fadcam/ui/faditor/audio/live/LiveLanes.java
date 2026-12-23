@@ -199,7 +199,9 @@ public final class LiveLanes implements LaneSync {
         main.postDelayed(park, PARK_AFTER_MS);
     }
 
-    @Override public void tick(long playheadMs, boolean isPlaying) {
+    @Override public void tick(long playheadMs, boolean isPlaying) { tick(playheadMs, isPlaying, System.nanoTime()); }
+
+    @Override public void tick(long playheadMs, boolean isPlaying, long atNs) {
         if (pieces.isEmpty()) return;
         if (!isPlaying) {
             long now = SystemClock.elapsedRealtime();
@@ -214,7 +216,7 @@ public final class LiveLanes implements LaneSync {
             readers.rest(false);
             output.warm(at);
         }
-        long late = clock.seen(System.nanoTime(), at);
+        long late = clock.seen(atNs, at);
         if (late != Long.MIN_VALUE && Math.abs(late) < 400_000_000L) startsAfterMs = Math.max(0, Math.min(400, startsAfterMs + late / 1e6 / 2));
     }
 

@@ -16,6 +16,8 @@ adb shell mkdir -p "$DEV"
 for f in still.png film30.mp4 wav.wav mp3.mp3 m4a.m4a music.mp3; do ADB_TIMEOUT=300 adb push "$MADE/$f" "$DEV/$f" >/dev/null; done
 add_result "INFO memory of the phone: $(adb shell cat /proc/meminfo | head -2 | tr -s ' ' | tr '\n' ' '), the app's ceiling $(adb shell getprop dalvik.vm.heapgrowthlimit)/$(adb shell getprop dalvik.vm.heapsize)"
 memory() { adb shell dumpsys meminfo "$PKG" | awk '/Java Heap:/{j=$3} /Native Heap:/{n=$3} /TOTAL/{if(!t)t=($2=="PSS:"?$3:$2)} END{printf "java %d MB, native %d MB, all %d MB", j/1024, n/1024, t/1024}'; }
+# a small screen, as a cheap phone has: the emulator draws it in software, and that must not be what is measured
+adb shell wm size 720x1280; adb shell wm density 280
 for run in still4:true:play still4:false:play still4:true:cuts still4:true:scrub; do
     n=${run%%:*}; scene=${run##*:}; mix=${run#*:}; mix=${mix%:*}; pid="TEST-sync-$n"; label="$n $([ $mix = true ] && echo 'one mix' || echo 'as before'), $scene"
     adb push "$MADE/$n.json" "/data/local/tmp/$pid.json" >/dev/null; adb shell chmod 644 "/data/local/tmp/$pid.json"

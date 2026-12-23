@@ -89,16 +89,23 @@ public final class JoybotLongDayTest {
             ((EditText) a.findViewById(R.id.chat_input)).setText(say);
             a.findViewById(R.id.chat_send).performClick();
         });
-        Thread.sleep(3000);
+        // A slow emulator can take many seconds: until he has answered and is free again.
         AtomicReference<String> all = new AtomicReference<>("");
-        s.onActivity(a -> {
-            StringBuilder b = new StringBuilder();
-            read(a.findViewById(R.id.chat_messages), b);
-            all.set(b.toString());
-        });
-        int at = all.get().lastIndexOf(say);
-        assertTrue("the words are in the chat: " + all.get(), at >= 0);
-        return all.get().substring(at + say.length());
+        AtomicReference<Boolean> free = new AtomicReference<>(false);
+        String after = "";
+        for (int i = 0; i < 60 && (after.trim().isEmpty() || !free.get()); i++) {
+            Thread.sleep(500);
+            s.onActivity(a -> {
+                StringBuilder b = new StringBuilder();
+                read(a.findViewById(R.id.chat_messages), b);
+                all.set(b.toString());
+                free.set(a.findViewById(R.id.chat_send).getVisibility() == View.VISIBLE);
+            });
+            int at = all.get().lastIndexOf(say + "\n");
+            after = at < 0 ? "" : all.get().substring(at + say.length());
+        }
+        assertTrue("the words are in the chat: " + all.get(), all.get().contains(say + "\n"));
+        return after;
     }
 
     private static void read(View v, StringBuilder b) {

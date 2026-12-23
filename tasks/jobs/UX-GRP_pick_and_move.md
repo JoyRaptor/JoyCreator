@@ -37,6 +37,9 @@ for one; the push tab and After; hold the picture for the pile; a stitch between
   changes. One Undo, saved with the project, old projects open closed. Studio suite 423 passed, move checks 8,675, emulator
   walk `ux_grp_stitch.sh` 12 of 12 (run 51310730015), [pictures](../screens/ux-grp-stitch-20261223/after_stitch.png). The mark
   is left off bars lower than 60 dp and in gap mode. The Note 9 run is owed.
+- [x] A note ("Together now. Nothing moved") shows above the buttons for what is picked, never over them (4470a4c4d, 12-23; phone
+  and tablet emulators, [picture](../screens/ux-grp-together-20261223/after_note_above_buttons.png)). Any other row can ask
+  for the same with the id `dialogkit_keep_clear`. With nothing picked, notes still cover the tool row, as across Studio.
 - [ ] Then one Note 9 run with 40+ objects: pick, move, group, Undo, speed, never black.
 
 ## One hold rule (agreed with player-toolkit 12-23, whose sound editor pick B4 uses the same hold)

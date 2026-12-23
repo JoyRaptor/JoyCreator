@@ -353,7 +353,7 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         wordsBox.setSelectAllOnFocus(true);
         wordsBox.setOnTouchListener((v, e) -> {
             if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && !v.hasFocus())
-                wordsBox.setSelectAllOnFocus(look == null || words.equals(look.optString("sample")) || !wordsTyped());
+                wordsBox.setSelectAllOnFocus(look == null || !wordsTyped());
             return false;
         });
         wordsBox.addTextChangedListener(new TextWatcher() {
@@ -621,13 +621,13 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         return -1;
     }
 
-    /** A chip was tapped: with unsaved changes, ask first. */
+    /** A chip was tapped: with unsaved changes to the look, ask first. Words alone never ask: they come along to the next look. */
     private void askThenChoose(int i) {
         if (titleMode) {
             wearOnTitle(i);
             return;
         }
-        if (!dirty) {
+        if (!dirty || look != null && look.toString().equals(savedLook) && wordsTyped()) {
             chooseItem(i, !wordsTyped());
             return;
         }

@@ -764,9 +764,18 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         VisScene s = scene();
         if (s == null || joy == null) return;
         session.flush();
-        boolean own = sourceKind == SRC_SONG && playingSong != null;
         com.fadcam.ui.faditor.roomsend.RoomSend.vislab(this, joy, s.id(), s.name(), new com.fadcam.ui.faditor.roomsend.RoomSend.Song(
-                own ? playingSong : null, DEMO, getString(own ? R.string.room_send_your_song : R.string.room_send_demo_song)));
+                ownSong() ? playingSong : null, DEMO, songName()));
+    }
+
+    private boolean ownSong() { return sourceKind == SRC_SONG && playingSong != null; }
+
+    /** What Studio's sound lane reads: the song's own name, and "Your song" only when it has none. */
+    @NonNull
+    private String songName() {
+        if (!ownSong()) return getString(R.string.room_send_demo_song);
+        String name = com.fadcam.ui.studio.SourceName.of(this, playingSong.toString());
+        return name != null ? name : getString(R.string.room_send_your_song);
     }
 
     @Override

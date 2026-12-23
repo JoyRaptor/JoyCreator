@@ -90,4 +90,9 @@ public final class LibraryViews {
         GradientDrawable mask = fill(Studio.INK, radiusPx);
         return new RippleDrawable(ColorStateList.valueOf(Studio.PRESSED), fill(colour, radiusPx), mask);
     }
+
+    /** Enter on a real keyboard: a one-line field hears it as a key, not as the on-screen tick. */
+    static boolean enterKey(@androidx.annotation.Nullable android.view.KeyEvent ev) {
+        return ev != null && ev.getAction() == android.view.KeyEvent.ACTION_DOWN && ev.getKeyCode() == android.view.KeyEvent.KEYCODE_ENTER;
+    }
 }

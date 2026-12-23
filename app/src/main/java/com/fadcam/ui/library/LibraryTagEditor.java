@@ -110,7 +110,7 @@ final class LibraryTagEditor {
         bLp.setMarginStart(SheetKit.dp(c, 8));
         add.addView(addBtn, bLp);
         field.setOnEditorActionListener((v, action, ev) -> {
-            if (action == EditorInfo.IME_ACTION_DONE) { addTyped.run(); return true; }
+            if (action == EditorInfo.IME_ACTION_DONE || LibraryViews.enterKey(ev)) { addTyped.run(); return true; }
             return false;
         });
 

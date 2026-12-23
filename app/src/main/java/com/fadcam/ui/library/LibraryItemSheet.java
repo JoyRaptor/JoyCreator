@@ -283,7 +283,7 @@ final class LibraryItemSheet {
         bLp.setMargins(0, SheetKit.dp(c, 10), SheetKit.dp(c, SheetKit.ROW_INSET_DP), 0);
         actions.addView(button, bLp);
         field.setOnEditorActionListener((v, action, ev) -> {
-            if (action == EditorInfo.IME_ACTION_DONE) { save.run(); return true; }
+            if (action == EditorInfo.IME_ACTION_DONE || LibraryViews.enterKey(ev)) { save.run(); return true; }
             return false;
         });
         if (d.getWindow() != null) {

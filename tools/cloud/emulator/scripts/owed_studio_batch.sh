@@ -52,6 +52,8 @@ shot p017_looks
 if has "Saved looks"; then
     pass "P017 the text drawer has a Saved looks row"
     tap_text "Save look" >/dev/null 2>&1; settle 3; shot p017_name
-    adb shell input text TESTlook; settle 1; tap_text "=Keep" >/dev/null 2>&1; settle 3; shot p017_saved
+    adb shell input text TESTlook; settle 4
+    # Joybot moves on the question, so its words cannot be read: Keep by its place, over the keyboard
+    tap_text "=Keep" >/dev/null 2>&1 || adb shell input tap 943 1420; settle 3; shot p017_saved
     has "TESTlook" && pass "P017 the saved look is a chip" || fail "P017 no chip after Keep"
 else listing p017_after 80; fail "P017 no Saved looks row"; fi

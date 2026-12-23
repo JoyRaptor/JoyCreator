@@ -1039,3 +1039,8 @@ From jb-tools' walk on a fresh install (`avfirst.py`), fixed the same night:
 - [x] Share with no folder chosen did nothing after this change; it now sends the character whole. Seen by AvatarShareLipTest first, fixed.
 - [x] Double tap on New: one Avatar room, on the first visit and on a later one (`avfirst_twice_new`, 5 pass).
 - The web pilot's Export still opens on the file.
+
+## 12-23 The Menu with a full folder (Note 9 check 1312)
+- [x] The Note 9 took 6.9 s to show the Menu and 6.9 s for the first body picked: every Studio project was opened whole to look for old characters, and all the cards' pictures stood in front of the tap. Now only the characters' names are read from a project, and only when it changed; the pictures go one at a time.
+- [x] `AvatarBusyMenuTest`: a tap waits for 2 of 12 pictures (old code: all 12). `AvatarStartersTest` finds the starters in a full shelf.
+- [ ] The new times on the Note 9.

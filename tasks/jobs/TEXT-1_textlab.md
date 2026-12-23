@@ -776,7 +776,22 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 | Playing in Studio | 3 | 3 |
 | A file to share | not from the room; 2 more in Studio | 2, then no Share on the notice |
 - Plain faults fixed: typing gave TITANHELLO (the sample now goes as you type; your own words keep the cursor); picking another look after typing asked "Save your changes?" though the words come along; the export icon was read aloud as "Export the finished video"; the empty lobby offered New and Start one for the same door; a song reached Studio as "Your song".
-- Not proven: a MusicScape film exported from Studio. The cloud emulator gives up while its video encoder waits for a frame (software drawing); it also doubles a typed letter when its keyboard answers late. Neither is the app; a phone should make that film once.
+- A MusicScape film from Studio: queued on the Note 9 (`MusicScapeFilmTest`, ten uneven notes, the picture measured against the sound). The cloud emulator cannot make it: its video encoder gives up waiting for software drawing.
 - Toddler: 45 mashes in each room, no crash, still in the room. One "not responding" on the emulator at full size, none at half: software drawing, not proven on a phone either way.
 - Moments of doubt: Android's song picker opens on Recent, which was empty; the lobby shows one small line and no picture; MusicScape's way out is one icon; TitleScreen opens on thirteen sliders.
 - Owner's picks, none built: `tasks/screens/music-title-first-20261223/picks.png` (five).
+
+## 12-23 MusicScape and TitleScreen with awkward things
+| Tried | Before | Now |
+|---|---|---|
+| A call rings, is answered, ends (MusicScape) | the song played over it | it waits and goes on |
+| Another player starts | both played | the song pauses, the button says so |
+| A sound file with nothing in it | the picture stood still for good | the demo song, and a word why |
+| MIDI or tracker song to Studio | the notes file, which Studio's player cannot read | a recording of it |
+| Sending to Studio fails | an empty project stayed | nothing stays |
+| Export with the phone on its side | the Export button was off the screen | always there; the choices scroll |
+| Turned twice while it exports | fine | fine, one file |
+| Long title or look name in emoji, Hebrew, Chinese | half an emoji, or too long to save (up to 350 bytes; a phone takes 255) | whole letters, 200 bytes at most |
+| Silence, an hour of music, 24-bit, 32-bit and float recordings, microphone refused three times | fine | fine |
+| One letter, a full stop, emoji, family emoji, Hebrew, Arabic, mixed, 300 letters as pictures | fine | fine |
+- Opening MusicScape stops music another app is playing, because its demo song starts by itself. In Microphone the other music goes on.

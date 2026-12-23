@@ -304,8 +304,10 @@ final class QuickEditShapes {
             b.shot("gif-card");
             tap("Never mind");
             Thread.sleep(500);
-            main(() -> front.finish());
-            Thread.sleep(2500);
+            back();
+            if (!(front instanceof PlayerActivity)) back();
+            open(longOne);
+            press(R.id.player_edit);
             tap("Steady it — ");
             Thread.sleep(5000);
             tap("Do it");

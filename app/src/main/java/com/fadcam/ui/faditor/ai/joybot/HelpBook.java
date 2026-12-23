@@ -701,7 +701,7 @@ public final class HelpBook {
                     + "|button+other apps|button+over other|bubble+other apps|switch+bubble|switch+overlay|record+while in"
                     + "|record a game|record my game|record gameplay|quick settings|record from another app|record in another app",
                     "The floating recorder is a small button that stays on top of every app, so you can record from anywhere. "
-                            + "Tap the pointing finger at the top of the lobby, beside the search, to switch it on; it turns "
+                            + "Tap the dot and arrow at the top of the lobby, beside the search, to switch it on; it turns "
                             + "cyan, and another tap puts it away. The Capture room's Overlay button does the same. The first time, "
                             + "Android asks to let Joy Creator show over other apps. You can also add the Floating recorder "
                             + "tile to Android's quick settings.",
@@ -720,9 +720,9 @@ public final class HelpBook {
             new Topic("record_webcam", "camera+small window|camera+window+screen recording|face cam+gameplay|face cam overlay|me+bubble+screen|me+talking+corner|"
                     + "show my face+record|my face+record+screen|my face+record|my face+screen|my face+recording|me+corner+record|selfie bubble|selfie+screen|camera+little window|camera+corner|face+circle|"
                     + "webcam bubble|webcam overlay|camera bubble|webcam|face cam|facecam|facecam+record|selfie bubble+record|show my face|bubble",
-                    "First switch on the floating recorder: tap the pointing finger at the top of the lobby, beside the "
+                    "First switch on the floating recorder: tap the dot and arrow at the top of the lobby, beside the "
                             + "search (the first time, Android asks to let Joy Creator show over other apps). While you record "
-                            + "your screen, open the floating recorder's menu and tap Webcam overlay to turn your camera bubble "
+                            + "your screen, open the floating recorder and tap Webcam to turn your camera bubble "
                             + "On or Off.", "record", null),
             new Topic("record_background", "with the screen off|record+screen off|screen off|background recording|record in background|keep recording"
                             + "|phone in my pocket|lock the screen",
@@ -1192,7 +1192,7 @@ public final class HelpBook {
             new Topic("vislab_float", "over other apps|on top of other apps|floating visual|float the visual"
                     + "|visualiser while recording|visualizer while recording|visualiser over|visualizer over",
                     "A visualiser can float over any app, in a box or full screen: open the floating "
-                            + "recorder (the pointing finger at the top of the lobby) and turn on its Visualiser row, or ask me. It needs Android's “Display over "
+                            + "recorder (the dot and arrow at the top of the lobby) and tap Visualiser, or ask me. It needs Android's “Display over "
                             + "other apps” (Samsung calls it “Appear on top”), which only you can switch on; I can open that "
                             + "page for you.",
                     "record", null),

@@ -212,7 +212,7 @@ joybrush_open	Carry on	app/src/main/res/values/strings.xml	<string name="lobby_a
 joybrush_open	Drawings	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_drawings">Drawings<
 record_screen	Screen	app/src/main/res/values/strings.xml	<string name="capture_mode_screen">Screen<
 record_screen	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
-record_webcam	Webcam overlay	app/src/main/res/values/strings.xml	<string name="webcam_overlay">Webcam overlay<
+record_webcam	Webcam	app/src/main/res/values/strings.xml	<string name="fan_webcam">Webcam<
 record_background	Capture	app/src/main/res/values/strings_capture.xml	<string name="capture_ui_title">Capture<
 record_background	Camera	app/src/main/res/values/strings.xml	<string name="capture_mode_camera">Camera<
 library_open_studio	Add	app/src/main/res/values/strings.xml	<string name="faditor_tool_add">Add<
@@ -852,8 +852,8 @@ joybrush_menu_open	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycr
 # the floating recorder, asking once, the finished screen, the transcript question (12-23)
 record_floating	Overlay	app/src/main/res/values/strings.xml	<string name="lobby_hero_overlay">Overlay<
 record_floating	Floating recorder	app/src/main/res/values/strings.xml	<string name="overlay_tile">Floating recorder<
-record_floating	pointing finger at the top of the lobby	app/src/main/res/layout/fragment_lobby.xml	android:text="touch_app"
-record_webcam	pointing finger at the top of the lobby	app/src/main/res/layout/fragment_lobby.xml	android:id="@+id/lobby_overlay_switch"
+record_floating	dot and arrow at the top of the lobby	app/src/main/res/layout/fragment_lobby.xml	android:src="@drawable/ic_overlay_mark"
+record_webcam	dot and arrow at the top of the lobby	app/src/main/res/layout/fragment_lobby.xml	android:id="@+id/lobby_overlay_switch"
 record_stay_ready	Stay ready to record	app/src/main/res/values/strings.xml	<string name="screen_stay_ready_title">Stay ready to record<
 record_stay_ready	Turn off	app/src/main/res/values/strings.xml	<string name="screen_ready_off">Turn off<
 record_stay_ready	Ready to record your screen	app/src/main/res/values/strings.xml	<string name="screen_ready_title">Ready to record your screen<

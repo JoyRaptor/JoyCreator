@@ -720,6 +720,12 @@ public class ScreenRecordingService extends Service {
                     + " audio=" + enableAudio,
                 e
             );
+            // It never began: its file goes, so that nothing unplayable is left in the Library.
+            if (safRecordingPfd != null) {
+                try { safRecordingPfd.close(); } catch (IOException ignored) { /* it is going anyway */ }
+                safRecordingPfd = null;
+            }
+            emptyTake.removeIfEmpty(this);
             throw new IOException("Pipeline build error: " + e.getMessage(), e);
         }
         

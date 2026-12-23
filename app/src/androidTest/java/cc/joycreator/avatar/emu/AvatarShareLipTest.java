@@ -49,6 +49,12 @@ public class AvatarShareLipTest {
         File file = new File(room.getCacheDir(), "avatar-share/" + cc.joycreator.avatar.file.CharacterShare.fileName(doc.name));
         file.delete();
         if (!"rest".equals(Emu.fault())) Emu.ins().runOnMainSync(room::shareNow);      // the planted fault: Share is never pressed
+        assertNotNull("Share opens on the video, with the copy one tap away", Emu.find("=Editable copy", 40_000));
+        Emu.sleep(800);
+        Emu.save(Emu.screen(), new File(out, "0-share-opens-on.png"));
+        Emu.tapText("=Editable copy", 3000);
+        Emu.sleep(500);
+        Emu.tapText("=Share the copy", 3000);
         long end = android.os.SystemClock.uptimeMillis() + 40_000;
         while (!file.exists() && android.os.SystemClock.uptimeMillis() < end) Emu.sleep(500);
         Emu.sleep(1500);

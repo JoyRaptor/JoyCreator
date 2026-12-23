@@ -20,12 +20,13 @@ import java.util.List;
 import java.util.Set;
 
 import cc.joycreator.avatar.scene.ExportGoes;
+import cc.joycreator.avatar.studio.ExportKind;
 import cc.joycreator.avatar.studio.ExportSwitch;
 import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
  * A scene's Export (checklist item 40, lane I): the character's own sheet ({@code RoomExportSheet}) in the scene's words. The pilot's
- * three-way switch (Joy Creator file / One frame / Video), What goes (every character, The set; al-export.js {@code exp.skip}) as
+ * three-way switch (Video / One frame / Editable copy), What goes (every character, The set; al-export.js {@code exp.skip}) as
  * picture chips since AVA-s ({@link ExportChips}), one go button that names what it does, and Send to Studio beside it for the file.
  * Closes by its X. What is left out (a grey chip) is left out of the file, of Send to Studio and of the video; a picture is of the
  * frame as it shows now, so the chips are not offered there.
@@ -42,7 +43,7 @@ final class SceneExportSheet {
         void video(@NonNull Set<String> leaveOut, boolean noSet);
     }
 
-    static final int KIND_FILE = 0, KIND_FRAME = 1, KIND_VIDEO = 2;
+    static final int KIND_FILE = ExportKind.FILE, KIND_FRAME = ExportKind.FRAME, KIND_VIDEO = ExportKind.VIDEO;
 
     private SceneExportSheet() {}
 
@@ -56,7 +57,7 @@ final class SceneExportSheet {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(pad, pad / 2, pad, 0);
 
-        final int[] kind = {KIND_FILE};
+        final int[] kind = {ExportKind.last(c)};
         final ExportGoes what = new ExportGoes(cast, c.getString(R.string.avatar_sc_export_set));
         final AlertDialog[] dialog = {null};
 
@@ -76,12 +77,12 @@ final class SceneExportSheet {
             Button ok = d.getButton(AlertDialog.BUTTON_POSITIVE);
             ok.setText(GO[kind[0]]);
             SheetKit.label(ok, c.getString(GO_HOVER[kind[0]]));
-            d.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(kind[0] == KIND_FILE ? View.VISIBLE : View.GONE);
+            d.getButton(AlertDialog.BUTTON_NEUTRAL).setVisibility(kind[0] != KIND_FRAME ? View.VISIBLE : View.GONE);
         };
 
-        String[] labels = {c.getString(R.string.ava_export_file), c.getString(R.string.ava_export_frame), c.getString(R.string.ava_export_video)};
-        String[] hovers = {c.getString(R.string.avatar_sc_export_file_hover), c.getString(R.string.avatar_sc_export_frame_hover),
-                c.getString(R.string.avatar_sc_export_video_hover)};
+        String[] labels = {c.getString(R.string.ava_export_video), c.getString(R.string.ava_export_frame), c.getString(R.string.ava_export_file)};
+        String[] hovers = {c.getString(R.string.avatar_sc_export_video_hover), c.getString(R.string.avatar_sc_export_frame_hover),
+                c.getString(R.string.avatar_sc_export_file_hover)};
         LinearLayout kinds = ExportSwitch.build(c, labels, hovers, kind[0], k -> {
             kind[0] = k;
             sync.run();
@@ -136,6 +137,7 @@ final class SceneExportSheet {
             d.dismiss();
         });
         d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            ExportKind.made(c, kind[0]);
             switch (kind[0]) {
                 case KIND_FILE: go.file(what.leaveOut(), what.noSet()); break;
                 case KIND_FRAME: go.frame(); break;
@@ -148,9 +150,9 @@ final class SceneExportSheet {
     }
 
     /** The go button names what it does for the one chosen (the pilot's Save the scene file / Save the picture). */
-    private static final int[] GO = {R.string.avatar_sc_export_go_file, R.string.ava_export_go_frame, R.string.ava_export_go_video};
-    private static final int[] GO_HOVER = {R.string.avatar_sc_export_go_file_hover, R.string.avatar_sc_export_go_frame_hover,
-            R.string.avatar_sc_export_go_video_hover};
+    private static final int[] GO = {R.string.ava_export_go_video, R.string.ava_export_go_frame, R.string.avatar_sc_export_go_file};
+    private static final int[] GO_HOVER = {R.string.avatar_sc_export_go_video_hover, R.string.avatar_sc_export_go_frame_hover,
+            R.string.avatar_sc_export_go_file_hover};
 
     private static void note(Context c, LinearLayout into, CharSequence text, int pad) {
         TextView t = new TextView(c);

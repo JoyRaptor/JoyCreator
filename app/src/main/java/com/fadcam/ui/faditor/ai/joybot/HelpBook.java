@@ -1603,10 +1603,10 @@ public final class HelpBook {
             new Topic("avatar_export", "export my avatar|export my character|export the character|save my character|save my avatar"
                     + "|video of my character|video of my avatar|avatar to studio|character to studio"
                     + "|picture of my character|see through picture of my",
-                    "In Avatar Studio tap the export button, top right. Joy Creator file: tap Share the file, or "
-                            + "Send to Studio to put the character with its performance and voice in a project. One frame: "
-                            + "keep See-through ticked for no background, then Share the picture. Video: pick the colour "
-                            + "behind it, then Make the video, which opens a new Studio project ready to export. Menu, then "
+                    "In Avatar Studio tap the export button, top right. Video: pick the colour behind it, then Make the "
+                            + "video, which opens a new Studio project ready to export. One frame: keep See-through ticked "
+                            + "for no background, then Share the picture. Editable copy: Share the copy, for someone who has "
+                            + "Joy Creator. Send to Studio puts the character with its take and voice in a project. Menu, then "
                             + "the save icon, keeps the character in your Joy Creator folder.",
                     "avatar", null),
             new Topic("avatar_face_pins", "face pin|face pins|point of my face|pin my face|my smile pull|my face pull",
@@ -1675,10 +1675,10 @@ public final class HelpBook {
                     "avatar", null),
             new Topic("avatar_scene_export", "export a scene|export my scene|export this scene|send my scene|scene to studio"
                     + "|video of my scene|scene video",
-                    "With a scene open in Avatar Studio, tap the export button, top right. Joy Creator file: Share "
-                            + "the scene file, or Send to Studio, which puts each thing on its own layer with camera moves, "
-                            + "takes and voices. One frame: Share the picture. Video: Make the video, made in Studio at the "
-                            + "scene's shape, as long as the longest take.",
+                    "With a scene open in Avatar Studio, tap the export button, top right. Video: Make the "
+                            + "video, made in Studio at the scene's shape, as long as the longest take. One frame: Share the "
+                            + "picture. Editable copy: Share the copy, for someone who has Joy Creator. Send to Studio puts "
+                            + "each thing on its own layer with camera moves, takes and voices.",
                     "avatar", null),
             new Topic("avatar_head_angles", "head angle|head turn angles|mirror the other side|copy this angle|tip the whole angle"
                     + "|landmarks|match the angles|angle dot",

@@ -525,7 +525,7 @@ avatar_perform	Mic	app/src/main/res/values/strings_avatar_room.xml	<string name=
 avatar_perform	Voice file	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_voice_file">Voice file<
 avatar_record_take	Record a pass	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_hover_record">Record a pass:
 avatar_record_take	Take back the last pass	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_hover_take_back">Take back the last pass<
-avatar_export	Joy Creator file	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_file">Joy Creator file<
+avatar_export	Editable copy	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_file">Editable copy<
 avatar_export	Send to Studio	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_send">Send to Studio<
 avatar_export	Make the video	app/src/main/res/values/strings_avatar_room.xml	<string name="ava_export_go_video">Make the video<
 avatar_face_pins	Face pins	app/src/main/res/values/strings_avatar_face.xml	<string name="avatar_facepins">Face pins<
@@ -556,7 +556,7 @@ avatar_scenes	Wind	app/src/main/res/values/strings_avatar_scene.xml	<string name
 avatar_scene_shots	Shots	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_part_sh">Shots<
 avatar_scene_shots	Cut	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_cut">Cut<
 avatar_scene_shots	Glide	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_glide">Glide<
-avatar_scene_export	Share the scene file	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_export_go_file">Share the scene file<
+avatar_scene_export	Share the copy	app/src/main/res/values/strings_avatar_scene.xml	<string name="avatar_sc_export_go_file">Share the copy<
 avatar_scene_export	Send to Studio	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_export_send">Send to Studio<
 avatar_head_angles	Its angles	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_angles_label">Its angles<
 avatar_head_angles	Move the dots	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_angles_move_dots">Move the dots<

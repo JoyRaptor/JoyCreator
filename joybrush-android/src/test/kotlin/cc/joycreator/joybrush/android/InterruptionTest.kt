@@ -97,7 +97,7 @@ class InterruptionTest {
         val activity = controller.get()
         val field = { name: String -> JoyBrushActivity::class.java.getDeclaredField(name).also { it.isAccessible = true } }
         val view = field("canvas").get(activity) as JbCanvasView
-        JbCanvasView::class.java.getDeclaredField("pageWidth").also { it.isAccessible = true }.setInt(view, 100)
+        JbCanvasView::class.java.getDeclaredField("pageW").also { it.isAccessible = true }.setInt(view, 100)
         field("loadingDrawing").setBoolean(activity, true)
         var opens = 0
         val source = object : ContentProvider() {

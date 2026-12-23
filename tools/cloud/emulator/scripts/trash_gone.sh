@@ -49,6 +49,7 @@ echo "######## 2: three, two of them gone"
 tap_text "Select, empty and more" >/dev/null 2>&1; settle 3; tap_text "=Select all" >/dev/null 2>&1; settle 3; shot many_chosen
 tap_text "Restore" >/dev/null 2>&1; settle 3; tap_text "Downloads Folder" >/dev/null 2>&1; settle 1; shot many_said; settle 2; shot many_asked; texts many_asked 60
 has "2 files are gone" && say "PASS 2 it says two files are gone" || say "FAIL 2 it does not say two are gone"
+has "Restored 1 item" && say "PASS 2 it says one came back" || say "FAIL 2 it does not say that one came back"
 [ "$(adb shell "cat '/sdcard/Download/Joy Creator/keep_rec.mp4'" 2>/dev/null | tr -d '\r')" = KEEPBYTES ] && say "PASS 2 the one that was there is back, whole" || say "FAIL 2 keep_rec did not come back"
 [ "$(rows)" = "lost_three.mp4 lost_two.mp4 " ] && say "PASS 2 the two gone ones are still listed" || say "FAIL 2 listed now: $(rows)"
 tap_text "=Clear them" >/dev/null 2>&1; settle 2; shot many_cleared; settle 3; shot empty

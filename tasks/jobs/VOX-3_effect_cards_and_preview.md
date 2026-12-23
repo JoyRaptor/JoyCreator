@@ -110,3 +110,8 @@ What the mix (AUD-live) must leave room for: a loudness that changes along the f
 from the sounds themselves and read by both the preview and the export. The mix cannot listen to the film's own sound, which has
 a player of its own, so a voice in the film can only be followed that way. A card with a beginning and an end (E1) is a step in the
 piece's own chain. H2 is the export's business; the preview only needs the same loudness.
+
+Agreed with player-toolkit (12-23): our cards plug in at `sound/StretchCards` (`can`, `add` in the clip's SOURCE ms, one call = one
+Undo), registered with `SoundDesk.setCards(...)`; a clip that is cut keeps its cards and each piece shows and plays only its own
+part. Its export puts an 8 ms fade at cut seams (`sound/SoftJoin`, `JoinFadeProcessor`): the preview's mix must do the same, from
+the same numbers, when both are on joy-creator (ours to wire).

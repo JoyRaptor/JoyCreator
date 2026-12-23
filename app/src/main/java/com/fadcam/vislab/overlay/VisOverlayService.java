@@ -352,6 +352,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
             view.renderer().setForceFrame(1);    // contained: soft box, never a hard seam
             moveControls(false);
         }
+        controls.fit(on ? dm.widthPixels : boxLp.width);
         wm.updateViewLayout(box, boxLp);
     }
 
@@ -513,6 +514,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
                     boxLp.width = w;
                     boxLp.height = h;
                     boxLp.x = x0;
+                    controls.fit(w);
                     wm.updateViewLayout(box, boxLp);
                     return true;
                 }
@@ -593,7 +595,7 @@ public class VisOverlayService extends Service implements OverlayControls.Action
     public int roomForList() {
         // Full screen: the handle window grows. A box: what is left above the row inside it.
         if (full) return Math.round(getResources().getDisplayMetrics().heightPixels * 0.45f);
-        return boxLp.height - Ui.dp(this, 52 + 10 + 6 + 8);
+        return boxLp.height - controls.rowHeight() - Ui.dp(this, 10 + 6 + 8);
     }
 
     @Override

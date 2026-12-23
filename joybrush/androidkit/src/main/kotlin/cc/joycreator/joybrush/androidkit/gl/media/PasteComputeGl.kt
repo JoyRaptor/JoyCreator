@@ -40,10 +40,21 @@ internal abstract class PasteComputeGl(protected val shaders: ShaderLibrary, pri
 
     /** Whether [compileNext] has a program left to build. */
     val hasMore: Boolean get() = able != false && made < builds.size
-    /** Whether every program is built by now: a stroke asks this, and paints as passes until then (the same picture), rather
-     *  than wait for them. */
-    val ready: Boolean get() = able == true && made == builds.size
-    /** Builds what is left and says whether this phone can (a probe's question; a stroke asks [ready]). */
+    private val ready: Boolean get() = able == true && made == builds.size
+    /**
+     * A stroke's frame asks: whether every program is built, building what the idle moments did not get to for at most about
+     * [STROKE_BUILD_MS] of this frame (one program at least). Until then its steps go through the passes, the same picture. All at
+     * once would hold one frame for a second where the phone has no built copies yet; none at all left a whole first stroke on
+     * the passes (Note 9 queue 1374: the Scraper at 208 ms a frame instead of 16).
+     */
+    fun readyForStroke(): Boolean {
+        if (ready || able == false) return ready
+        val t0 = android.os.SystemClock.uptimeMillis(); val before = made
+        while (compileNext()) if (android.os.SystemClock.uptimeMillis() - t0 >= STROKE_BUILD_MS) break
+        android.util.Log.i("JoyBrushMedia", "$what programs built during a stroke: ${made - before} in ${android.os.SystemClock.uptimeMillis() - t0} ms, $made of ${builds.size}")
+        return ready
+    }
+    /** Builds what is left and says whether this phone can (a probe's question; a stroke asks [readyForStroke]). */
     val usable: Boolean get() { while (compileNext()) Unit; return ready }
 
     protected fun limit(name: Int): Int { val v = IntArray(1); GLES30.glGetIntegerv(name, v, 0); return v[0] }
@@ -135,5 +146,9 @@ internal abstract class PasteComputeGl(protected val shaders: ShaderLibrary, pri
     fun releaseBuffers() {
         if (buffers.any { it != 0 }) GLES30.glDeleteBuffers(4, buffers, 0)
         buffers.fill(0); held.fill(0L)
+    }
+
+    private companion object {
+        const val STROKE_BUILD_MS = 50L
     }
 }

@@ -40,22 +40,44 @@ class TextTool(
             TextToolDialog(context, kit, JbTextLooks.host(), letterPx(), canvas.strokeColor, null, lineWidth(), ::placeNew, say).show()
             return
         }
-        settle()
-        canvas.paintBox(layer) { box ->
-            if (box == null) { say(context.getString(R.string.jb_text_empty_layer)); return@paintBox }
-            val (old, map) = standing(recipe, box)
-            val shown = old.letterPxOn(map)
+        standingNow(layer) { stand ->
+            if (stand == null) { say(context.getString(R.string.jb_text_empty_layer)); return@standingNow }
+            val old = stand.recipe
             // lines keep the width they have; a drawing from before lines wrapped keeps its long line, if it is one
-            val wrap = old.wrapEm?.times(shown) ?: maxOf(lineWidth(), old.w * shown / old.letterPx)
-            TextToolDialog(context, kit, JbTextLooks.host(), shown, canvas.strokeColor, old, wrap, edit@{ picture, next, wanted, _ ->
-                val clip = clipOf(picture, next, old.placeFor(map, picture.width, picture.height, next.letterPx, wanted)) ?: return@edit
-                if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return@edit
-                val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(recipe.words), oldLayerName(recipe.words)) }
-                canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name)
-                say(context.getString(R.string.jb_text_changed))
-            }, say).show()
+            val wrap = old.wrapEm?.times(stand.shownPx) ?: maxOf(lineWidth(), old.w * stand.shownPx / old.letterPx)
+            TextToolDialog(context, kit, JbTextLooks.host(), stand.shownPx, canvas.strokeColor, old, wrap,
+                { picture, next, wanted, _ -> change(layer, stand, picture, next, wanted) }, say).show()
         }
     }
+
+    /** A text layer's words and where they stand on the page: [map], from their picture to the document. */
+    internal class Standing(val recipe: TextRecipe, val map: Homography) {
+        /** How big their letters are on the page, px to the em. */
+        val shownPx: Double get() = recipe.letterPxOn(map)
+    }
+
+    /** [layer]'s words as they stand now; null when the layer has no words or no paint. */
+    internal fun standingNow(layer: String, done: (Standing?) -> Unit) {
+        val recipe = canvas.layerText(layer) ?: return done(null)
+        settle()
+        canvas.paintBox(layer) { box -> done(box?.let { standing(recipe, it) }) }
+    }
+
+    /** [next]'s [picture] in place of the words of [layer], standing as they stood ([stand]), letters [wanted] px. ONE undo press. */
+    internal fun change(layer: String, stand: Standing, picture: Bitmap, next: TextRecipe, wanted: Double) {
+        val clip = clipOf(picture, next, stand.recipe.placeFor(stand.map, picture.width, picture.height, next.letterPx, wanted)) ?: return
+        if (canvas.activeLayerId != layer || canvas.layerText(layer) == null) return
+        val was = stand.recipe.words
+        // a layer the person named keeps its name
+        val name = layerName(next.words).takeIf { canvas.layers[layer]?.name in setOf(layerName(was), oldLayerName(was)) }
+        canvas.replaceTextLayer(layer, clip.tiles, clip.words!!, name)
+        say(context.getString(R.string.jb_text_changed))
+    }
+
+    /** Plain letters as the pop-up draws them, with their recipe (WordsBench). */
+    internal fun drawn(words: String, font: String, argb: Int, px: Double, wrapEm: Double?): Pair<Bitmap, TextRecipe>? =
+        PlainLetters.fit(words, font, argb, px, wrapEm)?.let { it.picture to TextRecipe(words, font = font, argb = argb, letterPx = it.letterPx,
+            w = it.picture.width, h = it.picture.height, wrapEm = wrapEm) }
 
     /** Text layer's words forgotten: plain paint from now on (layer menu > Flatten text). ONE undo step. */
     fun flatten(layerId: String) {
@@ -70,22 +92,22 @@ class TextTool(
     private fun lineWidth(): Double = minOf(canvas.width / canvas.view.zoom.toDouble(), canvas.pageWidth.toDouble()) * 0.9
 
     /** [recipe] and where its picture stands on the page: as the drawing says, else worked out from the paint's [box]. */
-    private fun standing(recipe: TextRecipe, box: RectPx): Pair<TextRecipe, Homography> {
+    private fun standing(recipe: TextRecipe, box: RectPx): Standing {
         recipe.map()?.let { m ->
             // the paint can have gone somewhere the words were not told of; then they stand where it is
             val c = listOf(Pt(0.0, 0.0), Pt(recipe.w.toDouble(), 0.0), Pt(recipe.w.toDouble(), recipe.h.toDouble()), Pt(0.0, recipe.h.toDouble())).map(m::apply)
             val away = c.maxOf { it.x } < box.x || c.minOf { it.x } > box.x + box.w || c.maxOf { it.y } < box.y || c.minOf { it.y } > box.y + box.h
-            if (!away) return recipe to m
-            return recipe to m.then(Homography.translate(box.x + box.w / 2.0 - c.sumOf { it.x } / 4, box.y + box.h / 2.0 - c.sumOf { it.y } / 4))
+            if (!away) return Standing(recipe, m)
+            return Standing(recipe, m.then(Homography.translate(box.x + box.w / 2.0 - c.sumOf { it.x } / 4, box.y + box.h / 2.0 - c.sumOf { it.y } / 4)))
         }
         val again = if (recipe.plain) PlainLetters.render(recipe.words, recipe.font, recipe.argb, recipe.letterPx) else null
-        val ink = again?.let(PlainLetters::inkBox) ?: return recipe to recipe.placeFrom(box, null)
+        val ink = again?.let(PlainLetters::inkBox) ?: return Standing(recipe, recipe.placeFrom(box, null))
         val same = recipe.copy(w = again.width, h = again.height)
         again.recycle()
-        return same to same.placeFrom(box, ink)
+        return Standing(same, same.placeFrom(box, ink))
     }
 
-    private fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean) {
+    internal fun placeNew(picture: Bitmap, recipe: TextRecipe, wanted: Double, editable: Boolean) {
         val (cx, cy) = canvas.view.screenToDoc(canvas.width / 2f, canvas.height / 2f)
         val f = wanted / recipe.letterPx
         val at = Homography(doubleArrayOf(f, 0.0, cx - f * picture.width / 2, 0.0, f, cy - f * picture.height / 2, 0.0, 0.0, 1.0))

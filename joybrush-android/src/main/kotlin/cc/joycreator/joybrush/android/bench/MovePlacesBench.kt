@@ -74,7 +74,7 @@ class MovePlacesBench(private val canvas: JbCanvasView, private val screen: Word
                     if (problems.isNotEmpty()) failed++
                     Log.i(BenchRunner.TAG, JSONObject().put("moves", name).put("pass", problems.isEmpty()).put("problems", problems.joinToString("; ")).toString())
                     Log.i(BenchRunner.TAG, "movesShot ${name.replace(' ', '_')}")
-                    later(2500) { next() }
+                    later(6000) { next() }   // long enough for the photograph on a slow emulator
                 }
             }
             try { run { finishStep() } } catch (e: Exception) { problems.add(e.toString()); finishStep() }

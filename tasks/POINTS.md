@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 305 points**
+**Total open: 306 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 41 |
+| Studio | 42 |
 | JoyBrush | 65 |
 | VisLab | 6 |
 | TextLab | 3 |
@@ -35,17 +35,18 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 31 |
-| **Total** | **305** |
+| **Total** | **306** |
 
 **Owner (needs the owner): 167 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 138.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (41)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
 | STU-1d | Rest of the STU-C6 checks: **12-11 emulator 48790651369 8/8** (a text linked to Pin 3 of a bent sprite through "Follow what?", saved as `#pin2`, one Undo removes it; visualiser drawer sliders two to a row). Found on the way and fixed: "Follow what?" opened as an empty card since the 12-04 dialog kit (JoyDialog dropped a view set after create()). Paused-effect redraw was proven 12-08; the drag-rotation fold was replaced by SPEC A (12-10). **Note 9 queue 1021 (a5a0b68d2) PASS:** the picker opens titled "Follow what?" with the 1-9 pin map and list, Pin 3 saves `#pin2`, one Undo removes it, no crash. Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -1043,3 +1044,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 JF-gone closed: a clip another app deletes from the Joy Creator folder is copied there again at the next save, a moved one is found and not copied twice, a folder that goes away and comes back keeps its clips. Emulator `folder_clip_gone.sh` 7 of 7 (51297146924); the build before never copies it again (51297194323): -1
 - 2026-12-23 STU-1tl found and closed the same day: a film in pieces from ffmpeg or OBS was cut short, and saved so, as Studio opened it (34 s of a 35-minute film on the Note 9). The index reads each piece's own start and frame length now. Emulator `studio_fmp4_length.sh`: 75 s stays 75 s (51309131916), the build before saves 60 s (51309191130): 0
 - 2026-12-23 JB-exp-gone opened: a JoyBrush export is thrown away if the Joy Creator folder vanishes between the check and the copy: +1
+- 2026-12-23 W1-P114 (owner's ask: revamp the dropping-bookmarks menu, a dot of the colour on the mini-map): +3; built, emulator walk 6 of 6, only the owner's try left: -2. Net +1

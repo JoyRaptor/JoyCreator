@@ -37,7 +37,7 @@ public class FanFilmTest extends HoverCase {
     }
 
     @After public void tidy() {
-        if (rig != null) for (File f : fresh()) f.delete();      // only what this test filmed
+        if (rig != null) for (File f : films()) f.delete();      // only what this test filmed
     }
 
     @Test @Covers("F9") public void theFilm() throws Exception {
@@ -50,10 +50,10 @@ public class FanFilmTest extends HoverCase {
         until("drawing is off", 4000, () -> !firstOf(AnnotationView.class).isEnabled());
         sleep(2500);
         rig.press(C.STOP);
-        until("the take is saved", 20_000, () -> !fresh().isEmpty());
+        until("the take is saved", 20_000, () -> !films().isEmpty());
         sleep(6000);
-        assertEquals("one take", 1, fresh().size());
-        File film = fresh().iterator().next();
+        assertEquals("one take", 1, films().size());
+        File film = films().iterator().next();
         MediaMetadataRetriever m = new MediaMetadataRetriever();
         try {
             m.setDataSource(film.getAbsolutePath());
@@ -85,7 +85,7 @@ public class FanFilmTest extends HoverCase {
         return n;
     }
 
-    private Set<File> fresh() {
+    private Set<File> films() {
         Set<File> now = new HashSet<>();
         walk(rig.app.getExternalFilesDir(null), now);
         walk(rig.app.getFilesDir(), now);

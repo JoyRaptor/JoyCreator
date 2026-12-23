@@ -5029,6 +5029,13 @@ class JoyBrushActivity : Activity() {
         boardExports.show(doc,board.id)
     }
 
+    /**
+     * What THIS phone calls a file ending in [ext]. Any other type, and Android names a second copy "Board 1.psd (1)",
+     * which nothing opens. Android 10 has a type of its own for .psd; where it has none, the plain one keeps the ending.
+     */
+    private fun typeFor(ext: String): String =
+        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
+
     private fun askWhereToSave() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)

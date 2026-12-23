@@ -55,6 +55,10 @@ public final class StudioWebCardsTest {
 
     @Before public void website() throws Exception {
         app = MotionEmu.ins().getTargetContext();
+        // Without this Android gives getWindows() nothing, and no words on the screen are found.
+        android.accessibilityservice.AccessibilityServiceInfo eyes = MotionEmu.ins().getUiAutomation().getServiceInfo();
+        eyes.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        MotionEmu.ins().getUiAutomation().setServiceInfo(eyes);
         app.getSharedPreferences("slide_web", Context.MODE_PRIVATE).edit().clear().commit();
         server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
         SlideWeb.standInPort = server.getLocalPort();

@@ -230,6 +230,11 @@ public final class ObjectDrawer extends LinearLayout {
     private final List<Tab> tabs = new ArrayList<>();
     /** One view per tab, INCLUDING tab 0 — see {@link #buildTabRow}. */
     private final List<LinearLayout> tabViews = new ArrayList<>();
+    /** A second header line, used only beside the picture when one line cannot hold everything; see {@link #fitHeader}. */
+    private final LinearLayout tabLine;
+    private final View headerGap = new View(getContext());
+    /** The longest the name may be drawn when there is room. */
+    private int titleCap;
     /** The tab strip's width when last laid out; 0 before that. */
     private int stripWidth;
     /** The {@code .dt} row the tabs live in, and its scroller (right-edge fade on overflow). */
@@ -273,8 +278,54 @@ public final class ObjectDrawer extends LinearLayout {
         sidePanelHeightPx = panelHeightPx;
         if (!changed) return;
         if (edge != 0) setTranslationY(0f); else setTranslationX(0f);
+        fitHeader();
         if (bodyScroll != null) bodyScroll.requestLayout();
         post(this::reportHeight);
+    }
+
+    /**
+     * Beside the picture the drawer is 360 dp wide, and there the name, the font button and the toggles alone filled the
+     * one header line: Text's other tabs had no width at all and the ✕ was cut by the edge. When the line cannot hold
+     * everything, the tabs (and the drawer's own extra button) get a line of their own; beside the picture that covers
+     * nothing. Dropped down over the picture the one line stays, as the owner asked.
+     */
+    private void fitHeader() {
+        android.view.ViewGroup.LayoutParams own = getLayoutParams();
+        int width = sideEdge != 0 && own != null ? own.width : 0;
+        int fixed = header.getPaddingLeft() + header.getPaddingRight() + dp(13) + dp(40)
+                + dp(32) * toggles.size() + (pencilView.getVisibility() == VISIBLE ? wide(pencilView) : 0)
+                + (leadingView != null ? wide(leadingView) : 0);
+        titleView.setMaxWidth(titleCap);
+        boolean two = width > 0 && fixed + wide(titleView) + (middleView != null ? wide(middleView) + dp(6) : 0)
+                + (tabs.size() > 1 ? wide(tabRow) : 0) > width;
+        if (width > 0) titleView.setMaxWidth(Math.max(dp(48), Math.min(titleCap, width - fixed)));
+        LinearLayout to = two ? tabLine : header;
+        if (tabScroll.getParent() != to) {
+            detach(tabScroll);
+            detach(headerGap);
+            if (two) {
+                tabLine.addView(tabScroll, 0);
+                // The strip was also the gap that keeps the toggles and the ✕ at the right edge.
+                header.addView(headerGap, header.indexOfChild(pencilView) + 1, new LayoutParams(0, 1, 1f));
+            } else {
+                header.addView(tabScroll, header.indexOfChild(pencilView) + 1);
+            }
+        }
+        if (middleView != null && middleView.getParent() != to) {
+            detach(middleView);
+            if (two) tabLine.addView(middleView); else header.addView(middleView, header.indexOfChild(pencilView) + 1);
+        }
+        tabLine.setVisibility(two ? VISIBLE : GONE);
+    }
+
+    private static void detach(@NonNull View v) {
+        if (v.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) v.getParent()).removeView(v);
+    }
+
+    private static int wide(@NonNull View v) {
+        v.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+        return v.getMeasuredWidth();
     }
 
     public int side() { return sideEdge; }
@@ -286,6 +337,7 @@ public final class ObjectDrawer extends LinearLayout {
         addPlaceToggles();
         buildIconRow();
         refreshIcons();
+        fitHeader();
     }
 
     private void addPlaceToggles() {
@@ -443,7 +495,8 @@ public final class ObjectDrawer extends LinearLayout {
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         // WRAP, capped: the free width belongs to the tab strip now (one line, JoyRaptor
         // 2026-09-23: "bring all the tabs back to the top line").
-        titleView.setMaxWidth(dp(120));
+        titleCap = dp(120);
+        titleView.setMaxWidth(titleCap);
         header.addView(titleView, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
 
         // STU-8s: a small pencil right after the name, so the header reads as a name box. Same size as the
@@ -521,6 +574,12 @@ public final class ObjectDrawer extends LinearLayout {
         header.addView(close);
 
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        tabLine = new LinearLayout(ctx);
+        tabLine.setOrientation(HORIZONTAL);
+        tabLine.setGravity(Gravity.CENTER_VERTICAL);
+        tabLine.setPadding(dp(2), 0, dp(2), 0);
+        tabLine.setVisibility(GONE);
+        addView(tabLine, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         contentHost = new FrameLayout(ctx);
         contentHost.setClipChildren(true);
@@ -780,7 +839,7 @@ public final class ObjectDrawer extends LinearLayout {
         // always CLEAR (so other drawers never inherit the caption pills), and a re-shown
         // drawer must not stack a second copy of its own.
         if (this.leadingView != null) header.removeView(this.leadingView);
-        if (this.middleView != null) header.removeView(this.middleView);
+        if (this.middleView != null) detach(this.middleView);   // it may stand on the second line
         this.leadingView = leadingView;
         this.middleView = middleView;
         if (leadingView != null) {
@@ -829,8 +888,10 @@ public final class ObjectDrawer extends LinearLayout {
         pencilView.setVisibility(GONE);
         pencilView.setOnClickListener(null);
         pencilView.setClickable(false);
+        titleCap = dp(120);
         buildTabRow();
         refreshIcons();
+        fitHeader();
         if (onTabChanged != null) onTabChanged.run();
         if (getVisibility() != VISIBLE) {
             setVisibility(VISIBLE);
@@ -922,7 +983,8 @@ public final class ObjectDrawer extends LinearLayout {
             titleView.setText(com.fadcam.ui.faditor.model.ItemLabel.drawerTitle(name, kind));
             titleView.setTextColor(TXT);
         }
-        titleView.setMaxWidth(dp(name == null ? 120 : 170));
+        titleCap = dp(name == null ? 120 : 170);
+        fitHeader();
     }
 
     /** Open and not on its way out. */
@@ -1557,7 +1619,8 @@ public final class ObjectDrawer extends LinearLayout {
         floor.getLocationOnScreen(at);
         int floorTop = at[1];
         ((View) getParent()).getLocationOnScreen(at);
-        int headerH = header.getMeasuredHeight() > 0 ? header.getMeasuredHeight() : dp(38);
+        int headerH = (header.getMeasuredHeight() > 0 ? header.getMeasuredHeight() : dp(38))
+                + (tabLine.getVisibility() == VISIBLE ? tabLine.getMeasuredHeight() : 0);
         int bodyTop = at[1] + getTop() + getPaddingTop() + headerH;
         return Math.max(dp(MIN_BODY_DP), floorTop - bodyTop - dp(FLOOR_GRIP_RESERVE_DP));
     }

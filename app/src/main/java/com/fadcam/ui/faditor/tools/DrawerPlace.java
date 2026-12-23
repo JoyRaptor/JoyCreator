@@ -138,6 +138,24 @@ public final class DrawerPlace {
         return s == 0f ? 0f : s;
     }
 
+    /**
+     * How far a panel stands in from its own edge so it does not cover the picture when the picture floats in its small
+     * window (a phone held sideways, or the timeline dragged tall). On its edge when that is already clear, else right
+     * beside the window; its own edge again when there is no room beside it.
+     *
+     * @param edge +1 the panel belongs on the right, -1 on the left
+     * @param picLeft, picRight the floating window in the same coordinates as {@code rootW}
+     * @return the inset from that edge, 0 or more
+     */
+    public static int insetClearOf(int edge, int rootW, int panelW, int picLeft, int picRight) {
+        int far = rootW - panelW;
+        if (far <= 0) return 0;
+        // Measured from the panel's own edge, so left and right are one rule.
+        int near = edge > 0 ? rootW - picRight : picLeft, end = edge > 0 ? rootW - picLeft : picRight;
+        if (near >= panelW || end <= 0) return 0;
+        return end <= far ? end : 0;
+    }
+
     private static final String K_SPLIT = "place_split";
 
     /** K5: a second drawer stands on the other side of the picture instead of stacked under. */

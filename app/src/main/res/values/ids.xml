@@ -195,4 +195,6 @@
     <item name="tool_select_label" type="id"/>
     <item name="transcript_speaker" type="id"/>
     <item name="lobby_thumb_tag" type="id" />
+    <!-- HoverLabels: the spoken name it gave a picture button, taken from the hover label -->
+    <item name="said_from_hover" type="id" />
 </resources>

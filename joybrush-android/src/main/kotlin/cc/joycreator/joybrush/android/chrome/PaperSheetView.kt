@@ -289,10 +289,10 @@ class PaperSheetView(
         item.addView(circle, LayoutParams(kit.dpi(52f), kit.dpi(48f)))
         item.addView(text(name, 10f).apply {
             gravity = Gravity.CENTER
-            maxLines = 2
+            maxLines = if (resources.configuration.fontScale > 1.1f) 3 else 2   // "White paper, natural" in big words
             kit.label(this, label)
             setOnClickListener { action() }
-        }, LayoutParams(MATCH, kit.dpi(28f)))
+        }, LayoutParams(MATCH, room(28f)))
         val picks = picks
         if (picks != null && paperId != null) {
             // One tap flags this paper without choosing it: none, Keep, Maybe a pack, Don't like, none.
@@ -305,14 +305,14 @@ class PaperSheetView(
             marks[key] = mark; names[key] = name
             item.addView(mark, LayoutParams(MATCH, kit.dpi(24f)))
         }
-        row.addView(item, LayoutParams(kit.dpi(66f), WRAP))
+        row.addView(item, LayoutParams(room(66f, 1.8f), WRAP))
     }
 
     private data class Slider(val seek: SeekBar, val value: TextView, val min: Int, val max: Int, val read: (Paper) -> Int)
 
     private fun slider(name: String, hint: String, min: Int, max: Int, read: (Paper) -> Int, write: (Int) -> Paper) {
         val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(text(name, 13f), LayoutParams(kit.dpi(44f), WRAP))
+        row.addView(text(name, 13f), LayoutParams(room(44f), WRAP))
         val value = text("", 12f).apply { gravity = Gravity.END }
         val seek = SeekBar(context).apply {
             this.max = max - min
@@ -328,7 +328,7 @@ class PaperSheetView(
         }
         sliders += Slider(seek, value, min, max, read)
         row.addView(seek, LayoutParams(0, kit.dpi(40f), 1f))
-        row.addView(value, LayoutParams(kit.dpi(44f), WRAP))
+        row.addView(value, LayoutParams(room(44f), WRAP))
         list.addView(row, LayoutParams(MATCH, WRAP))
     }
 
@@ -342,6 +342,10 @@ class PaperSheetView(
         setOnCheckedChangeListener { _, checked -> if (!refreshing) action(checked) }
     }
 
+    /** Room for words: as drawn at the usual text size, and as much more as the phone's text size asks for. */
+    private fun room(dp: Float, most: Float = 2f): Int =
+        kit.dpi(dp * resources.configuration.fontScale.coerceIn(1f, most))
+
     private fun text(value: String, size: Float): TextView = TextView(context).apply {
         text = value; textSize = size; setTextColor(kit.p.drawerInk)
     }
@@ -352,6 +356,7 @@ class PaperSheetView(
         var fill: Int = kit.p.drawerDim
         var checker = false
         var chosen = false
+            set(value) { field = value; isSelected = value }   // a screen reader says which is on
         /** The owner's flag on this paper: a small badge in its colour at the upper right. */
         var flag: PaperFlag? = null
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)

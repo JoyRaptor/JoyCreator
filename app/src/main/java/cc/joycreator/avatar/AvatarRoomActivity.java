@@ -2923,6 +2923,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (idx == 3 && showLayers) setLayersShown(false);           // Perform hides Parts | Layers: never leave the Layers list up with no way back
         for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
+            stageTabs[i].setSelected(on);                              // (a screen reader says which stage is open)
             int accent = i == 3 ? Studio.LIVE : Studio.ARMED;          // Perform lights pink, as the pilot's .live (audit item 30); the rest cyan
             cc.joycreator.avatar.ui.RoomAnim.pill(stageTabs[i], px(999), on ? accent : (accent & 0x00FFFFFF), on ? (i == 3 ? android.graphics.Color.WHITE : Studio.GROUND) : Studio.INK_DIM);   // fully round; eases .15 s (clear = the accent at 0 alpha, so it fades rather than greys)
         }

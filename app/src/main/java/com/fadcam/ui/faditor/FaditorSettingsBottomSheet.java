@@ -188,6 +188,7 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
                         if (a != null) a.showAvSyncSheet();
                     });
         }
+        addInStepRow(content);
         // 3.4: copy every referenced file INTO the project. An action with a cost (disk, time), so it is never automatic.
         if (onConsolidateProject != null) addOpen(content,
                 getString(R.string.studio_sheet_settings_selfcontained_title),
@@ -397,6 +398,22 @@ public class FaditorSettingsBottomSheet extends BottomSheetDialogFragment {
         addTick(parent, getString(R.string.settings_row_second), getString(R.string.tab1_settings_split),
                 com.fadcam.ui.faditor.tools.DrawerPlace.split(ctx),
                 on -> com.fadcam.ui.faditor.tools.DrawerPlace.setSplit(ctx, on));
+    }
+
+    /** AUD-live: Preview in step turns Automatic, On, Off on a tap, and the open project carries on that way at once. */
+    private void addInStepRow(@NonNull LinearLayout parent) {
+        final android.content.Context ctx = requireContext();
+        final String[] modes = {com.fadcam.ui.faditor.audio.live.LiveLanesSetting.AUTOMATIC,
+                com.fadcam.ui.faditor.audio.live.LiveLanesSetting.ON, com.fadcam.ui.faditor.audio.live.LiveLanesSetting.OFF};
+        final int[] shorts = {R.string.settings_wide_auto, R.string.studio_lanes_on, R.string.studio_lanes_off};
+        final int[] now = {0};
+        for (int i = 0; i < modes.length; i++) if (modes[i].equals(com.fadcam.ui.faditor.audio.live.LiveLanesSetting.mode(ctx))) now[0] = i;
+        addOpen(parent, getString(R.string.studio_lanes_setting_title), getString(R.string.studio_lanes_setting_desc), getString(shorts[now[0]]), v -> {
+            now[0] = (now[0] + 1) % modes.length;
+            com.fadcam.ui.faditor.audio.live.LiveLanesSetting.setMode(ctx, modes[now[0]]);
+            ((TextView) v).setText(getString(shorts[now[0]]) + "  ›");
+            if (getActivity() instanceof FaditorEditorActivity) ((FaditorEditorActivity) getActivity()).laneSettingChanged();
+        });
     }
 
     /** His chat, on these settings. */

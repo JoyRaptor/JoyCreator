@@ -368,6 +368,13 @@ public final class HelpBook {
                     "Settings, on the Studio's tool strip, is one line per setting; hold a line, or rest a pen on it, to "
                             + "read what it does. You can also just tell me, \u201cturn the safe zone off\u201d or "
                             + "\u201cdrawers more see-through\u201d, and Undo is on my answer.", "studio", null),
+            new Topic("studio_preview_in_step", "preview in step|preview out of step|preview out of sync|sounds missing in the preview"
+                    + "|sound missing in the preview|preview skips sounds|sound drifts in the preview",
+                    "Preview in step, in the Studio's Settings, plays all your sounds as one mix that stays with the film. "
+                            + "Automatic uses it when a project has more than 16 pieces of sound, or when the phone runs out "
+                            + "of room for them. On uses it always; Off plays each piece by itself, as before. With dissolves "
+                            + "and only a few sounds, Off can sound better. Your exported file is the same whichever you "
+                            + "choose. Or tell me, \u201cpreview in step on\u201d.", "studio", null),
             new Topic("undo", "undo|go back|mistake|redo|history|undo a mistake|undo+mistake|go back a step|made a mistake",
                     "In the Studio, the Undo arrow is just left of the Play button; Redo is on its right. Hold Undo "
                             + "to see the history and jump back several steps. Everything I do is one undo step, or just tell "

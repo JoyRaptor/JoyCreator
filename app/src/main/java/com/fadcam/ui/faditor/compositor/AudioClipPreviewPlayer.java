@@ -42,7 +42,7 @@ import java.util.List;
  *       identical to what every existing seek site computes.</li>
  * </ul>
  */
-public final class AudioClipPreviewPlayer {
+public final class AudioClipPreviewPlayer implements com.fadcam.ui.faditor.audio.live.LanePlayer {
 
     private static final String TAG = "AudioClipPreview";
     public static final long PARK_TOLERANCE_MS = 15L;
@@ -181,6 +181,7 @@ public final class AudioClipPreviewPlayer {
                     .setMediaSourceFactory(new androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context,
                             com.fadcam.ui.faditor.audio.CleanSoundSource.exactExtractors()))   // the same place in a song as the export
                     .build();
+            com.fadcam.ui.faditor.audio.live.LiveLanesSetting.watch(p);
             p.addListener(new Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {

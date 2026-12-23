@@ -5,14 +5,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The 13 Editor settings, asked of Joybot in words, with no AI. This only reads the sentence; the chat does it.
+ * The 14 Editor settings, asked of Joybot in words, with no AI. This only reads the sentence; the chat does it.
  * Pure Java: tested off the phone (HelpQuestionsTest). A question gets an answer from the help book instead.
  */
 public final class StudioSettingsTalk {
     private StudioSettingsTalk() { }
 
     public enum Setting { SEE_THROUGH, WIDE, SECOND_SIDE, LEFT, COLUMN, SAFE_ZONE, TRANSCRIBE, LAYERS_AFTER, ORPHANS,
-        OVERLAP, WAVEFORM, SOUND_DELAY, SELF_CONTAINED }
+        OVERLAP, WAVEFORM, SOUND_DELAY, SELF_CONTAINED, IN_STEP }
 
     /** What was asked. {@code value}: "on"/"off", a choice, a number, "+10"/"-10", or "open". */
     public static final class Ask {
@@ -66,6 +66,9 @@ public final class StudioSettingsTalk {
             return v == null ? null : new Ask(Setting.ORPHANS, v);
         }
         if (has(t, "overlap\\w*") && has(t, "transitions?")) return onOff(Setting.OVERLAP, t);
+        if (has(t, "preview in step")) {
+            return has(t, "(automatic|automatically|auto)") ? new Ask(Setting.IN_STEP, "auto") : onOff(Setting.IN_STEP, t);
+        }
         if (has(t, "waveform visuali[sz]er")) return order(t) ? new Ask(Setting.WAVEFORM, "open") : null;
         if (has(t, "(sound delay|audio delay|a/v sync|av sync|audio sync)") || raw.contains("a/v sync")) {
             Matcher n = NUMBER.matcher(raw);

@@ -82,7 +82,7 @@ public final class HelpQuestionsTest {
                 "why is turning locked", "is present mode on?", "the page keeps turning", "what does kids mode do"})
             check("no finger order: " + t, !com.fadcam.ui.faditor.ai.joybot.FingerTalk.mayBe(t), "it would change the settings");
 
-        // The 13 Editor settings by words: what each sentence asks for. A question never changes one.
+        // The 14 Editor settings by words: what each sentence asks for. A question never changes one.
         for (String[] c : new String[][]{
                 {"drawers more see through", "SEE_THROUGH +10"}, {"make the drawers less see-through", "SEE_THROUGH -10"},
                 {"drawer transparency 60", "SEE_THROUGH 60"}, {"drawers beside the picture", "WIDE beside"},
@@ -94,6 +94,7 @@ public final class HelpQuestionsTest {
                 {"keep the objects when i delete a clip", "ORPHANS reanchor"}, {"ask me about objects on a deleted clip", "ORPHANS ask"},
                 {"turn off overlap at transitions", "OVERLAP off"}, {"open the waveform visualizer", "WAVEFORM open"},
                 {"set sound delay to 120", "SOUND_DELAY 120"}, {"open av sync", "SOUND_DELAY open"},
+                {"turn preview in step off", "IN_STEP off"}, {"preview in step on", "IN_STEP on"}, {"make preview in step automatic", "IN_STEP auto"}, {"what is preview in step", null},
                 {"make this project self contained", "SELF_CONTAINED open"},
                 {"how do i turn off the safe zone", null}, {"what is the safe zone", null}, {"the drawers are broken", null},
                 {"make the text more see through", null}, {"add a safe zone sticker", null}, {"transcribe this clip", null}}) {

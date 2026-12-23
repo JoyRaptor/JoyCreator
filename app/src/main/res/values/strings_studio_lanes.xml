@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AUD-live: how the preview plays a project's sounds -->
+    <string name="studio_lanes_setting_title">Preview in step</string>
+    <string name="studio_lanes_setting_desc">All sounds play as one mix that stays with the film, as in the exported file. Automatic does this when a project has many pieces of sound. Off plays the preview as it did before.</string>
+    <string name="studio_lanes_on">On</string>
+    <string name="studio_lanes_off">Off</string>
+    <string name="studio_lanes_one_silent">One sound can\'t be played here. The rest plays on.</string>
+    <string name="studio_lanes_no_output">The sounds could not be played as one mix. Press Play again: this project\'s preview plays them as it did before.</string>
+</resources>

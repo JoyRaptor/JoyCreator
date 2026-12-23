@@ -3,6 +3,7 @@
   sound_sync.py make <folder> [long]                    the films and sounds the test projects are cut from (long: a 20-minute one)
   sound_sync.py projects <folder> <device dir> [long]   one <name>.json project and <name>.plan.json (what must be heard when) each
   sound_sync.py measure <export> <plan>          prints what it finds; exit 1 = something is off
+  sound_sync.py compare <pcm> <export> <plan>    the preview against the export of the same project, piece by piece: place and loudness
   sound_sync.py hear <pcm> <plan>                the PREVIEW, as the phone's mixer played it (HearProofActivity): lanes against the film's sound
   sound_sync.py selftest <folder>                a perfect film must read as perfect, and each planted fault must be found
 
@@ -114,6 +115,7 @@ def uneven(ms, seed):
 def make(d, long=False):
     os.makedirs(d, exist_ok=True)
     film(f"{d}/film30.mp4", FILM, even(FILM, 30), 1)
+    ff("-f", "lavfi", "-i", "color=c=0x2F6FDF:s=320x180", "-frames:v", 1, f"{d}/still.png")
     film(f"{d}/film60.mp4", FILM, even(FILM, 60), 2, rate=44100, channels=2)
     film(f"{d}/filmvfr.mp4", FILM, uneven(FILM, 3), 3)
     if long:
@@ -126,6 +128,8 @@ def make(d, long=False):
         np.save(f"{d}/{kind}.npy", x.astype("f4"))
         how = {"wav": ["-c:a", "pcm_s16le"], "mp3": ["-c:a", "libmp3lame", "-q:a", 2], "m4a": ["-c:a", "aac", "-b:a", "192k"], "music": ["-c:a", "libmp3lame", "-b:a", "192k"]}[kind]
         ff("-f", "s16le", "-ar", SR, "-ac", 1, "-i", "pipe:0", *how, f"{d}/{kind}.{'mp3' if kind == 'music' else kind}", input=pcm(x))
+    if not long:
+        ff("-i", f"{d}/film30.mp4", "-i", f"{d}/m4a.m4a", "-map", "0:v", "-map", "1:a", "-c", "copy", "-t", FILM / 1000, f"{d}/pip.mp4")
 
 
 # ── the projects ──
@@ -133,20 +137,24 @@ def make(d, long=False):
 class Project:
     def __init__(self, name, device):
         self.where = "file://" + device + ("" if device.endswith("-") else "/")   # "/sdcard/x/TEST-" gives /sdcard/x/TEST-film30.mp4
-        self.name, self.device, self.clips, self.sounds, self.joins, self.groups = name, device, [], [], [], None
+        self.name, self.device, self.clips, self.sounds, self.joins, self.pips, self.groups = name, device, [], [], [], [], None
 
-    def clip(self, src, a, b, speed=1.0, muted=False, length=FILM):
-        self.clips.append((src, a, b, speed, muted, length))
+    def clip(self, src, a, b, speed=1.0, muted=False, length=FILM, picture=False):
+        self.clips.append((src, a, b, speed, muted, length, picture))
 
-    def sound(self, src, a, b, at, lane, length=240_000):
-        self.sounds.append((src, a, b, at, lane, length))
+    def sound(self, src, a, b, at, lane, length=240_000, level=1.0, pan=0.0):
+        self.sounds.append((src, a, b, at, lane, length, level, pan))
+
+    def pip(self, a, b, at):
+        """A picture-in-picture clip with its sound on: pip.mp4 holds the first film's picture and the m4a's sound."""
+        self.pips.append((a, b, at))
 
     def write(self, folder):
         pid = "TEST-sync-" + self.name
         clips, plan, at = [], [], 0
         blend = {j[0]: j[1] for j in self.joins}
-        for i, (src, a, b, speed, muted, length) in enumerate(self.clips):
-            clips.append({"id": f"{pid}-{i}", "sourceUri": self.where + src, "imageClip": False, "inPointMs": a, "outPointMs": b, "sourceDurationMs": length,
+        for i, (src, a, b, speed, muted, length, picture) in enumerate(self.clips):
+            clips.append({"id": f"{pid}-{i}", "sourceUri": self.where + src, "imageClip": picture, "inPointMs": a, "outPointMs": b, "sourceDurationMs": length,
                           "speedMultiplier": speed, "audioMuted": muted, "volumeLevel": 1.0, "rotationDegrees": 0, "flipHorizontal": False, "flipVertical": False,
                           "cropPreset": "none", "cropLeft": 0.0, "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0, "captionsEnabled": False,
                           "captionStyleId": "pop", "captionCenterX": 0.5, "captionCenterY": 0.82, "captionSizeFraction": 0.06, "loopMode": 0, "loopBeforeMs": 0, "loopAfterMs": 0})
@@ -155,11 +163,15 @@ class Project:
                          "clear": [blend.get(i - 1, 0), blend.get(i, 0)]})
             at += span - blend.get(i, 0)
         audio = []
-        for i, (src, a, b, off, lane, length) in enumerate(self.sounds):
+        for i, (src, a, b, off, lane, length, level, pan) in enumerate(self.sounds):
             audio.append({"id": f"{pid}-s{i}", "sourceUri": self.where + src, "sourceDurationMs": length, "inPointMs": a, "outPointMs": b, "offsetMs": off,
-                          "layerId": lane, "volumeLevel": 1.0, "pan": 0.0, "muted": False, "label": src})
-            plan.append({"kind": "sound", "src": src, "from": a, "to": b, "speed": 1.0, "at": off, "span": b - a, "lane": lane})
+                          "layerId": lane, "volumeLevel": level, "pan": pan, "muted": False, "label": src})
+            plan.append({"kind": "sound", "src": src, "from": a, "to": b, "speed": 1.0, "at": off, "span": b - a, "lane": lane, "level": level})
         line = {"clips": clips, "rippleMode": "ripple", "textOverlays": [], "audioClips": audio}
+        if self.pips:
+            line["overlayClips"] = [{**clips[0], "id": f"{pid}-p{i}", "sourceUri": self.where + "pip.mp4", "imageClip": False, "inPointMs": a, "outPointMs": b, "sourceDurationMs": FILM,
+                                     "speedMultiplier": 1.0, "layerId": "video", "overlayStartMs": at, "overlayAudioEnabled": True} for i, (a, b, at) in enumerate(self.pips)]
+            plan += [{"kind": "sound", "src": "m4a.m4a", "from": a, "to": b, "speed": 1.0, "at": at, "span": b - a, "lane": "pip", "level": 1.0} for a, b, at in self.pips]
         if self.joins:
             line["transitions"] = [{"type": "CROSS_DISSOLVE", "durationMs": ms, "clipIndex": i} for i, ms in self.joins]
         if self.groups:
@@ -215,8 +227,43 @@ def projects(folder, device, long=False):
         p.clip(("film30.mp4", "filmvfr.mp4")[i % 2], max(0, a - 300), b)
         if i < 5:
             p.joins.append((i, 400))
+    for name in ("speeds4", "blends4", "pip4"):   # the same with sound lanes over them, for the preview
+        p = new(name)
+        if name == "speeds4":
+            for i, (a, b) in enumerate(cuts(FILM, 16, 7)):
+                p.clip(("film30.mp4", "film60.mp4")[i % 2], a, b, (1.0, 2.0, 0.5, 1.5, 1.0, 1.25)[i % 6])
+        elif name == "blends4":
+            for i, (a, b) in enumerate(cuts(FILM, 6, 8)):
+                p.clip(("film30.mp4", "filmvfr.mp4")[i % 2], max(0, a - 300), b)
+                if i < 5:
+                    p.joins.append((i, 400))
+        else:
+            for a, b in cuts(FILM, 8, 12):
+                p.clip("film30.mp4", a, b)
+            p.pip(1_000, 5_000, 1_500)
+            p.pip(6_000, 9_500, 7_000)
+        for a, b in cuts(11_000, 10, 13):
+            p.sound("wav.wav", 70_000 + a, 70_000 + b, a, "lane-wav")
+            p.sound("mp3.mp3", 80_000 + a, 80_000 + b, a, "lane-mp3")
+        p.sound("music.mp3", 0, 11_000, 0, "lane-music", 130_000)
     p = new("group"); p.clip("film30.mp4", 0, FILM)
     p.sound("wav.wav", 1_000, 1_000 + FILM, 0, "lane-wav"); p.sound("m4a.m4a", 3_333, 3_333 + FILM, 0, "lane-m4a"); p.groups = "lane-m4a"
+    p = new("four25")   # what the preview must stand: 25 pieces on each of four lanes, cut anywhere, some softer, some to one side
+    for a, b in cuts(FILM, 25, 15):
+        p.clip("film30.mp4", a, b)
+    for j, k in enumerate(("wav", "mp3", "m4a", "music")):
+        for i, (a, b) in enumerate(cuts(FILM, 25, 16 + j)):
+            p.sound("music.mp3" if k == "music" else f"{k}.{k}", 40_000 + a * (1 + i % 2), 40_000 + a * (1 + i % 2) + b - a, a, "lane-" + k,
+                    130_000 if k == "music" else 240_000, level=(1.0, 0.5, 0.8)[i % 3], pan=(0.0, 0.0, 0.6, -0.6)[i % 4])
+    p = new("still4")   # the same under a still picture: for an emulator, whose film cannot keep up
+    p.clip("still.png", 0, FILM, muted=True, picture=True)
+    for j, k in enumerate(("wav", "mp3", "m4a", "music")):
+        for a, b in cuts(FILM, 25, 16 + j):
+            p.sound("music.mp3" if k == "music" else f"{k}.{k}", 40_000 + a, 40_000 + b, a, "lane-" + k, 130_000 if k == "music" else 240_000)
+    p = new("long4")   # four whole lanes under one film, to be cut while they play
+    p.clip("film30.mp4", 0, FILM)
+    for j, k in enumerate(("wav", "mp3", "m4a", "music")):
+        p.sound("music.mp3" if k == "music" else f"{k}.{k}", 20_000 + j * 1_000, 20_000 + j * 1_000 + FILM, 0, "lane-" + k, 130_000 if k == "music" else 240_000)
     p = new("cuts200")   # a twenty-minute film
     for a, b in cuts(1_200_000, 200, 10):
         p.clip("long.mp4", a + 20_000, b + 20_000, length=1_260_000)
@@ -275,7 +322,8 @@ def place(got, want, reach):
     n = 1 << int(np.ceil(np.log2(len(got) + len(want))))
     c = np.fft.irfft(np.fft.rfft(got, n) * np.conj(np.fft.rfft(want, n)), n)[:len(got) - len(want) + 1]
     run = np.concatenate([[0], np.cumsum(got ** 2)])
-    size = np.sqrt(np.maximum(1e-12, run[len(want):] - run[:-len(want)]) * max(1e-12, np.dot(want, want)))
+    there = run[len(want):] - run[:-len(want)]
+    size = np.sqrt(np.maximum(max(1e-12, 0.02 * there.max()), there) * max(1e-12, np.dot(want, want)))   # next to nothing resembles anything
     s = c / size
     i = int(np.argmax(s))
     return i - reach, float(s[i])
@@ -410,37 +458,50 @@ def score(plan):
         y = out.setdefault(kind, np.zeros(int(plan["ms"] * 48) + SR, "f4"))
         s = np.array(src.get(p["src"])[int(p["from"] * 48):int(p["to"] * 48)])
         a = int(p["at"] * 48)
-        y[a:a + len(s)] = s[:len(y) - a]
+        y[a:a + len(s)] = s[:len(y) - a] * p.get("level", 1.0)
     return out
 
 
-def hear(pcmfile, planfile, quiet=False, x=None):
+def hear(pcmfile, planfile, quiet=False, x=None, data=None):
     """Every 40 ms: which moment of the film is heard, and which moment of each lane, in the same instant of the recording."""
     plan = json.load(open(planfile))
     if not os.path.isdir(plan["folder"]):
         plan["folder"] = os.path.dirname(os.path.abspath(planfile))
     x = np.fromfile(pcmfile, "<i2").astype("f4") / 32768 if x is None else x
+    if len(x) < SR:
+        said = [f"NOT MEASURED {plan['name']} preview: nothing was recorded"]
+        if not quiet:
+            print(said[0])
+        return 1, said
     got, want, said, bad = split(x), score(plan), [], 0
+    if "film" not in want:   # a still picture: the first lane stands for it, and is checked against the recording's own clock
+        want["film"], got["film"] = want.pop("wav"), got["wav"]
     W_, REACH = 120, 700
     loud = np.flatnonzero(np.abs(got["film"]) > 0.05 * max(1e-9, np.abs(got["film"]).max()))
     if not len(loud) or np.abs(got["film"]).max() < 1e-3:
-        said.append(f"FAIL {plan['name']} preview: the film was never heard")
+        said.append(f"NOT MEASURED {plan['name']} preview: the recording is silent (some phones capture nothing at volume 0)")
         if not quiet:
             print("\n".join(said))
         return 1, said
     # where the project starts in the recording: a second of the film's sound, found anywhere
-    first = loud[0] + 24_000
-    d, sure = place(want["film"][:12 * SR], got["film"][first:first + SR], 0)
+    d = sure = first = 0
+    for f in range(loud[0] + 4_800, min(loud[0] + 6 * SR, len(x) - SR), 9_600):   # where it is clearest: a film may change speed or be blended
+        d_, s_ = place(want["film"][:12 * SR], got["film"][f:f + SR // 2], 0)
+        if s_ > sure + 0.02:
+            d, sure, first = d_, s_, f
+        if sure > 0.97:
+            break
     begin = (first - d) / 48
-    times = np.arange(0, plan["ms"] - W_, 40)
+    times = np.arange(0, len(x) / 48 - begin - W_, 40)   # a film that stops takes longer than the project
+    times = times[begin + times >= loud[0] / 48 + 20]   # it may have been started further on
 
     def track(kind, off):
         """The moment of the project heard at each instant (NaN: not found), and whether there should be something and is nothing."""
-        now = np.full(len(times), np.nan)
+        now, loudness_ = np.full(len(times), np.nan), np.full(len(times), np.nan)
         whole = np.sqrt(np.mean(want[kind] ** 2))
-        gains = []
+        gains, near = [], 0
         for i, t in enumerate(times):
-            o = off[i] if off is not None else 0
+            o = off[i] if off is not None else near   # the film stops for a moment at its cuts: it is looked for where it was last
             a = int((begin + t) * 48)
             g = got[kind][max(0, a):a + W_ * 48]
             c = int((t + o) * 48)
@@ -457,13 +518,15 @@ def hear(pcmfile, planfile, quiet=False, x=None):
                 size = np.sqrt(np.mean(want[kind][lo + d:lo + d + len(g)] ** 2))
                 if s > 0.6 and size > 0.3 * whole:   # between two bursts almost anything looks alike
                     now[i] = (lo + d) / 48
+                    near = now[i] - t
                     gains.append(level / size)
+                    loudness_[i] = level / size
         # silence, 10 ms at a time, by the lane's own time: a lane that is late but whole is not called silent
         def level10(y):
             n = len(y) // 480
             return np.sqrt((y[:n * 480].reshape(n, 480) ** 2).mean(axis=1))
         o = now - times
-        t10 = np.arange(5, plan["ms"] - W_, 10)
+        t10 = np.arange(times[0] + 5, times[-1], 10)
         o = np.interp(t10, times[~np.isnan(o)], o[~np.isnan(o)]) if (~np.isnan(o)).any() else np.zeros(len(t10))
         should, is_ = level10(want[kind]), level10(got[kind])
         mute = 0
@@ -472,12 +535,19 @@ def hear(pcmfile, planfile, quiet=False, x=None):
             near = should[max(0, c - 1):c + 2]
             if gains and len(near) and a < len(is_) and near.min() > 0.5 * whole and is_[a] < 0.18 * np.median(gains) * near.min():
                 mute += 10
+        if data is not None:
+            data[kind] = (times, now, loudness_, off)
         return now, mute
 
     film, hush = track("film", None)
     seen_ = ~np.isnan(film)
+    if seen_.sum() < 3:
+        said.append(f"FAIL {plan['name']} preview: what the lanes are measured by is hardly heard ({int(seen_.sum())} places)")
+        if not quiet:
+            print("\n".join(said))
+        return 1, said
     off = np.interp(times, times[seen_], film[seen_] - times[seen_])   # how far the film's own clock is from the recording's
-    said.append(f"INFO {plan['name']} preview film: heard in {seen_.mean() * 100:.0f}% of the places, silent for {hush} ms; it ran {off.min():+.0f} to {off.max():+.0f} ms against the clock")
+    said.append(f"INFO {plan['name']} preview film: heard in {seen_.mean() * 100:.0f}% of the places, silent for {hush} ms; it ran {off.min():+.0f} to {off.max():+.0f} ms against the clock, and fell {off[0] - off[-1]:.0f} ms behind")
     for kind in want:
         if kind == "film":
             continue
@@ -495,6 +565,92 @@ def hear(pcmfile, planfile, quiet=False, x=None):
     if not quiet:
         print("\n".join(said))
     return bad, said
+
+
+def two(pcmfile, logfile):
+    """How far the recording itself puts two outputs from where Android says they are heard (HearProofActivity, do two)."""
+    import re
+    x = np.fromfile(pcmfile, "<i2").astype("f4") / 32768
+    t = np.arange(4_800) / SR
+    env = np.sin(np.pi * np.arange(4_800) / 4_800)
+    hits = []
+    for a, b in ((600, 3_000), (6_000, 9_000)):
+        w = env * np.sin(2 * np.pi * (a * t + (b - a) * t * t / 0.2))
+        n = 1 << int(np.ceil(np.log2(len(x) + len(w))))
+        c = np.abs(np.fft.irfft(np.fft.rfft(x, n) * np.conj(np.fft.rfft(w, n)), n)[:len(x)])
+        top, at, one = c.max(), [], 0
+        while one < len(c):
+            if c[one] > 0.4 * top:
+                p = one + int(np.argmax(c[one:one + 4_800]))
+                at.append(p / 48)
+                one = p + 12_000
+            else:
+                one += 1
+        groups = []
+        for h in at:   # seven sweeps, half a second apart, for each try
+            if groups and h - groups[-1][-1] < 900:
+                groups[-1].append(h)
+            else:
+                groups.append([h])
+        hits.append(groups)
+    said, off, awake = re.findall(r"TWO (\d+) low (-?\d+) high (-?\d+) known (\w+)", open(logfile, encoding="utf8", errors="ignore").read()), {"asleep": [], "awake": []}, re.findall(r"TWO \d+ .* recorder (\w+)", open(logfile, encoding="utf8", errors="ignore").read())
+    print(f"INFO {len(said)} tries, {len(hits[0])} and {len(hits[1])} found in the recording")
+    for (k, a, b, known), g, h, how in zip(said, *hits, awake or ["asleep"] * len(said)):
+        real, rec = (int(b) - int(a)) / 1000, h[0] - g[0]
+        print(f"INFO try {k}: the second begins {real:.1f} ms after the first, the recorder {how}, Android says ({known}); in the recording {rec:.1f} ms: the recording is off by {rec - real:+.1f} ms")
+        if known == "true":
+            off[how].append(rec - real)
+    for how, o in off.items():
+        if o:
+            print(f"INFO with the recorder {how} it puts the second output {min(o):+.1f} to {max(o):+.1f} ms from where it is (middle {np.median(o):+.1f}), against the first")
+    return 0
+
+
+def compare(pcmfile, export, planfile):
+    """Where each piece of each lane is against the film, and how loud: in the preview and in the export of the same project."""
+    plan = json.load(open(planfile))
+    a, b = {}, {}
+    _, said = hear(pcmfile, planfile, quiet=True, data=a)
+    print("\n".join(said))
+    hear("", planfile, quiet=True, x=heard(export), data=b)
+    if "film" not in a or "film" not in b:
+        print(f"NOT MEASURED {plan['name']}: one of the two is silent")
+        return 1
+    bad = 0
+
+    def piece(d, kind, p):
+        t, now, loud, off = d[kind]
+        i = (t >= p["at"]) & (t + 120 <= p["at"] + p["span"]) & ~np.isnan(now)
+        if i.sum() < 2:
+            return None
+        return np.median((t + off - now)[i]), 20 * np.log10(np.median(loud[i]))
+
+    ref = [20 * np.log10(np.nanmedian(d["film"][2])) for d in (a, b)]
+    for kind in a:
+        if kind == "film":
+            continue
+        place_, level = [], []
+        lost = 0
+        for p in plan["pieces"]:
+            if p["kind"] == "film" or p["src"].split(".")[0] != kind:
+                continue
+            x, y = piece(a, kind, p), piece(b, kind, p)
+            if y is None:
+                continue
+            if x is None:
+                lost += 1
+                continue
+            place_.append(x[0] - y[0])
+            level.append((x[1] - ref[0]) - (y[1] - ref[1]))
+        if not place_:
+            print(f"FAIL {plan['name']} {kind}: nothing to compare")
+            bad = 1
+            continue
+        q, l = np.abs(place_), np.array(level)
+        ok = q.max() <= 20 and np.abs(l).max() <= 1.0 and not lost
+        bad |= not ok
+        print(("PASS " if ok else "FAIL ") + f"{plan['name']} {kind}, preview against export: {len(q)} pieces, place within {q.max():.1f} ms (middle {np.median(place_):+.1f}), loudness {l.min():+.1f} to {l.max():+.1f} dB" + (f", {lost} not heard in the preview" if lost else ""))
+    return bad
 
 
 # ── does it see what it should? ──
@@ -577,6 +733,10 @@ if __name__ == "__main__":
         projects(sys.argv[2], sys.argv[3], "long" in sys.argv[4:])
     elif what == "measure":
         sys.exit(measure(sys.argv[2], sys.argv[3])[0])
+    elif what == "compare":
+        sys.exit(compare(sys.argv[2], sys.argv[3], sys.argv[4]))
+    elif what == "two":
+        sys.exit(two(sys.argv[2], sys.argv[3]))
     elif what == "hear":
         sys.exit(hear(sys.argv[2], sys.argv[3])[0])
     elif what == "selftest":

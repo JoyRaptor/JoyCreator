@@ -61,6 +61,23 @@
         <item quantity="other">%1$d cut, %2$s s shorter. Tap a + to put one back.</item>
     </plurals>
 
+    <string name="sound_voices">Voices</string>
+    <string name="sound_voices_even">Even out by itself</string>
+    <string name="sound_voices_quieter">%1$s is about %2$d dB quieter</string>
+    <string name="sound_voices_quiet_parts">The quiet moments are about %1$d dB quieter</string>
+    <string name="sound_voices_is_even">It is even already</string>
+    <string name="sound_voices_nobody">Nobody is heard in it</string>
+    <string name="sound_voices_no_names">Name whoever talks most, then pick the others\' words and press Who. Each person gets a volume of their own.</string>
+    <string name="sound_voices_more_names">Somebody missing? Pick their words, then press Who.</string>
+    <string name="sound_voices_name">Say who talks</string>
+    <string name="sound_voices_step">%1$s\'s volume</string>
+    <string name="sound_voices_db">%1$s dB</string>
+    <string name="sound_voices_note">Even out, and a volume for each person. Set it in the close-up, under Voices.</string>
+    <string name="sound_who">Who</string>
+    <string name="sound_who_title">Who says this?</string>
+    <string name="sound_who_nobody">No name</string>
+    <string name="sound_who_done">%1$s. Voices sets how loud they are.</string>
+
     <string name="sound_send">Send</string>
     <string name="sound_send_title">Send just the sound</string>
     <string name="sound_send_m4a">Small and clear, for phones, computers and most apps</string>

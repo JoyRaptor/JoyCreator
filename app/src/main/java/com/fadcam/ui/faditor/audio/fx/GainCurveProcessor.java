@@ -9,8 +9,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * A card that turns the sound down along a curve worked out for it ({@link AudioFxCard#curveMs}): music that steps back
- * for a voice. The curve may be another one from one moment to the next while it plays; it glides there.
+ * A card that turns the sound down, or up, along a curve worked out for it ({@link AudioFxCard#curveMs}): music that steps back
+ * for a voice, a quiet voice that is brought up ({@link VoiceTurns}). The curve may be another one from one moment to the next while it plays; it glides there.
  */
 final class GainCurveProcessor extends BaseAudioProcessor {
     private static final int BLOCK = 16;
@@ -61,7 +61,7 @@ final class GainCurveProcessor extends BaseAudioProcessor {
                 double g = gain + (next - gain) * (i + 1) / n;
                 for (int k = 0; k < ch; k++) {
                     short x = in.getShort();
-                    out.putShort(g == 1 ? x : (short) Math.round(x * g));
+                    out.putShort(g == 1 ? x : g < 1 ? (short) Math.round(x * g) : SoftLimit.toPcm16((float) (x / 32768.0 * g)));
                 }
             }
             gain = next;

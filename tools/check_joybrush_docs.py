@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -76,11 +77,27 @@ def _local_target(root: Path, document: Path, target: str) -> Path | None:
     return destination.resolve()
 
 
+def _left_out(root: Path) -> set[str]:
+    """Files git has but this copy leaves out (.githooks/post-checkout), and the folders they are in."""
+    try:
+        listing = subprocess.run(["git", "-c", "core.quotePath=false", "-C", str(root), "ls-files", "-t", "--", "tasks"],
+                                 capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return set()
+    found = set()
+    for line in listing.splitlines():
+        if line.startswith("S "):
+            path = Path(line[2:])
+            found.update(p.as_posix() for p in (path, *path.parents))
+    return found
+
+
 def check(root: Path) -> tuple[list[str], int]:
     """Return actionable errors and the number of local links checked."""
     errors = []
     checked = 0
     root = root.resolve()
+    left_out = _left_out(root)
     for relative_document in LIVE_DOCUMENTS:
         document = root / relative_document
         if not document.is_file():
@@ -92,7 +109,8 @@ def check(root: Path) -> tuple[list[str], int]:
             if resolved is None:
                 continue
             checked += 1
-            if not resolved.exists():
+            in_git = resolved.is_relative_to(root) and resolved.relative_to(root).as_posix() in left_out
+            if not resolved.exists() and not in_git:
                 errors.append(
                     f"{relative_document.as_posix()}:{line_number}: "
                     f"missing local link target {target!r} (resolved to {resolved})"

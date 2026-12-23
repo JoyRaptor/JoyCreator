@@ -60,6 +60,8 @@ git -C "C:/+Projects/JoyCreator" worktree add C:/Temp/<topic>-<yyyymmdd> -b <har
 - **Disk (12-09, C: was full):** the cloud-build cache is `C:\Temp\jc-cloud-cache` (never D:, exFAT hangs) (set `JOY_CLOUD_CACHE` to override) and
   never evicts a build a pending queue entry names; `phone-queue-add.ps1 -Apk` keeps its own copy of the APK in
   `C:\Temp\phone-queue\apk\<entry>\` and points the entry at it. **Worktrees go on C: only (12-09): `.\tools\new-worktree.ps1 -Name <topic>` makes `C:\Temp\jc-<topic>` with a timeout, `-Remove <topic>` after landing. D: is exFAT on removable media: `git worktree add` there hangs (a dozen did), so the helper refuses it.**
+  **A new worktree leaves out the old pictures and videos under `tasks/` (12-22, `.githooks/post-checkout`; 490 MB instead of 1.1 GB).** They are not deleted: `git status` is clean, and new pictures add and commit as always. Look at an old one in the main folder, or `git show HEAD:tasks/screens/<path> > <scratch>/x.png`. All of them back in this copy: `git sparse-checkout disable`. To replace an old one: `git add --sparse <path>`.
+  **`build\cloud` is cleaned every hour (12-22): builds after 3 days, emulator runs after 7**, unless a queue entry or a file in `tasks/` names the folder or its run number. A picture that is proof belongs in `tasks/screens`; `build\cloud` also goes when the session is archived.
 - **Queueing a phone check (12-09):** use `tools\phone-queue-add.ps1 -Script <file.ps1> -Name NN-worker-what -Apk <apk>` instead of
   copying into `C:\Temp\phone-queue\pending\`. It refuses, with a plain message and nothing queued, when the APK was never
   downloaded (`build\cloud\` empty), is a half download, or a path in the script is missing, so no entry burns a slot.

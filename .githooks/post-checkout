@@ -1,0 +1,16 @@
+#!/bin/sh
+# A brand-new project copy (git worktree add) leaves out the evidence pictures under tasks/ that exist today: about 640 MB of 1.1 GB.
+# Nothing is lost: they stay in git, and every other file is there. Existing copies, the main folder and clones are never touched.
+#   Read one:            git show HEAD:tasks/screens/<path> > <somewhere>/x.png
+#   Bring them all back: git sparse-checkout disable        (this copy only)
+#   Replace an old one:  git add --sparse <path>            (new pictures add as always)
+#   Never leave any out: git config joycreator.fullcopies true
+# If anything here fails, the copy simply stays full.
+case "$1" in *[!0]*) exit 0 ;; esac                                             # not a new copy
+case "$(git rev-parse --absolute-git-dir)" in */worktrees/*) ;; *) exit 0 ;; esac   # the main folder or a clone
+[ "$(git config --bool joycreator.fullcopies)" = true ] && exit 0
+[ "$(git config --bool extensions.worktreeConfig)" = true ] || exit 0           # else the setting would reach every copy
+list=$(git -c core.quotePath=false ls-files -- tasks | grep -iE '\.(png|jpe?g|webp|gif|mp4)$' | grep -v '^"' | sed 's/[][*?\\]/\\&/g; s/ $/\\ /; s|^|!/|')
+[ -n "$list" ] || exit 0
+printf '/*\n%s\n' "$list" | git sparse-checkout set --no-cone --stdin > /dev/null 2>&1 || git sparse-checkout disable > /dev/null 2>&1
+exit 0

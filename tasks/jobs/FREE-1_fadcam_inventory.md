@@ -155,22 +155,39 @@ the [REB-REMOTE card](REB-REMOTE_remote_rebuild_smaller.md).
 
 **Cut:** focus, exposure and mirror in the browser (owner's picks, 12-10), "watch only", the auto-lock timer, the alarm's sounds.
 
-## 12-23 Hover widget: the owner's picks (build this)
+## 12-23 Hover widget: the owner's picks (built 12-23)
 Owner: "I really like the interface. I think you did an excellent job. The organization, I do think it is actually better. And easier and more accessible."
 **Exact:** Hover widget: Fan. Tab: Glass sliver. Panel: Doodled glass. Joybot: He sits on it. (page https://claude.ai/artifact/MCqF1MuZ1A3FQ42erJqPsz)
 
-- [ ] 1. Record button while recording: a red, happy Joybot in the black circle, pulsing. No red square.
-- [ ] 2. Quiet tab: the slant in black with only a caret, in the magenta gradient. Recording: the caret pulses red. Paused: full yellow, pulsing.
-- [ ] 3. Paused, everywhere: the Joybot in the record button goes from pulsing red to blinking yellow. "It's very important that people understand what mode they're on."
-- [ ] 4. Joybot peeking as the tab is an option in settings. Off: magenta gradient with Joybot knocked out. Recording: a red pulsing Joybot on a black tab. Paused: Joybot blinking yellow.
-- [ ] 5. The tab's corners are fully rounded, so it hugs the record button's edge.
-- [ ] 6. "Nearly black" becomes real black with Studio's film graffiti texture (Studio's own, reused).
-- [ ] 7. Opening by tapping the edge is a settings option (edge swipes fight with some Samsung phones).
-- [ ] Red and yellow also differ in movement: a slow pulse for recording, a distinct blink for paused (colour-blind people). Look at what the film itself catches of the tab and Joybot.
-- [ ] The lobby's switch wears the widget's own mark, the same as the tab's: a tapping finger does not say "screen recorder" (project lead, 12-23). Reuse an icon we already have. Same mark on the Quick Settings tile and the Capture room's Overlay pill.
-- [ ] No "Annotation Disabled - Use phone normally" message when the widget is switched on (seen 12-23): it reads as a fault.
-- [ ] One touch back to the app after drawing, as on the page: the X stops drawing and the panel leaves.
-- [ ] All 104 contract lines pass on the new one; the old widget stays selectable until the owner has used the new one on their phone.
+- [x] 1. Record button while recording: a red, happy Joybot in the black circle, pulsing. No red square.
+- [x] 2. Quiet tab: the slant in black with only a caret, in the magenta gradient. Recording: the caret pulses red. Paused: full yellow, pulsing.
+- [x] 3. Paused, everywhere: the Joybot in the record button goes from pulsing red to blinking yellow. "It's very important that people understand what mode they're on."
+- [x] 4. Joybot peeking as the tab is an option in settings. Off: magenta gradient with Joybot knocked out. Recording: a red pulsing Joybot on a black tab. Paused: Joybot blinking yellow.
+- [x] 5. The tab's corners are fully rounded, so it hugs the record button's edge.
+- [x] 6. "Nearly black" becomes real black with Studio's film graffiti texture (Studio's own, reused).
+- [x] 7. Opening by tapping the edge is a settings option (edge swipes fight with some Samsung phones).
+- [x] Red and yellow also differ in movement: a slow pulse for recording, a distinct blink for paused (colour-blind people). Look at what the film itself catches of the tab and Joybot.
+- [x] The lobby's switch wears the widget's own mark, the same as the tab's: a tapping finger does not say "screen recorder" (project lead, 12-23). Reuse an icon we already have. Same mark on the Quick Settings tile and the Capture room's Overlay pill.
+- [x] No "Annotation Disabled - Use phone normally" message when the widget is switched on (seen 12-23): it reads as a fault.
+- [x] One touch back to the app after drawing, as on the page: the X stops drawing and the panel leaves.
+- [x] All 104 contract lines pass on the new one; the old widget stays selectable until the owner has used the new one on their phone.
+
+**Built and landed 12-23**, emulator only. Pictures: `tasks/screens/hover-fan-20261223/`. How three points were read:
+- 7: a tap on the tab always opens the fan. "Slide out of the tab to pick" is the choice that can be switched off, for phones where edge swipes fight.
+- The film catches the small tab and what you draw. The open fan holds the take (setting G1), so it is not in the film.
+- Left: the owner's own use, a real take on a real phone, and the small bar, which still looks classic.
+
+### Scoreboard: the floating recorder
+Touches from the closed tab, the app in front.
+
+| Job | Classic | Fan |
+|---|---|---|
+| Record | 2 | 1 (slide) or 2 |
+| Pause, stop | 2 | 1 or 2 |
+| Start drawing | 3 (open, switch on, close) | 1 or 2 |
+| Change colour | 3 or more (open, unfold the tools, colour, close) | 1 or 2 |
+| Stop drawing, back to the app | 3 (open, switch off, close) | 1 or 2 |
+| Layers, pages, boards, clear | 3 (open, unfold, tap) | 3 (open, More, tap) |
 
 ## 12-23 "Start recording?" asked every time
 Owner: "that blasted screen recording warning showing up every time... It should be that it asks for permission once."

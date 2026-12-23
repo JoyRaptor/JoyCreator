@@ -93,3 +93,16 @@ lanes nothing runs out, but they sit 17 to 41 ms ahead: `AudioLayerSync` measure
    playing). Then `HearProofActivity` at volume 0: 25 pieces on each of FOUR lanes, play, scrub, play, cut while playing,
    Undo: within 20 ms of the film, no silence that is not in the project. Memory before and after, also on a 2 GB emulator.
 10. **Not in it.** The film's own player, picture-in-picture sound and scrub sound stay as they are.
+
+## After AUD-live: the sound cards of the sound editor (W1-P014, the owner's picks A4 B4 C1 D2 E1 F3 G1 H1 I1, 2026-12-23; not begun)
+
+player-toolkit owns W1-P014 (picking, seams, words, close-up); files are agreed with it before anything is built. Ours:
+- **E1** Clean, Quiet and Bleep on just a stretch: a card shown as a bar under the wave, with a short melt at both ends.
+- **G1** Music that steps back by itself and keeps listening, on as soon as music is added.
+- **H1** Send by purpose: for a friend (small M4A), for a podcast (MP3 at podcast loudness, measured on the whole mix), to keep (WAV).
+- **F3** Two voices: even out by itself, and a volume for each named person.
+
+What the mix (AUD-live) must leave room for: a loudness that changes along the film for a whole lane (G1, F3), worked out ahead
+from the sounds themselves and read by both the preview and the export. The mix cannot listen to the film's own sound, which has
+a player of its own, so a voice in the film can only be followed that way. A card with a beginning and an end (E1) is a step in the
+piece's own chain. H1 is the export's business; the preview only needs the same loudness.

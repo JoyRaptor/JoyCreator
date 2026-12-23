@@ -985,14 +985,26 @@ class OraExportTest {
         assertTrue(message.contains("65535"), "and the ceiling: $message")
     }
 
+    /** A page from a 12-megapixel photo, and A4 at 300 dpi: layered files render in bands, so both export whole. */
+    @Test
+    fun aPagePastOneRenderStillExportsWithItsLayers() {
+        for (rect in listOf(RectPx(0, 0, 4000, 3000), RectPx(0, 0, 2480, 3508))) {
+            val c = contents(doc(boardRect = rect, boards = listOf(Board(BOARD, "Board 1", BoardKind.CANVAS, rect))))
+            val ora = ByteArrayOutputStream().also { OraExport.write(it, c, BOARD, null, true) }
+            assertTrue(ora.size() > 0)
+            val psd = ByteArrayOutputStream().also { PsdExport.write(it, c, BOARD, null, true) }
+            assertTrue(psd.size() > 0)
+        }
+    }
+
     @Test
     fun refusesABoardOverTheRenderBudgetWithTheSameNumberTheRendererWouldGive() {
-        val rect = RectPx(0, 0, 4096, 2049)
+        val rect = RectPx(0, 0, 4096, 4097)
         val board = Board(BOARD, "Board 1", BoardKind.CANVAS, rect)
-        val wanted = 4096L * 2049
+        val wanted = 4096L * 4097
         val message = refusal(contents(doc(boardRect = rect, boards = listOf(board))))
         assertTrue(message.contains("$wanted"), "names the pixel count it wanted: $message")
-        assertTrue(message.contains("8388608"), "and the budget: $message")
+        assertTrue(message.contains("16777216"), "and the budget: $message")
         // And the TYPE: this is our own refusal, not the renderer's, and not an OutOfMemoryError.
         // One `catch` at the export button is the whole promise of this file.
         assertTrue(message.startsWith("board \"$BOARD\" is"), message)

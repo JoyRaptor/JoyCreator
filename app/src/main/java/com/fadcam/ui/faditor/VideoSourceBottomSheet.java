@@ -222,7 +222,7 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
     @NonNull
     private View createBlankAudioRow(@Nullable Typeface iconFont, float dp) {
         LinearLayout row = SheetKit.detailRow(requireContext(), "graphic_eq", Studio.AUDIO,
-                getString(R.string.studio_videosource_blank_audio_title), getString(R.string.studio_videosource_blank_audio_sub),
+                getString(R.string.sound_door), getString(R.string.sound_door_sub),
                 SheetKit.chevron(requireContext()), true);
         row.setOnClickListener(v -> {
             dismiss();

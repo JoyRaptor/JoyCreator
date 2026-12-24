@@ -3,7 +3,7 @@
 # exports/ and tools/svg_matches_png.py compares each SVG (drawn by a browser) with its PNG on the PC.
 adb logcat -G 4M
 adb logcat -c
-adb shell am start -W -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench words --el jb_start_ms 8000 >/dev/null
+adb shell am start -W -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench words --ez jb_palm "${BENCH_PALM:-false}" --el jb_start_ms 8000 >/dev/null
 for i in $(seq 1 240); do
     sleep 3
     [ "$i" = 14 ] && shot during

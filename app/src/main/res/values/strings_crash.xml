@@ -9,6 +9,7 @@
     <string name="crash_offer_not_now">Not now</string>
     <string name="crash_offer_see">See what\'s in it</string>
     <string name="crash_offer_report_title">What the report holds</string>
+    <string name="crash_offer_no_app">No app on this phone can send it.</string>
     <string name="crash_offer_chooser">Send the crash report with</string>
     <string name="crash_offer_subject">Joy Creator crash report (%1$s)</string>
 </resources>

@@ -1,16 +1,22 @@
 package cc.joycreator.crash;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,7 +24,12 @@ import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 
 import com.fadcam.R;
+import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.faditor.export.ExportService;
+
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * On the launch after a crash or freeze, the first screen asks "Send this crash report?" (CRASH-1). Opt-in every
@@ -26,14 +37,36 @@ import com.fadcam.ui.faditor.StudioDialog;
  * Not now deletes it. "See what's in it" shows the exact text first. No server, no analytics, no tracking: nothing
  * leaves the phone unless the user sends it.
  *
+ * <p>One crash is asked about once (12-23): the report leaves the phone's files the moment the card is up, so an app
+ * closed without an answer does not ask again. Any answer ends it; Back and a tap beside the card mean Not now. The card
+ * belongs to the screen in front, comes back when that screen is made again (a turned phone), and waits while something
+ * records or exports.</p>
+ *
  * <p>Only in the app's main process, and never while an instrumented test drives the app (a test's own crash
  * must not cover the next test's screen), unless a test asks for it ({@link #allowUnderTest}).</p>
  */
 public final class CrashOffer implements Application.ActivityLifecycleCallbacks {
 
+    private static final long SETTLE_MS = 1200, BUSY_MS = 5000;
+
+    /** The app's own services that are recording while they are in the foreground. */
+    private static final List<String> RECORDERS = Arrays.asList(
+            com.fadcam.services.RecordingService.class.getName(),
+            com.fadcam.dualcam.service.DualCameraRecordingService.class.getName(),
+            com.fadcam.fadrec.services.ScreenRecordingService.class.getName(),
+            com.fadcam.ui.capture.voice.VoiceRecordService.class.getName());
+
     /** A test that checks the offer itself turns it on. */
     @VisibleForTesting public static volatile boolean allowUnderTest;
-    private static boolean offeredThisProcess;
+
+    // ── Main thread only ──
+    /** The report being asked about, from the card's first showing to the answer. */
+    @Nullable private static String asking;
+    /** The card (or the report's own text) on the screen, and the screen it stands on. */
+    @Nullable private static Dialog card;
+    @Nullable private static Activity host;
+    /** The screen the person is on. */
+    @Nullable private static Activity front;
 
     private CrashOffer() { }
 
@@ -45,29 +78,62 @@ public final class CrashOffer implements Application.ActivityLifecycleCallbacks 
 
     /** Test seam: as if the app had just started. */
     @VisibleForTesting
-    public static void resetForTest() { offeredThisProcess = false; }
+    public static void resetForTest() {
+        new Handler(Looper.getMainLooper()).post(() -> {
+            putAway();
+            asking = null;
+        });
+    }
 
     @Override
     public void onActivityResumed(@NonNull Activity a) {
-        if (offeredThisProcess || a instanceof com.fadcam.SplashActivity) return;
-        if (underInstrumentation() && !allowUnderTest) return;
-        final String report = CrashCatcher.pending(a);
-        if (report == null) return;
-        offeredThisProcess = true;
-        a.getWindow().getDecorView().postDelayed(() -> ask(a, report), 1200);   // after the screen has settled
+        front = a;
+        if (card != null && host != a && host != null && host.isFinishing()) putAway();   // its screen is leaving
+        askSoon(a, SETTLE_MS);   // after the screen has settled
     }
 
-    static void ask(@NonNull Activity a, @NonNull String report) {
-        if (a.isFinishing() || a.isDestroyed()) { offeredThisProcess = false; return; }
+    @Override
+    public void onActivityPaused(@NonNull Activity a) {
+        if (front == a) front = null;
+    }
+
+    @Override
+    public void onActivityDestroyed(@NonNull Activity a) {
+        if (host != a) return;
+        putAway();   // not an answer (a turned phone, a screen that closed itself): the screen in front asks on
+        if (front != null) askSoon(front, SETTLE_MS);
+    }
+
+    @Nullable
+    private static String waiting(@NonNull Context c) { return asking != null ? asking : CrashCatcher.pending(c); }
+
+    private static void askSoon(@NonNull Activity a, long ms) {
+        if (a instanceof com.fadcam.SplashActivity || card != null) return;
+        if (underInstrumentation() && !allowUnderTest) return;
+        if (waiting(a) != null) a.getWindow().getDecorView().postDelayed(() -> ask(a), ms);
+    }
+
+    private static void ask(@NonNull Activity a) {
+        // Another screen came to the front meanwhile: that one asks when it has settled.
+        if (a != front || a.isFinishing() || a.isDestroyed() || card != null) return;
+        final String report = waiting(a);
+        if (report == null) return;
+        if (busy(a)) {
+            askSoon(a, BUSY_MS);
+            return;
+        }
         boolean froze = CrashReport.FREEZE.equals(CrashReport.kindOf(report));
-        StudioDialog.builder(a)
+        host = a;
+        card = StudioDialog.builder(a)
                 .setTitle(R.string.crash_offer_title)
                 .setMessage(froze ? R.string.crash_offer_froze : R.string.crash_offer_crashed)
                 .setPositiveButton(R.string.crash_offer_send, (d, w) -> send(a, report))
-                .setNegativeButton(R.string.crash_offer_not_now, (d, w) -> CrashCatcher.clear(a))
+                .setNegativeButton(R.string.crash_offer_not_now, (d, w) -> over())
                 .setNeutralButton(R.string.crash_offer_see, (d, w) -> show(a, report))
-                .setCancelable(false)
+                .setOnCancelListener(d -> over())
                 .show();
+        asking = report;
+        CrashCatcher.clear(a);
     }
 
     /** The exact text, before deciding. */
@@ -84,28 +150,67 @@ public final class CrashOffer implements Application.ActivityLifecycleCallbacks 
         ScrollView s = new ScrollView(a);
         s.addView(t);
         s.setLayoutParams(new android.view.ViewGroup.LayoutParams(-1, Math.round(320 * d)));
-        StudioDialog.builder(a)
+        host = a;
+        card = StudioDialog.builder(a)
                 .setTitle(R.string.crash_offer_report_title)
                 .setView(s)
                 .setPositiveButton(R.string.crash_offer_send, (dd, w) -> send(a, report))
-                .setNegativeButton(R.string.crash_offer_not_now, (dd, w) -> CrashCatcher.clear(a))
-                .setCancelable(false)
+                .setNegativeButton(R.string.crash_offer_not_now, (dd, w) -> over())
+                .setOnCancelListener(dd -> over())
                 .show();
     }
 
-    /** Android's share sheet with the plain text; the report is gone from the phone once handed over. */
-    static void send(@NonNull Activity a, @NonNull String report) {
+    /** Android's share sheet with the plain text. */
+    private static void send(@NonNull Activity a, @NonNull String report) {
+        over();
         Intent send = new Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
                 .putExtra(Intent.EXTRA_SUBJECT, a.getString(R.string.crash_offer_subject, CrashCatcher.appLine()))
                 .putExtra(Intent.EXTRA_TEXT, report);
         try {
             a.startActivity(Intent.createChooser(send, a.getString(R.string.crash_offer_chooser)));
-            CrashCatcher.clear(a);
         } catch (ActivityNotFoundException e) {
-            // nothing on the phone can take text: keep it for next time
-            offeredThisProcess = false;
+            JoyToast.warn(a, R.string.crash_offer_no_app, Toast.LENGTH_LONG).show();
         }
+    }
+
+    /** Answered, whichever way: this crash is never asked about again. */
+    private static void over() {
+        asking = null;
+        card = null;
+        host = null;
+    }
+
+    private static void putAway() {
+        Dialog d = card;
+        card = null;
+        host = null;
+        if (d == null) return;
+        try {
+            d.dismiss();
+        } catch (RuntimeException ignored) {
+            // its window went with its screen
+        }
+    }
+
+    /**
+     * Something is being recorded or exported: an export (another process: its notice says so), a microphone in use, or one
+     * of the app's own recorders.
+     */
+    private static boolean busy(@NonNull Context c) {
+        if (ExportService.isRunning(c)) return true;
+        try {
+            AudioManager audio = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            if (audio != null && !audio.getActiveRecordingConfigurations().isEmpty()) return true;
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return false;
+            for (ActivityManager.RunningServiceInfo s : am.getRunningServices(100)) {   // Android lists only the app's own
+                if (s.foreground && RECORDERS.contains(s.service.getClassName())) return true;
+            }
+        } catch (RuntimeException ignored) {
+            // cannot tell: the card is only a question
+        }
+        return false;
     }
 
     private static boolean mainProcess(@NonNull Context c) {
@@ -128,8 +233,6 @@ public final class CrashOffer implements Application.ActivityLifecycleCallbacks 
 
     @Override public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) { }
     @Override public void onActivityStarted(@NonNull Activity a) { }
-    @Override public void onActivityPaused(@NonNull Activity a) { }
     @Override public void onActivityStopped(@NonNull Activity a) { }
     @Override public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) { }
-    @Override public void onActivityDestroyed(@NonNull Activity a) { }
 }

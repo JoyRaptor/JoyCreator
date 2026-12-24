@@ -71,12 +71,11 @@ tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null || say "STEP no File
 tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; shot export_menu; listing export_menu 40
 tap_text "Choose a format" >/dev/null; settle 3; shot formats; listing formats 40; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot chosen; listing chosen 40
 tap_text "Export Animation" >/dev/null || say "STEP no Export button on the sheet"
-# the note about the paper is up for a few seconds only: catch it, take its offer, then undo
-note() { for i in $(seq 1 30); do settle 2; dump note; grep -q "$1" /tmp/ui.xml && return 0; done; return 1; }
-if note "the paper"; then shot landed_note; listing landed 60
-    tap_text "Hide the paper" >/dev/null || tap_text "Show the paper" >/dev/null || say "STEP no paper button"; settle 4; shot paper_tapped
-    tap_text btn_undo >/dev/null || say "STEP no undo"; settle 4; shot paper_undone
-else say "STEP no paper note on landing"; fi
+# the note about the paper is up for a few seconds only: take its offer as soon as it can be read, then undo
+take() { for i in $(seq 1 12); do dump note; if grep -q "the paper" /tmp/ui.xml; then shot "$1_note"
+        tap_text "the paper" >/dev/null; settle 4; shot "$1_tapped"; tap_text btn_undo >/dev/null; settle 4; shot "$1_undone"; return 0; fi
+    shot "$1_wait$i"; done; return 1; }
+take first || say "STEP no paper note on landing"
 listing after_send 60; probe 06_sent_to_studio
 
 # ---- a title and a song
@@ -88,10 +87,10 @@ tap_text "Music or sound" >/dev/null || say "STEP no Music or sound"; settle 5; 
 tap_text "=Files" >/dev/null || tap_text "From files" >/dev/null || tap_text "Import" >/dev/null; settle 6
 if ! has "teen_song_TEST"; then tap_text "Show roots" >/dev/null; settle 2; tap_text "Downloads" >/dev/null; settle 3; fi
 tap_text "teen_song_TEST" >/dev/null || say "STEP song not found in the picker"; settle 10; listing after_song 60; probe 11_song_added
-# the title: the Text tool on the bottom row, after letting go of the clip
-adb shell input tap $((W / 2)) $((H * 8 / 100)); settle 2; listing toolbar 60
-for i in 1 2 3; do has "=Text" && break; adb shell input swipe $((W * 85 / 100)) $((H - 110)) $((W * 25 / 100)) $((H - 110)) 300; settle 2; done
-tap_text "=Text" >/dev/null || say "STEP no Text tool"; settle 5; listing title_room 60
+# the title: the Text tool is on the bottom row once nothing is held; tap an empty lane to let go
+adb shell input tap $((W * 25 / 100)) $((H * 64 / 100)); settle 3; listing toolbar 60
+for i in 1 2 3 4; do has "tool_text" && break; adb shell input swipe $((W * 85 / 100)) $((H - 110)) $((W * 25 / 100)) $((H - 110)) 300; settle 2; done
+tap_text "tool_text" >/dev/null || say "STEP no Text tool"; settle 5; listing title_room 60; shot title_tool
 adb shell input text "My%sfirst%scartoon"; settle 3; probe 08_title_typing
 tap_text "=Done" >/dev/null || tap_text "=Add" >/dev/null || key 4; settle 4; listing titled 60; probe 09_titled
 
@@ -111,7 +110,7 @@ tap_text "Joybot" >/dev/null; settle 4; tap_text "Files:" >/dev/null || tap_text
 tap_text "Whole drawing" >/dev/null || say "STEP no Whole drawing"; settle 3; shot second_menu; listing second_menu 40
 tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio row"; settle 15; shot where_to; listing where_to 30
 tap_text "Animation" >/dev/null || tap_text "My" >/dev/null || say "STEP no project to choose"
-if note "the paper"; then shot second_landing; listing second_note 60; else say "STEP no paper note the second time"; fi
+take second || say "STEP no paper note the second time"; shot second_landing
 probe 16_into_the_film
 adb shell 'find /sdcard/Documents/JoyCreatorTest /sdcard/Download /sdcard/Movies -type f -exec ls -l {} \;' 2>/dev/null | tr -d '\r' > "$OUT/files.txt"; cat "$OUT/files.txt"
 adb logcat -d | grep -E "OutOfMemory|lowmemorykiller|Low on memory|JoyBrushSave.*too little" | tail -20 > "$OUT/memory_lines.txt"; cat "$OUT/memory_lines.txt"

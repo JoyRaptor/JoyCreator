@@ -47,11 +47,12 @@ def at(keys, t):
     return keys[-1][1]
 
 
-def sweep(p, across, frames=170):
-    """The pin at p swung about, across or up and down, and let go. Returns the seconds it took."""
+def sweep(p, across, frames=45):
+    """The pin at p swung about, across or up and down, and let go. Returns the seconds it took (about 80 ms a frame on the
+    cloud: the drag must end well before the 8 s film does)."""
     out = []
     for i in range(frames):
-        d = 27 * j.DENSITY * math.sin(i / 16.)
+        d = 27 * j.DENSITY * math.sin(i / 6.)
         out.append({0: (p[0] + (d if across else 0), p[1] + (0 if across else d), .6)})
     t = time.time()
     s.play(out)
@@ -100,9 +101,10 @@ def run():
     sh("logcat -c")
     took = sweep(one, True)
     time.sleep(1)
-    check(not playing(), "letting go stops the film the take started")
+    still = not playing()
     shot("after_take_one")
     first, said = keys_of(), takes()
+    check(still and bool(said) and said[0][1] < 7000, "letting go stops the film the take started, before its end")
     say("INFO", "a drag of %.1f s; takes %s; %d keys at %s" % (took, said, len(first), [k[0] for k in first]))
     if not check(len(said) == 1 and said[0][1] - said[0][0] > 500 and len(first) > 3, "playing the pin live makes one take with keys"):
         return
@@ -120,7 +122,7 @@ def run():
         return
     shot("before_take_two")
     sh("logcat -c")
-    sweep(one, False, 120)
+    sweep(one, False, 25)
     time.sleep(1)
     shot("after_take_two")
     second, said = keys_of(), takes()
@@ -145,7 +147,7 @@ def run():
     if not s.puppet_tab(0):
         return
     sh("logcat -c")
-    t = threading.Thread(target=sweep, args=(one, False, 260))
+    t = threading.Thread(target=sweep, args=(one, False, 90))
     t.start()
     time.sleep(3)
     sh("input keyevent KEYCODE_HOME")

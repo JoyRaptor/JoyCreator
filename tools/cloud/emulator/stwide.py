@@ -455,6 +455,8 @@ def puppet_tab(side):
         time.sleep(3)
     d = box("ObjectDrawer")
     n = None
+    if d and find("Pin controls"):
+        return True             # a thing with pins opens at its puppet
     say("INFO", "at the drawer's top: %s" % [(n.desc or n.text, n.b) for n in ui(2) if d and n.click and n.b[1] < d[1] + 60 * j.DENSITY])
     for _ in range(4):          # upright the tabs share a line with the item's own buttons, and slide in its left half
         row = [k for k in ui(2) if d and k.click and k.desc and k.pkg == j.PKG and d[1] - 4 <= k.b[1] < d[1] + 110 * j.DENSITY

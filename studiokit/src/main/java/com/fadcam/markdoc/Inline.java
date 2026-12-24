@@ -6,7 +6,7 @@ import java.util.List;
 /**
  * DOC-1a: inline Markdown to spans. The subset people actually type: **bold** / __bold__, *italic* / _italic_, `code`,
  * ~~strike~~, [link](target), ![image](source), backslash escapes, and Obsidian's [[note]], [[note|words]], ![[picture.png]],
- * ==marked== and %%hidden%%; from HTML, {@code <br>} and comments. An opener with no closer stays as typed (never swallowed).
+ * ==marked== and %%hidden%%; from HTML, {@code <br>} and comments. A web address typed as it is (https://..., www....) is a link. An opener with no closer stays as typed (never swallowed).
  * Code is literal: nothing inside it is a mark. Pure Java.
  */
 public final class Inline {
@@ -17,6 +17,8 @@ public final class Inline {
     private static final int DEEPEST = 16;
     /** How far an address may hold brackets of its own before the first closing one is taken to be its end. */
     private static final int ADDRESS = 4096;
+    /** Signs no address holds as they are: quotes, and the full stops and brackets of Chinese and Japanese, which stand close to it. */
+    private static final String ENDS_ADDRESS = "<>`\"\u201c\u201d\u00ab\u00bb\u3001\u3002\uff0c\uff01\uff1f\uff1b\uff1a\uff08\uff09\u300c\u300d\u300e\u300f\u3010\u3011\u300a\u300b";
 
     public static List<Span> parse(String s) {
         return parse(s, false);
@@ -110,6 +112,16 @@ public final class Inline {
                     if (s.startsWith("<!--", i)) {                                      // <!-- a note to self -->: never shown
                         int close = find("-->", i + 4);
                         if (close > 0) { i = close + 3; continue; }
+                    }
+                }
+                if (link == null && (c == '<' || c == 'h' || c == 'H' || c == 'w' || c == 'W')) {   // an address typed as it is, <in signs> or not
+                    int at = c == '<' ? i + 1 : i, end = webAddress(at);
+                    if (end > 0 && (c != '<' || end < n && s.charAt(end) == '>')) {
+                        flush(plain, bold, italic, strike, mark, null, out);
+                        String web = s.substring(at, end);
+                        out.add(new Span(web, bold, italic, false, strike, web, false, mark));
+                        i = c == '<' ? end + 1 : end;
+                        continue;
                     }
                 }
                 boolean embed = c == '!' && s.startsWith("[[", i + 1);
@@ -274,6 +286,38 @@ public final class Inline {
             }
             int first = find(")", from);
             return first > 0 && first < line ? first : -1;
+        }
+
+        /** The end of a web address that begins at {@code i}, or 0. The full stop, comma or bracket of the sentence round it is not part of it. */
+        private int webAddress(int i) {
+            boolean www = s.regionMatches(true, i, "www.", 0, 4);
+            int host = www ? i + 4 : s.regionMatches(true, i, "https://", 0, 8) ? i + 8 : s.regionMatches(true, i, "http://", 0, 7) ? i + 7 : -1;
+            if (host < 0 || host >= n || !Character.isLetterOrDigit(s.charAt(host)) && (www || s.charAt(host) != '[')) return 0;
+            if (i > 0) {
+                char before = s.charAt(i - 1);
+                if (before < 128 && Character.isLetterOrDigit(before) || "_@/.-".indexOf(before) >= 0) return 0;   // in the middle of a word
+            }
+            int end = host, round = 0, square = 0;
+            for (; end < n; end++) {
+                char c = s.charAt(end);
+                if (Character.isWhitespace(c) || Character.isISOControl(c) || ENDS_ADDRESS.indexOf(c) >= 0) break;
+                if (c == '(') round++;
+                else if (c == ')') round--;
+                else if (c == '[') square++;
+                else if (c == ']') square--;
+            }
+            for (; end > host; end--) {
+                char c = s.charAt(end - 1);
+                if (c == ')' && round < 0) round++;
+                else if (c == ']' && square < 0) square++;
+                else if (".,!?;:'*_~\u2019\u2026".indexOf(c) < 0) break;
+            }
+            if (end == host) return 0;
+            if (www) {                                                                  // "www.x" is not yet an address
+                int dot = s.indexOf('.', host);
+                if (dot < 0 || dot + 1 >= end || !Character.isLetterOrDigit(s.charAt(dot + 1)) || s.substring(host, dot).indexOf('/') >= 0) return 0;
+            }
+            return end;
         }
 
         /** The end of a &lt;br&gt; at {@code i}, or 0. */

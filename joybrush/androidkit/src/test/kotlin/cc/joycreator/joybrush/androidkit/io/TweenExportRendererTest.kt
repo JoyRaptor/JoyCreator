@@ -109,7 +109,7 @@ class TweenExportRendererTest {
             onWarning = { said += it }, tweenRenderer = TweenExportRenderer({ s -> mapOf(key to solid(0, 0, 4 * s.tickOffset.toInt())) })).single()
         val pictures = GifImport.decode(gif.bytes).frames.map { it.delayMs }
         assertEquals(1000, pictures.sum())
-        assertTrue(pictures.size in 45..50, "${pictures.size} drawings")
+        assertEquals(40, pictures.size) // GifTiming's rule for any 60 fps clip: two drawings of every three
         assertTrue(said.any { "50 drawings a second" in it })
     }
 }

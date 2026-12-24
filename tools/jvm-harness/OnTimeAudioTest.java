@@ -21,7 +21,7 @@ import java.util.List;
  * player would hear can be read back. Driven the way media3's AudioSampleExporter drives it.
  */
 public final class OnTimeAudioTest {
-    static int pass, fail;
+    static int pass, fail, stood;
     static void check(boolean ok, String what) { System.out.println((ok ? "PASS  " : "FAIL  ") + what); if (ok) pass++; else fail++; }
 
     static final class Phone implements Codec {
@@ -34,10 +34,11 @@ public final class OnTimeAudioTest {
         boolean in, done;
         /** Media3's DefaultCodec: a packet is taken from the phone by the first question about it, and its bytes come only if that question was for them. */
         boolean taken, bytes;
-        long given;
+        long given, lastUs = -1;
         final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
 
         Phone(int delay, int room, int ch, long seed) {
+            stood = 0;
             this.delay = delay; this.room = room; this.ch = ch; busy = new java.util.Random(seed);
             for (int i = 0; i < delay * ch; i++) line.add((short) 7);   // the run-up is not silence: it must never be heard
         }
@@ -54,6 +55,9 @@ public final class OnTimeAudioTest {
         }
         @Override public void queueInputBuffer(DecoderInputBuffer b) {
             if (in || lent == null) throw new IllegalStateException("queued after the end, or without a buffer");
+            // A real encoder stamps its packets from these: two stretches at one time gave a film's last packets no time (AUD-first).
+            if (b.timeUs > 0 && b.timeUs == lastUs) stood++;
+            lastUs = b.data.remaining() > 0 ? b.timeUs : -1;
             while (b.data.remaining() >= 2) line.add(b.data.getShort());
             if (b.isEndOfStream()) in = true;
             lent = null;
@@ -184,10 +188,11 @@ public final class OnTimeAudioTest {
         check(bare[0] == 7 && bare[2048 * 2] == s[0] && bare.length < s.length + 2048 * 2, "control: the phone's encoder alone starts 2048 samples late and loses the end");
         int[] delays = {1, 1023, 1024, 1105, 1600, 2048, 2112, 3072}, rooms = {512, 1000, 4096, 16384}, lengths = {1, 1000, 1024, 10240, 48000, 50001};
         for (int d : delays) {
-            boolean all = true, start = true, flow = true, tidy = true;
+            boolean all = true, start = true, flow = true, tidy = true, still = true;
             for (int room : rooms) for (int n : lengths) for (int ch : new int[]{1, 2, 6}) {
                 short[] x = sound(n, ch);
-                short[] h = export(new OnTimeAudioEncoder(new Phone(d, room, ch, d * 31L + room + n), d, 48000, ch * 2), x, ch, first, even);
+                short[] h = export(new OnTimeAudioEncoder(new Phone(d, room, ch, d * 31L + room + n), d, 48000, ch * 2, null), x, ch, first, even);
+                still &= stood == 0;
                 all &= same(h, x);
                 start &= first[0] == 0;
                 flow &= even[0];
@@ -195,6 +200,7 @@ public final class OnTimeAudioTest {
             }
             check(all, "a run-up of " + d + ": the sound starts at once and every sample is there, to the last");
             check(start && flow, "  its times start at 0 and run on evenly");
+            check(still, "  and every stretch of sound has a time of its own, the silence behind it too");
             check(tidy, "  and the file ends with the sound (less than a packet over)");
         }
         // finding the run-up, with a real AAC encoder (desktop FFmpeg's has 1024, and a second of its own put in front)

@@ -234,6 +234,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val paper: String? = null,
                /** `jb_wc_finish_check`: each partial finish is compared with a whole one; the step `wccheck` in `jb_bench_then` reports. */
                val wcFinishCheck: Boolean = false,
+               /** `jb_stamp_skip` (default true): stamps skip the empty pixels of their squares; false = as before 2026-12-24 (L6-b). */
+               val stampSkip: Boolean = true,
+               /** `jb_stamp_check`: each stamp stroke is drawn once more the other way at its lift and the tiles compared. */
+               val stampCheck: Boolean = false,
                /** `jb_wc_break_reopen` (debug builds only, like every bench extra): `wcReopenProbe` drops the line records from the reopened file on purpose; the probe must then FAIL (break-test rule). */
                val wcBreakReopen: Boolean = false,
                /** Debug-only resolved nominal stamp size; null retains the actual recipe. */
@@ -296,6 +300,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }
         spec.paper?.let { id -> canvas.applyDocumentPaper(cc.joycreator.joybrush.core.doc.Paper(textureId = id)); Log.i(TAG, "paper: $id") }
         canvas.benchWcFinishCheck(spec.wcFinishCheck)
+        canvas.benchStamp(spec.stampSkip, spec.stampCheck)
         if (spec.wcWholeTiles) Log.i(TAG, "watercolour line: whole tiles finished for every batch (the old way)")
         canvas.mediaLegacyWindow = spec.legacy
         spec.slope?.let { canvas.setMediaSlope(it[0], it[1]) }
@@ -1957,6 +1962,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 paper = intent.getStringExtra("jb_bench_paper"),
                 wetFibreAngle = intent.getStringExtra("jb_wet_fibre_angle"),
                 wcFinishCheck = intent.getBooleanExtra("jb_wc_finish_check", false),
+                stampSkip = intent.getBooleanExtra("jb_stamp_skip", true),
+                stampCheck = intent.getBooleanExtra("jb_stamp_check", false),
                 wcBreakReopen = intent.getBooleanExtra("jb_wc_break_reopen", false),
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,

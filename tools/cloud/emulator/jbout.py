@@ -584,7 +584,7 @@ def walk_colour():
         new_drawing()
         check(pick_brush("Ink"), "[%s] the ink pen is found" % want)
         newest = find("1 of 2", ui())
-        if not check(bool(newest) and "Recent colour" in newest.desc, "[%s] the recent-colour bar is there" % want):
+        if not check(bool(newest) and "recent colour" in newest.desc, "[%s] the recent-colour bar is there" % want):
             step("no bar " + want)
             continue
         tap_xy(newest.cx, newest.cy)

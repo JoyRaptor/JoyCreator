@@ -62,4 +62,24 @@ class JoyBrushLaunchTest {
         val tiny = BoardPresetRect.fit(0f, 0f, 20f, 20f, 1, 1)
         assertTrue(tiny.w >= BoardPresetRect.MIN_SIDE)
     }
+
+    /** BRD-chips: a 1080 wide phone (2.625) with the 69 dp tool strip on the left. */
+    @Test fun aNewBoardStandsClearOfTheToolStripWithRoomForItsOwnBar() {
+        val strip = 0 to 182
+        val (a, b) = BoardPresetRect.freeAcross(1080, listOf(strip), 2.625f)
+        val r = BoardPresetRect.fit(0f, 0f, 1080f, 2028f, 4, 3, freeLeft = a, freeRight = b)
+        assertTrue("its bar is under the strip: $r", r.x - 44 * 2.625f >= strip.second)
+        assertTrue("off the right: $r", r.x + r.w <= 1080)
+        assertTrue("too small: $r", r.w > 600)
+        // The strip on the other side.
+        val (c, d) = BoardPresetRect.freeAcross(1080, listOf(898 to 1080), 2.625f)
+        val s = BoardPresetRect.fit(0f, 0f, 1080f, 2028f, 4, 3, freeLeft = c, freeRight = d)
+        assertTrue("$s", s.x >= 44 * 2.625f && s.x + s.w <= 898)
+        // A wide screen has the room already: still in the middle at its full size.
+        val (e, f) = BoardPresetRect.freeAcross(2560, listOf(0 to 138), 2f)
+        assertEquals(BoardPresetRect.fit(0f, 0f, 2560f, 1600f, 4, 3),
+            BoardPresetRect.fit(0f, 0f, 2560f, 1600f, 4, 3, freeLeft = e, freeRight = f))
+        // Tools on both sides of a narrow screen leave too little: the whole width, as before.
+        assertEquals(0f to 720f, BoardPresetRect.freeAcross(720, listOf(0 to 182, 420 to 720), 2f))
+    }
 }

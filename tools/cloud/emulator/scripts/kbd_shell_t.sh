@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# KBD-r2 (12-24): rows 64 (torch timer > Custom > Seconds; needs a lamp) and 84 (name a project made from two videos).
+# KBD-r2 (12-24): row 84, name a project made from two videos (64, the torch timer, needs a lamp: KeyboardSheetsTest).
 . "$HERE_LIB/scripts/kbd_shell_lib.sh"
 through_intro
 adb shell "screenrecord --time-limit 8 --size 640x360 /sdcard/seed.mp4" &
@@ -9,18 +9,6 @@ for n in one two; do
     adb shell cp /sdcard/seed.mp4 "/sdcard/Download/joyclip_$n.mp4"
     adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Download/joyclip_$n.mp4" >/dev/null
 done
-
-# 64: the timer row only answers while the lamp is on
-hub "The flashlight, with patterns"
-shot torch; list_ui torch
-tap_text "torch_toggle" || tap_text "torch_button"; settle 3
-shot torch_on; list_ui torch_on
-scroll_tap "torch_timer_row" 3
-shot torch_timer; list_ui torch_timer
-scroll_tap "Custom" 5
-shot torch_unit; list_ui torch_unit
-tap_text "=Seconds" || tap_text "Seconds"; settle 3
-check row064
 
 # 84: a Joy Creator folder first (with the picker on, the app asks for it), then New project > Browse device > two videos
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest

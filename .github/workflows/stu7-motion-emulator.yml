@@ -248,6 +248,7 @@ jobs:
             longday) CLASSES=com.fadcam.ui.faditor.motion.emu.JoybotLongDayTest ;;
             crashcard) CLASSES=com.fadcam.ui.faditor.motion.emu.CrashCardTest ;;
             undonames) CLASSES=com.fadcam.ui.faditor.motion.emu.JoybotUndoNamesTest ;;
+            kbdsheets) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyboardSheetsTest ;;
             webcards) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioWebCardsTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;

@@ -62,6 +62,17 @@ public final class MomentRulesTest {
         check("two that fit: neither is guessed", MomentRules.renamed(Arrays.asList(gone, gone), 1000, 6000) == null);
         check("nothing known of the film: no guess", MomentRules.renamed(Arrays.asList(new MomentRules.Film("x", 0, 0, false)), 0, 0) == null);
 
+        long at = 1_770_000_000_000L;
+        MomentRules.Film cut = new MomentRules.Film("cut", 300, 0, false, "d", at, 5000);
+        check("renamed before its size was known: by when it began", "cut".equals(MomentRules.renamedUnmeasured(Arrays.asList(cut, there), "d", at + 7200, 6000)));
+        check("...not one begun a minute later", MomentRules.renamedUnmeasured(Arrays.asList(cut), "d", at + 66_000, 6000) == null);
+        check("...not one in another folder", MomentRules.renamedUnmeasured(Arrays.asList(cut), "e", at + 6000, 6000) == null);
+        check("...not one shorter than what was seen in it", MomentRules.renamedUnmeasured(Arrays.asList(cut), "d", at + 2000, 2000) == null);
+        check("...not when the film is still there", MomentRules.renamedUnmeasured(Arrays.asList(new MomentRules.Film("y", 300, 0, true, "d", at, 5000)), "d", at + 6000, 6000) == null);
+        check("...and two that fit are not guessed at", MomentRules.renamedUnmeasured(Arrays.asList(cut, cut), "d", at + 6000, 6000) == null);
+        check("a link's folder, file or document", MomentRules.folderOf("file:///a/b/c.mp4").equals("file:///a/b")
+                && MomentRules.folderOf("content://x/tree/p%3AJ/document/p%3AJ%2Fcam%2Fc.mp4").equals(MomentRules.folderOf("content://x/tree/p%3AJ/document/p%3AJ%2Fcam%2Fd%20e.mp4")));
+
         System.out.println("a picture's name");
         MomentRules.PictureName n = MomentRules.PictureName.read(MomentRules.PictureName.of("ev-1", 1234, "pic-2"));
         check("says its moment, time and own name", n != null && n.moment.equals("ev-1") && n.ms == 1234 && n.picture.equals("pic-2"));

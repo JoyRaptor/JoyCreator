@@ -1770,6 +1770,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
             if (renameSuccess && newUri != null) {
                 final Uri finalNewUri = newUri; // Create an effectively final variable
+                com.fadcam.forensics.service.FilmFiles.renamed(context, videoUri, newUri);
                 VideoItem updatedItem = new VideoItem(
                         finalNewUri,
                         newFullName,

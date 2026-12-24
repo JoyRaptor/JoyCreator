@@ -104,13 +104,47 @@ final class MomentRules {
         final long bytes, ms;
         /** Its file is still where it was. */
         final boolean there;
+        /** Its folder; when it began by the clock; how far into it something was still seen. */
+        final String folder;
+        final long beganAt, lastMs;
 
-        Film(String id, long bytes, long ms, boolean there) {
+        Film(String id, long bytes, long ms, boolean there) { this(id, bytes, ms, there, "", 0, 0); }
+
+        Film(String id, long bytes, long ms, boolean there, String folder, long beganAt, long lastMs) {
             this.id = id;
             this.bytes = bytes;
             this.ms = ms;
             this.there = there;
+            this.folder = folder;
+            this.beganAt = beganAt;
+            this.lastMs = lastMs;
         }
+    }
+
+    /** A take's file is finished within this of the camera stopping. */
+    static final long FINISH_MS = 5000;
+
+    /**
+     * Renamed before its finished size was ever known (the app was killed, or an earlier version did not look): the one film that is
+     * gone from this very folder and began when this one did. A renamed file keeps the time it was finished.
+     */
+    static String renamedUnmeasured(List<Film> known, String folder, long finishedAt, long ms) {
+        String one = null;
+        if (finishedAt <= 0 || ms <= 0) return null;
+        for (Film f : known) {
+            long late = finishedAt - ms - f.beganAt;
+            if (f.there || f.beganAt <= 0 || !f.folder.equals(folder) || late < -2000 || late > FINISH_MS || f.lastMs > ms + 2000) continue;
+            if (one != null) return null;
+            one = f.id;
+        }
+        return one;
+    }
+
+    /** The folder a link points into, for files and for documents in a chosen folder. */
+    static String folderOf(String link) {
+        String l = link == null ? "" : link.replace("%2F", "/").replace("%2f", "/");
+        int end = l.lastIndexOf('/');
+        return end < 0 ? "" : l.substring(0, end);
     }
 
     /**

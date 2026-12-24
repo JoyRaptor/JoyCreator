@@ -63,6 +63,8 @@ public class DigitalForensicsEventRecorder {
     private final AiEventSnapshotDao snapshotDao;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final List<ActiveEvent> activeEvents = new ArrayList<>();
+    /** The films of this take that something was seen in; only touched on ioExecutor. */
+    private final java.util.Set<String> films = new java.util.HashSet<>();
     /** The moments being followed right now; any other one still open was cut off by a kill (MomentRepair). */
     static final java.util.Set<String> FOLLOWED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final MomentRules.FilmClock filmClock = new MomentRules.FilmClock();
@@ -210,7 +212,11 @@ public class DigitalForensicsEventRecorder {
     /** The take has ended. */
     public void flush(long timelineMs) {
         filmClock.takeEnded();
-        ioExecutor.submit(() -> closeStaleEvents(null, 0L, true));
+        ioExecutor.submit(() -> {
+            closeStaleEvents(null, 0L, true);
+            FilmFiles.measureSoon(appContext, new java.util.HashSet<>(films));
+            films.clear();
+        });
     }
 
     private void handleDetections(
@@ -227,6 +233,8 @@ public class DigitalForensicsEventRecorder {
         if (mediaUid == null) {
             return;
         }
+
+        films.add(mediaUid);
 
         long nowEpoch = System.currentTimeMillis();
         closeStaleEvents(mediaUid, timelineMs, false);

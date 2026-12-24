@@ -25,7 +25,7 @@ import com.fadcam.forensics.data.local.entity.SyncQueueEntity;
         IntegrityLinkLogEntity.class,
         SyncQueueEntity.class
     },
-    version = 5,
+    version = StoreMove.VERSION,
     exportSchema = false
 )
 public abstract class ForensicsDatabase extends RoomDatabase {
@@ -52,7 +52,7 @@ public abstract class ForensicsDatabase extends RoomDatabase {
                             ForensicsDatabase.class,
                             DB_NAME
                         )
-                        .fallbackToDestructiveMigration()
+                        .openHelperFactory(StoreOpener::new)     // another version's, or a damaged one, is carried over
                         .build();
                 }
             }

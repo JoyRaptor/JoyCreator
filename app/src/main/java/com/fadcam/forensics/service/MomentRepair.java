@@ -6,6 +6,7 @@ import android.net.Uri;
 import com.fadcam.FLog;
 import com.fadcam.forensics.data.local.ForensicsDatabase;
 import com.fadcam.forensics.data.local.entity.AiEventEntity;
+import com.fadcam.forensics.data.local.entity.MediaAssetEntity;
 import com.fadcam.forensics.data.local.entity.AiEventSnapshotEntity;
 
 import java.io.ByteArrayOutputStream;
@@ -52,12 +53,14 @@ public final class MomentRepair {
         }
         MomentRules.PictureName n = MomentRules.PictureName.read(f.getName());
         if (n == null || listed.contains(n.picture)) return false;
-        AiEventEntity e = db.aiEventDao().findByUid(n.moment);
-        byte[] jpeg = e == null ? null : read(f);
+        byte[] jpeg = read(f);
         if (jpeg == null || !MomentRules.wholeJpeg(jpeg)) {
-            FLog.w("MomentRepair", "Not listed, " + (e == null ? "its moment is not known: " : "not a whole picture: ") + f.getName());
+            FLog.w("MomentRepair", "Not listed, not a whole picture: " + f.getName());
             return false;
         }
+        AiEventEntity e = db.aiEventDao().findByUid(n.moment);
+        if (e == null) e = momentAgain(db, f, n);
+        else if (MADE_AGAIN.equals(e.alertChannel)) stretch(db, e, f, n);
         AiEventSnapshotEntity s = new AiEventSnapshotEntity();
         s.snapshotUid = n.picture;
         s.eventUid = e.eventUid;
@@ -72,6 +75,44 @@ public final class MomentRepair {
         s.sha256 = DigitalForensicsEventRecorder.sha256(jpeg);
         db.aiEventSnapshotDao().upsert(s);
         return true;
+    }
+
+    private static final String MADE_AGAIN = "made-again";
+
+    /** The store lost this moment: what its picture still says. Its film is known if the film's line is. */
+    private static AiEventEntity momentAgain(ForensicsDatabase db, File f, MomentRules.PictureName n) {
+        String film = f.getParentFile().getName();
+        if (db.mediaAssetDao().findByMediaUid(film) == null) {
+            MediaAssetEntity m = new MediaAssetEntity();
+            m.mediaUid = film;
+            m.currentUri = "";
+            m.firstSeenAt = m.lastSeenAt = f.lastModified();
+            m.linkStatus = "NEW";
+            db.mediaAssetDao().insertIgnore(m);
+        }
+        AiEventEntity e = new AiEventEntity();
+        e.eventUid = n.moment;
+        e.mediaUid = film;
+        e.eventType = "OBJECT";
+        e.className = "object";
+        e.startMs = e.endMs = n.ms;
+        e.firstSeenEpochMs = e.lastSeenEpochMs = e.detectedAtEpochMs = f.lastModified();
+        e.sampleCount = 1;
+        e.status = "CLOSED";
+        e.alertChannel = MADE_AGAIN;
+        db.aiEventDao().insertIgnore(e);
+        FLog.i("MomentRepair", "Its moment was not known, and is made again: " + f.getName());
+        return e;
+    }
+
+    private static void stretch(ForensicsDatabase db, AiEventEntity e, File f, MomentRules.PictureName n) {
+        long began = Math.min(e.firstSeenEpochMs, f.lastModified()), ended = Math.max(e.lastSeenEpochMs, f.lastModified());
+        e.startMs = Math.min(e.startMs, n.ms);
+        e.endMs = Math.max(e.endMs, n.ms);
+        e.firstSeenEpochMs = began;
+        e.lastSeenEpochMs = e.detectedAtEpochMs = ended;
+        e.sampleCount++;
+        db.aiEventDao().update(e);
     }
 
     private static byte[] read(File f) {

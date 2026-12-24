@@ -6,10 +6,9 @@ import android.content.Context;
 import android.net.Uri;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.forensics.data.local.ForensicsDatabase;
-import com.fadcam.forensics.data.local.dao.IntegrityLinkLogDao;
 import com.fadcam.forensics.data.local.dao.MediaAssetDao;
-import com.fadcam.forensics.data.local.entity.IntegrityLinkLogEntity;
 import com.fadcam.forensics.data.local.entity.MediaAssetEntity;
+import com.fadcam.forensics.data.local.model.FilmWithMoments;
 import com.fadcam.forensics.domain.fingerprint.ForensicsMetadataUtils;
 import com.fadcam.ui.VideoItem;
 
@@ -24,14 +23,12 @@ public class DigitalForensicsIndexer {
     private final Context appContext;
     private final SharedPreferencesManager prefs;
     private final MediaAssetDao mediaAssetDao;
-    private final IntegrityLinkLogDao linkLogDao;
 
     public DigitalForensicsIndexer(Context context) {
         this.appContext = context.getApplicationContext();
         this.prefs = SharedPreferencesManager.getInstance(appContext);
         ForensicsDatabase db = ForensicsDatabase.getInstance(appContext);
         this.mediaAssetDao = db.mediaAssetDao();
-        this.linkLogDao = db.integrityLinkLogDao();
     }
 
     public void index(List<VideoItem> videoItems) {
@@ -40,6 +37,7 @@ public class DigitalForensicsIndexer {
         }
 
         long now = System.currentTimeMillis();
+        withMoments = mediaAssetDao.filmsWithMoments();
         for (VideoItem item : videoItems) {
             if (item == null || item.uri == null || item.mediaType != VideoItem.MediaType.VIDEO) {
                 continue;
@@ -59,6 +57,16 @@ public class DigitalForensicsIndexer {
         long durationMs = ForensicsMetadataUtils.extractDurationMs(appContext, item.uri);
         String codecInfo = ForensicsMetadataUtils.extractCodecInfo(appContext, item.uri);
 
+        FilmWithMoments was = whatItWas(item, durationMs);
+        if (was != null) {
+            if (existingByUri != null) mediaAssetDao.forgetEmpty(existingByUri.mediaUid);    // listed as a new film before
+            mediaAssetDao.updateLinkAndMetadata(was.uid, uriString, item.displayName, item.size, durationMs, codecInfo, now, "PROBABLE");
+            was.uri = uriString;
+            was.bytes = item.size;
+            was.ms = durationMs;
+            return;
+        }
+
         if (existingByUri != null) {
             mediaAssetDao.updateLinkAndMetadata(
                 existingByUri.mediaUid,
@@ -70,22 +78,6 @@ public class DigitalForensicsIndexer {
                 now,
                 existingByUri.linkStatus == null ? "EXACT" : existingByUri.linkStatus
             );
-            return;
-        }
-
-        MediaAssetEntity match = findProbableMatch(item, durationMs);
-        if (match != null) {
-            mediaAssetDao.updateLinkAndMetadata(
-                match.mediaUid,
-                uriString,
-                item.displayName,
-                item.size,
-                durationMs,
-                codecInfo,
-                now,
-                "PROBABLE"
-            );
-            logLink(match.mediaUid, "LINKED_PROBABLE", 0.90f, now);
             return;
         }
 
@@ -105,25 +97,24 @@ public class DigitalForensicsIndexer {
         mediaAssetDao.insertIgnore(fresh);
     }
 
+    /** Films with moments, read once for each listing. */
+    private List<FilmWithMoments> withMoments;
+
     /** The film this one was before it was renamed or moved, if it was. */
-    private MediaAssetEntity findProbableMatch(VideoItem item, long durationMs) {
-        List<MediaAssetEntity> candidates = mediaAssetDao.findProbableCandidates(item.size, item.size, durationMs - 100L, durationMs + 100L);
+    private FilmWithMoments whatItWas(VideoItem item, long durationMs) {
+        String here = item.uri.toString(), folder = MomentRules.folderOf(here);
         List<MomentRules.Film> known = new ArrayList<>();
-        for (MediaAssetEntity m : candidates) {
-            known.add(new MomentRules.Film(m.mediaUid, m.sizeBytes, m.durationMs, !FilmFiles.gone(appContext, m.currentUri)));
+        for (FilmWithMoments f : withMoments) {
+            if (here.equals(f.uri)) return null;                 // it has its moments
+            boolean size = f.bytes == item.size && Math.abs(f.ms - durationMs) <= 100;
+            boolean time = Math.abs(item.lastModified - durationMs - f.beganAt) <= 2 * MomentRules.FINISH_MS;
+            if (!size && !time) continue;                        // looking whether a file is there takes time
+            known.add(new MomentRules.Film(f.uid, f.bytes, f.ms, !FilmFiles.gone(appContext, f.uri),
+                    MomentRules.folderOf(f.uri), f.beganAt, f.lastMs));
         }
         String id = MomentRules.renamed(known, item.size, durationMs);
-        if (id != null) for (MediaAssetEntity m : candidates) if (id.equals(m.mediaUid)) return m;
+        if (id == null) id = MomentRules.renamedUnmeasured(known, folder, item.lastModified, durationMs);
+        for (FilmWithMoments f : withMoments) if (f.uid.equals(id)) return f;
         return null;
-    }
-
-    private void logLink(String mediaUid, String action, float score, long now) {
-        IntegrityLinkLogEntity log = new IntegrityLinkLogEntity();
-        log.logUid = UUID.randomUUID().toString();
-        log.mediaUid = mediaUid;
-        log.action = action;
-        log.score = score;
-        log.timestamp = now;
-        linkLogDao.upsert(log);
     }
 }

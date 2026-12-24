@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 286 points**
+**Total open: 284 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 31 |
 | Library/files/safety | 11 |
-| App-wide UI | 25 |
+| App-wide UI | 23 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 17 |
-| **Total** | **286** |
+| **Total** | **284** |
 
 **Owner (needs the owner): 161 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
@@ -259,10 +259,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (25)
+## App-wide UI (23)
 
 | ID | Item | Points | Source | Who |
-| KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
 |---|---|---|---|---|
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
@@ -284,7 +283,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DOC-1w | Documents, small things left by DOC-1v: a Hebrew list's bullets and a Hebrew quote's bar still stand on the left; links open only from Read in the Library, not from the JoyBrush board, Studio's drawer or the prompter; the screen reader does not name the links; a Note 9 look at the ticker | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | ACC-1h | Studio's timeline for a screen reader: hear, reach and change keyframes | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1c | Words still cut at the phone's biggest text: some Settings notes (Studio drawers' slider names fixed 12-23) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30, Sprite Lab's own bars 25 to 30, where there is no room without moving things; Studio's play row and Detect's menu done 12-23) | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
@@ -1150,3 +1148,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 REM-fleet, REM-trust and FLD-e now wait for the owner: they need two real phones on the home Wi-Fi, and the steps are written on the owner checklist. Points unchanged. Totals re-added by script
 - 2026-12-24 AUD-live2: a cut in the preview is as soft as in the export (JoinRamp), and the long run is measured (Note 9, 15 minutes in one go, 369 sounds on four lanes: memory level, 39.5 C, 13 s of an hour of lane sound too late, most of it where all lanes begin at once): 3 -> 2
 - 2026-12-24 AUD-old closed: a screen recording from before 12-24 brought into Studio is noticed and offered to be put right in a copy (one button, one Undo; the recording is untouched). The true picture times are worked out from the numbers in the file: 30 of 30 made-up films and four real ones from the Note 9 (16 of 16 flashes within 2 ms of the phone's clock, 10 or 11 before); no film of today's writer is taken for an old one (`run-oldtaketimes.sh`; in the real editor on the Note 9, `OldRecordingTest`, queue 1377): -3
+- 2026-12-24 KBD-r2 closed: all 7 rows settled. 59 and 61 (Remote's battery and password boxes) and 67 (Records options sheet) are no longer in the app; 69 and 84 green in `kbd_shell_s` (51565380293) and `kbd_shell_t` (51570388229); 64 and 71 need a lamp and two cameras, so `KeyboardSheetsTest` (motion emulator, `kbdsheets`, 4a9932266d) opens those two sheets: box and answers above the keyboard: -1. DLG-f closed: messages pictured on the Note 9 (queue 1454b): Joybot stands clear of the first word; information messages go without him by design: -1. -2. Also fixed: a button that greys itself out when pressed was lit up again by its own press animation (Joybot's used Undo, app-wide).

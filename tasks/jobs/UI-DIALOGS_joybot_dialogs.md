@@ -29,6 +29,8 @@ the screen annotation text editor never opened the keyboard (122); AI settings k
 
 **12-08 later, leftovers on the Note 9 (build d55caa26e):** rows 14, 64, 71 and 87 pass (14 and 87 needed fixes: the collapsed-label tap, and the keyboard staying up after a pop-up closed over TextLab); row 67 is not reachable by anyone (dead code). Upright is now 122 of 122 reached or explained.
 
+**12-24, DLG-f and KBD-r2 closed:** messages pictured on the Note 9 (queue 1454b, `tools/phone-checks/joybot/toast_joybot_look.template.ps1`), Joybot clear of the first word. The seven keyboard rows without a route: 59, 61 and 67 are gone from the app, 69 and 84 have scripts (`kbd_shell_s`, `kbd_shell_t`), 64 and 71 a test that opens their sheets (`KeyboardSheetsTest`).
+
 **Still open (not keyboard-lift faults):** row 37 and rows 15, 16, 34 in the narrow sideways transcript panel;
 export and new-project crash on the x86 emulator (FFmpegKit); Screen recording's Video Splitting switch does not save;
 wrong titles on player custom sheets (78, 81, 82); unreadable titles on annotation pop-ups (120, 121); no "Save as a recipe"

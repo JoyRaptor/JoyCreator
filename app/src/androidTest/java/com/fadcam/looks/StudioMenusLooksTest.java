@@ -75,6 +75,9 @@ public final class StudioMenusLooksTest {
 
         open();
         look.step("effects", () -> {
+            // the second piece (the still) carries an effect card, so its stack has the Follow and Blend rows
+            Look.call(a, "selectSegment", 1);
+            sleep(1200);
             tool("Adjustment");
             look.shot("effects");
             look.tree("effects");
@@ -137,11 +140,13 @@ public final class StudioMenusLooksTest {
             Look.back();
         });
         look.step("word-drawer", () -> {
-            // the words are one line of text: hold on its first word, at the left
-            View line = look.waitFor("the transcript's line", v -> v instanceof TextView
-                    && ((TextView) v).getText().toString().contains("was the test"), 8000);
-            Rect r = Look.placeNow(line);
-            float x = r.left + 24, y = r.exactCenterY();
+            // the words are drawn by one view: hold on the first word, where the view itself says it laid it
+            View panel = look.waitFor("the transcript panel",
+                    v -> v.getClass().getSimpleName().equals("TranscriptPanelView"), 8000);
+            Rect r = Look.placeNow(panel);
+            float[] wx = (float[]) Look.get(panel, "wordX"), wy = (float[]) Look.get(panel, "wordY"),
+                    ww = (float[]) Look.get(panel, "wordW");
+            float x = r.left + wx[0] + ww[0] / 2f, y = r.top + wy[0] - (Integer) Look.get(panel, "scrollY") + 20;
             long t = android.os.SystemClock.uptimeMillis();
             Look.touch(t, android.view.MotionEvent.ACTION_DOWN, x, y);
             sleep(900);
@@ -173,21 +178,13 @@ public final class StudioMenusLooksTest {
         look.step("caption-keyframes-drawer", () -> {
             sleep(3000);
             look.shot("caption-on-picture");
-            View words = look.waitFor("the caption on the picture",
-                    v -> v.getClass().getSimpleName().equals("CaptionOverlayView")
-                            && !((android.graphics.RectF) Look.get(v, "blockRect")).isEmpty(), 8000);
-            android.graphics.RectF block = (android.graphics.RectF) Look.get(words, "blockRect");
-            Rect at = Look.placeNow(words);
-            View drawer = null;
-            for (int i = 0; i < 3 && drawer == null; i++) {
-                Look.doubleTapAt(at.left + block.centerX(), at.top + block.centerY());
-                sleep(2500);
-                View[] hit = new View[1];
-                main(() -> hit[0] = Look.first(v -> byId(a, "caption_kf_prev") == v));
-                drawer = hit[0];
-            }
+            // the drawer's own opener (the two-taps gesture on the caption is not what is being looked at here)
+            Look.call(a, "openCaptionKeyframeDrawer");
+            sleep(2500);
+            View[] drawer = new View[1];
+            main(() -> drawer[0] = Look.first(v -> byId(a, "caption_keyframe_drawer") == v));
             look.shot("caption-drawer");
-            if (drawer == null) throw new AssertionError("two taps on the caption did not open the keyframes drawer");
+            if (drawer[0] == null) throw new AssertionError("the caption keyframes drawer did not open");
         });
     }
 

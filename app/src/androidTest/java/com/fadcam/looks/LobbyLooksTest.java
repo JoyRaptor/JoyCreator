@@ -145,9 +145,13 @@ public class LobbyLooksTest {
         View[] pill = new View[1];
         Look.main(() -> pill[0] = Look.first(v -> v.getId() == R.id.lobby_hero_overlay));
         if (pill[0] == null) {
-            // the next room along: a finger swiped across the stage
-            android.util.DisplayMetrics m = Look.app().getResources().getDisplayMetrics();
-            Look.swipe(m.widthPixels * 0.85f, m.heightPixels * 0.33f, m.widthPixels * 0.15f, m.heightPixels * 0.33f, 220);
+            // the room's own name in the row under the banner
+            look.tap(look.waitFor("CAPTURE in the room row", v -> {
+                if (!(v instanceof TextView) || !((TextView) v).getText().toString().equalsIgnoreCase("Capture")) return false;
+                android.graphics.Rect r = new android.graphics.Rect();
+                return v.getGlobalVisibleRect(r)
+                        && r.top < Look.app().getResources().getDisplayMetrics().heightPixels / 3;
+            }, 8000));
             Look.sleep(2000);
             pill[0] = look.waitFor("Capture's Overlay pill", v -> v.getId() == R.id.lobby_hero_overlay, 8000);
         }

@@ -92,6 +92,9 @@ cp "$STORES/v5.db" $W/odd.db
 sqlite3 $W/odd.db "update room_master_table set identity_hash='of another build'"
 put $W/odd.db; detect; fetch
 same "another build" $W/odd.db "$C1"; good "another build"
+door "done open" open
+SAID=$(adb logcat -d -s DetectStore:V | grep -oE "opened: [0-9]+ moments|CHECK open.*" | tail -1 | tr -d '\r')
+verdict "another build: Detect can open it" "$([ "$SAID" = "opened: 300 moments" ] && echo yes)" "$SAID"
 
 echo "--- killed at every step of the move"
 for v in 3 9; do

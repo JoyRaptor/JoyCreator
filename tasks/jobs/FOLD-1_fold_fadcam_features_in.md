@@ -168,3 +168,9 @@ gone. The same checks pass on the fixed code.
 - [ ] A real night on a phone. Nothing here was seen with a real camera.
 - [ ] One early walk left 1 of 681 pictures unlisted after a kill. Cause not found; if it returns, look for "MomentRepair: Not listed" in the log.
 - What to rebuild of FadCam's Detect, and in which order: [DETECT_REBUILD_ORDER](../specs/DETECT_REBUILD_ORDER.md).
+
+## 12-24 Detect's store (FR1-d1)
+- [x] Before: today's store lost all 300 test moments from versions 1 to 4, from a newer store, and from a damaged or missing one.
+- [x] `StoreMove` makes the new store beside the old one, counts, then swaps; the old one is kept. The number stays 5.
+- [x] Databases to test on: `tools/cloud/emulator/stores/detect`, made on `claude/detect-old-stores-throwaway` with each version's own classes.
+- [ ] A phone with a real store (every phone's is version 5): opening it changes nothing but the day's copy.

@@ -166,6 +166,7 @@ final class StoreMove {
         step(6);
         swapIn();
         damagedNote().delete();
+        delete(fresh);                                    // its side files
         step(7);
         FLog.i("DetectStore", "Made again from " + kept + ": " + lines);
     }

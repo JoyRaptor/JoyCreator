@@ -10,7 +10,7 @@ then delete the old one in the same change.
 
 | # | Piece | Lines | Why here | Points |
 |---|---|---|---|---|
-| 1 | **The moments' store.** Keep file, tables and column names. Remove "wipe everything when the version differs" (`fallbackToDestructiveMigration`) first: today a changed table, or an older build put on top, empties Detect. Real upgrade steps, a copy set aside before each, and pictures relisted if the store is lost. Never-used parts (sync queue, link log, fingerprints, alerts) stop being written | 600 | Everything else stands on it, and it is the one place left where all moments can go at once | 3 |
+| 1 | ~~The moments' store~~ | 600 | **Done 12-24**: `StoreMove`, `StoreOpener`. The number stays 5 for good (older builds empty any other): new needs get a table or file of their own | 0 |
 | 2 | **The writer** (`DigitalForensicsEventRecorder`, the index). The rules are ours already (`MomentRules`); left are cutting the picture out, its stamp, and noting the film. Also: what is seen between the cut and the next file having a name (0.9 s on the Note 9) still lands past the old file's end | 1,000 | No screen changes; the tests exist | 3 |
 | 3 | **Motion: watching and deciding** (frame difference, the start/stop rules, the detector's wrapper). Test with recorded frames, old and new side by side on the same frames | 1,100 | No screen, but it starts recordings: must not land untested on a real phone | 4 |
 | 4 | **The gallery**: photo wall, filters, selecting, saving, deleting. Split into small files | 3,100 | What people see most; needs a look owner and the owner's picks first | 6 |
@@ -20,7 +20,7 @@ then delete the old one in the same change.
 | 8 | ~~The two settings pages~~ | 820 | **Done 12-24 by free1-screens** (bb1cb99bf5): both are ours; the old ones go with the Classic screens | 0 |
 | 9 | **The events list** | 880 | Nothing opens it. Ruled 12-24: what it can do that the gallery can't is folded into the gallery (each moment once with its count, its pictures in a row, surest / film gone / kind of object, a mark on unopened ones); the old code stays for now | 1 |
 
-22 points are open; each piece is a row in POINTS (FR1-d1 to FR1-d9). Pieces 2 and 3 can each land alone with nothing visible
+19 points are open; each piece is a row in POINTS (FR1-d1 to FR1-d9). Pieces 2 and 3 can each land alone with nothing visible
 changing. 4 waits for picks; 5 and 7 are safe fillers.
 
 **Must never change by accident**
@@ -31,6 +31,5 @@ changing. 4 waits for picks; 5 and 7 are safe fillers.
 - Watching never opens the camera or microphone by itself.
 
 **Known and left for these pieces**
-- A film renamed before the Library ever listed it has no size on record, so its moments are not found again (piece 2).
 - In a split take the second file's start is worked out from what was last seen, until the recorder calls `onNextFile` (asked of
   free1-screens).

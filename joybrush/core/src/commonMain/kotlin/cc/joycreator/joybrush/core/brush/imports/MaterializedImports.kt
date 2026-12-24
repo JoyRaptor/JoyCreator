@@ -79,12 +79,12 @@ internal class MaterializedImportSession(private val codec: ImportedTipPngCodec,
         sampled = SampledTipSpec(listOf(TIP_FILE), coverage = options.coverage, invert = options.invert))
 
     /** Call only after the entire definition passes validation; a refused brush reserves no assets. */
-    fun record(result: ImportResult, png: Png?): ImportResult {
-        val bytes = png?.bytes?.size?.toLong() ?: 0L
+    fun record(result: ImportResult, png: Png?, second: Png? = null): ImportResult {
+        val pictures = listOfNotNull(png?.let { TIP_FILE to it.bytes }, second?.let { SECOND_FILE to it.bytes }).toMap()
+        val bytes = pictures.values.sumOf { it.size.toLong() }
         if (bytes > mostTogether - encodedBytes)
             throw BrushException("the imported pack exceeds $mostTogether materialized PNG bytes")
-        val frozen = if (png == null) FrozenBrushPngs.empty()
-            else FrozenBrushPngs.snapshot(mapOf(TIP_FILE to png.bytes), limits)
+        val frozen = if (pictures.isEmpty()) FrozenBrushPngs.empty() else FrozenBrushPngs.snapshot(pictures, limits)
         kept.add(frozen); encodedBytes += bytes
         return result
     }
@@ -101,5 +101,9 @@ internal class MaterializedImportSession(private val codec: ImportedTipPngCodec,
             throw BrushException("the sampled tip exceeds ${SampleMaskLimits.MAX_IMAGE_DIMENSION}px or the decoded pixel budget")
     }
 
-    companion object { const val TIP_FILE = "tip.png" }
+    companion object {
+        const val TIP_FILE = "tip.png"
+        /** A second tip's picture (Photoshop's Dual Brush). */
+        const val SECOND_FILE = "tip2.png"
+    }
 }

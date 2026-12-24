@@ -127,6 +127,7 @@ final class SendPanel extends LinearLayout {
         e.setFontFeatureSettings("tnum");
         r.addView(e);
         r.setOnClickListener(v -> pick.run());
+        androidx.core.view.ViewCompat.setTooltipText(r, name);
         SheetKit.press(r);
         LayoutParams lp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = SheetKit.dp(c, 3);

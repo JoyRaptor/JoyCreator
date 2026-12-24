@@ -50340,6 +50340,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         llp.topMargin = (int) (4 * d);
         card.addView(lbl, llp);
 
+        card.setContentDescription(label);
+        androidx.core.view.ViewCompat.setTooltipText(card, label);
         card.setOnClickListener(v -> insertGlTransitionAtPlayhead(glId));
         card.setOnLongClickListener(v -> {
             View.DragShadowBuilder shadow = new View.DragShadowBuilder(v);

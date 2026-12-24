@@ -212,6 +212,24 @@ public final class StudioSoundLooksTest {
                 check(clip("talk").getOffsetMs() == soundAt, "after Undo the sound moved");
             });
 
+            look.step("STU-8w-pause-on-a-sped-up-clip", () -> {
+                closeDrawer();
+                seek(1000);
+                Look.sleep(1000);
+                View play = Look.byId(a, "btn_play_pause");
+                look.tap(play);
+                Look.sleep(1500);
+                look.tap(play);
+                Look.sleep(800);
+                long rested = head();
+                look.shot("paused-on-fast-clip");
+                Look.sleep(2000);
+                long later = head();
+                look.info("1.5x clip: played 1000 -> " + rested + " ms, 2 s after the pause " + later + " ms");
+                check(rested > 1500, "it did not play: " + rested);
+                check(Math.abs(later - rested) <= 34, "it kept going after the pause: " + rested + " -> " + later);
+            });
+
             look.step("STU-8w-readouts-on-a-new-object", () -> {
                 closeDrawer();
                 seek(1000);
@@ -535,6 +553,13 @@ public final class StudioSoundLooksTest {
 
     private EditorTimelineView timelineView() {
         return (EditorTimelineView) Look.get(a, "editorTimeline");
+    }
+
+    private long head() {
+        long[] ms = new long[1];
+        EditorTimelineView t = timelineView();
+        on(() -> ms[0] = t.getPlayheadPositionMs());
+        return ms[0];
     }
 
     private void seek(long ms) {

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 308 points**
+**Total open: 307 points**
 
 | Wing | Points |
 |---|---|
@@ -34,8 +34,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 29 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 19 |
-| **Total** | **308** |
+| Wave 1 | 18 |
+| **Total** | **307** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
@@ -328,7 +328,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (19)
+## Wave 1 (18)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -343,7 +343,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
 | W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H2 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** nothing to build: the cards on a stretch, the music that steps back, sending just the sound and two voices landed 12-23; a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 1 | [job card](jobs/W1-P014.md) | worker |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
-| W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
@@ -1146,3 +1145,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-checks colour pass: a see-through pick painted solid but drew see-through lines and fills (the picker's Opacity control did nothing for paint), a recent colour now recolours selected lines as the other picks do, the full picker opens on the wheel's colour, and the wheel rows show as many colours as the picker (tests fail first); added CLR-a: +2
 - 2026-12-24 edge-hunt: ACC-1b closed (-2): Avatar's head pad, walking stick, take strip and the pins on the stage are worked by a screen reader's actions and a keyboard's arrows (`AvatarByReaderTest`, 14 of 14 on the emulator, run 51563629899), as TitleScreen's light pad (2594dbb57b, `LightPadByReaderTest`). Real TalkBack stays ACC-1f. NAME-2b closed (-1): built by studio-edit-bracket (0f7e31cf70, 0f51cdfaef); `AvatarPinNamesTest` 10 of 10 in the same run, pictures looked at. Totals re-added by script
 - 2026-12-24 KEYS-1 opened and closed the same day (42d09303cb): keyframes stay with what they belong to through moving, cutting, trimming, speed, copies and Undo, and an exported title follows its outline, glow, shadow and size keys: 0
+- 2026-12-24 edge-hunt: W1-P004 closed (-1): playing a puppet live over a film, real touch on the emulator, 18 of 18 (run 51563632742). It found a fault anyone could meet: for one tick at every cut, titles, captions, stickers and overlays were drawn at the wrong moment, and a live take got keys seconds ahead (4.4 s of playing saved as 8.1 s, run 51552342158); fixed. How it feels in the hand on a phone is not judged. Totals re-added by script

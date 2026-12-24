@@ -71,12 +71,17 @@ public class OnboardingActivity extends AppIntro {
                         colour, android.graphics.PorterDuff.Mode.SRC_ATOP));
     }
 
+    /** Dark whatever the phone is set to. Said here: from onCreate a light phone built this screen twice, and its page then slid down. */
     @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        // Force dark mode for onboarding regardless of system theme
+    protected void attachBaseContext(android.content.Context base) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             getDelegate().setLocalNightMode(androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES);
         }
+        super.attachBaseContext(base);
+    }
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         // TAB-1: the permissions and consent pages keep a centred column on a wide window.
         com.fadcam.ui.size.ContentColumn.watch(getSupportFragmentManager());

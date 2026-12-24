@@ -265,6 +265,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                                 }
                                 hp.height = want;
                                 hero.setLayoutParams(hp);
+                                return false;      // laid out again before it is drawn: its first picture was the taller one, and then all under it jumped up
                             }
                         }
                         return true;

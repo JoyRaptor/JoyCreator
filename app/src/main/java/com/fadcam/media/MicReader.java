@@ -2,6 +2,7 @@ package com.fadcam.media;
 
 import android.media.AudioRecord;
 import android.media.AudioRecordingConfiguration;
+import android.media.AudioTimestamp;
 import android.os.Build;
 import android.os.SystemClock;
 
@@ -48,6 +49,11 @@ public final class MicReader {
     /** The person switched the sound off: nothing to tell. */
     public volatile boolean muted;
 
+    /** When the samples were heard (AUD-rec). */
+    private final HeardClock clock;
+    private final AudioTimestamp stamp = new AudioTimestamp();
+    private long heardAt;
+
     private long lastHeard, silenceGiven, nextOpen, nextLook, offSince;
     private int opened;
     private boolean told;
@@ -57,13 +63,18 @@ public final class MicReader {
         this.mic = mic;
         this.frame = channels * 2;
         this.bytesPerSecond = sampleRate * frame;
+        this.clock = new HeardClock(sampleRate);
         this.opener = opener;
         this.tell = tell;
         rest();
     }
 
+    /** When the first sample of the block {@link #read} gave last was heard, on {@code System.nanoTime}. */
+    public long heardAt() { return heardAt; }
+
     /** The recording is paused: the time that passes now is not a microphone that gives nothing. */
     public void rest() {
+        clock.restarted();
         lastHeard = SystemClock.elapsedRealtime();
         silenceGiven = 0;
         nextOpen = lastHeard + REOPEN_MS;
@@ -74,17 +85,18 @@ public final class MicReader {
     /** Fills {@code out} with {@code size} bytes of sound, fewer when the microphone falters; 0 or more once {@code go} ends. */
     public int read(@NonNull byte[] out, int size, @NonNull Go go) {
         int got = 0;
+        boolean waited = false;
         while (go.on()) {
             int n = take(out, got, size - got);
             if (n > 0) {
                 got += n;
                 heard();
-                if (got >= size) return got;
+                if (got >= size) return heard(got, waited);
                 continue;
             }
             long quiet = SystemClock.elapsedRealtime() - lastHeard;
             if (quiet >= NOTHING_MS) {
-                if (got > 0) return got;
+                if (got > 0) return heard(got, true);
                 care();
                 long owed = (SystemClock.elapsedRealtime() - lastHeard) * bytesPerSecond / 1000 - silenceGiven;
                 if (owed >= bytesPerSecond / 10) {
@@ -92,11 +104,30 @@ public final class MicReader {
                     fill -= fill % frame;
                     Arrays.fill(out, 0, fill, (byte) 0);
                     silenceGiven += fill;
+                    heardAt = clock.silence(fill / frame, System.nanoTime());
                     return fill;
                 }
             }
+            waited = true;
             SystemClock.sleep(20);
         }
+        return heard(got, false);
+    }
+
+    /** @param fresh the microphone had no more to give a moment ago */
+    private int heard(int got, boolean fresh) {
+        if (got <= 0) return got;
+        long position = 0, when = 0;
+        AudioRecord m = mic;
+        try {
+            if (m != null && m.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS) {
+                position = stamp.framePosition;
+                when = stamp.nanoTime;
+            }
+        } catch (RuntimeException e) {      // let go of by the recorder that is stopping
+            when = 0;
+        }
+        heardAt = clock.heard(got / frame, System.nanoTime(), fresh, position, when);
         return got;
     }
 
@@ -154,6 +185,7 @@ public final class MicReader {
         FLog.w(TAG, "the microphone has given nothing for " + (now - lastHeard) + " ms; opening it again, time " + opened);
         try {
             mic = opener.open(opened > 1);
+            clock.reopened();
             reopenedForTest++;
             if (forTest == DEAD_UNTIL_REOPENED) forTest = NORMAL;
         } catch (Exception e) {

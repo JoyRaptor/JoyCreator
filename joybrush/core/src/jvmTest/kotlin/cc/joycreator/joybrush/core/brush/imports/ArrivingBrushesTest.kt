@@ -7,6 +7,8 @@ import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.BrushValidate
 import cc.joycreator.joybrush.core.brush.ColorMode
 import cc.joycreator.joybrush.core.brush.DabInputs
+import cc.joycreator.joybrush.core.brush.DualMode
+import cc.joycreator.joybrush.core.brush.DualTips
 import cc.joycreator.joybrush.core.brush.Dynamics
 import cc.joycreator.joybrush.core.brush.ImageMask
 import cc.joycreator.joybrush.core.brush.SampleCoverage
@@ -135,6 +137,47 @@ class ArrivingBrushesTest {
         assertEquals("multiply", p.blend)
         assertEquals(0.4f, p.opacity.base, 1e-6f)
         assertEquals(listOf("its second tip"), lost(p))
+    }
+
+    private fun dual(tip: ByteArray, mode: String, spacing: Double, count: Long, thrown: Long = 0) = itemOf("dualBrush", objcV("", "dualBrush",
+        itemOf("useDualBrush", boolV(true)), itemOf("Brsh", tip), itemOf("BlnM", enumV("BlnM", mode)), itemOf("useScatter", boolV(true)),
+        itemOf("Spcn", doubV(spacing)), itemOf("Cnt ", longV(count)), itemOf("scatterDynamics", dynamics(0, jitter = thrown))))
+
+    /** BRA-c: Photoshop's Dual Brush, laid out as its own files have it, is the engine's second tip and is not told as lost. */
+    @Test fun aSecondTipComesAlong() {
+        val speck = TipEntry("speck", bottom = 4, right = 4, compression = 0, payload = ByteArray(16) { if (it % 3 == 0) 255.toByte() else 0 })
+        val lib = AbrImport.convertWithAssets(file(desc = descSection(listOf(
+            brush("Dry", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(40)))),
+                dual(sampledTip("speck", itemOf("Dmtr", longV(20))), "Drkn", 100.0, 4, thrown = 40)),
+            brush("Round in round", itemOf("Brsh", sampledTip("speck", itemOf("Dmtr", longV(40)))),
+                dual(computedTip(itemOf("Dmtr", longV(10)), itemOf("Rndn", longV(50)), itemOf("Angl", longV(90))), "Ovrl", 150.0, 1)),
+            brush("Burnt", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(40)))), dual(sampledTip("speck"), "linearBurn", 25.0, 1)),
+            brush("Tiny and dense", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(900)))), dual(computedTip(itemOf("Dmtr", longV(3))), "Mltp", 1.0, 16)),
+            brush("Its picture is missing", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(40)))), dual(sampledTip("gone"), "Mltp", 25.0, 1)),
+        ))), samp = sampSection(listOf(speck))), "p", Codec)
+        assertEquals(emptyList(), lib.refused)
+        for (b in lib.brushes) assertEquals(emptyList(), BrushValidate.validate(b.preset), b.preset.name)
+
+        val dry = lib.one("Dry"); val d = assertNotNull(dry.preset.tip.dual)
+        assertEquals(emptyList(), lost(dry.preset))
+        assertEquals(0.5f, d.scale); assertEquals(0.5f, d.spacing) // four to a step stand twice as close
+        assertEquals(0.8f, d.scatter, 1e-5f); assertEquals(DualMode.min, d.mode)
+        assertEquals(setOf(assertNotNull(d.image).image), dry.assets.keys, "its picture travels with the brush")
+        val im = ImageIO.read(ByteArrayInputStream(dry.assets.getValue(d.image!!.image)))
+        assertEquals(255, im.getRGB(3, 0) ushr 24); assertEquals(0, im.getRGB(1, 0) ushr 24)
+
+        val round = lib.one("Round in round"); val r = assertNotNull(round.preset.tip.dual)
+        assertNotNull(round.preset.tip.sampled)
+        assertEquals(0.5f, assertNotNull(r.shape).aspect, "a flat tip that stands up")
+        assertEquals(listOf("how its second tip blends"), lost(round.preset))
+        assertTrue(DualTips.bake(r, 7L).stats.candidateCount > 0)
+
+        val burnt = assertNotNull(lib.get("Burnt").tip.dual)
+        assertEquals(DualMode.subtract, burnt.mode); assertTrue(burnt.image!!.invert)
+        DualTips.bake(assertNotNull(lib.get("Tiny and dense").tip.dual), 7L)
+
+        val gone = lib.get("Its picture is missing")
+        assertNull(gone.tip.dual); assertEquals(listOf("its second tip"), lost(gone))
     }
 
     @Test fun namesInOtherAlphabetsAreWhole() {

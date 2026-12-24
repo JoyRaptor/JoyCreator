@@ -67,9 +67,14 @@ through_intro; settle 3
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
 tap_text "Record, or bring in a sound" >/dev/null 2>&1 || { shot no_blank; say "FAIL setup: no Blank audio project"; }
 settle 10
-tap_text "=Add" >/dev/null 2>&1; settle 3
-tap_text "=Document" >/dev/null 2>&1 || tap_text "Document" >/dev/null 2>&1; settle 6
-tap_text "zzLinks" >/dev/null 2>&1; settle 7
+shot studio_new
+tap_text "=Add" >/dev/null 2>&1; settle 4; shot studio_add
+for i in 1 2 3 4; do   # the Add sheet is longer than a small screen
+    has "Choose a document" && break
+    tap_text "=Document" >/dev/null 2>&1 || swipe $((W / 2)) $((H * 85 / 100)) $((W / 2)) $((H * 60 / 100)) 500; settle 5
+done
+shot studio_picker
+tap_text "zzLinks" >/dev/null 2>&1; settle 8; shot studio_drawer
 for i in 1 2 3 4 5; do tap_text "=Outline" >/dev/null 2>&1; settle 5; has "Links in this document" && break; done
 shot studio_outline
 want "Studio's Outline lists the links" "Links in this document"

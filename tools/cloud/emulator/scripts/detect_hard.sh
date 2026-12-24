@@ -6,7 +6,8 @@ adb root >/dev/null 2>&1; settle 5; adb wait-for-device
 DB="/data/data/$PKG/databases/digital_forensics.db"
 sql() { adb shell "sqlite3 $DB \"$1\"" 2>&1 | tr -d '\r'; }
 alive() { adb shell pidof "$PKG" | tr -d '\r'; }
-crashes() { adb logcat -d -b crash | grep -c "FATAL EXCEPTION"; }
+crashes() { adb logcat -d -b crash | grep -c "Process: $PKG"; }          # ours only; a full phone fells others too
+keep_crash() { adb logcat -d -b crash > "$OUT/crash_$1.txt"; grep -A14 "Process: $PKG" "$OUT/crash_$1.txt" | head -20; }
 verdict() { if [ "$2" = yes ]; then echo "CHECK $1: PASS ($3)"; else echo "CHECK $1: FAIL ($3)"; fi; }
 detect() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay detect >/dev/null; settle "${1:-8}"; }
 fresh_detect() { adb shell am force-stop "$PKG"; settle 1; launch_app; settle 9; detect "${1:-8}"; }
@@ -48,6 +49,7 @@ settle 25
 verdict "the app stands on a full phone" "$([ -n "$(alive)" ] && [ "$(crashes)" = 0 ] && echo yes)" "$(crashes) crashes"
 detect 8; shot full_gallery
 verdict "Detect opens on a full phone" "$([ -n "$(alive)" ] && [ "$(crashes)" = 0 ] && echo yes)" "$(crashes) crashes"
+keep_crash full
 adb shell "rm -f /data/local/tmp/fill*.bin"; settle 3
 step 60 feed --ei frames 5
 fresh_detect

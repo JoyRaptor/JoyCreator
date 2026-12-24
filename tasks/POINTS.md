@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 298 points**
+**Total open: 313 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 36 |
 | Library/files/safety | 14 |
-| App-wide UI | 21 |
+| App-wide UI | 36 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 20 |
-| **Total** | **298** |
+| **Total** | **313** |
 
-**Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 144.
+**Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 158.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -260,7 +260,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (21)
+## App-wide UI (36)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -286,6 +286,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DOC-1v | Documents, what the four-room walk left: "Film this" on a document in the Library; a tapped `[[link]]` opens that note; Hebrew word order in the ticker; pictures in JoyBrush's Look menu | 4 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
+| ACC-1a | Studio's timeline has no name and no clip on it can be found or picked by a screen reader (one drawn picture): name the clips, layers and playhead, and let them be picked | 5 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1b | Avatar: the head pad, the take strip and the stage work only by finger; TitleScreen's light pad too | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1c | Words still cut at the phone's biggest text: Studio drawers' slider names (Pos X, Scale, Level) and some Settings notes | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Studio's transport row 29 dp, Detect's menu 24, Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30) | 3 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
+| ACC-1f | Not looked at yet: the labs' own screens and the later first-run pages, sound told in writing, and real TalkBack on a real phone | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 
 ## Play build (6)
 
@@ -1107,3 +1113,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 W1-P014 H2: Send just the sound: M4A, MP3 or WAV, as it is or like a podcast (-16 LUFS), each with its line, its real number and its size, made from the exact mix (suite `loudness` 41/0 with a real FFmpeg; Note 9 queue 1362: all six files on the film export's own sample, 192 kbps or lossless): 3 to 2. The cloud emulator's exports, broken since d6a6bb955 by the encoder measuring, work again. Net -1
 - 2026-12-23 STF-b closed (a213555208): flicks never trim, at five speeds, by finger and pen, with ends 50 ms apart (`StudioFlickTest`; the old code failed every flick; Note 9: 328 of 328 (queue 1443)). -2. Found and fixed on the way: a transition's end sprang back when let go; a tap that wavered on an end trimmed it. The rule for a new clip walked in hand-sized steps, 16 of 16
 - 2026-12-23 jb-tools BRA-1 found and closed, no row: brushes from Photoshop, Procreate and Krita draw what their files ask and say what stayed behind; Find, sets on Imported, Import… in sight (ac40b79af1; four suites green (core 3462, androidkit 1718, jb-android 1102, Studio 428), emulator walks 13/13 and 13/13, Note 9: four sets, the same set again, 500 brushes in 84 s; [before and after](screens/arriving-brushes-20261223/before_after.jpg)). New rows BRA-b (1, owner), BRA-c (3): +4
+- 2026-12-23 ACC-1, the app for someone who sees, hears or moves differently (orchestrator's ask): every room walked at the phone's biggest text with what a screen reader is told written down. Fixed the same day: words cut in Studio's tools, picking bar and filter, Capture's time, the lobby, Avatar's first cards, JoyBrush's menu and Paper sheet; Talk and Blink without a finger held down; the open stage and the chosen paper told; a paused film's sign; icon words silent; recent colours named. What is left opened as ACC-1a to ACC-1f: +15

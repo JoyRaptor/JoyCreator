@@ -5868,13 +5868,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final int at = i;
             swap = () -> {
                 if (at >= tl.getClipCount() || tl.getClip(at) != was) return;
-                Clip now = new Clip(other, was.getTrimmedDurationMs());
+                // The same clip with the other picture: what was done to it, and what follows it, stays.
+                Clip now = was.relinked(other);
                 now.setImageClip(true);
-                now.setAudioMuted(true);
                 now.setDisplayName(was.getDisplayName());
-                undoManager.recordAction(new EditActions.ReplaceClipSourceAction(tl, at, was, now));
-                tl.removeClip(at);
-                tl.addClip(at, now);
+                java.util.Map<String, Long> anchors = beginStructuralEdit();
+                try {
+                    undoManager.recordAction(new EditActions.ReplaceClipSourceAction(tl, at, was, now));
+                    tl.removeClip(at);
+                    tl.addClip(at, now);
+                } finally {
+                    endStructuralEdit(anchors, "drawingPaper");
+                }
                 refreshEditorAfterUndoRedo();
                 scheduleAutoSave();
             };

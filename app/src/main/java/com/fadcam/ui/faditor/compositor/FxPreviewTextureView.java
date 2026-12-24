@@ -2073,10 +2073,7 @@ public class FxPreviewTextureView extends TextureView
             });
         } catch (Exception e) {
             FLog.e(TAG, "GL setup failed; the live FX preview is unavailable", e);
-            // From the main thread, as every other release: the film goes back to its own view there, and the player closed
-            // the whole app when that was asked of it here. Not when a newer surface has started a thread of its own.
-            final Thread mine = Thread.currentThread();
-            main.post(() -> { if (glThread == mine) releaseGl(); });
+            releaseGl();
         }
     }
 

@@ -78,15 +78,24 @@ public final class StudioTransitionTapTest {
             tl.setRippleMode("gap");
             Timeline.linkClips(tl.getClip(1), over);
         }
+        moving(name.equals("rest"));
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             a = activity(sc);
             t = (EditorTimelineView) field(a, "editorTimeline");
             dp = a.getResources().getDisplayMetrics().density;
             Thread.sleep(6000);
             walk.go();
+        } finally {
+            moving(false);
         }
         MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
         assertTrue("" + wrong, wrong.isEmpty());
+    }
+
+    /** The emulator runs with animations off; a phone does not, and at rest they are the question. */
+    private static void moving(boolean on) throws Exception {
+        MotionEmu.ins().getUiAutomation().executeShellCommand("settings put global animator_duration_scale " + (on ? 1 : 0)).close();
+        Thread.sleep(1500);
     }
 
     // ── the transition ───────────────────────────────────────────────────
@@ -140,7 +149,9 @@ public final class StudioTransitionTapTest {
         check("closed again", !card(), "");
 
         // not selected: a drag that starts on it looks along the film
-        press(clipAt(1, 0.6f), 1);
+        seek(3000);
+        onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, -1));     // a selected clip's own end would answer there
+        Thread.sleep(500);
         long at = playhead();
         float[] m = blend();
         drag(m, 90 * dp);
@@ -170,6 +181,7 @@ public final class StudioTransitionTapTest {
 
     private void linked() throws Exception {
         String before = film();
+        seek(4000);
         press(clipAt(1, 0.6f), 1);
         int steps = undos();
         onMain(() -> invoke(a, "deleteSelectedSegment", new Class<?>[0]));
@@ -304,9 +316,11 @@ public final class StudioTransitionTapTest {
                 Field z = EditorTimelineView.class.getDeclaredField("zoomLevel");
                 z.setAccessible(true);
                 z.setFloat(t, level);
-                Method m = EditorTimelineView.class.getDeclaredMethod("updateDpPerSecond");
-                m.setAccessible(true);
-                m.invoke(t);
+                for (String s : new String[]{"updateDpPerSecond", "computeRects", "centerPlayhead"}) {   // as a pinch does
+                    Method m = EditorTimelineView.class.getDeclaredMethod(s);
+                    m.setAccessible(true);
+                    m.invoke(t);
+                }
             } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
             t.requestLayout();
             t.invalidate();

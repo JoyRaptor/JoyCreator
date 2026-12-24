@@ -56,6 +56,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         fun frost(canvas: Canvas, view: View) {}
         fun refusal(message: String)
         fun export(boardId: String) {}
+        /** DOC-1w: the links on a document board's page (words, target), and following one. */
+        fun documentLinks(boardId: String): List<Pair<String, String>> = emptyList()
+        fun followLink(board: Board, link: String) {}
         fun exportScene() {}
         fun selectionChanged(bounds: RectPx?)
         fun thumbnails(boardId: String, frames: List<String>, width: Int, height: Int, ready: (Map<String, IntArray>) -> Unit)
@@ -919,7 +922,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         val page = b.doc ?: return
         val looks = com.fadcam.markdoc.DocLooks.all()
         val lookName = looks.firstOrNull { it.id == page.look }?.name ?: page.look
-        val labels = listOf("Look: $lookName…", "Another document…", "Read the file again", "Shape…", "Collapse to an icon")
+        val links = host.documentLinks(b.id)
+        val labels = listOf("Look: $lookName…", "Another document…", "Read the file again", "Shape…", "Collapse to an icon") +
+            (if (links.isEmpty()) emptyList() else listOf("Links on this page…"))
         panels.menu(DocBoardFiles.title(page.path), labels) { n -> when (n) {
             0 -> panels.menu("Look", looks.map { it.name }, looks.map { it.id == page.look },
                 pictures = { com.fadcam.doc.DocLookMark(context, looks[it]) }) { k ->
@@ -929,6 +934,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             2 -> readAgain(b.id, page.path)
             3 -> shapeMenu(b)
             4 -> setCollapsed(b.id, true)
+            5 -> panels.menu("Links", links.map { it.first }) { k -> host.followLink(b, links[k].second) }
         } }
     }
 

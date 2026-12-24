@@ -635,7 +635,7 @@ open class JoyBrushActivity : Activity() {
         kidsPill = pill
         canvas.fingerToolInHand = { selectInHand || fillInHand || cloneInHand || lineEraserInHand() }
         canvas.toolTakesHold = { cloneInHand }
-        canvas.fingerKeepsPage = { x, y -> !chromeShown || docBoardsRef?.scrollsAt(x, y) == true }
+        canvas.fingerKeepsPage = { x, y -> !chromeShown || docBoardsRef?.let { it.scrollsAt(x, y) || it.linkAt(x, y) != null } == true }
         canvas.onFingerJob = { fingerModes.run(it) }
         canvas.onFingerDragJob = { job, phase, travel -> fingerModes.drag(job, phase, travel) }
         canvas.onPageLocked = { fingerModes.lockedPage(it) }
@@ -1125,6 +1125,8 @@ open class JoyBrushActivity : Activity() {
                 cc.joycreator.joybrush.android.chrome.JbPopups.note(this@JoyBrushActivity, message, long = false)
             }
             override fun export(boardId: String) { pngOptions(layersBtn, boardId) }
+            override fun documentLinks(boardId: String) = docBoardsRef?.links(boardId).orEmpty()
+            override fun followLink(board: cc.joycreator.joybrush.core.doc.Board, link: String) { docBoardsRef?.follow(board, link) }
             override fun exportScene() { canvas.ensureBoardDocument { boardExports.showScene(it) } }
             override fun selectionChanged(bounds: cc.joycreator.joybrush.core.doc.RectPx?) { updateLayerPreviewAspect(bounds); updateAnimationLayerMarkers(); boardThumbnailRevision++; refreshThumbs() }
             override fun thumbnails(boardId: String, frames: List<String>, width: Int, height: Int, ready: (Map<String, IntArray>) -> Unit) =
@@ -1143,7 +1145,11 @@ open class JoyBrushActivity : Activity() {
         })
         canvas.fingerScroll = docBoards.fingerScroll
         // DOC-1i: with the UI hidden, a finger tap plays a clip or toggles a tile (only once a pen has been seen, G1).
-        canvas.onFingerTap = { x, y -> if (!chromeShown) boardController?.hiddenTap(x, y) }
+        // DOC-1w: on a document's link it follows the link.
+        canvas.onFingerTap = { x, y ->
+            val link = docBoards.linkAt(x, y)
+            if (link != null) docBoards.follow(link.first, link.second) else if (!chromeShown) boardController?.hiddenTap(x, y)
+        }
         canvas.onFingerHold({ x, y -> if (!chromeShown) boardController?.hiddenPress(x, y) }, { boardController?.hiddenRelease() })
         canvas.onBoardsChanged = { boardController?.documentChanged(it); docBoards.documentChanged(it); updateAnimationLayerMarkers(); askStartLine() }
         docBoardsRef = docBoards

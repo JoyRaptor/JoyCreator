@@ -96,6 +96,18 @@ public class MarkdocTest {
         DocLayout.Run a = all.lines.get(0).runs.get(0);
         check(Math.abs(a.x + FAKE.width(a.text, a.font) - (900 - st.margin)) < .01f, "a Hebrew paragraph begins at the right edge");
 
+        // a Hebrew list and a Hebrew quote begin at the right, their marks with them
+        DocLayout rl = DocLayout.of(MdParser.parse("- " + he + "\n  - " + he + "\n\n3. " + he + "\n\n> " + he + "\n\n- one\n\n> two"), 900, st, FAKE);
+        float page0 = 900 - st.margin;
+        float[] ends = {page0 - st.listIndent, page0 - 2 * st.listIndent, page0 - st.listIndent, page0 - st.quoteIndent};
+        for (int i = 0; i < ends.length; i++) {
+            DocLayout.Line hl = rl.lines.get(i);
+            DocLayout.Run r0 = hl.runs.get(0);
+            check(hl.rtl && hl.end == ends[i] && Math.abs(r0.x + FAKE.width(r0.text, r0.font) - ends[i]) < .01f, "Hebrew line " + i + " begins inside its mark: " + hl.end);
+        }
+        check("•".equals(rl.lines.get(0).marker) && ".3".equals(rl.lines.get(2).marker), "a Hebrew list's number has its dot after it: " + rl.lines.get(2).marker);
+        check(!rl.lines.get(4).rtl && rl.lines.get(4).x == st.margin + st.listIndent && rl.lines.get(5).x == st.margin + st.quoteIndent, "English ones stay at the left");
+
         // a finger on a link
         DocLayout li = DocLayout.of(MdParser.parse("See [[Genesis 1|the first page]] and [this](https://x.y).\n\n" + he + " [[" + he + "]]\n\n![[boat.png]]"),
                 600, st, FAKE);
@@ -114,6 +126,12 @@ public class MarkdocTest {
         check(DocHit.linkAt(li, FAKE, page.x + 2, top.y - 20, 8) == null, "but not one far off");
         check(at(li, hebLink, heb, 3).equals(he), "a Hebrew link is where its words stand");
         check(DocHit.linkAt(li, FAKE, st.margin + 2, li.lines.get(2).y + 1, 0) == null, "a missing picture's words are no link");
+        java.util.List<DocHit.Link> named = DocHit.links(li, FAKE);
+        check(named.size() == 3 && named.get(0).words.equals("the first page") && named.get(0).target.equals("Genesis 1") && named.get(1).words.equals("this")
+                && named.get(2).words.equals(he), "the page's links by name, a missing picture not one of them: " + named.size());
+        check(named.get(0).left <= page.x && named.get(0).right >= page.x + 1 && named.get(0).top == top.y, "with the box their words stand in");
+        java.util.List<DocHit.Link> wraps = DocHit.links(DocLayout.of(MdParser.parse("aaaa [[N|bbbb cccc dddd eeee ffff]] g"), 210, st, FAKE), FAKE);
+        check(wraps.size() == 1 && wraps.get(0).words.equals("bbbb cccc dddd eeee ffff"), "a link that wraps is one: " + wraps.get(0).words);
         DocLayout cells = DocLayout.of(MdParser.parse("| A | B |\n|---|---|\n| one | [[Two]] |"), 600, st, FAKE);
         DocLayout.Line row = cells.lines.get(1);
         DocLayout.Run two = row.runs.get(row.runs.size() - 1);

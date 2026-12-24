@@ -53,6 +53,8 @@ public final class DocDrawerTabs {
         void pickDocument(@Nullable String current, @NonNull java.util.function.Consumer<String> done);
         /** Open the document's words in the editor. */
         void editWords(@NonNull String rel);
+        /** Follow a link written in the document (a note, a web page). */
+        void openLink(@NonNull String rel, @NonNull String link);
         /** The editor's document pages (laid out off the main thread). */
         @NonNull DocPages pages();
     }
@@ -290,6 +292,7 @@ public final class DocDrawerTabs {
         List<DocScroll.OutlineEntry> outline = DocScroll.outline(page.layout, viewH);
         if (outline.isEmpty()) {
             rows.addView(ObjectDrawer.Kit.note(c, c.getString(R.string.doc_studio_outline_none)));
+            fillLinks(rows, page, outline);
             return;
         }
         final float d = c.getResources().getDisplayMetrics().density;
@@ -320,6 +323,40 @@ public final class DocDrawerTabs {
         };
         refresh.add(lit);
         lit.run();
+        fillLinks(rows, page, outline);
+    }
+
+    /** DOC-1w: the page is a picture on the film, so a finger there moves it; its links are listed here instead. */
+    private void fillLinks(@NonNull LinearLayout rows, @NonNull DocPage page, @NonNull List<DocScroll.OutlineEntry> outline) {
+        List<com.fadcam.markdoc.DocHit.Link> links;
+        synchronized (page.measurer) {
+            links = com.fadcam.markdoc.DocHit.links(page.layout, page.measurer);
+        }
+        if (links.isEmpty()) return;
+        rows.addView(ObjectDrawer.Kit.sectionLabel(c, c.getString(R.string.doc_studio_links)));
+        final int gap = Math.round(4 * c.getResources().getDisplayMetrics().density);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (com.fadcam.markdoc.DocHit.Link l : links) {
+            if (!seen.add(l.words + "\n" + l.target)) continue;
+            TextView t = ObjectDrawer.Kit.chip(c, l.words);
+            t.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            t.setSingleLine(true);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            ObjectDrawer.Kit.describe(t, c.getString(R.string.doc_studio_link_tip, l.words));
+            t.setOnClickListener(x -> {
+                com.fadcam.joyfolder.DocLink to = com.fadcam.joyfolder.DocLink.of(l.target);
+                if (to.kind == com.fadcam.joyfolder.DocLink.Kind.HEADING) {
+                    for (DocScroll.OutlineEntry e : outline) {
+                        if (com.fadcam.joyfolder.DocLink.sameHeading(e.title, to.heading)) { jumpTo(page, e.progress); return; }
+                    }
+                }
+                host.openLink(doc.rel, l.target);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = gap;
+            rows.addView(t, lp);
+        }
     }
 
     /** The Outline's tap: a Progress key at the playhead that brings this heading to the window's top (one undo step). */

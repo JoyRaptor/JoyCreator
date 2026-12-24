@@ -127,6 +127,48 @@ class DocBoardRuntime(private val host: Host) {
         }
     }
 
+    /** DOC-1w: a link's words under a finger on a locked document board: the board and the link as written. */
+    fun linkAt(x: Float, y: Float): Pair<Board, String>? {
+        if (shown.isEmpty()) return null
+        val (dx, dy) = host.view.screenToDoc(x, y)
+        val s = shown.values.lastOrNull { s ->
+            val r = s.board.rect
+            s.board.locked && dx >= r.x && dy >= r.y && dx < r.x.toLong() + r.w && dy < r.y.toLong() + r.h
+        } ?: return null
+        val page = pages.page(s.board) ?: return null
+        val slop = 8f * host.context.resources.displayMetrics.density / host.view.zoom.coerceAtLeast(.01f)
+        val link = com.fadcam.markdoc.DocHit.linkAt(page.layout, page.measurer, dx - s.board.rect.x, dy - s.board.rect.y + s.scroll, slop)
+        return link?.let { s.board to it }
+    }
+
+    /** The links of board [id]'s page, words and target, each once (its menu lists them: before a pen has been seen a finger paints). */
+    fun links(id: String): List<Pair<String, String>> {
+        val page = shown[id]?.let { pages.page(it.board) } ?: return emptyList()
+        return com.fadcam.markdoc.DocHit.links(page.layout, page.measurer).map { it.words to it.target }.distinct()
+    }
+
+    /** Follows a link: a heading of the same page is scrolled to, anything else opens over the drawing. */
+    fun follow(board: Board, link: String) {
+        val s = shown[board.id]
+        val to = com.fadcam.joyfolder.DocLink.of(link)
+        val page = s?.let { pages.page(it.board) }
+        if (to.kind == com.fadcam.joyfolder.DocLink.Kind.HEADING && s != null && page != null) {
+            val i = page.layout.headings.indexOfFirst { com.fadcam.joyfolder.DocLink.sameHeading(it.text, to.heading) }
+            if (i >= 0) {
+                val max = pages.maxScroll(s.board)
+                val at = com.fadcam.markdoc.DocScroll.toHeading(page.layout, s.board.rect.h.toFloat(), i).coerceIn(0f, max)
+                s.scroll = at
+                push(s)
+                host.saveView { d -> BoardDocumentOps.setDocScroll(d, board.id, at, max) }
+                android.util.Log.i("JoyBrushHiddenTap", "document link: at heading ${page.layout.headings[i].text}")
+                return
+            }
+        }
+        android.util.Log.i("JoyBrushHiddenTap", "document link: opens $link")
+        host.context.startActivity(android.content.Intent().setClassName(host.context.packageName, "com.fadcam.ui.library.DocLinkActivity")
+            .putExtra("doc_path", board.doc?.path.orEmpty()).putExtra("doc_link", link))
+    }
+
     /** Whether a finger here scrolls a document (view px), whatever job a finger has elsewhere. */
     fun scrollsAt(x: Float, y: Float): Boolean = under(x, y) != null
 

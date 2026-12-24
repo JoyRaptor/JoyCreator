@@ -37,15 +37,22 @@ final class DocLinks {
 
     private final Activity a;
     private final String rel;
-    private final DocReadView page;
+    private final java.util.function.Predicate<String> toHeading;
+    /** Followed from another room ({@link DocLinkActivity}): the screen only stands in for that room, and goes when done. */
+    private final boolean passing;
     private final Handler main = new Handler(Looper.getMainLooper());
     /** One tap at a time: a second one while the folder is read would open the note twice. */
     private boolean busy;
 
     DocLinks(@NonNull Activity a, @NonNull String rel, @NonNull DocReadView page) {
+        this(a, rel, page::goToHeading, false);
+    }
+
+    DocLinks(@NonNull Activity a, @NonNull String rel, @NonNull java.util.function.Predicate<String> toHeading, boolean passing) {
         this.a = a;
         this.rel = rel;
-        this.page = page;
+        this.toHeading = toHeading;
+        this.passing = passing;
     }
 
     void follow(@NonNull String link) {
@@ -59,12 +66,13 @@ final class DocLinks {
     }
 
     private void heading(String words) {
-        if (!page.goToHeading(words)) JoyToast.makeText(a, a.getString(R.string.doc_link_no_heading, words), Toast.LENGTH_LONG).show();
+        if (!toHeading.test(words)) say(a.getString(R.string.doc_link_no_heading, words));
     }
 
     private void web(String address) {
         try {
             a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)).addCategory(Intent.CATEGORY_BROWSABLE));
+            leave();
         } catch (ActivityNotFoundException | SecurityException e) {
             say(R.string.doc_link_no_browser);
         }
@@ -116,8 +124,10 @@ final class DocLinks {
 
     private void open(@NonNull String at, @Nullable String heading) {
         FLog.i(TAG, "link opens " + at);
-        if (!at.equals(rel)) a.startActivity(DocEditActivity.linked(a, at, heading, rel));
-        else if (heading != null) heading(heading);
+        if (!at.equals(rel) || passing && heading != null) {
+            a.startActivity(DocEditActivity.linked(a, at, heading, rel));
+            leave();
+        } else if (heading != null) heading(heading);
         else say(R.string.doc_link_here);
     }
 
@@ -129,7 +139,8 @@ final class DocLinks {
                 .setTitle(a.getString(R.string.doc_link_missing_title, FileKind.baseOf(name)))
                 .setMessage(R.string.doc_link_missing)
                 .setPositiveButton(R.string.doc_link_make, (d, w) -> make(l.target))
-                .setNegativeButton(R.string.doc_link_not_now, null)
+                .setNegativeButton(R.string.doc_link_not_now, (d, w) -> leave())
+                .setOnCancelListener(d -> leave())
                 .show();
     }
 
@@ -152,7 +163,7 @@ final class DocLinks {
             }
             final String at = made;
             back(() -> {
-                if (at == null) JoyToast.error(a, R.string.library_new_document_failed, Toast.LENGTH_LONG).show();
+                if (at == null) say(R.string.library_new_document_failed);
                 else open(at, null);
             });
         });
@@ -166,6 +177,17 @@ final class DocLinks {
     }
 
     private void say(int words) {
-        JoyToast.makeText(a, words, Toast.LENGTH_LONG).show();
+        say(a.getString(words));
+    }
+
+    private void say(@NonNull String words) {
+        if (!passing) { JoyToast.makeText(a, words, Toast.LENGTH_LONG).show(); return; }
+        final Context app = a.getApplicationContext();
+        leave();
+        main.postDelayed(() -> JoyToast.makeText(app, words, Toast.LENGTH_LONG).show(), 400);   // once the room behind is in front again
+    }
+
+    private void leave() {
+        if (passing) a.finish();
     }
 }

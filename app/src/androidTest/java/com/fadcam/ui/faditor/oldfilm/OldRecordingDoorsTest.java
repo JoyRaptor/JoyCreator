@@ -60,7 +60,7 @@ public final class OldRecordingDoorsTest {
         folder.delete();
     }
 
-    private Runnable wait(long ms) {
+    private Runnable offer(long ms) {
         for (long until = SystemClock.elapsedRealtime() + ms; offered == null && SystemClock.elapsedRealtime() < until; ) SystemClock.sleep(50);
         return offered;
     }
@@ -72,11 +72,11 @@ public final class OldRecordingDoorsTest {
         Uri link = FileProvider.getUriForFile(app, app.getPackageName() + ".provider", film);
         OldRecordings r = new OldRecordings(app, work, studio);
         main(() -> r.cameIn(link));
-        assertNotNull("a linked film was not noticed", wait(8000));
+        assertNotNull("a linked film was not noticed", offer(8000));
         assertTrue("worst " + worst, worst > 1000);
         offered = null;
         main(() -> r.cameIn(link));
-        assertNull("asked twice", wait(1500));
+        assertNull("asked twice", offer(1500));
         main(r::close);
     }
 
@@ -84,7 +84,7 @@ public final class OldRecordingDoorsTest {
     @Test public void aNoteOutlivesTheEditor() {
         OldRecordings r = new OldRecordings(app, work, studio);
         main(() -> r.cameIn(Uri.fromFile(film)));
-        Runnable tap = wait(8000);
+        Runnable tap = offer(8000);
         assertNotNull(tap);
         main(r::close);
         work.shutdownNow();

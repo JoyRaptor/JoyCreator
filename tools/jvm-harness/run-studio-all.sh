@@ -69,6 +69,7 @@ STUDIO_SUITES="$STUDIO_SUITES soundcuts" # AUD-late: a sound in 25 and in 200 pi
 STUDIO_SUITES="$STUDIO_SUITES fragmenttimes" # AUD-rec: pictures and sounds of our own recordings stand in the file where they were seen and heard; needs our media3 patch (own line)
 STUDIO_SUITES="$STUDIO_SUITES oldtaketimes" # AUD-old: screen recordings from before 12-24 are told by their numbers and put right (own line)
 STUDIO_SUITES="$STUDIO_SUITES oldfilm" # AUD-old: the repair of an old recording, stopped, out of room, on a film in many pieces (own line)
+STUDIO_SUITES="$STUDIO_SUITES voicesides" # voice clean-up: a voice on one side, sides that cancel out, nothing over full scale into the de-esser (own line)
 STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pauses, when a sound was heard, one 0 for pictures and sound (own line)
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)

@@ -1,7 +1,7 @@
 """The app for someone who sees, hears or moves differently: room by room, what a screen reader is told, words cut off at
 the biggest text, and buttons too small for a shaky hand.
 
-  python3 access.py <walk> [font]     walks: rooms, first, labs, capture, studio_tools, studio_drawers, joybrush.
+  python3 access.py <walk> [font]     walks: rooms, first, labs, sprite, music, title, capture, studio_tools, studio_drawers, joybrush.
                                       font: Android's text size, 1.0 (usual) or 2.0 (the biggest; the default).
 
 Every picture gets the app's own access dump beside it (access/NNN_name.xml, ViewTreeDump with "access"). access_faults.py
@@ -108,16 +108,18 @@ def labs():
 
 
 def first():
-    """A new person's first screens, from a wiped app."""
-    sh("pm clear " + j.PKG)
-    time.sleep(2)
-    sh("am start -n %s/com.fadcam.SplashActivity" % j.PKG)
-    time.sleep(9)
-    for k in range(7):
-        shot("first %d" % (k + 1))
-        if "MainActivity" in j.front():
-            return
-        any(press(w, 4, False, False) for w in ("Start creating", "Continue", "Next", "Skip", "Not now", "Allow", "Got it"))
+    """A new person's first screens, from a wiped app, every page to the lobby and its first words."""
+    import jbfirst as f
+    p = f.Person("reader")
+    f.fresh()
+    f.to_lobby(p, look=True)
+    f.seen("the lobby the first time")
+
+
+def main_job(module, walk):
+    """A room's main job as its own walk does it (spfirst, mtfirst), each step with what a screen reader is told."""
+    import importlib
+    getattr(importlib.import_module(module), "walk_" + walk)()
 
 
 def capture():
@@ -161,7 +163,9 @@ def main():
         if what.startswith("studio_"):
             studio(what[7:], size)
         else:
-            {"rooms": rooms, "first": first, "labs": labs, "capture": capture, "joybrush": j.walk_crawl}[what]()
+            {"rooms": rooms, "first": first, "labs": labs, "capture": capture, "joybrush": j.walk_crawl,
+             "sprite": lambda: main_job("spfirst", "pro"), "music": lambda: main_job("mtfirst", "music_pro"),
+             "title": lambda: main_job("mtfirst", "title_pro")}[what]()
     finally:
         font("1.0")
     j.finish()

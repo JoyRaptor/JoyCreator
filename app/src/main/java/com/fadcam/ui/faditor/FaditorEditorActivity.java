@@ -7787,7 +7787,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             bg.setCornerRadius(24 * d);
             chip.setBackground(bg);
             chip.setElevation(8 * d);
-            chip.addView(chipButton("\u25C0", R.string.region_chip_prev, v -> jumpToMark(false)));
+            chip.addView(chipButton("\u25C0\uFE0E", R.string.region_chip_prev, v -> jumpToMark(false)));
             regionChipLabel = chipButton("", R.string.region_chip_finish, v -> {
                 if (regionDraft.isPending()) finishRegionFromChip(); else showTimelineMarks(null);
             });
@@ -7795,7 +7795,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             chip.addView(regionChipLabel);
             regionChipCancel = chipButton("\u2715", R.string.region_chip_cancel, v -> { regionDraft.clear(); refreshRegionChip(); });
             chip.addView(regionChipCancel);
-            chip.addView(chipButton("\u25B6", R.string.region_chip_next, v -> jumpToMark(true)));
+            chip.addView(chipButton("\u25B6\uFE0E", R.string.region_chip_next, v -> jumpToMark(true)));
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                     Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);

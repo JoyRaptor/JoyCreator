@@ -1177,6 +1177,101 @@ def walk_reorder():
     step("reopened with the board", look=True)
 
 
+def walk_lecture():
+    """A lecture's drawing side: eight pages of quick sketching, each interrupted (screen locked and woken, a call, another
+    app, Home) and then ended by Android; a page written on a nearly full phone; and a kill with the pen down. No mark may
+    be lost and no earlier page may change. (The sound is the screen recorder's, which has its own checks.)"""
+    w, h = size_now
+    spots = [(220 + k * 70, 560 + r * 130) for r in range(7) for k in range(10)]
+    fill = "files/jb_fill_TEST.bin"
+
+    def write(part):
+        for row in range(0, len(part), 10):
+            sh("; ".join("input swipe %d %d %d %d 40" % (x, y, x + 30, y + 45) for x, y in part[row:row + 10]))
+
+    def marks(blank, part):
+        now = pixels()
+        return sum(changed(blank, now, (x - 6, y - 6, x + 40, y + 55), step=2) > .01 for x, y in part)
+
+    def files():
+        """md5 -> name of every drawing file the phone holds."""
+        got = sh("find /sdcard/Documents/JoyCreatorTest /sdcard/Android/data/%s/files/joybrush -name '*.joybrush' -exec md5sum {} + 2>/dev/null" % PKG)
+        return dict((m.group(1), m.group(2)) for m in re.finditer(r"(?m)^([0-9a-f]{32})\s+(.+)$", got))
+
+    def locked():
+        key("KEYCODE_SLEEP")
+        time.sleep(8)
+        key("KEYCODE_WAKEUP")
+        time.sleep(1)
+        sh("wm dismiss-keyguard")
+
+    def call():
+        adb("emu", "gsm", "call", "5550100")
+        time.sleep(6)
+        adb("emu", "gsm", "cancel", "5550100")
+
+    def other_app():
+        sh("am start -a android.settings.SETTINGS")
+        time.sleep(6)
+
+    def home():
+        key("KEYCODE_HOME")
+        time.sleep(6)
+
+    breaks = (("screen locked", locked), ("a call", call), ("another app", other_app), ("Home", home))
+    kept = {}
+    try:
+        for page in range(8):
+            name, interrupt = breaks[page % 4]
+            new_drawing()
+            pick_brush("Ink")
+            time.sleep(2)
+            blank = pixels()
+            if page == 6:                                    # nearly full: written as the app until it is refused
+                sh("run-as %s dd if=/dev/zero of=%s bs=1048576" % (PKG, fill), 600)
+                say("INFO", "page %d: free now %s" % (page + 1, sh("df -k /data | tail -1")))
+            write(spots[:35])
+            interrupt()
+            if not in_jb():
+                sh("am start -n " + JB)
+                wait_page()
+            time.sleep(2)
+            write(spots[35:])
+            time.sleep(2)
+            n = marks(blank, spots)
+            check(n == len(spots), "page %d: all %d marks are there after %s (%d)" % (page + 1, len(spots), name, n))
+            left = pixels()
+            key("KEYCODE_HOME")
+            time.sleep(8)
+            check(reopen(), "page %d: opens again after Android ends the app" % (page + 1))
+            time.sleep(3)
+            d = changed(left, pixels())
+            check(d < .003, "page %d: reopened as it was left (%.2f %% different)" % (page + 1, d * 100))
+            if page == 6:
+                step("page written on a full phone", look=True)
+                sh("run-as %s rm -f %s" % (PKG, fill))
+            now = files()
+            say("INFO", "page %d: %d drawing files" % (page + 1, len(now)))
+            gone = [f for m, f in kept.items() if m not in now and not f.endswith("current.joybrush")]
+            check(not gone, "page %d: every earlier page's file is untouched %s" % (page + 1, gone[:3]))
+            kept.update(now)
+    finally:
+        sh("run-as %s rm -f %s" % (PKG, fill))
+
+    # the worst moment: the app ended with the pen on the paper, mid-line
+    step("last page", look=True)
+    before = pixels()
+    sh("input motionevent DOWN 200 1600; input motionevent MOVE 500 1650; input motionevent MOVE 800 1700")
+    sh("am force-stop " + PKG)
+    time.sleep(2)
+    sh("am start -n " + JB)
+    wait_page()
+    time.sleep(3)
+    d = changed(before, pixels(), (150, 500, w - 20, 1500))
+    check(d < .003, "killed with the pen down: everything written before the line is there (%.2f %% different)" % (d * 100))
+    step("after the kill with the pen down", look=True)
+
+
 def walk_crawl():
     """Every control opened, looked at and left with Back, upright."""
     new_drawing()

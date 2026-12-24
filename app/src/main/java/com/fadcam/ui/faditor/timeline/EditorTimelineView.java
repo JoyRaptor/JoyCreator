@@ -12408,7 +12408,7 @@ if (sd.clip.hasVolumeKeyframes()) {
 
         // STU-4 (Note 9, 12-07): with only sounds there is no segment to seek in, and the editor never heard of the
         // scrub (the clock stayed 00:00 and the sound did not move). Tell it the moment instead.
-        if (listener != null && segments.isEmpty() && !audioClips.isEmpty()) {
+        if (listener != null && segments.isEmpty()) {
             listener.onSoundOnlyPlayheadScrubbed(playheadPositionMs);
         }
 

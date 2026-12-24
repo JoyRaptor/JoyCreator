@@ -164,6 +164,13 @@ public final class SpriteStateRowsLooksTest {
         View v = look.want(words, 8000);
         main(() -> v.requestRectangleOnScreen(new Rect(0, 0, v.getWidth(), v.getHeight()), true));
         sleep(700);
+        // a finger can only press what is drawn: a button cut off by its row has no visible rectangle
+        boolean[] seen = {false};
+        main(() -> {
+            Rect shown = new Rect();
+            seen[0] = v.getGlobalVisibleRect(shown) && shown.height() == v.getHeight();
+        });
+        if (!seen[0]) throw new AssertionError("'" + words + "' is not on screen (cut off or covered by its row)");
         look.tap(v);
         sleep(900);
     }

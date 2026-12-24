@@ -247,17 +247,23 @@ public final class StateRowsLooksTest {
                 ids[i] = p.getId();
                 look.step(onTop ? "on-top" : "in-line", () -> {
                     if (!storage.save(p)) throw new AssertionError("the TEST project did not save");
-                    Look.app().startActivity(new Intent(Look.app(), ChatAssistantActivity.class)
-                            .putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, p.getId())
-                            .putExtra(ChatAssistantActivity.EXTRA_ROOM, "LOBBY")
+                    // From Studio, as a person opens him: the lobby's chat works on no project, so it has no In line / On top.
+                    Look.app().startActivity(editorIntent(p.getId())
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                    sleep(6000);
+                    Object studio = Look.resumed();
+                    if (!(studio instanceof FaditorEditorActivity)) throw new AssertionError("Studio is not in front: " + studio);
+                    View joybot = ((FaditorEditorActivity) studio).findViewById(R.id.btn_ai_assistant);
+                    call(studio, "openJoybot", joybot, null);
                     sleep(5000);
+                    // his own screen on a phone, a panel inside Studio on a wide window
                     Object chat = Look.resumed();
-                    if (!(chat instanceof ChatAssistantActivity)) throw new AssertionError("the chat is not in front: " + chat);
+                    Object pane = chat instanceof ChatAssistantActivity ? Look.get(chat, "pane") : Look.get(studio, "chatPane");
+                    if (pane == null) throw new AssertionError("Joybot's chat did not open: " + chat);
                     Constructor<?> saved = Class.forName("com.fadcam.ui.faditor.ai.joybot.JoybotPictures$Saved")
                             .getDeclaredConstructor(Uri.class, String.class, String.class);
                     saved.setAccessible(true);
-                    call(Look.get(chat, "pane"), "showPictureCard", "TEST magenta", saved.newInstance(uri, "", png.getName()),
+                    call(pane, "showPictureCard", "TEST magenta", saved.newInstance(uri, "", png.getName()),
                             null, null, null, null, false);
                     sleep(2000);
                     View choice = look.want(button, 8000);
@@ -266,7 +272,7 @@ public final class StateRowsLooksTest {
                     look.tap(choice);
                     sleep(8000);
                     Object front = Look.resumed();
-                    if (!(front instanceof FaditorEditorActivity)) throw new AssertionError("Studio did not open: " + front);
+                    if (!(front instanceof FaditorEditorActivity)) throw new AssertionError("Studio did not come back: " + front);
                     FaditorEditorActivity a = (FaditorEditorActivity) front;
                     look.shot(onTop ? "on-top" : "in-line");
                     int clips = project(a).getTimeline().getClipCount();

@@ -236,10 +236,16 @@ public final class StudioSoundLooksTest {
 
             look.step("STU-8w-double-tap-tone-tape", () -> {
                 closeDrawer();
-                on(() -> timelineView().selectLayerItemById(null));
                 AudioClip tone = tone();
+                // Selected beforehand: the app times a double-tap by when it handles each lift, and the first tap
+                // on an unselected tape rebuilds the tools, which on an emulator can outlast the 320 ms window.
+                // A single tap on a selected sound opens nothing, so the drawer can only come from the pair.
+                on(() -> timelineView().selectLayerItemById(tone.getId()));
                 seek(tone.getOffsetMs() + 2000);
                 Look.sleep(1500);
+                closeDrawer();
+                Look.sleep(500);
+                check(!drawerShowing(), "a drawer is already open before the double-tap");
                 look.shot("tone-before-double-tap");
                 RectF body = tapeBody(tone);
                 Rect t = Look.placeNow(timelineView());
@@ -252,6 +258,7 @@ public final class StudioSoundLooksTest {
                 look.shot("tone-after-double-tap");
                 look.tree("tone-after-double-tap");
                 check(drawerShowing(), "no drawer opened");
+                check(tone.getId().equals(Look.get(a, "lastAudioDrawerId")), "the drawer that opened is not the tone's");
             });
         }
     }

@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Rect;
 import android.os.Build;
 import android.view.View;
@@ -15,6 +16,8 @@ import android.view.View;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
+import com.fadcam.Constants;
+import com.fadcam.SharedPreferencesManager;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -43,7 +46,15 @@ public final class AvatarStateRowsLooksTest {
         }
         Context app = Look.app();
         String[] saved = {null};
+        // A fresh emulator would show the intro instead of the Library; both marks are put back at the end.
+        SharedPreferences prefs = SharedPreferencesManager.getInstance(app).sharedPreferences;
+        boolean hadFirst = prefs.contains(Constants.FIRST_INSTALL_CHECKED_KEY);
+        boolean hadDone = prefs.contains(Constants.COMPLETED_ONBOARDING_KEY);
+        boolean first = prefs.getBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, false);
+        boolean done = prefs.getBoolean(Constants.COMPLETED_ONBOARDING_KEY, false);
         try {
+            prefs.edit().putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, true)
+                    .putBoolean(Constants.COMPLETED_ONBOARDING_KEY, true).commit();
             look.step("test-folder", () -> {
                 Method choose = AvatarSendToStudioTest.class
                         .getDeclaredMethod("chooseFolder", Context.class, File.class, StringBuilder.class);
@@ -93,6 +104,12 @@ public final class AvatarStateRowsLooksTest {
             if (saved[0] != null) {
                 Look.ins().getUiAutomation().executeShellCommand("rm -f /sdcard/JoyTest/" + saved[0]).close();
             }
+            SharedPreferences.Editor e = prefs.edit();
+            if (hadFirst) e.putBoolean(Constants.FIRST_INSTALL_CHECKED_KEY, first);
+            else e.remove(Constants.FIRST_INSTALL_CHECKED_KEY);
+            if (hadDone) e.putBoolean(Constants.COMPLETED_ONBOARDING_KEY, done);
+            else e.remove(Constants.COMPLETED_ONBOARDING_KEY);
+            e.commit();
         }
         assertEquals("failed steps (see OwedLook)", 0, look.failures());
     }
@@ -124,7 +141,8 @@ public final class AvatarStateRowsLooksTest {
         look.step("pin-it-again", () -> {
             if (id[0] == null || !"tail".equals(node(room, id[0]).role)) throw new AssertionError("no tail to re-pin");
             // lose the pins, as a part that has none has: the button must bring them back
-            main(() -> node(room, id[0]).json.remove("swing"));
+            CharacterDoc.Node bare = node(room, id[0]);   // node() goes to the main thread itself: not inside main()
+            main(() -> bare.json.remove("swing"));
             call(room, "openPart", id[0]);
             sleep(2000);
             String label = label(room, id[0]);

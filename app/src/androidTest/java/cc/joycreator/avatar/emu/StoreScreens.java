@@ -123,6 +123,13 @@ abstract class StoreScreens extends EdgeChecks {
             Emu.tap(desc(root, "The director"));
             Emu.sleep(2500);
             String pre = wide ? "wide_" : "";
+            ui(() -> {                                      // the strip slid along, as a finger would: from the scenes to who is in this one
+                View e = find(root, v -> v instanceof TextView && v.isShown() && "Empty".contentEquals(((TextView) v).getText()));
+                for (android.view.ViewParent q = e == null ? null : e.getParent(); q instanceof View; q = q.getParent())
+                    if (q instanceof android.widget.HorizontalScrollView) { ((android.widget.HorizontalScrollView) q).fullScroll(View.FOCUS_RIGHT); break; }
+                return null;
+            });
+            Emu.sleep(1500);
             shot(pre + "avatar_6_folded");
             Emu.tap(desc(root, "Record a pass"));           // a real take, for the strip
             for (int i = 0; i < 90; i++) {

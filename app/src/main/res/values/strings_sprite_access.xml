@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sprite Lab read out (ACC-1). English only; translations owed. -->
+<resources>
+    <string name="sprite_access_sheet">The sheet. The strip below has the cells that play</string>
+    <string name="sprite_access_preview">Preview of this frame</string>
+    <string name="sprite_access_ghosts_earlier">Ghosts of earlier frames</string>
+    <string name="sprite_access_ghosts_later">Ghosts of later frames</string>
+</resources>

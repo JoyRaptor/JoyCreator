@@ -897,6 +897,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         root.addView(buildTopBar(d));
 
         gridView = new SpriteGridEditorView(this);
+        gridView.setContentDescription(getString(R.string.sprite_access_sheet));
         gridView.setListener(new SpriteGridEditorView.Listener() {
             @Override public void onCellTapped(int index) { onCellTappedInLab(index); }
             @Override public void onPivotChanged(float px, float py) { markDirty(); }
@@ -959,6 +960,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (20 * d));
         sLp.leftMargin = pad; sLp.rightMargin = pad; sLp.bottomMargin = (int) (5 * d);
+        scrubBar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);   // a reader steps with the buttons above it
         root.addView(scrubBar, sLp);
 
         // The roll. Sprockets belong HERE, where the strip really is film you are cutting; in
@@ -1409,6 +1411,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         row.setPadding(pad, (int) (4 * d), pad, (int) (4 * d));
 
         preview = new CellCyclePreview(this);   // lives in the Play section; built here so the
+        preview.setContentDescription(getString(R.string.sprite_access_preview));
         preview.bind(sheet, renderer);          // transport can drive it from any section
 
         playBtn = ichip("play");
@@ -2576,6 +2579,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 }
             }
         });
+        SpriteAccess.counter(pill, getString(past ? R.string.sprite_access_ghosts_earlier : R.string.sprite_access_ghosts_later), 6,
+                () -> past ? onionPast : onionFuture, n -> {
+                    if (past) onionPast = n; else onionFuture = n;
+                    syncOnion();
+                    preview.invalidate();
+                }, () -> showGhostSwatch(past));
         return pill;
     }
 

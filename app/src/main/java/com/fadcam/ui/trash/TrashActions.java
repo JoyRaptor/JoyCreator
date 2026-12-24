@@ -87,7 +87,7 @@ final class TrashActions {
                 FLog.w(TAG, "restore failed", e);
             }
             int total = items.size() - gone.size();   // the gone ones get their own words
-            String msg = total == 0 ? "" : JoyTrashBridge.saidBack(app, back, total, elsewhere);
+            String msg = total == 0 ? "" : JoyTrashBridge.saidBack(app, back, total, elsewhere, recordings.isEmpty());
             MAIN.post(() -> {
                 done.onDone(gone.isEmpty() ? msg : "");   // said in the sheet instead, which would cover it
                 if (!gone.isEmpty()) lost.onGone(gone, msg);

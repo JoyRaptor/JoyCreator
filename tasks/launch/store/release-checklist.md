@@ -16,7 +16,7 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 | A4 | GitHub Pages switched on (repository Settings > Pages > branch `joy-creator`, folder `/docs`); the privacy URL opens in a browser | O (one setting) | SH2-c | after A3. Note: Pages publishes everything in `docs/` |
 | A5 | **Done 12-22:** Play manifest tidy (drop `HIGH_SAMPLING_RATE_SENSORS`), first Play version `1.0.0` | W | SH2-d | [permissions.md](permissions.md) section 4 |
 | A6 | The bundled What's New (`app/src/main/assets/changelog/main.md`) is Joy Creator's and uses the final room names; store text matches the names on screen (MusicScape, TitleScreen rename in progress) | W | SH2-m | changelog is Joy Creator's since 10-14; names pending the rename |
-| A7 | Store pictures: icon 512, feature graphic 1024 x 500 (the fastlane one is FadCam's), 4-8 phone screenshots | W (Fable art specialist + screenshots) | SH2-g | not started |
+| A7 | Store pictures: icon 512, feature graphic 1024 x 500 (the fastlane one is FadCam's), 4-8 phone screenshots | W (Fable art specialist + screenshots) | SH2-g | phone and tablet pictures drafted 12-24, the owner chooses; icon and graphic not started |
 | A8 | Foreground-service demo videos, one per type, uploaded unlisted | W | SH2-f | not started; list in [permissions.md](permissions.md) 2b |
 
 ## B. Size and build (Play's hard rules)

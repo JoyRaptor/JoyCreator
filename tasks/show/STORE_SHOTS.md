@@ -3,6 +3,8 @@
 **Job:** L29 / SHOW-3 prep  ·  **Written:** 2026-11-15  ·  Pairs with [SIZZLE_STORYBOARD.md](SIZZLE_STORYBOARD.md) and [SHOT_LIST.md](SHOT_LIST.md).
 **Refreshed 2026-12-06** (thread "Refresh feature list and store assets"): Google's page re-read 12-06 (one rule changed, below), each picture's status re-checked against `tasks/STATE.md` of 12-06, Avatar Studio added, and each shot marked **where it can be taken** (cloud emulator, no phone needed, or the Note 9). See "12-06 refresh" at the end.
 
+**12-24: a new set is made**, seven phone pictures and five tablet screens with today's app: [store-drafts](store-drafts/README.md), with their words and alt texts, for the owner to choose from. They replace the plan in the tables below; the rules still stand. (The cloud emulator does draw JoyBrush's paint now, and its camera picture can be swapped for one of ours.)
+
 **Source of the rules:** Google's own page [Add preview assets to showcase your app (Play Console Help)](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en), read 2026-11-15. A third-party search summary disagreed on counts, so every number below is from Google's page. Re-read it the day you upload: Play changes these.
 
 ## The rules, short

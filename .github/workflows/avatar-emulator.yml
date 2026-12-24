@@ -262,7 +262,7 @@ jobs:
             shoulders) CLASSES=cc.joycreator.avatar.emu.AvatarShoulderTest ;;
             cameras) CLASSES=cc.joycreator.avatar.emu.AvatarCameraTest ;;
             all)  # every class with a @Test in the avatar emu folder, sorted; this shard takes every SHARDS-th one
-                  CLASSES=$(grep -l '@Test' app/src/androidTest/java/cc/joycreator/avatar/emu/*.java | xargs -n1 basename | sed 's/\.java$//' | sort \
+                  CLASSES=$(grep -l '@Test' app/src/androidTest/java/cc/joycreator/avatar/emu/*.java | grep -v /Store | xargs -n1 basename | sed 's/\.java$//' | sort \
                     | awk -v n="$SHARDS" -v i="$SHARD" '(NR-1) % n == i { printf "%scc.joycreator.avatar.emu.%s", (c++ ? "," : ""), $0 }')
                   echo "shard $SHARD of $SHARDS: $(echo "$CLASSES" | tr ',' '\n' | wc -l) classes" ;;
             *.*|*,*)  # whole class names (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest), or a few, comma-separated

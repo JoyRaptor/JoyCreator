@@ -3904,14 +3904,16 @@ open class JoyBrushActivity : Activity() {
         }
         box.addView(wheel, LinearLayout.LayoutParams(dp(WHEEL_DP), dp(WHEEL_DP)))
         box.addView(pair, LinearLayout.LayoutParams(dp(WHEEL_DP) - dp(24), dp(22)).apply { topMargin = dp(8) })
-        // W1-P036: the person's own colour sets (Supplies/Palettes) and installed packs', one tap each.
-        if (palettes.isNotEmpty()) box.addView(cc.joycreator.joybrush.android.chrome.PaletteRows.build(this, kit, palettes, dp(WHEEL_DP)) { c ->
+        // W1-P036 / CLR-a: the person's own colour sets (Supplies/Palettes) and installed packs', one tap each, made here.
+        val shelf = cc.joycreator.joybrush.android.chrome.PaletteShelf(this, kit, dp(WHEEL_DP), { canvas.strokeColor }, { c ->
             canvas.colorArgb = c
             pair.now = c
             Color.colorToHSV(c, hsv)
             wheel.setHsb(hsv[0], hsv[1], hsv[2])
             refreshColour()
-        })
+        }, { palettes = it })
+        shelf.draw(palettes)
+        box.addView(shelf.view)
         box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") { openFullColourPicker() })
         popovers.show(box, strip.swatch, Popovers.Side.BESIDE)
     }

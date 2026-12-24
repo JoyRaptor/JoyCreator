@@ -1,0 +1,212 @@
+package com.fadcam.media;
+
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+
+/** AUD-rec: the take's clock with its pauses, when a sound was heard, and one 0 for pictures and sound. */
+public final class TakeTimesTest {
+    static int pass, fail;
+    static void check(boolean ok, String what) { System.out.println((ok ? "PASS  " : "FAIL  ") + what); if (ok) pass++; else fail++; }
+    static final long MS = 1_000_000L, S = 1000 * MS;
+
+    // ── the clock ──
+
+    static void clock() {
+        TakeClock c = new TakeClock();
+        long t0 = 5_000 * S;
+        check(c.at(t0) == 0 && c.nextIn(t0) == Long.MAX_VALUE, "before a take nothing belongs to it");
+        c.start(t0);
+        check(c.at(t0 + 2 * S) == 2_000_000 && c.at(t0 - S) == 0 && c.nextIn(t0 - S) == t0, "it counts from its start");
+        c.pause(t0 + 3 * S);
+        check(c.paused() && c.at(t0 + 9 * S) == 3_000_000 && c.nextIn(t0 + 4 * S) == Long.MAX_VALUE, "in a pause it stands still");
+        c.resume(t0 + 10 * S);
+        c.pause(t0 + 12 * S);
+        c.resume(t0 + 13 * S);
+        check(c.at(t0 + 14 * S) == 6_000_000, "two pauses are taken out");
+        check(c.at(t0 + 2_900 * MS) == 2_900_000 && c.nextIn(t0 + 2_900 * MS) == t0 + 2_900 * MS, "a word said just before a pause keeps its place, however late it arrives");
+        check(c.nextIn(t0 + 5 * S) == t0 + 10 * S && !c.in(t0 + 5 * S) && c.in(t0 + 11 * S) && c.in(t0 - S), "what was in a pause is told from what was not");
+        c.resume(t0 + 20 * S);
+        check(c.at(t0 + 21 * S) == 13_000_000, "a second Resume changes nothing");
+        long nano = 100 * S, elapsed = 400 * S;
+        check(TakeClock.pictureTime(nano - 30 * MS, nano, elapsed) == nano - 30 * MS, "a camera on the running clock");
+        check(TakeClock.pictureTime(elapsed - 30 * MS, nano, elapsed) == nano - 30 * MS, "a camera that counts the time asleep");
+        check(TakeClock.pictureTime(nano - 30 * MS, nano, nano + 3 * MS) == nano - 30 * MS, "a phone that hardly slept: the same");
+        check(TakeClock.pictureTime(77, nano, elapsed) == -1 && TakeClock.pictureTime(nano + 5 * S, nano, elapsed) == -1, "a clock of its own is told apart");
+    }
+
+    // ── when it was heard ──
+
+    /** A made-up microphone: its samples come 25 ms late, in bursts of 20 ms; the reader now and then sleeps. */
+    static final class Mic {
+        static final int RATE = 48_000;
+        final Random r;
+        final long begin;
+        long now, read;
+        long offset;       // what Android's count has that ours has not
+        long skipped;      // samples lost because nobody read
+        Mic(long begin, int seed) { this.begin = begin; now = begin; r = new Random(seed); }
+        long there() { return Math.max(0, (now - begin - 25 * MS) / (20 * MS) * 960); }
+        long truth(long sample) { return begin + (sample) * S / RATE; }
+    }
+
+    /** @return how far off the worst block was after {@code settle} blocks, in ms */
+    static double hear(HeardClock h, Mic m, int blocks, int n, boolean stamps, double lies, int settle, boolean[] back) {
+        double worst = 0;
+        long last = Long.MIN_VALUE;
+        for (int b = 0; b < blocks; b++) {
+            if (m.r.nextInt(30) == 0) m.now += (50 + m.r.nextInt(500)) * MS;   // a busy phone
+            boolean fresh = false;
+            while (m.there() - m.read - m.skipped < n) { m.now += 20 * MS; fresh = true; }
+            m.now += m.r.nextInt(3) * MS;
+            long pos = m.there() + m.offset, when = m.truth(m.there()) + (long) (m.r.nextGaussian() * 0.3 * MS);
+            boolean lie = m.r.nextDouble() < lies;
+            long got = h.heard(n, m.now, fresh && m.there() - m.read - m.skipped - n < 960, stamps ? lie ? 12 : pos : 0, stamps ? lie ? m.now + 9 * S : when : 0);
+            if (got <= last) back[0] = true;
+            last = got;
+            if (b >= settle) worst = Math.max(worst, Math.abs(got - m.truth(m.read + m.skipped)) / 1e6);
+            m.read += n;
+        }
+        return worst;
+    }
+
+    static void heard() {
+        boolean[] back = {false};
+        double worst = 0, noStamps = 0, liar = 0, cumulative = 0;
+        for (int s = 0; s < 20; s++) {
+            worst = Math.max(worst, hear(new HeardClock(48000), new Mic(s * S + 1, s), 1500, 2048, true, 0, 1, back));
+            noStamps = Math.max(noStamps, hear(new HeardClock(48000), new Mic(s * S + 1, s), 1500, 2048, false, 0, 30, back));
+            liar = Math.max(liar, hear(new HeardClock(48000), new Mic(s * S + 1, s), 1500, 2048, true, 0.2, 30, back));
+        }
+        check(worst < 2, "with Android's stamps every block is known to the millisecond, however late it is read (" + worst + " ms)");
+        check(noStamps < 60, "without any, to within what a microphone needs to answer (" + noStamps + " ms)");
+        check(liar < 60, "stamps that jump about are not believed (" + liar + " ms)");
+        // stopped and started again: Android goes on counting, or begins at 0
+        for (int way = 0; way < 2; way++) {
+            HeardClock h = new HeardClock(48000);
+            Mic a = new Mic(S, 4);
+            hear(h, a, 200, 2048, true, 0, 1, back);
+            Mic b = new Mic(a.now + 4 * S, 5);
+            if (way == 1) b.offset = a.read;
+            h.restarted();
+            cumulative = Math.max(cumulative, hear(h, b, 400, 2048, true, 0, 1, back));
+        }
+        check(cumulative < 2, "after a pause it is as exact, whichever way Android counts (" + cumulative + " ms)");
+        check(!back[0], "and it never runs backwards");
+        HeardClock h = new HeardClock(48000);
+        Mic m = new Mic(S, 9);
+        hear(h, m, 100, 2048, true, 0, 1, back);
+        long at = m.truth(m.read), s1 = h.silence(4800, m.now + 1500 * MS), s2 = h.silence(4800, m.now + 1600 * MS);
+        check(Math.abs(s1 - at) < 3 * MS && s2 == s1 + 100 * MS, "silence for a dead microphone goes on from the last sound");
+        h.reopened();
+        Mic n = new Mic(m.now + 2 * S, 10);
+        check(hear(h, n, 200, 2048, true, 0, 1, back) < 2 && !back[0], "one that was opened again is right from its first block");
+    }
+
+    // ── one 0 ──
+
+    static final class File implements TakeZero.Out {
+        final List<long[]> pictures = new ArrayList<>(), sounds = new ArrayList<>();   // at, which
+        @Override public void write(int track, ByteBuffer d, long at, int flags) { (track == 0 ? pictures : sounds).add(new long[]{at, d.getInt(d.position())}); }
+        long picture(int id) { for (long[] p : pictures) if (p[1] == id) return p[0]; return -1; }
+        long sound(int id) { for (long[] p : sounds) if (p[1] == id) return p[0]; return -1; }
+        boolean forward() {
+            for (List<long[]> l : List.of(pictures, sounds)) for (int i = 1; i < l.size(); i++) if (l.get(i)[0] <= l.get(i - 1)[0]) return false;
+            return true;
+        }
+    }
+
+    static ByteBuffer id(int i) { ByteBuffer b = ByteBuffer.allocate(8); b.putInt(0, i); return b; }
+
+    /** Pictures each 33 ms from {@code p}, sounds each 21 ms from {@code s}, in µs, handed over in their order, sound first by {@code ahead}. */
+    static void feed(TakeZero z, long p, int pictures, long s, int sounds, long ahead, int keyEvery) throws Exception {
+        for (int i = 0, k = 0; i < pictures || k < sounds; ) {
+            long tp = p + i * 33_333L, ts = s + k * 21_333L;
+            if (i < pictures && (k >= sounds || tp <= ts - ahead)) { z.add(true, 0, id(i), tp, 0, i % keyEvery == 0, tp / 1000); i++; }
+            else { z.add(false, 1, id(k), ts, 0, true, ts / 1000); k++; }
+        }
+    }
+
+    static void zero() throws Exception {
+        File f = new File();
+        TakeZero z = new TakeZero(true, f);
+        feed(z, 700_000, 90, 0, 170, 0, 30);
+        check(f.picture(0) == 0 && f.sound(33) == 33 * 21_333 - 700_000 && f.sound(32) == -1, "sound began 0.7 s before the picture: the film begins with the picture, and they stay together");
+        check(f.forward() && f.pictures.size() == 90, "every picture is there, in order");
+        f = new File();
+        z = new TakeZero(true, f);
+        feed(z, 100_000, 90, 400_000, 100, 0, 30);
+        check(f.picture(0) == 0 && f.sound(0) == 300_000, "sound that begins after the picture stays after it");
+        f = new File();
+        z = new TakeZero(true, f);
+        for (int i = 0; i < 120; i++) z.add(false, 1, id(i), 50_000 + i * 21_333L, 0, true, i * 21);
+        check(f.sounds.isEmpty(), "it waits for a picture");
+        for (int i = 120; i < 200; i++) z.add(false, 1, id(i), 50_000 + i * 21_333L, 0, true, i * 21);
+        check(f.sounds.size() == 200 && f.sound(0) == 0, "but three seconds at most: then the sound is written, all of it");
+        z.add(true, 0, id(0), 50_000 + 200 * 21_333L, 0, true, 4300);
+        z.add(true, 0, id(1), 50_000 + 202 * 21_333L, 0, false, 4340);
+        check(f.picture(1) == 202 * 21_333L, "a picture that comes after all is in step");
+        f = new File();
+        z = new TakeZero(true, f);
+        for (int i = 0; i < 20; i++) z.add(false, 1, id(i), i * 21_333L, 0, true, i * 21);
+        z.finish();
+        check(f.sounds.size() == 20, "stopped before any picture: the sound is kept");
+        f = new File();
+        z = new TakeZero(true, f);
+        z.add(true, 0, id(0), 9_000_000, 0, true, 0);
+        z.finish();
+        check(f.picture(0) == 0, "one picture and no sound: a film");
+        f = new File();
+        z = new TakeZero(false, f);
+        z.add(true, 0, id(0), 9_000_000, 0, true, 0);
+        z.add(true, 0, id(1), 9_033_333, 0, false, 33);
+        check(f.picture(1) == 33_333, "a film without a sound track waits for nothing");
+        // the next file of a long take
+        f = new File();
+        z = new TakeZero(true, f);
+        z.goesOn();
+        feed(z, 60_000_000, 90, 59_990_000, 150, 0, 30);
+        check(f.sounds.size() == 150 && f.pictures.size() == 90 && f.sound(0) == 0 && f.picture(1) == 43_333, "the next file of a take leaves nothing out, and is in step");
+        f = new File();
+        z = new TakeZero(true, f);
+        z.goesOn();
+        for (int i = 0; i < 160; i++) z.add(false, 1, id(i), 60_000_000 + i * 21_333L, 0, true, i * 21);
+        check(f.sounds.size() == 160, "on a still screen it does not wait for a picture for ever either");
+        // two films of one take
+        for (int way = 0; way < 2; way++) {
+            TakeZero.Shared s = new TakeZero.Shared();
+            File one = new File(), two = new File();
+            TakeZero a = new TakeZero(true, one), b = new TakeZero(true, two);
+            a.leads(s);
+            b.follows(s);
+            long screen = 500_000, cam = way == 0 ? 900_000 : 200_000;
+            for (int t = 0; t < 4000; t++) {
+                long us = t * 1000L;
+                if (t % 21 == 0) { a.add(false, 1, id(t), us, 0, true, t); b.add(false, 1, id(t), us, 0, true, t); }
+                if (us >= screen && (us - screen) % 33_000 == 0) a.add(true, 0, id(t), us, 0, us == screen, t);
+                if (us >= cam && (us - cam) % 33_000 == 0) b.add(true, 0, id(t), us, 0, us == cam, t);
+            }
+            boolean same = one.sounds.size() == two.sounds.size();
+            for (int i = 0; same && i < one.sounds.size(); i++) same = one.sounds.get(i)[0] == two.sounds.get(i)[0] && one.sounds.get(i)[1] == two.sounds.get(i)[1];
+            long late = -1;
+            for (long[] p : two.pictures) if (p[1] == cam / 1000 + 33 * 60) late = p[0];
+            check(same && late == cam + 33_000 * 60 - screen && two.forward() && two.pictures.get(0)[0] == 0,
+                    "two films of one take begin at the same moment, the webcam's first picture " + (way == 0 ? "after" : "before") + " the screen's");
+        }
+        TakeZero.Shared never = new TakeZero.Shared();
+        f = new File();
+        z = new TakeZero(true, f);
+        z.follows(never);
+        feed(z, 0, 200, 0, 300, 0, 30);
+        check(f.pictures.size() == 200 && f.sounds.size() == 300 && f.forward(), "a webcam whose screen never begins is kept all the same");
+    }
+
+    public static void main(String[] a) throws Exception {
+        clock();
+        heard();
+        zero();
+        System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
+        if (fail > 0) System.exit(1);
+    }
+}

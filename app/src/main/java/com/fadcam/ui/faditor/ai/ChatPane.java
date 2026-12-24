@@ -5464,7 +5464,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         FrameLayout wrapper = createMessageBubble(text, true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(60), dp(4), dp(8), dp(4));
+        lp.setMargins(dp(60), dp(4), dp(8 - BESIDE_YOURS), dp(4));
         wrapper.setLayoutParams(lp);
         messagesContainer.addView(wrapper);
         messageViews.add(wrapper);
@@ -5494,7 +5494,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         FrameLayout wrapper = createMessageBubble(text, false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(dp(8), dp(4), dp(60), dp(4));
+        lp.setMargins(dp(8), dp(4), dp(60 - BESIDE_HIS), dp(4));
         wrapper.setLayoutParams(lp);
         messagesContainer.addView(wrapper);
         messageViews.add(wrapper);
@@ -5522,9 +5522,14 @@ public final class ChatPane extends android.content.ContextWrapper {
         // drops to Joybot himself in the lower left (owner, 11-14). The padding clears the band
         // the tail is drawn in.
         tv.setPadding(dp(14), dp(10), dp(14), dp(17));
-        tv.setLayoutParams(new FrameLayout.LayoutParams(
+        // The room round the bubble belongs to it, so Copy and Report can be touched past the bubble's edge: 48 dp each,
+        // their signs where they were (ACC-1d). The two callers' right margins are smaller by the same amount.
+        int beside = isUser ? BESIDE_YOURS : BESIDE_HIS;
+        FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT));
+                FrameLayout.LayoutParams.WRAP_CONTENT);
+        tlp.setMargins(0, 0, dp(beside), dp(4));
+        tv.setLayoutParams(tlp);
         wrapper.addView(tv);
 
         // Copy affordance: the real Material "content_copy" glyph (two overlapping rounded
@@ -5535,12 +5540,11 @@ public final class ChatPane extends android.content.ContextWrapper {
         copyBtn.setText("content_copy");
         copyBtn.setTextColor(isUser ? Studio.alpha(Studio.LABEL, 0x66) : Studio.alpha(Studio.ON_GO, 0x66));
         copyBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13); // dp: BubbleText keeps room for this size at any text size
-        copyBtn.setPadding(dp(6), dp(6), dp(6), dp(6));
+        copyBtn.setPadding(dp(27 - beside), dp(16), dp(8 + beside), dp(19));
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
         clp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-        clp.setMargins(0, 0, dp(2), dp(9));
         copyBtn.setLayoutParams(clp);
         copyBtn.setTag(text);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(copyBtn, "Copy this message");
@@ -5560,12 +5564,12 @@ public final class ChatPane extends android.content.ContextWrapper {
             flag.setText("outlined_flag");
             flag.setTextColor(Studio.alpha(Studio.ON_GO, 0x66));
             flag.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-            flag.setPadding(dp(6), dp(6), dp(6), dp(6));
+            flag.setPadding(dp(27), dp(23), dp(8), dp(12));
             FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.WRAP_CONTENT,
                     FrameLayout.LayoutParams.WRAP_CONTENT);
             flp.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-            flp.setMargins(0, 0, dp(30), dp(2));
+            flp.setMargins(0, 0, dp(28 + beside), 0);
             flag.setLayoutParams(flp);
             flag.setContentDescription(getString(com.fadcam.R.string.chat_report_flag));
             androidx.appcompat.widget.TooltipCompat.setTooltipText(flag, "Report this reply");
@@ -5576,9 +5580,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             wrapper.addView(flag);
         }
 
-        wrapper.setPadding(0, 0, 0, dp(4));
         return wrapper;
     }
+
+    /** Dp to the right of a bubble that its own buttons may use. */
+    private static final int BESIDE_YOURS = 8, BESIDE_HIS = 20;
 
     /**
      * Report one of Joybot's answers. Saves the answer and the question before it in the Joy Creator

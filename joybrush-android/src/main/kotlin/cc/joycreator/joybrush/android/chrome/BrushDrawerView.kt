@@ -506,7 +506,8 @@ class BrushDrawerView(
                 kit.label(this, "Star ${p.name}: keep it at the top of Mine")
                 setOnClickListener { m.toggleStar(p.id); paint(); if (mineShowing) showMine() }
             }
-            box.addView(star, FrameLayout.LayoutParams(kit.dpi(32f), kit.dpi(28f), Gravity.END or Gravity.TOP))
+            star.setPadding(kit.dpi(16f), 0, 0, kit.dpi(20f))   // 48 dp to touch, the star where it was (ACC-1d)
+            box.addView(star, FrameLayout.LayoutParams(kit.dpi(48f), kit.dpi(48f), Gravity.END or Gravity.TOP))
         }
         // A hold takes the brush in hand as a tap does, so it counts as used too.
         onSettings?.let { open -> box.setOnLongClickListener { marks?.noteUsed(p.id); open(p); true } }

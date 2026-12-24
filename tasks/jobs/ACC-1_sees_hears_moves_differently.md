@@ -22,15 +22,15 @@ Pictures: [before and after](../screens/access-20261223/before_after.png),
 
 | # | What | State |
 |---|---|---|
-| 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | fixed 12-23 (below); trims, keyframes, transitions and a layer's switches open, ACC-1g to j |
+| 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | fixed 12-23 (below); keyframes 12-24 (below); trims, transitions and a layer's switches are ACC-1g, i and j |
 | 2 | Studio's tool names cut at the biggest text; the picking bar and undo counts too | fixed |
 | 3 | Avatar: "Hold to talk" and "Hold to blink" needed a finger held down; the open stage was told by colour only | fixed; head pad, walking stick, take strip and the stage's pins too, 12-24 (below) |
 | 4 | Capture: the running time could not be read at big text; a paused film kept the recording dot | fixed |
 | 5 | Words cut at the biggest text: lobby's Detect and Remote, Avatar's first cards, the filter's names, JoyBrush's menu tiles and Paper sheet | fixed |
 | 6 | Icon words read aloud ("expand_more"); a nameless button behind the Library's chips | fixed |
 | 7 | JoyBrush: recent colours were one nameless bar; the chosen paper was told by a ring only | fixed |
-| 8 | More words cut at the biggest text: Studio drawers' slider names ("Pos X", "Level"), some Settings notes | Studio's slider names fixed 12-23 ([before and after](../screens/access-20261223/studio_sliders_before_after.png)); Settings notes open, ACC-1c |
-| 9 | Small buttons: Studio's transport row 29 dp, Detect's menu 24 dp, Joybot's copy and report 23 dp, JoyBrush's brush stars 27 dp and paper flags 24 dp, the sprite drawer 30 dp (Google asks 48) | Studio's play row and Detect's menu fixed 12-23 (48 dp tall; the row's buttons sit too close to be 48 dp wide; walk `access_targets`, emulator only); the rest open, ACC-1d |
+| 8 | More words cut at the biggest text: Studio drawers' slider names ("Pos X", "Level"), some Settings notes | Studio's slider names fixed 12-23 ([before and after](../screens/access-20261223/studio_sliders_before_after.png)); Settings notes 12-24 |
+| 9 | Small buttons: Studio's transport row 29 dp, Detect's menu 24 dp, Joybot's copy and report 23 dp, JoyBrush's brush stars 27 dp and paper flags 24 dp, the sprite drawer 30 dp (Google asks 48) | Studio's play row and Detect's menu fixed 12-23 (48 dp tall; the row's buttons sit too close to be 48 dp wide; walk `access_targets`, emulator only); the rest 12-24, what was left on purpose below |
 | 10 | The faintest greys are 2 to 1 against black (Google asks 4.5) | owner's pick, ACC-1e |
 
 **Colour-blind:** recording and paused differ by sign as well as colour (after fix 4); chosen, warnings and delete
@@ -66,4 +66,17 @@ Joybot's voice are all written on the screen too.
   Shared part for the next pad: `com.fadcam.ui.a11y.PadSteps`. TitleScreen's light pad has the same four actions.
   Proof: `AvatarByReaderTest`, `LightPadByReaderTest` on the emulator.
 
-**Not covered:** real TalkBack, a real phone (ACC-1f).
+- **12-24, keyframes on Studio's timeline** (ACC-1h, closed): everything that has them says how many; a picked thing's come right after
+  it, "Keyframe 2 of 3, position and size. At 3.5 seconds", a sound's with its volume. A press goes to one; actions: earlier, later (a tenth
+  of a second, or the person's own step), bring to the playhead, louder, quieter, delete. The diamond beside a slider says whether
+  there is a keyframe here and sets or clears one. Engine: `KeyMoments` (any timeline thing's keyframes in project time), words in
+  `TimelineKeyAccess`. Proof: `StudioReaderTest` (failed before), `KeyMomentsTest` on the PC.
+  Not there: sprite frame swaps, pan, sound cards', effects' and masks' keys, caption looks.
+- **12-24, small buttons** (ACC-1d, closed): `TouchDelegates.growAll` shares the empty room between neighbours; nothing is drawn differently.
+  Proof: `SmallButtonsTest` (failed before). Left small on purpose, all named: JoyBrush's paper flags 24 dp, the Library's chips 29, its
+  colour pair 21, the pen monitor button 27, the lobby's "Or try the demo" 23, the chat's model name 29, MusicScape's row icons 31: bigger
+  would mean moving things, which is the owner's to pick.
+- **12-24, the biggest text** (ACC-1c closed, ACC-1f's emulator half): Settings' notes wrap as far as they need. MusicScape's 52 sliders
+  reached at last: all named, a finger moves them; their numbers stood as "0.7" over "5" and are whole now (`MusicScapeBigTextTest`).
+
+**Not covered:** real TalkBack, a real phone (ACC-1f, needs the owner's yes).

@@ -85,12 +85,14 @@ def fresh():
 
 def to_lobby(p, look=False):
     p.goal("open the app to the lobby")
-    for i in range(12):
+    for i in range(20):         # (the biggest text and Android 13's folder page make it up to 14 steps)
         if "com.fadcam.MainActivity" in front():
             break
         nodes = seen("intro %d" % (i + 1)) if look else ui()
         # the folder step's picker: ALLOW (the question), the test folder's own button, then one step deeper each time
-        for w in ("=ALLOW", "Let me in", "Start creating", 'ALLOW ACCESS TO "JOYCREATORTEST"', "JoyCreatorTest", "=Documents",
+        # (Android 13 names the test folder in its path once it is inside, and has one button for every folder)
+        inside = ("USE THIS FOLDER",) if find("Files in JoyCreatorTest", nodes) else ()
+        for w in inside + ("=ALLOW", "Let me in", "Start creating", 'ALLOW ACCESS TO "JOYCREATORTEST"', "JoyCreatorTest", "=Documents",
                   "Make my Joy Creator folder", "Continue", "Not now", "Skip", "Got it"):
             n = find(w.strip("="), nodes, w[0] == "=")
             if n:

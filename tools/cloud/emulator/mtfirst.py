@@ -100,7 +100,7 @@ def song(p):
         if not sp.picker():
             break
         n = j.ui()
-        hit = find(SONG, n)
+        hit = find(SONG, [x for x in n if not x.desc.startswith("Preview")])
         if hit:
             p.count(SONG)
             tap_xy(hit.cx, hit.cy)

@@ -96,6 +96,8 @@ def to_lobby(p, look=False):
         for w in inside + ("=ALLOW", "Let me in", "Start creating", 'ALLOW ACCESS TO "JOYCREATORTEST"', "JoyCreatorTest", "=Documents",
                   "Make my Joy Creator folder", "Continue", "Not now", "Skip", "Got it"):
             n = find(w.strip("="), nodes, w[0] == "=")
+            if n and w == "Make my Joy Creator folder" and n.cy > j.size()[1] * .92:
+                n = None        # half under the edge: a person draws it up first
             if n:
                 p.count(w.strip("="))
                 tap_xy(n.cx, n.cy)
@@ -108,7 +110,9 @@ def to_lobby(p, look=False):
             swipe(*[int(v) for v in ((w * .5, h * .7, w * .5, h * .25, 400) if up else (w * .85, h * .6, w * .15, h * .6, 300))])
             p.count("swipe")
             time.sleep(3)
-            if i == 0:
+            if i == 0:          # (its button is what a person looks for there)
+                swipe(int(w * .5), int(h * .7), int(w * .5), int(h * .25), 400)
+                time.sleep(3)
                 shot("the foot of the first page")
     time.sleep(3)
     if not check("com.fadcam.MainActivity" in front(), "%s: the lobby is reached (front: %s)" % (p.who, front())):

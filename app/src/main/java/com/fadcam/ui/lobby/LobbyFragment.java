@@ -706,6 +706,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     private static final int MARQUEE_COPIES = 3;
     /** Settle delay after the last scroll event before the carousel snaps. */
     private static final long MARQUEE_SETTLE_MS = 90L;
+    /** With bigger text: how far a push along the names goes before it turns to the next room. */
+    private static final int TURN_AT_DP = 40;
     /**
      * The hero's share of the window, from The Marquee §01: 244 of 812 points.
      *
@@ -1092,6 +1094,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             View c = marquee.getChildAt(i);
             int d = Math.abs(scrollTargetFor(c) - x);
             if (d < bestD) { bestD = d; best = c; }
+        }
+        // At the biggest text a name is as wide as the screen: a push had to pass half of it or the strip sprang back, and
+        // Studio could hardly be left. A clear push away from the room that is open then turns to the next one.
+        if (best != null && getResources().getConfiguration().fontScale > 1.3f && Integer.valueOf(active).equals(best.getTag(R.id.lobby_marquee))) {
+            int pushed = x - scrollTargetFor(best);
+            View next = Math.abs(pushed) > dp(TURN_AT_DP) ? marquee.getChildAt(marquee.indexOfChild(best) + (pushed > 0 ? 1 : -1)) : null;
+            if (next != null) best = next;
         }
         if (best != null) scrollToWord(best, true);
     }

@@ -414,6 +414,32 @@ def walk_looks():
     check(off < 2, "looks: kept pictures look as they did when drawn (%.2f of 255 apart; 7.8 when the glow was lost)" % off)
 
 
+def walk_folderdone():
+    """DR3-n: a folder that already holds a project this app can't open. The page says how many are there once, not two numbers."""
+    p = Person("folder")
+    sh("rm -rf '%s'; mkdir -p '%s'" % (F, F))
+    sh("echo '{\"schemaVersion\": 7, \"name\": \"Holiday\", \"timel' > '%s/Holiday.joyproject'" % F)
+    fresh()
+    for i in range(20):
+        nodes = ui()
+        if find("kept here", nodes) or "MainActivity" in front():
+            break
+        inside = ("USE THIS FOLDER",) if find("Files in JoyCreatorTest", nodes) else ()
+        for w in inside + ("=ALLOW", "Let me in", 'ALLOW ACCESS TO "JOYCREATORTEST"', "JoyCreatorTest", "=Documents", "Make my Joy Creator folder",
+                           "Continue", "Not now", "Skip", "Got it"):
+            n = find(w.strip("="), nodes, w[0] == "=")
+            if n:
+                tap_xy(n.cx, n.cy)
+                break
+        else:
+            swipe(900, 1200, 150, 1200, 300)
+        time.sleep(4)
+    time.sleep(3)
+    n = look("folder chosen")
+    check(bool(find("1 project is kept here", n)), "folder: it says one project is there")
+    check(not find("0 projects", n), "folder: and nothing beside it says none")
+
+
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}
 
 if __name__ == "__main__":

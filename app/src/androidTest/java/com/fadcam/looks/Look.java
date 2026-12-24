@@ -65,6 +65,9 @@ final class Look {
 
     void info(String text) { say("INFO  " + group + ": " + text); }
 
+    /** How many steps failed so far, for a class that must also fail its instrument run. */
+    int failures() { return failed; }
+
     void fail(String what, String why) {
         failed++;
         say("FAIL  " + group + " " + what + ": " + why);

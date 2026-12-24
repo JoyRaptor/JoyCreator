@@ -148,7 +148,7 @@ jobs:
 
       - name: Build the debug app and its instrumented tests
         env:
-          X86: ${{ contains(fromJSON('["screenturn","order","captionfade","pushslide","textlabtitle","vislookplay","lyricseek"]'), inputs.tests) && '1' || '' }}
+          X86: ${{ contains(fromJSON('["screenturn","order","captionfade","pushslide","textlabtitle","vislookplay","lyricseek","order+swangle","vislookplay+swangle","lyricseek+swangle"]'), inputs.tests) && '1' || '' }}
         run: |
           # Android 13's emulator image has no ARM translation: the screen test's run builds x86_64 instead (in the
           # runner's checkout only, as emulator.yml does). So do the order cases (12-23): Android 11's translation died
@@ -173,7 +173,7 @@ jobs:
           GPU=swiftshader
           # vislook always: on SwiftShader GL it died in 5 runs (run 49821235311: core RenderThread sig11); on SwANGLE
           # its 4 cases pass (run 49825979280)
-          case "$TESTS_IN" in *+swangle|vislook) GPU=swangle_indirect ;; esac
+          case "$TESTS_IN" in *+swangle|vislook|order|lyricseek|vislookplay) GPU=swangle_indirect ;; esac
           echo "emulator gpu: $GPU"
           sudo chmod a+rw /dev/kvm
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-home"

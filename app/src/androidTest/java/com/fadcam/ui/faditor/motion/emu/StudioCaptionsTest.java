@@ -58,6 +58,8 @@ public final class StudioCaptionsTest {
 
     private final Context app = MotionEmu.ins().getTargetContext();
     private final List<String> wrong = new ArrayList<>();
+    /** Behind the captions: neither their white nor their boxes' black. */
+    private static final int GROUND = 0xFF606060;
 
     // ── The two drawers, side by side ────────────────────────────────────────────
 
@@ -90,7 +92,7 @@ public final class StudioCaptionsTest {
             Transcript t = words(langs[l], 24, 0);
             t.words.get(2).bold = true;
             t.words.get(4).struck = true;
-            for (long ms : new long[]{90, 1130, 2900}) {
+            for (long ms : new long[]{90, 1300, 2900}) {
                 Bitmap seen = view(t, s, place % 3, place / 3, an, ms);
                 Bitmap film = film(t, s, place % 3, place / 3, an, ms);
                 double off = MotionFootageTransitionTest.differs(seen, film);
@@ -105,7 +107,7 @@ public final class StudioCaptionsTest {
                         MotionEmu.save(film, new File(dir, name + "-film.png"));
                     }
                 }
-                if (place == 1 && ms == 1130) MotionEmu.save(film, new File(dir, "ok-" + s.id + "-" + names[l] + ".png"));
+                if (place == 1 && ms == 1300) MotionEmu.save(film, new File(dir, "ok-" + s.id + "-" + names[l] + ".png"));
             }
         }
         MotionEmu.log("CAPTIONS drawers: " + cases + " cases, " + wrong.size() + " apart, worst " + pct(worst) + "%");
@@ -133,7 +135,7 @@ public final class StudioCaptionsTest {
             v.layout(0, 0, W, H);
             Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
-            c.drawColor(Color.BLACK);
+            c.drawColor(GROUND);
             v.draw(c);
             out.set(b);
         });
@@ -147,7 +149,7 @@ public final class StudioCaptionsTest {
         r.setCaptionFade(500, 0, 6000);
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        c.drawColor(Color.BLACK);
+        c.drawColor(GROUND);
         c.drawBitmap(r.render(ms, ms), 0, 0, null);
         return b;
     }
@@ -183,14 +185,14 @@ public final class StudioCaptionsTest {
             track(c, EN, "pop", 0.8f);
             track(c, AR, "pop", 0.25f);
             c.addOrUpdateCaptionStyleKeyframe(0, "pop");
-            c.addOrUpdateCaptionStyleKeyframe(700, "boxed");
+            c.addOrUpdateCaptionStyleKeyframe(700, "bright");
         }), 1100, true, null);
         // ... and with its first track off it is nobody's.
         same("style-change-first-off", clip(c -> {
             track(c, EN, "pop", 0.8f).enabled = false;
             track(c, AR, "pop", 0.25f);
             c.addOrUpdateCaptionStyleKeyframe(0, "pop");
-            c.addOrUpdateCaptionStyleKeyframe(700, "boxed");
+            c.addOrUpdateCaptionStyleKeyframe(700, "bright");
         }), 1100, true, null);
         report("captions-of-clips");
     }
@@ -225,7 +227,14 @@ public final class StudioCaptionsTest {
      */
     @Test public void editedWordsShowAtOnce() throws Exception {
         CaptionStyleStore.ensureInit(app);
+        CaptionStyle thin = CaptionStyle.fromJson(new org.json.JSONObject(
+                "{\"id\":\"t-thin\",\"label\":\"t\",\"bold\":false,\"anim\":\"POP\",\"pill\":true}"));
+        CaptionStyleStore.putQuietly(thin);   // the built-in ones are all bold already
         Consumer<Transcript> bold = t -> {
+            for (int i = 0; i < 4; i++) {
+                TranscriptWord o = t.words.get(i);
+                t.words.set(i, new TranscriptWord(o.text, o.startMs, o.endMs, false, false, true));
+            }
             TranscriptWord w = t.words.get(4);
             t.words.set(4, new TranscriptWord(w.text, w.startMs, w.endMs, false, false, true));
         };
@@ -248,11 +257,15 @@ public final class StudioCaptionsTest {
             for (int kind = 0; kind < 3; kind++) {
                 boolean audio = kind == 1, two = kind == 2;
                 java.util.function.Supplier<FaditorProject> plain = () -> audio
-                        ? clip(null, sound(1900, EN, 0.8f))
-                        : clip(c -> { track(c, EN, "pop", 0.8f); if (two) track(c, AR, "pop", 0.25f); });
+                        ? clip(null, thin(sound(1900, EN, 0.8f)))
+                        : clip(c -> { track(c, EN, "t-thin", 0.8f); if (two) track(c, AR, "pop", 0.25f); });
                 String name = names[e] + (audio ? "-sound" : two ? "-two-tracks" : "-clip");
                 FaditorProject after = plain.get();
                 edit.accept(wordsOf(after));
+                double shows = apart(MotionOrderParityTest.small(MotionFootageTransitionTest.render(app, plain.get(), 1100)),
+                        MotionOrderParityTest.small(MotionFootageTransitionTest.render(app, after, 1100)));
+                MotionEmu.log("CAPTIONS " + name + " changes " + pct(shows) + "% of the film");
+                if (shows < 0.02) wrong.add(name + " changes only " + pct(shows) + "% of the film: a stale preview would pass");
                 same(name, plain.get(), 1100, true, ed -> edit.accept(wordsOf(projectOf(ed))), after);
                 List<TranscriptWord> old = new ArrayList<>();
                 same(name + "-undone", plain.get(), 1100, true, ed -> {
@@ -265,6 +278,7 @@ public final class StudioCaptionsTest {
                 }, plain.get());
             }
         }
+        CaptionStyleStore.delete("t-thin");
         report("captions-edited");
     }
 
@@ -315,7 +329,7 @@ public final class StudioCaptionsTest {
         fit.fitMode = CaptionStyle.FitMode.UNIFORM;
         double[] talkMs = cost(talk, fit), briefMs = cost(brief, fit);
         CaptionExportRenderer r = new CaptionExportRenderer(talk, CaptionStyle.byId("pop"), 0.5f, 0.8f, 0.06f, 0.9f, W, H);
-        long at = 10_000_000L;
+        long at = 3_000_000L;
         r.render(at);
         long t0 = System.nanoTime();
         for (int i = 0; i < 200; i++) r.render(at + i * 33);
@@ -385,7 +399,7 @@ public final class StudioCaptionsTest {
             for (int i = 0; i < 4 && off > 0.012; i++) {
                 if (i > 0) Thread.sleep(1500);
                 seen = MotionOrderParityTest.small(seen(ed));
-                off = MotionFootageTransitionTest.differs(seen, film);
+                off = apart(seen, film);
             }
         }
         File dir = MotionEmu.dir("captions-editor");
@@ -394,6 +408,11 @@ public final class StudioCaptionsTest {
         String line = name + ": " + pct(off) + "% apart, film lit " + pct(lit(film)) + "%, preview lit " + pct(lit(seen)) + "%";
         MotionEmu.log("CAPTIONS " + line);
         if (off > 0.012 || shows != lit(film) > 0.002 || shows != lit(seen) > 0.002) wrong.add(line);
+    }
+
+    /** Share of the picture that differs, at a quarter of its size: letters' soft edges are not a difference. */
+    private static double apart(Bitmap a, Bitmap b) {
+        return MotionFootageTransitionTest.differs(MotionOrderParityTest.quarter(a), MotionOrderParityTest.quarter(b));
     }
 
     private void report(String what) {
@@ -414,7 +433,7 @@ public final class StudioCaptionsTest {
         }
     }
 
-    /** The caption layers now on screen, drawn over black at the canvas's own size, without their handles. */
+    /** The caption layers now on screen, drawn over the picture's grey at the canvas's own size, without their handles. */
     private static Bitmap seen(FaditorEditorActivity ed) {
         AtomicReference<Bitmap> out = new AtomicReference<>();
         MotionEmu.ins().runOnMainSync(() -> {
@@ -429,7 +448,7 @@ public final class StudioCaptionsTest {
             Bitmap b = Bitmap.createBitmap(Math.max(1, Math.round(r.width())), Math.max(1, Math.round(r.height())),
                     Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
-            c.drawColor(Color.BLACK);
+            c.drawColor(GROUND);
             c.translate(-r.left, -r.top);
             draw(ed.getWindow().getDecorView(), c);
             out.set(b);
@@ -466,12 +485,12 @@ public final class StudioCaptionsTest {
         return p.getTimeline().getAudioClips().get(0).getTranscripts().get(0).transcript;
     }
 
-    /** A black picture of 1.9 s with what {@code more} puts on it, and these sounds. */
+    /** A grey picture of 1.9 s with what {@code more} puts on it, and these sounds. */
     private FaditorProject clip(Consumer<Clip> more, AudioClip... sounds) {
         try {
-            File black = new File(app.getCacheDir(), "captions-black.png");
+            File black = new File(app.getCacheDir(), "captions-grey.png");
             Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
-            b.eraseColor(Color.BLACK);
+            b.eraseColor(GROUND);
             try (FileOutputStream o = new FileOutputStream(black)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
             FaditorProject p = new FaditorProject("TEST captions");
             Clip c = new Clip(Uri.fromFile(black), 1900);
@@ -492,6 +511,11 @@ public final class StudioCaptionsTest {
         Clip.CaptionBinding b = new Clip.CaptionBinding(nt.id, style, true, 0.5f, y, 0.1f, "Captions");
         c.addCaptionBinding(b);
         return b;
+    }
+
+    private static AudioClip thin(AudioClip a) {
+        a.getCaptionBindings().get(0).styleId = "t-thin";
+        return a;
     }
 
     private AudioClip sound(long lengthMs, String[] words, float y) throws RuntimeException {
@@ -534,12 +558,12 @@ public final class StudioCaptionsTest {
         return ed.get();
     }
 
-    /** Share of pixels lit at all. */
+    /** Share of pixels brighter than the ground. */
     private static double lit(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight(), hit = 0;
         int[] px = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
-        for (int p : px) if (Math.max(Color.red(p), Math.max(Color.green(p), Color.blue(p))) > 60) hit++;
+        for (int p : px) if (Math.max(Color.red(p), Math.max(Color.green(p), Color.blue(p))) > 160) hit++;
         return hit / (double) px.length;
     }
 

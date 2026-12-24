@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.transcript.CaptionFit;
+import com.fadcam.ui.faditor.transcript.CaptionPaint;
 import com.fadcam.ui.faditor.transcript.CaptionStyle;
 import com.fadcam.ui.faditor.transcript.Transcript;
 
@@ -72,7 +73,7 @@ public class CaptionExportRenderer {
     /** This frame's fade multiplier, from {@link #fadeFactorAt}. 1 when no fade is authored. */
     private float frameFade = 1f;
 
-    private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint textPaint = CaptionPaint.text();
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     /** Phrase grouping — the SAME class the preview uses, so both agree where a phrase begins. */

@@ -397,6 +397,7 @@ public class DualCameraRecordingService extends Service {
         FLog.i(TAG, "Stopping dual camera recording");
         roomWatch.cancel();
         filmWatch.cancel();
+        phoneCare.stop();
         isStopping = true;
         state = DualCameraState.DISABLED;
         fallbackMode = false;
@@ -864,6 +865,7 @@ public class DualCameraRecordingService extends Service {
                     FLog.w(TAG, "Primary camera disconnected: " + camera.getId());
                     camera.close();
                     primaryCameraDevice = null;
+                    if (cameraLost(true)) return;
                     // A phone that runs one camera at a time drops the first when the second opens.
                     boolean oneAtATime = secondCameraAsked && state == DualCameraState.INITIALIZING;
                     transitionToError(oneAtATime
@@ -876,6 +878,7 @@ public class DualCameraRecordingService extends Service {
                     FLog.e(TAG, "Primary camera error: " + error);
                     camera.close();
                     primaryCameraDevice = null;
+                    if (cameraLost(true)) return;
                     transitionToError("Primary camera error (code " + error + ")");
                 }
             }, backgroundHandler);
@@ -922,6 +925,7 @@ public class DualCameraRecordingService extends Service {
                     FLog.w(TAG, "Secondary camera disconnected: " + camera.getId());
                     camera.close();
                     secondaryCameraDevice = null;
+                    if (cameraLost(false)) return;
                     transitionToError("Secondary camera disconnected");
                 }
 
@@ -931,6 +935,7 @@ public class DualCameraRecordingService extends Service {
                             + " — falling back to periodic snapshot mode");
                     camera.close();
                     secondaryCameraDevice = null;
+                    if (cameraLost(false)) return;
 
                     // ── FALLBACK: device cannot open both cameras simultaneously ──
                     // Record with primary camera only; periodically snapshot the
@@ -1433,6 +1438,7 @@ public class DualCameraRecordingService extends Service {
             state = DualCameraState.RECORDING;
             filmWatch.start(com.fadcam.media.FilmWatch.AGAIN_S, recordingPipeline::picturesWritten,
                     () -> state == DualCameraState.RECORDING, this::noFilm);
+            phoneCare.start(this, this::handleStopDualRecording);
             recordingStartTime = SystemClock.elapsedRealtime();
             prefs.setRecordingInProgress(true);
 
@@ -1488,7 +1494,7 @@ public class DualCameraRecordingService extends Service {
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FadCam:DualCamRecording");
-            wakeLock.acquire(4 * 60 * 60 * 1000L); // Max 4 hours
+            wakeLock.acquire();     // let go of when the take ends, however long it is
         }
     }
 
@@ -1538,11 +1544,13 @@ public class DualCameraRecordingService extends Service {
     private void stopForStorage(int messageRes) {
         if (state != DualCameraState.RECORDING && state != DualCameraState.PAUSED) return;
         FLog.w(TAG, "Stopping the front and back recording: no room to go on");
-        JoyToast.error(getApplicationContext(), messageRes, Toast.LENGTH_LONG).show();
+        com.fadcam.media.RecorderSays.warn(this, messageRes);
         handleStopDualRecording();
     }
 
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
+
+    private final com.fadcam.media.PhoneCare phoneCare = new com.fadcam.media.PhoneCare();
 
     /** The take has run for a while and no picture reached its file: says so and stops, leaving no empty file. */
     private void noFilm() {
@@ -1550,7 +1558,8 @@ public class DualCameraRecordingService extends Service {
         FLog.e(TAG, "No picture has reached the file: stopping");
         com.fadcam.services.EmptyTake take = new com.fadcam.services.EmptyTake();
         take.made(this, safRecordingUri == null ? outputFileInApp : null, safRecordingUri);
-        com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+        com.fadcam.media.RecorderSays.warn(this, recordingPipeline != null && recordingPipeline.picturesWritten() > 0
+                ? R.string.record_picture_gone : R.string.record_did_not_start);
         handleStopDualRecording();
         take.removeIfEmpty(getApplicationContext());
     }
@@ -1578,6 +1587,8 @@ public class DualCameraRecordingService extends Service {
     /** Release everything in case of crash/destroy. */
     private void releaseAllResources() {
         roomWatch.cancel();
+        filmWatch.cancel();
+        phoneCare.stop();
         // Stop fallback snapshot loop
         fallbackMode = false;
         isCapturingSnapshot = false;
@@ -1605,6 +1616,24 @@ public class DualCameraRecordingService extends Service {
     }
 
     // ── Error handling ────────────────────────────────────────────────
+
+    /** A camera goes in the middle of a take. The second: on with the first alone. The first: what was filmed is kept. */
+    private boolean cameraLost(boolean first) {
+        if (isStopping) return true;        // the other one already ended the take, and the person knows
+        if (state != DualCameraState.RECORDING && state != DualCameraState.PAUSED) return false;
+        FLog.w(TAG, (first ? "The first" : "The second") + " camera went in the middle of a take");
+        com.fadcam.media.RecorderSays.warn(this, first ? R.string.dual_camera_lost : R.string.dual_second_camera_lost);
+        mainHandler.post(() -> {
+            if (state != DualCameraState.RECORDING && state != DualCameraState.PAUSED) return;
+            if (first) {
+                handleStopDualRecording();
+                return;
+            }
+            if (recordingPipeline != null) recordingPipeline.setSecondaryInRecording(false);
+            finishSecondFile();
+        });
+        return true;
+    }
 
     private void transitionToError(@NonNull String reason) {
         DualCameraState previousState = state;

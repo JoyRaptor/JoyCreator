@@ -50,7 +50,7 @@ final class TakeTrouble {
 
     /** What Android does when another app has the camera or the microphone, or the phone's switch for it is turned off. */
     void allow(String what, boolean yes) {
-        rig.shell("appops set " + rig.app.getPackageName() + " " + what + (yes ? " allow" : " ignore"));
+        rig.shell("appops set --uid " + rig.app.getPackageName() + " " + what + (yes ? " allow" : " ignore"));
     }
 
     boolean heard(String words) {
@@ -96,6 +96,13 @@ final class TakeTrouble {
         Object thread = Class.forName("android.app.ActivityThread").getMethod("currentActivityThread").invoke(null);
         for (Object s : ((Map<?, ?>) field(thread, "mServices")).values()) if (kind.isInstance(s)) return kind.cast(s);
         throw new AssertionError("no " + kind.getSimpleName() + " is running");
+    }
+
+    /** Calls something only the recorder itself, or Android, calls. */
+    static void call(Object of, String name, Class<?>[] kinds, Object... with) throws Exception {
+        java.lang.reflect.Method m = of.getClass().getDeclaredMethod(name, kinds);
+        m.setAccessible(true);
+        m.invoke(of, with);
     }
 
     /** One file of the take. */

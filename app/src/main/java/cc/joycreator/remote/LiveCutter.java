@@ -42,7 +42,7 @@ public final class LiveCutter {
         long perSecond = 90_000;
         boolean picture;
         long each;              // how long one bit of sound lasts, or nought for pictures
-        long end;               // where the last piece ended
+        long end = -1;          // where the last piece ended
         final List<Sample> waiting = new ArrayList<>();
 
         long ticks(long us) {
@@ -61,7 +61,7 @@ public final class LiveCutter {
     private final Map<Integer, Track> tracks = new LinkedHashMap<>();
     private final Out out;
     private int made;
-    /** Pictures and sound begin at one nought: the first sample of either. */
+    /** Where the film begins, one moment for pictures and sound, as in the file: its first picture. */
     private long zero = Long.MIN_VALUE;
 
     public LiveCutter(byte[] header, Out out) {
@@ -73,8 +73,7 @@ public final class LiveCutter {
     public synchronized void add(int track, ByteBuffer data, long us, boolean whole) {
         Track t = tracks.get(track + 1);
         if (t == null || !data.hasRemaining()) return;
-        if (zero == Long.MIN_VALUE) zero = us;
-        us = Math.max(0, us - zero);
+        if (made > 0 && us < zero) return;
         if (!t.waiting.isEmpty()) {
             long since = us - t.waiting.get(0).us;
             boolean due = t.picture ? whole || since >= (made == 0 ? FIRST_US : PIECE_US) : since >= MOST_US;
@@ -87,6 +86,19 @@ public final class LiveCutter {
         data.duplicate().get(s.data);
         if (t.picture) s.data = withLengths(s.data);
         t.waiting.add(s);
+        if (made == 0) begin();
+    }
+
+    /** Until the first piece is cut: sound from before the first picture is no part of the film. */
+    private void begin() {
+        long first = Long.MAX_VALUE, picture = Long.MIN_VALUE;
+        for (Track t : tracks.values()) {
+            if (t.waiting.isEmpty()) continue;
+            first = Math.min(first, t.waiting.get(0).us);
+            if (t.picture) picture = t.waiting.get(0).us;
+        }
+        zero = picture == Long.MIN_VALUE ? first : picture;
+        for (Track t : tracks.values()) if (!t.picture) t.waiting.removeIf(s -> s.us < zero);
     }
 
     private boolean allThere() {
@@ -108,11 +120,11 @@ public final class LiveCutter {
             int n = t.ready(t == by);
             ByteBuffer run = ByteBuffer.allocate(12 + 12 * n);
             run.putInt(0x01000701).putInt(n).putInt(head + 8 + film.size());
-            long starts = t.each > 0 ? t.end : t.ticks(t.waiting.get(0).us), at = starts;
+            long starts = t.each > 0 && t.end >= 0 ? t.end : t.ticks(t.waiting.get(0).us - zero), at = starts;
             for (int i = 0; i < n; i++) {
                 Sample s = t.waiting.get(i);
                 long next = i + 1 < t.waiting.size() ? t.waiting.get(i + 1).us : nextUs;
-                long lasts = t.ticks(next) - at;
+                long lasts = t.ticks(next - zero) - at;
                 if (t.each > 0 && Math.abs(lasts - t.each) < t.ticks(GAP_US)) lasts = t.each;
                 lasts = Math.max(1, lasts);
                 at += lasts;

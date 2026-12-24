@@ -178,6 +178,10 @@ public class MarkdocHardTest {
         check(kinds(b).equals("QUOTE BULLET_ITEM0 BULLET_ITEM0 QUOTE") && l.lines.get(1).quote == 2 && l.lines.get(3).quote == 1, "a list two quotes deep: " + kinds(b));
         b = MdParser.parse("> [!note] First\n> x\n\n> said\n>> [!tip] Second\n>> y");
         check(b.size() == 5 && b.get(0).box > 0 && b.get(3).box > 0 && b.get(0).box != b.get(3).box && b.get(2).box == 0, "a callout inside a quote is a box of its own: " + kinds(b));
+        l = DocLayout.of(b, 600, style(), FAKE);
+        DocLayout.Line in2 = l.lines.get(l.lines.size() - 1), in1 = l.lines.get(0);
+        check(in2.outside == 1 && in1.outside == 0 && in2.quote == 0 && Math.abs(in2.left - in1.left - style().quoteIndent) < .01f,
+                "the quote's bar runs beside that box: " + in2.outside + " " + in2.quote + " " + in1.left + " " + in2.left);
         inPage("a table six quotes deep", ">>>>>> | one | two |\n>>>>>> |---|---|\n>>>>>> | some words | more words |", 300);
     }
 
@@ -200,6 +204,26 @@ public class MarkdocHardTest {
             }
         }
         check(split == 0, "no short word is cut in two in a table with room: " + split + " of " + tables);
+    }
+
+    /** A phone's worker has a small stack: no page may go one step deeper for every mark. */
+    static void smallStack() {
+        StringBuilder q = new StringBuilder(), i = new StringBuilder(), n = new StringBuilder();
+        for (int k = 0; k < 20000; k++) { q.append(k % 2 == 0 ? "> " : ">"); i.append("[*"); }
+        for (int k = 1; k < 400; k++) { for (int j = 0; j < k; j++) n.append('>'); n.append(" - x\n"); }
+        StringBuilder c = new StringBuilder();
+        for (int k = 1; k < 1500; k++) { for (int j = 0; j < k; j++) c.append('>'); c.append(" [!note] x\n"); }
+        String[] pages = {c.toString(), q + "- deep", q + "# deep\n" + q + "| a |\n", i.toString(), n.toString()};
+        for (int k = 0; k < pages.length; k++) {
+            final String page = pages[k];
+            final Throwable[] why = {null};
+            Thread t = new Thread(null, () -> {
+                try { DocLayout.of(MdParser.parse(page), 600, style(), FAKE); } catch (Throwable e) { why[0] = e; }
+            }, "small", 160 * 1024);
+            t.start();
+            try { t.join(); } catch (InterruptedException e) { why[0] = e; }
+            check(why[0] == null, "a small stack is enough for deep marks " + k + ": " + why[0]);
+        }
     }
 
     static void pictures() {
@@ -225,6 +249,7 @@ public class MarkdocHardTest {
         tables();
         quotes();
         cells();
+        smallStack();
         pictures();
         System.out.println(fail == 0 ? "MarkdocHardTest: all " + pass + " passed" : "MarkdocHardTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);

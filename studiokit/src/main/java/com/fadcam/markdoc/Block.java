@@ -38,6 +38,8 @@ public final class Block {
     public boolean calloutTitle;
     /** A title, list, table, code, picture or callout inside a quote: how deep (a quote's own words carry it in {@link #level}). */
     public int within;
+    /** A callout's block: how many quotes its whole box stands in. */
+    public int outside;
 
     public Block(Kind kind) {
         this.kind = kind;

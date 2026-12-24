@@ -15,6 +15,11 @@ public final class MdParser {
     private MdParser() {}
 
     public static List<Block> parse(String text) {
+        return parse(text, 0);
+    }
+
+    /** [deep]: how many quotes and callouts this text came out of. Past {@link #DEEPEST_QUOTE} a quote is only words, so no page can run a phone out of stack. */
+    private static List<Block> parse(String text, int deep) {
         String[] raw = (text == null ? "" : text).replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
         List<Block> out = new ArrayList<>();
         StringBuilder para = null;
@@ -124,7 +129,7 @@ public final class MdParser {
             if (t.startsWith(">")) {
                 para = close(para, out);
                 java.util.regex.Matcher call = CALLOUT.matcher(t);
-                if (call.matches()) {
+                if (deep < DEEPEST_QUOTE && call.matches()) {
                     StringBuilder in = new StringBuilder();
                     i++;
                     while (i < raw.length && raw[i].trim().startsWith(">")) {
@@ -132,11 +137,11 @@ public final class MdParser {
                         in.append(r.startsWith(" ") ? r.substring(1) : r).append('\n');
                         i++;
                     }
-                    callout(call.group(1), call.group(2).trim(), in.toString(), out);
+                    callout(call.group(1), call.group(2).trim(), in.toString(), out, deep + 1);
                     continue;
                 }
                 int depth = quoted(t);
-                if (depth <= DEEPEST_QUOTE) {                                       // it may hold more than words
+                if (deep < DEEPEST_QUOTE && depth <= DEEPEST_QUOTE) {                                       // it may hold more than words
                     int j = i;
                     StringBuilder in = new StringBuilder();
                     boolean more = false;
@@ -147,7 +152,7 @@ public final class MdParser {
                                 || fenceOf(w) != null || isRule(w) || isAlignRow(w));
                     }
                     if (more) {
-                        quote(parse(in.toString()), out);
+                        quote(parse(in.toString(), deep + 1), out);
                         i = j;
                         continue;
                     }
@@ -222,9 +227,11 @@ public final class MdParser {
     private static void quote(List<Block> held, List<Block> out) {
         int boxes = out.size() + 1;                                                 // its callouts' numbers must not meet ours
         for (Block b : held) {
-            if (b.box > 0) b.box += boxes;
-            if (b.kind == Block.Kind.QUOTE && b.within == 0) b.level = Math.min(b.level + 1, DEEPEST_QUOTE);
-            else if (b.kind == Block.Kind.PARAGRAPH && b.box == 0) {
+            if (b.box > 0) {
+                b.box += boxes;
+                b.outside = Math.min(b.outside + 1, DEEPEST_QUOTE);
+            } else if (b.kind == Block.Kind.QUOTE && b.within == 0) b.level = Math.min(b.level + 1, DEEPEST_QUOTE);
+            else if (b.kind == Block.Kind.PARAGRAPH) {
                 Block q = new Block(Block.Kind.QUOTE);
                 q.level = 1;
                 q.spans = b.spans;
@@ -235,16 +242,19 @@ public final class MdParser {
     }
 
     /** Obsidian's callout: a title (the type's own name when none is typed) and its words, all in one box. */
-    private static void callout(String type, String title, String body, List<Block> out) {
+    private static void callout(String type, String title, String body, List<Block> out, int deep) {
         int box = out.size() + 1;
         String kind = type.toLowerCase(java.util.Locale.ROOT);
         Block head = new Block(Block.Kind.PARAGRAPH);
         head.calloutTitle = true;
         String words = title.isEmpty() ? Character.toUpperCase(kind.charAt(0)) + kind.substring(1) : title;
         for (Span s : Inline.parse(words)) head.spans.add(new Span(s.text, true, s.italic, s.code, s.strike, s.link, s.image, s.mark));
-        List<Block> in = parse(body);
+        List<Block> in = parse(body, deep);
         in.add(0, head);
         for (Block b : in) {
+            if (b.kind == Block.Kind.QUOTE && b.within == 0) b.level += b.outside;   // a box in this box: one box is drawn, the quotes stay
+            else b.within += b.outside;
+            b.outside = 0;
             b.box = box;
             b.callout = kind;
         }

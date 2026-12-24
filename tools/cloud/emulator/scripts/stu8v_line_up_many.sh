@@ -1,6 +1,6 @@
 # STU-8v (12-22): several objects selected on the timeline line up with EACH OTHER (owner 12-18): the first stays, the rest move,
 # every length kept, one Undo for all. Three titles of 1.5, 1 and 0.7 s in a 20 s film; select mode, a box drawn over their row,
-# a hold on one of them, then "Line up starts" and, after the Undo, "Line up ends".
+# More, then "Line up starts" and, after the Undo, "Line up ends".
 . "$HERE_LIB/lib_app.sh"
 . "$HERE_LIB/scripts/lib_studio_rows.sh"
 
@@ -29,14 +29,18 @@ tap_seen "btn_select_mode" || { say "FAIL no select button"; dump no_select; fin
 settle 2; shot select_mode
 
 # the box: from the empty start of the titles' row, over all three; the row is found by trying heights until the menu comes
-menu() {    # menu <line>: hold on a selected title, choose the line
+menu() {    # menu <line>: More, then the line
     local f y
     for f in ${ROW:-45 38 52 32}; do
         y=$(( TY0 + (TY1 - TY0) * f / 100 ))
         # (60 dp at each side scroll the timeline while a box is drawn, run 51131388805: the hold then met no title)
         swipe $(( TX0 + (TX1 - TX0) * 195 / 1000 )) $(( y - 12 )) $(( TX0 + (TX1 - TX0) * 795 / 1000 )) $(( y + 12 )) 1500; settle 2
         shot "box_$f"
-        hold $(( (TX0 + TX1) / 2 + 40 )) $y 1300; settle 3        # BBB, 5-6 s, under the playhead at 5 s
+        tap_seen "Fade, trim, line up" || continue                # More, the button for what is picked (a hold picks now)
+        for i in 1 2 3 4 5 6 7 8; do                             # Joybot moves beside the list: read until it answers
+            settle 1; adb shell rm -f /sdcard/ui.xml; dump
+            grep -q "$1" /tmp/ui.xml && break
+        done
         if tap_seen "=$1"; then ROW=$f; settle 4; return 0; fi
     done
     return 1

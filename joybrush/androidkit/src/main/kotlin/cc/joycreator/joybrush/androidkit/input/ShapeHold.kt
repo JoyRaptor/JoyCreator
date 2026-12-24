@@ -41,6 +41,7 @@ class ShapeHold(private val page: Page, private val clock: () -> Long = SystemCl
     private var serial = 0
     private var steps = 0
     private val check = Runnable { look() }
+    private val onward = Runnable { step() }
 
     /** A shape was found: the strokes drawn from now on are its own, not the pen's. */
     val shaping: Boolean get() = settle != null
@@ -90,7 +91,8 @@ class ShapeHold(private val page: Page, private val clock: () -> Long = SystemCl
         val w = wanted()
         val last = shown
         if (last != null && last.first == w.first && hypot(last.second - w.second, last.third - w.third) < 0.5f) {
-            if (lifted && w.first >= 1.0) finish()
+            // Not there yet, only no time has passed: it goes on.
+            if (w.first < 1.0) page.later(8L, onward) else if (lifted) finish()
             return
         }
         busy = true; shown = w; steps++
@@ -118,7 +120,7 @@ class ShapeHold(private val page: Page, private val clock: () -> Long = SystemCl
 
     /** The stroke is gone or done without a shape. */
     fun forget() {
-        page.callOff(check)
+        page.callOff(check); page.callOff(onward)
         serial++
         hold = null; settle = null; busy = false; lifted = false; shown = null
     }

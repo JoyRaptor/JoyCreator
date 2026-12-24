@@ -86,13 +86,12 @@ public final class SafJoyFs implements JoyFs {
         String parentId = idOf(Placement.parentOf(rel));
         if (parentId == null) return null;
         String name = Placement.nameOf(rel);
-        for (Row r : query(parentId)) {
-            if (r.name.equals(name)) {
-                idByPath.put(rel, r.id);
-                return r.id;
-            }
+        String id = null;
+        for (Row r : query(parentId)) {   // the whole listing is kept: asked for 2,000 files one by one it was made 2,000 times
+            idByPath.put(Placement.join(Placement.parentOf(rel), r.name), r.id);
+            if (r.name.equals(name)) id = r.id;
         }
-        return null;
+        return id;
     }
 
     private synchronized void forget(String rel) {
@@ -323,12 +322,75 @@ public final class SafJoyFs implements JoyFs {
         return delete(rel);
     }
 
+    /** LIB-HUNT: by document address, with one question about the one file instead of a listing of the folder before and after each step. */
+    @Override
+    public boolean moveAs(String rel, String newParentRel, String newName) throws IOException {
+        mkdirs(newParentRel);
+        String was = Placement.nameOf(rel);
+        Uri uri = documentUri(rel);
+        if (uri == null) return false;
+        String fromId = idOf(Placement.parentOf(rel)), toId = idOf(newParentRel);
+        if (fromId == null || toId == null) return false;
+        Uri at = uri;
+        boolean done = false;
+        try {
+            if (!was.equals(newName)) {
+                Uri renamed = DocumentsContract.renameDocument(resolver, uri, newName);
+                if (renamed != null) at = renamed;
+            }
+            // Android may have given it another name than asked ("x (1)"): then it goes back, and the slower way decides.
+            if (newName.equals(nameNow(at))) {
+                Uri moved = DocumentsContract.moveDocument(resolver, at,
+                        DocumentsContract.buildDocumentUriUsingTree(tree, fromId), DocumentsContract.buildDocumentUriUsingTree(tree, toId));
+                if (moved != null) {
+                    done = true;
+                    forget(rel);
+                    synchronized (this) {
+                        idByPath.put(Placement.join(newParentRel, newName), DocumentsContract.getDocumentId(moved));
+                    }
+                }
+            }
+        } catch (UnsupportedOperationException | IllegalStateException | IllegalArgumentException e) {
+            done = false;   // no such move here, or the name is taken after all
+        } catch (SecurityException e) {
+            throw new IOException("Joy Creator folder is not reachable: " + e.getMessage(), e);
+        } finally {
+            if (!done) {
+                forget(rel);
+                if (!at.equals(uri)) {
+                    try {
+                        DocumentsContract.renameDocument(resolver, at, was);
+                    } catch (Exception e) {
+                        android.util.Log.w("SafJoyFs", "a file that could not be moved kept its new name", e);
+                    }
+                }
+            }
+        }
+        return done || JoyFs.super.moveAs(rel, newParentRel, newName);
+    }
+
+    /** What the file at this address is called now, or null. */
+    private String nameNow(Uri uri) {
+        try (Cursor c = resolver.query(uri, new String[]{Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
+            return c != null && c.moveToFirst() ? c.getString(0) : null;
+        }
+    }
+
     @Override
     public void mkdirs(String relDir) throws IOException {
         if (relDir == null || relDir.isEmpty()) return;
         if (idOf(relDir) != null) return;
         String parent = Placement.parentOf(relDir);
         mkdirs(parent);
+        // "clips" made again on a PC is this phone's "Clips": asked for a second one, Android makes "Clips (1)" (12-24).
+        for (Row r : query(idOf(parent))) {
+            if (isDir(r) && r.name.equalsIgnoreCase(Placement.nameOf(relDir))) {
+                synchronized (this) {
+                    idByPath.put(relDir, r.id);
+                }
+                return;
+            }
+        }
         Uri parentUri = DocumentsContract.buildDocumentUriUsingTree(tree, idOf(parent));
         Uri made = DocumentsContract.createDocument(resolver, parentUri, Document.MIME_TYPE_DIR, Placement.nameOf(relDir));
         if (made == null) throw new IOException("Could not create folder " + relDir);

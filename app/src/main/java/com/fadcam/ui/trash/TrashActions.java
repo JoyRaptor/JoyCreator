@@ -71,8 +71,9 @@ final class TrashActions {
         JoyFolderHome.io().execute(() -> {
             int back = 0;
             final List<TrashItem> gone = new ArrayList<>();
+            final List<String[]> elsewhere = new ArrayList<>();
             try {
-                if (!folder.isEmpty()) back += JoyTrashBridge.restore(app, folder, gone);
+                if (!folder.isEmpty()) back += JoyTrashBridge.restore(app, folder, gone, elsewhere);
                 if (!recordings.isEmpty() && destination != null) {
                     com.fadcam.utils.TrashStore.Restored r = TrashManager.restoreCounted(app, recordings, destination);
                     back += r.back;
@@ -86,9 +87,7 @@ final class TrashActions {
                 FLog.w(TAG, "restore failed", e);
             }
             int total = items.size() - gone.size();   // the gone ones get their own words
-            String msg = total == 0 ? "" : back == total
-                    ? app.getResources().getQuantityString(R.plurals.trash_done_restored, back, back)
-                    : app.getString(R.string.trash_done_restored_part, back, total);
+            String msg = total == 0 ? "" : JoyTrashBridge.saidBack(app, back, total, elsewhere);
             MAIN.post(() -> {
                 done.onDone(gone.isEmpty() ? msg : "");   // said in the sheet instead, which would cover it
                 if (!gone.isEmpty()) lost.onGone(gone, msg);

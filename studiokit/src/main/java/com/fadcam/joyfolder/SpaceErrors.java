@@ -37,8 +37,28 @@ public final class SpaceErrors {
         if (isRefusedRead(t)) {
             return "the app it came from didn't let Joy Creator read it. Save it in that app first, then share it again";
         }
+        if (isMissing(t)) return "it isn't there any more";
         String m = t == null ? null : t.getMessage();
         return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+    }
+
+    /** {@link #plain} for work inside the folder (Trash, a tidy-up), where nothing was shared: the same causes, the right advice. */
+    public static String plainHere(Throwable t) {
+        if (isOutOfSpace(t)) return "the phone ran out of room. Free some space, then try again";
+        String m = t == null ? null : t.getMessage();
+        if (isRefusedRead(t) || (m != null && m.contains("not reachable"))) return "your Joy Creator folder can't be reached right now";
+        if (isMissing(t)) return "it isn't there any more";
+        return m == null || m.trim().isEmpty() ? "an unknown problem" : m;
+    }
+
+    /** True when the file itself was not found. */
+    private static boolean isMissing(Throwable t) {
+        for (int depth = 0; t != null && depth < 8; depth++, t = t.getCause()) {
+            String m = t.getMessage();
+            if (t instanceof java.io.FileNotFoundException && (m == null || !m.contains("EACCES"))) return true;
+            if (m != null && (m.contains("ENOENT") || m.contains("No such file"))) return true;
+        }
+        return false;
     }
 
     /** True when Android refused to hand over the file (a permission it never granted, or one that has lapsed). */
@@ -49,7 +69,7 @@ public final class SpaceErrors {
             if (m == null) continue;
             String s = m.toLowerCase(Locale.US);
             if (s.contains("permission denial") || s.contains("has no access to content:")
-                    || s.contains("does not have permission")) {
+                    || s.contains("does not have permission") || s.contains("eacces")) {
                 return true;
             }
         }

@@ -89,20 +89,30 @@ public final class JoyTrashBridge {
 
     /** As above; {@code gone} (may be null) hears the items whose file is no longer in the folder's Trash. */
     public static int restore(Context context, List<TrashItem> items, @Nullable List<TrashItem> gone) {
+        return restore(context, items, gone, null);
+    }
+
+    /** As above; {@code elsewhere} (may be null) hears, as {from, to}, each one that is not back under its own name in its own folder. */
+    public static int restore(Context context, List<TrashItem> items, @Nullable List<TrashItem> gone, @Nullable List<String[]> elsewhere) {
         JoyFolder jf = JoyFolderHome.open(context);
         if (jf == null) return 0;
-        int n = 0;
+        java.util.Map<String, TrashItem> byName = new java.util.LinkedHashMap<>();
+        for (TrashItem item : items) if (isFolderItem(item)) byName.put(nameOf(item), item);
+        JoyFolder.Many m;
+        try {
+            m = jf.restoreMany(new ArrayList<>(byName.keySet()));
+        } catch (Exception e) {
+            Log.w(TAG, "Could not read the folder's Trash to put things back", e);
+            return 0;
+        }
+        for (java.util.Map.Entry<String, Exception> f : m.failed.entrySet()) Log.w(TAG, "Could not put back " + f.getKey(), f.getValue());
+        if (gone != null && !m.gone.isEmpty()) for (String t : m.gone) if (isGone(context, jf, byName.get(t))) gone.add(byName.get(t));
+        int n = m.done.size();
         boolean project = false;
-        for (TrashItem item : items) {
-            if (!isFolderItem(item)) continue;
-            try {
-                String rel = jf.restore(nameOf(item));
-                n++;
-                if (FileKind.of(rel) == FileKind.PROJECT) project = true;
-            } catch (Exception e) {
-                Log.w(TAG, "Could not put back " + item.getOriginalDisplayName(), e);
-                if (gone != null && isGone(context, jf, item)) gone.add(item);
-            }
+        for (java.util.Map.Entry<String, String> d : m.done.entrySet()) {
+            String from = byName.get(d.getKey()).getOriginalUriString(), rel = d.getValue();
+            if (FileKind.of(rel) == FileKind.PROJECT) project = true;
+            if (elsewhere != null && from != null && !from.equals(rel)) elsewhere.add(new String[]{from, rel});
         }
         if (project) {
             try {
@@ -112,6 +122,29 @@ public final class JoyTrashBridge {
             }
         }
         return n;
+    }
+
+    /**
+     * What Restore or Undo did, in words: how many came back of how many, and any that are now called or kept otherwise.
+     * With the folder out of reach it says that, and that nothing in it has gone.
+     */
+    public static String saidBack(Context c, int back, int total, List<String[]> elsewhere) {
+        if (back == 0 && JoyFolderHome.isChosen(c) && !JoyFolderHome.isReachable(c)) return c.getString(com.fadcam.R.string.library_empty_away);
+        StringBuilder s = new StringBuilder(back == total
+                ? c.getResources().getQuantityString(com.fadcam.R.plurals.trash_done_restored, back, back)
+                : c.getString(com.fadcam.R.string.trash_done_restored_part, back, total));
+        int named = 0, top = 0;
+        String name = "";
+        for (String[] e : elsewhere) {
+            if (!com.fadcam.joyfolder.Placement.nameOf(e[0]).equals(com.fadcam.joyfolder.Placement.nameOf(e[1]))) {
+                named++;
+                name = com.fadcam.joyfolder.Placement.nameOf(e[1]);
+            }
+            if (!com.fadcam.joyfolder.Placement.parentOf(e[0]).equals(com.fadcam.joyfolder.Placement.parentOf(e[1]))) top++;
+        }
+        if (named > 0) s.append(' ').append(c.getResources().getQuantityString(com.fadcam.R.plurals.trash_back_renamed, named, named, name));
+        if (top > 0) s.append(' ').append(c.getResources().getQuantityString(com.fadcam.R.plurals.trash_back_top, top, top));
+        return s.toString();
     }
 
     /** Its file is not in the folder's Trash. Never said when the folder cannot be reached (a card taken out). */

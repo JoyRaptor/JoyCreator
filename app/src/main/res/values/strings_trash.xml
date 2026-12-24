@@ -89,6 +89,15 @@
         <item quantity="other">Restored %d items.</item>
     </plurals>
     <string name="trash_done_restored_part">Restored %1$d of %2$d. The rest couldn\'t be restored.</string>
+    <!-- LIB-HUNT: put back, but under another name, or not in its own folder. %2$s is the new name -->
+    <plurals name="trash_back_renamed">
+        <item quantity="one">Its old name was taken, so it is called “%2$s” now.</item>
+        <item quantity="other">%1$d came back under a new name, because the old one was taken.</item>
+    </plurals>
+    <plurals name="trash_back_top">
+        <item quantity="one">Its folder couldn\'t be made again, so it is at the top of your Joy Creator folder.</item>
+        <item quantity="other">%1$d are at the top of your Joy Creator folder, because their own folder couldn\'t be made again.</item>
+    </plurals>
     <!-- Restore found no file for an entry (removed outside the app) -->
     <plurals name="trash_gone_title">
         <item quantity="one">The file is gone</item>

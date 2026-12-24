@@ -270,6 +270,19 @@ public final class JoyFolder {
      * A free name for {@code desired} inside {@code dir}: "photo.jpg", else "photo 2.jpg"…
      */
     public String freeName(String dir, String desired) throws IOException {
+        return ReadableNames.unique(taken(dir), desired);
+    }
+
+    /**
+     * For a file that already has its name (put back, moved, undone): that very name, however long or odd, unless it is taken.
+     * Tidied like a new one, "Dino  walk.mp4" came back from Trash as "Dino walk.mp4" and long names came back cut (12-24).
+     */
+    private static String freeSame(Set<String> taken, String name) {
+        return taken.contains(name.toLowerCase(Locale.ROOT)) ? ReadableNames.unique(taken, name) : name;
+    }
+
+    /** Every name in {@code dir}, in lower case, with those on their way in. */
+    private Set<String> taken(String dir) throws IOException {
         Set<String> taken = new HashSet<>();
         synchronized (this) {   // before the listing: a copy that lands in between is in one or the other
             for (String rel : arriving) {
@@ -277,7 +290,7 @@ public final class JoyFolder {
             }
         }
         for (JoyFs.Entry e : fs.list(dir)) taken.add(e.name.toLowerCase(Locale.ROOT));
-        return ReadableNames.unique(taken, desired);
+        return taken;
     }
 
     /**
@@ -408,7 +421,8 @@ public final class JoyFolder {
             }
         }
         if (base.isEmpty() || base.contains("/") || base.contains("\\")) return null;
-        String want = base + ext;
+        if ((base + ext).equals(name)) return rel;
+        String want = ReadableNames.sanitize(base + ext);   // before it is compared: "Dino?" for Dino made "Dino 2"
         if (want.equals(name)) return rel;
         String dir = Placement.parentOf(rel);
         boolean capitalsOnly = want.equalsIgnoreCase(name);
@@ -428,6 +442,17 @@ public final class JoyFolder {
         return to;
     }
 
+    /** The Undo of a rename: {@code rel} is called {@code name} again, letter for letter, unless that name is taken now. Null when it failed. */
+    public synchronized String renameBack(String rel, String name) throws IOException {
+        String dir = Placement.parentOf(rel);
+        if (Placement.nameOf(rel).equals(name)) return rel;
+        String to = Placement.nameOf(rel).equalsIgnoreCase(name) ? name : freeSame(taken(dir), name);
+        if (Placement.nameOf(rel).equalsIgnoreCase(to)) return renameFile(rel, FileKind.baseOf(name));
+        if (!fs.rename(rel, to)) return null;
+        follow(rel, Placement.join(dir, to));
+        return Placement.join(dir, to);
+    }
+
     /**
      * LIB-v5: move a file into another folder of the Joy Creator folder ("" is the top); a taken name there gets " 2".
      * Its index entry follows it. Returns the new path, or null when the move failed.
@@ -436,7 +461,7 @@ public final class JoyFolder {
         String dir = Placement.parentOf(rel);
         if (dir.equals(toDir)) return rel;
         if (!toDir.isEmpty()) fs.mkdirs(toDir);
-        String name = Placement.nameOf(rel), free = freeName(toDir, name), from = rel;
+        String name = Placement.nameOf(rel), free = freeSame(taken(toDir), name), from = rel;
         if (!free.equals(name)) {
             if (!fs.rename(rel, free)) return null;
             from = Placement.join(dir, free);
@@ -616,17 +641,167 @@ public final class JoyFolder {
             JsonObject e = items.get(i).getAsJsonObject();
             if (!trashName.equals(e.get("name").getAsString())) continue;
             String from = e.get("from").getAsString();
-            String dir = Placement.parentOf(from);
-            String name = freeName(dir, Placement.nameOf(from));
-            fs.mkdirs(dir);
-            if (!fs.move(Placement.join(TRASH, trashName), dir)) throw new IOException("Could not restore " + trashName);
-            if (!fs.rename(Placement.join(dir, trashName), name)) throw new IOException("Could not rename " + trashName);
+            String dir = homeFor(Placement.parentOf(from));
+            String name = freeSame(taken(dir), Placement.nameOf(from));
+            if (!fs.moveAs(Placement.join(TRASH, trashName), dir, name)) throw new IOException("Could not restore " + trashName);
             items.remove(i);
             writeTrashLog(log);
             Versions.fromTrash(this, trashName, Placement.join(dir, name));
             return Placement.join(dir, name);
         }
         throw new IOException("Not in Trash: " + trashName);
+    }
+
+    /** Where something from {@code dir} goes back: that folder, made again if it has gone, or the top when it can't be made. */
+    private String homeFor(String dir) throws IOException {
+        if (dir.isEmpty()) return dir;
+        for (String d = dir; !d.isEmpty(); d = Placement.parentOf(d)) {   // a file may have the name of one of its folders by now
+            JoyFs.Entry e = fs.stat(d);
+            if (e != null && !e.dir) return "";
+            if (e != null) break;
+        }
+        fs.mkdirs(dir);
+        return dir;
+    }
+
+    // ── Many at once (LIB-HUNT 12-24) ─────────────────────────────────────
+
+    /** What {@link #trashMany} or {@link #restoreMany} did with each one. Every name asked for is in exactly one of the three. */
+    public static final class Many {
+        /** Path to its name in Trash; put back: its name in Trash to its path. */
+        public final java.util.Map<String, String> done = new java.util.LinkedHashMap<>();
+        /** Not there any more when its turn came. */
+        public final List<String> gone = new ArrayList<>();
+        /** Still where it was, and why. */
+        public final java.util.Map<String, Exception> failed = new java.util.LinkedHashMap<>();
+    }
+
+    /** So many are done under one hold of this object, so a small question from the screen waits seconds, not minutes. */
+    private static final int AT_ONCE = 200;
+
+    /**
+     * {@link #trash} for a whole choice. One by one each file listed its folder, the Trash and the app's own folder again
+     * and wrote the list of the Trash again: 2,000 files took the better part of an hour. Here each is looked at once for
+     * every {@link #AT_ONCE} files. The Trash list says where each came from BEFORE it moves, so a phone that dies half way
+     * still knows; an entry whose file did not go is taken out again (and one that stays has no file, which nobody is shown).
+     */
+    public Many trashMany(List<String> rels, long now) throws IOException {
+        Many m = new Many();
+        for (int i = 0; i < rels.size(); i += AT_ONCE) trashSome(rels.subList(i, Math.min(rels.size(), i + AT_ONCE)), now, m);
+        return m;
+    }
+
+    private synchronized void trashSome(List<String> rels, long now, Many m) throws IOException {
+        makeTrash();
+        JsonObject log = trashLog();
+        JsonArray items = log.getAsJsonArray("items");
+        Set<String> taken = taken(TRASH);
+        for (JsonElement el : items) taken.add(el.getAsJsonObject().get("name").getAsString().toLowerCase(Locale.ROOT));
+        java.util.Map<String, Set<String>> there = new java.util.HashMap<>();
+        java.util.Map<String, Exception> unread = new java.util.HashMap<>();
+        java.util.Map<String, JsonObject> going = new java.util.LinkedHashMap<>();
+        String stamp = ReadableNames.stamp(now, TimeZone.getDefault()) + " ";
+        for (String rel : rels) {
+            String dir = Placement.parentOf(rel);
+            if (!there.containsKey(dir) && !unread.containsKey(dir)) {
+                try {
+                    Set<String> names = new HashSet<>();
+                    for (JoyFs.Entry e : fs.list(dir)) names.add(e.name);
+                    there.put(dir, names);
+                } catch (IOException | RuntimeException e) {
+                    unread.put(dir, e);   // out of reach is not gone
+                }
+            }
+            if (unread.containsKey(dir)) {
+                m.failed.put(rel, unread.get(dir));
+                continue;
+            }
+            if (!there.get(dir).contains(Placement.nameOf(rel))) {
+                m.gone.add(rel);
+                continue;
+            }
+            JsonObject entry = new JsonObject();
+            String name = ReadableNames.unique(taken, stamp + Placement.nameOf(rel));
+            taken.add(name.toLowerCase(Locale.ROOT));
+            entry.addProperty("name", name);
+            entry.addProperty("from", rel);
+            entry.addProperty("at", now);
+            items.add(entry);
+            going.put(rel, entry);
+        }
+        if (going.isEmpty()) return;
+        writeTrashLog(log);
+        boolean again = unwritten != null;
+        for (java.util.Map.Entry<String, JsonObject> g : going.entrySet()) {
+            String rel = g.getKey(), name = g.getValue().get("name").getAsString();
+            Exception why = null;
+            try {
+                if (!fs.moveAs(rel, TRASH, name)) why = new IOException("Could not trash " + rel);
+            } catch (IOException | RuntimeException e) {
+                why = e;
+            }
+            if (why != null) {
+                m.failed.put(rel, why);
+                items.remove(g.getValue());
+                again = true;
+                continue;
+            }
+            m.done.put(rel, name);
+            index.remove(rel);
+            long versions = Versions.toTrash(this, rel, name);
+            if (versions > 0) {
+                g.getValue().addProperty("versions", versions);
+                again = true;
+            }
+        }
+        if (again) writeTrashLog(log);
+    }
+
+    /** {@link #restore} for many, by their names in Trash: each back where it was, or beside, or at the top. */
+    public Many restoreMany(List<String> trashNames) throws IOException {
+        Many m = new Many();
+        for (int i = 0; i < trashNames.size(); i += AT_ONCE) {
+            restoreSome(trashNames.subList(i, Math.min(trashNames.size(), i + AT_ONCE)), m);
+        }
+        return m;
+    }
+
+    private synchronized void restoreSome(List<String> trashNames, Many m) throws IOException {
+        JsonObject log = trashLog();
+        java.util.Map<String, JsonObject> byName = new java.util.HashMap<>();
+        for (JsonElement el : log.getAsJsonArray("items")) byName.put(el.getAsJsonObject().get("name").getAsString(), el.getAsJsonObject());
+        Set<String> inTrash = new HashSet<>();
+        for (JoyFs.Entry e : fs.list(TRASH)) inTrash.add(e.name);
+        java.util.Map<String, String> homes = new java.util.HashMap<>();
+        java.util.Map<String, Set<String>> takenIn = new java.util.HashMap<>();
+        Set<JsonElement> back = new HashSet<>();
+        for (String t : trashNames) {
+            JsonObject entry = byName.get(t);
+            if (entry == null || !inTrash.contains(t)) {
+                m.gone.add(t);
+                continue;
+            }
+            try {
+                String from = entry.get("from").getAsString(), was = Placement.parentOf(from);
+                String dir = homes.get(was);
+                if (dir == null) homes.put(was, dir = homeFor(was));
+                Set<String> taken = takenIn.get(dir);
+                if (taken == null) takenIn.put(dir, taken = taken(dir));
+                String name = freeSame(taken, Placement.nameOf(from));
+                if (!fs.moveAs(Placement.join(TRASH, t), dir, name)) throw new IOException("Could not restore " + t);
+                taken.add(name.toLowerCase(Locale.ROOT));
+                back.add(entry);
+                m.done.put(t, Placement.join(dir, name));
+                if (Versions.keeps(from)) Versions.fromTrash(this, t, Placement.join(dir, name));
+            } catch (IOException | RuntimeException e) {
+                m.failed.put(t, e);
+            }
+        }
+        if (back.isEmpty()) return;
+        JsonArray keep = new JsonArray();
+        for (JsonElement el : log.getAsJsonArray("items")) if (!back.contains(el)) keep.add(el);
+        log.add("items", keep);
+        writeTrashLog(log);
     }
 
     /** Names in Trash, oldest first. */

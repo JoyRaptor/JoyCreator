@@ -117,9 +117,19 @@ public final class RoomDoorActivity extends Activity {
         }
         if ("share-many".equals(room)) {
             // --es from <folder> --ei count <n>: its first n files shared into Joy Creator at once (a phone shell can only share one).
-            java.io.File[] in = new java.io.File(String.valueOf(getIntent().getStringExtra("from"))).listFiles();
+            // Its folders too (files of one name); --es missing <name> puts one that is not there in fourth place.
+            java.io.File from = new java.io.File(String.valueOf(getIntent().getStringExtra("from")));
+            java.util.List<java.io.File> in = new java.util.ArrayList<>();
+            java.io.File[] top = from.listFiles();
+            if (top != null) for (java.io.File f : top) {
+                if (f.isDirectory()) { java.io.File[] kids = f.listFiles(); if (kids != null) in.addAll(java.util.Arrays.asList(kids)); }
+                else in.add(f);
+            }
+            java.util.Collections.sort(in);
+            String missing = getIntent().getStringExtra("missing");
+            if (missing != null) in.add(Math.min(3, in.size()), new java.io.File(from, missing));
             java.util.ArrayList<android.net.Uri> all = new java.util.ArrayList<>();
-            if (in != null) for (java.io.File f : in) if (all.size() < getIntent().getIntExtra("count", 0)) all.add(android.net.Uri.fromFile(f));
+            for (java.io.File f : in) if (all.size() < getIntent().getIntExtra("count", 0)) all.add(android.net.Uri.fromFile(f));
             startActivity(new Intent(Intent.ACTION_SEND_MULTIPLE).setClass(this, com.fadcam.joyfolder.studio.ShareInActivity.class)
                     .setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM, all));
             finish();

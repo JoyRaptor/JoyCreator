@@ -418,7 +418,8 @@ public class SpaceActivity extends AppCompatActivity {
                             // FILE-1: use is read again NOW (a project may have started using a file since this screen loaded),
                             // and one failure never stops the others or hides what did move (see TrashBatch).
                             JoyFolder jf = JoyFolderHome.open(app);
-                            SafJoyFs saf = jf == null ? null : JoyFolderHome.fsOf(jf);
+                            if (jf == null) throw new java.io.IOException("folder not reachable");   // said "Nothing needed moving." (12-24)
+                            SafJoyFs saf = JoyFolderHome.fsOf(jf);
                             Set<String> usedNow = new java.util.HashSet<>();
                             if (saf != null) {
                                 Set<String> used = StudioMirror.usedByAnyProject(app);
@@ -429,11 +430,10 @@ public class SpaceActivity extends AppCompatActivity {
                             boolean[] allTicked = new boolean[paths.size()];
                             java.util.Arrays.fill(allTicked, true);
                             com.fadcam.joyfolder.TrashBatch.Plan plan = com.fadcam.joyfolder.TrashBatch.plan(paths, allTicked, usedNow);
-                            com.fadcam.joyfolder.TrashBatch.Result res = jf == null ? new com.fadcam.joyfolder.TrashBatch.Result()
-                                    : com.fadcam.joyfolder.TrashBatch.run(jf, plan.toTrash, System.currentTimeMillis());
+                            com.fadcam.joyfolder.TrashBatch.Result res = com.fadcam.joyfolder.TrashBatch.run(jf, plan.toTrash, System.currentTimeMillis());
                             msg = com.fadcam.joyfolder.TrashBatch.summary(res, plan.inUse.size());
                         } catch (Exception e) {
-                            msg = "Couldn't move them: " + com.fadcam.joyfolder.SpaceErrors.plain(e) + ". Nothing was lost.";
+                            msg = "Couldn't move them: " + com.fadcam.joyfolder.SpaceErrors.plainHere(e) + ". Nothing was lost.";
                         }
                         final String m = msg;
                         runOnUiThread(() -> {

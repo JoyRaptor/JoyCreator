@@ -28,6 +28,9 @@ public final class ReadableNames {
     /** A name safe on every file system Android can mount, or "Untitled" when nothing usable is left. */
     public static String sanitize(String name) {
         if (name == null) name = "";
+        // The ending of a file we know is set aside: "???.mp4" came out as "mp4", a film nothing could open (12-24).
+        String kept = FileKind.of(name) == FileKind.OTHER ? "" : FileKind.endingOf(name);
+        name = name.substring(0, name.length() - kept.length());
         StringBuilder sb = new StringBuilder(name.length());
         for (int i = 0; i < name.length(); i++) {
             char c = name.charAt(i);
@@ -38,6 +41,7 @@ public final class ReadableNames {
         while (s.startsWith(".")) s = s.substring(1).trim();
         while (s.endsWith(".") || s.endsWith(" ")) s = s.substring(0, s.length() - 1);
         if (s.isEmpty()) s = "Untitled";
+        s += kept;
         if (s.length() > MAX_LENGTH || bytes(s) > MAX_BYTES) {
             String end = FileKind.endingOf(s);
             if (end.length() >= MAX_LENGTH / 2 || bytes(end) >= MAX_BYTES / 2) end = "";

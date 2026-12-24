@@ -67,6 +67,12 @@
     <string name="receive_many">%1$s is sharing all of these, %2$s in all. They would be copied into your Joy Creator folder.</string>
     <string name="receive_many_app">An app</string>
     <string name="receive_many_yes">Save all %1$d</string>
+    <!-- LIB-HUNT: many files coming in, and stopping part way -->
+    <string name="receive_nth">%1$d of %2$d: %3$s</string>
+    <string name="receive_stop">Stop here</string>
+    <string name="receive_stopping">Stopping…</string>
+    <string name="receive_stopped">you stopped it</string>
+    <string name="receive_some_title">%1$d of %2$d saved in %3$s</string>
     <string name="receive_project_done_title">“%1$s” is in your projects</string>
     <string name="receive_project_done">It was added as a new project. Nothing you had was replaced.</string>
     <string name="receive_project_open">Open in Studio</string>

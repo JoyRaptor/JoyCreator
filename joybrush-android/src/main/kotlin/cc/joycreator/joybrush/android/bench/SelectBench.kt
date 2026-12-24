@@ -586,6 +586,8 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                     val round = listOf(x0 to y0, x1 to y0, x1 to y1, x0 to y1, x0 to y0 + 4f).map { (x, y) -> SelectGestures.P(x, y) }
                     g.stroke(round, 700, pen = false, settleMs = 700) {
                         val picked = lines()
+                        val got = tool?.selection
+                        val now = line(target)
                         val page1 = canvas.view.docToScreen(0f, 0f)
                         tool?.end()
                         g.pinch(.55f * w, .45f * h, .25f * w, .25f * w, 400, settleMs = 600, dx = .2f * w) {
@@ -596,7 +598,12 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                                 report("fingerPansWithBrush", target in picked && page1 == page0 && abs(slid - .2f * w) < .05f * w && !drew &&
                                     tool?.selectToolInHand == false,
                                     JSONObject().put("onePicksUp", target in picked).put("pageStayed", page1 == page0).put("twoSlidePx", slid.toDouble())
-                                        .put("drew", drew).put("brushInHand", tool?.selectToolInHand == false))
+                                        .put("drew", drew).put("brushInHand", tool?.selectToolInHand == false)
+                                        .put("got", got?.javaClass?.simpleName.toString()).put("took", picked.joinToString()).put("target", target.toString())
+                                        .put("locked", now?.record?.locked).put("grouped", now?.record?.groupId != null).put("shape", tool?.shape.toString())
+                                        .put("loop", listOf(x0, y0, x1, y1).joinToString { it.toInt().toString() })
+                                        .put("line", pts.let { q -> listOf(q.minOf { it.first }, q.minOf { it.second }, q.maxOf { it.first }, q.maxOf { it.second }).joinToString { it.toInt().toString() } })
+                                        .put("read", (got as? SelectionState.Pixels)?.let { r -> "${r.linesInLoop} lines, ${r.loop.size} points, x ${r.loop.minOf { it.x }.toInt()}..${r.loop.maxOf { it.x }.toInt()}, y ${r.loop.minOf { it.y }.toInt()}..${r.loop.maxOf { it.y }.toInt()}, ${r.reading}" }.toString()))
                                 g.pinch(.75f * w, .45f * h, .25f * w, .25f * w, 400, settleMs = 600, dx = -.2f * w) { next() }
                             }
                         }

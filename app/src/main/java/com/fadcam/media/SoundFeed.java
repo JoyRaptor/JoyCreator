@@ -33,7 +33,7 @@ public final class SoundFeed {
     private final Into into;
     private final TakeClock take;
     private final int rate, frame;
-    private long end = -1, last = -1;
+    private long end, last = -1;        // the sound begins where the take does: Android's own reader puts a late one at 0
 
     public SoundFeed(@NonNull MediaCodec encoder, int rate, int channels, @NonNull TakeClock take) {
         this(new Into() {
@@ -70,7 +70,7 @@ public final class SoundFeed {
                 offset += (int) Math.min(size - offset, ((from - heard) * rate / 1_000_000_000L + 1) * frame);
                 continue;
             }
-            long at = take.at(heard), hole = end < 0 ? 0 : at - end;
+            long at = take.at(heard), hole = at - end;
             if (hole > HOLE_US && hole <= MOST_US && !silence(hole, on)) return;
             ByteBuffer room = wait(on);
             if (room == null) {

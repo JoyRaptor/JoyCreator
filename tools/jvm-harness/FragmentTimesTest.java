@@ -19,7 +19,9 @@ public final class FragmentTimesTest {
 
     static final class Read {
         final List<List<Long>> us = Arrays.asList(new ArrayList<>(), new ArrayList<>());
-        final List<Long> ends = new ArrayList<>(Arrays.asList(0L, 0L));
+        /** The same for a reader that adds up the lengths and never looks where a piece says it begins: Android's own (12-24). */
+        final List<List<Long>> summed = Arrays.asList(new ArrayList<>(), new ArrayList<>());
+        final long[] sum = {-1, -1};
         int fragments;
         int blind, seen;      // chunks with sound and no picture; those before the last picture
         final List<Long> said = new ArrayList<>();
@@ -46,12 +48,15 @@ public final class FragmentTimesTest {
             int track = b.getInt(h + 12) - 1;
             long at = b.get(d + 8) == 1 ? b.getLong(d + 12) : b.getInt(d + 12) & 0xFFFFFFFFL;
             int flags = b.getInt(u + 8) & 0xFFFFFF, n = b.getInt(u + 12), p = u + 16 + ((flags & 1) != 0 ? 4 : 0) + ((flags & 4) != 0 ? 4 : 0);
+            if (r.sum[track] < 0) r.sum[track] = at;
             for (int i = 0; i < n; i++) {
                 long len = b.getInt(p);
                 long off = 0;
                 p += 4 + ((flags & 0x200) != 0 ? 4 : 0) + ((flags & 0x400) != 0 ? 4 : 0);
                 if ((flags & 0x800) != 0) { off = b.getInt(p); p += 4; }
                 r.us.get(track).add(Math.round((at + off) * 1e6 / scale[track]));
+                r.summed.get(track).add(Math.round((r.sum[track] + off) * 1e6 / scale[track]));
+                r.sum[track] += len;
                 at += len;
             }
         }
@@ -125,18 +130,22 @@ public final class FragmentTimesTest {
         long[] film = steady(0, 33_333, 900), sound = steady(0, 21_333, 1400);
         Read r = write(film, sound);
         check(r.fragments > 8 && off(film, r.us.get(0)) < 0.2 && off(sound, r.us.get(1)) < 0.2, "a steady film and its sound stand where they were put (" + off(film, r.us.get(0)) + " and " + off(sound, r.us.get(1)) + " ms off, " + r.fragments + " chunks)");
-        double worst = 0, worstSound = 0;
+        double worst = 0, worstSound = 0, added = 0, addedSound = 0;
         boolean order = true;
         int blind = 0;
         for (int s = 0; s < 30; s++) {
             long[] p = still(0, 40_000_000, s);
             Read q = write(p, steady(0, 21_333, 1870));
             worst = Math.max(worst, off(p, q.us.get(0)));
+            added = Math.max(added, off(p, q.summed.get(0)));
+            addedSound = Math.max(addedSound, off(steady(0, 21_333, 1870), q.summed.get(1)));
             worstSound = Math.max(worstSound, off(steady(0, 21_333, 1870), q.us.get(1)));
             for (int i = 1; i < q.us.get(0).size(); i++) order &= q.us.get(0).get(i) > q.us.get(0).get(i - 1);
         }
         check(worst < 0.2, "thirty takes of a still screen: every picture where it was seen (" + worst + " ms off at most)");
         check(worstSound < 0.2, "and every sound where it was heard (" + worstSound + ")");
+        check(added < 1, "for a reader that only adds up the lengths too (" + added + " ms off at most)");
+        check(addedSound < 1, "and its sound (" + addedSound + ")");
         check(order, "no picture stands before the one before it");
         // A take of the hover widget's test whose picture times stepped back four times, by up to 2.1 s; Android 11's own reader
         // gave up on it once. These are the times the screen gave its pictures.
@@ -165,6 +174,14 @@ public final class FragmentTimesTest {
         for (int i = 1; i < shaky.length; i++) shaky[i] += j.nextInt(12_000) - 6_000;
         r = write(shaky, steady(0, 21_333, 2800));
         check(off(shaky, r.us.get(0)) < 0.2, "a camera whose pictures come a little unevenly (" + off(shaky, r.us.get(0)) + " ms off)");
+        check(off(shaky, r.summed.get(0)) < 1, "and added up (" + off(shaky, r.summed.get(0)) + ")");
+        long[] uneven = steady(0, 21_333, 2800);
+        for (int i = 1; i < uneven.length; i++) uneven[i] += j.nextInt(4_000) - 2_000;
+        r = write(still(0, 59_000_000, 7), uneven);
+        check(off(uneven, r.summed.get(1)) < 1 && off(uneven, r.us.get(1)) < 0.2, "sound with uneven times, added up (" + off(uneven, r.summed.get(1)) + ")");
+        long hours = 7_200_000_000L;
+        r = write(steady(hours, 33_333, 900), steady(hours, 21_333, 1400));
+        check(off(steady(hours, 33_333, 900), r.us.get(0)) < 0.2 && off(steady(hours, 21_333, 1400), r.us.get(1)) < 0.2, "two hours into a lecture as well");
         r = write(film, new long[0]);
         check(off(film, r.us.get(0)) < 0.2, "a film without sound");
         r = write(new long[0], sound);

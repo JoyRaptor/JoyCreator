@@ -435,7 +435,7 @@ public final class StudioSoundDeskTest {
         cam.setLayerId("cam");
         cam.setAudioMuted(false);
         cam.setOverlayAudioEnabled(true);
-        cam.getTranscripts().addAll(voice().getTranscripts());   // it is known to talk
+        cam.addTranscript(voice().getTranscripts().get(0));   // it is known to talk
         p.getTimeline().addOverlayClip(cam);
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             FaditorEditorActivity a = activity(sc);

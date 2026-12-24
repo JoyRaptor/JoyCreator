@@ -346,6 +346,14 @@ public class StretchTest {
 
         project();
         cam = pip(500, 1000, 11_000);
+        Transcript said = new Transcript();
+        said.words.add(new TranscriptWord("hello", 1000, 2000));
+        cam.addTranscript(new NamedTranscript("TEST", "test", said));
+        c = cutWithPics(voice, false, 4000, 6000);
+        eq(tl.getOverlayClips().size(), 2, "one with words talks, however few its pauses");
+
+        project();
+        cam = pip(500, 1000, 11_000);
         cam.setAudioMuted(true);
         eq(PipsAlong.heard(tl, false).sounds().size(), 0, "one that is not heard is a picture, not a microphone");
 

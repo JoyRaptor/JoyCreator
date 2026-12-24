@@ -460,6 +460,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private TextView transcriptHeader;
     /** Most recent absolute playhead time (ms) — used as the keyframe time base. */
     private long lastPlayheadAbsoluteMs = 0;
+    /** The playhead was past the film's end (or there is no film) when the clock was last set. */
+    private boolean playheadPastFilm;
     /** The angles of a take from several phones, over the picture (FLD-e). */
     @Nullable private cc.joycreator.angles.AngleStrip angleStrip;
     private long lastPositionInSegmentMs = 0;
@@ -4684,9 +4686,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     pauseAudioPlayer();
                     updatePlayPauseButton(false);
                 }
-                lastPlayheadAbsoluteMs = timelineMs;
-                timeCurrent.setText(TimeFormatter.formatAuto(timelineMs));
-                setTextOverlayPlayhead(timelineMs);
+                updateCurrentTimeDisplay(0L);   // the clock, and every layer with it
                 seekAudioPlayersTo(timelineMs);
             }
 
@@ -8002,19 +8002,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long target = Math.max(0L, Math.min(ms, markerDurationMs()));
         if (!project.getTimeline().isEmpty() && target < totalEffectiveMs()) editorTimeline.seekToTimelineMs(target);
         else {
-            editorTimeline.setPlayheadPositionMs(target); lastPlayheadAbsoluteMs = target;
-            timeCurrent.setText(TimeFormatter.formatAuto(target)); setTextOverlayPlayhead(target);
+            editorTimeline.seekToTimelineMs(totalEffectiveMs());   // the film rests on its last frame, as after a scrub
+            playheadPastFilm(target);
             seekAudioPlayersToPlayhead();
         }
         updatePlayPauseButton(false);
+    }
+
+    /** The playhead goes to {@code ms}, past the film's end or with no film: every layer, caption and readout follows. */
+    private void playheadPastFilm(long ms) {
+        editorTimeline.setPlayheadPositionMs(ms);
+        updateCurrentTimeDisplay(project.getTimeline().isEmpty() ? 0L : segmentRelativeForAbsolute(totalEffectiveMs()));
     }
 
     private void updateMarkerAudioOnlyClock() {
         if (!audioTailActive || project == null || !project.getTimeline().isEmpty()) return;
         long ms = Math.min(markerDurationMs(), audioTailStartMs + android.os.SystemClock.elapsedRealtime() - audioTailStartWall);
         ms = Math.min(markerDurationMs(), jumpAudioClockOverCut(ms));
-        editorTimeline.setPlayheadPositionMs(ms); lastPlayheadAbsoluteMs = ms;
-        timeCurrent.setText(TimeFormatter.formatAuto(ms)); setTextOverlayPlayhead(ms);
+        playheadPastFilm(ms);
         if (ms >= markerDurationMs()) {
             audioTailActive = false; pauseAudioPlayer(); updatePlayPauseButton(false);
             if (markerState == null || !markerState.loopEnabled) markerPlaybackRequested = false;
@@ -8486,7 +8491,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // the playhead tick loop can stop (pause/ENDED) before delivering one,
                 // which left the PiP free-running (device-caught 2026-07-05).
                 if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
-                    overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
+                    overlayVideoLayer.setPlayheadMs(overlayClockMs(lastPlayheadAbsoluteMs), isPlaying || audioTailActive);
                 }
                 if (angleStrip != null) angleStrip.setPlayheadMs(lastPlayheadAbsoluteMs, isPlaying);
                 // STU-6a r3: the effect chain plays at the shown size and the pause edge
@@ -14731,6 +14736,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // F3c (PERF_SPEC_LONGFILE_20260718): every play/pause transition funnels through
         // here — gate background waveform analysis while playback owns the codec/disk.
         if (editorTimeline != null) editorTimeline.setAnalysisSuspended(isPlaying);
+        // Where only the sound played, no player tells the small pictures to stop: this does.
+        if (!isPlaying && playheadPastFilm) setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
     }
 
     // ── Time display helpers ─────────────────────────────────────────
@@ -14937,8 +14944,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * @param positionInCurrentSegmentMs 0-based position within the current clip's trimmed region
      */
     private void updateCurrentTimeDisplay(long positionInCurrentSegmentMs) {
-        long absoluteMs = getAbsolutePlayheadMs(positionInCurrentSegmentMs);
+        // Past the film's end, and in a project with no film, the time is the timeline's own: counted from a clip it
+        // stopped at the film's end (0 with no film), and all that is timed below stood still there.
+        long absoluteMs = overlayClockMs(getAbsolutePlayheadMs(positionInCurrentSegmentMs));
         lastPlayheadAbsoluteMs = absoluteMs;
+        playheadPastFilm = project != null && absoluteMs > totalEffectiveMs();
         // GEN-1: what the adjustment layers do to the sound beneath them, before the players ask
         com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.sync(project == null ? null : project.getTimeline(), absoluteMs);
         if (playerManager != null) playerManager.refreshAudioPan();   // AUD-1b: pan keys follow the playhead
@@ -15077,8 +15087,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // M-COMP-2: same tick drives the live PiP layer — time-range visibility,
         // keyframed transform, and overlay-decoder sync against the master clock.
         if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
-            overlayVideoLayer.setPlayheadMs(overlayMs,
-                    playerManager != null && playerManager.isPlaying());
+            setOverlayVideoPlayhead(overlayMs);
         }
         if (angleStrip != null) angleStrip.setPlayheadMs(absoluteMs, playerManager != null && playerManager.isPlaying());
         // S3: live cell indicator in the palette panel's transport row.
@@ -15667,23 +15676,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 FLog.d(TAG, "Audio-tail ended at " + playheadMs + "ms");
             }
 
-            editorTimeline.setPlayheadPositionMs(playheadMs);
-            timeCurrent.setText(TimeFormatter.formatAuto(playheadMs));
-            // The audio tail is the ONLY path that advances the playhead past the last video
-            // clip during playback, and it used to update the tape and the clock and then
-            // return — so the overlay surfaces were never ticked here and every overlay living
-            // in the tail simply never appeared while the audio played over it. Same omission
-            // the "below" surface had (see setTextOverlayPlayhead's note), in a different path.
-            // These take playheadMs directly: it is already the absolute timeline position, and
-            // there is no segment here for overlayClockMs to prefer.
-            setTextOverlayPlayhead(playheadMs);
-            if (layerImageOverlay != null) layerImageOverlay.setPlayheadMs(playheadMs);
-            if (spriteOverlayView != null && !spriteOverlayView.isEmpty()) {
-                setSpriteOverlayPlayhead(playheadMs);
-            }
-            if (overlayVideoLayer != null && !overlayVideoLayer.isEmpty()) {
-                overlayVideoLayer.setPlayheadMs(playheadMs, true);
-            }
+            playheadPastFilm(playheadMs);   // every layer, as inside the film
             return;
         }
 
@@ -20143,12 +20136,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void refreshAfterUndoRedoAtPlayhead() {
         // A step that SHORTENS the project (redo of a delete) can leave the playhead past the new
         // end, showing black. Bring it back to the last frame, as deleting the clip does (Note 9, 10-28).
+        // One that was past the film already (the sound runs on there) stays where it is.
         long undoEndMs = totalEffectiveMs();
-        if (undoEndMs > 0 && lastPlayheadAbsoluteMs >= undoEndMs) {
+        boolean staysPast = playheadPastFilm && lastPlayheadAbsoluteMs > undoEndMs
+                && lastPlayheadAbsoluteMs <= Math.max(markerDurationMs(), editorTimeline.getTimelineEndMs());
+        if (!staysPast && undoEndMs > 0 && lastPlayheadAbsoluteMs >= undoEndMs) {
             lastPlayheadAbsoluteMs = undoEndMs - 1;
             seekForTheEditor(lastPlayheadAbsoluteMs);
         }
-        updateCurrentTimeDisplay(segmentRelativeForAbsolute(Math.max(0L, lastPlayheadAbsoluteMs)));
+        if (staysPast) playheadPastFilm(lastPlayheadAbsoluteMs);
+        else updateCurrentTimeDisplay(segmentRelativeForAbsolute(Math.max(0L, lastPlayheadAbsoluteMs)));
         refreshTotalTimeDisplay();
 
         // Rebuild the audio players only when the step touched sound (clips, timing, volume, mute,
@@ -20589,8 +20586,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         com.fadcam.ui.faditor.compositor.LayerPreviewController
                                 .visibleOverlayVideoClips(tl),
                         overlayVideoCallback());
-                overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs,
-                        playerManager != null && playerManager.isPlaying());
+                setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
             }
             // PHASE-P P3: keep the ripple/gap button in sync with the model (covers
             // initial load, toggle, and undo/redo — all funnel through this sync).
@@ -32932,8 +32928,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // playhead): past the last clip the segment-derived value is a clamp, and an undo
             // restore would repaint the PiP at the wrong moment (or hide it entirely — the
             // layer gates on the clip's own window).
-            overlayVideoLayer.setPlayheadMs(overlayClockMs(lastPlayheadAbsoluteMs),
-                    playerManager != null && playerManager.isPlaying());
+            setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
         }
     }
 
@@ -35516,6 +35511,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return absoluteMs > masterEndMs ? absoluteMs : segmentDerivedMs;
     }
 
+    /** The small pictures go to {@code ms}, playing when the film plays or the sound plays on without one. */
+    private void setOverlayVideoPlayhead(long ms) {
+        if (overlayVideoLayer == null) return;
+        overlayVideoLayer.setPlayheadMs(overlayClockMs(ms),
+                audioTailActive || (playerManager != null && playerManager.isPlaying()));
+    }
+
     /** Sprite twin of {@link #setTextOverlayPlayhead} — same frozen-below-surface bug. */
     private void setSpriteOverlayPlayhead(long ms) {
         if (spriteOverlayView != null) spriteOverlayView.setPlayheadMs(ms);
@@ -35818,8 +35820,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // SPEC J — the CORRECTED overlay clock: past the last clip the segment-derived
             // value is a clamp, which would repaint the PiP at the wrong moment (or hide it,
             // the layer gates on the clip's window) while the handles showed the true pose.
-            overlayVideoLayer.setPlayheadMs(overlayClockMs(lastPlayheadAbsoluteMs),
-                    playerManager != null && playerManager.isPlaying());
+            setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
         }
         refreshOpenDrawerRows();
         // SPEC Y drift D11: the transform overlay was refreshed by the spine's write path and by
@@ -40351,8 +40352,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void refreshPipAfterMenuWrite() {
         if (overlayVideoLayer != null) {
-            overlayVideoLayer.setPlayheadMs(lastPlayheadAbsoluteMs,
-                    playerManager != null && playerManager.isPlaying());
+            setOverlayVideoPlayhead(lastPlayheadAbsoluteMs);
         }
         syncTimelineOverlays();
         // Its selection box follows the drawer's sliders, as a visualiser's does (it stayed where the object was).

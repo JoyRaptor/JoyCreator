@@ -85,10 +85,22 @@ public class SmallButtonsTest extends EdgeChecks {
         Emu.sleep(1500);
     }
 
+    /** By its exact name: listing the screen's methods needs a class Android 11 does not have. */
+    private static void say(Object a, String how, String words) throws Exception {
+        for (Class<?> k = a.getClass(); k != null; k = k.getSuperclass()) {
+            java.lang.reflect.Method m;
+            try { m = k.getDeclaredMethod(how, String.class); } catch (NoSuchMethodException e) { continue; }
+            m.setAccessible(true);
+            m.invoke(a, words);
+            return;
+        }
+        throw new NoSuchMethodException(how);
+    }
+
     private void bubble() throws Exception {
         ChatAssistantActivity a = open(ChatAssistantActivity.class, new Intent().putExtra(ChatAssistantActivity.EXTRA_ROOM, "LIBRARY"));
         Emu.sleep(2500);
-        ui(() -> { call(a, "addUserMessage", "TEST yours"); call(a, "addBotMessage", "TEST his"); return null; });
+        ui(() -> { say(a, "addUserMessage", "TEST yours"); say(a, "addBotMessage", "TEST his"); return null; });
         Emu.sleep(2500);
         shot("joybot");
         View list = (View) get(a, "messagesContainer");

@@ -215,14 +215,15 @@ final class GlCaptionEffect implements GlEffect {
                     float cy = (b.top + b.height() / 2f) / bh;
                     float halfW = b.width() / (2f * bw);
                     float halfH = b.height() / (2f * bh);
-                    // Same framing as an image Pip: y and rotation into GL's bottom-up uv.
+                    // Same framing as an image Pip: y and rotation into GL's bottom-up uv. A Canvas's colour is already
+                    // multiplied by its alpha (STU-1g, STU-1tn): unsaid, a word at a quarter came out at a sixteenth.
                     FxPreviewTextureView.Pip p = box.external
                             ? FxPreviewTextureView.Pip.of(cx, 1f - cy, halfW, halfH, 0f, 1f,
                                     null, editorMs, null, 0f, chain.w, chain.h,
-                                    "cap#" + (idx++), null, 0)
+                                    "cap#" + (idx++), null, 0).premultipliedPicture()
                             : FxPreviewTextureView.Pip.ofImage(
                                     cx, 1f - cy, halfW, halfH, 0f, 1f, null, editorMs, null, 0f,
-                                    chain.w, chain.h, "cap#" + (idx++), box.shown, 1f);
+                                    chain.w, chain.h, "cap#" + (idx++), box.shown, 1f).premultipliedPicture();
                     pips.add(p);
                     texes.add(box.external ? box.layer.oesTex : box.tex[box.cur]);
                     external.add(box.external);

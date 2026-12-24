@@ -42,6 +42,7 @@ final class CaptureScreen {
     private final CaptureCamera.Listener listener;
     private boolean registered;
     private boolean forceNoAudio;
+    private boolean asking;   // Android's question is on its way or open
 
     CaptureScreen(@NonNull CaptureCamera.Listener listener) {
         this.listener = listener;
@@ -163,19 +164,23 @@ final class CaptureScreen {
             helper.startScreenRecording(Activity.RESULT_OK, reusable, forceNoAudio);
             return;
         }
+        if (asking) return;   // a second tap before Android's question covers the button asked it twice
         Intent ask = helper.createScreenCaptureIntent();
         if (ask == null) {
             JoyToast.error(c, R.string.capture_ui_screen_unavailable, Toast.LENGTH_SHORT).show();
             return;
         }
         try {
+            asking = true;
             consent.launch(ask);
         } catch (Exception e) {
+            asking = false;
             FLog.w(TAG, "consent: " + e.getMessage());
         }
     }
 
     void onConsent(@NonNull Context c, int resultCode, @Nullable Intent data) {
+        asking = false;
         if (resultCode != Activity.RESULT_OK || data == null) return;
         new MediaProjectionHelper(c).startScreenRecording(Activity.RESULT_OK, data, forceNoAudio);
     }

@@ -56,7 +56,8 @@ settle 4
 shot doc_read
 adb logcat -d -s DocRead:I | tr -d '\r' | tee /tmp/docread.txt
 if grep -q "shown look=clean-dark lines=[1-9]" /tmp/docread.txt; then echo "CHECK Read lays the words out as a page ($(grep -o 'lines=[0-9]*' /tmp/docread.txt | tail -1)): PASS"; else echo "CHECK Read lays the words out as a page: FAIL"; fi
-if dump_has "Today: three"; then echo "CHECK Read hides the plain words: FAIL"; else echo "CHECK Read hides the plain words: PASS"; fi
+# The page gives its words to the screen reader (DOC-1w), so the marks are what must be gone.
+if dump_has "three *tricks*"; then echo "CHECK Read hides the plain words: FAIL"; else echo "CHECK Read hides the plain words: PASS"; fi
 SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
 adb shell input swipe $((W / 2)) $((H * 3 / 4)) $((W / 2)) $((H / 4)) 300; settle 2
 shot doc_read_scrolled

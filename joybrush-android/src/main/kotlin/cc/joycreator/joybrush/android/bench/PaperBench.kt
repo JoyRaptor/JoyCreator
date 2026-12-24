@@ -6,6 +6,7 @@ import android.util.Log
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.gl.GrainTextures
 import cc.joycreator.joybrush.androidkit.io.CanvasPng
+import cc.joycreator.joybrush.androidkit.io.ExportPicture
 import cc.joycreator.joybrush.androidkit.io.JbArchive
 import cc.joycreator.joybrush.androidkit.io.PaperExtras
 import cc.joycreator.joybrush.androidkit.io.PaperResources
@@ -85,8 +86,8 @@ class PaperBench(private val canvas: JbCanvasView, private val folder: String, p
                         val b = JbArchive.open(file)
                         again = b
                         val warned = ArrayList<String>()
-                        val before = CanvasPng.encode(a, true) { warned += it }
-                        val after = CanvasPng.encode(b, true) { warned += it }
+                        val before = CanvasPng.encode(ExportPicture.asShown(a), true) { warned += it }
+                        val after = CanvasPng.encode(ExportPicture.asShown(b), true) { warned += it }
                         val short = if (surface.startsWith("x")) "own" else "shipped"
                         File(out, "$short.png").writeBytes(after)
                         val bmp = android.graphics.BitmapFactory.decodeByteArray(after, 0, after.size)

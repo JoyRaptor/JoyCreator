@@ -103,3 +103,7 @@ owed 4 -> 3. Emulator `vislab_knobfollow` now checks the stills (run 48834967641
 cause is not known (no log then; `LookStripPictures` now logs each still's outcome). Owed: the Note 9 look (PRV-a).
 
 **12-11 later (VisLab + SpriteLab worker): real devices.** Note 9 queue 1036 and the Tab S8 (prv-a-previews-look2-any), from a TEST project the debug route `ExportDebugActivity --ez prv_look_fixture true --ez fixture_only true` makes and opens in Studio: VisLab's strip shows a still per look; the two title lanes show their first letters in their own font; the visualiser's Style chips show look stills (48 and 46 drawn, none failed). The drawer can open collapsed at MORE; the entry taps the grip, as the emulator script does. Open: the owner's call on whether the strip's extra height is too much; the Unibrush tips (JoyBrush lane).
+
+**12-24 (jb-tools, 16d2803574): Unibrush tips.** The Unibrush editor and the settings of a brush that was brought in show the pictures
+the brush is made of (tip, second tip, texture) as it prints them ([picture](../screens/second-tips-20261224/before_after.jpg)). PRV-a closed. Still the owner's to say: whether
+VisLab's look strip, about 46 dp taller with its stills, takes too much from the picture above it.

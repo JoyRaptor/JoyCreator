@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 264 points**
+**Total open: 260 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 36 |
-| JoyBrush | 66 |
+| JoyBrush | 63 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 31 |
 | Library/files/safety | 11 |
-| App-wide UI | 18 |
+| App-wide UI | 17 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **264** |
+| **Total** | **260** |
 
 **Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 99.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 95.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -81,7 +81,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | The emulator now and then draws a Lyric Flight look late or not at all in the paused preview, and the still loop's repeat over a black film (joy-creator without this work does the same, 12-24); lyrics matched on the Note 9 on the build before. Being looked at again there, seven cases (queued as 1449b) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, and 15 minutes with another app in front (queued as 1490 to 1492). A real phone with its screen off is the owner's one try: export something long, press the side button, come back later. The 15 minute film whose process is ended finished whole (1447) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (66)
+## JoyBrush (63)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -106,7 +106,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | BRA-b | Owner picks how to get back to the brush he had before (now: brush button, Mine, tap = 3 touches): [picture](joybrush/design/brush_before_20261223.jpg) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
-| BRA-c | A Photoshop brush's second tip (Dual Brush) is told as lost although the paint engine has second tips of its own: carry it over | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
@@ -253,7 +252,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (18)
+## App-wide UI (17)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -271,7 +270,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
 | HOV-a | Long-press labels in Library and Settings on the Note 9 (12-18 note9 1170: lobby, Capture, JoyBrush, Studio, Avatar, TextLab and VisLab each showed the label window while held, pictures in [screens/hov-a-note9-20261218](screens/hov-a-note9-20261218/); the script could not reach a Library or Settings button, 1171); real mouse hover **12-22: Library header buttons and the Settings back arrow showed their label window while held on the Note 9 (queue 1300, 1301; pictures looked at). Owner:** plug a mouse into a phone or tablet and rest the pointer on a button; a label should appear. | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
 | HOV-b | Owner try: hold the S Pen just above a Select box corner, a guide end or the clone cross in JoyBrush (or a pin on the Avatar stage) and its label shows. 12-18 landed 84a97e468: painted canvas parts are labelled (Select box handles, ring, Bend/Done pills, text-layer words, guide ends, reference picture, puppet pins, clone source, Avatar stage pins and box handles; one shared `HoverSpots`); tests fail on the old code. Pen hover cannot be sent by a script, so a real pen is the proof | 1 | [HOVER-1](jobs/HOVER-1_hover_labels.md) | owner |
-| PRV-a | Previews: Unibrush tips (JoyBrush lane) and a Note 9 look at the text-lane letters and VisLab look-strip stills (built 12-10) | 1 | [PREVIEW-1](jobs/PREVIEW-1_part_previews_everywhere.md) 12-11: Studio's VisLab Style tab chips now show look stills too (69bf80fa6, emulator 48834967641 10/10; one earlier run drew none, cause unknown, now checked); the Note 9 look covers them too. **12-11 seen on the Note 9 (queue 1036) and the Tab S8 (prv-a-previews-look2-any):** VisLab strip stills, text-lane letters in each title's font (serif yellow, mono dark on a light square), Style-tab chips with look stills (48 / 46 drawn, 0 failed). Left: the Unibrush tips (JoyBrush lane) and the owner's call on the strip's extra height | worker |
 | OWN-24 | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12). Two are answered: the Bits gadgets are built (12-09) and the audio editor is now (picked 12-23) | 3 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -1152,3 +1150,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 ACC-1c, 1d and 1h closed (-5), on the emulator: Settings' notes are whole at the biggest text; Joybot's copy and report, JoyBrush's brush stars, the sprite drawer and Sprite Lab's bars take a touch 48 dp wide or as much as there is room for, drawn as before (`SmallButtonsTest`, failed before); Studio's timeline says a thing's keyframes, and a picked thing's can be gone to, moved, brought to the playhead, made louder and deleted, one Undo each (`StudioReaderTest`, failed before; `KeyMomentsTest`). ACC-1f's emulator half done: MusicScape's 52 sliders at the biggest text all have names, a finger moves them, and their numbers no longer break over two lines; real TalkBack stays open: -5
 - 2026-12-24 CLR-a closed: colour sets are made, changed, renamed, deleted and copied from a pack in JoyBrush, one Undo a press; a shared set is filed with them instead of refused, and renaming a set, brush, paper or look keeps its two-part ending (`PaletteEditsTest`, walk `jbout_palette`, 30 of 30): -2
 - 2026-12-24 jb-lines hunted lines edited in a hurry (hundreds at once, across layers, tiny and back, turned and flipped, groups in groups, undone, saved half way, sent): nine faults, none on this list, all fixed on the spot with a test that failed first (JBQ in the JoyBrush roadmap). 0
+- 2026-12-24 jb-tools BRA-c and PRV-a closed (16d2803574): a Photoshop brush's second tip comes along and shows in the stroke; a brush made of pictures shows them in its settings (emulator 51605808091 7/7, [before and after](screens/second-tips-20261224/before_after.jpg)): -4

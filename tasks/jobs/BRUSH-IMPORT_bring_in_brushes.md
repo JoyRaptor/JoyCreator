@@ -180,7 +180,18 @@ say "From Photoshop, Inks. Not carried over: wet edges." The same set again, und
 | Its settings | drawer, hold (2) | the same |
 | Back to the brush before | drawer, Mine, tap (3), or 1 with the finger move "Last tool" | the same; owner's pick owed (BRA-b) |
 
-**Left**: second tips (BRA-c); wet edges, noise, grain pictures, bristle and wearing-down tips; one file saved by Procreate
+**Left**: wet edges, noise, grain pictures, bristle and wearing-down tips; one file saved by Procreate
 itself (IMP-b). Brushes brought in before today keep their old reading: import the file again for the better one.
 
 Proof: four suites green (core 3462, androidkit 1718, jb-android 1102, Studio 428), emulator walks 13/13 and 13/13, Note 9: four sets, the same set again, 500 brushes in 84 s; [before and after](../screens/arriving-brushes-20261223/before_after.jpg)
+
+## 12-24: second tips (BRA-c, 16d2803574)
+
+A Photoshop brush's second tip (Dual Brush) comes over: its picture or round shape, size, spacing, scatter, count and blend.
+The first try let the second tip ride on each dab, and with dabs set close the next dab filled the holes, so it hardly showed.
+It now lies still along the stroke (brush version 20, `DualTipSpec.alongStroke`; in the Unibrush editor "Second tip lies":
+On each dab / Along the stroke). Our own Dry and Creases, and every brush saved before, draw as they did. A brush brought in
+before today keeps the old reading: import it again.
+
+Proof: suites green on the landed code, PC shader check of 36 cases, emulator walk 51605808091 7/7 with a set we made;
+[before and after](../screens/second-tips-20261224/before_after.jpg). Not compared with Photoshop itself side by side.

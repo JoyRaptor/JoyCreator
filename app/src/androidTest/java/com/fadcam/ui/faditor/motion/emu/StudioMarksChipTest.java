@@ -49,14 +49,28 @@ public final class StudioMarksChipTest {
             assertEquals("shown with nothing open", View.VISIBLE, chip());
             onMain(() -> invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true));
             Thread.sleep(2000);
-            shot(p, "2-drawer");
+            shot(p, "2-short-drawer");
+            assertEquals("a short drawer does not reach it", View.VISIBLE, chip());
+            onMain(() -> invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, false));
+            Thread.sleep(1000);
+            onMain(() -> invoke(a, "addAdjustmentLayer", new Class<?>[0]));
+            Thread.sleep(2000);
+            onMain(() -> {   // as tall as a long drawer on a small phone: down over the stepper's place
+                View d = (View) field(a, "objectDrawer"), c = (View) field(a, "regionChip");
+                int[] top = new int[2], at = new int[2];
+                d.getLocationOnScreen(top);
+                c.getLocationOnScreen(at);
+                d.setMinimumHeight(at[1] + c.getHeight() - top[1]);
+            });
+            Thread.sleep(1000);
+            shot(p, "3-long-drawer");
             assertEquals("not on top of the drawer", View.INVISIBLE, chip());
             onMain(() -> invoke(a, "refreshRegionChip", new Class<?>[0]));   // a mark added meanwhile
             Thread.sleep(500);
             assertEquals("still not", View.INVISIBLE, chip());
-            onMain(() -> invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, false));
+            onMain(() -> ((com.fadcam.ui.faditor.tools.ObjectDrawer) field(a, "objectDrawer")).hide());
             Thread.sleep(2000);
-            shot(p, "3-closed-again");
+            shot(p, "4-closed-again");
             assertEquals("back when the drawer is closed", View.VISIBLE, chip());
         }
     }

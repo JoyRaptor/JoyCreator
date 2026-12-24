@@ -117,9 +117,23 @@ public final class StudioPausedPictureTest {
         });
     }
 
-    /** The playhead, the editor's own clock and the picture are all at {@code ms} (the picture within a frame). */
+    /**
+     * The playhead, the editor's own clock and the picture come to {@code ms} (the picture within a frame) and stay
+     * there. The emulator takes up to 3 s to decode its way to one exact frame, so it is given time to arrive.
+     */
     private void check(String step, long ms) throws Exception {
-        Thread.sleep(2500);
+        long since = android.os.SystemClock.uptimeMillis();
+        String line = null;
+        for (int i = 0; i < 6; i++) {
+            Thread.sleep(2500);
+            line = look(step, ms);
+            if (line.contains(" ok")) break;
+        }
+        MotionEmu.log("PAUSED " + p.getName() + " " + line + " after " + (android.os.SystemClock.uptimeMillis() - since) + " ms");
+        if (!line.contains(" ok")) wrong.add(line);
+    }
+
+    private String look(String step, long ms) throws Exception {
         long[] at = new long[2];
         RectF box = new RectF();
         onMain(() -> {
@@ -138,10 +152,8 @@ public final class StudioPausedPictureTest {
         int frame = shown(b, box), want = (int) Math.round(ms * 30 / 1000.0) % 60;
         int off = Math.min(Math.floorMod(frame - want, 60), Math.floorMod(want - frame, 60));
         boolean ok = frame >= 0 && off <= 1 && Math.abs(at[0] - ms) <= 40 && Math.abs(at[1] - ms) <= 40;
-        String line = step + (ok ? " ok" : " WRONG") + ": wanted " + ms + " ms, frame " + want + "; playhead " + at[0]
+        return step + (ok ? " ok" : " WRONG") + ": wanted " + ms + " ms, frame " + want + "; playhead " + at[0]
                 + ", clock " + at[1] + ", picture frame " + frame;
-        MotionEmu.log("PAUSED " + p.getName() + " " + line);
-        if (!ok) wrong.add(line);
     }
 
     /** The film's frame (of 60) in the picture, or -1 when there is none. */

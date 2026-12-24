@@ -1,6 +1,6 @@
 # FR2-d: the Joy Creator folder is kept in step by a sync app, which renames and half-writes files while recordings are copied.
 # Whatever it does, each film must stay whole somewhere and no original may go while its copy is not whole.
-# VERDICT lines: batch, half-written, renamed, half-written later, part taken away, half fetched, same size, fetched, real, crash.
+# VERDICT lines: batch, half-written, renamed, half-written later, back, part taken away, half fetched, same size, fetched, real, crash.
 . "$HERE_LIB/lib_owed.sh"
 say() { echo "$*" | tee -a "$OUT/result.txt"; }
 FILES="/sdcard/Android/data/$PKG/files"; REAL="/storage/emulated/0/Android/data/$PKG/files"; IN="$FILES/FadCam/Camera/Back"
@@ -69,7 +69,8 @@ film a; [ "$PLAYS" = folder ] && say "VERDICT PASS renamed: the project follows 
 film big; [ "$PLAYS$FOLDER" = folderyes ] && say "VERDICT PASS half-written later: the next go copies it whole" || say "VERDICT FAIL half-written later: $PLAYS"
 
 # all back, then the copy being written is taken away under the app
-got=$(takes back); echo "$got"; for f in a b big; do film $f; done
+got=$(takes back); echo "$got"; ok=1; for f in a b big; do film $f; [ "$INSIDE$FOLDER$PLAYS" = yesnoinside ] || ok=0; done
+[ $ok = 1 ] && say "VERDICT PASS back: after a rename too, every project plays the one inside again" || say "VERDICT FAIL back"
 MEDDLE="mv $WR/move-* '$D/.joycreator/taken away by sync.tmp'"
 got=$(takes move); echo "$got"; MEDDLE=
 film big; log big.mp4; first=$INSIDE$PLAYS; caught "part taken away" && c=1 || c=0

@@ -1215,8 +1215,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     try {
-                        com.fadcam.ui.ShortcutsSettingsFragment frag = new com.fadcam.ui.ShortcutsSettingsFragment();
-                        OverlayNavUtil.show(this, frag, "ShortcutsSettingsFragment");
+                        OverlayNavUtil.show(this, new com.fadcam.ui.livepage.HomePageFragment(), "HomePageFragment");
                     } catch (Exception e) {
                         FLog.e("WidgetIntent", "Failed to open shortcuts fragment", e);
                     }

@@ -76,8 +76,13 @@ public class JoybotUndoRoomsTest extends EdgeChecks {
         String r = say("undo that", "Done.", undo, new JSONObject());
         check(state.of().equals(start), room + ": his own change goes at once (" + r + ")");
         check(r.contains("Joybot") && r.contains(his), room + ": and he names it as his: " + his + " (" + r + ")");
-        r = say("redo", "", undo, new JSONObject().put("redo", true));
-        check(state.of().equals(mine), room + ": redo puts it back (" + r + ")");
+        if ("storyboard_undo".equals(undo)) {   // the board has no redo: he does it again
+            try { joybot.run(); } catch (Throwable t) { throw new Exception(t); }
+            mine = state.of();
+        } else {
+            r = say("redo", "", undo, new JSONObject().put("redo", true));
+            check(state.of().equals(mine), room + ": redo puts it back (" + r + ")");
+        }
 
         try { person.run(); } catch (Throwable t) { throw new Exception(t); }
         String both = state.of();

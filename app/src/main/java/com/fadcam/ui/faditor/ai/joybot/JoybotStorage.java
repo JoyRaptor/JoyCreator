@@ -80,6 +80,14 @@ public class JoybotStorage extends ProjectStorage {
 
     public static long saveFailures() { return FAILS.get(); }
 
+    /** What his first save since {@link #watch} went on top of, on this thread: more than he began with when the person worked meanwhile. */
+    private static final ThreadLocal<String> UNDER = new ThreadLocal<>();
+
+    static void watch() { UNDER.remove(); }
+
+    @Nullable
+    static String under() { return UNDER.get(); }
+
     /**
      * Counts as a write only once it really saved. While the editor is on screen it owns the
      * project: a change it doesn't take is a failed save, never a file written behind its back
@@ -91,7 +99,9 @@ public class JoybotStorage extends ProjectStorage {
         // His own history (12-23): what this save changes, against the project as it is this moment.
         FaditorProject before = request.isEmpty() ? null : load(id);
         FaditorProject after = before == null ? null : fromJson(toJson(project), id);   // as it will read back
-        HisLog.Saving his = after == null ? null : HisLog.saving(app, id, request, asked, toJson(before), toJson(after));
+        String under = before == null ? null : toJson(before);
+        if (under != null && UNDER.get() == null) UNDER.set(under);
+        HisLog.Saving his = after == null ? null : HisLog.saving(app, id, request, asked, under, toJson(after));
         String name = his == null ? asked : his.label();
         boolean ok = saveAs(project, "Joybot".equals(name) && !asked.isEmpty() ? asked : name, request);
         if (ok && his != null) {

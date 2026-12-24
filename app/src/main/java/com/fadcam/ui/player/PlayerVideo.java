@@ -80,8 +80,18 @@ final class PlayerVideo implements PlayerHands.Video {
         if (a.player() == null) return new PlayerHands.Result(a.getString(R.string.player_cannot_play), null);
         final long was = positionMs(), dur = a.duration();
         final long to = dur > 0 ? Math.max(0L, Math.min(ms, dur)) : Math.max(0L, ms);
-        com.fadcam.playback.PlayerHolder.getInstance().seekToPosition(to);
-        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> com.fadcam.playback.PlayerHolder.getInstance().seekToPosition(was));
+        seekExactly(to);
+        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> seekExactly(was));
+    }
+
+    /** The player's own seeks land on the nearest key frame, seconds off; a time he names is the time he goes to. */
+    private void seekExactly(long ms) {
+        ExoPlayer p = a.player();
+        if (p == null) return;
+        androidx.media3.exoplayer.SeekParameters own = p.getSeekParameters();
+        p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT);
+        com.fadcam.playback.PlayerHolder.getInstance().seekToPosition(ms);
+        p.setSeekParameters(own);
     }
 
     @NonNull @Override public PlayerHands.Result soundOn() {

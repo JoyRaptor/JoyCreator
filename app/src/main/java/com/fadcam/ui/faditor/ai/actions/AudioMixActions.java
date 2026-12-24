@@ -26,6 +26,8 @@ final class AudioMixActions {
     private AudioMixActions() { }
 
     private static final String FAMILY = "audio";
+    /** In the order of PanShape's own numbers. */
+    private static final List<String> CHANNELS = java.util.Arrays.asList("both", "left", "right", "mono", "swap");
     private static final String CLIP_HELP = "Which audio clip: its id, or its name";
     /** The drawer's own tolerance for "the point under the playhead" (AudioDrawerTabs.KEY_TOLERANCE_MS). */
     private static final long KEY_TOLERANCE_MS = 40;
@@ -64,15 +66,16 @@ final class AudioMixActions {
                 .id("clip", "audio", true, CLIP_HELP)
                 .build(), AudioMixActions::clearVolumePoints);
 
-        r.add(ActionSpec.of("set_audio_mix", "Set an audio clip's pan or voice clean-up")
-                .help("Pan an audio clip left or right (-100 full left, 0 centre, 100 full right), and/or turn the"
-                        + " voice clean-up on or off for that clip. Voice clean-up is for speech only; it cuts music"
-                        + " tails, so keep it off for music.")
+        r.add(ActionSpec.of("set_audio_mix", "Set a sound's pan, channels or live voice polish")
+                .help("For a sound, a film clip or a floating video: pan it left or right (-100 full left, 0 centre, 100"
+                        + " full right), pick its channels (a voice in one ear only: left, right or mono), and/or turn the"
+                        + " live voice polish on or off. That is for speech only; it cuts music tails, so keep it off for music.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("Studio › tap an audio clip › Level (pan) and FX (voice clean-up)")
-                .id("clip", "audio", true, CLIP_HELP)
+                .where("Studio › tap a clip or a sound › Sound (pan, channels) and Effects (live voice polish)")
+                .id("clip", "any", true, "The sound, film clip or floating video: its id, or its name")
                 .number("pan", false, "Left or right: -100 full left, 0 centre, 100 full right", -100.0, 100.0)
-                .flag("voiceClean", false, "Voice clean-up on this clip (speech only)")
+                .choice("channels", false, "both; left or right (that side in both ears); mono; swap", CHANNELS)
+                .flag("voiceClean", false, "Live voice polish on this clip (speech only)")
                 .build(), AudioMixActions::setAudioMix);
     }
 
@@ -175,12 +178,18 @@ final class AudioMixActions {
 
     @NonNull
     private static ActionResult setAudioMix(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
-        AudioClip ac = audioClip(ctx, a.str("clip"));
+        FxThing t = FxThing.find(ctx, a.str("clip"), FxThing.HEARD, true);
+        com.fadcam.ui.faditor.model.AudioParams ac = t.params();
+        if (ac == null) throw new ActionError("That one is a picture; it has no sound.");
         Double pan = a.num("pan");
         Boolean voice = a.bool("voiceClean");
-        if (pan == null && voice == null) {
-            throw new ActionError("Say what to change on \"" + label(ac) + "\": its pan (-100 to 100), or voice"
-                    + " clean-up on or off.");
+        String channels = a.choice("channels", CHANNELS);
+        if (pan == null && voice == null && channels == null) {
+            throw new ActionError("Say what to change on " + t.words() + ": its pan (-100 to 100), its channels, or the live"
+                    + " voice polish on or off.");
+        }
+        if (pan != null && ac.hasPanKeys()) {
+            throw new ActionError("The pan of " + t.words() + " moves with keys, so one value for all of it would do nothing. Its keys are in the Level tab.");
         }
         boolean changed = false;
         List<String> said = new ArrayList<>();
@@ -192,14 +201,22 @@ final class AudioMixActions {
             int pct = Math.round(Math.abs(now) * 100f);
             said.add(pct == 0 ? "centred" : "panned " + pct + "% " + (now < 0 ? "left" : "right"));
         }
+        if (channels != null) {
+            int mode = CHANNELS.indexOf(channels);
+            if (ac.getChannelMode() != mode) changed = true;
+            ac.setChannelMode(mode);
+            said.add(mode == 0 ? "both channels" : mode == 3 ? "mono" : mode == 4 ? "left and right swapped" : "the " + channels + " channel in both ears");
+        }
         if (voice != null) {
             boolean on = voice;
             if (ac.isVoiceFxEnabled() != on) changed = true;
             ac.setVoiceFxEnabled(on);
-            said.add("voice clean-up " + (on ? "on" : "off"));
+            said.add("live voice polish " + (on ? "on" : "off"));
         }
-        if (!changed) return ActionResult.unchanged("\"" + label(ac) + "\" already has those settings.");
-        return ActionResult.changed("\"" + label(ac) + "\": " + join(said) + ".", ids(ac));
+        if (!changed) return ActionResult.unchanged("It has those settings already.");
+        if (said.size() == 1) com.fadcam.ui.faditor.ai.joybot.his.HisLog.words((pan != null ? "pan" : channels != null ? "channel" : "voice polish") + " change", t.name, t.id);
+        String w = t.words();
+        return ActionResult.changed(w.substring(0, 1).toUpperCase(Locale.ROOT) + w.substring(1) + ": " + join(said) + ".", java.util.Collections.singletonList(t.id));
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────

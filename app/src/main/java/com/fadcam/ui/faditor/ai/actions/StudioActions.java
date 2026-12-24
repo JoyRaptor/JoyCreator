@@ -62,6 +62,8 @@ public final class StudioActions {
         add(r, "text look", TextLookActions::register);
         add(r, "transitions", TransitionActions::register);
         add(r, "audio", AudioMixActions::register);
+        add(r, "sound tools", SoundToolActions::register);
+        add(r, "effects", EffectActions::register);
         add(r, "voiceover", VoiceActions::register);   // P073
         add(r, "captions", CaptionActions::register);
         add(r, "transform", TransformActions::register);
@@ -107,6 +109,31 @@ public final class StudioActions {
     @NonNull
     public static String execute(@NonNull Context app, @NonNull ProjectStorage storage,
                                  @NonNull String projectId, @NonNull String tool, @NonNull JSONObject args) {
+        return execute(app, storage, projectId, tool, args, null);
+    }
+
+    /** {@code remove_silence} asked for a sound: the older tool of that name knows film clips only and hands it on here. */
+    @NonNull
+    public static String cutQuiet(@NonNull Context app, @NonNull ProjectStorage storage, @NonNull String projectId, @NonNull JSONObject args) {
+        return execute(app, storage, projectId, "remove_silence", args, SoundToolActions::cutQuiet);
+    }
+
+    private static final int LISTEN_AGAIN = 3;
+
+    @NonNull
+    private static String execute(@NonNull Context app, @NonNull ProjectStorage storage, @NonNull String projectId, @NonNull String tool,
+                                  @NonNull JSONObject args, @Nullable ActionRegistry.Handler<StudioCtx> own) {
+        SoundEars ears = new SoundEars(app);
+        for (int go = 1; ; go++) {
+            String said = once(app, storage, projectId, tool, args, own, ears, go < LISTEN_AGAIN);
+            if (said != null) return said;
+        }
+    }
+
+    /** One go. Null when it listened to something (which takes time) and {@code again}: nothing was saved, and it goes again on the project as it is now. */
+    @Nullable
+    private static String once(@NonNull Context app, @NonNull ProjectStorage storage, @NonNull String projectId, @NonNull String tool, @NonNull JSONObject args,
+                               @Nullable ActionRegistry.Handler<StudioCtx> own, @NonNull SoundEars ears, boolean again) {
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: the project couldn't be read just now (the editor may be busy). Try again.";
         // Markers are not in project.json: they live in the bookmarks.json sidecar. Load them so
@@ -120,7 +147,9 @@ public final class StudioActions {
             if (locked != null) return "Error: " + locked;
         }
         try {
-            ActionResult res = registry().run(new StudioCtx(app, projectId, proj), tool, toMap(args));
+            StudioCtx ctx = new StudioCtx(app, projectId, proj, ears, dir);
+            ActionResult res = own != null ? own.run(ctx, new Args(toMap(args))) : registry().run(ctx, tool, toMap(args));
+            if (ears.takeHeardNew() && again) return null;
             TOUCHED.set(new ArrayList<>(res.touchedIds));
             if (res.changed) {
                 boolean marksChanged = !proj.getBookmarksMs().equals(marksBefore);
@@ -144,6 +173,8 @@ public final class StudioActions {
             return "Error: " + e.getMessage();
         } catch (Exception e) {
             return "Error: " + com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, com.fadcam.ui.faditor.ai.joybot.PlainTrouble.STEP_FAILED);
+        } finally {
+            com.fadcam.ui.faditor.ai.joybot.his.HisLog.done();   // words for a save that did not happen name no later one
         }
     }
 

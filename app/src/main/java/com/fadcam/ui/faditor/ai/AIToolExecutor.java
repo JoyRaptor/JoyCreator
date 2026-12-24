@@ -169,7 +169,6 @@ public class AIToolExecutor {
                 case "set_audio_volume": return toolSetAudioVolume(args);
                 case "set_audio_fade": return toolSetAudioFade(args);
                 case "remove_silence": return toolRemoveSilence(args);
-                case "fix_audio": return toolFixAudio(args);
                 case "add_visualizer": return toolAddVisualizer(args);
                 case "set_fades": return toolSetFades(args);
                 case "remove_transitions": return toolRemoveTransitions(args);
@@ -377,7 +376,7 @@ public class AIToolExecutor {
                 args: {"audioClipId":"...", "volume":0.5} or {"clipId":"...", "volume":0.5}
             40. set_audio_fade — Set fade in/out for an audio clip (ms). 0 removes the fade. Use for "fade in the music".
                 args: {"audioClipId":"...", "fadeInMs":500, "fadeOutMs":500}
-            41. remove_silence — FIND and CUT the silent stretches of a film clip in one go (each cut can be tapped back). Not for sounds yet. Use for "remove silences", "tighten the pauses".
+            41. remove_silence — FIND and CUT the silent stretches of a film clip (each cut can be tapped back) or of a sound (what follows closes up) in one go. Use for "remove silences", "tighten the pauses".
                 args: {"clipId":"...", "sensitivity":0.5}
             42c. set_fades — FADE HANDLES on clips and layers: fade in from black (or from nothing, for a layer) at an item's start, fade out at its end. Not transitions. Use for "fade every clip in and out over 2 seconds", "remove the fades on my clips" (fadeInMs/fadeOutMs 0).
                 args: {"which":"clips|layers|audio|everything", "fadeInMs":2000, "fadeOutMs":2000} or {"ids":["..."], "fadeOutMs":1000}
@@ -396,8 +395,6 @@ public class AIToolExecutor {
                 args: {}
             42b. add_visualizer — Add a waveform/spectrum visualizer that dances to a clip's sound, over that clip's whole length. Use for "add a visualizer", "make the music move on screen".
                 args: {"audioClipId":"..."} (or a video clip id; omit to use the first audio clip), optional "style":"spectrum_mirror"
-            42. fix_audio — One-tap voice clean-up ("Do it all": DeepFilterNet3 background-noise removal, LocalVQE room-echo removal, hum and room-ring notches, good-mic polish, even loudness) via BakedAudioCache. Baked, one undo to revert. Use for "fix my audio" or "clean my voice".
-                args: {"audioClipId":"..."}
 
             EditScript ops for the above (use with apply_edit_script):
               SPLIT_CLIP_AT_TIME {"type":"SPLIT_CLIP_AT_TIME","clipId":"...","atSourceMs":184500,
@@ -2720,12 +2717,8 @@ public class AIToolExecutor {
         if (proj == null) return "Error: project not found";
         com.fadcam.ui.faditor.model.Clip clip = findClip(proj, clipId);
         if (clip == null) {
-            // Try audio clip
             for (com.fadcam.ui.faditor.model.AudioClip ac : proj.getTimeline().getAudioClips()) {
-                if (ac.getId().equals(clipId)) {
-                    // For audio clips, silence removal is via baked chain's remove_silences? For now, use keep ranges from transcript
-                    return "Error: remove_silence for audio clips not yet via AI — use fix_audio or manual cut";
-                }
+                if (ac.getId().equals(clipId)) return com.fadcam.ui.faditor.ai.actions.StudioActions.cutQuiet(context, storage, projectId, args);
             }
             return "Error: clip not found: " + clipId;
         }
@@ -3183,39 +3176,6 @@ public class AIToolExecutor {
         storage.save(proj);
         AIChatState.signalModified(projectId, "Add a visualizer");
         return "Visualizer added (" + style + ") for " + (dur / 1000) + "s, reading clip " + id + ".";
-    }
-
-    private String toolFixAudio(@NonNull JSONObject args) {
-        String audioId = args.optString("audioClipId", args.optString("clipId", ""));
-        if (audioId.isEmpty()) return "Error: audioClipId required";
-        FaditorProject proj = storage.load(projectId);
-        if (proj == null) return "Error: project not found";
-        com.fadcam.ui.faditor.model.AudioClip target = null;
-        for (com.fadcam.ui.faditor.model.AudioClip ac : proj.getTimeline().getAudioClips()) {
-            if (ac.getId().equals(audioId)) { target = ac; break; }
-        }
-        if (target == null) return "Error: audio clip not found: " + audioId;
-        long s = target.getInPointMs();
-        long e = target.getOutPointMs();
-        if (e <= s) e = target.getSourceDurationMs();
-        if (e <= s) return "Error: audio has no duration";
-        // For AI, we cannot show progress dialog — run the baked chain synchronously via BakedAudioCache.bakeSync
-        // Use the project's dir
-        java.io.File projectDir = storage.projectDir(projectId);
-        com.fadcam.ui.faditor.audio.BakedAudioCache cache = new com.fadcam.ui.faditor.audio.BakedAudioCache(context);
-        com.fadcam.ui.faditor.audio.BakedAudioCache.Request req = new com.fadcam.ui.faditor.audio.BakedAudioCache.Request(target.getSourceUri(), s, e, com.fadcam.ui.faditor.audio.VoiceCleanChains.ALL);
-        String[] err = new String[1];
-        com.fadcam.ui.faditor.audio.BakedAudioCache.Result res = cache.bakeSync(projectDir, req, null, err);
-        if (res == null) return "Fix failed: " + (err[0] != null ? err[0] : "unknown");
-        String originalUri = target.getSourceUri().toString();
-        String bakedPath = res.bakedFile.getAbsolutePath();
-        android.net.Uri bakedUri = android.net.Uri.fromFile(res.bakedFile);
-        target.setSourceUri(bakedUri);
-        target.setBakedFrom(originalUri, bakedPath);
-        storage.save(proj);
-        AIChatState.signalModified(projectId);
-        return "Audio fixed with Do it all (background noise removed by DeepFilterNet3, room echo turned down, hum and room ring cut, good-mic polish"
-                + (res.levelled ? ", even loudness)" : "); its loudness could not be measured, so that was left as it is") + " — baked to " + res.bakedFile.getName() + " (" + (res.bakedFile.length()/1024) + "KB). Revert in Clean tab.";
     }
 
     private String toolSplitClip(@NonNull JSONObject args) {

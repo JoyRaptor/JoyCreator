@@ -21,11 +21,20 @@ public final class StudioCtx {
     @NonNull public final String projectId;
     @NonNull public final FaditorProject project;
 
-    public StudioCtx(@NonNull Context app, @NonNull String projectId, @NonNull FaditorProject project) {
+    /** What a sound tool listens with; heard once, kept for the second go ({@link SoundEars}). */
+    @NonNull final SoundEars ears;
+    @NonNull private final java.io.File projectDir;
+
+    StudioCtx(@NonNull Context app, @NonNull String projectId, @NonNull FaditorProject project, @NonNull SoundEars ears, @NonNull java.io.File projectDir) {
+        this.ears = ears;
+        this.projectDir = projectDir;
         this.app = app;
         this.projectId = projectId;
         this.project = project;
     }
+
+    @NonNull
+    java.io.File projectDir() { return projectDir; }
 
     /**
      * Text layers matching {@code ref}: an id, "all", the exact words on it, or words it contains —

@@ -396,7 +396,7 @@ public final class HelpBook {
             new Topic("undo", "undo|go back|mistake|redo|history|undo a mistake|undo+mistake|go back a step|made a mistake",
                     "In the Studio, the Undo arrow is just left of the Play button; Redo is on its right. Hold Undo "
                             + "to see the history and jump back several steps. My steps have my face on them; yours don't. "
-                            + "You can also tell me “undo that”.", "studio", null),
+                            + "You can also tell me “undo that”; if the last change is yours, I say what it is and ask first.", "studio", null),
             new Topic("sprites", "sprite|spritelab|sprite sheet|walk cycle|character animation",
                     "Sprite Lab cuts a sprite sheet into named cells and animations. Open it from the lobby, or "
                             + "tap Sprites in the Studio's tool strip to place one on your video.", "spritelab", null, "sprites"),

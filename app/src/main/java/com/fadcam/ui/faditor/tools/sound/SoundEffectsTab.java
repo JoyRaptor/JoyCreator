@@ -813,7 +813,7 @@ public final class SoundEffectsTab {
     }
 
     @NonNull
-    static String entryName(@NonNull Context ctx, @NonNull String key) {
+    public static String entryName(@NonNull Context ctx, @NonNull String key) {
         switch (key) {
             case "voice_all": return ctx.getString(R.string.vox1_all);
             case "voice_noise": return ctx.getString(R.string.vox1_noise);

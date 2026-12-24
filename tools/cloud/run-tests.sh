@@ -109,6 +109,7 @@ for s in $SUITES; do
             harness joybot-play "checks, .* failed" bash tools/jvm-harness/run-joybot-play.sh
             harness joybot-idles "checks, .* failed" bash tools/jvm-harness/run-joybot-idles.sh
             harness joybot-cues "checks, .* failed" bash tools/jvm-harness/run-joybot-cues.sh
+            [ -f tools/jvm-harness/run-joybot-undoask.sh ] && harness joybot-undoask "passed, .* failed" bash tools/jvm-harness/run-joybot-undoask.sh
             harness joybot-showoff "checks, .* failed" bash tools/jvm-harness/run-joybot-showoff.sh
             harness joybot-firsts "checks, .* failed" bash tools/jvm-harness/run-joybot-firsts.sh
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh

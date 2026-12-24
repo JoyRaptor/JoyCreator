@@ -141,6 +141,14 @@ public final class TakeTimesTest {
         check(Math.abs(silent - 4800) < 100, "what the microphone threw away at a pause is silence (" + silent * 1000 / 48000 + " ms)");
         check(off < 1000, "so every sample stands where its count says, for a player that runs straight on (" + off + " us)");
         check(Math.abs(sum - (409_600 + 4800 - 1440)) < 100, "and what was heard in the pause is left out (" + sum + ")");
+        // a microphone that comes on after the take began: Android's own reader begins every track at 0
+        e = new Encoder();
+        f = new SoundFeed(e, 48000, 1, c = new TakeClock());
+        c.start(S);
+        for (int i = 0; i < 100; i++) f.feed(hum(2048), 4096, S + 640 * MS + i * 2048L * S / 48000, () -> true);
+        silent = 0;
+        for (long[] p : e.pieces) if (p[2] == 0) silent += p[1];
+        check(e.pieces.get(0)[0] == 0 && Math.abs(silent - 640 * 48) < 5, "a microphone that is late is silence from the beginning (" + silent / 48 + " ms)");
         // a microphone that goes on listening through three pauses: not a sample too many or too few, wherever a block is cut
         e = new Encoder();
         f = new SoundFeed(e, 48000, 1, c = new TakeClock());

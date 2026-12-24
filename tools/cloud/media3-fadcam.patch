@@ -934,7 +934,7 @@ index 9571370..4021750 100644
      }
    }
 diff --git a/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java b/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java
-index a701768..a3eb75f 100644
+index a701768..a2b4f9d 100644
 --- a/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java
 +++ b/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java
 @@ -30,6 +30,7 @@ import static androidx.media3.muxer.MuxerUtil.UNSIGNED_INT_MAX_VALUE;
@@ -991,20 +991,21 @@ index a701768..a3eb75f 100644
      } finally {
      }
    }
-@@ -315,8 +295,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -315,8 +295,12 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
          BufferInfo lastPendingSample = track.pendingSamplesBufferInfo.peekLast();
          // Safety check: ensure we actually got valid samples before calculating duration
          if (firstPendingSample != null && lastPendingSample != null) {
 +          // FadCam patch (AUD-rec, 2026-12-23): Android's own reader takes a fragment without pictures for the end of the
 +          // film, so on a still screen it waits for one, but not for ever: what is not written yet is lost in a crash.
-+          boolean pictures = !videoTrack.hadKeyframe || !videoTrack.pendingSamplesBufferInfo.isEmpty();
++          // Two, because the last one stays behind for the next fragment (see processTrack).
++          boolean pictures = !videoTrack.hadKeyframe || videoTrack.pendingSamplesBufferInfo.size() > 1;
            return lastPendingSample.presentationTimeUs - firstPendingSample.presentationTimeUs
 -              >= fragmentDurationUs;
 +              >= (pictures ? fragmentDurationUs : 5 * fragmentDurationUs);
          }
        }
        return false;
-@@ -325,22 +308,20 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -325,22 +309,20 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
      }
    }
  
@@ -1030,14 +1031,14 @@ index a701768..a3eb75f 100644
 -  private void createFragment() throws IOException {
 +
 +  /**
-+   * @param nextOf The track whose next sample is known already, or null.
++   * @param nextOf The track whose next sample is known already, or null at the end of the film.
 +   * @param nextPresentationTimeUs When that sample is shown: the length of the one before it.
 +   */
 +  private void createFragment(@Nullable Track nextOf, long nextPresentationTimeUs) throws IOException {
      /* Each fragment looks like:
      moof
          mfhd
-@@ -354,7 +335,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -354,7 +336,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
             trun
       mdat
       */
@@ -1046,7 +1047,7 @@ index a701768..a3eb75f 100644
      ImmutableList<ByteBuffer> trafBoxes =
          createTrafBoxes(trackInfos);
      if (trafBoxes.isEmpty()) {
-@@ -417,24 +398,34 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -417,25 +399,56 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
      return outputBuffer;
    }
  
@@ -1057,21 +1058,44 @@ index a701768..a3eb75f 100644
        if (!tracks.get(i).pendingSamplesBufferInfo.isEmpty()) {
 -        trackInfos.add(processTrack(/* trackId= */ i + 1, tracks.get(i)));
 +        trackInfos.add(processTrack(
-+            /* trackId= */ i + 1, tracks.get(i), tracks.get(i) == nextOf ? nextPresentationTimeUs : C.TIME_UNSET));
++            /* trackId= */ i + 1, tracks.get(i), nextOf != null, tracks.get(i) == nextOf ? nextPresentationTimeUs : C.TIME_UNSET));
        }
      }
      return trackInfos.build();
    }
  
 -  private ProcessedTrackInfo processTrack(int trackId, Track track) {
-+  private ProcessedTrackInfo processTrack(int trackId, Track track, long nextPresentationTimeUs) {
++  private ProcessedTrackInfo processTrack(int trackId, Track track, boolean goesOn, long nextPresentationTimeUs) {
      checkState(track.pendingSamplesByteBuffer.size() == track.pendingSamplesBufferInfo.size());
  
++    // FadCam patch (AUD-rec, 2026-12-24): how long a sample lasts is known when the next one is there, so the last one of a
++    // track whose next is not there yet waits for the next fragment. Its length was a copy of the one before it; Android's own
++    // reader adds up the lengths and never looks at where a fragment says it begins, and on a still screen it had the pictures
++    // end long before the sound.
++    @Nullable BufferInfo waitingInfo = null;
++    @Nullable ByteBuffer waitingData = null;
++    if (goesOn && nextPresentationTimeUs == C.TIME_UNSET && track.pendingSamplesBufferInfo.size() > 1) {
++      long lastUs = track.pendingSamplesBufferInfo.peekLast().presentationTimeUs;
++      boolean inOrder = true;
++      int left = track.pendingSamplesBufferInfo.size() - 1;
++      for (BufferInfo sample : track.pendingSamplesBufferInfo) {
++        if (left-- > 0) {
++          inOrder &= sample.presentationTimeUs < lastUs;
++        }
++      }
++      if (inOrder) {
++        waitingInfo = track.pendingSamplesBufferInfo.removeLast();
++        waitingData = track.pendingSamplesByteBuffer.removeLast();
++        nextPresentationTimeUs = lastUs;
++      }
++    }
++
      ImmutableList.Builder<ByteBuffer> pendingSamplesByteBuffer = new ImmutableList.Builder<>();
      ImmutableList.Builder<BufferInfo> pendingSamplesBufferInfoBuilder =
          new ImmutableList.Builder<>();
  
 -    long fragmentStartPts = getTrackDuration(track);
+-    track.writtenSamples.addAll(track.pendingSamplesBufferInfo);
 +    // FadCam patch (AUD-rec, 2026-12-23): a fragment starts where its first sample is. It started at the lengths of all
 +    // samples before it, the last of them guessed, so on a still screen pictures stood up to a second off; and a track
 +    // that began later than the other one was moved back to 0.
@@ -1082,10 +1106,22 @@ index a701768..a3eb75f 100644
 +      lastSampleUs = max(lastSampleUs, sample.presentationTimeUs);
 +    }
 +    long fragmentStartPts = max(0, fragmentStartUs * track.videoUnitTimebase() / 1_000_000);
-     track.writtenSamples.addAll(track.pendingSamplesBufferInfo);
  
      if (doesSampleContainAnnexBNalUnits(track.format)) {
-@@ -465,7 +456,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+       while (!track.pendingSamplesByteBuffer.isEmpty()) {
+@@ -458,6 +471,11 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+       track.pendingSamplesBufferInfo.clear();
+     }
+ 
++    if (waitingInfo != null && waitingData != null) {
++      track.pendingSamplesBufferInfo.addLast(waitingInfo);
++      track.pendingSamplesByteBuffer.addLast(waitingData);
++    }
++
+     boolean hasBFrame = false;
+     ImmutableList<BufferInfo> pendingSamplesBufferInfo = pendingSamplesBufferInfoBuilder.build();
+     List<Integer> sampleDurations =
+@@ -465,7 +483,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
              pendingSamplesBufferInfo,
              track.videoUnitTimebase(),
              LAST_SAMPLE_DURATION_BEHAVIOR_SET_FROM_END_OF_STREAM_BUFFER_OR_DUPLICATE_PREVIOUS,
@@ -1094,7 +1130,7 @@ index a701768..a3eb75f 100644
  
      List<Integer> sampleCompositionTimeOffsets =
          Boxes.calculateSampleCompositionTimeOffsets(
-@@ -485,6 +476,10 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -485,6 +503,10 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
                pendingSamplesBufferInfo.get(i).flags,
                hasBFrame ? sampleCompositionTimeOffsets.get(i) : 0));
      }
@@ -1105,7 +1141,7 @@ index a701768..a3eb75f 100644
      return new ProcessedTrackInfo(
          trackId,
          track.format,
-@@ -492,7 +487,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -492,7 +514,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
          hasBFrame,
          pendingSamplesByteBuffer.build(),
          pendingSamplesMetadata.build(),
@@ -1115,7 +1151,7 @@ index a701768..a3eb75f 100644
    }
  
    private static class ProcessedTrackInfo {
-@@ -503,6 +499,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -503,6 +526,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
      public final ImmutableList<ByteBuffer> pendingSamplesByteBuffer;
      public final ImmutableList<SampleMetadata> pendingSamplesMetadata;
      public final long fragmentPts;
@@ -1123,7 +1159,7 @@ index a701768..a3eb75f 100644
  
      public ProcessedTrackInfo(
          int trackId,
-@@ -511,8 +508,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -511,8 +535,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
          boolean hasBFrame,
          ImmutableList<ByteBuffer> pendingSamplesByteBuffer,
          ImmutableList<SampleMetadata> pendingSamplesMetadata,
@@ -1134,7 +1170,7 @@ index a701768..a3eb75f 100644
        this.trackId = trackId;
        this.trackFormat = trackFormat;
        this.totalSamplesSize = totalSamplesSize;
-@@ -520,6 +517,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+@@ -520,6 +544,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
        this.pendingSamplesByteBuffer = pendingSamplesByteBuffer;
        this.pendingSamplesMetadata = pendingSamplesMetadata;
        this.fragmentPts = fragmentPts;

@@ -500,7 +500,7 @@ public final class StudioSoundLooksTest {
     }
 
     /** Speech-like TEST noise: a buzzing voice with hiss, in syllables and phrases, over a quiet hissing room. */
-    private static void speech(File f, long ms) throws Exception {
+    static void speech(File f, long ms) throws Exception {
         int n = (int) (ms * RATE / 1000);
         Random random = new Random(7);
         ByteBuffer head = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);

@@ -42,12 +42,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 import cc.joycreator.joybrush.android.library.DrawingLibrary;
 
@@ -261,7 +258,7 @@ public class LobbyLooksTest {
             return;
         }
         File wav = new File(Look.app().getCacheDir(), "TEST-words.wav");
-        writeHiss(wav, 8 * 60);
+        StudioSoundLooksTest.speech(wav, 8 * 60_000L);   // a plain hiss is skipped as silence and read at once
         lobby();
         engine.transcribe(Uri.fromFile(wav), 0, 8 * 60_000L, model, new TranscriptionEngine.Callback() {
             @Override public void onProgress(@NonNull String status, float fraction) { }
@@ -269,37 +266,18 @@ public class LobbyLooksTest {
             @Override public void onError(@NonNull String message) { look.info("transcript error: " + message); }
         });
         try {
-            look.wantPart(words(R.string.livestrip_transcribe), 30_000);
-            look.shot("reading-the-words");
+            View pill = look.wantPart(words(R.string.livestrip_transcribe), 30_000);
+            boolean[] seen = new boolean[1];
+            for (int i = 0; i < 3; i++) {
+                Look.sleep(1500);
+                Look.main(() -> seen[0] |= pill.isShown() && pill.getGlobalVisibleRect(new android.graphics.Rect()));
+                look.shot("reading-the-words-" + i);
+            }
+            if (!seen[0]) throw new AssertionError("the words are there but not on the screen");
         } finally {
             Look.sleep(3000);
             engine.shutdown();
             wav.delete();
-        }
-    }
-
-    /** A quiet made-up hiss (16 kHz mono): something for the recogniser to chew on. Never played. */
-    private static void writeHiss(File f, int seconds) throws Exception {
-        int rate = 16000;
-        int data = rate * seconds * 2;
-        ByteBuffer h = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN);
-        h.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + data)
-                .put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16)
-                .putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2)
-                .putShort((short) 2).putShort((short) 16)
-                .put("data".getBytes(StandardCharsets.US_ASCII)).putInt(data);
-        Random r = new Random(1);
-        byte[] second = new byte[rate * 2];
-        try (OutputStream o = new BufferedOutputStream(new FileOutputStream(f))) {
-            o.write(h.array());
-            for (int s = 0; s < seconds; s++) {
-                for (int i = 0; i < rate; i++) {
-                    int v = r.nextInt(1601) - 800;
-                    second[2 * i] = (byte) v;
-                    second[2 * i + 1] = (byte) (v >> 8);
-                }
-                o.write(second);
-            }
         }
     }
 
@@ -422,12 +400,16 @@ public class LobbyLooksTest {
         int x0 = r.left + (int) (r.width() * 0.3f), x1 = r.left + (int) (r.width() * 0.72f);
         int y = r.top + (int) (r.height() * top);
         int step = r.height() / 30;
+        // Pictured before and after: a phone brings its own tool in hand and open panels.
+        look.shot("before-" + what.replace(' ', '-'));
         Bitmap before = Look.ins().getUiAutomation().takeScreenshot();
         for (int i = 0; i < 3; i++) {
             pen(x0, y + i * step, x1, y + i * step + step);
             Look.sleep(500);
         }
         Look.sleep(1500);
+        look.shot("after-" + what.replace(' ', '-'));
+        look.tree("after-" + what.replace(' ', '-'));
         Bitmap after = Look.ins().getUiAutomation().takeScreenshot();
         if (differing(after, before, x0, y - step, x1, y + 4 * step) < 20) {
             throw new AssertionError(what + " did not show (is the tool in hand a brush?)");

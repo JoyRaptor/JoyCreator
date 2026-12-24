@@ -6707,147 +6707,143 @@ public class RecordingService extends Service {
 
         /** The next file in the chosen folder; false when there can be none. */
         private boolean nextInFolder(int nextSegmentNumber) {
-            {
-                FLog.d(TAG, "Using custom storage mode (SAF) for segment rollover");
-                // SAF: create new file and open new ParcelFileDescriptor
-                String customUriString = sharedPreferencesManager.getCustomStorageUri();
-                if (customUriString == null) {
-                    FLog.e(TAG, "Segment rollover: Custom storage selected but URI is null");
-                    return false;
-                }
-                boolean isStreamingActive = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
-                com.fadcam.streaming.RemoteStreamManager.StreamingMode streamingMode =
-                        com.fadcam.streaming.RemoteStreamManager.getInstance().getStreamingMode();
-                boolean isStreamAndSave = isStreamingActive
-                        && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_AND_SAVE);
-                androidx.documentfile.provider.DocumentFile pickedDir = resolveSafRecordingVideoDir(
-                        customUriString, isStreamAndSave);
-                if (pickedDir == null || !pickedDir.canWrite()) {
-                    FLog.e(TAG, "Segment rollover: Cannot write to selected custom directory");
-                    return false;
-                }
-                // "Camera 2026-10-13 14.32 part 2.mp4" (FR2-b: readable outside the Joy Creator folder too).
-                String baseFilename = RecordingStoragePaths.recordingName(RecordingService.this, customUriString,
-                        recordingKind(isStreamAndSave), nextSegmentNumber, ".mp4");
-                FLog.d(TAG, "Creating new segment file: " + baseFilename);
-                androidx.documentfile.provider.DocumentFile videoFile = pickedDir.createFile("video/mp4", baseFilename);
-                if (videoFile == null) {
-                    FLog.e(TAG, "Segment rollover: Failed to create SAF file");
-                    return false;
-                }
-                Uri safUri = videoFile.getUri();
-                currentSegmentUriString = safUri.toString();
-                currentSegmentPath = safUri.toString();
-                currentSegmentFile = null;
-                com.fadcam.ActiveRecordingStats.rolloverToNewSegment(null, safUri.toString(), RecordingService.this);
-                // Track SAF URI for STREAM_ONLY cleanup during segment rollover
-                boolean isStreamOnlyRollover = isStreamingActive
-                        && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_ONLY);
-                if (isStreamOnlyRollover) {
-                    streamOnlySafUris.add(safUri.toString());
-                    FLog.i(TAG, "📺 STREAM_ONLY (SAF rollover): Tracking temp URI: " + safUri);
-                }
-                
-                // SAMSUNG SAF FIX: The GL pipeline now fully stops and releases the old muxer
-                // BEFORE invoking this callback (see GLRecordingPipeline.rolloverSegment()).
-                // That means muxer.close() has already returned synchronously — all
-                // handleProcessedSegment() writes are done and the old fd is no longer in use.
-                //
-                // We can therefore close the old PFD immediately, right here, BEFORE opening
-                // the new one.  This eliminates the concurrent-open window that causes Samsung's
-                // SAF ExternalStorageProvider to invalidate the new PFD on first write (EBADF).
-                //
-                // On the FIRST rollover the initial segment's PFD lives in safRecordingPfd
-                // (not in currentSegmentParcelFileDescriptor), so we must check both.
-                ParcelFileDescriptor oldPfd;
-                if (currentSegmentParcelFileDescriptor != null) {
-                    oldPfd = currentSegmentParcelFileDescriptor;
-                    currentSegmentParcelFileDescriptor = null;
-                } else {
-                    // First rollover: initial segment PFD was stored in safRecordingPfd
-                    oldPfd = safRecordingPfd;
-                    safRecordingPfd = null;
-                }
-                if (oldPfd != null) {
-                    try {
-                        oldPfd.close();
-                        FLog.d(TAG, "Closed old segment PFD before opening new one (next segment=" + nextSegmentNumber + ")");
-                    } catch (Exception e) {
-                        FLog.w(TAG, "Error closing old segment PFD", e);
-                    }
-                }
-                // previousSegmentParcelFileDescriptor is no longer used by this deferred-close
-                // path (old muxer is done before we get here), but null it out for safety.
-                previousSegmentParcelFileDescriptor = null;
-                
-                // Open the new PFD now that the old one is fully closed (no concurrent-open conflict)
-                try {
-                    ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(safUri, "w");
-                    if (pfd == null) {
-                        FLog.e(TAG, "Segment rollover: Failed to open ParcelFileDescriptor for SAF URI");
-                        return false;
-                    }
-                    
-                    // Store the NEW PFD as current
-                    currentSegmentParcelFileDescriptor = pfd;
-                    FLog.d(TAG, "Successfully created new segment file with SAF: " + videoFile.getName());
-                    
-                    if (glRecordingPipeline != null) {
-                        // Pass the raw FileDescriptor to the pipeline
-                        // The ParcelFileDescriptor wrapper stays alive in currentSegmentParcelFileDescriptor
-                        glRecordingPipeline.setNextOutput(null, pfd.getFileDescriptor());
-                        FLog.d(TAG, "Set next output to file descriptor for segment " + nextSegmentNumber);
-                    } else {
-                        FLog.e(TAG, "glRecordingPipeline is null, cannot set next output");
-                        // Clean up the PFD if we can't use it
-                        pfd.close();
-                        currentSegmentParcelFileDescriptor = null;
-                    }
-                } catch (Exception e) {
-                    FLog.e(TAG, "Segment rollover: Exception opening PFD for SAF URI", e);
-                    currentSegmentParcelFileDescriptor = null;
-                    return false;
-                }
-                return true;
+            FLog.d(TAG, "Using custom storage mode (SAF) for segment rollover");
+            // SAF: create new file and open new ParcelFileDescriptor
+            String customUriString = sharedPreferencesManager.getCustomStorageUri();
+            if (customUriString == null) {
+                FLog.e(TAG, "Segment rollover: Custom storage selected but URI is null");
+                return false;
             }
+            boolean isStreamingActive = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
+            com.fadcam.streaming.RemoteStreamManager.StreamingMode streamingMode =
+                    com.fadcam.streaming.RemoteStreamManager.getInstance().getStreamingMode();
+            boolean isStreamAndSave = isStreamingActive
+                    && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_AND_SAVE);
+            androidx.documentfile.provider.DocumentFile pickedDir = resolveSafRecordingVideoDir(
+                    customUriString, isStreamAndSave);
+            if (pickedDir == null || !pickedDir.canWrite()) {
+                FLog.e(TAG, "Segment rollover: Cannot write to selected custom directory");
+                return false;
+            }
+            // "Camera 2026-10-13 14.32 part 2.mp4" (FR2-b: readable outside the Joy Creator folder too).
+            String baseFilename = RecordingStoragePaths.recordingName(RecordingService.this, customUriString,
+                    recordingKind(isStreamAndSave), nextSegmentNumber, ".mp4");
+            FLog.d(TAG, "Creating new segment file: " + baseFilename);
+            androidx.documentfile.provider.DocumentFile videoFile = pickedDir.createFile("video/mp4", baseFilename);
+            if (videoFile == null) {
+                FLog.e(TAG, "Segment rollover: Failed to create SAF file");
+                return false;
+            }
+            Uri safUri = videoFile.getUri();
+            currentSegmentUriString = safUri.toString();
+            currentSegmentPath = safUri.toString();
+            currentSegmentFile = null;
+            com.fadcam.ActiveRecordingStats.rolloverToNewSegment(null, safUri.toString(), RecordingService.this);
+            // Track SAF URI for STREAM_ONLY cleanup during segment rollover
+            boolean isStreamOnlyRollover = isStreamingActive
+                    && (streamingMode == com.fadcam.streaming.RemoteStreamManager.StreamingMode.STREAM_ONLY);
+            if (isStreamOnlyRollover) {
+                streamOnlySafUris.add(safUri.toString());
+                FLog.i(TAG, "📺 STREAM_ONLY (SAF rollover): Tracking temp URI: " + safUri);
+            }
+            
+            // SAMSUNG SAF FIX: The GL pipeline now fully stops and releases the old muxer
+            // BEFORE invoking this callback (see GLRecordingPipeline.rolloverSegment()).
+            // That means muxer.close() has already returned synchronously — all
+            // handleProcessedSegment() writes are done and the old fd is no longer in use.
+            //
+            // We can therefore close the old PFD immediately, right here, BEFORE opening
+            // the new one.  This eliminates the concurrent-open window that causes Samsung's
+            // SAF ExternalStorageProvider to invalidate the new PFD on first write (EBADF).
+            //
+            // On the FIRST rollover the initial segment's PFD lives in safRecordingPfd
+            // (not in currentSegmentParcelFileDescriptor), so we must check both.
+            ParcelFileDescriptor oldPfd;
+            if (currentSegmentParcelFileDescriptor != null) {
+                oldPfd = currentSegmentParcelFileDescriptor;
+                currentSegmentParcelFileDescriptor = null;
+            } else {
+                // First rollover: initial segment PFD was stored in safRecordingPfd
+                oldPfd = safRecordingPfd;
+                safRecordingPfd = null;
+            }
+            if (oldPfd != null) {
+                try {
+                    oldPfd.close();
+                    FLog.d(TAG, "Closed old segment PFD before opening new one (next segment=" + nextSegmentNumber + ")");
+                } catch (Exception e) {
+                    FLog.w(TAG, "Error closing old segment PFD", e);
+                }
+            }
+            // previousSegmentParcelFileDescriptor is no longer used by this deferred-close
+            // path (old muxer is done before we get here), but null it out for safety.
+            previousSegmentParcelFileDescriptor = null;
+            
+            // Open the new PFD now that the old one is fully closed (no concurrent-open conflict)
+            try {
+                ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(safUri, "w");
+                if (pfd == null) {
+                    FLog.e(TAG, "Segment rollover: Failed to open ParcelFileDescriptor for SAF URI");
+                    return false;
+                }
+                
+                // Store the NEW PFD as current
+                currentSegmentParcelFileDescriptor = pfd;
+                FLog.d(TAG, "Successfully created new segment file with SAF: " + videoFile.getName());
+                
+                if (glRecordingPipeline != null) {
+                    // Pass the raw FileDescriptor to the pipeline
+                    // The ParcelFileDescriptor wrapper stays alive in currentSegmentParcelFileDescriptor
+                    glRecordingPipeline.setNextOutput(null, pfd.getFileDescriptor());
+                    FLog.d(TAG, "Set next output to file descriptor for segment " + nextSegmentNumber);
+                } else {
+                    FLog.e(TAG, "glRecordingPipeline is null, cannot set next output");
+                    // Clean up the PFD if we can't use it
+                    pfd.close();
+                    currentSegmentParcelFileDescriptor = null;
+                }
+            } catch (Exception e) {
+                FLog.e(TAG, "Segment rollover: Exception opening PFD for SAF URI", e);
+                currentSegmentParcelFileDescriptor = null;
+                return false;
+            }
+            return true;
         }
 
         private void nextInside(int nextSegmentNumber) {
-            {
-                FLog.d(TAG, "Using internal storage for segment rollover");
-                
-                // Notify RemoteStreamManager about COMPLETED segment (before creating next)
-                // Fragments are delivered via FragmentedMp4MuxerWrapper callbacks (patched Media3)
-                if (currentSegmentFile != null && currentSegmentFile.exists()) {
-                    long fileSize = currentSegmentFile.length();
-                    FLog.i(TAG, "📹 SEGMENT ROLLOVER: #" + (nextSegmentNumber - 1) + 
-                        ", Size: " + (fileSize / 1024) + " KB, Path: " + currentSegmentFile.getName());
-                } else {
-                    FLog.w(TAG, "⚠️ Segment rollover but no current segment file");
-                }
-                
-                // Internal: use createNextSegmentOutputFile()
-                File nextFile = createNextSegmentOutputFile(nextSegmentNumber);
-                if (nextFile == null) {
-                    FLog.e(TAG, "Segment rollover: Failed to create next segment file");
-                    mainHandler.post(() -> stopForStorage(R.string.record_stopped_write_problem));
-                    return;
-                }
-                FLog.d(TAG, "Successfully created new segment file: " + nextFile.getAbsolutePath());
-                
-                // Track this as current segment
-                currentSegmentFile = nextFile;
-                currentSegmentPath = nextFile.getAbsolutePath();
-                currentSegmentUriString = Uri.fromFile(nextFile).toString();
-                com.fadcam.ActiveRecordingStats.rolloverToNewSegment(nextFile.getAbsolutePath(), null, RecordingService.this);
-                
-                if (glRecordingPipeline != null) {
-                    glRecordingPipeline.setNextOutput(nextFile.getAbsolutePath(), null);
-                    FLog.d(TAG, "Set next output to path: " + nextFile.getAbsolutePath() + " for segment "
-                            + nextSegmentNumber);
-                } else {
-                    FLog.e(TAG, "glRecordingPipeline is null, cannot set next output");
-                }
+            FLog.d(TAG, "Using internal storage for segment rollover");
+            
+            // Notify RemoteStreamManager about COMPLETED segment (before creating next)
+            // Fragments are delivered via FragmentedMp4MuxerWrapper callbacks (patched Media3)
+            if (currentSegmentFile != null && currentSegmentFile.exists()) {
+                long fileSize = currentSegmentFile.length();
+                FLog.i(TAG, "📹 SEGMENT ROLLOVER: #" + (nextSegmentNumber - 1) + 
+                    ", Size: " + (fileSize / 1024) + " KB, Path: " + currentSegmentFile.getName());
+            } else {
+                FLog.w(TAG, "⚠️ Segment rollover but no current segment file");
+            }
+            
+            // Internal: use createNextSegmentOutputFile()
+            File nextFile = createNextSegmentOutputFile(nextSegmentNumber);
+            if (nextFile == null) {
+                FLog.e(TAG, "Segment rollover: Failed to create next segment file");
+                mainHandler.post(() -> stopForStorage(R.string.record_stopped_write_problem));
+                return;
+            }
+            FLog.d(TAG, "Successfully created new segment file: " + nextFile.getAbsolutePath());
+            
+            // Track this as current segment
+            currentSegmentFile = nextFile;
+            currentSegmentPath = nextFile.getAbsolutePath();
+            currentSegmentUriString = Uri.fromFile(nextFile).toString();
+            com.fadcam.ActiveRecordingStats.rolloverToNewSegment(nextFile.getAbsolutePath(), null, RecordingService.this);
+            
+            if (glRecordingPipeline != null) {
+                glRecordingPipeline.setNextOutput(nextFile.getAbsolutePath(), null);
+                FLog.d(TAG, "Set next output to path: " + nextFile.getAbsolutePath() + " for segment "
+                        + nextSegmentNumber);
+            } else {
+                FLog.e(TAG, "glRecordingPipeline is null, cannot set next output");
             }
         }
     }

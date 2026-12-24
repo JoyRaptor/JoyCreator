@@ -26,10 +26,12 @@ final class TakeTrouble {
     private final String place = rig.prefs.getStorageMode(), folder = rig.prefs.getCustomStorageUri();
 
     void back() {
-        allow("CAMERA", true);
-        allow("RECORD_AUDIO", true);
-        rig.shell("cmd thermalservice reset");
-        rig.shell("dumpsys battery reset");
+        if (rig.emulator) {
+            allow("CAMERA", true);
+            allow("RECORD_AUDIO", true);
+            rig.shell("cmd thermalservice reset");
+            rig.shell("dumpsys battery reset");
+        }
         rig.back();
         rig.prefs.setStorageMode(place);
         rig.prefs.setCustomStorageUri(folder);

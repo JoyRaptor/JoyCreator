@@ -5,7 +5,7 @@ set -u
 cd "$(dirname "$0")/../.." || exit 1
 OUT=tools/jvm-harness/out-taketimes
 rm -rf "$OUT"; mkdir -p "$OUT"
-javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath tools/jvm-harness/stubs app/src/main/java/com/fadcam/media/TakeClock.java \
+javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath tools/jvm-harness/stubs $(find tools/jvm-harness/stubs-taketimes -name '*.java') tools/jvm-harness/stubs/com/fadcam/FLog.java app/src/main/java/com/fadcam/media/SoundFeed.java app/src/main/java/com/fadcam/media/TakeClock.java \
   app/src/main/java/com/fadcam/media/HeardClock.java app/src/main/java/com/fadcam/media/TakeZero.java tools/jvm-harness/TakeTimesTest.java || exit 1
 java -cp "$OUT" com.fadcam.media.TakeTimesTest || exit 1
 # RecordingClock, the screen recorder's; CLOCK=<another RecordingClock.java> tries an older one.

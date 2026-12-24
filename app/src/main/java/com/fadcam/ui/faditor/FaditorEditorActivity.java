@@ -20818,6 +20818,122 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new com.fadcam.ui.faditor.pick.PictureSource(pickPictureHost()), pickHost());
         applyPreviewStackElevations();
         onPickSettingsChanged();
+        editorTimeline.access().setHost(timelineReader());
+    }
+
+    // ═══════════ The timeline for someone who has the screen read out (ACC-1a) — glue for timeline/TimelineAccess ═══════════
+
+    /** Everything here goes the way a finger or the toolbar goes, so locks, questions, groups and Undo are theirs. */
+    @NonNull
+    private com.fadcam.ui.faditor.timeline.TimelineAccess.Host timelineReader() {
+        return new com.fadcam.ui.faditor.timeline.TimelineAccess.Host() {
+            @Override public boolean busy() { return project == null || isWordSyncActive(); }
+
+            @Override public void pick(@NonNull String id) {
+                if (linkTool != null && linkTool.isArmed()) editorTimeline.selectLayerItemById(id);
+                else if (isPicking()) editorTimeline.picked().tap(id);
+                else if (!pickController.tapped(id)) one(id, true);
+            }
+
+            /** This one thing chosen. {@code again}: a second tap on a film clip lets go of it. */
+            private void one(@NonNull String id, boolean again) {
+                int film = filmIndexOf(id);
+                if (film < 0) editorTimeline.selectLayerItemById(id);
+                else if (again || selectedClipIndex != film || editorTimeline.getSelectedLayerItemId() != null) {
+                    editorTimeline.tapFilmClip(film);
+                }
+            }
+
+            /** What the next act is about: it, with all it is kept together with unless {@code alone}. */
+            private void choose(@NonNull String id, boolean alone) {
+                boolean grouped = com.fadcam.ui.faditor.pick.Together.of(project.getTimeline(), id) != null;
+                if (isPicking()) editorTimeline.picked().setPicking(false);
+                if (grouped && alone) pickController.open(id);
+                else if (!pickController.tapped(id)) one(id, false);
+            }
+
+            @Override public void move(@NonNull String id, int way,
+                    @NonNull com.fadcam.ui.faditor.timeline.TimelineAccess.Moved said) {
+                Timeline tl = project.getTimeline();
+                choose(id, false);
+                java.util.Set<String> ids = isPicking() ? new java.util.LinkedHashSet<>(editorTimeline.picked().ids())
+                        : java.util.Collections.singleton(id);
+                if (ids.size() == 1 && pickLocked(id)) {
+                    confirmLockedThen(true, () -> {
+                        for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : editorTimeline.itemsByIds(ids)) unlockPayload(h.item);
+                    }, () -> move(id, way, said));
+                    return;
+                }
+                java.util.Map<String, Long> before = starts(tl);
+                long by = way * (scrubIncrementOn ? scrubIncrementStepMs : 500L);
+                if (ids.size() == 1 && filmIndexOf(id) < 0) by = roomFor(id, by);
+                com.fadcam.ui.faditor.pick.MoveStep step = by == 0L ? null : pickController.step(ids, by);
+                int along = 0;
+                if (step != null && step.filmChanged) {
+                    java.util.Map<String, Long> now = starts(tl);
+                    for (java.util.Map.Entry<String, Long> e : before.entrySet()) {
+                        Long at = now.get(e.getKey());
+                        if (at != null && !ids.contains(e.getKey()) && at - e.getValue() == step.movedMs) along++;
+                    }
+                    if (ids.size() == 1 && filmIndexOf(id) != selectedClipIndex) one(id, false);
+                }
+                said.by(step == null ? 0L : step.movedMs, step == null ? ids.size() - 1 : step.count - 1, along);
+            }
+
+            /** How far it can go before it meets its neighbour in the lane. */
+            private long roomFor(@NonNull String id, long by) {
+                for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h
+                        : editorTimeline.itemsByIds(java.util.Collections.singleton(id))) {
+                    long total = project.getTimeline().getTotalDurationMs();
+                    long start = h.item.getTimelineStartMs();
+                    java.util.List<com.fadcam.ui.faditor.move.ObjectTimeMover.Span> others = new java.util.ArrayList<>();
+                    for (com.fadcam.ui.faditor.layers.TimedItem o : h.track.getItems()) {
+                        long len = o.getDisplayDurationMs(total);
+                        if (o.getId().equals(id) || len <= 0) continue;
+                        others.add(new com.fadcam.ui.faditor.move.ObjectTimeMover.Span(o.getTimelineStartMs(), o.getTimelineStartMs() + len));
+                    }
+                    return com.fadcam.ui.faditor.move.ObjectTimeMover.resolve(Math.max(1L, h.item.getDisplayDurationMs(total)),
+                            start, start + by, false, 0L, others, null).startMs - start;
+                }
+                return 0L;
+            }
+
+            @Override public void split(@NonNull String id) {
+                choose(id, true);
+                splitAtPlayhead();
+            }
+
+            @Override public void delete(@NonNull String id) {
+                choose(id, false);
+                deleteSelectedSegment();
+            }
+
+            @Nullable @Override public String follows(@NonNull String id) {
+                com.fadcam.ui.faditor.model.LinkFollower me = followerById(id);
+                com.fadcam.ui.faditor.model.SpaceLink link = me == null ? null : me.getSpaceLink();
+                if (link == null) return null;
+                for (String parent : link.parentIds()) if (!parent.isEmpty()) return parentNameOf(parent);
+                return null;
+            }
+
+            private int filmIndexOf(@NonNull String id) {
+                Timeline tl = project.getTimeline();
+                for (int i = 0; i < tl.getClipCount(); i++) if (id.equals(tl.getClip(i).getId())) return i;
+                return -1;
+            }
+
+            /** When everything that is not a film clip starts. */
+            @NonNull
+            private java.util.Map<String, Long> starts(@NonNull Timeline tl) {
+                java.util.Map<String, Long> out = new java.util.HashMap<>();
+                java.util.List<com.fadcam.ui.faditor.layers.Track> all = new java.util.ArrayList<>(tl.getVisualBand());
+                all.addAll(tl.getAudioTracks());
+                for (com.fadcam.ui.faditor.layers.Track t : all) {
+                    for (com.fadcam.ui.faditor.layers.TimedItem it : t.getItems()) out.put(it.getId(), it.getTimelineStartMs());
+                }
+                return out;
+            }
+        };
     }
 
     /** Is the picked object locked? A lock holds against a set move as against a single one. */

@@ -81,7 +81,6 @@ public class GLRecordingPipeline {
     private Surface pendingPreviewToApply = null;
     private Runnable pendingPreviewApplyRunnable = null;
     private final Object previewApplyLock = new Object();
-    private final Object timestampLock = new Object();  // Synchronization lock for timestamp fields
     private final String orientation;
     private final int sensorOrientation;
 
@@ -103,54 +102,25 @@ public class GLRecordingPipeline {
         void onSegmentRollover(int nextSegmentNumber);
     }
 
-    /**
-     * Gets a synchronized timestamp for audio frames based on the video timeline.
-     * This ensures audio and video timestamps are properly aligned.
-     * Accounts for pause durations to maintain sync during camera switch.
-     */
-    private long getSynchronizedAudioTimestamp() {
-        // Audio timestamp is calculated based on sample count, which naturally
-        // excludes pause periods (no samples recorded during pause)
-        // So we don't need to do anything special here
-        return -1; // Indicates: use the PTS calculated in audio thread
-    }
-
-    private void initializeVideoTimestamp(long cameraTimestampNanos) {
-        // Not needed anymore - PTS is calculated from frame counter
-        // Keeping this method for compatibility with existing code
-    }
+    /** Where in the film each picture and each sound belongs (AUD-rec). */
+    private final com.fadcam.media.TakeClock take = new com.fadcam.media.TakeClock();
+    private long lastCameraTimestamp = Long.MIN_VALUE, lastPictureUs = -1;
 
     /**
-     * Gets a synchronized timestamp for video frames that aligns with audio.
-     * Returns -1 during pause to skip frames, preserving the existing timestamp logic.
-     * 
-     * CRITICAL FIX: Use SYSTEM CLOCK elapsed time (same as audio thread),
-     * not camera timestamps. This ensures audio and video use the SAME timing base.
+     * Where a picture belongs in the film, in microseconds: when the camera took it, not when it is drawn. -1 = nowhere: it
+     * was taken in a pause. A picture drawn a second time (a segment's first, one after a pause) belongs to now. GL thread.
      */
     public long getSynchronizedVideoTimestamp(long cameraTimestampNanos) {
-        // If paused, return -1 to signal frame skip in renderToEncoder
-        if (isPaused) {
-            return -1;  // Skip this frame
-        }
-        
-        // Use System.nanoTime() reference (same as audio thread for sync)
-        // Initialize recording start time on first frame
-        if (recordingStartSystemTimeNanos == -1) {
-            synchronized (timestampLock) {
-                if (recordingStartSystemTimeNanos == -1) {
-                    recordingStartSystemTimeNanos = System.nanoTime();
-                    FLog.d(TAG, "[VIDEO_TIMESTAMP] Recording system time reference initialized: " + 
-                          recordingStartSystemTimeNanos + " nanos");
-                }
-            }
-        }
-        
-        // Calculate relative timestamp from system time reference (same as audio!)
-        // This ensures both audio and video use the exact same timing base
-        long elapsedNanos = System.nanoTime() - recordingStartSystemTimeNanos - totalPauseDurationNanos;
-        long ptsUs = Math.max(0, elapsedNanos / 1000L);  // Convert to microseconds, ensure non-negative
-        
-        return ptsUs;
+        if (isPaused) return -1;
+        long now = System.nanoTime();
+        take.startIfNew(now);
+        long taken = cameraTimestampNanos == lastCameraTimestamp ? now
+                : com.fadcam.media.TakeClock.pictureTime(cameraTimestampNanos, now, android.os.SystemClock.elapsedRealtimeNanos());
+        lastCameraTimestamp = cameraTimestampNanos;
+        if (taken < 0) taken = now;     // a camera with a clock of its own
+        if (!take.in(taken)) return -1;
+        lastPictureUs = Math.max(take.at(taken), lastPictureUs + 1);
+        return lastPictureUs;
     }
 
     private long maxFileSizeBytes = Long.MAX_VALUE;
@@ -165,7 +135,6 @@ public class GLRecordingPipeline {
     private boolean pendingRollover = false; // Threshold near, waiting for keyframe
     private boolean awaitingKeyframeForRollover = false; // Sync frame requested, waiting to hit size at keyframe
     private boolean rolloverInProgress = false; // Guard against concurrent rollovers
-    private volatile boolean rolloverRequestedByDrain = false; // Set inside drain loop post keyframe write
 
     private int encoderWidth;
     private int encoderHeight;
@@ -246,8 +215,6 @@ public class GLRecordingPipeline {
     private long locationUpdateIntervalMs = 5000; // Default 5 seconds, will be read from preferences
 
     // Timestamp synchronization fields
-    private long recordingStartTimeNanos = -1;       // System.nanoTime() when recording starts (VIDEO reference)
-    private long recordingStartSystemTimeNanos = -1; // System.nanoTime() for audio thread reference (same as video!)
     private volatile boolean isPaused = false;       // Track pause state for audio thread
     /** Hears the microphone, paused or not (sound-triggered capture); null otherwise. */
     private volatile SoundListener soundListener;
@@ -280,12 +247,11 @@ public class GLRecordingPipeline {
     }
     
     // Pause/resume tracking fields
-    private long pauseStartTimeNanos = -1;           // System.nanoTime() when pause starts
-    private long totalPauseDurationNanos = 0;        // Accumulated pause duration
-    private volatile long currentPauseOffsetUs = 0;  // µs to subtract from sample PTS so timeline is contiguous after pause/resume
-    private long lastVideoPtsBeforePauseUs = 0;      // Last video PTS before pause
-    private long lastAudioPtsBeforePauseUs = 0;      // Last audio PTS before pause
     private boolean isCameraSwitchPause = false;     // Flag to indicate if pause is due to camera switch
+    /** The files after a take's first one: nothing is left out where they join. */
+    private boolean goesOn;
+    /** Samples our sound encoder puts in front: taken off, or the sound is late by them (AUD-late). In microseconds. */
+    private long soundRunUpUs;
 
     // scheduler-----------
     // Update watermark on a low-frequency handler to avoid per-frame overhead and
@@ -788,8 +754,7 @@ public class GLRecordingPipeline {
                 }
                 
                 // Reset timestamp tracking at recording start
-                recordingStartTimeNanos = -1;  // Will be initialized on first VIDEO frame
-                recordingStartSystemTimeNanos = System.nanoTime(); // Initialize for AUDIO thread reference NOW
+                take.start(System.nanoTime());
 
                 // Make sure we have a valid renderer and surfaces
                 if (glRenderer == null || encoderInputSurface == null) {
@@ -1006,11 +971,7 @@ public class GLRecordingPipeline {
         if (audioEosQueued || audioEncoder == null || !audioEncoderStarted || (audioThread != null && audioThread.isAlive())) return;
         int in = audioEncoder.dequeueInputBuffer(0);
         if (in < 0) return;
-        long now;
-        synchronized (timestampLock) {
-            now = Math.max(0, (System.nanoTime() - recordingStartSystemTimeNanos - totalPauseDurationNanos) / 1000L);
-        }
-        audioEncoder.queueInputBuffer(in, 0, 0, now, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+        audioEncoder.queueInputBuffer(in, 0, 0, take.at(System.nanoTime()), MediaCodec.BUFFER_FLAG_END_OF_STREAM);
         audioEosQueued = true;
     }
 
@@ -1052,9 +1013,6 @@ public class GLRecordingPipeline {
                         try {
                             encodedData.position(bufferInfo.offset);
                             encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                            // PTS is already contiguous — getSynchronizedVideoTimestamp() subtracts
-                            // totalPauseDurationNanos before feeding frames to the encoder, so no
-                            // additional correction is needed here.
                             writeSample(videoTrackIndex, encodedData, bufferInfo);
                             segmentBytesWritten += bufferInfo.size;
                         } catch (Exception e) {
@@ -1118,9 +1076,6 @@ public class GLRecordingPipeline {
                         try {
                             encodedData.position(bufferInfo.offset);
                             encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                            // PTS is already contiguous — the audio thread subtracts
-                            // totalPauseDurationNanos when computing ptsUs, so no
-                            // additional correction is needed here.
                             writeSample(audioTrackIndex, encodedData, bufferInfo);
                             
                             audioSamplesWritten++;
@@ -1469,6 +1424,7 @@ public class GLRecordingPipeline {
             // FLog.d(TAG, "Created FragmentedMp4Muxer with path: " + currentOutputFilePath + " (fMP4 for streaming)");
         }
         mediaMuxer.showOnRemote();
+        if (goesOn) mediaMuxer.goesOn();
         mediaMuxer.setWriteFailureListener(writeFailureListener);
 
         // Set location metadata if available
@@ -1484,10 +1440,7 @@ public class GLRecordingPipeline {
 
         // Only reset timestamps for very first segment; maintain monotonic PTS across segments
         if (segmentNumber == 1) {
-            synchronized (timestampLock) {
-                recordingStartTimeNanos = -1;
-                recordingStartSystemTimeNanos = -1;
-            }
+            take.start(System.nanoTime());
         }
 
         // DO NOT start muxer here - wait for encoder formats to be available
@@ -1499,7 +1452,6 @@ public class GLRecordingPipeline {
     segmentBytesWritten = 0L;
     pendingRollover = false;
     awaitingKeyframeForRollover = false;
-    rolloverRequestedByDrain = false;
     }
 
     private void setupEncoder() throws IOException {
@@ -1748,23 +1700,22 @@ public class GLRecordingPipeline {
                         // Only write if we have valid data and muxer is still valid
                         if (bufferInfo.size > 0 && mediaMuxer != null && muxerStarted && videoTrackIndex != -1) {
                             try {
+                                if (awaitingKeyframeForRollover && isKeyframe && !rolloverInProgress && maxFileSizeBytes > 0 && segmentBytesWritten >= maxFileSizeBytes) {
+                                    // This picture begins the next file: written into this one, the next could show
+                                    // nothing until another whole picture came.
+                                    FLog.i(TAG, "Whole picture with size >= limit (" + segmentBytesWritten + "): on to the next file");
+                                    awaitingKeyframeForRollover = false;
+                                    pendingRollover = false;
+                                    rolloverSegment();
+                                }
                                 encodedData.position(bufferInfo.offset);
                                 encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                                // PTS is already contiguous — getSynchronizedVideoTimestamp() subtracts
-                                // totalPauseDurationNanos before feeding frames to the encoder, so no
-                                // additional correction is needed here.
                                 writeSample(videoTrackIndex, encodedData, bufferInfo);
                                 
                                 videoSamplesWritten++;
                                 lastVideoPts = bufferInfo.presentationTimeUs;
                                 
                                 segmentBytesWritten += bufferInfo.size;
-                                if (!rolloverRequestedByDrain && awaitingKeyframeForRollover && isKeyframe && maxFileSizeBytes > 0 && segmentBytesWritten >= maxFileSizeBytes) {
-                                    FLog.i(TAG, "Keyframe boundary reached with size >= limit (" + segmentBytesWritten + "); scheduling rollover");
-                                    awaitingKeyframeForRollover = false;
-                                    pendingRollover = false;
-                                    rolloverRequestedByDrain = true; // Will execute after draining
-                                }
                             } catch (Exception e) {
                                 FLog.e(TAG, "Error writing video frame to muxer", e);
                                 try {
@@ -1814,15 +1765,6 @@ public class GLRecordingPipeline {
             // NOTE: Audio draining is now done at the START of render loop (renderRunnable)
             // This ensures audio samples are queued BEFORE video creates fragments
 
-            // Perform rollover after draining to ensure clean boundary
-            if (rolloverRequestedByDrain && !rolloverInProgress) {
-                rolloverRequestedByDrain = false;
-                try {
-                    rolloverSegment();
-                } catch (Exception ex) {
-                    FLog.e(TAG, "Deferred rollover failed", ex);
-                }
-            }
         } catch (Exception e) {
             FLog.e(TAG, "Error draining encoder", e);
         }
@@ -1830,6 +1772,7 @@ public class GLRecordingPipeline {
 
     /** One encoded sample to the take's file, and then to whoever watches the camera on Remote's page. */
     private void writeSample(int track, java.nio.ByteBuffer data, MediaCodec.BufferInfo info) {
+        if (track == audioTrackIndex && soundRunUpUs > 0) info.presentationTimeUs = Math.max(0, info.presentationTimeUs - soundRunUpUs);
         mediaMuxer.writeSampleData(track, data, info);
         com.fadcam.streaming.RemoteStreamManager.getInstance().onSample(track, data, info);
     }
@@ -1870,7 +1813,7 @@ public class GLRecordingPipeline {
     private boolean shouldSplitSegment() {
         if (maxFileSizeBytes <= 0) return false; // disabled
         // Avoid repeated triggers during pending states
-        if (pendingRollover || awaitingKeyframeForRollover || rolloverInProgress || rolloverRequestedByDrain) return false;
+        if (pendingRollover || awaitingKeyframeForRollover || rolloverInProgress) return false;
 
         if (segmentBytesWritten >= maxFileSizeBytes) {
             // Force sync-frame rollover if we somehow exceeded without preemption
@@ -1952,6 +1895,7 @@ public class GLRecordingPipeline {
 
             try {
                 // Create new muxer for the next segment
+                goesOn = true;
                 setupMuxer();
 
                 // Re-add cached tracks because encoder will NOT emit format changed again
@@ -1997,12 +1941,6 @@ public class GLRecordingPipeline {
                         FLog.d(TAG, "Deferred starting new muxer: videoTrackIndex=" + videoTrackIndex +
                                 ", audioTrackIndex=" + audioTrackIndex + ", muxerStarted=" + muxerStarted);
                     }
-                }
-
-                // Force a frame render to ensure the encoder has valid data for the new segment
-                if (glRenderer != null) {
-                    glRenderer.renderFrame();
-                    FLog.d(TAG, "Forced a frame render for the new segment");
                 }
 
                 FLog.i(TAG, "Started new segment: " + segmentNumber +
@@ -2095,8 +2033,6 @@ public class GLRecordingPipeline {
             isStopped = false;
             released = false;
             isRecording = false;
-            recordingStartTimeNanos = -1;
-            recordingStartSystemTimeNanos = -1;
             return;
         }
 
@@ -2247,9 +2183,6 @@ public class GLRecordingPipeline {
         isStopped = false;
         released = false;
         isRecording = false;
-        // Clear retry/time bases
-        recordingStartTimeNanos = -1;
-        recordingStartSystemTimeNanos = -1;
     }
 
     /** The drawing thread, told to end and perhaps still on its last frame. */
@@ -2395,22 +2328,11 @@ public class GLRecordingPipeline {
 
         FLog.i(TAG, "========== PAUSE RECORDING ===========");
 
-        synchronized (timestampLock) {
-            // Record pause start time for duration tracking
-            pauseStartTimeNanos = System.nanoTime();
-            isPaused = true;
-            
-            // Save last known PTS values before pause
-            lastVideoPtsBeforePauseUs = lastVideoPts;
-            lastAudioPtsBeforePauseUs = lastAudioPts;
-            
-            FLog.i(TAG, "[PAUSE] Pause started at " + (pauseStartTimeNanos / 1_000_000L) + "ms");
-            FLog.i(TAG, "[PAUSE] Last video PTS: " + lastVideoPtsBeforePauseUs + "us (" + (lastVideoPtsBeforePauseUs / 1000.0) + "ms)");
-            FLog.i(TAG, "[PAUSE] Last audio PTS: " + lastAudioPtsBeforePauseUs + "us (" + (lastAudioPtsBeforePauseUs / 1000.0) + "ms)");
-            FLog.i(TAG, "[PAUSE] Total pause duration so far: " + (totalPauseDurationNanos / 1_000_000L) + "ms");
-            FLog.i(TAG, "[PAUSE] Video samples written: " + videoSamplesWritten);
-            FLog.i(TAG, "[PAUSE] Audio samples written: " + audioSamplesWritten);
-        }
+        long now = System.nanoTime();
+        isPaused = true;
+        take.pause(now);
+        FLog.i(TAG, "[PAUSE] at " + take.at(now) / 1000 + " ms; pictures " + videoSamplesWritten + " to " + lastVideoPts / 1000
+                + " ms, sounds " + audioSamplesWritten + " to " + lastAudioPts / 1000 + " ms");
 
         // Set recording flag to false to stop encoding new frames
         isRecording = false;
@@ -2438,13 +2360,8 @@ public class GLRecordingPipeline {
      * Call this before pauseRecording() when switching cameras.
      */
     public void prepareCameraSwitch() {
-        synchronized (timestampLock) {
-            isCameraSwitchPause = true;
-            FLog.i(TAG, "========== PREPARE CAMERA SWITCH ===========");
-            FLog.i(TAG, "[CAMERA_SWITCH] Prepared - timestamps will be adjusted on resume");
-            FLog.i(TAG, "[CAMERA_SWITCH] Current video PTS: " + lastVideoPts + "us");
-            FLog.i(TAG, "[CAMERA_SWITCH] Current audio PTS: " + lastAudioPts + "us");
-        }
+        isCameraSwitchPause = true;
+        FLog.i(TAG, "========== PREPARE CAMERA SWITCH =========== pictures to " + lastVideoPts + " us, sounds to " + lastAudioPts + " us");
     }
 
     /**
@@ -2460,23 +2377,10 @@ public class GLRecordingPipeline {
 
         FLog.i(TAG, "========== RESUME RECORDING ===========");
         
-        synchronized (timestampLock) {
-            // Calculate pause duration — getSynchronizedVideoTimestamp() and the audio thread
-            // BOTH already subtract totalPauseDurationNanos from System.nanoTime(), producing
-            // a correct contiguous timeline without any extra correction at write time.
-            // We only accumulate totalPauseDurationNanos here so those timestamp computations
-            // remain accurate. Do NOT set currentPauseOffsetUs — that would double-subtract.
-            if (pauseStartTimeNanos > 0) {
-                long pauseDuration = System.nanoTime() - pauseStartTimeNanos;
-                totalPauseDurationNanos += pauseDuration;
-                FLog.i(TAG, "[RESUME] This pause duration: " + (pauseDuration / 1_000_000L) + "ms");
-                FLog.i(TAG, "[RESUME] Total pause duration: " + (totalPauseDurationNanos / 1_000_000L) + "ms");
-                FLog.i(TAG, "[RESUME] PTS are self-correcting — no extra write-time offset needed");
-            }
-            
-            isPaused = false;
-            pauseStartTimeNanos = -1;
-        }
+        long now = System.nanoTime();
+        take.resume(now);
+        isPaused = false;
+        FLog.i(TAG, "[RESUME] at " + take.at(now) / 1000 + " ms");
 
         // Resume audio recording if enabled
         if (audioRecordingEnabled && audioRecord != null) {
@@ -2868,6 +2772,7 @@ public class GLRecordingPipeline {
             audioEncoder.configure(audioFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             audioEncoder.start();
             audioEncoderStarted = true;
+            soundRunUpUs = com.fadcam.ui.faditor.export.EncoderDelay.known(context, audioEncoder.getName(), audioSampleRate, audioChannelCount) * 1_000_000L / audioSampleRate;
 
             // A microphone that will not open now is tried again while the film runs (MicReader).
             try {
@@ -2975,8 +2880,8 @@ public class GLRecordingPipeline {
                 // Use a large byte[] buffer and feed encoder in sane chunks aligned to frames
                 final int bytesPerFrame = audioChannelCount * 2; // 16-bit PCM
                 final int aacFrameSize = 1024 * bytesPerFrame; // 1024 PCM frames per AAC frame
-                final int readBufferSize = Math.max(aacFrameSize * 4, 131072); // >= 128 KiB
-                byte[] readBuffer = new byte[readBufferSize];
+                // Short reads: a long one held a second of sound back, and left it nowhere to go when the encoder was full.
+                byte[] readBuffer = new byte[aacFrameSize * 2];
                 long lastPtsUs = 0L;
                 
                 while (audioThreadRunning) {
@@ -2984,8 +2889,7 @@ public class GLRecordingPipeline {
                     SoundListener ear = soundListener;
                     com.fadcam.gadgets.CaptureGadgets meterTap = gadgets;
                     boolean meterWants = meterTap != null && meterTap.wantsPcm();
-                    // Short reads while listening for a trigger or showing the sound meter: a full buffer is over a second.
-                    int readSize = (ear != null || meterWants) ? Math.min(readBuffer.length, aacFrameSize * 2) : readBuffer.length;
+                    int readSize = readBuffer.length;
                     if (isPaused && ear != null) {
                         // Waiting for a sound: listen, keep nothing.
                         int heard = mic.read(readBuffer, readSize, () -> audioThreadRunning && isPaused);
@@ -3007,38 +2911,38 @@ public class GLRecordingPipeline {
                     if (read > 0) {
                         if (ear != null) ear.onSound(readBuffer, read);
                         if (meterWants) meterTap.onPcm(readBuffer, read);
+                        long heardAt = mic.heardAt();
                         int offset = 0;
+                        long busySince = 0;
                         while (offset < read && audioThreadRunning && !isPaused) {
+                            // What was heard in a pause is no part of the film; what was heard just before one is.
+                            long heard = heardAt + offset / bytesPerFrame * 1_000_000_000L / audioSampleRate, from = take.nextIn(heard);
+                            if (from == Long.MAX_VALUE) break;
+                            if (from > heard) {
+                                offset += (int) Math.min(read - offset, (from - heard) * audioSampleRate / 1_000_000_000L * bytesPerFrame + bytesPerFrame);
+                                continue;
+                            }
                             int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
                             if (inputBufferIndex < 0) {
-                                // Encoder busy; break and try next loop iteration
+                                // The encoder is full: the microphone keeps a second for us, so it is waited for. Giving
+                                // up at once lost a piece of sound every now and then.
+                                long now = android.os.SystemClock.elapsedRealtime();
+                                if (busySince == 0) busySince = now;
+                                if (now - busySince < 2000) continue;
+                                FLog.w(TAG, "The sound encoder takes nothing: " + (read - offset) + " bytes lost");
                                 break;
                             }
+                            busySince = 0;
                             ByteBuffer codecInput = audioEncoder.getInputBuffer(inputBufferIndex);
                             if (codecInput == null) {
                                 break;
                             }
                             codecInput.clear();
                             int toCopy = Math.min(codecInput.remaining(), read - offset);
+                            toCopy -= toCopy % bytesPerFrame;
                             codecInput.put(readBuffer, offset, toCopy);
-                            
-                            // CRITICAL FIX: Audio PTS must sync with video PTS!
-                            // Both use elapsed time from recordingStartSystemTimeNanos reference point
-                            // This ensures they use the SAME timing base (system clock, not frame count)
-                            synchronized (timestampLock) {
-                                long elapsedNanos = System.nanoTime() - recordingStartSystemTimeNanos - totalPauseDurationNanos;
-                                long ptsUs = Math.max(0, elapsedNanos / 1000L); // Convert to microseconds
-                                
-                                // Ensure monotonically increasing PTS
-                                if (ptsUs <= lastPtsUs && lastPtsUs > 0) {
-                                    ptsUs = lastPtsUs + 1; // Ensure at least 1us increment
-                                }
-                                
-                                audioEncoder.queueInputBuffer(inputBufferIndex, 0, toCopy, ptsUs, 0);
-                                lastPtsUs = ptsUs;
-                            }
-                            
-                            // Advance counters
+                            lastPtsUs = Math.max(take.at(heard), lastPtsUs + 1);
+                            audioEncoder.queueInputBuffer(inputBufferIndex, 0, toCopy, lastPtsUs, 0);
                             offset += toCopy;
                         }
                     }
@@ -3052,17 +2956,11 @@ public class GLRecordingPipeline {
                 while (eosRetries > 0 && !eosQueued) {
                     int inputBufferIndex = audioEncoder.dequeueInputBuffer(50000); // 50ms timeout per retry
                     if (inputBufferIndex >= 0) {
-                        // Use system time for EOS PTS too, to match monotonic timeline
-                        synchronized (timestampLock) {
-                            long eosPtsUs = Math.max(0, (System.nanoTime() - recordingStartSystemTimeNanos - totalPauseDurationNanos) / 1000L);
-                            if (eosPtsUs < lastPtsUs)
-                                eosPtsUs = lastPtsUs; // monotonic safeguard
-                            audioEncoder.queueInputBuffer(inputBufferIndex, 0, 0, eosPtsUs,
-                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                            FLog.d(TAG, "Audio EOS queued at PTS=" + eosPtsUs + "us (" + (eosPtsUs / 1000000.0) + "s)");
-                            eosQueued = true;
-                            audioEosQueued = true;
-                        }
+                        long eosPtsUs = Math.max(take.at(System.nanoTime()), lastPtsUs);
+                        audioEncoder.queueInputBuffer(inputBufferIndex, 0, 0, eosPtsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+                        FLog.d(TAG, "Audio EOS queued at " + eosPtsUs + " us");
+                        eosQueued = true;
+                        audioEosQueued = true;
                     } else {
                         eosRetries--;
                         FLog.w(TAG, "Failed to get input buffer for audio EOS, retries left: " + eosRetries);
@@ -3190,9 +3088,6 @@ public class GLRecordingPipeline {
                             try {
                                 encodedData.position(bufferInfo.offset);
                                 encodedData.limit(bufferInfo.offset + bufferInfo.size);
-                                // PTS is already contiguous — the audio thread subtracts
-                                // totalPauseDurationNanos when computing ptsUs, so no
-                                // additional correction is needed here.
                                 writeSample(audioTrackIndex, encodedData, bufferInfo);
                                 
                                 audioSamplesWritten++;

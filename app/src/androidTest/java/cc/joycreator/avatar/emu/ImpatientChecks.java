@@ -154,6 +154,12 @@ abstract class ImpatientChecks extends EdgeChecks {
 
     static String said(double[] p) { return p == null ? "nowhere" : String.format(Locale.ROOT, "%.3f,%.3f (%.2f%%)", p[0], p[1], p[2] * 100); }
 
+    /** The third point seen from the first two (the line between them being 1 long), and the second one's area against that line. */
+    static double[] shape(double[][] at, int w, int h) {
+        double ax = at[0][0] * w, ay = at[0][1] * h, bx = at[1][0] * w - ax, by = at[1][1] * h - ay, cx = at[2][0] * w - ax, cy = at[2][1] * h - ay, l = bx * bx + by * by;
+        return new double[]{(cx * bx + cy * by) / l, (cy * bx - cx * by) / l, at[1][2] * w * h / l};
+    }
+
     // ── Studio and its film ──
 
     /** Studio, once its project has this many layers of characters or sprites. */

@@ -302,7 +302,7 @@ public class SpriteLabEdgeTest {
         return f;
     }
 
-    private static SpriteSheetEditorActivity newOne(Context app, File file) {
+    static SpriteSheetEditorActivity newOne(Context app, File file) {
         Picker picker = new Picker(file);
         Emu.ins().addMonitor(picker);
         try {

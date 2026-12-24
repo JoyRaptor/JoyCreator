@@ -720,7 +720,9 @@ public class ScreenRecordingPipeline {
         });
 
         try {
-            if (!initLatch.await(3, TimeUnit.SECONDS)) {
+            // It goes on the moment it is ready. A busy phone may need seconds; giving up means a film without Fill, without
+            // turning and without a watermark. This is the recorder's own thread, nobody's touch waits for it.
+            if (!initLatch.await(10, TimeUnit.SECONDS)) {
                 FLog.e(TAG, "GL renderer init timed out — falling back to direct encoding");
             }
         } catch (InterruptedException e) {

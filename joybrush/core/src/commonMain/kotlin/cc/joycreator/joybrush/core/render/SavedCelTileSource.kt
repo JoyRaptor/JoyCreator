@@ -44,9 +44,7 @@ class SavedCelTileSource(
             }
             for (cel in layer.cels) {
                 val hasLines = layer.kind != LayerKind.INK && cel.strokesFile != null && hasLineRecords(layer.id, cel.id)
-                // A cel with no tile, look or slab shows nothing, so nothing can be lost by leaving it blank: a line
-                // inside an animation board is recorded on the canvas under it too, and that refused whole drawings.
-                if (hasLines && cel.looks.isEmpty() && (cel.tiles.isNotEmpty() || cel.slabs.isNotEmpty())) {
+                if (hasLines && cel.looks.isEmpty()) {
                     throw RegionException("Cel \"${cel.id}\" of layer \"${layer.id}\" has lines but no saved look; export will not replay or drop them")
                 }
                 if (layer.kind != LayerKind.INK && cel.looks.isNotEmpty() && !hasLineRecords(layer.id, cel.id)) {

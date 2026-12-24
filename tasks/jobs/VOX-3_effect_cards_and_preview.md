@@ -226,17 +226,19 @@ number in it) and `OldRecordings`; the note does not mention the sound yet.
 OldRecordingDoorsTest, VoiceAwkwardPhoneTest. The voice fixes have not run on a phone yet: if VoiceAwkwardPhoneTest fails, look at the
 guard before the de-esser first (`VoiceCleanChains.OVER_THE_TOP`). Then correct the two STATE rows, and delete the entry's apk folder.
 
-**Half done, not landed: the sound drawer over other controls** (from owed-checks). Branch `claude/stu-drawer-wip`, four commits.
-- Upright: finished. The close-up of the sound makes room (`WordBarRoom`), and the drawer opens no lower than the play bar.
-- A phone on its side: a drawer stands beside the small window, between the play row and the tools (`DrawerPlace.chooseBesideWindow`,
-  `belowPlayRow`). This moves every object drawer there, not only the sound's.
-- Green on dc9cc5842e: `SoundDrawerRoomTest` 2/2 (run 51617379271; red on the old code, run 51613119996), suite 441/0 (51617425599).
-- **Not explained yet, so not landed:** the walks `stwide_side_drawers` (phone, 51617485778) and `stwide_tab_drawers` (tablet,
-  51617515253) each say "title: the picture froze twice", the tablet also "a double tap opens the drawer: sprite" (it passed in the
-  same run too).
-- **Next:** (1) run both walks on joy-creator without the branch; the same failures there mean they are not ours. (2) Look at the
-  pictures of both walks. (3) On a small phone (829 dp wide) little of the drawer is left under its two header lines: see whether
-  it can be better. (4) Rebase, suite, land, STATE and POINTS.
+**The sound drawer over other controls (from owed-checks): landed 12-24.**
+- Upright: the close-up of the sound makes room (`WordBarRoom`), and the drawer opens no lower than the play bar.
+- A phone on its side: every object drawer stands beside the small window (`DrawerPlace.chooseBesideWindow`), between the play row and
+  the tools. It is about 200 dp high there, so `DrawerTuck` lets the name line slide away with the scroll; tabs and close stay; MORE shows
+  the next rows (it did nothing beside the picture before); folded it is a strip, not an empty box. The film is not made smaller.
+- The walks' two failures were not ours. On joy-creator without the change (747595d827) the tablet froze eight times and missed the
+  sprite too (51643126298); the phone was clean (51642891822). The freeze is the emulator's display ("dequeueBuffer failed, error = -110").
+  The missed double tap was the walk's: it starts a program for every touch step, on a slow tablet 60 ms and more each, so the two
+  taps were too far apart. It can send a pair in one go now (`fingers(at_once=True)`).
+- Owed: a look on the Note 9 on its side.
+
+**AUD-live2, what is left:** dissolves inside the film's running player; the 15 minutes on the Note 9 with `OpeningTime`; the 50 ms question
+needs a cable from the headphone socket.
 
 **Waiting for others:** VOX-3a, 3d and 3f close when owed-checks sends its numbers and pictures. AUD-live2 (2 points) is as its row says.
 

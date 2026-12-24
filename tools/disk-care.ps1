@@ -6,7 +6,7 @@
 # It removes five kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
 #   BUILD     an app build (.apk with its .idsig/.sha256, a fetched joycreator-* folder, an emulator/build zip) under C:\Temp or a
 #             session's scratchpad: over 24 h old, its commit is in git, and no waiting, held, staged or running queue entry names it.
-#             A copy in phone-queue\apk whose check has finished (its entry lies in done or failed) goes after 3 h: 0.4 GB for each check.
+#             A copy in phone-queue\apk whose check is over (its entry lies in done, failed, withdrawn or superseded) goes after 3 h: 0.4 GB for each check.
 #   WORKTREE  .claude\worktrees\agent-*: quiet for over 3 days, nothing uncommitted, nothing ignored but build output, every commit
 #             on a branch the server has right now, no queue entry names it. Only by "git worktree remove", never with force. Fetched runs
 #             in it that are under 7 days old or that a file in tasks\ names are copied to C:\Temp\kept-cloud-proof first.
@@ -17,6 +17,8 @@
 #             and films of fetched emulator runs that no file in tasks\ names. Only when the session is archived in the app and has been silent for 7 days, it
 #             worked in this project, and nothing in the folder changed for 7 days. Which folder is whose is read from the sessions' own records.
 #   RESULT    big raw files (video, pcm, traces) in phone-queue\results over 7 days old. Text and pictures stay.
+# It also STORES SMALLER, and removes nothing: long text logs (over 1 MB, over 3 h old) in phone-queue\results, C:\Temp\kept-cloud-proof and every
+#   project copy's build\cloud are kept compressed by Windows. They open as before (12-24: such logs were 10 GB).
 # Never: sound files, links, git checkouts inside C:\Temp, folders named owner/backup/rescue/note20/genesis, Downloads, other projects.
 # It also SAYS (and removes nothing) when the same app build is stored more than once in phone-queue\apk and the project copies' build\cloud.
 # KEEP LIST: disk-care-keep.txt in the queue folder. One name per line (# starts a remark); anything whose path holds that name stays.
@@ -123,12 +125,12 @@ function Get-Naming([string]$path, [string]$root, [string]$commit, $queueText) {
 # ---- checks that have finished ----
 $script:finished = $null
 function Test-Finished([string]$path) {
-    # An app copy directly in, or one folder down in, phone-queue\apk whose entry has run: an entry in done or failed carries its folder's name or spells its path.
+    # An app copy directly in, or one folder down in, phone-queue\apk whose entry has run: an entry in done, failed, withdrawn or superseded carries its folder's name or spells its path.
     $base = Join-Path $Queue 'apk'
     if (-not (Test-Inside $path $base)) { return $false }
     if ($null -eq $script:finished) {
         $script:finished = @{ Names = @{}; Text = '' }; $sb = New-Object Text.StringBuilder
-        foreach ($d in 'done', 'failed') {
+        foreach ($d in 'done', 'failed', 'withdrawn', 'superseded') {
             $p = Join-Path $Queue $d; if (-not [IO.Directory]::Exists($p)) { continue }
             foreach ($f in (Get-ChildItem -LiteralPath $p -File -Force -Filter '*.ps1')) {
                 $script:finished.Names[$f.BaseName.ToLowerInvariant()] = 1
@@ -525,6 +527,39 @@ function Find-Results($queueText) {
     }
 }
 
+# ---- long logs: stored smaller, never removed ----
+Add-Type -TypeDefinition @"
+using System; using System.IO; using System.Runtime.InteropServices;
+public static class OnDisk {
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)] static extern uint GetCompressedFileSizeW(string name, out uint high);
+  public static long Of(string p) { uint h; uint l = GetCompressedFileSizeW(p, out h); if (l == 0xFFFFFFFF && Marshal.GetLastWin32Error() != 0) return -1; return ((long)h << 32) + l; }
+}
+"@
+function Find-Logs {
+    $base = Join-Path $Repo '.claude\worktrees'
+    $where = @((Join-Path $Queue 'results'), (Join-Path $Temp 'kept-cloud-proof'))
+    if ([IO.Directory]::Exists($base)) { $where += @(Get-ChildItem -LiteralPath $base -Directory -Force | Where-Object { -not (Test-Link $_) } | ForEach-Object { Join-Path $_.FullName 'build\cloud' }) }
+    foreach ($w in $where) {
+        if (-not [IO.Directory]::Exists($w)) { continue }
+        foreach ($f in (Get-ChildItem -LiteralPath $w -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+            if ($f.Extension -notin '.txt', '.log' -or $f.Length -lt 1MB -or (Test-Link $f)) { continue }
+            if ($f.Attributes -band [IO.FileAttributes]::Compressed) { continue }
+            if ((Get-Age $f).TotalHours -le 3 -or (Get-KeepHit $f.FullName)) { continue }
+            $f
+        }
+    }
+}
+function Compress-Logs($files) {
+    # Returns the bytes saved. Windows keeps the words, the name and the date; a file in use is simply left for the next hour.
+    $saved = [long]0
+    foreach ($f in $files) {
+        $a = [OnDisk]::Of($f.FullName); if ($a -lt 0) { continue }
+        & "$env:SystemRoot\System32\compact.exe" /C /Q $f.FullName 2>$null | Out-Null
+        $b = [OnDisk]::Of($f.FullName); if ($b -ge 0) { $saved += $a - $b }
+    }
+    $saved
+}
+
 # ---- builds stored twice: only said ----
 Add-Type -TypeDefinition @"
 using System; using System.IO; using System.Runtime.InteropServices; using Microsoft.Win32.SafeHandles;
@@ -649,6 +684,12 @@ try {
     }
     foreach ($k in ($script:kept | Sort-Object Kind, @{ Expression = 'Bytes'; Descending = $true })) { [void]$out.Add(('KEEP          {0,-8}  {1,9}  {2}  <- {3}' -f $k.Kind, (GB $k.Bytes), $k.Path, $k.Why)) }
     foreach ($t in @(Find-Twice)) { [void]$out.Add(('TWICE         BUILD     {0,9}  the same app is stored {1} times: {2}' -f (GB $t.Bytes), $t.Paths.Count, ($t.Paths -join '  =  '))) }
+    $logs = @(Find-Logs)
+    if ($logs.Count) {
+        $size = GB ([double]($logs | Measure-Object Length -Sum).Sum)
+        if ($Apply -and @(Read-Keep) -contains '|read|') { [void]$out.Add("STORED SMALLER  $($logs.Count) logs of $size, nothing removed: $(GB (Compress-Logs $logs)) saved") }
+        else { [void]$out.Add("WOULD STORE SMALLER  $($logs.Count) logs of $size, nothing removed") }
+    }
     $after = Get-Free
     foreach ($g in ($script:plan | Group-Object Kind)) { [void]$out.Add(('TOTAL  {0,-8}  {1} items, {2}' -f $g.Name, $g.Count, (GB ($g.Group | Measure-Object Bytes -Sum).Sum))) }
     $sum = if ($Apply) { "freed $(GB $freed) in $n items" + $(if ($failed) { ", $failed left" } else { '' }) } else { "would free $(GB ([double]($script:plan | Measure-Object Bytes -Sum).Sum)) in $($script:plan.Count) items" }

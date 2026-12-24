@@ -361,6 +361,31 @@ try {
     $tw = @($o | Where-Object { $_ -like 'TWICE*' })
     Check 'the same build stored twice is said once, and both stay' ($tw.Count -eq 1 -and $tw[0] -like '*2 times*tw3\b.apk*' -and (Test-Path "$queue\apk\tw1\a.apk") -and (Test-Path "$queue\apk\tw3\b.apk")) ($tw -join '|')
 
+    # ---- a withdrawn entry's app, and long logs ----
+    New-Item -ItemType Directory -Force "$queue\withdrawn", "$queue\superseded" | Out-Null
+    $wd = Put "$queue\apk\took-back.apk" 4; Put "$queue\withdrawn\61-back.ps1" 4 0 "install $queue\apk\took-back.apk" | Out-Null
+    $sp = Put "$queue\apk\62-replaced\app.apk" 4; Put "$queue\superseded\62-replaced.ps1" 4 0 'x' | Out-Null
+    $wq = Put "$queue\apk\back-again.apk" 4; Put "$queue\withdrawn\63-back.ps1" 4 0 "install $queue\apk\back-again.apk" | Out-Null; Put "$queue\pending\64-again.ps1" 4 0 "install $queue\apk\back-again.apk" | Out-Null
+    $words = ("a line of the phone's log, much like the last one`r`n" * 40000)
+    $lg = Put "$queue\results\70-logs\logcat.txt" 5 0 $words
+    $lc = Put "$repo\.claude\worktrees\agent-logs\build\cloud\emulator-1\logcat.txt" 5 0 $words
+    $ln = Put "$queue\results\70-logs\new.txt" 1 0 $words
+    $lk = Put "$queue\results\films-judged-2\logcat.txt" 5 0 $words
+    $ls = Put "$queue\results\70-logs\short.txt" 5 0 'short'
+    $lp = Put "$queue\results\70-logs\big.png" 5 2000000
+    $was = (Get-FileHash $lg).Hash; $when = (Get-Item $lg).LastWriteTime
+    function Small([string]$p) { [bool]((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::Compressed) }
+    $o = Run
+    Check 'the app of a withdrawn entry goes after 3 hours' (Goes $o $wd) (Line $o $wd)
+    Check 'the app of a superseded entry goes after 3 hours' (Goes $o $sp) (Line $o $sp)
+    Check 'withdrawn but named by a waiting entry stays' (Stays $o $wq 'a queue entry names it') (Line $o $wq)
+    Check 'a dry run stores nothing smaller, and says it would' (-not (Small $lg) -and @($o | Where-Object { $_ -like 'WOULD STORE SMALLER  2 logs*' }).Count -eq 1) (@($o | Where-Object { $_ -like '*SMALLER*' }) -join '|')
+    $o = Run -Apply
+    Check 'long logs are stored smaller, in the results and in a project copy' ((Small $lg) -and (Small $lc)) (@($o | Where-Object { $_ -like '*SMALLER*' }) -join '|')
+    Check 'their words and date are the same' ((Get-FileHash $lg).Hash -eq $was -and (Get-Item $lg).LastWriteTime -eq $when)
+    Check 'new, short, kept and picture files are left alone' (-not (Small $ln) -and -not (Small $lk) -and -not (Small $ls) -and -not (Small $lp))
+    Check 'a second run has nothing to do' (-not @((Run -Apply) | Where-Object { $_ -like '*SMALLER*' }).Count)
+
     # ---- things that change between the plan and the removal ----
     $src = [IO.File]::ReadAllText($tool)
     $hook = "    foreach (`$p in (`$script:plan | Sort-Object"

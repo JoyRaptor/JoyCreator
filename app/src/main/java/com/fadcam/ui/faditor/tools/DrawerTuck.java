@@ -1,5 +1,6 @@
 package com.fadcam.ui.faditor.tools;
 
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -10,14 +11,15 @@ import androidx.annotation.Nullable;
 
 /**
  * A low drawer (beside the picture's small window on a phone on its side there is about 200 dp): its name line rides up out of
- * the way as the tab under it is scrolled, the tab strip stays at the top edge with the close button at its end, and the grip
- * is one line instead of two. Nothing is laid out again while a finger scrolls: the body lies under the name line from the
+ * the way as the tab under it is scrolled, the tab strip stays at the top edge, the close button never leaves its corner, and the
+ * grip is one line instead of two. Nothing is laid out again while a finger scrolls: the body lies under the name line from the
  * start, with that much room above its first row, and the two header lines are only moved.
  */
 final class DrawerTuck {
     /** A panel lower than this tucks. */
     static final int LOW_DP = 280;
 
+    private final LinearLayout drawer;
     private final LinearLayout nameLine;
     private final LinearLayout tabLine;
     private final ViewGroup body;
@@ -25,13 +27,17 @@ final class DrawerTuck {
     private final LinearLayout grip;
     private final View more;
     private final View pill;
-    private final int gripPad, gripLeast;
+    private final int gripPad, gripLeast, namePad, tabPad, closeWide;
     private int height;
     private boolean on;
 
-    DrawerTuck(@NonNull LinearLayout nameLine, @NonNull LinearLayout tabLine, @NonNull ViewGroup body, @NonNull View close,
+    DrawerTuck(@NonNull LinearLayout drawer, @NonNull LinearLayout nameLine, @NonNull LinearLayout tabLine, @NonNull ViewGroup body, @NonNull View close,
                @NonNull LinearLayout grip, @NonNull View more, @NonNull View pill) {
+        this.drawer = drawer;
         this.nameLine = nameLine;
+        namePad = nameLine.getPaddingEnd();
+        tabPad = tabLine.getPaddingEnd();
+        closeWide = close.getMinimumWidth();
         this.tabLine = tabLine;
         this.body = body;
         this.close = close;
@@ -54,11 +60,7 @@ final class DrawerTuck {
     void set(boolean tuck, @Nullable ScrollView tab) {
         on = tuck;
         height = nameLine.getHeight() > 0 ? nameLine.getHeight() : nameLine.getMinimumHeight();
-        ViewGroup home = tuck ? tabLine : nameLine;
-        if (close.getParent() != home || home.indexOfChild(close) != home.getChildCount() - 1) {
-            if (close.getParent() != null) ((ViewGroup) close.getParent()).removeView(close);
-            home.addView(close);
-        }
+        pin(tuck);
         ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) body.getLayoutParams();
         if (lp.topMargin != -room()) {
             lp.topMargin = -room();
@@ -77,6 +79,31 @@ final class DrawerTuck {
         else pill.setVisibility(View.VISIBLE);
         fit(tab);
     }
+
+    /**
+     * The close button out of the name line and into the drawer's top corner, over both lines, which leave it its place there.
+     * It is the drawer's first child and takes no height, so the lines begin where they did.
+     */
+    private void pin(boolean tuck) {
+        ViewGroup home = tuck ? drawer : nameLine;
+        if (close.getParent() != home) {
+            if (close.getParent() != null) ((ViewGroup) close.getParent()).removeView(close);
+            if (tuck) drawer.addView(close, 0); else nameLine.addView(close);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, tuck ? height : ViewGroup.LayoutParams.WRAP_CONTENT);
+        if (tuck) {
+            lp.gravity = Gravity.END;
+            lp.bottomMargin = -height;
+            lp.setMarginEnd(namePad);
+        }
+        close.setLayoutParams(lp);
+        close.setTranslationZ(tuck ? 2f : 0f);
+        nameLine.setPaddingRelative(nameLine.getPaddingStart(), 0, namePad + (tuck ? closeWide : 0), 0);
+        tabLine.setPaddingRelative(tabLine.getPaddingStart(), 0, tabPad + (tuck ? closeWide : 0), 0);
+    }
+
+    /** It lies over the others and takes no height of its own. */
+    boolean over(@NonNull View child) { return on && child == close; }
 
     /** A tab's scrolling body, new or known: its room at the top, and the two lines where its scroll puts them. */
     void fit(@Nullable ScrollView tab) {

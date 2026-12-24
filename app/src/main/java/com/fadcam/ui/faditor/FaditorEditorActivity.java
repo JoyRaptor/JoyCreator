@@ -51300,7 +51300,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         }
         if (durationView != null) {
-            durationView.setText(TimeFormatter.formatAuto(t.durationMs) + " ▾");
+            durationView.setText(transitionLength(t.durationMs) + " ▾");
             durationView.setOnClickListener(v -> showTransitionDurationPicker(t, index));
         }
         if (deleteView != null) {
@@ -51311,13 +51311,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         inspector.setVisibility(View.VISIBLE);
     }
 
+    /** A blend is mostly shorter than a second: "0.25 s", where a clock said 00:00. */
+    private String transitionLength(long ms) {
+        return getString(R.string.transition_length, new java.text.DecimalFormat("0.##").format(ms / 1000.0));
+    }
+
     /** Quick-pick a transition's duration from common presets. */
     private void showTransitionDurationPicker(@NonNull Transition transition, int index) {
         final long[] presets = {100L, 250L, 500L, 750L, 1000L, 1500L, 2000L, 3000L, 5000L, 8000L, 10000L};
         CharSequence[] labels = new CharSequence[presets.length];
         int checked = -1;
         for (int i = 0; i < presets.length; i++) {
-            labels[i] = TimeFormatter.formatAuto(presets[i]);
+            labels[i] = transitionLength(presets[i]);
             if (presets[i] == transition.durationMs) checked = i;
         }
         StudioDialog.builder(this).kind(DialogKind.SETTING_LIST)

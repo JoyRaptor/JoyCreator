@@ -118,6 +118,9 @@ public final class StudioTransitionTapTest {
 
         press(blend(), 2);
         check("a double-tap opens its card", card(), "");
+        String[] length = new String[1];
+        onMain(() -> length[0] = "" + ((android.widget.TextView) a.findViewById(R.id.transition_inspector_duration)).getText());
+        check("the card says how long it is", length[0].startsWith("0.6 s"), length[0]);
         shot("card");
         press(blend(), 2);
         check("and closes it again", !card() && chosen() == 0, card() + " " + chosen());

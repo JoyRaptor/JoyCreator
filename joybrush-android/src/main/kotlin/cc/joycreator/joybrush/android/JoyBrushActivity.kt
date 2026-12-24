@@ -263,6 +263,8 @@ private const val TOP_RESERVE_DP = 54f
 
 /** A reference picture is decoded no bigger than this on its long side: a pinned picture never needs more. */
 private const val REFERENCE_MAX_PX = 1600
+/** An export the folder refused after its screen had closed, still to be saved somewhere. */
+private const val PREF_STAGED = "staged_to_save"
 
 /** How often, at most, the top icons re-read the picture behind them while it moves. */
 private const val ICON_CHECK_MS = 120L
@@ -787,7 +789,8 @@ class JoyBrushActivity : Activity() {
             launch(intent, REQUEST_BOARD_EXPORT)
         }, { why -> toast(why) },
         frost={ drawing,target -> boardBackdrop?.draw(drawing,target) },
-        refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) }) }
+        refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) },
+        covering={ up -> coverForExport(up) }) }
 
     private var loadingDrawing = true
     private var replacingDrawing = false
@@ -944,6 +947,10 @@ class JoyBrushActivity : Activity() {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
+        prefs.getString(PREF_STAGED, null)?.let { left ->
+            prefs.edit().remove(PREF_STAGED).apply()
+            if (stagedToSave == null && File(left).isFile) { stagedToSave = left; whenInFront += { askWhereForStaged("it could not be reached") } }
+        }
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -2925,6 +2932,12 @@ class JoyBrushActivity : Activity() {
         reference.putBack()
     }
 
+    /** The board's export sheet is see-through: the strip, the column and the boards' bars under it are put away. */
+    private fun coverForExport(up: Boolean) {
+        if (!chromeShown) return
+        for (v in listOfNotNull(strip, hairline, column.takeIf { columnOpen }, boardOverlay)) v.visibility = if (up) View.INVISIBLE else View.VISIBLE
+    }
+
     /** Four fingers: the chrome fades out, or back in (170 ms). The drawing and the pinned reference are never touched. */
     private fun toggleChrome() {
         chromeShown = !chromeShown
@@ -3701,6 +3714,7 @@ class JoyBrushActivity : Activity() {
         } catch (e: SecurityException) {
             // A provider that will not let us keep it still shows it now; it just will not come back next visit.
         }
+        referenceIo.execute { pinnedCopy.forget() }   // the last pin's copy, never shown for this one
         loadReference(uri, null, shown = true)
         prefs.edit().putString(PREF_REF_URI, uri.toString()).remove(PREF_REF_PLACE).putBoolean(PREF_REF_SHOWN, true).apply()
     }
@@ -3717,12 +3731,15 @@ class JoyBrushActivity : Activity() {
         // Only the newest ask is shown: a slow photo must not land over one chosen after it, or after the pin was taken off.
         val ask = ++referenceAsk
         referenceIo.execute {
-            val bmp = try { decodeReference(uri) } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+            val linked = try { decodeReference(uri) } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+            // A pin from an earlier visit whose address stopped answering is shown from the app's own copy.
+            val bmp = linked ?: if (quietIfGone) runCatching { pinnedCopy.read() }.getOrNull() else null
+            if (linked != null) pinnedCopy.keep(linked)
             ui.post {
                 if (destroyed || ask != referenceAsk) return@post
                 if (bmp == null) {
                     if (!quietIfGone) toast("That picture could not be opened")
-                    else removeReference()
+                    else { removeReference(); toast("Your pinned reference picture can't be found any more. Pin it again from the pin button.") }
                     return@post
                 }
                 reference.setPicture(bmp, place)
@@ -3769,11 +3786,14 @@ class JoyBrushActivity : Activity() {
                 // Never held, or already gone: nothing to give back.
             }
         }
+        referenceIo.execute { pinnedCopy.forget() }
         reference.setPicture(null, null)
         startLineAllowed()
         pinBtn.on = false
         prefs.edit().remove(PREF_REF_URI).remove(PREF_REF_PLACE).remove(PREF_REF_SHOWN).apply()
     }
+
+    private val pinnedCopy by lazy { PinnedCopy(filesDir) }
 
     // ── the top icons read the picture behind them (owner, 2026-09-30) ──
 
@@ -4114,8 +4134,11 @@ class JoyBrushActivity : Activity() {
         val from = changes
         var answered = false
         lateinit var watchdog: Runnable
-        val answer: (String?) -> Unit = { problem ->
+        val answer: (String?) -> Unit = { said ->
             if (!answered) {
+                val idle = dest is SaveDest.Working && workingSaveNotice.nothingOwed(said, from, file?.exists() == true)
+                if (idle) android.util.Log.i("JoyBrushSave", "autosave ran out of time with nothing unsaved")
+                val problem = if (idle) null else said
                 answered = true
                 ui.removeCallbacks(watchdog)
                 if (dest is SaveDest.Working) workingSparseInFlight = false
@@ -5402,7 +5425,12 @@ class JoyBrushActivity : Activity() {
                 catch (e: Exception) { android.util.Log.w("JoyBrushExport", "not filed into the folder", e); null to (e.message ?: "it could not be saved there") }
             ui.post {
                 if (rel == null) {
-                    if (destroyed || !staged.isFile) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }
+                    if (!staged.isFile) { cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. Your drawing is safe."); return@post }
+                    if (destroyed) {
+                        prefs.edit().putString(PREF_STAGED, staged.path).apply()
+                        cc.joycreator.joybrush.android.chrome.JbPopups.note(app, "Couldn't put the export in your Joy Creator folder: $why. It is kept: JoyBrush asks where to save it when you next open it.")
+                        return@post
+                    }
                     ui.removeCallbacks(leaveNow)   // stay: there is a question to answer
                     stagedToSave = staged.path
                     if (inFront) askWhereForStaged(why) else whenInFront += { askWhereForStaged(why) }

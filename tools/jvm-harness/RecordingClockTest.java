@@ -24,7 +24,7 @@ public final class RecordingClockTest {
             List<Long> written = new ArrayList<>(), waiting = new ArrayList<>();
             long begin = System.nanoTime(), lastBefore = 0, inPause = 0, onItsWay = 0, last = 0, out = 0, paused = 0, shot11 = 0, shot12 = 0;
             for (int i = 0; i < 24; i++) {
-                if (i == 12) { paused = System.nanoTime() / 1000; c.pause(); nap(30); onItsWay = System.nanoTime() / 1000; waiting.add(onItsWay); nap(270); inPause = System.nanoTime() / 1000; waiting.add(inPause); nap(150); out = System.nanoTime() / 1000 - paused; c.resume(); nap(5); }
+                if (i == 12) { paused = System.nanoTime() / 1000; c.pause(); nap(30); onItsWay = paused + 30_000; waiting.add(onItsWay); nap(270); inPause = System.nanoTime() / 1000; waiting.add(inPause); nap(150); out = System.nanoTime() / 1000 - paused; c.resume(); nap(5); }
                 long p = System.nanoTime() / 1000;
                 if (i == 11) { lastBefore = p; shot11 = p; }
                 if (i == 12) shot12 = p;

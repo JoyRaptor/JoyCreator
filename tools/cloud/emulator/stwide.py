@@ -440,8 +440,8 @@ def pins():
     return out
 
 
-def puppet(side):
-    """Puppet's four buttons: off the small picture, a pin dragged out, its type changed, a pin dropped back on them."""
+def puppet_tab(side):
+    """Opens the drawer of the video over the film, at its Puppet tab."""
     at = on_picture(.5, .55)
     touch(*at)
     time.sleep(2)
@@ -464,9 +464,16 @@ def puppet(side):
         time.sleep(1.5)
     if not check(bool(n), "the Puppet tab is there"):
         shot("no_puppet_tab")
-        return
+        return False
     touch(n.cx, n.cy)
     time.sleep(3)
+    return True
+
+
+def puppet(side):
+    """Puppet's four buttons: off the small picture, a pin dragged out, its type changed, a pin dropped back on them."""
+    if not puppet_tab(side):
+        return
     see("puppet")
     dp = j.DENSITY
 

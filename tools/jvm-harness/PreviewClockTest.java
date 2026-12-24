@@ -74,7 +74,7 @@ public class PreviewClockTest {
         return new long[]{clipDuration - src, src};
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws java.io.IOException {
         Random r = new Random(20261124L);
 
         // 1. Where the preview was right, nothing moves.
@@ -247,6 +247,25 @@ public class PreviewClockTest {
         check("span helpers: a speed of 0 leaves the span alone (the hand lines divided by zero)",
                 PreviewClock.editorSpan(0f, 500L) == 500L && PreviewClock.mediaSpan(0f, 500L) == 500L
                         && PreviewClock.editorSpanRound(0d, 500L) == 500L);
+
+        // ── the clip at a moment ─────────────────────────────────────────────
+        // Four clips of 3 s, 0.5 s blends after the first three. Overlapped they start at 0, 2.5, 5 and 7.5 s.
+        Clip[] four = {clip(3_000, 1f), clip(6_000, 2f), clip(1_500, 0.5f), clip(3_000, 1f)};
+        Timeline lapped = timeline(four, new long[][]{{0, 500}, {1, 500}, {2, 500}});
+        lapped.setClipsOverlapAtTransitions(true);
+        check("overlapped clips start at 0, 2500, 5000, 7500", lapped.getClipStartMs(1) == 2_500 && lapped.getClipStartMs(2) == 5_000
+                && lapped.getClipStartMs(3) == 7_500);
+        check("inside a blend the outgoing clip owns the moment", PreviewClock.clipAt(lapped, 2_700) == 0 && PreviewClock.clipAt(lapped, 5_499) == 1);
+        check("8.2 s is the fourth clip (a sum of lengths said the third)", PreviewClock.clipAt(lapped, 8_200) == 3);
+        check("past the end: the last; no clips: none", PreviewClock.clipAt(lapped, 99_000) == 3 && PreviewClock.clipAt(new Timeline(), 0) == -1);
+        lapped.setClipsOverlapAtTransitions(false);
+        boolean sums = true;
+        for (long ms = 0; ms < 12_000; ms += 50) sums &= PreviewClock.clipAt(lapped, ms) == ms / 3_000;
+        check("end to end it is the plain sum of the lengths", sums);
+        String chat = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
+                "app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java")), java.nio.charset.StandardCharsets.UTF_8);
+        check("the player's tick, the preview after an Undo and Joybot all ask it", act.split("PreviewClock.clipAt\\(", -1).length == 3
+                && chat.split("PreviewClock.clipAt\\(", -1).length == 3);
 
         System.out.println("PreviewClockTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

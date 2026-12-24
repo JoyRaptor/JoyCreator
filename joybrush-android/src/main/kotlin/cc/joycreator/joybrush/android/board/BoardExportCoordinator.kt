@@ -29,7 +29,9 @@ class BoardExportCoordinator(private val activity: Activity,
     private val choose: (BoardExportRequest, String, String) -> Unit,
     private val refusal: (String) -> Unit,
     private val frost: (android.graphics.Canvas,android.view.View) -> Unit = { _,_ -> },
-    private val refreshBackdrop: (() -> Unit) -> Unit = {}) {
+    private val refreshBackdrop: (() -> Unit) -> Unit = {},
+    /** The sheet went up or came down. It is see-through, so what stands under it is put away meanwhile. */
+    private val covering: (Boolean) -> Unit = {}) {
     private var dialog: Dialog? = null
     private val panels=BoardPanels(activity)
 
@@ -165,7 +167,8 @@ class BoardExportCoordinator(private val activity: Activity,
             setContentView(container,ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(272)))
             window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setOnDismissListener { panels.close(); sheet.stopInteractions() }
+            setOnDismissListener { panels.close(); sheet.stopInteractions(); if (dialog == null || dialog === this) covering(false) }
+            covering(true)
             show()
             window?.setGravity(Gravity.BOTTOM)
             window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT)

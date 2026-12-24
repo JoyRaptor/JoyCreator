@@ -11,6 +11,14 @@ import org.junit.Test
 class WorkingSaveNoticeTest {
     private val full = "${ArchivePlain.NO_SPACE} could not save current.joybrush: write failed: ENOSPC"
 
+    @Test fun aSlowSaveWithNothingUnsavedOwesNothing() {
+        val notice = WorkingSaveNotice()
+        assertTrue(notice.nothingOwed(WorkingSaveNotice.TOO_SLOW, 0, true))
+        assertTrue(!notice.nothingOwed(WorkingSaveNotice.TOO_SLOW, 1, true))
+        assertTrue(!notice.nothingOwed(WorkingSaveNotice.TOO_SLOW, 0, false))
+        assertTrue(!notice.nothingOwed(full, 0, true))
+    }
+
     @Test fun aDrawingNearTheLargestIsSaidOnceAndTooBigSaysWhatToDo() {
         val notice = WorkingSaveNotice()
         assertTrue(notice.saved(nearlyFull = true)!!.contains("merge or delete some layers"))

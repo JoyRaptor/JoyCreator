@@ -30,6 +30,12 @@ class WorkingSaveNotice {
     /** A save failed and none has landed since: what is on the screen is not all on disk. */
     val unsaved: Boolean get() = toldAt != null
 
+    /**
+     * A save that only ran out of time when the file already holds every change owes nothing: saying it failed, and on
+     * the next open "the last save didn't finish", alarms over marks that were never at risk.
+     */
+    fun nothingOwed(problem: String?, changes: Int, onDisk: Boolean): Boolean = problem == TOO_SLOW && changes == 0 && onDisk
+
     /** The words to show when a save lands, or null. [nearlyFull]: close to the biggest a file can be; said once. */
     fun saved(nearlyFull: Boolean = false): String? {
         val again = toldAt != null

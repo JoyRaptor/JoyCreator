@@ -19,6 +19,12 @@ class PaperResourcesTest {
         assertFalse(loaded.paper.light)
         assertContentEquals(byteArrayOf(18, 52, 86, -1), loaded.render(RectPx(0, 0, 1, 1)))
     }
+    /** PAP-c: a 2048 px paper on a phone with no room left closed the app. */
+    @Test fun aPhoneWithNoRoomShowsThePlainColourAndSaysSo() {
+        val loaded = PaperResources.load(Paper("#123456", textureId = "pulp_artisan")) { throw OutOfMemoryError("test") }
+        assertTrue(loaded.warnings.single().contains("surface_pulp_artisan.png"))
+        assertContentEquals(byteArrayOf(18, 52, 86, -1), loaded.render(RectPx(0, 0, 1, 1)))
+    }
     @Test fun packagedCatalogueResolvesItsSurfaceFileAndKeepsRgbaData() {
         val pixels = byteArrayOf(-128, -128, 40, 6)
         val loaded = PaperResources.load(Paper("#123456", textureId = "pulp_artisan", light = false)) {

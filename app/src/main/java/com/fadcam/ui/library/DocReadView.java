@@ -228,6 +228,7 @@ public final class DocReadView extends android.view.View {
         float keep = progress();
         DocPage was = page;
         float at = scroll;
+        long began = android.os.SystemClock.elapsedRealtime();
         page = DocPage.of(text, colW, look, measurer, pictures);
         drawer.setDocument(page);
         setBackgroundColor(look.background);                             // the margins match the page
@@ -247,7 +248,8 @@ public final class DocReadView extends android.view.View {
             toHeading = null;
         }
         FLog.i(TAG, "shown look=" + DocLooks.CLEAN_DARK + " lines=" + page.layout.lines.size()
-                + " height=" + Math.round(page.layout.height) + " width=" + Math.round(colW));
+                + " height=" + Math.round(page.layout.height) + " width=" + Math.round(colW)
+                + " ms=" + (android.os.SystemClock.elapsedRealtime() - began));
         synchronized (page.measurer) {
             access.laidOut(page.layout, page.measurer);
         }

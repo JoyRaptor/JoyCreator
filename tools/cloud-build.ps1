@@ -9,7 +9,7 @@
 #   .\tools\cloud-build.ps1 sign  [aab]             release only: signs the bundle with the Play upload key, on this PC
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
-#                                                   suites: all (default) or any of jb-core,jb-androidkit,jb-android,studio,joybot
+#                                                   suites: all (default) or any of jb-core,jb-gl,jb-androidkit,jb-android,studio,joyfolder,joybot
 #   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33|phone2g] [apkRunId] [defaultDebug|playRelease]
 #                                                   (apkRunId: reuse the APK of an earlier emulator run, skipping the 6 minute build)
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),

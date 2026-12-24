@@ -1,6 +1,7 @@
 package com.fadcam.joyfolder;
 
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -65,31 +66,80 @@ public final class DocText {
         public final boolean bom;
         public final String newline;    // "\r\n" or "\n": what the file used (its first line ending)
 
+        /** The letters it was written in: UTF-8 nearly always. */
+        final Charset charset;
+
         public Text(String body, boolean bom, String newline) {
+            this(body, bom, newline, StandardCharsets.UTF_8);
+        }
+
+        Text(String body, boolean bom, String newline, Charset charset) {
             this.body = body;
             this.bom = bom;
             this.newline = newline;
+            this.charset = charset;
+        }
+
+        /** Other words in a file written the same way. */
+        public Text with(String words) {
+            return new Text(words, bom, newline, charset);
         }
     }
 
+    private static final Charset WINDOWS = Charset.isSupported("windows-1252") ? Charset.forName("windows-1252") : StandardCharsets.ISO_8859_1;
+
+    /**
+     * Read a file's words in whatever letters it was written: UTF-8, "Unicode" (UTF-16) as Windows' Notepad saved it, or an
+     * older Windows text file. Read as UTF-8 those showed boxes, and an edit saved the boxes over the letters (12-24).
+     */
     public static Text decode(byte[] bytes) {
-        boolean bom = bytes.length >= 3 && (bytes[0] & 0xFF) == 0xEF && (bytes[1] & 0xFF) == 0xBB && (bytes[2] & 0xFF) == 0xBF;
-        String s = new String(bytes, bom ? 3 : 0, bytes.length - (bom ? 3 : 0), StandardCharsets.UTF_8);
+        Charset cs = charsetOf(bytes);
+        String s = new String(bytes, cs);
+        boolean bom = !s.isEmpty() && s.charAt(0) == '\uFEFF';
+        if (bom) s = s.substring(1);
         int lf = s.indexOf('\n');
         String nl = lf > 0 && s.charAt(lf - 1) == '\r' ? "\r\n" : "\n";
-        return new Text(s.replace("\r\n", "\n"), bom, nl);
+        return new Text(s.replace("\r\n", "\n"), bom, nl, cs);
     }
 
-    /** The bytes for {@code body} written the way {@code like} was (its mark and line endings). */
+    private static Charset charsetOf(byte[] b) {
+        int n = b.length;
+        if (n >= 2 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xFE) return StandardCharsets.UTF_16LE;
+        if (n >= 2 && (b[0] & 0xFF) == 0xFE && (b[1] & 0xFF) == 0xFF) return StandardCharsets.UTF_16BE;
+        int look = Math.min(n, 512) & ~1, even = 0, odd = 0;                  // no mark: every other byte of plain words is 0
+        for (int i = 0; i < look; i += 2) {
+            if (b[i] == 0) even++;
+            if (b[i + 1] == 0) odd++;
+        }
+        if (look >= 4 && odd * 4 > look && even * 8 < odd) return StandardCharsets.UTF_16LE;
+        if (look >= 4 && even * 4 > look && odd * 8 < even) return StandardCharsets.UTF_16BE;
+
+        int good = 0, bad = 0;                                                // letters past plain English that are UTF-8, and bytes that are not
+        boolean none = false;
+        for (int i = 0; i < n; ) {
+            int c = b[i] & 0xFF;
+            if (c < 0x80) { i++; continue; }
+            int more = c >= 0xC2 && c <= 0xDF ? 1 : c >= 0xE0 && c <= 0xEF ? 2 : c >= 0xF0 && c <= 0xF4 ? 3 : 0, k = 1;
+            while (k <= more && i + k < n && (b[i + k] & 0xC0) == 0x80) k++;
+            if (more > 0 && (k > more || i + k >= n)) good++;                 // the last letter may be cut (only the start was read)
+            else {
+                bad++;
+                if (c == 0x81 || c == 0x8D || c == 0x8F || c == 0x90 || c == 0x9D) none = true;
+            }
+            i += k;
+        }
+        if (bad == 0 || good > bad) return StandardCharsets.UTF_8;            // one bad byte does not make it another kind of file
+        return none ? StandardCharsets.ISO_8859_1 : WINDOWS;                  // bytes Windows has no letter for must come back as they were
+    }
+
+    /** The bytes for {@code body} written the way {@code like} was (its letters, mark and line endings). */
     public static byte[] encode(String body, Text like) {
         String s = body.replace("\r\n", "\n");
         if (like != null && "\r\n".equals(like.newline)) s = s.replace("\n", "\r\n");
-        byte[] b = s.getBytes(StandardCharsets.UTF_8);
-        if (like == null || !like.bom) return b;
-        byte[] out = new byte[b.length + 3];
-        out[0] = (byte) 0xEF; out[1] = (byte) 0xBB; out[2] = (byte) 0xBF;
-        System.arraycopy(b, 0, out, 3, b.length);
-        return out;
+        if (like != null && like.bom) s = '\uFEFF' + s;
+        Charset cs = like == null ? StandardCharsets.UTF_8 : like.charset;
+        if (!cs.newEncoder().canEncode(s)) cs = StandardCharsets.UTF_8;       // letters the old kind has no room for
+        return s.getBytes(cs);
     }
 
     // ── Saving ───────────────────────────────────────────────────────────

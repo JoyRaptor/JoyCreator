@@ -39,7 +39,10 @@ public final class DocPictures implements DocLayout.Pictures {
     /** Longest side a picture is kept at: sharp across a page 960 px wide and in a 1080p film. */
     private static final int MAX_SIDE = 1600;
     private static final int MAX_FILE = 48 * 1024 * 1024;
-    private static final int MAX_PICTURES = 40;
+    private static final int MAX_PICTURES = 200;
+    /** What one document's pictures may take together: past about a dozen, each is kept a little smaller (12-24: 40 photos took 300 MB, the 41st was left out). */
+    private static final long ROOM = 128L << 20;
+    private static final int LEAST_SIDE = 480;
     private static final long RESCAN_MS = 60_000L;
 
     /** Decoded pictures by path, size and time; shared by every room, let go by the garbage collector once evicted. */
@@ -92,11 +95,15 @@ public final class DocPictures implements DocLayout.Pictures {
         JoyFolder jf = JoyFolderHome.open(c.getApplicationContext());
         if (jf == null) return last(docRel);
         Map<String, Bitmap> got = new HashMap<>();
+        java.util.Set<String> all = new java.util.HashSet<>();
+        for (Block b : blocks) if (b.kind == Block.Kind.PICTURE) all.add(b.src);
+        final int side = sideFor(all.size());
+        all.clear();
         for (Block b : blocks) {
-            if (b.kind != Block.Kind.PICTURE || got.containsKey(b.src) || got.size() >= MAX_PICTURES) continue;
+            if (b.kind != Block.Kind.PICTURE || !all.add(b.src) || got.size() >= MAX_PICTURES) continue;      // a missing one is looked for once
             try {
                 String at = find(jf, docRel, b.src);
-                Bitmap bm = at == null ? null : load(jf, at);
+                Bitmap bm = at == null ? null : load(jf, at, side);
                 if (bm != null) got.put(b.src, bm);
                 else Log.i(TAG, "picture not found or not readable: " + b.src);
             } catch (Exception | OutOfMemoryError e) {
@@ -106,6 +113,11 @@ public final class DocPictures implements DocLayout.Pictures {
         DocPictures p = got.isEmpty() ? NONE : new DocPictures(got);
         LAST.put(docRel, p);
         return p;
+    }
+
+    /** The longest side each of {@code n} pictures is kept at. */
+    static int sideFor(int n) {
+        return Math.max(LEAST_SIDE, Math.min(MAX_SIDE, (int) Math.sqrt(ROOM / 4.0 / Math.max(1, Math.min(n, MAX_PICTURES)))));
     }
 
     @Nullable
@@ -159,10 +171,10 @@ public final class DocPictures implements DocLayout.Pictures {
     }
 
     @Nullable
-    private static Bitmap load(@NonNull JoyFolder jf, @NonNull String rel) throws java.io.IOException {
+    private static Bitmap load(@NonNull JoyFolder jf, @NonNull String rel, int most) throws java.io.IOException {
         JoyFs.Entry e = jf.fs.stat(rel);
         if (e == null || e.size > MAX_FILE) return null;
-        String key = rel + "|" + e.size + "|" + e.modified;
+        String key = rel + "|" + e.size + "|" + e.modified + "|" + most;
         Bitmap b = CACHE.get(key);
         if (b != null) return b;
         byte[] bytes = jf.readAll(rel);
@@ -171,13 +183,13 @@ public final class DocPictures implements DocLayout.Pictures {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
         if (o.outWidth <= 0 || o.outHeight <= 0) return null;
         int side = Math.max(o.outWidth, o.outHeight), sample = 1;
-        while (side / (sample * 2) >= MAX_SIDE) sample *= 2;
+        while (side / (sample * 2) >= most) sample *= 2;
         o = new BitmapFactory.Options();
         o.inSampleSize = sample;
         b = BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
         if (b == null) return null;
         Matrix m = upright(bytes);
-        float k = Math.min(1f, MAX_SIDE / (float) Math.max(b.getWidth(), b.getHeight()));
+        float k = Math.min(1f, most / (float) Math.max(b.getWidth(), b.getHeight()));
         if (k < 1f || !m.isIdentity()) {
             m.postScale(k, k);
             b = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);

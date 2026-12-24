@@ -33,7 +33,7 @@ const input={vertex:fs.readFileSync(path.join(root,'shaders/jb_paper_bg.vert'),'
   async function texture(base64,unit){
    gl.activeTexture(gl.TEXTURE0+unit);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
    if(base64){const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0));
-    const image=await createImageBitmap(new Blob([bytes],{type:'image/png'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
+    const image=await createImageBitmap(new Blob([bytes],{type:base64.startsWith('/9j/')?'image/jpeg':'image/png'}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,image);image.close();
    }else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([127,127,128,64]));
    gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);

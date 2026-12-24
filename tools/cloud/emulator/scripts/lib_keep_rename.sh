@@ -125,7 +125,7 @@ if ! tap_text "Joybot: share, edit" >/dev/null; then tap 540 700; settle 1; tap_
 settle 5
 shot player_joybot
 # Joybot's suggestions are a row that slides; this one may be off its right end
-for i in 1 2 3 4 5 6 7 8; do
+for i in $(seq 1 20); do   # it is the 19th button and a swipe moves the row about 350 pixels
     dump; [ -n "$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Save this frame")" ] && break   # tap: only one with a size; count sees those past the edge
     adb shell input swipe 900 1954 400 1954 500; settle 1
 done

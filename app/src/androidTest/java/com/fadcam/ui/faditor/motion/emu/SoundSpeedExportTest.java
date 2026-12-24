@@ -77,7 +77,7 @@ public final class SoundSpeedExportTest {
     }
 
     /** A mono 16-bit TEST sound: silence with a 40 ms 1 kHz click at each of {@code clicksMs}. */
-    private static void writeClicks(File out, long durMs, long[] clicksMs) throws Exception {
+    static void writeClicks(File out, long durMs, long[] clicksMs) throws Exception {
         int n = (int) (durMs * RATE / 1000);
         short[] s = new short[n];
         for (long c : clicksMs) {
@@ -138,7 +138,7 @@ public final class SoundSpeedExportTest {
     }
 
     /** Where the clicks are heard in {@code f}, ms from its start: the starts of loud runs of 10 ms windows. */
-    private static List<Long> clicksIn(File f) throws Exception {
+    static List<Long> clicksIn(File f) throws Exception {
         MediaExtractor ex = new MediaExtractor();
         ex.setDataSource(f.getAbsolutePath());
         int track = -1;

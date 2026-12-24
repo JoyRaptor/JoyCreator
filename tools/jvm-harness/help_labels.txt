@@ -503,6 +503,7 @@ studio_layer_order	Old layer order here	app/src/main/res/values/strings_studio_m
 studio_effect_picker	＋ Add effect	app/src/main/res/values/strings_drawer_audit.xml	<string name="faditor_fx_add">＋ Add effect<
 studio_effect_picker	Generate	app/src/main/res/values/strings_studio_polish.xml	<string name="fx_family_generate">Generate<
 studio_effect_picker	Brushed Metal	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxTextLabDefs.java	"brushed_metal", "Brushed Metal"
+studio_link_pin	Names	app/src/main/res/values/strings_links.xml	<string name="links_pick_bar_list">Names<
 studio_link_pin	Follow what?	app/src/main/res/values/strings_studio_pinpicker.xml	<string name="studio_pinpick_title">Follow what?<
 studio_link_pin	The picture itself	app/src/main/res/values/strings_studio_pinpicker.xml	<string name="studio_pinpick_whole">The picture itself<
 studio_sprite_effects	Effects	app/src/main/res/values/strings_studio_polish.xml	<string name="drawer_tab_effects">Effects<

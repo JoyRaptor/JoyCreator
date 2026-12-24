@@ -24,11 +24,24 @@ public class LongTakeTest {
 
     @Before public void ready() { t = new TakeTrouble(); }
 
-    @After public void back() { if (t != null) t.back(); }
+    @After public void back() {
+        com.fadcam.media.FileLine.slowOpenForTest = 0;
+        if (t != null) t.back();
+    }
 
-    @Test public void cameraInManyFiles() throws Exception { many(true, 200); }
+    /** The storage takes three seconds to give each next file: the picture does not stand still for it. */
+    @Test public void cameraOnASlowCard() throws Exception { slowCard(true, 90); }
 
-    @Test public void screenInManyFiles() throws Exception { many(false, 100); }
+    @Test public void screenOnASlowCard() throws Exception { slowCard(false, 60); }
+
+    private void slowCard(boolean camera, int seconds) throws Exception {
+        com.fadcam.media.FileLine.slowOpenForTest = 3000;
+        for (TakeTrouble.Piece p : many(camera, seconds, 2)) assertTrue("the picture stood still in " + p, p.pictureHole < 2);
+    }
+
+    @Test public void cameraInManyFiles() throws Exception { many(true, 200, 3); }
+
+    @Test public void screenInManyFiles() throws Exception { many(false, 100, 3); }
 
     /** The chosen folder goes away (a card pulled out) before the second file: the first stays whole and the take goes on. */
     @Test public void theFolderGoesAway() throws Exception {
@@ -73,7 +86,7 @@ public class LongTakeTest {
         assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_new_file"));
     }
 
-    private void many(boolean camera, int seconds) throws Exception {
+    private List<TakeTrouble.Piece> many(boolean camera, int seconds, int files) throws Exception {
         t.pieces(camera ? 3 : 1);
         t.go(camera, true);
         t.filming();
@@ -87,7 +100,7 @@ public class LongTakeTest {
         t.go(camera, false);
         SystemClock.sleep(15_000);
         List<TakeTrouble.Piece> all = t.kept();
-        assertTrue("it was not split: " + all, all.size() >= 3);
+        assertTrue("it was not split: " + all, all.size() >= files);
         for (TakeTrouble.Piece p : all) {
             assertTrue("no picture in " + p, p.pictures > 0);
             assertTrue("no sound in " + p, p.sounds > 0);
@@ -95,5 +108,6 @@ public class LongTakeTest {
         }
         assertTrue("LOST: " + TakeTrouble.seconds(all) + " s kept of " + asked, TakeTrouble.seconds(all) > asked - 3);
         assertEquals("nothing to say", "nothing", t.rig.heard());
+        return all;
     }
 }

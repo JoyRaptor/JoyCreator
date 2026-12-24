@@ -779,7 +779,10 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 - [x] A MusicScape film from Studio, Note 9, phone silent (`MusicScapeFilmTest`, queue entry 1381, build 0a6bdc559): a ten-second song sent, exported in 22 s, played back. 1080 x 1920, 300 pictures, sound and picture both ten seconds. Seven uneven notes: the picture jumps 33, 33, 67, 67, 67, 67, 67 ms after each note, so one or two pictures late and never drifting. The look sits in an upright film as a square with black above and below. The cloud emulator cannot make this film: its video encoder gives up waiting for software drawing.
 - Toddler: 45 mashes in each room, no crash, still in the room. One "not responding" on the emulator at full size, none at half: software drawing, not proven on a phone either way.
 - Moments of doubt: Android's song picker opens on Recent, which was empty; the lobby shows one small line and no picture; MusicScape's way out is one icon; TitleScreen opens on thirteen sliders.
-- Owner's picks, none built: `tasks/screens/music-title-first-20261223/picks.png` (five).
+- [x] Owner's picks 1B 2B 3B 4B 5B (`tasks/screens/music-title-first-20261223/picks.png`), built 12-23. Before and after: `tasks/screens/rooms-picks-20261223/`.
+- Faults only the phone showed: a tap on Adjust this look closed TitleScreen once the pictures were there; Share a video failed every time (the export takes no project without a clip), then came out 192 x 108 (a solid colour counted as the film's size, in Studio too), dark round the edges, and drew the whole song to keep 15 s. All fixed, films looked at.
+- Awkward screens (`PicksAwkwardTest`): 320 dp wide, on its side, text at 1.8, no animations, 300 letters, family emoji, Hebrew with emoji, made again by Android. Joybot was cut off in both rooms at 320 dp and the lobby's headline lay over TITAN: fixed.
+- A look that fills the whole picture upright no longer fades out before the edges, in Studio's preview and film too.
 
 ## 12-23 MusicScape and TitleScreen with awkward things
 | Tried | Before | Now |

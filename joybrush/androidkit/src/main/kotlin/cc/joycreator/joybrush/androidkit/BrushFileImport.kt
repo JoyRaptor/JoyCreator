@@ -91,8 +91,10 @@ object BrushFileImport {
             if (lib.brushes.isEmpty() && kinds.size > 1 && kind != kinds.last()) { reasons += lib.reasons; continue }
             return describe(title, lib.brushes, lib.leftOut, reasons + lib.reasons)
         }
+        // A brush set by its name that nothing could read is nearly always a download that stopped.
+        val cut = name?.substringAfterLast('.', "")?.lowercase()?.trim() in SETS
         return Outcome(emptyList(), emptyList(), reasons,
-            "None of the brushes in \"$title\" could come across. Nothing was added.")
+            "None of the brushes in \"$title\" could come across. Nothing was added." + if (cut) HALF else "")
     }
 
     /** The brush files inside a plain .zip by name, or null when it holds none. Never deeper than one zip. */
@@ -127,6 +129,7 @@ object BrushFileImport {
         return describe(title, brushes, all.flatMap { it.leftOut } + lost, all.flatMap { it.reasons })
     }
 
+    private const val HALF = " The file may be damaged or only half downloaded."
     private const val MOST_INSIDE = 64
     private val SETS = setOf("abr", "brushset", "brush", "bundle", "kpp", "myb")
 

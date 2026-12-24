@@ -1103,7 +1103,7 @@ object KritaImport {
             val materializedTip = pictureTip ?: if (materialized != null) storedTip?.let { materialized.png(it.bytes) } else null
             if (pictureTip != null) {
                 tip = checkNotNull(materialized).tip(tip)
-                if (pictureIsInk) tip = tip.copy(sampled = tip.sampled!!.copy(coverage = SampleCoverage.luminance, invert = true))
+                if (pictureIsInk) tip = tip.copy(sampled = tip.sampled!!.copy(coverage = SampleCoverage.luminance, invert = false))
             } else if (materializedTip != null) {
                 tip = checkNotNull(materialized).tip(tip)
                 size = materializedTip.dimensions.width.toFloat()

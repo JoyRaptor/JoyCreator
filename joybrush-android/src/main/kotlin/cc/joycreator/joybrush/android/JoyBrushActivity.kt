@@ -1846,11 +1846,18 @@ class JoyBrushActivity : Activity() {
                 // The sheet stands clear of the keyboard itself; Android sliding the whole room up as well would hide it.
                 if (on) window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING)
                 popovers.sheetToTop(on)
+                hideBehindFind(on)
             })
         // Full width on a phone (the Note 9 at its dense setting is ~548 dp); capped on a tablet so strokes stay readable.
         val keys = window.attributes.softInputMode
         popovers.showSheet(drawer, maxWidthDp = 600f, alignEnd = placement.edge == StripPlacement.Edge.RIGHT,
-            onClosed = { window.setSoftInputMode(keys) })
+            onClosed = { window.setSoftInputMode(keys); hideBehindFind(false) })
+    }
+
+    /** The drawer is glass: while it stands at the top to be typed in, the bar and the strip would show through its words. */
+    private fun hideBehindFind(on: Boolean) {
+        val views = if (columnOpen) listOf<View>(topBar, strip, hairline, column) else listOf<View>(topBar, strip, hairline)
+        for (v in views) v.visibility = if (on) View.INVISIBLE else if (chromeShown) View.VISIBLE else View.GONE
     }
 
     private fun askForBrushes() { paintedSinceImport = false; brushImports.ask() }

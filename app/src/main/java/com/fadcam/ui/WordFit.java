@@ -42,6 +42,11 @@ public final class WordFit {
         shrinkWhenCut(tv, floorDp / Math.max(1f, tv.getResources().getConfiguration().fontScale));
     }
 
+    /** {@link #shrinkToKeep}, its smallest size given as drawn ({@code floorDp}): with the usual text nothing changes. */
+    public static void bigWhileKeeping(@NonNull TextView title, @NonNull View last, float floorDp) {
+        shrinkToKeep(title, last, floorDp / Math.max(1f, title.getResources().getConfiguration().fontScale));
+    }
+
     /** Step a row's title down until {@code last}, the row's fixed-size last button, is wholly inside the row. */
     public static void shrinkToKeep(@NonNull TextView title, @NonNull View last, float minSp) {
         watch(title, () -> {

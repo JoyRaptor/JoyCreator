@@ -82,6 +82,17 @@ class ChromeKit(val context: Context) {
      */
     fun words(v: android.widget.TextView) { v.typeface = JbType.body(context) }
 
+    /** Big words on a small screen: a row of two things has room for one. */
+    val tight: Boolean get() = context.resources.configuration.run { fontScale > 1.3f && screenWidthDp < 380 }
+
+    /** Words that keep to one line [widthDp] wide: the biggest text steps down only as far as it must. */
+    fun oneLine(v: android.widget.TextView, widthDp: Float): android.widget.TextView = v.apply {
+        maxLines = 1
+        val room = dp(widthDp) - compoundPaddingLeft - compoundPaddingRight
+        val wide = paint.measureText(text.toString())
+        if (wide > room) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, kotlin.math.floor(textSize * room / wide))
+    }
+
     fun title(v: android.widget.TextView) { v.typeface = JbType.display(context) }
 
     /** Every tappable thing is labelled (visual language §2): hover label = TalkBack name = tooltip. */

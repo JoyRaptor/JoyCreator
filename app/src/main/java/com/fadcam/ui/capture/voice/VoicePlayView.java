@@ -98,11 +98,13 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         undo = VoiceUi.iconButton(c, R.drawable.undo_24px, R.string.voice_undo);
         undo.setOnClickListener(v -> engine.undo());
         top.addView(undo, new LayoutParams(small, small));
+        for (TextView p : new TextView[]{listToggle, marksToggle, newPill}) com.fadcam.ui.WordFit.bigWhileKeeping(p, undo, 11f);
         addView(top, matchWrap());
 
         // the place, large, and the length under it
         clock = new TextView(c);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 48);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 48);   // large as drawn, on one line
+        clock.setSingleLine(true);
         clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         clock.setFontFeatureSettings("tnum");
         clock.setGravity(Gravity.CENTER);

@@ -39142,6 +39142,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void slidePictureUnder(int drawerHeightPx) {
         View container = findViewById(R.id.player_container);
         if (container == null) return;
+        if (previewPip != null) previewPip.stepBelow(drawerHeightPx);
         // Travel room measured from the picture's real rectangle, so the picture slides down
         // until its BOTTOM edge reaches the slot and then stops. Clipping it would defeat the
         // point: the reflow exists to show MORE of the picture beside an open drawer.

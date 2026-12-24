@@ -204,6 +204,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
                     android:fontFamily="@font/joy_body"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/capture_ui_screen_note"
                     android:textColor="@color/s_ink_dim"
                     android:textSize="13sp" />

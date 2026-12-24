@@ -239,6 +239,8 @@ public final class ObjectDrawer extends LinearLayout {
     private final LinearLayout placeLine = new LinearLayout(getContext());
     /** The longest the name may be drawn when there is room. */
     private int titleCap;
+    /** The drawer's width the header was last fitted to. */
+    private int fittedWidth;
     /** The tab strip's width when last laid out; 0 before that. */
     private int stripWidth;
     /** The {@code .dt} row the tabs live in, and its scroller (right-edge fade on overflow). */
@@ -291,7 +293,8 @@ public final class ObjectDrawer extends LinearLayout {
      * Beside the picture the drawer is 360 dp wide, and there the name, the font button and the toggles alone filled the
      * one header line: Text's other tabs had no width at all and the ✕ was cut by the edge. When the line cannot hold
      * everything, the tabs (and the drawer's own extra button) get a line of their own; beside the picture that covers
-     * nothing. Dropped down over the picture the one line stays, as the owner asked.
+     * nothing. Dropped down over the picture the one line stays, as the owner asked, until even a short name would push
+     * the close button off the screen (the biggest text on a small phone).
      */
     private void fitHeader() {
         android.view.ViewGroup.LayoutParams own = getLayoutParams();
@@ -300,7 +303,16 @@ public final class ObjectDrawer extends LinearLayout {
                 + dp(32) * toggles.size() + (pencilView.getVisibility() == VISIBLE ? wide(pencilView) : 0)
                 + (leadingView != null ? wide(leadingView) : 0);
         titleView.setMaxWidth(titleCap);
-        boolean two = width > 0 && fixed + wide(titleView) + (middleView != null ? wide(middleView) + dp(6) : 0)
+        boolean over = false;
+        if (sideEdge == 0) {
+            int window = getParent() instanceof View ? ((View) getParent()).getWidth() : 0;
+            if (window == 0) window = getResources().getDisplayMetrics().widthPixels;
+            int room = window - fixed - (middleView != null ? wide(middleView) + dp(6) : 0);
+            over = room < Math.min(wide(titleView), dp(48));
+            if (over) width = window;
+            else titleView.setMaxWidth(Math.min(titleCap, room));
+        }
+        boolean two = over || width > 0 && fixed + wide(titleView) + (middleView != null ? wide(middleView) + dp(6) : 0)
                 + (tabs.size() > 1 ? wide(tabRow) : 0) > width;
         // A sound has eight buttons up here: the name was squeezed to three letters and the close button pushed off the edge.
         int own2 = two && width - fixed < dp(64) ? placeToggles.size() + (frostSource != null ? 1 : 0) : 0;
@@ -809,6 +821,10 @@ public final class ObjectDrawer extends LinearLayout {
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
+        if (r - l != fittedWidth) {   // the window turned or was split
+            fittedWidth = r - l;
+            post(this::fitHeader);
+        }
         reportHeight();
     }
 

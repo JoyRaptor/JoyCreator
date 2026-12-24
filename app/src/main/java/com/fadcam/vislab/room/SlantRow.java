@@ -66,6 +66,7 @@ final class SlantRow extends LinearLayout {
         lp.setMarginEnd(Math.round(3.5f * c.getResources().getDisplayMetrics().density));
         cell.setLayoutParams(lp);
         TextView ic = Ui.icon(c, ligature, 15, Studio.INK);
+        ic.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);   // a picture: the room is the words
         cell.addView(ic);
         TextView tv = Ui.text(c, label, 11, Studio.INK_DIM, true, 700);
         tv.setSingleLine(true);
@@ -89,7 +90,7 @@ final class SlantRow extends LinearLayout {
         chips.add(cell);
         icons.add(ic);
         labels.add(tv);
-        com.fadcam.ui.WordFit.shrinkWhenCut(tv, 8f);   // large text on a small phone ran "Microphone" off its chip
+        com.fadcam.ui.WordFit.bigWhenItFits(tv, 8f);   // large text on a small phone ran "Microphone" off its chip
         addView(cell);
         paint(index);
     }

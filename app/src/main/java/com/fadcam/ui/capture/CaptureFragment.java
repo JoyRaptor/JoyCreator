@@ -212,6 +212,9 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         dress(c);
         buildModes(c);
         CaptureJoybot.add(this, v.findViewById(R.id.capture_top));   // BOT2-d: his orb after the toggle
+        View orb = v.findViewWithTag(CaptureJoybot.TAG);
+        // The biggest text on a small phone cut "Audio" and pushed Joybot off the screen.
+        for (TextView b : modeButtons) com.fadcam.ui.WordFit.bigWhileKeeping(b, orb, 12f);
         info = new CaptureInfo(v.findViewById(R.id.capture_info));
         whenSlot = v.findViewById(R.id.capture_when);
         when = new CaptureWhen(v.findViewById(R.id.capture_when));

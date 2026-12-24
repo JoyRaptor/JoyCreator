@@ -3917,7 +3917,7 @@ open class JoyBrushActivity : Activity() {
         }, { palettes = it })
         shelf.draw(palettes)
         box.addView(shelf.view)
-        box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") { openFullColourPicker() })
+        box.addView(kit.oneLine(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") { openFullColourPicker() } as TextView, WHEEL_DP.toFloat()))
         popovers.show(box, strip.swatch, Popovers.Side.BESIDE)
     }
 
@@ -6029,10 +6029,10 @@ open class JoyBrushActivity : Activity() {
         }
         box.addView(wheel, LinearLayout.LayoutParams(dp(WHEEL_DP), dp(WHEEL_DP)))
         box.addView(pair, LinearLayout.LayoutParams(dp(WHEEL_DP) - dp(24), dp(22)).apply { topMargin = dp(8) })
-        box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") {
+        box.addView(kit.oneLine(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") {
             // Opens on what the wheel showed (already applied as its panel closed), not on the colour before it.
             ColorPickerDialog.show(this, "Colour", now, false, { _ -> }, { picked -> if (picked != null) onPicked(picked) })
-        })
+        } as TextView, WHEEL_DP.toFloat()))
         popovers.show(box, anchor, Popovers.Side.BESIDE, onClosed = { if (now != before) onPicked(now) })
     }
 

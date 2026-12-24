@@ -80,6 +80,13 @@ public class PickSettingsSheet extends BottomSheetDialogFragment {
             });
             chips.addView(both[i]);
         }
+        // Two choices that do not fit side by side (the biggest text on a small phone) stand one above the other.
+        int need = 0;
+        for (TextView b : both) {
+            b.measure(0, 0);
+            need += b.getMeasuredWidth() + SheetKit.dp(c, 8);
+        }
+        if (need > c.getResources().getDisplayMetrics().widthPixels - 2 * side) chips.setOrientation(LinearLayout.VERTICAL);
         block.addView(chips);
         return block;
     }

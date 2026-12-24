@@ -428,6 +428,12 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         wordsNudge.setSingleLine(true);
         wordsNudge.setPadding(0, 0, dp(14), 0);
         wordsNudge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // Never on top of the words themselves (the biggest text wrote it over TITAN).
+        wordsNudge.getViewTreeObserver().addOnPreDrawListener(() -> {
+            float words = wordsBox.getPaint().measureText(wordsBox.getText().toString()) + wordsBox.getPaddingLeft();
+            wordsNudge.setAlpha(words + dp(8) > wordsNudge.getLeft() ? 0f : 1f);
+            return true;
+        });
         wordsHold.addView(wordsNudge, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.END));
         wordsRow.addView(wordsHold, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView replay = iconButton("replay", "Play the arrival again", v -> {

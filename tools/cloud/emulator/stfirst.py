@@ -504,7 +504,7 @@ def add_video(p, names, ask=False):
 
 def order(want, words):
     names, t = film()       # told apart by their lengths: not every clip carries a name
-    got = ["Blank" if "Blank" in n else {5: "beach", 4: "dog", 3: "cat", 2: "fox"}.get(round((c["outPointMs"] - c["inPointMs"]) / 1000), "?")
+    got = ["Blank" if "Blank" in n else {5: "beach", 4: "dog", 3: "cat", 2: "fox", 14: "owl"}.get(round((c["outPointMs"] - c["inPointMs"]) / 1000), "?")
            for n, c in zip(names, t.get("clips", []))]
     check(got == want, "%s: %s" % (words, got))
     shot("film_" + "_".join(x[0] if x else "x" for x in got))

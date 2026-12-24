@@ -8003,14 +8003,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!project.getTimeline().isEmpty() && target < totalEffectiveMs()) editorTimeline.seekToTimelineMs(target);
         else {
             editorTimeline.seekToTimelineMs(totalEffectiveMs());   // the film rests on its last frame, as after a scrub
-            playheadPastFilm(target);
+            goPastFilm(target);
             seekAudioPlayersToPlayhead();
         }
         updatePlayPauseButton(false);
     }
 
     /** The playhead goes to {@code ms}, past the film's end or with no film: every layer, caption and readout follows. */
-    private void playheadPastFilm(long ms) {
+    private void goPastFilm(long ms) {
         editorTimeline.setPlayheadPositionMs(ms);
         updateCurrentTimeDisplay(project.getTimeline().isEmpty() ? 0L : segmentRelativeForAbsolute(totalEffectiveMs()));
     }
@@ -8019,7 +8019,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!audioTailActive || project == null || !project.getTimeline().isEmpty()) return;
         long ms = Math.min(markerDurationMs(), audioTailStartMs + android.os.SystemClock.elapsedRealtime() - audioTailStartWall);
         ms = Math.min(markerDurationMs(), jumpAudioClockOverCut(ms));
-        playheadPastFilm(ms);
+        goPastFilm(ms);
         if (ms >= markerDurationMs()) {
             audioTailActive = false; pauseAudioPlayer(); updatePlayPauseButton(false);
             if (markerState == null || !markerState.loopEnabled) markerPlaybackRequested = false;
@@ -15676,7 +15676,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 FLog.d(TAG, "Audio-tail ended at " + playheadMs + "ms");
             }
 
-            playheadPastFilm(playheadMs);   // every layer, as inside the film
+            goPastFilm(playheadMs);   // every layer, as inside the film
             return;
         }
 
@@ -20144,7 +20144,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             lastPlayheadAbsoluteMs = undoEndMs - 1;
             seekForTheEditor(lastPlayheadAbsoluteMs);
         }
-        if (staysPast) playheadPastFilm(lastPlayheadAbsoluteMs);
+        if (staysPast) goPastFilm(lastPlayheadAbsoluteMs);
         else updateCurrentTimeDisplay(segmentRelativeForAbsolute(Math.max(0L, lastPlayheadAbsoluteMs)));
         refreshTotalTimeDisplay();
 

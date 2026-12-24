@@ -1801,13 +1801,7 @@ public final class LayerRowRenderer {
 
     /** §4.5: per-OBJECT eye — a hidden object's row item ghosts like a hidden track's. */
     private static boolean isObjectHidden(@NonNull TimedItem item) {
-        if (item.getTextOverlay() != null) return item.getTextOverlay().isHidden();
-        if (item.getSprite() != null) return item.getSprite().isHidden();
-        if (item.getWaveform() != null) return item.getWaveform().isHidden();
-        if (item.getClip() != null && item.getClip().isOverlayClip()) {
-            return item.getClip().isHiddenObject();
-        }
-        return false;
+        return item.isPayloadHidden();
     }
 
     private void drawExpandedItems(@NonNull Canvas canvas, @NonNull RowLayout row,

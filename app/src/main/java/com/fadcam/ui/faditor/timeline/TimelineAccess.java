@@ -16,11 +16,14 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.RangeInfoCom
 import androidx.customview.widget.ExploreByTouchHelper;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.gltransitions.GLTransitionCatalog;
+import com.fadcam.ui.faditor.layers.LayerRowRenderer;
 import com.fadcam.ui.faditor.layers.LinkGroup;
 import com.fadcam.ui.faditor.layers.TimedItem;
 import com.fadcam.ui.faditor.layers.Track;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.pick.FilmState;
 import com.fadcam.ui.faditor.pick.Stitches;
 import com.fadcam.ui.faditor.pick.Together;
@@ -36,7 +39,7 @@ import java.util.Map;
 /**
  * Studio's timeline for someone who has the screen read out (ACC-1a). The timeline is one painted view; this gives the
  * reader the playhead, the film, each layer and each sound lane, top to bottom, every item with its name, time and
- * length, and actions to pick, move by a step, split and delete.
+ * length, each transition between two clips, and actions to pick, move by a step, trim, split and delete.
  *
  * <p>Nothing here edits. Every action goes to {@link Host}, which does what a finger or the toolbar does, so locks,
  * questions, groups and Undo are theirs. With no screen reader on, nothing here runs.</p>
@@ -54,6 +57,20 @@ public final class TimelineAccess extends ExploreByTouchHelper {
          * once or after a question.
          */
         void move(@NonNull String id, int direction, @NonNull Moved said);
+        /** Its front or its end one step earlier (-1) or later (+1), it alone; {@code said} as for {@link #move}. */
+        void trim(@NonNull String id, boolean front, int direction, @NonNull Moved said);
+        /** Hidden or shown, one Undo for all of them. {@code lane}: they are all of that lane. */
+        void hide(@NonNull List<TimedItem> items, @Nullable Track lane, boolean on);
+        void lock(@NonNull List<TimedItem> items, @Nullable Track lane, boolean on);
+        void mute(@NonNull Track lane);
+        /** A new one after the film clip with this index. The others go by their place in the timeline's own list. */
+        void addTransition(int afterClip);
+        void pickTransition(int index);
+        /** Asks which kind. */
+        void transitionKind(int index);
+        /** A step shorter (-1) or longer (+1); false = it cannot be. */
+        boolean transitionLength(int index, int direction);
+        void removeTransition(int index);
         void split(@NonNull String id);
         void delete(@NonNull String id);
         /** What it follows, by name, or null. */
@@ -83,15 +100,16 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     }
 
     static final int RULER = 0, FILM = 1, LAYERS = 2, SOUNDS = 3;
-    private static final String PLAYHEAD = "playhead", FILM_HEADING = "film", LANE = "lane:";
+    private static final String PLAYHEAD = "playhead", FILM_HEADING = "film", LANE = "lane:", CUT = "cut:";
     private static final long SEEK_STEP_MS = 1000L;
 
-    /** One stop for the reader: the playhead, a heading, a film clip, or an item in a lane. */
+    /** One stop for the reader: the playhead, a heading, a film clip, the transition after one, or an item in a lane. */
     private static final class Stop {
         final String key;
         final int strip;
         @Nullable Track track;
         @Nullable TimedItem item;
+        @Nullable Transition blend;
         int number, of;
         Stop(String key, int strip) { this.key = key; this.strip = strip; }
     }
@@ -106,6 +124,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     private int nextNumber = 1;
     @Nullable private LinkedHashMap<String, Stop> stops;
     @Nullable private String deleting;
+    /** Something was asked about this one ("which kind?") and it said {@link #askedWas} then. */
+    @Nullable private String asked, askedWas;
 
     TimelineAccess(@NonNull EditorTimelineView view, @NonNull Place place) {
         super(view);
@@ -119,11 +139,16 @@ public final class TimelineAccess extends ExploreByTouchHelper {
 
     /** The timeline was fed again. */
     void changed() {
-        if (stops == null && deleting == null) return;          // nobody is reading
+        if (stops == null && deleting == null && asked == null) return;         // nobody is reading
         stops = null;
         if (deleting != null && !stops().containsKey(deleting)) {
             deleting = null;
             say(text(R.string.tla_said_deleted));
+        }
+        Stop s = asked == null ? null : stops().get(asked);
+        if (s != null && !words(s).equals(askedWas)) {
+            askedWas = words(s);
+            say(askedWas);
         }
         invalidateRoot();
     }
@@ -151,10 +176,22 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             s.number = i + 1;
             s.of = n;
             out.put(s.key, s);
+            Transition t = i + 1 < n ? blendAfter(tl, i) : null;
+            if (t == null) continue;
+            Stop b = new Stop(CUT + c.getId(), FILM);
+            b.blend = t;
+            b.number = i + 1;
+            out.put(b.key, b);
         }
         lanes(out, place.layers(), LAYERS);
         lanes(out, place.sounds(), SOUNDS);
         return out;
+    }
+
+    @Nullable
+    private static Transition blendAfter(@NonNull Timeline tl, int clip) {
+        for (Transition t : tl.getTransitions()) if (t.clipIndex == clip) return t;
+        return null;
     }
 
     private static void lanes(@NonNull Map<String, Stop> out, @NonNull List<Track> tracks, int strip) {
@@ -218,9 +255,24 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         }
         if (s.key.equals(PLAYHEAD)) {
             playhead(node);
+        } else if (s.blend != null) {
+            node.setContentDescription(words(s));
+            node.setSelected(view.getSelectedTransitionIndex() == index(s));
+            node.setClassName(android.widget.Button.class.getName());
+            node.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, text(R.string.tla_do_pick)));
+            if (host == null || host.busy()) return;
+            node.addAction(action(R.id.tla_kind, R.string.tla_do_kind));
+            node.addAction(action(R.id.tla_longer, R.string.tla_do_longer));
+            node.addAction(action(R.id.tla_shorter, R.string.tla_do_shorter));
+            node.addAction(action(R.id.tla_delete, R.string.tla_do_delete));
         } else if (s.item == null) {
             node.setHeading(true);
             node.setContentDescription(heading(s));
+            if (s.track == null || host == null || host.busy()) return;
+            switches(node, s);
+            if (LayerRowRenderer.rowCarriesAudio(s.track)) {
+                node.addAction(action(R.id.tla_mute, s.track.isMuted() ? R.string.tla_do_unmute : R.string.tla_do_mute));
+            }
         } else {
             node.setContentDescription(words(s));
             node.setSelected(place.isPicked(s.key));
@@ -229,9 +281,53 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             if (host == null || host.busy() || s.item.getCaptionSpan() != null) return;    // captions belong to their clip
             node.addAction(action(R.id.tla_earlier, R.string.tla_do_earlier));
             node.addAction(action(R.id.tla_later, R.string.tla_do_later));
+            node.addAction(action(R.id.tla_front_earlier, R.string.tla_do_front_earlier));
+            node.addAction(action(R.id.tla_front_later, R.string.tla_do_front_later));
+            node.addAction(action(R.id.tla_end_earlier, R.string.tla_do_end_earlier));
+            node.addAction(action(R.id.tla_end_later, R.string.tla_do_end_later));
             if (playheadInside(s)) node.addAction(action(R.id.tla_split, R.string.tla_do_split));
+            Timeline tl = place.timeline();
+            if (s.strip != FILM) switches(node, s);
+            else if (s.number < s.of && tl != null && blendAfter(tl, s.number - 1) == null) {
+                node.addAction(action(R.id.tla_blend, R.string.tla_do_blend));
+            }
             node.addAction(action(R.id.tla_delete, R.string.tla_do_delete));
         }
+    }
+
+    /** Hide and lock belong to each object here, so a lane's are those of all that is in it. */
+    private void switches(@NonNull AccessibilityNodeInfoCompat node, @NonNull Stop s) {
+        List<TimedItem> all = switchable(s);
+        if (all.isEmpty()) return;
+        boolean seen = false;
+        for (TimedItem it : all) seen |= it.canHidePayload();
+        if (seen) node.addAction(action(R.id.tla_hide, hidden(s) ? R.string.tla_do_show : R.string.tla_do_hide));
+        node.addAction(action(R.id.tla_lock, locked(s) ? R.string.tla_do_unlock : R.string.tla_do_lock));
+    }
+
+    @NonNull
+    private static List<TimedItem> switchable(@NonNull Stop s) {
+        if (s.item != null) return Collections.singletonList(s.item);
+        List<TimedItem> out = new ArrayList<>();
+        for (TimedItem it : s.track.getItems()) if (it.getCaptionSpan() == null) out.add(it);
+        return out;
+    }
+
+    private static boolean hidden(@NonNull Stop s) {
+        if (s.item == null && s.track.isHidden()) return true;
+        boolean any = false;
+        for (TimedItem it : switchable(s)) {
+            if (it.canHidePayload() && !it.isPayloadHidden()) return false;
+            any |= it.canHidePayload();
+        }
+        return any;
+    }
+
+    private static boolean locked(@NonNull Stop s) {
+        if (s.item == null && s.track.isLocked()) return true;
+        List<TimedItem> all = switchable(s);
+        for (TimedItem it : all) if (!it.isPayloadLocked()) return false;
+        return !all.isEmpty();
     }
 
     private void playhead(@NonNull AccessibilityNodeInfoCompat node) {
@@ -254,8 +350,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         if (s.track == null) return text(R.string.tla_film_heading, count(R.plurals.tla_clips, s.of));
         StringBuilder b = new StringBuilder(text(s.strip == SOUNDS ? R.string.tla_sound_heading : R.string.tla_layer_heading,
                 s.number, s.of, what(s.track)));
-        if (s.track.isHidden()) add(b, text(R.string.tla_hidden));
-        if (s.track.isLocked()) add(b, text(R.string.tla_locked));
+        if (hidden(s)) add(b, text(R.string.tla_hidden));
+        if (locked(s)) add(b, text(R.string.tla_locked));
         if (s.track.isMuted()) add(b, text(R.string.tla_muted));
         return b.toString();
     }
@@ -285,6 +381,7 @@ public final class TimelineAccess extends ExploreByTouchHelper {
 
     @NonNull
     private String words(@NonNull Stop s) {
+        if (s.blend != null) return text(R.string.tla_blend, kind(s.blend), time(s.blend.durationMs), s.number, s.number + 1);
         StringBuilder b = new StringBuilder();
         TimedItem it = s.item;
         String name = it.getCaptionSpan() != null ? text(R.string.tla_captions) : place.name(s.key);
@@ -297,7 +394,9 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             if (!name.isEmpty() && !name.equalsIgnoreCase(text(R.string.move_name_clip))) b.append(", ").append(name);
         }
         add(b, text(R.string.tla_when, time(startMs(s)), time(lengthMs(s))));
+        if (it.isPayloadHidden()) add(b, text(R.string.tla_hidden));
         if (it.isPayloadLocked()) add(b, text(R.string.tla_locked));
+        if (it.getAudioClip() != null && it.getAudioClip().isMuted()) add(b, text(R.string.tla_muted));
         int others = others(s.key);
         if (others > 0) add(b, count(R.plurals.tla_together, others));
         Timeline tl = place.timeline();
@@ -306,6 +405,18 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         String follows = host == null ? null : host.follows(s.key);
         if (follows != null) add(b, text(R.string.tla_follows, follows));
         return b.toString();
+    }
+
+    /** The words its own card shows. */
+    @NonNull
+    private static String kind(@NonNull Transition t) {
+        return t.isGlShader() ? GLTransitionCatalog.displayName(t.glTransitionId)
+                : t.type.name().replace('_', ' ').toLowerCase(Locale.ROOT);
+    }
+
+    private int index(@NonNull Stop s) {
+        Timeline tl = place.timeline();
+        return tl == null ? -1 : tl.getTransitions().indexOf(s.blend);
     }
 
     private int others(@NonNull String id) {
@@ -355,6 +466,11 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         }
         if (s == null) return new Rect(seen.left, seen.top, seen.left + 1, seen.top + 1);
         RectF bar = s.item == null ? null : place.bar(s.key);
+        if (s.blend != null) {                                  // on the cut, wide enough to be seen
+            RectF clip = place.bar(s.key.substring(CUT.length()));
+            float half = 12f * view.getResources().getDisplayMetrics().density;
+            if (clip != null) bar = new RectF(clip.right - half, clip.top, clip.right + half, clip.bottom);
+        }
         RectF r = new RectF(bar != null ? bar : place.strip(s.strip));
         if (s.item == null && s.track != null && !s.track.getItems().isEmpty()) {
             RectF first = place.bar(s.track.getItems().get(0).getId());         // the heading is as high as its own lane
@@ -376,8 +492,10 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         if (event.getEventType() != AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) return;
         view.post(() -> {
             Stop s = stop(number);
-            if (s == null || s.item == null) return;
-            place.show(s.key, startMs(s));
+            Timeline tl = place.timeline();
+            if (s != null && s.blend != null && tl != null) place.show(s.key, tl.getClipStartMs(s.number));
+            else if (s == null || s.item == null) return;
+            else place.show(s.key, startMs(s));
             invalidateVirtualView(number);
         });
     }
@@ -389,7 +507,11 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         Stop s = stop(number);
         if (s == null) return false;
         if (s.key.equals(PLAYHEAD)) return movePlayhead(number, action);
-        if (s.item == null || host == null || host.busy()) return false;
+        if (host == null || host.busy()) return false;
+        asked = null;
+        if (s.blend != null) return changeBlend(number, action, s);
+        if (action == R.id.tla_hide || action == R.id.tla_lock || action == R.id.tla_mute) return flip(action, s);
+        if (s.item == null) return false;
         String id = s.key;
         if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
             host.pick(id);
@@ -398,6 +520,16 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         } else if (action == R.id.tla_earlier || action == R.id.tla_later) {
             int way = action == R.id.tla_earlier ? -1 : 1;
             host.move(id, way, (moved, others, along) -> said(id, way, moved, others, along));
+        } else if (action == R.id.tla_front_earlier || action == R.id.tla_front_later
+                || action == R.id.tla_end_earlier || action == R.id.tla_end_later) {
+            boolean front = action == R.id.tla_front_earlier || action == R.id.tla_front_later;
+            int way = action == R.id.tla_front_earlier || action == R.id.tla_end_earlier ? -1 : 1;
+            host.trim(id, front, way, (by, others, along) -> trimmed(id, by, along));
+        } else if (action == R.id.tla_blend) {
+            host.addTransition(s.number - 1);
+            stops = null;
+            Stop b = stops().get(CUT + id);
+            if (b != null) say(words(b));
         } else if (action == R.id.tla_split) {
             int before = stops().size();
             long from = startMs(s);
@@ -432,6 +564,66 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         say(b.toString());
         place.show(id, startMs(s));
         invalidateRoot();
+    }
+
+    private void trimmed(@NonNull String id, long by, int along) {
+        stops = null;
+        Stop s = stops().get(id);
+        if (s == null) return;
+        StringBuilder b = new StringBuilder(by == 0L ? text(R.string.tla_said_no_further)
+                : text(R.string.tla_when, time(startMs(s)), time(lengthMs(s))));
+        if (by != 0L && along > 0) add(b, count(R.plurals.tla_said_went_along, along));
+        say(b.toString());
+        invalidateRoot();
+    }
+
+    private boolean flip(int action, @NonNull Stop s) {
+        boolean on;
+        int said;
+        if (action == R.id.tla_mute) {
+            if (s.track == null || s.item != null) return false;
+            on = !s.track.isMuted();
+            host.mute(s.track);
+            said = on ? R.string.tla_muted : R.string.tla_said_unmuted;
+        } else if (s.track == null || s.item != null && s.item.getCaptionSpan() != null) {
+            return false;
+        } else if (action == R.id.tla_hide) {
+            on = !hidden(s);
+            host.hide(switchable(s), s.item == null ? s.track : null, on);
+            said = on ? R.string.tla_hidden : R.string.tla_said_shown;
+        } else {
+            on = !locked(s);
+            host.lock(switchable(s), s.item == null ? s.track : null, on);
+            said = on ? R.string.tla_locked : R.string.tla_said_unlocked;
+        }
+        stops = null;
+        say(text(said));
+        invalidateRoot();
+        return true;
+    }
+
+    private boolean changeBlend(int number, int action, @NonNull Stop s) {
+        int i = index(s);
+        if (i < 0) return false;
+        if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
+            host.pickTransition(i);
+            say(text(R.string.tla_said_picked));
+        } else if (action == R.id.tla_kind) {
+            asked = s.key;
+            askedWas = words(s);
+            host.transitionKind(i);
+        } else if (action == R.id.tla_longer || action == R.id.tla_shorter) {
+            boolean done = host.transitionLength(i, action == R.id.tla_longer ? 1 : -1);
+            say(done ? time(s.blend.durationMs) : text(R.string.tla_said_no_further));
+        } else if (action == R.id.tla_delete) {
+            deleting = s.key;
+            host.removeTransition(i);
+            if (deleting != null) changed();
+        } else {
+            return false;
+        }
+        invalidateVirtualView(number);
+        return true;
     }
 
     /** "Together with 2 others. Moved to 4.5 seconds": who else it touches comes first. */

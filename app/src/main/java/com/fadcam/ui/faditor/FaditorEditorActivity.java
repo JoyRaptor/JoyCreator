@@ -4248,64 +4248,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // when this clip is linked, mirror the SAME source-time trim deltas onto
                 // the partner and record BOTH as one undo step (see recordTrimMaybeMirrored).
                 final long fPreIn = preTrimInMs, fPreOut = preTrimOutMs;
-                final boolean trimChanged = fPreIn != newIn || fPreOut != newOut;
                 preTrimInMs = -1;
                 preTrimOutMs = -1;
 
-                // The drag already wrote its points live (onTrimChanged). Put the pre-drag ones back for the moment
-                // the bracket opens, so it measures the clips as they were: else the ripple check saw no change and
-                // the layers after the clip were neither moved nor offered (TrimBracketTest).
-                setTrimRange(clip, fPreIn, fPreOut);
-                java.util.Map<String, Long> anchorsBeforeTrim = beginStructuralEdit();
-                setTrimRange(clip, newIn, newOut);
-                if (trimChanged) recordTrimMaybeMirrored(clip, fPreIn, fPreOut, newIn, newOut);
-                Timeline.AnchorShiftResult trimShift = endStructuralEdit(anchorsBeforeTrim, "trim");
-                editorTimeline.setTrimFromClip(clip);
-                // Layers the ripple moved are redrawn now, as reorder does (else a block kept its old place on screen).
-                if (trimShift != null && !trimShift.isEmpty()) syncTimelineOverlays();
-                if (!clip.isImageClip()) {
-                    // RANK-1c: trim-edge drag rebuilds the playlist — advance the generation so a
-                    // bake kicked before this drag discards its stale auto-promote.
-                    rebuildGeneration++;
-                    playerManager.updateTrimBounds(clip);
-                    // Restore fast keyframe seeking for normal scrubbing (we forced
-                    // EXACT during the trim-edge preview) and land on the new in-frame.
-                    playerManager.setExactSeek(false);
-                }
-                // L2: a trim changes in/out → the reverse-bake key changes → the OLD baked file no
-                // longer matches (cache miss), so a PING_PONG clip drops to forward-tail until a
-                // fresh bake for the new range lands and rebuilds the playlist. Kick that re-bake.
-                kickReverseBakeIfNeeded(clip);
-                // Slide stretch (JoyRaptor 2026-07-16): a slide's trim window IS its
-                // animation window, so the baked MP4 is now stale — re-render.
-                if (clip.isGeneratedSlide()) {
-                    loadedSlideClipId = null;
-                    renderSlidesInBackground();
-                }
-                // Re-derive the playhead from the TAPE (which a trim drag never moves)
-                // instead of passing 0 — 0 means "position 0 within this segment", i.e. it
-                // parked the editor's whole notion of the playhead at the clip's START
-                // after every trim, which then read back as a jump on the next play.
-                // Clamped into the new trimmed range in case the edge was dragged past it.
-                // STU-4 F1: measured from the clip UNDER the playhead, the one the clock adds its
-                // start to (getAbsolutePlayheadMs). At a cut that is the later piece, while the
-                // trimmed (selected) piece is the earlier one: measuring from the selected piece's
-                // start counted the cut's time twice (00:05 for a cut at 2.584).
-                Clip clockClip = clipUnderPlayhead();
-                int clockIdx = clockClip != null
-                        ? project.getTimeline().getClips().indexOf(clockClip) : -1;
-                if (clockIdx < 0) { clockClip = clip; clockIdx = segmentIndex; }
-                long trimSegStartMs = editorTimeline.getSegmentStartTimeMs(clockIdx);
-                long trimLocalEffMs = Math.max(0,
-                        editorTimeline.getPlayheadPositionMs() - trimSegStartMs);
-                long trimSrcOffMs = clockClip.getSpeedMultiplier() > 0
-                        ? PreviewClock.mediaSpan(clockClip.getSpeedMultiplier(), trimLocalEffMs)
-                        : trimLocalEffMs;
-                trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs,
-                        clockClip.getOutPointMs() - clockClip.getInPointMs()));
-                updateCurrentTimeDisplay(trimSrcOffMs);
-                refreshTotalTimeDisplay();
-                saveProjectNow();
+                finishFilmTrim(segmentIndex, clip, fPreIn, fPreOut, newIn, newOut);
             }
 
             @Override
@@ -20914,6 +20860,65 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.access().setHost(timelineReader());
     }
 
+    /** A film clip's new ends, as one length edit and one Undo: how a finger's trim ends, and a screen reader's. */
+    private void finishFilmTrim(int segmentIndex, @NonNull Clip clip, long fPreIn, long fPreOut, long newIn, long newOut) {
+        final boolean trimChanged = fPreIn != newIn || fPreOut != newOut;
+        // The drag already wrote its points live (onTrimChanged). Put the pre-drag ones back for the moment
+        // the bracket opens, so it measures the clips as they were: else the ripple check saw no change and
+        // the layers after the clip were neither moved nor offered (TrimBracketTest).
+        setTrimRange(clip, fPreIn, fPreOut);
+        java.util.Map<String, Long> anchorsBeforeTrim = beginStructuralEdit();
+        setTrimRange(clip, newIn, newOut);
+        if (trimChanged) recordTrimMaybeMirrored(clip, fPreIn, fPreOut, newIn, newOut);
+        Timeline.AnchorShiftResult trimShift = endStructuralEdit(anchorsBeforeTrim, "trim");
+        editorTimeline.setTrimFromClip(clip);
+        // Layers the ripple moved are redrawn now, as reorder does (else a block kept its old place on screen).
+        if (trimShift != null && !trimShift.isEmpty()) syncTimelineOverlays();
+        if (!clip.isImageClip()) {
+            // RANK-1c: trim-edge drag rebuilds the playlist — advance the generation so a
+            // bake kicked before this drag discards its stale auto-promote.
+            rebuildGeneration++;
+            playerManager.updateTrimBounds(clip);
+            // Restore fast keyframe seeking for normal scrubbing (we forced
+            // EXACT during the trim-edge preview) and land on the new in-frame.
+            playerManager.setExactSeek(false);
+        }
+        // L2: a trim changes in/out → the reverse-bake key changes → the OLD baked file no
+        // longer matches (cache miss), so a PING_PONG clip drops to forward-tail until a
+        // fresh bake for the new range lands and rebuilds the playlist. Kick that re-bake.
+        kickReverseBakeIfNeeded(clip);
+        // Slide stretch (JoyRaptor 2026-07-16): a slide's trim window IS its
+        // animation window, so the baked MP4 is now stale — re-render.
+        if (clip.isGeneratedSlide()) {
+            loadedSlideClipId = null;
+            renderSlidesInBackground();
+        }
+        // Re-derive the playhead from the TAPE (which a trim drag never moves)
+        // instead of passing 0 — 0 means "position 0 within this segment", i.e. it
+        // parked the editor's whole notion of the playhead at the clip's START
+        // after every trim, which then read back as a jump on the next play.
+        // Clamped into the new trimmed range in case the edge was dragged past it.
+        // STU-4 F1: measured from the clip UNDER the playhead, the one the clock adds its
+        // start to (getAbsolutePlayheadMs). At a cut that is the later piece, while the
+        // trimmed (selected) piece is the earlier one: measuring from the selected piece's
+        // start counted the cut's time twice (00:05 for a cut at 2.584).
+        Clip clockClip = clipUnderPlayhead();
+        int clockIdx = clockClip != null
+                ? project.getTimeline().getClips().indexOf(clockClip) : -1;
+        if (clockIdx < 0) { clockClip = clip; clockIdx = segmentIndex; }
+        long trimSegStartMs = editorTimeline.getSegmentStartTimeMs(clockIdx);
+        long trimLocalEffMs = Math.max(0,
+                editorTimeline.getPlayheadPositionMs() - trimSegStartMs);
+        long trimSrcOffMs = clockClip.getSpeedMultiplier() > 0
+                ? PreviewClock.mediaSpan(clockClip.getSpeedMultiplier(), trimLocalEffMs)
+                : trimLocalEffMs;
+        trimSrcOffMs = Math.max(0, Math.min(trimSrcOffMs,
+                clockClip.getOutPointMs() - clockClip.getInPointMs()));
+        updateCurrentTimeDisplay(trimSrcOffMs);
+        refreshTotalTimeDisplay();
+        saveProjectNow();
+    }
+
     // ═══════════ The timeline for someone who has the screen read out (ACC-1a) — glue for timeline/TimelineAccess ═══════════
 
     /** Everything here goes the way a finger or the toolbar goes, so locks, questions, groups and Undo are theirs. */
@@ -20958,7 +20963,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return;
                 }
                 java.util.Map<String, Long> before = starts(tl);
-                long by = way * (scrubIncrementOn ? scrubIncrementStepMs : 500L);
+                long by = way * readerStepMs();
                 if (ids.size() == 1 && filmIndexOf(id) < 0) by = roomFor(id, by);
                 com.fadcam.ui.faditor.pick.MoveStep step = by == 0L ? null : pickController.step(ids, by);
                 int along = 0;
@@ -20990,6 +20995,72 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
                 return 0L;
             }
+
+            @Override public void trim(@NonNull String id, boolean front, int way,
+                    @NonNull com.fadcam.ui.faditor.timeline.TimelineAccess.Moved said) {
+                choose(id, true);
+                java.util.List<com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit> it =
+                        editorTimeline.itemsByIds(java.util.Collections.singleton(id));
+                if (it.isEmpty()) return;
+                if (pickLocked(id)) {
+                    confirmLockedThen(true, () -> unlockPayload(it.get(0).item), () -> trim(id, front, way, said));
+                    return;
+                }
+                Timeline tl = project.getTimeline();
+                java.util.Map<String, Long> before = starts(tl);
+                int film = filmIndexOf(id), along = 0;
+                long by = way * readerStepMs();
+                long done = film >= 0 ? trimFilmBy(film, front, by) : trimItemBy(it.get(0).item, front, by);
+                if (film >= 0 && done != 0L) {
+                    java.util.Map<String, Long> now = starts(tl);
+                    for (java.util.Map.Entry<String, Long> e : before.entrySet()) {
+                        Long at = now.get(e.getKey());
+                        if (at != null && !at.equals(e.getValue())) along++;
+                    }
+                }
+                said.by(done, 0, along);
+            }
+
+            @Override public void hide(@NonNull java.util.List<com.fadcam.ui.faditor.layers.TimedItem> items,
+                                       @Nullable com.fadcam.ui.faditor.layers.Track lane, boolean on) {
+                readerSwitch(items, lane, true, on);
+            }
+
+            @Override public void lock(@NonNull java.util.List<com.fadcam.ui.faditor.layers.TimedItem> items,
+                                       @Nullable com.fadcam.ui.faditor.layers.Track lane, boolean on) {
+                readerSwitch(items, lane, false, on);
+            }
+
+            @Override public void mute(@NonNull com.fadcam.ui.faditor.layers.Track lane) {
+                onTrackHeaderAction(lane, com.fadcam.ui.faditor.layers.LayerRowRenderer.HitZone.MUTE);
+            }
+
+            @Override public void addTransition(int seam) {
+                insertTransitionAtSeam(Transition.Type.CROSS_DISSOLVE, null, seam);
+            }
+
+            @Override public void pickTransition(int index) {
+                editorTimeline.setSelectedTransitionIndex(index);
+                updateTransitionSelection();
+                showTransitionInspector(index);
+            }
+
+            @Override public void transitionKind(int index) {
+                showTransitionTypePicker(project.getTimeline().getTransitions().get(index), index);
+            }
+
+            @Override public boolean transitionLength(int index, int way) {
+                long was = project.getTimeline().getTransitions().get(index).durationMs;
+                long to = was + way * 100L;
+                if (way > 0) to = Math.min(to, Math.min(10_000L, editorTimeline.longestTransitionMs(index)));
+                if (way > 0 ? to <= was : to < 100L) return false;
+                finishTransitionDrag(index, to);
+                saveProjectNow();
+                updateTransitionInspector(index);
+                return true;
+            }
+
+            @Override public void removeTransition(int index) { deleteTransition(index); }
 
             @Override public void split(@NonNull String id) {
                 choose(id, true);
@@ -21027,6 +21098,84 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return out;
             }
         };
+    }
+
+    private long readerStepMs() { return scrubIncrementOn ? scrubIncrementStepMs : 500L; }
+
+    /** One end of a film clip moved by {@code by} on the timeline, as far as its footage goes. 0 = it could not go. */
+    private long trimFilmBy(int index, boolean front, long by) {
+        final long shortest = 500L;                         // in its own file's time, as the handles have it
+        Clip clip = project.getTimeline().getClip(index);
+        long in = clip.getInPointMs(), out = clip.getOutPointMs();
+        long d = PreviewClock.mediaSpan(clip, Math.abs(by));
+        if (front == by < 0) d = Math.min(d, front ? in : clip.getSourceDurationMs() - out);        // longer
+        else d = Math.min(d, out - in - shortest);
+        if (d <= 0) return 0L;
+        if (by < 0) d = -d;
+        finishFilmTrim(index, clip, in, out, front ? in + d : in, front ? out : out + d);
+        return by;
+    }
+
+    /** One end of a layer or a sound moved by {@code by}, up to its neighbour. What it moved by; 0 = it could not go. */
+    private long trimItemBy(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, boolean front, long by) {
+        final MoveSubject subj = MoveSubject.of(it);
+        if (subj == null) return 0L;
+        final long total = moveTotalMs(), s = subj.startMs(), e = subj.endMs(total);
+        final MoveSubject.Step step;
+        final com.fadcam.ui.faditor.model.ItemOps.Window w = subj.slides() ? subj.window() : null;
+        if (w != null) {                                    // a video or a sound: only what its file still holds
+            final long min = subj.isSound() ? com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS
+                    : com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS;
+            final long[] room = moveRoom(it, s, e, total, 0L);      // it may outlast the film
+            final com.fadcam.ui.faditor.model.ItemOps.Window to = front
+                    ? com.fadcam.ui.faditor.model.ItemOps.trimLeftTo(w, s + by, room[0], min)
+                    : com.fadcam.ui.faditor.model.ItemOps.trimRightTo(w, e + by, room[1], min);
+            if (to.startMs == w.startMs && to.endMs() == w.endMs()) return 0L;
+            step = subj.window(to, total);
+        } else {
+            final long min = com.fadcam.ui.faditor.model.ItemOpsBind.MIN_LEN_MS;
+            final long[] room = moveRoom(it, s, e, total);
+            final MovePlan.Span sp = front ? MovePlan.stretchStart(s, e, Math.min(s + by, e - min), room[0], min)
+                    : MovePlan.stretchEnd(s, e, Math.max(e + by, s + min), room[1], min);
+            // (already under the shortest: pulling it in further would make it longer)
+            if (!sp.changes() || (front ? sp.start - s : sp.end - e) * by < 0) return 0L;
+            step = subj.stretch(sp.start, sp.end, total);
+        }
+        moveRecord(getString(front ? R.string.studio_trim_edge_start : R.string.studio_trim_edge_end), subj, step, null, null);
+        return front ? subj.startMs() - s : subj.endMs(total) - e;
+    }
+
+    /** The eye or the lock of these objects, one Undo for all; {@code lane}: a whole lane's, whose own old flag goes too. */
+    private void readerSwitch(@NonNull java.util.List<com.fadcam.ui.faditor.layers.TimedItem> items,
+                              @Nullable com.fadcam.ui.faditor.layers.Track lane, boolean eye, boolean on) {
+        final Timeline tl = project.getTimeline();
+        final java.util.List<com.fadcam.ui.faditor.layers.TimedItem> change = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.layers.TimedItem it : items) {
+            if (eye ? it.canHidePayload() && it.isPayloadHidden() != on : it.isPayloadLocked() != on) change.add(it);
+        }
+        final com.fadcam.ui.faditor.layers.TrackFlags was = lane == null ? null : tl.getOrCreateTrackFlags(lane.getId()).copy();
+        final com.fadcam.ui.faditor.layers.TrackFlags now = was == null ? null : was.copy();
+        if (now != null && eye) now.hidden = false;
+        else if (now != null) now.locked = false;
+        final java.util.function.Consumer<Boolean> set = to -> {
+            for (com.fadcam.ui.faditor.layers.TimedItem it : change) {
+                if (eye) it.setPayloadHidden(to);
+                else it.setPayloadLocked(to);
+            }
+            if (lane != null) tl.setTrackFlags(lane.getId(), (to == on ? now : was).copy());
+            tl.pruneDefaultTrackFlags();
+            refreshAfterMarqueeBatchDelete();
+            refreshVizAfterMenuWrite();
+            requestGlPreviewResync();
+        };
+        set.accept(on);
+        final int label = eye
+                ? lane != null ? on ? R.string.studio_opt_hide_track : R.string.studio_opt_show_track
+                        : on ? R.string.studio_opt_hide_object : R.string.studio_opt_show_object
+                : lane != null ? on ? R.string.studio_opt_lock_track : R.string.studio_opt_unlock_track
+                        : on ? R.string.studio_opt_lock_object : R.string.studio_opt_unlock_object;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(label), () -> set.accept(on), () -> set.accept(!on)));
+        scheduleAutoSave();
     }
 
     /** Is the picked object locked? A lock holds against a set move as against a single one. */
@@ -44077,11 +44226,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** {lo, hi}: how far the object's edges may grow on its own lane (MovePlan.room). */
     @NonNull
     private long[] moveRoom(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, long s, long e, long total) {
+        return moveRoom(it, s, e, total, total);
+    }
+
+    /** {@code filmEnd}: where the lane stops; 0 = nowhere. */
+    @NonNull
+    private long[] moveRoom(@NonNull com.fadcam.ui.faditor.layers.TimedItem it, long s, long e, long total, long filmEnd) {
         final java.util.List<com.fadcam.ui.faditor.layers.Track> band = moveBand(it);
         final int row = moveRow(band, it);
         final long[][] o = row < 0 ? new long[][] {new long[0], new long[0]}
                 : moveSpans(band.get(row), it.getId(), total);
-        return MovePlan.room(s, e, o[0], o[1], total);
+        return MovePlan.room(s, e, o[0], o[1], filmEnd);
     }
 
     /** The first object on {@code lane} in the way of {@code s..e}, for the toast's name. */
@@ -44288,7 +44443,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** ONE undo step for one press: the time change (may be null), then the lane change (may be null). */
     private void moveRecord(@NonNull String label, @NonNull MoveSubject subj, @Nullable MoveSubject.Step time,
-                            @Nullable PendingLayerTrackUndo lane, @NonNull String words) {
+                            @Nullable PendingLayerTrackUndo lane, @Nullable String words) {
         undoManager.recordAction(new EditActions.LambdaAction(label,
                 () -> {
                     if (time != null) time.redo();
@@ -44302,7 +44457,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }));
         moveRefresh(subj);
         scheduleAutoSave();
-        JoyToast.done(this, words, Toast.LENGTH_SHORT).show();
+        if (words != null) JoyToast.done(this, words, Toast.LENGTH_SHORT).show();
     }
 
     private void moveRefresh(@NonNull MoveSubject subj) {
@@ -59961,12 +60116,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * {@link com.fadcam.ui.faditor.layers.TimedItem#isPayloadLocked()}. Keep the two in step.
      */
     private void unlockPayload(@NonNull com.fadcam.ui.faditor.layers.TimedItem it) {
-        if (it.getTextOverlay() != null) it.getTextOverlay().setLocked(false);
-        else if (it.getSprite() != null) it.getSprite().setLocked(false);
-        else if (it.getWaveform() != null) it.getWaveform().setLocked(false);
-        else if (it.getAdjustment() != null) it.getAdjustment().setLocked(false);
-        else if (it.getAudioClip() != null) it.getAudioClip().setLocked(false);
-        else if (it.getClip() != null) it.getClip().setLockedObject(false);
+        it.setPayloadLocked(false);
     }
 
     @Nullable

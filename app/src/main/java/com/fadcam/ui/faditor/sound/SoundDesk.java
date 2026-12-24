@@ -97,6 +97,8 @@ public final class SoundDesk {
         void closeWords();
         /** Its place in the preview's stacking order. */
         float closeUpElevation();
+        /** The close-up stands somewhere else, or is there again: a drawer dropped over the top may lie on it. */
+        void makeRoom();
     }
 
     private final Activity a;
@@ -169,6 +171,7 @@ public final class SoundDesk {
         closeUp.addView(top);
         closeUp.addView(wave, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         closeUp.setVisibility(View.GONE);
+        closeUp.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (t != ot || b != ob) v.post(host::makeRoom); });
         stage.addView(closeUp, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
         bar = new SoundBar(a, new SoundBar.Actions() {
@@ -386,6 +389,7 @@ public final class SoundDesk {
         closeUp.setVisibility(View.VISIBLE);
         wordsButton.setText(voice.hasTranscript() ? R.string.sound_words : R.string.sound_write_words);
         SheetKit.label(wordsButton, wordsButton.getText());
+        host.makeRoom();
         wave.invalidate();
         prelisten();
     }

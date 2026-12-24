@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 314 points**
+**Total open: 315 points**
 
 | Wing | Points |
 |---|---|
@@ -28,17 +28,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
-| Lobby/first-run | 18 |
+| Lobby/first-run | 19 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
 | App-wide UI | 35 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **314** |
+| **Total** | **315** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 159.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 160.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -196,7 +196,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
-## Lobby/first-run (18)
+## Lobby/first-run (19)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -205,6 +205,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). **12-22 Note 9:** the AI pill shows and ends, a swipe opens the palette, holding Bits fans out and a slide opens Torch. Left: "Reading the words" caught on a phone (the test clip was read in 2 s; its "Finished" was seen), typing in the palette there, and the owner's S Pen hover look | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
+| FIRST10-a | The first ten seconds on the Note 9: old against new in one run (queued: `1453-startclock-both`, `1459-startclock-both2`), and each room and back; fix what is slow there | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | front door |
 | LF-a | Owner picks what the front page shows before anything is made: an example in every room, six big doors, or Joybot asking ([three pictures](screens/lobby-first-five-20261223/empty_lobby_options.png); none is built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR3-c | Hands-on fresh install on a real phone: the real folder chooser and how the first two minutes feel (steps in the card). The flow and layout are proven on the emulator (12-22, `first_run_play` 13/13) | 1 | [DOOR-3](jobs/DOOR-3_first_run.md) | owner |
@@ -1130,3 +1131,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 outgoing broadcasts, no row (Joybot closeout's list, orchestrator's ask): 49 messages about recordings, files and names went to every app on the phone; they now stay inside ours, and `tools/check_open_doors.py` fails on a new one. No points moved.
 - 2026-12-23 capture-edges: Joybot's last landings walked silently on the Note 9 (queue 1360 r4, all passed), and too much shared at once (orchestrator's ask, opened and closed the same day): a huge or swelling .joy asks first, one with no room is refused whole, over 500 files get one question, 200 photos none. Found on the way and fixed: "Open in MusicScape / TitleScreen" on a shared look closed the card and opened nothing: 0
 - 2026-12-23 ACC-1c/d, Studio and Detect: slider names whole at the biggest text; bigger touch areas in the play row and on Detect's menu, look unchanged; a tap beside Undo no longer switches gap delete on: -2
+- 2026-12-23 front door: the first ten seconds landed (no flat wait, the lobby opens on your own work, nothing jumps); FIRST10-a added for the Note 9 comparison: +1

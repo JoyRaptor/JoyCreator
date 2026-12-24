@@ -209,3 +209,26 @@ Still there:
 - The empty lobby: a grey sentence in an empty box, a faint demo line, nothing in the lower third. Owner's pick: `tasks/screens/lobby-first-five-20261223/empty_lobby_options.png` (LF-a).
 - Closed later on 12-23: MusicScape looks draw themselves on their cards (LF-b, `lfb_looks`); a blank "Drawing 1" is no longer kept (jb-tools, 3be5c6062); the Library's number in the lobby, and the lobby's row, went stale after a change inside the Library (`lobfirst_count`: 2 against 6 before, 5 and 5 after).
 - By design, not a fault: the empty "My look" card is a plain dark picture, because the look is empty.
+
+## 2026-12-23: the first ten seconds (front door + files)
+
+From the tap on the icon to a lobby that answers. Timer: `perf/StartClock` (debug builds, only while `files/startclock` is there), read by `tools/cloud/emulator/start_clock.py`
+(`start_first`, `start_many`, `start_short` for Android 13; `tools/phone-queue/entries/start-clock-note9.ps1` for the Note 9).
+
+What held it back, and what was done:
+- The logo stood still for a flat 800 ms. Now Android draws it from the tap, and it gives way as soon as the lobby is ready.
+- The lobby said "Nothing edited yet" to a person with ten projects until the phone had been read. Now `LobbyMemory` keeps the last lobby (words and small pictures, in the cache); it is checked against what is still on the phone, and the real read follows.
+- Everything under the picture jumped up by 109 to 444 px after the first picture, and the room names shrank from full size. Now both are settled before anything is drawn.
+- The intro was built twice on a phone set to light, with a black flash between, and its page slid down 95 px. Now once, at its full height.
+- Android 12 and later showed two different logos in a row. Now one.
+- The icon's shortcuts were set twice at each start on the main thread. Now once, later, off it.
+
+| Cloud emulator, closed app, 2nd and 3rd opening | Old: lobby seen | New: lobby seen | Old: answers | New: answers |
+|---|---|---|---|---|
+| empty library | 1.9, 1.8 s | 0.8, 0.8 s | 2.8, 2.8 s | 1.0, 1.1 s |
+| 2,000 files, ten projects | 1.8, 2.0 s | 0.8, 0.9 s | 4.4, 4.4 s | 1.2, 2.1 s |
+| just installed (intro, one opening) | 2.6 s | 1.1 s | 4.4 s | 1.3 s |
+
+Old 51493916887, new 51507271042; Android 13 old 51506300862, new 51506248999. These are separate cloud computers of uneven speed (an earlier new run was slower: 1.0 to 1.2 s seen, up to 4.6 s to answer), so the
+fair comparison is the Note 9's, old and new in one entry (FIRST10-a). On the 2 GB emulator the lobby did NOT come sooner (old 1.8, 1.9 s; new 2.1, 2.3 s, runs 51503120116 and 51503060705): it comes whole instead of half empty.
+Rooms: timed, not changed. On the emulator, coming back from MusicScape or TitleScreen can take many seconds; its graphics are done in software, so the Note 9 decides whether that is real.

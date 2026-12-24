@@ -2945,6 +2945,33 @@ public class GLWatermarkRenderer {
         updateWatermarkTexture();       // its size goes by how wide the film then plays
     }
 
+    /**
+     * Screen recording: a new surface of this size to capture into, in place of the one so far, or null when it cannot be
+     * had. Nothing is drawn until the first picture arrives in it. Call on the GL thread.
+     */
+    @androidx.annotation.Nullable
+    public Surface freshInput(int w, int h) {
+        if (!isScreenRecording || cameraSurfaceTexture == null || glThreadHandler == null) return null;
+        SurfaceTexture old = cameraSurfaceTexture;
+        Surface oldInput = cameraInputSurface;
+        int oldTexture = oesTextureId;
+        old.setOnFrameAvailableListener(null);
+        setupOESTexture();
+        createCameraSurfaceTexture();
+        cameraSurfaceTexture.setDefaultBufferSize(w, h);
+        synchronized (frameSyncObject) {
+            frameAvailable = false;
+        }
+        hasLatestTexMatrix = false;
+        // The system may still be drawing its last picture into the old one.
+        glThreadHandler.postDelayed(() -> {
+            oldInput.release();
+            old.release();
+            if (!released) GLES20.glDeleteTextures(1, new int[]{oldTexture}, 0);
+        }, 1000L);
+        return cameraInputSurface;
+    }
+
     /** How many pixels wide the film is as it is watched: a turned screen's film plays on its side. */
     private int stampAcross() {
         if (screenSideways && encoderHeight > 0) return encoderHeight;

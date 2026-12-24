@@ -99,9 +99,23 @@ public class GifTest {
         check("sheet: a looping GIF makes a loop clip", "loop".equals(sh.clipType));
         check("sheet: a GIF without the loop block plays once", GifSheet.of(bb) != null && "once".equals(GifSheet.of(bb).clipType));
         check("sheet: a still GIF stays a picture", GifSheet.of(one) == null);
-        GifData huge = new GifData(); huge.width = 3000; huge.height = 10;
-        huge.frames.add(new int[30000]); huge.frames.add(new int[30000]); huge.delaysMs.add(100); huge.delaysMs.add(100);
+        GifData huge = new GifData(); huge.width = 5000; huge.height = 10;
+        huge.frames.add(new int[50000]); huge.frames.add(new int[50000]); huge.delaysMs.add(100); huge.delaysMs.add(100);
         check("sheet: too wide for one sheet is refused, not cut", GifSheet.of(huge) == null);
+        // impatient sizes (12-24): a long strip of a GIF fits on a sheet of another shape than the square one
+        for (int[] q : new int[][]{{700, 40, 40}, {40, 700, 40}, {1001, 3, 40}, {101, 77, 200}, {1, 1, 200}, {1365, 1365, 9}}) {
+            GifData odd = new GifData(); odd.width = q[0]; odd.height = q[1];
+            for (int i = 0; i < q[2]; i++) { int[] f = new int[q[0] * q[1]]; Arrays.fill(f, 0xFF000000 | (i + 1)); odd.frames.add(f); odd.delaysMs.add(100); }
+            GifSheet o = GifSheet.of(odd);
+            boolean all = o != null && o.width <= GifSheet.MAX_SIDE && o.height <= GifSheet.MAX_SIDE && o.cols * o.rows >= q[2];
+            for (int i = 0; all && i < q[2]; i++)
+                all = o.argb[(i / o.cols) * q[1] * o.width + (i % o.cols) * q[0]] == (0xFF000000 | (i + 1))
+                        && o.argb[((i / o.cols + 1) * q[1] - 1) * o.width + (i % o.cols + 1) * q[0] - 1] == (0xFF000000 | (i + 1));
+            check("sheet: " + q[2] + " frames of " + q[0] + " x " + q[1] + " all fit, each in its own cell", all);
+        }
+        GifData many = new GifData(); many.width = 1366; many.height = 1366;
+        for (int i = 0; i < 9; i++) { many.frames.add(new int[0]); many.delaysMs.add(100); }
+        check("sheet: one pixel more than fits is refused", GifSheet.of(many) == null);
         check("sheet: GIF bytes are recognised by their start", GifSheet.looksLikeGif(fixture("three.gif")) && !GifSheet.looksLikeGif(new byte[]{(byte) 0x89, 'P', 'N', 'G', 0, 0}));
         System.out.println("GifTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);

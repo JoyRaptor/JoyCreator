@@ -38,7 +38,12 @@ public final class GifSheet {
         if (g == null || !g.isAnimated() || g.width <= 0 || g.height <= 0) return null;
         int n = g.frameCount();
         int cols = (int) Math.ceil(Math.sqrt(n)), rows = (n + cols - 1) / cols;
-        if ((long) cols * g.width > MAX_SIDE || (long) rows * g.height > MAX_SIDE) return null;
+        if ((long) cols * g.width > MAX_SIDE || (long) rows * g.height > MAX_SIDE) {   // a wide or a tall one: the sheet nearest to square that does fit
+            int most = MAX_SIDE / g.width, high = MAX_SIDE / g.height;
+            if ((long) most * high < n) return null;
+            cols = Math.max((n + high - 1) / high, Math.min(cols, most));
+            rows = (n + cols - 1) / cols;
+        }
         int w = cols * g.width, h = rows * g.height;
         int[] out = new int[w * h];
         for (int i = 0; i < n; i++) {

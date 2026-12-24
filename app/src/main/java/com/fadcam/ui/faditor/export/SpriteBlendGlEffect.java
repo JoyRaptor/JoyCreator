@@ -214,7 +214,7 @@ final class SpriteBlendGlEffect implements GlEffect {
             if (renderers.containsKey(sheetId)) return renderers.get(sheetId);
             com.fadcam.ui.faditor.sprite.SpriteSheet sheet = sheetById(sheetId);
             com.fadcam.ui.faditor.sprite.SpriteSheetRenderer r = sheet != null
-                    ? com.fadcam.ui.faditor.sprite.SpriteSheetRenderer.load(appContext, sheet,
+                    ? com.fadcam.ui.faditor.sprite.SpriteSheetRenderer.loadForFilm(appContext, sheet,
                             Math.max(256, Math.max(frameW, frameH)))
                     : null;
             renderers.put(sheetId, r);

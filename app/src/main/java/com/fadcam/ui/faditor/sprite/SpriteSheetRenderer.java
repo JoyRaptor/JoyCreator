@@ -120,6 +120,23 @@ public final class SpriteSheetRenderer {
         return load(ctx, sheet, EXPORT_SEQUENCE_DIM, Integer.MAX_VALUE, budget);
     }
 
+    /**
+     * A renderer for the FILM: numbered frames no bigger than the film ({@code maxDim}), a sheet as {@link #loadForExport} reads it. A
+     * sheet of 200 cells is wide, and at the preview's 2048 a 205-pixel cell of it went into the film as 51 (edge hunt 12-24).
+     */
+    @Nullable
+    public static SpriteSheetRenderer loadForFilm(@NonNull Context ctx, @NonNull SpriteSheet sheet, int maxDim) {
+        SpriteSheetRenderer r = null;
+        if (!sheet.isSequence()) {
+            try {
+                r = loadForExport(ctx, sheet, 0.12f);
+            } catch (OutOfMemoryError e) {
+                r = null;                                    // (the preview's size then)
+            }
+        }
+        return r != null ? r : load(ctx, sheet, maxDim);
+    }
+
     /** True when the decode is smaller than the source picture (a grid sheet only). */
     public boolean isReduced() {
         return frames == null && sample > 1.01f;
@@ -249,8 +266,11 @@ public final class SpriteSheetRenderer {
         // means preview, export, grid, film strip and drawer all reorder together, by
         // construction, rather than by five call sites remembering to.
         Rect src = cellRectSource(sheet, sheet.sourceCell(index), sourceWidth(), sourceHeight());
-        return new Rect(Math.round(src.left / sample), Math.round(src.top / sample),
-                Math.round(src.right / sample), Math.round(src.bottom / sample));
+        if (sample <= 1.01f) return src;
+        // A cell of an odd size ends in the middle of a decoded pixel, which holds some of its neighbour: that pixel is nobody's.
+        int l = (int) Math.ceil(src.left / sample - .01f), t = (int) Math.ceil(src.top / sample - .01f);
+        return new Rect(l, t, Math.max(l + 1, (int) Math.floor(src.right / sample + .01f)),
+                Math.max(t + 1, (int) Math.floor(src.bottom / sample + .01f)));
     }
 
     /** Width/height ratio of one cell (frame 0 for a sequence). */
@@ -259,7 +279,7 @@ public final class SpriteSheetRenderer {
             return bitmap.getHeight() <= 0 ? 1f
                     : (float) bitmap.getWidth() / bitmap.getHeight();
         }
-        Rect r = cellRectBitmap(0);
+        Rect r = cellRectSource(sheet, sheet.sourceCell(0), sourceWidth(), sourceHeight());   // (the same whatever size it was decoded at)
         return r.height() <= 0 ? 1f : (float) r.width() / r.height();
     }
 

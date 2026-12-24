@@ -533,7 +533,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
         // lastOutputMaxDim is the composition's own longest edge, so a 1080x1920 export decodes
         // at most 1920px regardless of how large the source stills are.
         com.fadcam.ui.faditor.sprite.SpriteSheetRenderer r = sheet != null
-                ? com.fadcam.ui.faditor.sprite.SpriteSheetRenderer.load(context, sheet,
+                ? com.fadcam.ui.faditor.sprite.SpriteSheetRenderer.loadForFilm(context, sheet,
                         Math.max(256, lastOutputMaxDim))
                 : null;
         spriteRenderers.put(sheetId, r);

@@ -48,6 +48,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class KeyboardSheetsTest {
     private final Context app = MotionEmu.ins().getTargetContext();
     private final StringBuilder said = new StringBuilder();
+    private static final String[] PICKERS = {"com.android.documentsui", "com.google.android.documentsui"};
     private String hard;
     private MainActivity main;
     private int fails;
@@ -58,18 +59,14 @@ public final class KeyboardSheetsTest {
             prefs.edit().putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, true).commit();
         hard = sh("settings get secure show_ime_with_hard_keyboard").trim();
         sh("settings put secure show_ime_with_hard_keyboard 1");
+        // A fresh phone is asked for its folder before anything else, unless it has no file picker: the emulator's is put away.
+        if (emulator()) for (String p : PICKERS) sh("pm disable-user --user 0 " + p);
         main = (MainActivity) MotionEmu.ins().startActivitySync(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         SystemClock.sleep(6000);
-        // A phone with no Joy Creator folder yet is asked for one first: that screen steps aside.
-        for (int i = 0; i < 6 && !front(); i++) {
-            MotionEmu.ins().runOnMainSync(() -> {
-                for (android.app.Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
-                    if (a != main) a.finish();
-            });
-            SystemClock.sleep(2500);
-        }
         check(front(), "the app stands in front");
     }
+
+    private static boolean emulator() { return android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish"); }
 
     private boolean front() {
         AtomicReference<Boolean> yes = new AtomicReference<>(false);
@@ -79,6 +76,7 @@ public final class KeyboardSheetsTest {
 
     @After public void tidy() throws Exception {
         MotionEmu.ins().runOnMainSync(main::finish);
+        if (emulator()) for (String p : PICKERS) sh("pm enable " + p);
         if (hard.isEmpty() || "null".equals(hard)) sh("settings delete secure show_ime_with_hard_keyboard");
         else sh("settings put secure show_ime_with_hard_keyboard " + hard);
     }

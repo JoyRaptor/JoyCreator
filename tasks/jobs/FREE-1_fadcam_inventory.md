@@ -353,3 +353,37 @@ Warnings also leave a silent notification, for a person who was not looking. Cla
 sound after the pause is exactly in step. Android's microphone dot therefore stays on in a pause, as it already did for screen recordings.
 
 **Limits:** heat, low battery and a full phone are played on the emulator, not real. A lecture on a real phone: `LectureOnPhoneTest`.
+
+## 12-24 Video player, lock and notification pages (FR1-f)
+Three more of FadCam's settings pages, in the family the owner picked ("See it while you set it"): the top of each shows what is set below it.
+**What FadCam's did well:** every setting in one list with its value on the row; the notification page already showed the notification. All kept.
+**Clumsy:** every on or off opened a sheet with a switch in it; nothing showed what a speed, a skip or a lock looks like.
+**Found on the way, mended:** our own player ignored three of these settings (sound off, the shape of the sound, keep the screen on), because only
+FadCam's player ever read them. Someone who never touched them sees no change. When sound is off, a button beside Joybot brings it back.
+On the Watermark page the keyboard went away after the first letter typed; a finger on the keys now types whole words. The PIN dialog never brought up its keys by itself; now it does.
+**Plain words:** FadCam's help said the lock asks again when you come back to the app. It asks once each time the app starts, and the page says that.
+
+### Scoreboard: video player, lock, notification
+Touches from the open page.
+
+| Job | FadCam | Ours |
+|---|---|---|
+| See what a speed, a skip or hiding the buttons does | not there | 0, a small player does it |
+| Speed, or speed while you hold | 2 | 1 or 2 |
+| Skip, hide the buttons, stop after | 2 | 2 |
+| Any on or off | 2 | 1 |
+| Sound off, plain line, screen may sleep in our player | 2, and it did nothing | 1, and it works |
+| Lock the Library, no PIN yet | 2 and the PIN twice | 1 and the PIN twice |
+| Change or remove the PIN | 2 and the PIN | 2 and the PIN |
+| Hide from open apps | 2 | 1 |
+| Ways out of the black screen | 3 | 2 |
+| Try the black screen | from the old camera screen only | 2, from here |
+| Style of the notification | 2 | 1 |
+| Your own words on it | another sheet | typed on the page, and the card follows |
+| Told that Android hides it | not there | 0, with the way to turn it on |
+
+Pictures, FadCam's beside ours: `tasks/screens/settings-pages-20261224/before_after.jpg`. FadCam's three stay one touch away, at the foot of each.
+
+**Proof (emulator):** SettingsPagesTest 5/5 and LivePagesTest 6/6 at be353d322, HoverMenuTest 18/18 and FanMenuTest 25/25 at 58c85af8a, all on joy-creator as of a514b90ae. The typing and player tests fail on the old code (339cb3568), the PIN keys at 205e59ae6. The hover widget tests now count the recorder's words in their own time only; a full phone log had failed a right one.
+**Left:** a look on a real phone. Not rebuilt: storage (three designs drawn for the owner: `tasks/screens/settings-pages-20261224/films-and-space-options.png`),
+shortcuts, appearance, motion lab, smart detection, place in films, settings backup.

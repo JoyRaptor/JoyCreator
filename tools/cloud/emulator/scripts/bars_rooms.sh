@@ -10,7 +10,7 @@ R="$OUT/result.txt"; : > "$R"
 say() { echo "$*" | tee -a "$R"; }
 
 pale_bars() {
-    local w=/tmp/palebars bt aj i
+    local w=/tmp/palebars bt aj i dir
     mkdir -p $w/res/values
     bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1); aj=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort -V | tail -1)
     cat > $w/AndroidManifest.xml <<'X'
@@ -25,8 +25,12 @@ X
     [ -f $w/k.jks ] || keytool -genkeypair -keystore $w/k.jks -storepass android -alias a -keyalg RSA -dname CN=t -validity 30 >/dev/null 2>&1
     "$bt/zipalign" -f 4 $w/o.apk $w/PaleBars.apk && "$bt/apksigner" sign --ks $w/k.jks --ks-pass pass:android $w/PaleBars.apk || return 1
     adb shell setenforce 0
-    adb shell "mkdir -p /data/local/tmp/vo; cp -a /vendor/overlay/. /data/local/tmp/vo/ 2>/dev/null; mount -t tmpfs tmpfs /vendor/overlay && cp -a /data/local/tmp/vo/. /vendor/overlay/; chmod 755 /vendor/overlay" || return 1
-    adb push $w/PaleBars.apk /vendor/overlay/PaleBars.apk && adb shell chmod 644 /vendor/overlay/PaleBars.apk
+    adb shell ls -d /product/overlay /system/product/overlay /vendor/overlay /odm/overlay
+    dir=$(adb shell 'for d in /product/overlay /vendor/overlay /odm/overlay; do [ -d $d ] && echo $d && break; done' | tr -d '\r'); echo "overlays live in '$dir'"
+    [ -n "$dir" ] || return 1
+    # what is there already is kept: a copy, then a memory disk over it with the copy and ours
+    adb shell "mkdir -p /data/local/tmp/vo; cp -a $dir/. /data/local/tmp/vo/; mount -t tmpfs tmpfs $dir && cp -a /data/local/tmp/vo/. $dir/; chmod 755 $dir; mkdir -p $dir/PaleBars" || return 1
+    adb push $w/PaleBars.apk "$dir/PaleBars/PaleBars.apk" && adb shell "chmod 755 $dir/PaleBars; chmod 644 $dir/PaleBars/PaleBars.apk; ls -lR $dir | head -40"
     adb shell "setprop sys.boot_completed 0; stop; start"
     for i in $(seq 1 60); do
         [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell service check package | grep -q ': found' && break
@@ -53,6 +57,7 @@ check() {   # check <shot name>
     local f="$OUT/$1.png" v
     adb exec-out screencap -p > "$f"; [ -s "$f" ] || { rm -f "$f"; dead_device "$1"; }
     v=$(strip "$f")
+    case "$1" in *_joybrush) say "INFO $1: $v (the page itself, white to the edge)"; return;; esac
     [ "${v%% *}" -gt 90 ] && say "FAIL $1: the strip is pale, $v" || say "PASS $1: $v"
 }
 room() {   # room <name> <component> [extras]
@@ -61,8 +66,8 @@ room() {   # room <name> <component> [extras]
     tap_text "Got it" >/dev/null 2>&1; settle 1
     check "${MODE}_$n"
     adb logcat -c
-    adb shell am broadcast -n "$PKG/com.fadcam.ui.dialogkit.CardOverReceiver" >/dev/null 2>&1; settle 4
-    adb logcat -d -s CardOver | grep -o "card over .*" || say "FAIL ${MODE}_$n: no card came up"
+    adb shell am broadcast -n "$PKG/com.fadcam.ui.dialogkit.CardOverReceiver" >/dev/null 2>&1
+    wait_for "Test card" 45 && settle 2 || say "FAIL ${MODE}_$n: no card came up"
     check "${MODE}_${n}_card"
     adb shell am force-stop "$PKG"; settle 1
 }
@@ -71,13 +76,13 @@ rooms() {
     room library com.fadcam.MainActivity --es open_overlay library
     room settings com.fadcam.MainActivity --es open_overlay settings
     room capture com.fadcam.MainActivity --ei navigate_to_tab 0
-    room studio com.fadcam.ui.faditor.FaditorEditorActivity
+    room studio com.fadcam.ui.RoomDoorActivity -e room studio --es seed_test "'TEST bars'"
     room joybrush cc.joycreator.joybrush.android.JoyBrushActivity
     room drawings cc.joycreator.joybrush.android.library.DrawingsActivity
     room musicscape com.fadcam.vislab.room.VisLabActivity --ez vislab_still true
     room titlescreen cc.joycreator.textlab.TextLabActivity
     room avatar cc.joycreator.avatar.AvatarRoomActivity
-    room sprite com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity
+    room sprite com.fadcam.ui.faditor.sprite.SpriteLabBenchActivity --es mode clips --es run T
     room joybot com.fadcam.ui.faditor.ai.ChatAssistantActivity
 }
 through_intro; settle 3

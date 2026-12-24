@@ -1493,3 +1493,6 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   fingerprint lock, so the phone stayed shut and the queue behind it ran against a locked phone. Read a phone's state before a script relies on it.
   (2) I put "has anyone else changed this code?" and the landing in one command, so it landed whatever the answer was. A check that should stop
   something must be able to stop it.
+- **2026-12-24 (stu-hunt, awkward sound):** (1) `-ac 1` is not harmless: sides that run against each other cancel to silence, with no error
+  anywhere. Check what a mixdown leaves, not just that it ran. (2) A filter chain that is fine at normal loudness can blow up on sound over full
+  scale (FFmpeg's `deesser`). Try every chain with far too loud sound. (3) A test helper named `wait(long)` does not compile: Object has it.

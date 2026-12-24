@@ -21,7 +21,6 @@ import com.fadcam.R;
 import com.fadcam.shortcuts.HomeShortcut;
 import com.fadcam.shortcuts.ShortcutsPreferences;
 import com.fadcam.ui.faditor.SheetKit;
-import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.type.Type;
 import com.fadcam.widgets.ClockWidgetProvider;
 
@@ -34,6 +33,8 @@ import java.util.function.Consumer;
 @SuppressLint("ViewConstructor")
 final class HomeLook extends LinearLayout {
     private static final int ACROSS = 5;
+    /** The picture behind a home screen. */
+    static final int[] PAPER = {0xFF2A3F63, 0xFF4B3A66, 0xFF7A4A5C};
 
     private final Map<HomeShortcut, LinearLayout> buttons = new EnumMap<>(HomeShortcut.class);
     private final FrameLayout clock;
@@ -45,8 +46,7 @@ final class HomeLook extends LinearLayout {
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
         setPadding(dp(8), dp(8), dp(8), dp(8));
-        GradientDrawable paper = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF2A3F63, 0xFF4B3A66, 0xFF7A4A5C});
-        setBackground(paper);
+        setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR, PAPER));
         LivePage.round(this);
 
         clock = new FrameLayout(c) {
@@ -122,12 +122,8 @@ final class HomeLook extends LinearLayout {
     }
 
     private void ring(View v, boolean on) {
-        GradientDrawable g = new GradientDrawable();
-        g.setCornerRadius(dp(14));
-        g.setColor(on ? 0x3324D4F0 : 0);
-        if (on) g.setStroke(dp(2), Studio.ARMED);
-        v.setBackground(g);
-        v.setSelected(on);
+        LivePage.chosen(v, on);
+        if (!on) v.setBackground(null);
     }
 
     static String name(ShortcutsPreferences own, HomeShortcut s, Context c) {

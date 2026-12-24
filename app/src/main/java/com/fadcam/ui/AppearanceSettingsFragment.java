@@ -2,9 +2,7 @@ package com.fadcam.ui;
 
 
 import com.fadcam.ui.dialogkit.JoyToast;
-import android.content.ComponentName;
 import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -615,144 +613,8 @@ public class AppearanceSettingsFragment extends Fragment implements com.fadcam.u
     }
 
     private void updateAppIcon(String iconKey) {
-        PackageManager pm = requireContext().getPackageManager();
-        ComponentName defaultIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.SplashActivity"
-        );
-        ComponentName alternativeIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.AlternativeIcon"
-        );
-        ComponentName fadedIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.FadedIcon"
-        );
-        ComponentName pakistanIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.PakistanIcon"
-        );
-        ComponentName noorIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.NoorIcon"
-        );
-        ComponentName batIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.BatIcon"
-        );
-        ComponentName redbinaryIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.RedBinaryIcon"
-        );
-        ComponentName notesIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.NotesIcon"
-        );
-        ComponentName calculatorIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.CalculatorIcon"
-        );
-        ComponentName clockIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.ClockIcon"
-        );
-        ComponentName weatherIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.WeatherIcon"
-        );
-        ComponentName footballIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.FootballIcon"
-        );
-        ComponentName carIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.CarIcon"
-        );
-        ComponentName jetIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.JetIcon"
-        );
-        ComponentName minimalIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.MinimalIcon"
-        );
-        ComponentName blackIcon = new ComponentName(
-            requireContext(),
-            "com.fadcam.MainActivity.BlackIcon"
-        );
-
-        ComponentName[] all = {
-            defaultIcon,
-            alternativeIcon,
-            fadedIcon,
-            pakistanIcon,
-            noorIcon,
-            batIcon,
-            redbinaryIcon,
-            notesIcon,
-            calculatorIcon,
-            clockIcon,
-            weatherIcon,
-            footballIcon,
-            carIcon,
-            jetIcon,
-            minimalIcon,
-            blackIcon,
-        };
-        for (ComponentName cn : all) {
-            pm.setComponentEnabledSetting(
-                cn,
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                PackageManager.DONT_KILL_APP
-            );
-        }
-
-        ComponentName enable = defaultIcon;
-        if (Constants.APP_ICON_DEFAULT.equals(iconKey)) enable = defaultIcon;
-        else if (Constants.APP_ICON_ALTERNATIVE.equals(iconKey)) enable =
-            alternativeIcon;
-        else if (Constants.APP_ICON_FADED.equals(iconKey)) enable = fadedIcon;
-        else if (Constants.APP_ICON_PAKISTAN.equals(iconKey)) enable =
-            pakistanIcon;
-        else if (Constants.APP_ICON_NOOR.equals(iconKey)) enable = noorIcon;
-        else if (Constants.APP_ICON_BAT.equals(iconKey)) enable = batIcon;
-        else if (Constants.APP_ICON_REDBINARY.equals(iconKey)) enable =
-            redbinaryIcon;
-        else if (Constants.APP_ICON_NOTES.equals(iconKey)) enable = notesIcon;
-        else if (Constants.APP_ICON_CALCULATOR.equals(iconKey)) enable =
-            calculatorIcon;
-        else if (Constants.APP_ICON_CLOCK.equals(iconKey)) enable = clockIcon;
-        else if (Constants.APP_ICON_WEATHER.equals(iconKey)) enable =
-            weatherIcon;
-        else if (Constants.APP_ICON_FOOTBALL.equals(iconKey)) enable =
-            footballIcon;
-        else if (Constants.APP_ICON_CAR.equals(iconKey)) enable = carIcon;
-        else if (Constants.APP_ICON_JET.equals(iconKey)) enable = jetIcon;
-        else if (Constants.APP_ICON_MINIMAL.equals(iconKey)) enable =
-            minimalIcon;
-        else if (Constants.APP_ICON_BLACK.equals(iconKey)) enable = blackIcon;
-
-        pm.setComponentEnabledSetting(
-            enable,
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-            PackageManager.DONT_KILL_APP
-        );
-        sharedPreferencesManager.sharedPreferences
-            .edit()
-            .putString(Constants.PREF_APP_ICON, iconKey)
-            .apply();
-        // Use existing translated string resource for icon change confirmation
-        JoyToast.done(
-            requireContext(),
-            R.string.app_icon_changed,
-            Toast.LENGTH_LONG
-        ).show();
-        // Refresh shortcuts so pinned/dynamic shortcuts update their icons/labels where supported.
-        try {
-            com.fadcam.shortcuts.ShortcutsManager sm =
-                new com.fadcam.shortcuts.ShortcutsManager(requireContext());
-            sm.refreshShortcuts();
-        } catch (Exception ignored) {}
+        for (com.fadcam.shortcuts.AppIcon i : com.fadcam.shortcuts.AppIcon.values()) if (i.key.equals(iconKey)) i.use(requireContext());
+        JoyToast.done(requireContext(), R.string.app_icon_changed, Toast.LENGTH_LONG).show();
     }
 
     // FREE-1 (owner 12-08): the "Header logo" and "Eye colour" pickers are gone. Both only dressed FadCam's

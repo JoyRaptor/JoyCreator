@@ -227,6 +227,16 @@ public final class LivePage extends LinearLayout {
         v.setClipToOutline(true);
     }
 
+    /** One of a few pictures to choose from: ringed when it is the one. */
+    public static void chosen(@NonNull View v, boolean on) {
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(SheetKit.dp(v.getContext(), 14));
+        g.setColor(on ? Studio.ARMED & 0x00FFFFFF | 0x33000000 : Studio.RAISED);
+        if (on) g.setStroke(SheetKit.dp(v.getContext(), 2), Studio.ARMED);
+        v.setBackground(g);
+        v.setSelected(on);
+    }
+
     /** Android's own page for this app: the only way left once a permission was refused for good. */
     public static void appSettings(@NonNull Context c) {
         try {

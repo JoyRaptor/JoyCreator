@@ -16,6 +16,12 @@ proposals: nothing here is in the ship countdown until the project lead puts it 
 | Story Board | open it from anywhere; move, take off, note, tag and untag cards | one step a request |
 | Player | play, pause, start over, jump, skip, sound on | jumps go back |
 
+| Studio, later the same day (R-ST1, R-ST2) | effect cards on clips, floating videos, titles, pictures, sprites, adjustment layers, sounds and sound groups: read, add, skip, order, strength, blend, numbers, keys, take off; clean up the sound of a film clip, cut the quiet parts of a sound, tones and noise, sound groups, pan and channels (film clips too), cross-fade, markers on the beats, line up two recordings | one step a request, each by its name |
+
+**"Undo that" (owner's rule, 12-23).** In every room Joybot takes back only his own last change at once, and names it. When
+the last change is the person's, he says what it is and asks first; a yes in a later message, or "Take it back" on the card,
+counts for that one change only. JoyBrush's steps have no names yet (that needs `JoybotHands.kt`, by its owner).
+
 Put right as well: a shape chosen by words now reaches the export (old projects too); "remove" in JoyBrush asks first, as
 "delete" does; a line that did nothing in TitleScreen, Avatar Studio or on a Story Board with no board is no longer told as
 done; a frame or sound saved from the player says it comes from the original when edits are on; a look chosen for the
@@ -23,11 +29,9 @@ floating visualiser no longer starts it; 18 help answers and 5 tips that said so
 
 ## Left, with points
 
-### Studio: 34
+### Studio: 24
 | ID | What | Points |
 |---|---|---|
-| R-ST1 | Effect cards: add, skip, delete, order, strength, blend, numbers, keys (pictures and sounds, with echo, reverb, reduce noise) | 5 |
-| R-ST2 | Sound: fix audio on a film clip, silences on a sound, tone and noise, groups, pan and channels, cross-fades, beats, line up by clap | 5 |
 | R-ST3 | Sound close-up and words: clean, quiet or bleep a stretch, strike and restore words, who speaks, versions of a transcript, pasted transcripts | 5 |
 | R-ST4 | Captions: tracks, saved styles, style of single words | 3 |
 | R-ST5 | Filters: looks (LUTs), save as preset, copy to all; opacity keys on a main clip | 3 |
@@ -94,7 +98,7 @@ floating visualiser no longer starts it; 18 help answers and 5 tips that said so
 ### Settings
 Another session is building the settings talk; not counted here.
 
-**Left in all: 95 points.**
+**Left in all: 85 points** (95 before R-ST1 and R-ST2 were built).
 
 ## Never for Joybot
 Lock and privacy, AI keys, pairing codes, trusting a Wi-Fi. Cameras, the microphone, Remote and detection start only on the

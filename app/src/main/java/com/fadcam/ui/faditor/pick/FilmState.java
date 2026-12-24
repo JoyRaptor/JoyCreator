@@ -37,7 +37,14 @@ public final class FilmState {
     /** Visualizers tied to a clip: {clip id, offset, length, sound source}. */
     private final Map<String, Object[]> tied = new HashMap<>();
 
+    /** The lane each layer and sound was in: a move that finds its lane taken goes to another. */
+    private final Map<String, String> lanes = new HashMap<>();
+
     private FilmState(@NonNull Timeline tl) {
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) lanes.put(o.getId(), o.getLayerId());
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem o : tl.getSpriteOverlays()) lanes.put(o.getId(), o.getLayerId());
+        for (Clip o : tl.getOverlayClips()) lanes.put(o.getId(), o.getLayerId());
+        for (com.fadcam.ui.faditor.model.AudioClip o : tl.getAudioClips()) lanes.put(o.getId(), o.getLayerId());
         order = new ArrayList<>(tl.getClips());
         outs = new long[order.size()];
         for (int i = 0; i < outs.length; i++) outs[i] = order.get(i).getOutPointMs();
@@ -63,7 +70,7 @@ public final class FilmState {
         tl.restoreTransitions(transitions);
     }
 
-    /** Every layer back at its recorded time, anchors included. */
+    /** Every layer back at its recorded time and in its lane, anchors included. */
     void restoreRiders(@NonNull Timeline tl) {
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             Object[] t = tied.get(w.getId());
@@ -74,6 +81,16 @@ public final class FilmState {
             w.setAudioSourceRef((String) t[3]);
         }
         riders.restore(tl);
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+            if (lanes.containsKey(o.getId())) o.setLayerId(lanes.get(o.getId()));
+        }
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem o : tl.getSpriteOverlays()) {
+            if (lanes.containsKey(o.getId())) o.setLayerId(lanes.get(o.getId()));
+        }
+        for (Clip o : tl.getOverlayClips()) if (lanes.containsKey(o.getId())) o.setLayerId(lanes.get(o.getId()));
+        for (com.fadcam.ui.faditor.model.AudioClip o : tl.getAudioClips()) {
+            if (lanes.containsKey(o.getId())) o.setLayerId(lanes.get(o.getId()));
+        }
         tl.resyncAttachedVisualizers();
     }
 

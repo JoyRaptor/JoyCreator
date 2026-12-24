@@ -1150,3 +1150,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 STU-1tc closed: with nothing on the phone to choose files with, Studio says so and stays open (walk `studio_no_picker`; the old build stops): -1
 - 2026-12-24 AUD-slow closed: a slowed piece's picture is counted from its cut (up to 65 ms early before, in its place in every piece now; `sound_sync_slow`): -2
 - 2026-12-24 AUD-first closed: a film's first moment of sound is whole (first 12 ms 4.6 to 8 dB too quiet before, within 0.5 dB now), and its last packets have a time of their own (`sound_sync`, `firstsound`): -1
+- 2026-12-24 HYG5-a (menus lane): naming an item in its drawer, Sprite Lab zoom / key picker / cell names, and the Avatar room's "What is this?" / "Pin it again" seen working on the cloud emulator; also title bend, chapters, Joybot In line / On top. Sprite Lab zoom buttons were cut off on an upright phone: fixed. HYG5-a stays 1 for the rows still open (card): 0

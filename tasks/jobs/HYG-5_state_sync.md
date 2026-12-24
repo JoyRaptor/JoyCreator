@@ -125,3 +125,9 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 - [x] Webcam bubble's buttons fade, the Screenshot shortcut saves one picture: `hyg5b_rest` 6/6 (51561717611).
 - [x] Generated slides: `OutsideWorldTest` 16/16 on 93928f9b9, `run-slideoffline.sh` 128/128. Bake and puppet tape: `run-bakepop.sh`, `run-puppet.sh`, Note 9 queue 1018.
 - Two rows keep "~", for the owner only: Avatar rigs (needs the owner's own try) and Point-at-video (needs a real face).
+
+**2026-12-24 (menus lane): rows walked on the cloud emulator** (`app/src/androidTest/java/com/fadcam/looks/*StateRows*`, all pass, pictures read):
+- [x] Name an item in its drawer; Sprite Lab zoom, key picker, cell names; Avatar "What is this?" and "Pin it again": STATE rows now green.
+- [x] Partly: title bend and chapters (of the sixth-pass Studio row), Avatars shelf, Joybot picture card In line / On top.
+- [x] Fault fixed: Sprite Lab's zoom buttons were cut off below the preview on an upright phone.
+- [ ] Open: animation-clip edge drag (finger), hover labels on a phone, Joybot "Show me what it added", per-item "done" on a device (needs a model), library tiles and B-roll index, SVG export and pack manager re-run, paint bucket under a mask.

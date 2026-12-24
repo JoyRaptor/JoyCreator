@@ -70,6 +70,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         canvas.brushPngs = pngsBefore
         if (spec.lines != null) canvas.editableLines = linesBefore
         if (spec.parkUnits != null) cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasPark.units = cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasPark.DEFAULT_UNITS
+        if (spec.restore != null) canvas.benchRestore("changed")
         cc.joycreator.joybrush.androidkit.gl.media.MediaAtlasLeave.parkAll = false
         canvas.onRefused = refusedBefore
         finished()
@@ -241,6 +242,10 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val stampCheck: Boolean = false,
                /** `jb_frame_log`: every frame of each stroke is logged, a line each (FrameStats.frameLines). */
                val frameLog: Boolean = false,
+               /** `jb_stamp_warm` (default true): a stamp brush is made ready when it is picked; false = at its first stroke, as before (L6-c). */
+               val stampWarm: Boolean = true,
+               /** `jb_restore`: how the pencil and oil atlas takes a stroke back: changed (the app), all (as before), check, none_check (JB-2.11c). */
+               val restore: String? = null,
                /** `jb_wc_break_reopen` (debug builds only, like every bench extra): `wcReopenProbe` drops the line records from the reopened file on purpose; the probe must then FAIL (break-test rule). */
                val wcBreakReopen: Boolean = false,
                /** Debug-only resolved nominal stamp size; null retains the actual recipe. */
@@ -305,6 +310,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         spec.paper?.let { id -> canvas.applyDocumentPaper(cc.joycreator.joybrush.core.doc.Paper(textureId = id)); Log.i(TAG, "paper: $id") }
         canvas.benchWcFinishCheck(spec.wcFinishCheck)
         canvas.benchStamp(spec.stampSkip, spec.stampCheck)
+        canvas.stampWarmOn = spec.stampWarm
+        spec.restore?.let { canvas.benchRestore(it); Log.i(TAG, "restore: $it") }
         if (spec.wcWholeTiles) Log.i(TAG, "watercolour line: whole tiles finished for every batch (the old way)")
         canvas.mediaLegacyWindow = spec.legacy
         spec.slope?.let { canvas.setMediaSlope(it[0], it[1]) }
@@ -1981,6 +1988,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 stampSkip = intent.getBooleanExtra("jb_stamp_skip", true),
                 stampCheck = intent.getBooleanExtra("jb_stamp_check", false),
                 frameLog = intent.getBooleanExtra("jb_frame_log", false),
+                stampWarm = intent.getBooleanExtra("jb_stamp_warm", true),
+                restore = intent.getStringExtra("jb_restore"),
                 wcBreakReopen = intent.getBooleanExtra("jb_wc_break_reopen", false),
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,

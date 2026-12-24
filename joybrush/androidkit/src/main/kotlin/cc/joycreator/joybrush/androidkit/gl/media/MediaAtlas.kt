@@ -1419,18 +1419,50 @@ class MediaAtlas(private val paint: GlPaintEngine, val media: MediaLayerEngine, 
         if (layer != layerId || plane != this.plane) return false
         val mine = heldKeys().toSet()
         if (keys.none { it in mine }) return false
+        // Paint this atlas holds that no write has carried to the stores yet: taken back with the rest (MediaRestore).
+        val painted = union(pendingRect, media.takeDirty())
+        val waterAbout = media.wetActive || media.asleep || media.waterInBlocks || ranWet || storesOwed || leftWet.isNotEmpty() ||
+            parked.isNotEmpty() || parkedNext.isNotEmpty() || borrowedBlockTiles.isNotEmpty()
+        val again = MediaRestore.tiles(mine, keys, painted?.let { keysIn(it).toSet() }.orEmpty(), waterAbout)
         dropWaterLook()   // drawn from what the undo just replaced
         storesOwed = false   // the stroke they belonged to is undone (its waiting dabs go with it: MediaLayerEngine.stopWater)
         media.stopWater()
         unpark()   // the water stopped: what the stores hold now is the state
         ranWet = false; leftWet.clear()   // stopped, not dried: the stores keep their water
         resumeOnLoad = false
-        try { for (r in slots.residents()) loadSlot(r.slot, r.page.tileKey) } finally { resumeOnLoad = true }
+        try {
+            mediaTrace("JB.media.restore") { for (key in again) slots.resident(page(key))?.let { loadSlot(it.slot, key) } }
+            if (MediaRestore.mode == MediaRestore.Mode.CHECK || MediaRestore.mode == MediaRestore.Mode.NONE_CHECK) checkRestore()
+        } finally { resumeOnLoad = true }
         media.takeDirty(); media.takeDirtyStores()
         // Everything here is what the stores hold now: nothing is waiting to be written (else the next flush wrote the restored
         // tiles back as a new, empty step, and redo was lost).
         pendingStores.clear(); pendingRect = null
         return true
+    }
+
+    /** Bench: every tile here as it lies now against the same tile read whole from its stores ([MediaRestore]). */
+    private fun checkRestore() {
+        val held = slots.residents().map { it.slot to it.page.tileKey }
+        val hasher = cc.joycreator.joybrush.androidkit.gl.TileHasher(tile)
+        val spare = MediaTex.make(tile, tile, filter = android.opengl.GLES30.GL_NEAREST)
+        fun prints() = held.flatMap { (slot, _) ->
+            val (ax, ay) = media.slotTexel(slot)
+            MediaStores.PAYLOAD.filter { it !in MediaStores.WATER }.map { store ->
+                media.writeStoreTile(store, spare, ax, ay); hasher.prints(intArrayOf(spare), booleanArrayOf(false))?.get(0)
+            } + listOf(media.lookTexture(), media.groundTexture()).map { from ->
+                media.blit(from, ax, ay, ax + tile, ay + tile, spare, 0, 0, tile, tile); hasher.prints(intArrayOf(spare), booleanArrayOf(false))?.get(0)
+            }
+        }
+        try {
+            val short = prints()
+            for ((slot, key) in held) loadSlot(slot, key)
+            val whole = prints()
+            val each = if (held.isEmpty()) 1 else short.size / held.size
+            MediaRestore.checked += held.size
+            MediaRestore.wrong += held.indices.count { t -> (0 until each).any { short[t * each + it] == null || short[t * each + it] != whole[t * each + it] } }
+            android.util.Log.i("JoyBrushMedia", "restorecheck: ${held.size} tiles; in all ${MediaRestore.checked} tiles, ${MediaRestore.wrong} differ")
+        } finally { hasher.release(); MediaTex.deleteTex(spare) }
     }
 
     override fun lookWritten(layer: String, plane: String?, keys: Set<Long>) {

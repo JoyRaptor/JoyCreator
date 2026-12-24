@@ -7294,7 +7294,9 @@ class GlPaintEngine(
         settleLift()
         requireLocalPaint()
         beforeLayerWrite?.invoke(layerId)
-        beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed, liquify = liquify)
+        mediaTrace("JB.paint.begin") {
+            beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed, liquify = liquify)
+        }
         strokeClip = paintClip?.takeUnless { it.isEmpty }
     }
 
@@ -7536,6 +7538,30 @@ class GlPaintEngine(
         }
         liveStrokeIdentity = Any()
         liveSourceAdmissionTaken = false
+    }
+
+    /** L6-c: a brush's first use of all a stroke draws with, on a spare tile that goes back to the pool ([StampWarm]). GL thread, between strokes. */
+    internal fun warmStamp(job: StampWarm.Job) {
+        if (!ready || strokeInProgress || wcFading) return
+        strokeIsRgba = false   // every stroke says this for itself when it begins
+        val look = stamp.lookFor(job.tip, job.grain, loadedPaper?.paper, null, null, null, fluidTexture)
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+        val tile = newStrokeTile()
+        try {
+            bindStrokeTarget()
+            dabProg.use()
+            stamp.setStrokeUniforms(GlUniformSink, dabProg::loc, look, job.dabs.last(), size, 1f)
+            GLES30.glBindVertexArray(dabVao)
+            attach(tile)
+            stamp.drawInto(GlUniformSink, dabProg::loc, look, instanceVbo, 0f, 0f, job.dabs, job.dabs)
+            GLES30.glFinish()   // the driver does its first-use work now, not when the pen is down
+        } finally {
+            GLES30.glBindVertexArray(0)
+            GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            freeStrokeTex.add(tile); trimPool(freeStrokeTex, 32)
+        }
     }
 
     /** The cap every dab of the active stroke should carry (see Accumulate). */
@@ -8063,7 +8089,7 @@ class GlPaintEngine(
         val pending = ArrayList<UndoLog.TileChange<Int>>()
         var items = PendingItems.NONE
         try {
-            for ((key, strokeTex) in strokeTiles) {
+            mediaTrace("JB.paint.commit.tiles") { for ((key, strokeTex) in strokeTiles) {
                 val allSlices = strokePlan?.tileSlices(key) ?: listOf(RegionTileSlice(
                     RegionPlane(layer.sharedCel ?: ""), RegionTileRect(0,0,size,size)))
                 val clip=strokeTileRect?.let { TilePainting.clip(it,key) }
@@ -8092,12 +8118,12 @@ class GlPaintEngine(
                     }
                     GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 }
-            }
+            } }
             tileCheckpoints.mark { "stroke commit: ${pending.size} tiles after $strokePass passes" }
             // The items are made, then applied all-or-nothing, BEFORE any tile is installed (H5): a throw here leaves the
             // layer and its lines exactly as they were. Installing the tiles below cannot fail.
-            items = commitPendingLine(layer, pending)
-            try { installPendingItems(items) }
+            items = mediaTrace("JB.paint.commit.line") { commitPendingLine(layer, pending) }
+            try { mediaTrace("JB.paint.commit.install") { installPendingItems(items) } }
             catch (e: Throwable) { items.slabs.forEach { it.after?.texture?.let(::recycleLayerTex) }; throw e }
         } catch (e: Throwable) {
             pending.forEach { it.after?.let(::recycleLayerTex) }

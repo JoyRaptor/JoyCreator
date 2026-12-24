@@ -183,6 +183,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             field = value
             if (value?.engine == ENGINE_WATERCOLOUR) requestWatercolourPrewarm()
             if (value?.engine == ENGINE_MEDIA) requestMediaPrepare()
+            if (value?.engine == "stamp" && surfaceReady) requestStampWarm()
             refreshSafeZone()
         }
 
@@ -819,6 +820,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun benchStamp(skip: Boolean, check: Boolean) = onGl {
         engine.benchStampSkip(skip); engine.stampCheck = check; engine.stampChecked = 0; engine.stampWrong = 0
     }
+    /** Bench (JB-2.11c): how the pencil and oil atlas takes a stroke back (MediaRestore.Mode, any case). */
+    fun benchRestore(mode: String) = cc.joycreator.joybrush.androidkit.gl.media.MediaRestore.let { it.mode = cc.joycreator.joybrush.androidkit.gl.media.MediaRestore.Mode.valueOf(mode.uppercase()) }
     fun benchWcFinishCheck(on: Boolean) = onGl { engine.wcFinishCheck = on; engine.wcFinishChecked = 0; engine.wcFinishWrong = 0; engine.wcLiftChecked = 0; engine.wcLiftWrong = 0 }
     fun benchWcFinishReport(ready: (String) -> Unit) = onGl {
         val line = "${engine.wcFinishChecked} tile finishes checked against a whole-tile finish, ${engine.wcFinishWrong} differ; " +
@@ -3607,15 +3610,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         else Accumulate.WASH
         val eraseBlend = strokeErase || (p != null && p.blend == "erase")
         val opacity = strokeWatercolour?.strokeOpacity ?: if (p == null) b.opacity else if (d == null) p.opacity.base else d.strokeOpacity
-        val tip = if (p == null) b.tip else TipShape(
-            aspect = p.tip.aspect,
-            corner = p.tip.corner,
-            taper = p.tip.taper,
-            hardness = if (d == null) p.tip.hardness.base else d.strokeHardness,
-            minPx = p.tip.minPx,
-            sampled = first?.sampled,
-            dual = first?.dual,
-        ).let { base -> first?.tipShape(base) ?: base }
+        val tip = if (p == null) b.tip else cc.joycreator.joybrush.androidkit.gl.StampWarm.tipOf(p, d, first)
         glBegan = true
         // The grain the file asked for, with its depth as evaluated at the first dab (JB-1.05c). The
         // hard-coded Brush has none.
@@ -6363,7 +6358,30 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    private val stampWarm = cc.joycreator.joybrush.androidkit.gl.StampWarm()
+    /** Bench (`jb_stamp_warm`): false = a stamp brush's first stroke makes everything itself, as until 2026-12-24 (L6-c). */
+    @Volatile var stampWarmOn = true
+    private val stampWarmNow = Runnable {
+        if (!stampWarmOn || !surfaceReady || contentLost) return@Runnable
+        if (drawing) { requestStampWarm(); return@Runnable }
+        try {
+            val job = stampWarm.next(preset, graphicsEpoch) ?: return@Runnable
+            onGl {
+                val began = SystemClock.uptimeMillis()
+                try { engine.warmStamp(job); android.util.Log.i("JoyBrushPerf", "brush made ready in ${SystemClock.uptimeMillis() - began} ms") }
+                catch (e: RuntimeException) { android.util.Log.w("JoyBrushCanvas", "a brush could not be made ready ahead: ${e.message}") }
+            }
+        } catch (e: RuntimeException) {
+            // Optional: the stroke makes it as before, and says why if it cannot.
+            android.util.Log.w("JoyBrushCanvas", "a brush could not be made ready ahead: ${e.message}")
+        }
+    }
+
+    /** L6-c: the stamp brush in hand is made ready for its first stroke, once it has been in hand for a moment. Main thread. */
+    private fun requestStampWarm() { post { removeCallbacks(stampWarmNow); postDelayed(stampWarmNow, 80) } }
+
     private fun pumpMediaPrewarm() {
+        requestStampWarm()
         requestWatercolourPrewarm()
         if (prewarmPumping) return
         prewarmPumping = true

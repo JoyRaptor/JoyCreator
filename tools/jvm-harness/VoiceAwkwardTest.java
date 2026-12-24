@@ -9,7 +9,7 @@ import java.util.Locale;
 /**
  * Clean-ups on awkward sound: silence, very loud, 8 kHz, a voice on one side only, two sides that cancel each other out, two
  * people one on each side, music under speech, one second. run-voicepreview.py VoiceAwkwardTest: the app's own bake, desktop
- * FFmpeg, the real networks. SPEECH=<a file with a person talking>, a dozen seconds or more; without it only what needs no words is checked.
+ * FFmpeg, the real networks. BAKE=<a folder> only cleans the .wav files in it. SPEECH=<a file with a person talking>, a dozen seconds or more; without it only what needs no words is checked.
  */
 public final class VoiceAwkwardTest {
     static void check(boolean ok, String what) { VoicePreviewTest.check(ok, what); }
@@ -42,6 +42,15 @@ public final class VoiceAwkwardTest {
         BakedAudioCache cache = new BakedAudioCache(new Context());
         String said = System.getenv("SPEECH");
         String[] err = new String[1];
+        String listen = System.getenv("BAKE");
+        if (listen != null) {       // only this: every .wav in that folder cleaned, each result beside it, to be listened to
+            for (File f : new File(listen).listFiles((d, n) -> n.endsWith(".wav"))) for (String c : new String[]{VoiceCleanChains.NOISE, VoiceCleanChains.ALL}) {
+                BakedAudioCache.Result r = cache.bakeSync(project, new BakedAudioCache.Request(Uri.fromFile(f), 0, VoicePreviewTest.decode(f).length / 48, c), null, err);
+                check(r != null, f.getName() + ", " + c + " " + (err[0] == null ? "" : err[0]));
+                if (r != null) java.nio.file.Files.copy(r.bakedFile.toPath(), new File(listen, f.getName().replace(".wav", "-" + c + ".m4a")).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            VoicePreviewTest.finish();
+        }
         File silence = new File(dir, "silence.wav"), hiss = new File(dir, "hiss.wav"), low = new File(dir, "low.wav");
         VoiceEdgesTest.ffmpeg("-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-t", "5", silence.getPath());
         VoiceEdgesTest.ffmpeg("-f", "lavfi", "-i", "anoisesrc=r=44100:a=0.0003:d=5", hiss.getPath());

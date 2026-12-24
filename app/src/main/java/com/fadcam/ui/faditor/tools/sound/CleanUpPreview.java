@@ -105,7 +105,6 @@ final class CleanUpPreview {
         me.host = host;
         me.clipMs = Math.max(0, t.bakeEndMs() - t.bakeStartMs());   // what Apply will run
         me.fraction = 0f;
-        final long spanMs = req.endMs - req.startMs;
         final Context app = ctx.getApplicationContext();
         Handler main = new Handler(Looper.getMainLooper());
         changed.run();
@@ -120,7 +119,7 @@ final class CleanUpPreview {
             if (result != null) {
                 me.after = result.bakedFile;
                 me.before = BakedAudioCache.previewBefore(result.bakedFile);
-                me.wholeMs = RunTime.whole(result.workMs, spanMs, me.clipMs);
+                me.wholeMs = BakedAudioCache.takesMs(app, chain, me.clipMs);   // the preview has just taught it this phone
                 if (!result.levelled) JoyToast.warn(ctx, ctx.getString(R.string.vox_not_levelled), android.widget.Toast.LENGTH_LONG).show();
                 if (me.startLoop()) {
                     me.readTapes(app, gen, main);

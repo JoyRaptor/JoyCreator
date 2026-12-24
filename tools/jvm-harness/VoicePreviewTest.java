@@ -37,10 +37,19 @@ public final class VoicePreviewTest {
         previewDir.mkdirs();
 
         String[] err = new String[1];
+        long began = System.nanoTime();
+        java.util.List<Float> bar = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
         BakedAudioCache.Result full = cache.bakeSync(projectDir,
-                new BakedAudioCache.Request(uri, 0, 40000, VoiceCleanChains.NOISE), null, err);
+                new BakedAudioCache.Request(uri, 0, 40000, VoiceCleanChains.NOISE), bar::add, err);
+        long took = (System.nanoTime() - began) / 1_000_000;
         check(full != null, "the full clean-up bakes (" + err[0] + ")");
         if (full == null) { finish(); return; }
+        boolean up = bar.size() >= 2;
+        for (int i = 1; i < bar.size(); i++) up &= bar.get(i) >= bar.get(i - 1) || bar.get(i) == 1f;
+        String costs = new Context().getSharedPreferences("voice_clean_costs", 0).getString("steps", "");
+        check(up && costs.contains("noise="), "its bar only goes up (" + bar.size() + " steps) and what it cost here is kept: " + costs);
+        long told = BakedAudioCache.takesMs(new Context(), VoiceCleanChains.NOISE, 40000);
+        check(told > took / 3 && told < took * 3, "40 s: took " + took + " ms here, the next is told as " + told + " ms");
         float[] whole = decode(full.bakedFile);
         System.out.println("warm-up " + BakedAudioCache.PREVIEW_WARM_MS + " ms");
 

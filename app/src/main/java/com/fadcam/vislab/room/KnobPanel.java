@@ -1058,7 +1058,10 @@ final class KnobPanel extends LinearLayout {
         row.addView(bar, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         TextView val = Ui.text(c, fmt(base(holder, k)), 11, Studio.INK_FAINT, false, 400);
         val.setGravity(Gravity.END);
-        row.addView(val, new LayoutParams(Ui.dp(c, 40), LayoutParams.WRAP_CONTENT));
+        val.setSingleLine(true);                            // at the biggest text 0.75 stood as 0.7 over 5 (ACC-1f)
+        float big = Math.max(1f, c.getResources().getConfiguration().fontScale);
+        if (big > 1f) com.fadcam.ui.WordFit.bigWhenItFits(val, 11f);
+        row.addView(val, new LayoutParams(Ui.dp(c, Math.round(40 * Math.min(big, 1.6f))), LayoutParams.WRAP_CONTENT));
         boolean hasMod = mods(holder, k.id) != null;
         TextView note = Ui.icon(c, "music_note", 16, hasMod ? Studio.GROUND : Studio.INK_FAINT);
         note.setBackground(hasMod ? Ui.round(Ui.VIZ_A, Ui.dp(c, 14)) : null);

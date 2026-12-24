@@ -1,7 +1,7 @@
 # Draft store pictures (SH2-g)
 
 Drafts for the owner to choose from. **Nothing here has been uploaded.** Taken 12-24 with the app of that day on cloud emulators.
-The screens are real and only scaled; nothing on them is drawn in afterwards. No private footage, no real face or name.
+The screens are real and only scaled; nothing on them is redrawn (Studio's has Joybot and two of its own chat bubbles laid on top). No private footage, no real face or name.
 
 ## Phone, 1080 x 1920, in the order they would stand in the store
 

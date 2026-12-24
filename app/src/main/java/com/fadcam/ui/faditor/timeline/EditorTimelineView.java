@@ -9205,6 +9205,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         @Override public long playheadMs() { return playheadPositionMs; }
         @Override public long endMs() { return getTimelineEndMs(); }
         @Override public void seek(long ms) { seekToTimelineMs(ms); }
+        @Override public float x(long ms) { return timeToX(ms) - scrollOffsetPx; }
         @Override public void show(@NonNull String id, long startMs) {
             followScrubTimeMs(startMs);
             revealLayerRowForItem(id);

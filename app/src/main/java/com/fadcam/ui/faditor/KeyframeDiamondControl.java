@@ -96,6 +96,8 @@ public final class KeyframeDiamondControl extends LinearLayout {
         Easing easing = prop != null ? prop.segmentEasing(playheadMs) : null;
         if (easing == null) easing = Easing.LINEAR;
         diamond.setOnKey(onKey);
+        androidx.core.view.ViewCompat.setStateDescription(diamond,
+                getContext().getString(onKey ? R.string.tla_on_key : R.string.tla_no_key));
         diamond.setEasing(easing);
     }
 
@@ -147,6 +149,12 @@ public final class KeyframeDiamondControl extends LinearLayout {
                 android.R.attr.selectableItemBackgroundBorderless, tv, true);
         v.setBackgroundResource(tv.resourceId);
         SheetKit.label(v, getContext().getString(prev ? R.string.faditor_lc_key_prev : R.string.faditor_lc_key_next));
+        v.setOnClickListener(x -> {                                 // a screen reader's press; a finger never gets here
+            if (prop == null) return;
+            if (host != null) host.onFocus();
+            if (prev) prop.prevKey(); else prop.nextKey();
+            if (host != null) host.onAction();
+        });
         // Both chevrons are swipe-sensitive like the diamond (user, 2026-08-10): a quick
         // horizontal swipe-left = prev, swipe-right = next, on EITHER chevron. Taps keep
         // their positional meaning (‹ = prev, › = next).
@@ -208,6 +216,14 @@ public final class KeyframeDiamondControl extends LinearLayout {
      */
     @SuppressLint("ClickableViewAccessibility")
     private void wireDiamond(@NonNull View d) {
+        d.setOnClickListener(v -> {                                 // a screen reader's press; a finger never gets here
+            if (host != null) host.onFocus();
+            if (prop != null && toggleKey(v) && host != null) host.onAction();
+        });
+        androidx.core.view.ViewCompat.addAccessibilityAction(d, getContext().getString(R.string.tla_do_key_curve), (v, a) -> {
+            openEasePicker(v);
+            return true;
+        });
         final float slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         final long lpTimeout = ViewConfiguration.getLongPressTimeout();
         d.setOnTouchListener(new OnTouchListener() {
@@ -277,13 +293,7 @@ public final class KeyframeDiamondControl extends LinearLayout {
                                 && Math.abs(dx) > Math.abs(e.getRawY() - downY)) {
                             if (dx > 0) prop.nextKey(); else prop.prevKey();
                         } else if (!moved) {
-                            long ph = host != null ? host.playheadMs() : 0L;
-                            if (!prop.keyableAt(ph)) {
-                                refuse(v);
-                                return true;
-                            }
-                            if (prop.onKeyAt(ph)) prop.deleteKey(); // × = remove THIS key
-                            else prop.dropKey();
+                            if (!toggleKey(v)) return true;
                         }
                         if (host != null) host.onAction();
                         return true;
@@ -317,6 +327,18 @@ public final class KeyframeDiamondControl extends LinearLayout {
                 diamond.setEasing(next);
             }
         });
+    }
+
+    /** On a key: remove it. Off one: drop one. False = there is nowhere to put one here. */
+    private boolean toggleKey(@NonNull View v) {
+        long ph = host != null ? host.playheadMs() : 0L;
+        if (!prop.keyableAt(ph)) {
+            refuse(v);
+            return false;
+        }
+        if (prop.onKeyAt(ph)) prop.deleteKey(); // × = remove THIS key
+        else prop.dropKey();
+        return true;
     }
 
     private void openEasePicker(@NonNull View anchor) {

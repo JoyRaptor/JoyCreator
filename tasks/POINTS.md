@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 272 points**
+**Total open: 266 points**
 
 | Wing | Points |
 |---|---|
@@ -31,13 +31,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 31 |
 | Library/files/safety | 11 |
-| App-wide UI | 23 |
+| App-wide UI | 18 |
 | Play build | 6 |
-| Store and legal | 23 |
+| Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **272** |
+| **Total** | **266** |
 
-**Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+**Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 108.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
@@ -254,7 +254,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (23)
+## App-wide UI (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -278,11 +278,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DOC-1w | Documents, small things left by DOC-1v: a Hebrew list's bullets and a Hebrew quote's bar still stand on the left; links open only from Read in the Library, not from the JoyBrush board, Studio's drawer or the prompter; the screen reader does not name the links; a Note 9 look at the ticker | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| ACC-1h | Studio's timeline for a screen reader: hear, reach and change keyframes | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1c | Words still cut at the phone's biggest text: some Settings notes (Studio drawers' slider names fixed 12-23) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30, Sprite Lab's own bars 25 to 30, where there is no room without moving things; Studio's play row and Detect's menu done 12-23) | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
-| ACC-1f | Not tried yet: MusicScape's sliders at the biggest text (the emulator stalls there), and real TalkBack on a real phone (needs the owner's yes) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 
 ## Play build (6)
 
@@ -292,7 +289,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (23)
+## Store and legal (22)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -1153,3 +1150,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 AUD-first closed: a film's first moment of sound is whole (first 12 ms 4.6 to 8 dB too quiet before, within 0.5 dB now), and its last packets have a time of their own (`sound_sync`, `firstsound`): -1
 - 2026-12-24 HYG5-a (menus lane): naming an item in its drawer, Sprite Lab zoom / key picker / cell names, and the Avatar room's "What is this?" / "Pin it again" seen working on the cloud emulator; also title bend, chapters, Joybot In line / On top. Sprite Lab zoom buttons were cut off on an upright phone: fixed. HYG5-a stays 1 for the rows still open (card): 0
 - 2026-12-24 store pictures: SH2-g 2 -> 1. Seven phone pictures (1080 x 1920) and five tablet screens (1920 x 1080) made anew on the cloud emulators with our own content: two foxes JoyBrush painted itself in thick oil, Topps in a scene, Studio with Joybot, MusicScape, TitleScreen, the floating Fan, the camera page. Looked at beside FlipaClip, Infinite Painter and CapCut at shelf size. Drafts only, nothing uploaded; the owner chooses: -1
+- 2026-12-24 ACC-1c, 1d and 1h closed (-5), on the emulator: Settings' notes are whole at the biggest text; Joybot's copy and report, JoyBrush's brush stars, the sprite drawer and Sprite Lab's bars take a touch 48 dp wide or as much as there is room for, drawn as before (`SmallButtonsTest`, failed before); Studio's timeline says a thing's keyframes, and a picked thing's can be gone to, moved, brought to the playhead, made louder and deleted, one Undo each (`StudioReaderTest`, failed before; `KeyMomentsTest`). ACC-1f's emulator half done: MusicScape's 52 sliders at the biggest text all have names, a finger moves them, and their numbers no longer break over two lines; real TalkBack stays open: -5

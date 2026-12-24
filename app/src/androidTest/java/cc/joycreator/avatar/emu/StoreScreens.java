@@ -116,29 +116,33 @@ abstract class StoreScreens extends EdgeChecks {
             take("avatar_6_scene");
             android.util.Log.i(Emu.TAG, "tips " + tips(room));
             Object in = get(a, "inputs");
-            for (int i = 0; i < 3 && ui(() -> find(root, v -> v instanceof TextView && v.isShown() && "Empty".contentEquals(((TextView) v).getText()))) != null; i++) {      // the scene picker over the stage, folded away too
-                Emu.tap(desc(root, "The director"));
-                Emu.sleep(1500);
-                shot("avatar_6_folded_" + i);
-            }
+            Emu.tap(desc(root, "The director"));            // the strip over the stage: who is in the scene, not which scene
+            Emu.sleep(900);
+            tap(root, "Character");
+            Emu.sleep(900);
+            Emu.tap(desc(root, "The director"));
+            Emu.sleep(2500);
+            String pre = wide ? "wide_" : "";
+            shot(pre + "avatar_6_folded");
             Emu.tap(desc(root, "Record a pass"));           // a real take, for the strip
-            for (int i = 0; i < 60; i++) {
+            for (int i = 0; i < 90; i++) {
                 double t = i / 10d;
                 boolean talk = i % 14 < 9;
                 ui(() -> { call(in, "head", .55 * Math.sin(t * 1.7), -.25 * Math.cos(t * 2.3)); call(in, "talk", talk); return null; });
                 Emu.sleep(100);
-                if (i % 9 == 8) shot("avatar_8_recording_" + i / 9);
+                noHelp(a);
+                if (i % 6 == 5) shot(pre + "avatar_8_recording_" + i / 6);
             }
             ui(() -> { call(in, "talk", false); return null; });
             Emu.tap(desc(root, "Record a pass"));
             Emu.sleep(1500);
             noHelp(a);
-            take("avatar_9_take");
+            take(pre + "avatar_9_take");
             View play = desc(root, "Play the take");
             android.util.Log.i(Emu.TAG, "play " + play);
             if (play != null) {
                 Emu.tap(play);
-                for (int i = 0; i < 6; i++) { Emu.sleep(700); shot("avatar_9_playing_" + i); }
+                for (int i = 0; i < 6; i++) { Emu.sleep(700); shot(pre + "avatar_9_playing_" + i); }
             }
             ui(() -> { call(in, "head", .5, -.3); call(in, "talk", true); return null; });
             for (int i = 0; i < 4; i++) { Emu.sleep(380); shot("avatar_7_scene_talk_" + i); }

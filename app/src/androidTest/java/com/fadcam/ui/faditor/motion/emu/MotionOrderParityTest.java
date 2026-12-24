@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.motion.emu;
 
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -1387,6 +1389,50 @@ public final class MotionOrderParityTest {
         MotionEmu.log(line);
         assertTrue("a lyric look: its streaks are there: " + line, streaks(at[1]) > 0.01);
         assertTrue("a lyric look: a jump shows the stars of the film: " + line, off < 0.03);
+    }
+
+    /**
+     * STU-1tp: a paused look drawn before its song's sound copy was made (a project's first opening) is drawn again when
+     * the copy is there, as the film draws it. Until 12-24 it stayed as in silence until the playhead moved, and even
+     * then its stars had flown their first seconds deaf.
+     */
+    @Test public void aPausedLookHearsItsSongOnceTheSoundIsReady() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File black = new File(app.getCacheDir(), "motion-emu-lyric-black.png");
+        File song = new File(app.getCacheDir(), "motion-emu-lyric-new-tone.wav");
+        solid(black, Color.BLACK, 640, 360);
+        tone(song, 6);
+        Uri u = Uri.fromFile(song);
+        com.fadcam.ui.faditor.waveform.PcmSidecar.forget(app, u);
+        assertFalse("no sound copy yet", com.fadcam.ui.faditor.waveform.PcmSidecar.isBaked(app, u));
+        FaditorProject p = lyricProject(black, song, true);
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance o = p.getTimeline().getWaveformOverlays().get(0);
+        String json = com.fadcam.vislab.room.VisLabSession.get(app).lookJson(o.visLookAt(MS));
+        com.fadcam.vislab.studio.StudioWords words = com.fadcam.vislab.studio.StudioWords.of(
+                p.getTimeline().getAudioClips().get(0).getTranscript());
+        com.fadcam.vislab.studio.StudioVis v = com.fadcam.vislab.studio.StudioVis.get(app);
+        com.fadcam.vislab.studio.VisControls ctl = com.fadcam.vislab.studio.VisControls.at(o, MS, 16f / 9);
+        String key = com.fadcam.vislab.studio.StudioVis.previewKey("motion-emu-deaf");
+        // As the editor's view does: it asks again each time it is told a picture is ready.
+        Runnable[] ask = new Runnable[1];
+        Bitmap[] shown = new Bitmap[1];
+        ask[0] = () -> shown[0] = v.previewFrame(key, json, u, o.mapToSourceMs(MS), MS, 640, 360, ctl, words, ask[0]);
+        MotionEmu.ins().runOnMainSync(ask[0]);
+        for (int i = 0; i < 200 && !com.fadcam.ui.faditor.waveform.PcmSidecar.isBaked(app, u); i++) Thread.sleep(100);
+        assertTrue("the song can be heard", com.fadcam.ui.faditor.waveform.PcmSidecar.isBaked(app, u));
+        Thread.sleep(15_000);
+        Bitmap[] paused = new Bitmap[1];
+        MotionEmu.ins().runOnMainSync(() -> paused[0] = shown[0] == null ? null : shown[0].copy(Bitmap.Config.ARGB_8888, false));
+        assertNotNull("the preview has a picture", paused[0]);
+        Bitmap film = v.renderBlocking("lyric-deaf-film", json, u, o.mapToSourceMs(MS), MS, 640, 360, ctl, words, null);
+        File dir = MotionEmu.dir("lyric-sound-ready");
+        MotionEmu.save(paused[0], new File(dir, "paused.png"));
+        MotionEmu.save(film, new File(dir, "film.png"));
+        double off = MotionFootageTransitionTest.differs(paused[0], film);
+        String line = "lyric-sound-ready at " + MS + " ms: " + pct(off) + "% of the picture differs; streaks "
+                + pct(streaks(paused[0])) + "% paused, " + pct(streaks(film)) + "% in the film";
+        MotionEmu.log(line);
+        assertTrue("a lyric look: the paused picture hears the song too: " + line, off < 0.03);
     }
 
     /** The share of coloured points away from the words in the middle: the stars' streaks (the dust is grey). */

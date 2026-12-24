@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 315 points**
+**Total open: 311 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 46 |
-| JoyBrush | 76 |
+| Studio | 45 |
+| JoyBrush | 73 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **315** |
+| **Total** | **311** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 160.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (46)
+## Studio (45)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -80,7 +80,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AUD-first | The first hundredth of a second of an exported film is nearly silent (the sound encoder comes up from nothing at 0:00 only; every cut is right). Heard only when a film opens on a sharp sound | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-rec | Our own recorders stamp each block of sound with the time it was read, not when it was heard, and leave their encoder's run-up in: new recordings may carry their sound a little late. Read from the code only; needs a clap in front of a camera to measure. Old recordings must not shift | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| JB-exp-gone | If the Joy Creator folder goes away in the moment between JoyBrush's check and the copy, the finished export is thrown away after the message (`FolderExport.file`); it should be kept or offered to save elsewhere. Seen in the code by the JoyBrush session, not on a device | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tn | Captions of the clip going out stay clearly visible in the paused preview during an overlap, while the exported film has them almost gone (`order` test, caption fade; passes on the code of 12-16, so it broke since) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
@@ -88,18 +87,15 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (76)
+## JoyBrush (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BRD-chips | On a 1080-wide phone a new animation board opens with its name cut off and its side buttons (export, frame number, lock) under the tool strip (emulator); Export still works through Joybot, Files | 1 | [ROADMAP](ROADMAP.md) | worker |
 | BRD-sheet | On a 1080-wide phone the board's export sheet has the tool strip over it and is see-through enough that the frame strip shows through (emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
-| INT-savenote | "The last save didn't finish" shows on coming back to a busy drawing although nothing was lost: the save on leaving ran past its 15 seconds (small-phone emulator; seen before 12-23 too) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
-| REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
-| ATL-f | The wet sheet counts 218 MB Detailed / 118 MB Fast on the Note 9 (engine count, no refusal); a smaller phone (the Fold) is not measured | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | worker |
 | ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
 | ATL-h | Owner look: a tile seam where set paint meets re-lit thick paint (never seen in the runs; the long session found no new lost-square cause, 12-11) | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | OIL-a | Owner looks: heaped paint, crossings, varied hairs | 2 | [OIL-KNIFE](jobs/OIL-KNIFE_real_knife_and_glop.md) | owner |
@@ -1143,3 +1139,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-tools DOC-1v closed (5ff9d5b67b): a tapped link opens its note, its heading, or offers to start it, with Back to the same place; "Film this" on a document in the Library; Hebrew in its own order on the ticker, with English in it, in English and mirrored; pictures in JoyBrush's Look menu. Found on the way and fixed: a drag on the ticker changed the room (every script); Read was blank after Edit and back. Emulator capture_doc_links 51514663988 14/14 (before: 10 failures, 51506125267), capture_prompter 44/0, library_doc all; suites jb-core 3463, androidkit 1718, studio 431, jb-android 1107, 0 failed: -4. DOC-1w opened: +2
 - 2026-12-23 ACC-1a closed (-5): Studio's timeline read out: playhead, clips, layers and sounds by name, time and length, with pick, earlier, later, split and delete, one Undo each. Left out on purpose and opened as rows: ACC-1g trims, ACC-1h keyframes, ACC-1i transitions, ACC-1j a layer's switches: +5. ACC-1f: Sprite Lab, MusicScape, TitleScreen and the whole first run walked at the biggest text, sound told in writing checked by reading the code; plain faults fixed: -1
 - 2026-12-24 jb-checks teenager's evening (small-phone emulator: ten layers, twelve frames, a tween, Studio with a song and a title, export, share, back; no crash, no restart): a drawing sent to Studio now comes on its paper where nothing is under it and see-through over a film, with the other one tap away and Undo (it arrived black on black); the note waits for Joybot's arrival, which took its tap; the add-frame button and an export refused by a line, fixed earlier. Rows added: BRD-sheet, INT-savenote, DR3-n: +3
+- 2026-12-24 jb-checks night, rows closed: ATL-f measured on the 2 GB emulator (run 51537685529: the wet sheet is made and painted on, 254 MB Detailed at 784 x 1472 cells, 141 MB Fast; no refusal, no crash; software graphics, so a real small phone's chip is still unproven): -1. INT-savenote, a save that only ran out of time with nothing unsaved no longer reads as a failed save: -1. REC-ref, the app keeps a copy of the pinned reference and says so when both are gone: -1. JB-exp-gone, the folder refusing an export already asked where to save it (a2036c4d01, InterruptionTest); an export refused after its screen closed is now asked about on the next open: -1

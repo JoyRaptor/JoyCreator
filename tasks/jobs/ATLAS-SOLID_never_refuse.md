@@ -707,6 +707,8 @@ ruling, then items 4, 3, 5 in order.
       parted off softly. Keeping all of it wet needs one simulation that spans both views.
 - [ ] Wet sheet: the tilted flux and update passes are now most of a frame (12 + 10 of about 36 ms a step on a big wash).
       On Detailed the owner's whole page runs at 0.6 to 1.0 of the clock; the cheap tilt path of the WATER_SPEED road is next.
+- 12-24: on the 2 GB emulator the sheet is 254 MB Detailed (784 x 1472 cells), 141 MB Fast (592 x 1088): made and painted
+      on, no refusal (run 51537685529, `jb_brd_wet`). Software graphics: a real small phone's chip is not proven.
 - [ ] Wet sheet: 218 MB of graphics memory on Detailed beside the atlas. Not seen to fail on the Note 9; measure on a
       long mixed session, and let the atlas's engine sleep while only the sheet paints.
 - [x] Wet sheet: the small follow-ups in [LEDGER_SMALL_FIXES.md](../joybrush/LEDGER_SMALL_FIXES.md) section C. **12-19:** C3 and C4

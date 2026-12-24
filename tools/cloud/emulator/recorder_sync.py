@@ -114,14 +114,16 @@ def file_flashes(path):
     return np.array(out), float(np.median(np.diff(pts))) if n > 1 else 0
 
 
-def match(found, true):
-    """Each true moment's place in the file, or nan: by the pattern, whatever the clocks' offset."""
+def match(found, true, near=None):
+    """Each true moment's place in the file, or nan: by the pattern, whatever the clocks' offset, or one within 1.4 s of near."""
     ok = ~np.isnan(true)
     if len(found) == 0 or not ok.any():
         return np.full(len(true), np.nan)
     best = (-1, 0, 0)
     for f in found:
         for t in true[ok]:
+            if near is not None and abs(f - t - near) > 1400:
+                continue
             d = np.abs((true[ok] + f - t)[:, None] - found[None, :]).min(1)
             hit = d < 250
             best = max(best, (int(hit.sum()), -float(d[hit].sum()), f - t))
@@ -155,6 +157,8 @@ def measure(path, log, latency=None, more=()):
     if len(away) == 2:
         parts = [("before the pause", true_click < away[0] - 100), ("after the pause", true_click > away[1] + 700)]
     all_errors, ends = [], []
+    start = None
+    first = path
     for path in (path, *more):
         clicks, played, jumps = file_clicks(path)
         flashes, gap = file_flashes(path)
@@ -163,7 +167,11 @@ def measure(path, log, latency=None, more=()):
               + (f", by {np.abs(big).max():.0f} at most" if len(big) else ""))
         for name, these in parts:
             tc, tf = np.where(these, true_click, np.nan), np.where(these, true_flash, np.nan)
-            c, p, f = match(clicks, tc), match(played, tc), match(flashes, tf)
+            near = None if start is None or path != first else start - (away[1] - away[0])
+            c = match(clicks, tc, near)
+            here = np.nanmedian(c - tc) if (~np.isnan(c)).any() else None
+            p, f = match(played, tc, here), match(flashes, tf, here)
+            start = here if start is None else start
             n = (~np.isnan(c)).sum()
             if n < 2:
                 print(f"  {name}: only {n} clicks")

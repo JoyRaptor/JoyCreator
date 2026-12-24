@@ -687,6 +687,8 @@ public final class EditActions {
             // for the FIRST split; this path rebuilds the halves by hand and so must do it itself,
             // or one undo+redo round trip leaves every rider anchored to a clip that is gone.
             timeline.reanchorAfterManualSplit(originalClip.getId(), at);
+            // Both halves in its groups, as after the cut itself: the group may have been undone and redone in between.
+            timeline.carryLinks(originalClip.getId(), clipA.getId(), clipB.getId());
         }
         @Override public void undo() {
             // BY IDENTITY. This removed clips at originalIndex and originalIndex+1 on trust:

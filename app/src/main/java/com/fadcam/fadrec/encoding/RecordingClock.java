@@ -57,19 +57,34 @@ public final class RecordingClock {
     /** The second film's pictures. */
     public Stream newStream() { return new Stream(); }
 
+    private static final long ON_ITS_WAY_MS = 200;
+
+    /** An encoder takes no more pictures from its surface, or takes them again: a pause is not in the film, and costs nothing. */
+    static void rest(@NonNull android.media.MediaCodec pictures, boolean on) {
+        try {
+            android.os.Bundle b = new android.os.Bundle();
+            b.putInt(android.media.MediaCodec.PARAMETER_KEY_SUSPEND, on ? 1 : 0);
+            pictures.setParameters(b);
+        } catch (RuntimeException e) {      // it has ended, or knows no rest: its pictures are left out one by one
+            com.fadcam.FLog.w("RecordingClock", "the encoder would not " + (on ? "rest" : "go on"), e);
+        }
+    }
+
     /** One film's pictures: their times only ever go on. */
     public final class Stream {
         private long last = -1;
 
         /**
          * Where a picture belongs in the film, by the time the screen or the camera gave it (the encoder hands it through);
-         * -1 = nowhere, it was taken in a pause. A picture from before the take is its first one.
+         * -1 = nowhere, it was taken in a pause. A picture from before the take is its first one. One that was on its way when
+         * the pause began (the encoder is told to take none, and that needs a moment) is the last one before it: left out, the
+         * ones after it could not be shown until the next whole picture.
          */
         public synchronized long videoPtsUs(long codecTimestampUs) {
             long now = System.nanoTime();
             long taken = TakeClock.pictureTime(codecTimestampUs * 1000L, now, SystemClock.elapsedRealtimeNanos());
             if (taken < 0) taken = now;     // a clock of its own
-            if (!take.in(taken)) return -1;
+            if (take.into(taken) > ON_ITS_WAY_MS) return -1;
             last = Math.max(take.at(taken), last + 1);
             return last;
         }

@@ -524,6 +524,7 @@ public class Timeline {
     public int splitAt(int clipIndex, long splitPointMs) {
         if (clipIndex < 0 || clipIndex >= clips.size()) return -1;
 
+        syncFilmKeys();
         Clip original = clips.get(clipIndex);
 
         // Validate split point is within the clip's trim region (with margin)
@@ -559,6 +560,7 @@ public class Timeline {
 
         reanchorAfterSplit(originalId, clipIndex);
         carryLinks(originalId, clipA.getId(), clipB.getId());
+        syncFilmKeys();
 
         return clipIndex;
     }
@@ -593,6 +595,7 @@ public class Timeline {
         if (clipIndex < 0 || clipIndex >= clips.size()) return null;
         Clip c = clips.get(clipIndex);
         long absStart = segmentStartMs(clipIndex);
+        syncFilmKeys();
 
         clips.remove(clipIndex);
         removeTransitionsForDeletedClip(clipIndex);
@@ -623,6 +626,7 @@ public class Timeline {
         overlayClip.setHiddenObject(false);
         overlayClip.setLockedObject(false);
         overlayClip.setLayerId(null);
+        overlayClip.setKeyClockMs(overlayClip.getOverlayStartMs());   // its keys go with it to where it lands
         overlayClip.setOverlayStartMs(0L);
 
         clips.add(idx, overlayClip);
@@ -2587,6 +2591,7 @@ public class Timeline {
      */
     @NonNull
     public Map<String, Long> beginStructural() {
+        syncFilmKeys();
         Map<String, Long> before = captureClipStarts();
         if (structuralOwner == null) structuralOwner = before;
         return before;
@@ -2617,6 +2622,7 @@ public class Timeline {
             return new AnchorShiftResult();       // nested; the outermost bracket owns the shift
         }
         structuralOwner = null;
+        syncFilmKeys();
         AnchorShiftResult shift = applyAnchorShift(beforeStarts);
         if (!captureClipStarts().equals(beforeStarts)) {
             // The shift went by what each layer lies over; kept together with a film clip it goes by that clip.
@@ -2789,7 +2795,7 @@ public class Timeline {
         for (Clip pip : overlayClips) {
             long d = unanchoredDeltaAt(pip.getOverlayStartMs(), beforeStarts, after);
             if (d == 0) continue;
-            pip.setOverlayStartMs(AnchorMath.shiftStart(pip.getOverlayStartMs(), d));
+            pip.moveOverlayTo(AnchorMath.shiftStart(pip.getOverlayStartMs(), d));
             res.movedObjectIds.add(pip.getId());
         }
         for (AudioClip a : audioClips) {
@@ -2810,7 +2816,7 @@ public class Timeline {
             if (w.getAttachedClipId() != null) continue;   // resynced from its host; see the doc
             long d = unanchoredDeltaAt(w.getStartMs(), beforeStarts, after);
             if (d == 0) continue;
-            w.setTimeRange(AnchorMath.shiftStart(w.getStartMs(), d),
+            w.moveTimeRange(AnchorMath.shiftStart(w.getStartMs(), d),
                     AnchorMath.shiftEnd(w.getEndMs(), d));
             res.movedObjectIds.add(w.getId());
         }
@@ -2968,6 +2974,20 @@ public class Timeline {
         return new long[]{segmentStartMs(idx), Math.max(1, clipSpanMs(clips.get(idx)))};
     }
 
+    /**
+     * A film clip's effect, mask and motion blur keys are on the project's clock, so they must go along when an edit
+     * before it (a trim, an insert, a reorder) moves the clip. Worked out from where each clip is, never from a change,
+     * so running it twice, or after an Undo, is right too.
+     */
+    public void syncFilmKeys() {
+        for (int i = 0; i < clips.size(); i++) clips.get(i).placeKeysAt(segmentStartMs(i));
+    }
+
+    /** The film clips' project-clock keys belong exactly where they are now (a project just read). */
+    public void filmKeysAreInPlace() {
+        for (int i = 0; i < clips.size(); i++) clips.get(i).setKeyClockMs(segmentStartMs(i));
+    }
+
     /** The master clip with {@code clipId}, or null. */
     @Nullable
     public Clip masterClipById(@Nullable String clipId) {
@@ -2977,6 +2997,7 @@ public class Timeline {
     }
 
     public void resyncAttachedVisualizers() {
+        syncFilmKeys();
         for (WaveformOverlayInstance w : waveformOverlays) {
             String hostId = w.getAttachedClipId();
             if (hostId == null) continue;
@@ -2992,7 +3013,7 @@ public class Timeline {
             long end = w.getAttachDurationMs() == Long.MAX_VALUE
                     ? hostStart + hostSpan
                     : Math.min(start + w.getAttachDurationMs(), hostStart + hostSpan);
-            w.setTimeRange(start, end);
+            w.moveTimeRange(start, end);
         }
     }
 
@@ -3324,7 +3345,7 @@ public class Timeline {
         switch (kind) {
             case "clip":
                 for (Clip oc : overlayClips) {
-                    if (id.equals(oc.getId())) { oc.setOverlayStartMs(start); return; }
+                    if (id.equals(oc.getId())) { oc.moveOverlayTo(start); return; }
                 }
                 return;
             case "textOverlay":
@@ -3356,7 +3377,7 @@ public class Timeline {
                 for (WaveformOverlayInstance w : waveformOverlays) {
                     if (id.equals(w.getId())) {
                         long end = w.getEndMs();
-                        w.setTimeRange(start, end == Long.MAX_VALUE
+                        w.moveTimeRange(start, end == Long.MAX_VALUE
                                 ? Long.MAX_VALUE : start + Math.max(1, end - w.getStartMs()));
                         return;
                     }

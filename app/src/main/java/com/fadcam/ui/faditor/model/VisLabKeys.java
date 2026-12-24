@@ -158,6 +158,16 @@ public final class VisLabKeys {
         return keys;
     }
 
+    /** Every key {@code ms} later, kept even before 0 so the way back is exact. */
+    public void shiftAll(long ms) {
+        if (ms == 0) return;
+        keys.shiftAll(ms);
+        if (looks.isEmpty()) return;
+        TreeMap<Long, String> was = new TreeMap<>(looks);
+        looks.clear();
+        for (Map.Entry<Long, String> e : was.entrySet()) looks.put(e.getKey() + ms, e.getValue());
+    }
+
     public boolean isDefault() {
         return looks.isEmpty() && keys.isEmpty() && statics.isEmpty();
     }

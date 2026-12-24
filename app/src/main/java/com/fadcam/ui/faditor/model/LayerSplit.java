@@ -89,7 +89,7 @@ public final class LayerSplit {
         right.setLayerId(item.getLayerId());
         endAt(item, cutMs, from, to, in, out);
 
-        right.setTimeRange(cutMs, end);
+        right.placeTimeRange(cutMs, end);
         if (right.getKeyframes() != null) right.getKeyframes().shiftAll(-front);
         shiftBend(right.getMesh(), -front);
         if (right.getTextLook() != null) right.getTextLook().keys.shiftAll(-front);
@@ -150,7 +150,7 @@ public final class LayerSplit {
         right.setLayerId(item.getLayerId());
         item.setTimeRange(start, cutMs);
         item.setFadeOutMs(0);
-        right.setTimeRange(cutMs, end);
+        right.placeTimeRange(cutMs, end);
         right.carryOnFrom(front);
         right.getKeyframes().shiftAll(-front);
         shiftBend(right.getMesh(), -front);

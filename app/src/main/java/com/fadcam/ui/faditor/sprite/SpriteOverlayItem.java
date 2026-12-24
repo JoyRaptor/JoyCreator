@@ -331,6 +331,14 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
      * the generic trim/drag gesture path and from hand-edited/AI-authored JSON.
      */
     public void setTimeRange(long startMs, long endMs) {
+        long before = this.startMs;
+        placeTimeRange(startMs, endMs);
+        // a move: the keys on the project's clock (effects, motion blur) come along, as its own do
+        com.fadcam.ui.faditor.model.KeyRide.by(null, fx, null, this, this.startMs - before);
+    }
+
+    /** Set the window and touch no key at all: reading a project, a trim, the halves of a cut. */
+    public void placeTimeRange(long startMs, long endMs) {
         this.startMs = Math.max(0, startMs);
         this.endMs = (endMs <= this.startMs) ? Long.MAX_VALUE : endMs;
     }
@@ -350,7 +358,7 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
      */
     public void setTrimmedTimeRange(long startMs, long endMs) {
         long before = this.startMs;
-        setTimeRange(startMs, endMs);
+        placeTimeRange(startMs, endMs);
         long after = this.startMs;
         if (after != before) keyframes.shiftAll(before - after);
         // its bend keeps its place too, as a picture's does

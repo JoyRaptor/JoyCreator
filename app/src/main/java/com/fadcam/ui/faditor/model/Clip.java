@@ -772,6 +772,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         // of an overlay clip must stay an overlay clip; null/defaults for masters).
         this.layerId = other.layerId;
         this.overlayStartMs = other.overlayStartMs;
+        this.keyClockMs = other.keyClockMs;
         this.overlayTransform = other.overlayTransform != null
                 ? other.overlayTransform.copy() : null;
         this.overlayBlendMode = other.overlayBlendMode;
@@ -1457,6 +1458,29 @@ public class Clip implements AudioParams, MotionBlurItem {
 
     public void setOverlayStartMs(long overlayStartMs) {
         this.overlayStartMs = Math.max(0, overlayStartMs);
+    }
+
+    /** Move the picture-in-picture: its motion, effect, mask and blur keys are on the project's clock and come along. */
+    public void moveOverlayTo(long startMs) {
+        final long before = overlayStartMs;
+        setOverlayStartMs(startMs);
+        KeyRide.by(overlayTransform, fx, compositing, this, overlayStartMs - before);
+    }
+
+    /**
+     * Where on the timeline this film clip started when its project-clock keys (effects, masks, motion blur) were last
+     * placed; -1 = not known yet. Not saved: {@link Timeline#syncFilmKeys} takes it from where the clip stands.
+     */
+    private transient long keyClockMs = -1L;
+
+    long getKeyClockMs() { return keyClockMs; }
+
+    void setKeyClockMs(long ms) { keyClockMs = ms; }
+
+    /** This film clip now starts at {@code startMs}: its project-clock keys go there with it. */
+    public void placeKeysAt(long startMs) {
+        if (keyClockMs >= 0) KeyRide.by(overlayTransform, fx, compositing, this, startMs - keyClockMs);
+        keyClockMs = startMs;
     }
 
     /**

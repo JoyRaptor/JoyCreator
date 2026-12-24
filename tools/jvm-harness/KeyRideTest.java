@@ -324,7 +324,23 @@ public class KeyRideTest {
         check(o.getKeyframes().isEmpty(), "Clear all keyframes leaves none behind");
     }
 
+    /** The export draws a title once and keeps it while its stamp stays: every kind of key must change the stamp. */
+    static void titles() {
+        TextOverlayItem o = new TextOverlayItem("t", "Hello", 0xffffffff, 0.5f, 0.5f, 0.2f, 0f);
+        o.setTimeRange(1_000, 9_000);
+        check(o.momentStamp(2_000).equals(o.momentStamp(3_000)), "a title that stands still is drawn once in the export");
+        for (String track : new String[]{KeyframeSet.X, KeyframeSet.SCALE_X, KeyframeSet.SCALE_Y, KeyframeSet.OPACITY,
+                TextOverlayItem.TRACK_STROKE_WIDTH, TextOverlayItem.TRACK_GLOW_RADIUS, TextOverlayItem.TRACK_SHADOW_RADIUS,
+                TextOverlayItem.TRACK_SHADOW_ANGLE, TextOverlayItem.TRACK_SHADOW_DISTANCE}) {
+            TextOverlayItem k = o.copyWithNewId("k");
+            k.getKeyframes().getOrCreate(track).put(0, 0f, Easing.LINEAR);
+            k.getKeyframes().getOrCreate(track).put(8_000, 1f, Easing.LINEAR);
+            check(!k.momentStamp(2_000).equals(k.momentStamp(3_000)), "only " + track + " keyed: the export redraws the title as it changes");
+        }
+    }
+
     public static void main(String[] args) {
+        titles();
         hand();
         ripple();
         filmClip();

@@ -40,6 +40,7 @@ public final class OverlapMigration {
 
     private static boolean change(@NonNull Timeline tl, boolean overlap) {
         if (tl.isClipsOverlapAtTransitions() == overlap) return false;
+        tl.syncFilmKeys();
         Map<String, Long> before = tl.captureClipStarts();
         String mode = tl.getRippleMode();
         tl.setClipsOverlapAtTransitions(overlap);

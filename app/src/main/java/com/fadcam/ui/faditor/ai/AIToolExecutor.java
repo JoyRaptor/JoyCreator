@@ -3015,13 +3015,13 @@ public class AIToolExecutor {
                     c.setOutPointMs(c.getOutPointMs() + more);
                 }
             }
-            if (hasStart) c.setOverlayStartMs(start);
+            if (hasStart) c.moveOverlayTo(start);
         } else if (it.obj instanceof com.fadcam.ui.faditor.model.TextOverlayItem) {
             ((com.fadcam.ui.faditor.model.TextOverlayItem) it.obj).setTimeRange(start, end);
         } else if (it.obj instanceof com.fadcam.ui.faditor.sprite.SpriteOverlayItem) {
             ((com.fadcam.ui.faditor.sprite.SpriteOverlayItem) it.obj).setTimeRange(start, end);
         } else if (it.obj instanceof com.fadcam.ui.faditor.model.WaveformOverlayInstance) {
-            ((com.fadcam.ui.faditor.model.WaveformOverlayInstance) it.obj).setTimeRange(start, end);
+            ((com.fadcam.ui.faditor.model.WaveformOverlayInstance) it.obj).moveTimeRange(start, end);
         } else if (it.obj instanceof com.fadcam.ui.faditor.model.AdjustmentLayer) {
             com.fadcam.ui.faditor.model.AdjustmentLayer a = (com.fadcam.ui.faditor.model.AdjustmentLayer) it.obj;
             a.setStartMs(start);

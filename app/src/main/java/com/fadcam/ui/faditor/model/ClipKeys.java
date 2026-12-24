@@ -35,6 +35,11 @@ public final class ClipKeys {
     @Nullable private final MeshPoseTrack bend, bendGroupZ, bendHandleZ;
     private final List<Clip.CaptionStyleKeyframe> looks = new ArrayList<>();
     @NonNull private final String look;
+    /** Keys on the project's clock, and the place on it they are counted from here; -1 = leave them alone. */
+    private final long clock;
+    private final boolean film;
+    @Nullable private final KeyframeSet place, effects, masks;
+    @NonNull private final com.fadcam.ui.faditor.motion.ShutterKeys shutter;
 
     private ClipKeys(@NonNull Clip c, long inMs, long outMs, float speed) {
         this.inMs = inMs;
@@ -51,6 +56,12 @@ public final class ClipKeys {
         bendHandleZ = m == null || m.handleZTrackOrNull() == null ? null : m.handleZTrackOrNull().copy();
         for (Clip.CaptionStyleKeyframe k : c.getCaptionStyleKeyframes()) looks.add(new Clip.CaptionStyleKeyframe(k.timeMs, k.styleId));
         look = c.getCaptionStyleId();
+        film = !c.isOverlayClip();
+        clock = film ? c.getKeyClockMs() : c.getOverlayStartMs();
+        place = c.getOverlayTransform() == null ? null : c.getOverlayTransform().copy();
+        effects = c.getFx() == null || c.getFx().keys == null ? null : c.getFx().keys.copy();
+        masks = c.getCompositing() == null || c.getCompositing().maskKeys == null ? null : c.getCompositing().maskKeys.copy();
+        shutter = c.getRigidMotionShutterKeys();
     }
 
     /** The clip's keys, and the stretch of footage and speed they are counted against now. */
@@ -85,6 +96,16 @@ public final class ClipKeys {
         }
         moveBend(c, ratio, frontAt);
         followLooks(c, front);
+        // A picture-in-picture's front moves on the timeline with its footage, so there only the speed counts.
+        if (clock >= 0) writeClockKeys(c, ratio, film ? -frontAt : 0);
+    }
+
+    private void writeClockKeys(@NonNull Clip c, double ratio, long byMs) {
+        if (place != null) c.setOverlayTransform(KeyRide.retimed(place, clock, ratio, byMs));
+        if (effects != null && c.getFx() != null) c.getFx().keys = KeyRide.retimed(effects, clock, ratio, byMs);
+        if (masks != null && c.getCompositing() != null) c.getCompositing().maskKeys = KeyRide.retimed(masks, clock, ratio, byMs);
+        c.setRigidMotionShutterKeys(KeyRide.retimed(shutter, clock, ratio, byMs));
+        if (film) c.setKeyClockMs(clock);   // Timeline.syncFilmKeys takes them on to where the clip now stands
     }
 
     /** The bend's keys alone (a picture-in-picture: its move is timed on the project's clock and stays). */
@@ -128,6 +149,7 @@ public final class ClipKeys {
         moveBend(c, 1d, 0);
         c.setCaptionStyleKeyframes(looks);
         c.setCaptionStyleId(look);
+        if (clock >= 0) writeClockKeys(c, 1d, 0);
     }
 
     /**

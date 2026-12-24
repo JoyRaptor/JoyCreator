@@ -136,7 +136,7 @@ public final class RippleAnswer {
         }
         for (Clip c : tl.getOverlayClips()) {
             long[] v = t.spans.get("p:" + c.getId());
-            if (v != null) c.setOverlayStartMs(v[0]);
+            if (v != null) c.moveOverlayTo(v[0]);
         }
         for (AudioClip a : tl.getAudioClips()) {
             long[] v = t.spans.get("a:" + a.getId());
@@ -150,7 +150,7 @@ public final class RippleAnswer {
         }
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             long[] v = t.spans.get("w:" + w.getId());
-            if (v != null) w.setTimeRange(v[0], v[1]);
+            if (v != null) w.moveTimeRange(v[0], v[1]);
         }
     }
 

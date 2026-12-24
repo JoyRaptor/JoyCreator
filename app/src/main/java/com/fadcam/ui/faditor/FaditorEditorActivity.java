@@ -4928,7 +4928,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Land it where the card was, not where the clip happened to sit on the spine.
                 for (Clip oc : project.getTimeline().getOverlayClips()) {
                     if (!oc.getId().equals(id)) continue;
-                    oc.setOverlayStartMs(Math.max(0L, atMs));
+                    oc.moveOverlayTo(Math.max(0L, atMs));
                     if (trimToMs >= 0) {
                         // TRIM TO FIT. The card was drawn narrowed to exactly this length and
                         // outlined in red with scissors, so the user chose this knowingly.
@@ -8951,6 +8951,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                     promoting.setLayerId(prevLayerId != null ? prevLayerId : M12_DEFAULT_LAYER_ID);
                     promoting.setOverlayStartMs(wasAt);
+                    promoting.placeKeysAt(wasAt);
                     promoting.setHiddenObject(prevHidden);
                     promoting.setLockedObject(prevLocked);
                     promoting.setOverlayAudioEnabled(prevAudio);
@@ -10240,7 +10241,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip clip = volumeClip();
         if (clip != null) {
             if (audioVolumeKeyframeMode && !clip.isOverlayClip()) {
-                long clipMs = editorTimeline.getPlayheadPositionMs();
+                int at = project.getTimeline().getClips().indexOf(clip);
+                long clipMs = editorTimeline.getPlayheadPositionMs() - (at < 0 ? 0L : project.getTimeline().getClipStartMs(at));
                 return clip.gainAtClipMs(clipMs);
             }
             return clip.getVolumeLevel();
@@ -23125,8 +23127,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         if (positionChanged || trackChange != null) {
                             String desc = trackChange != null ? trackChange.description : "Move PiP";
                             undoManager.recordAction(mergedAction(desc,
-                                    positionChanged ? () -> oc.setOverlayStartMs(afterStart) : null,
-                                    positionChanged ? () -> oc.setOverlayStartMs(beforeStart) : null,
+                                    positionChanged ? () -> oc.moveOverlayTo(afterStart) : null,
+                                    positionChanged ? () -> oc.moveOverlayTo(beforeStart) : null,
                                     trackChange));
                         }
                     } else {
@@ -23183,11 +23185,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 : (kind == com.fadcam.ui.faditor.layers.LayerGestureController
                                         .GestureKind.MOVE ? getString(R.string.studio_opt_move_sprite) : getString(R.string.studio_opt_resize_sequence));
                         final com.fadcam.ui.faditor.sprite.SpriteSheet fSheet = sh;
+                        final boolean trim = isTrimKind(kind);   // a trim left the keys where they are; its Undo must too
                         undoManager.recordAction(mergedAction(desc,
                                 () -> {
                                     if (sheetChanged) s.setSheetId(afterSheetId);
                                     s.setContinuesUntilBlocked(false);
-                                    s.setTimeRange(afterStart, afterEnd);
+                                    if (trim) s.setTrimmedTimeRange(afterStart, afterEnd); else s.setTimeRange(afterStart, afterEnd);
                                     s.setSequenceStartFrame(afterStartFrame);
                                     if (fSheet != null && fpsChanged) fSheet.setFps(afterFps);
                                 },
@@ -23195,7 +23198,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     // Order matters: restore the range FIRST, then the intent.
                                     // Setting continues before the range would let the next
                                     // sync re-derive an end from the not-yet-restored one.
-                                    s.setTimeRange(beforeStart, beforeEnd);
+                                    if (trim) s.setTrimmedTimeRange(beforeStart, beforeEnd); else s.setTimeRange(beforeStart, beforeEnd);
                                     s.setSequenceStartFrame(beforeStartFrame);
                                     if (fSheet != null && fpsChanged) fSheet.setFps(beforeFps);
                                     s.setContinuesUntilBlocked(beforeContinues);
@@ -23628,6 +23631,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 } else if (item.getSprite() != null) {
                     kfShiftSpriteBefore = item.getSprite().snapshotTransform();
                 }
+                kfShiftSetBefore = kfShiftSetOf(item) == null ? null : kfShiftSetOf(item).copy();
             }
 
             @Override
@@ -23640,7 +23644,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     recordOverlayMenuUndo(item.getTextOverlay(), kfShiftOverlayBefore, getString(R.string.studio_tail_move_keyframe));
                 } else if (item.getSprite() != null && kfShiftSpriteBefore != null) {
                     recordSpriteMenuUndo(item.getSprite(), kfShiftSpriteBefore, getString(R.string.studio_tail_move_keyframe));
+                } else if (kfShiftSetOf(item) != null && kfShiftSetBefore != null) {
+                    recordKeySetDrag(kfShiftSetOf(item), kfShiftSetBefore);
                 }
+                kfShiftSetBefore = null;
                 kfShiftOverlayBefore = null;
                 kfShiftSpriteBefore = null;
                 kfShiftVolumeBefore = null;
@@ -23657,6 +23664,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem.TransformSnapshot kfShiftOverlayBefore;
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot kfShiftSpriteBefore;
     @Nullable private VolumeState kfShiftVolumeBefore;
+    @Nullable private com.fadcam.ui.faditor.keyframe.KeyframeSet kfShiftSetBefore;
+
+    /** The keys behind the diamonds of a picture-in-picture, an effect layer or a visualizer. */
+    @Nullable
+    private static com.fadcam.ui.faditor.keyframe.KeyframeSet kfShiftSetOf(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+        if (item.getTextOverlay() != null || item.getSprite() != null || item.getAudioClip() != null) return null;
+        if (item.getClip() != null) return item.getClip().getOverlayTransform();
+        if (item.getAdjustment() != null) return item.getAdjustment().getTransform();
+        return item.getWaveform() != null ? item.getWaveform().getKeyframes() : null;
+    }
+
+    /** One undo step for a diamond dragged on one of those; nothing when it ended where it began. */
+    private void recordKeySetDrag(@NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet live,
+                                  @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet before) {
+        final com.fadcam.ui.faditor.keyframe.KeyframeSet after = live.copy();
+        if (com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(after).equals(com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(before))) return;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tail_move_keyframe),
+                () -> { live.copyFrom(after); syncTimelineOverlays(); refreshOverlayPreview(); },
+                () -> { live.copyFrom(before); syncTimelineOverlays(); refreshOverlayPreview(); }));
+        refreshOverlayPreview();
+        scheduleAutoSave();
+    }
     /** Before-state of a volume key drag on a video clip's sound shelf. */
     @Nullable private VolumeState shelfVolumeKeyBefore;
 
@@ -35903,8 +35932,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : wf.getEndMs() - wf.getStartMs()),
                 ns -> {
                     long st = wf.getStartMs(), en = wf.getEndMs();
-                    wf.setTimeRange(ns, en == Long.MAX_VALUE ? Long.MAX_VALUE : ns + (en - st));
-                    if (ns != st && !wf.getKeyframes().isEmpty()) wf.getKeyframes().shiftAll(ns - st);
+                    wf.moveTimeRange(ns, en == Long.MAX_VALUE ? Long.MAX_VALUE : ns + (en - st));
                 },
                 getString(R.string.studio_label_move_visualizer_in_time), this::settleTimeline,
                 sheet::setScrubTimeMs), wf.getStartMs(), false, scrubIncrementOn, false);
@@ -36302,17 +36330,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!s.isArmed()) return;
         com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot before =
                 s.snapshotTransform();
-        for (String p : new String[]{
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.X,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.Y,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.SCALE,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.OPACITY}) {
-            com.fadcam.ui.faditor.keyframe.KeyframeTrack tr = s.getKeyframes().get(p);
-            while (tr != null && !tr.keyframes.isEmpty()) {
-                s.getKeyframes().removeKey(p, tr.keyframes.get(0).timeMs);
-            }
-        }
+        java.util.List<String> all = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : s.getKeyframes().tracks()) all.add(tr.property);
+        for (String p : all) s.getKeyframes().removeProperty(p);
         recordSpriteMenuUndo(s, before, getString(R.string.studio_label_clear_all_keyframes));
         refreshSpriteAfterMenuWrite();
         if (objectMenuSheet != null && objectMenuSheet.isShowing()) {

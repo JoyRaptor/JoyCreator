@@ -24,11 +24,14 @@ ledger() { in_app "cat shared_prefs/faditor_export.xml" | grep -oE "last_export_
 start_export() {   # <project>: from the editor, then Home
     P=$1; open_studio $P; settle 4
     for l in "Got it" "Not now" "Skip"; do tap_text "=$l" >/dev/null 2>&1; done
+    begun() { [ -n "$(ledger)$(in_app "ls $CH/$P 2>/dev/null")" ]; }
     local i; for i in 1 2 3 4; do
-        [ -n "$(ledger)$(in_app "ls $CH/$P 2>/dev/null")" ] && break
-        has "Export now" || { tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 4; }
-        tap_text "Export now"; settle 6
+        tap_text btn_export >/dev/null 2>&1 || tap 953 47; settle 4
+        # Joybot moves in this window, so its words are not always readable: then the button's own place is pressed
+        tap_text "Export now" || tap 622 1907; settle 6; begun && break
+        tap 622 1907; settle 6; begun && break
     done
+    begun || { shot "$1_not_begun"; say "FAIL $1: the export never began"; }
     see "$1_started"; key 3
 }
 wait_parts() { local i; for i in $(seq 1 200); do [ "$(parts)" -ge "$1" ] && return 0; sleep 3; done; echo "no $1 parts: $(parts)"; return 1; }

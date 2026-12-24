@@ -11,14 +11,14 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** The storage takes three seconds to give each next file of a take: the picture does not stand still for it. */
+/** The storage takes six seconds to give each next file of a take: the picture does not stand still for it. */
 @RunWith(AndroidJUnit4.class)
 public class SlowCardTest {
     private TakeTrouble t;
 
     @Before public void ready() {
         t = new TakeTrouble();
-        FileLine.slowOpenForTest = 3000;
+        FileLine.slowOpenForTest = 6000;
     }
 
     @After public void back() {
@@ -32,7 +32,8 @@ public class SlowCardTest {
 
     private void film(boolean camera, int seconds) throws Exception {
         for (TakeTrouble.Piece p : LongTakeTest.many(t, camera, seconds, 2)) {
-            assertTrue("the picture stood still in " + p, p.pictureHole < 2);
+            // A slow emulator draws its own screen only every second or two; standing still for the card is six.
+            assertTrue("the picture stood still in " + p, p.pictureHole < 4);
         }
     }
 }

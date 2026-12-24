@@ -144,9 +144,18 @@ public class EfficientDetLite1Detector {
         }
     }
 
+    /**
+     * The detector is ARM machine code. On a PC-type processor (a Chromebook, an emulator) Android translates it, and at the
+     * first look the translator can end the whole app, a running take with it. Without it movement alone is watched.
+     */
+    private static boolean translated() {
+        return android.os.Build.SUPPORTED_ABIS.length > 0 && android.os.Build.SUPPORTED_ABIS[0].startsWith("x86");
+    }
+
     public EfficientDetLite1Detector(Context context) {
         ObjectDetector local = null;
-        try {
+        if (translated()) FLog.w(TAG, "this processor only translates the detector: people and things are not told apart");
+        else try {
             BaseOptions baseOptions = BaseOptions.builder()
                     .setModelAssetPath(MODEL_PATH)
                     .build();

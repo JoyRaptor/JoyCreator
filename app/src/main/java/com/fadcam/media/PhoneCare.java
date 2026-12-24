@@ -45,7 +45,8 @@ public final class PhoneCare {
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         f.addAction(Intent.ACTION_SHUTDOWN);
         try {
-            app.registerReceiver(ears, f);      // both can only come from Android itself
+            androidx.core.content.ContextCompat.registerReceiver(app, ears, f,
+                    androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);   // both come from Android itself
         } catch (RuntimeException e) {
             ears = null;
             FLog.w(TAG, "the battery is not watched", e);

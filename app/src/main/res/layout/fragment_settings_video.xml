@@ -113,7 +113,8 @@
                     android:text="picture_in_picture"
                     android:textSize="20sp"
                     android:textColor="@color/s_ink_dim"
-                    android:fontFamily="@font/materialicons" />
+                    android:fontFamily="@font/materialicons"
+                    android:importantForAccessibility="no" />
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"

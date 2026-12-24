@@ -176,15 +176,15 @@ try {
     Add-Check ($null -ne $card) "settings: done at once, and he says to what" "no card"
     if ($card) {
         Add-Result "INFO settings: $($card.Text)"
-        Add-Check (Tap-Button "Undo") "settings: Undo is on the card" "no button"
-        Add-Check ($null -ne (Wait-Screen '^Undone')) "settings: one Undo" "he did not say Undone"
+        Add-Check (Tap-Button "Undo Joybot's drawer change") "settings: Undo is on the card" "no button"
+        Add-Check ($null -ne (Wait-Screen '^My drawer change is gone')) "settings: one Undo" "he did not say it is gone"
         # Asked again it lands on the same number, so the Undo had put it back.
         Send-Words "make the drawers more see through" "STUDIO" $here
         Start-Sleep 5
         $again = Wait-Screen 'Drawers are now \d+% see-through' 20
         Add-Check ($again -and $again.Text -eq $card.Text) "settings: the Undo had put it back" "$($again.Text)"
-        Tap-Button "Undo" | Out-Null
-        if (-not (Wait-Screen '^Undone')) {
+        Tap-Button "Undo Joybot's drawer change" | Out-Null
+        if (-not (Wait-Screen '^My drawer change is gone')) {
             # never left changed: "more" is ten more, so what the phone had is ten less than the first card said
             $had = [int]([regex]::Match($card.Text, '(\d+)%').Groups[1].Value) - 10
             Send-Words "make the drawers $had% see through" "STUDIO" $here
@@ -213,7 +213,7 @@ try {
     $carry = Wait-Screen 'Carry on' 25
     Save-Shot "3-reopened"
     Add-Check ($null -ne $carry) "closed mid-job: reopened, he offers to carry on" "no Carry on"
-    $undo = Tap-Button "Undo"
+    $undo = Tap-Button ("Undo Joybot's title " + [char]0x201C + "HELLO" + [char]0x201D)
     Start-Sleep 5
     Save-Shot "3-undone"
     Add-Check ($undo -and (Get-Titles) -eq $plain) "closed mid-job: one Undo takes the half job back" "Undo pressed: $undo, titles $(Get-Titles)"
@@ -238,7 +238,7 @@ try {
     Add-Check (Wait-Heard 'Kids is on') "fingers: Kids, with a slip" (Get-Last)
     Start-Sleep 3; Save-Shot "4-kids"
     Clear-Heard
-    Add-Check ((Tap-Button "Undo") -and (Wait-Heard 'Undone')) "fingers: one Undo" (Get-Last)
+    Add-Check ((Tap-Button "Undo Joybot's switch to Kids") -and (Wait-Heard 'My switch to Kids is gone')) "fingers: one Undo" (Get-Last)
     Send-Hands "present"
     Add-Check (Wait-Heard 'already on') "fingers: the Undo put Present back, and the question changed nothing" (Get-Last)
     Send-Hands "switch to draw"

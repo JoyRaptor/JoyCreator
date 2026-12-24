@@ -3447,8 +3447,9 @@ public final class ChatPane extends android.content.ContextWrapper {
                     tookBack(card, step, request, did.isEmpty() && row != null ? row.entry.parts : did);
                     return;
                 } else if (row != null) {
-                    noUndo(card, row);
-                    addBotMessage(row.plan.why.isEmpty() ? "That's already out of the project." : row.plan.why);
+                    boolean said = noUndo(card, row) && !undoInWords;
+                    if (fromHistory && historyShown != null) fillHistory(historyShown, 0, true);   // its row says why
+                    else if (!said) addBotMessage(row.plan.why.isEmpty() ? "That's already out of the project." : row.plan.why);
                 } else if (end == DirectRunner.Undone.MOVED_ON) {
                     addBotMessage("The project has changed since I did that, so I left it alone: going back would take the newer"
                             + " work along. The project's own Undo goes back one step at a time.");
@@ -3458,14 +3459,19 @@ public final class ChatPane extends android.content.ContextWrapper {
                 } else {
                     addBotMessage("I couldn't undo that one. The editor's undo button still can.");
                 }
+                undoInWords = fromHistory = false;
                 refreshIdeas(false);
             });
         });
     }
 
+    /** Asked by typing "undo that", or from the list of his changes: decides where he says why he can't. */
+    private boolean undoInWords, fromHistory;
+
     private void tookBack(@NonNull JoybotChatViews.Card card, @Nullable AIChatState.Step step, @NonNull String request,
                           @NonNull java.util.List<com.fadcam.ui.faditor.ai.joybot.his.UndoWords.Part> did) {
         liveGone(card);
+        undoInWords = fromHistory = false;
         if (step != null) cardForStep.remove(step);
         card.retire("Taken back.");
         AIChatState.markGone(projectId, request);
@@ -3493,13 +3499,15 @@ public final class ChatPane extends android.content.ContextWrapper {
         voice.speak(q);
     }
 
-    /** His Undo goes from a card when it can't be done any more, and one line says why. */
-    private void noUndo(@NonNull JoybotChatViews.Card card, @NonNull com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row) {
+    /** His Undo goes from a card when it can't be done any more, and one line says why. False: no card had it. */
+    private boolean noUndo(@NonNull JoybotChatViews.Card card, @NonNull com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row) {
         liveGone(card);
+        boolean said = false;
         for (java.util.Iterator<HisUndoCard> it = undoCards.iterator(); it.hasNext(); ) {
             HisUndoCard u = it.next();
             if (u.card != card) continue;
             it.remove();
+            said = true;
             if (row.plan.state == com.fadcam.ui.faditor.ai.joybot.his.HisUndo.State.BACK) {
                 card.retire("Taken back.");
                 continue;
@@ -3512,6 +3520,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             why.setPadding(0, dp(6), 0, 0);
             card.root.addView(why);
         }
+        return said;
     }
 
     /** Coming back to the chat, and after an Undo: every card's Undo still true, or gone with its reason. */
@@ -3582,6 +3591,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (own == null) own = JoybotChatViews.resultCard(this, "", null);
         AIChatState.nameStep(projectId, row.entry.id, row.entry.parts);   // after a restart only the history knows the words
         historyShown = list;
+        fromHistory = true;
         takeBack(own, top != null && top.request.equals(row.entry.id) ? top : null, row.entry.id, sure);
     }
 
@@ -3640,6 +3650,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             card = JoybotChatViews.resultCard(this, didWords(step), null);
             messagesContainer.addView(card.root);
         }
+        undoInWords = true;
         takeBack(card, step, step.request, false);
     }
 

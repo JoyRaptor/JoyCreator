@@ -177,6 +177,9 @@ public final class JoybotUndoNamesTest {
     @Test public void aNarrowPhoneWithBigTextReadsThemWhole() throws Exception {
         String pid = project();
         String was = sh("settings get system font_scale").trim();
+        com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(app);
+        boolean zone = prefs.isFaditorSafeZoneOverlayEnabled();
+        prefs.setFaditorSafeZoneOverlayEnabled(false);
         he(pid, "cut_all_fillers", "clipId", "Beach", null, "add_text_overlay", "text", "One good day", "startMs", 1000, "endMs", 4000, null,
                 "toggle_captions", "clipId", "Harbour", "enabled", true);
         sh("settings put system font_scale 1.3");
@@ -194,6 +197,7 @@ public final class JoybotUndoNamesTest {
             check("the long one is there", count(s, LONG) >= 1, all(s));
             press(s, "Undo Joybot's safe zone change", false);
         } finally {
+            prefs.setFaditorSafeZoneOverlayEnabled(zone);
             if (was.isEmpty() || was.equals("null")) sh("settings delete system font_scale");
             else sh("settings put system font_scale " + was);
             Thread.sleep(1500);
@@ -211,7 +215,8 @@ public final class JoybotUndoNamesTest {
             press(s, "Undo Joybot's title “One good day”", false);
             Thread.sleep(2500);
             check("the button went", count(s, "Undo Joybot's title “One good day”") == 0, all(s));
-            check("and he says why", all(s).contains("“A better day” has been changed since, so this stays."), all(s));
+            String why = "“A better day” has been changed since, so this stays.";
+            check("and he says why, once", all(s).indexOf(why) >= 0 && all(s).indexOf(why) == all(s).lastIndexOf(why), all(s));
             check("the person's words are there", title(pid, "A better day") != null, "");
             shot("changed-since");
         }
@@ -236,6 +241,10 @@ public final class JoybotUndoNamesTest {
             List<UndoManager.HistoryEntry> h = undo.getUndoHistory();
             check("his steps are named, mine is not his", h.size() == 3 && h.get(0).getDescription().equals("Joybot's title “One good day”") && h.get(0).isAiOrigin()
                     && !h.get(1).isAiOrigin() && h.get(2).getDescription().equals("Joybot's 2 cuts"), describe(h));
+            if (!a.hasWindowFocus()) {   // the list of missing films (these have none) lies over it
+                sh("input keyevent 4");
+                Thread.sleep(1500);
+            }
             onMain(() -> invoke(a, "showUndoRedoHistoryPopup", new Class<?>[]{View.class}, a.findViewById(R.id.btn_undo)));
             Thread.sleep(1500);
             shot("studio-history");

@@ -313,7 +313,7 @@ public final class DocEditActivity extends AppCompatActivity {
             main.post(() -> {
                 saving = false;
                 if (done) {
-                    opened = new DocText.Text(written, was.bom, was.newline);
+                    opened = was.with(written);
                     if (clash) JoyToast.error(app, R.string.doc_edit_two_changed, Toast.LENGTH_LONG).show();
                     String here = words.getText().toString();
                     String shown = DocText.merge(body, here, written);              // typed on while it was being written

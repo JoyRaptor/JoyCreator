@@ -51,7 +51,7 @@ on:
           - playReleaseDex
           - releaseDoors
       suites:
-        description: "tests only: all, or any of jb-core jb-androidkit jb-android studio joybot (comma or space separated)"
+        description: "tests only: all, or any of jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot (comma or space separated)"
         required: false
         default: all
       request_id:

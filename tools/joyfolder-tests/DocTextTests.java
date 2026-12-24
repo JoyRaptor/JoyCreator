@@ -20,6 +20,7 @@ public class DocTextTests {
         kinds();
         preview();
         bytes();
+        oldFiles();
         store();
         merges();
         names();
@@ -78,6 +79,44 @@ public class DocTextTests {
         check(Arrays.equals(crlf, DocText.encode(t.body, t)), "re-encoded byte for byte");
         byte[] lf = "a\nb".getBytes(StandardCharsets.UTF_8);
         check(Arrays.equals(lf, DocText.encode(DocText.decode(lf).body, DocText.decode(lf))), "LF file byte for byte");
+    }
+
+    /** Files from an older Windows, or saved as "Unicode": read right, and an edit writes them back in their own letters. */
+    static void oldFiles() throws IOException {
+        java.nio.charset.Charset cp = java.nio.charset.Charset.forName("windows-1252");
+        String said = "Caf\u00e9 \u201cna\u00efve\u201d \u2014 \u20ac5\r\nline\r\n", body = said.replace("\r\n", "\n");
+        byte[] old = said.getBytes(cp);
+        DocText.Text t = DocText.decode(old);
+        eq(body, t.body, "a Windows text file reads right");
+        check(Arrays.equals(old, DocText.encode(t.body, t)), "and is written back byte for byte");
+        eq(said + "more\r\n", new String(DocText.encode(t.body + "more\n", t), cp), "an edit keeps its letters");
+        String heb = "\u05e9\u05dc\u05d5\u05dd";
+        eq(body + heb, DocText.decode(DocText.encode(t.body + heb, t)).body, "letters it has no room for: the file becomes UTF-8, nothing is lost");
+        for (String cs : new String[]{"UTF-16LE", "UTF-16BE"}) {
+            java.nio.charset.Charset c = java.nio.charset.Charset.forName(cs);
+            byte[] wide = ("\ufeff" + said + heb).getBytes(c);
+            t = DocText.decode(wide);
+            eq(body + heb, t.body, cs + " reads right");
+            check(Arrays.equals(wide, DocText.encode(t.body, t)), cs + " is written back byte for byte");
+            eq(body, DocText.decode(said.getBytes(c)).body, cs + " with no mark at its start");
+        }
+        byte[] utf = (heb + heb + heb + " caf\u00e9").getBytes(StandardCharsets.UTF_8);
+        eq(heb + heb + heb + " caf", DocText.decode(Arrays.copyOf(utf, utf.length - 1)).body.replace("\ufffd", ""), "a file cut in the middle of a letter is still UTF-8");
+        byte[] bad = utf.clone();
+        bad[0] = (byte) 0xFF;
+        check(DocText.decode(bad).body.endsWith(heb + heb + " caf\u00e9"), "one bad byte does not turn a whole file into other letters: " + DocText.decode(bad).body);
+        byte[] odd = {'a', (byte) 0x81, (byte) 0xE9, 'b'};
+        check(Arrays.equals(odd, DocText.encode(DocText.decode(odd).body, DocText.decode(odd))), "a byte no letter stands for comes back as it was");
+        byte[] ch = "one\ntwo\r\nthree\n".getBytes(StandardCharsets.UTF_8);
+        eq("one\ntwo\nthree\n", DocText.decode(ch).body, "mixed line ends");
+
+        JoyFolder jf = folder();
+        jf.writeAtomic("Old.txt", old);
+        t = DocText.decode(jf.readAll("Old.txt"));
+        check(!DocText.saveAs(jf, "Old.txt", t.body, t), "opened and closed: not written");
+        DocText.saveAs(jf, "Old.txt", t.with(t.body + "x").body, t);
+        eq(said + "x", new String(jf.readAll("Old.txt"), cp), "edited in the app: the old letters are all there");
+        eq("Caf\u00e9 \u201cna\u00efve\u201d \u2014 \u20ac5", DocText.preview(DocText.decode(old).body, "Old.txt", 3).lines.get(0), "and on its Library tile");
     }
 
     static JoyFolder folder() throws IOException {

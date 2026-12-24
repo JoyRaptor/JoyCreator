@@ -19,6 +19,9 @@ public final class AndroidTextMeasurer implements TextMeasurer {
 
     private final Map<Font, Paint> paints = new HashMap<>();
     private final Map<Font, float[]> metrics = new HashMap<>();
+    /** Words come again and again: a book is measured in its few thousand different ones, not in all of them (12-24). */
+    private final Map<Font, Map<String, Float>> widths = new HashMap<>();
+    private static final int WORD = 20, WORDS = 8192;
 
     /** The Paint for a font: anti-aliased, sub-pixel positions, the face's typeface in its weight and slant. */
     @NonNull
@@ -38,7 +41,15 @@ public final class AndroidTextMeasurer implements TextMeasurer {
 
     @Override
     public float width(@NonNull String text, @NonNull Font font) {
-        return paint(font).measureText(text);
+        if (text.length() > WORD) return paint(font).measureText(text);
+        Map<String, Float> known = widths.get(font);
+        if (known == null) widths.put(font, known = new HashMap<>());
+        Float w = known.get(text);
+        if (w == null) {
+            if (known.size() >= WORDS) known.clear();
+            known.put(text, w = paint(font).measureText(text));
+        }
+        return w;
     }
 
     @Override

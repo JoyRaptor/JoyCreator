@@ -22,7 +22,6 @@ import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.ui.faditor.Studio;
 
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 
 /**
  * DOC-1c: a document's Library tile is its words, not a picture: the title (first heading, else the file name) and the
@@ -81,7 +80,7 @@ final class LibraryDocPreview {
             byte[] buf = new byte[DocText.PREVIEW_BYTES];
             int got = 0, n;
             while (got < buf.length && (n = in.read(buf, got, buf.length - got)) > 0) got += n;
-            String text = new String(buf, 0, got, StandardCharsets.UTF_8);
+            String text = DocText.decode(java.util.Arrays.copyOf(buf, got)).body;
             // a character cut in half at the end of the read is not shown as a box
             while (!text.isEmpty() && text.charAt(text.length() - 1) == '�') text = text.substring(0, text.length() - 1);
             return DocText.preview(text, name, LINES);

@@ -42,7 +42,9 @@ const oldFrag = oldArg >= 0 ? fs.readFileSync(process.argv[oldArg + 1], 'utf8') 
       const rgba = new Float32Array(N*N*4);
       for(let i=0;i<N*N;i++){const a=i%N===0?0:i%N===1?1:rnd();for(let c=0;c<3;c++)rgba[i*4+c]=rnd()*a;rgba[i*4+3]=a;}
       const rgbaTexture=tex(1,rgba);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,coverageTexture);
-      gl.uniform1i(u('u_layer'), 0); gl.uniform1i(u('u_stroke'), 1);
+      // SEL-c: no selection, so the stroke may paint everywhere (both programs read it; an older shader without it ignores it).
+      tex(5, new Float32Array(N * N * 4).fill(1));
+      gl.uniform1i(u('u_layer'), 0); gl.uniform1i(u('u_stroke'), 1); gl.uniform1i(u('u_select'), 5);
       const color = [0.9, 0.45, 0.15];
       gl.uniform3f(u('u_color'), ...color); gl.uniform1f(u('u_strokeScale'), 0.8); gl.uniform1f(u('u_layerOpacity'), 1); gl.uniform1i(u('u_smudge'), 0);
       const target = gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, target);
@@ -82,7 +84,7 @@ const oldFrag = oldArg >= 0 ? fs.readFileSync(process.argv[oldArg + 1], 'utf8') 
       // u_rgbaStroke left at its fresh-program default (0), then explicitly 0, must
       // preserve the old shader bit-for-bit, including its smudge modes and erase.
       const oldRun=(erase,blend,smudge,sourceTexture)=>{
-        gl.useProgram(old);const at=n=>gl.getUniformLocation(old,n);gl.uniform1i(at('u_layer'),0);gl.uniform1i(at('u_stroke'),1);gl.uniform3f(at('u_color'),...color);gl.uniform1f(at('u_strokeScale'),.8);gl.uniform1f(at('u_layerOpacity'),1);gl.uniform1i(at('u_erase'),erase);gl.uniform1i(at('u_blend'),blend);gl.uniform1i(at('u_smudge'),smudge);gl.uniform2f(at('u_tileOrigin'),0,0);gl.uniform1f(at('u_tileSize'),N);gl.uniformMatrix3fv(at('u_docToClip'),false,new Float32Array([2/N,0,0,0,2/N,0,-1,-1,1]));gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,sourceTexture);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);const px=new Float32Array(N*N*4);gl.readPixels(0,0,N,N,gl.RGBA,gl.FLOAT,px);return px;
+        gl.useProgram(old);const at=n=>gl.getUniformLocation(old,n);gl.uniform1i(at('u_layer'),0);gl.uniform1i(at('u_select'),5);gl.uniform1i(at('u_stroke'),1);gl.uniform3f(at('u_color'),...color);gl.uniform1f(at('u_strokeScale'),.8);gl.uniform1f(at('u_layerOpacity'),1);gl.uniform1i(at('u_erase'),erase);gl.uniform1i(at('u_blend'),blend);gl.uniform1i(at('u_smudge'),smudge);gl.uniform2f(at('u_tileOrigin'),0,0);gl.uniform1f(at('u_tileSize'),N);gl.uniformMatrix3fv(at('u_docToClip'),false,new Float32Array([2/N,0,0,0,2/N,0,-1,-1,1]));gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,sourceTexture);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);const px=new Float32Array(N*N*4);gl.readPixels(0,0,N,N,gl.RGBA,gl.FLOAT,px);return px;
       };
       for(const smudge of [0,1,2])for(const erase of [0,1])for(const blend of [0,1,2]){
         const sourceTexture=smudge?rgbaTexture:coverageTexture,baseline=oldRun(erase,blend,smudge,sourceTexture);

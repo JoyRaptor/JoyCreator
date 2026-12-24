@@ -164,24 +164,51 @@ object SurfaceMaps {
      */
     fun expand(entry: SurfaceEntry, rgba: ByteArray, w: Int, h: Int): ByteArray {
         if (entry.packed) return rgba
-        val height = ByteArray(w * h) { rgba[it * 4] }
-        return pack(height, w, h, entry.slopeRange)
+        return pack(rgba, 4, w, h, entry.slopeRange)
     }
 
-    fun pack(heightBytes: ByteArray, w: Int, h: Int, slopeRange: Float): ByteArray {
+    fun pack(heightBytes: ByteArray, w: Int, h: Int, slopeRange: Float): ByteArray = pack(heightBytes, 1, w, h, slopeRange)
+
+    /**
+     * [src] holds one height byte every [step] bytes. The slopes are worked out as they are written (PAP-c, 12-24): kept as
+     * lists of doubles first, one 2048 px paper took about 118 MB beside its picture, which a small phone does not have.
+     * The arithmetic is [slopesDouble]'s, term for term, so the bytes are pack.py's as before.
+     */
+    private fun pack(src: ByteArray, step: Int, w: Int, h: Int, slopeRange: Float): ByteArray {
         require(slopeRange.isFinite() && slopeRange > 0f) { "slopeRange must be a positive finite number, was $slopeRange" }
-        val height = DoubleArray(heightBytes.size) { heightBytes[it].toInt().and(0xFF) / 255.0 }
-        val (dx, dy) = slopesDouble(height, w, h)
+        require(w >= 3 && h >= 3) { "a surface needs at least 3x3 to have interior texels, got ${w}x$h" }
+        require(src.size == w * h * step) { "height has ${src.size / step} values, but ${w}x$h needs ${w * h}" }
         val out = ByteArray(w * h * 4)
         // The Float→Double widening of slopeRange, done once. `Float.toString().toDouble()` is the
         // widening that matches pack.py's float64 for every Float value, and it was being rebuilt from
         // a string twice per texel.
         val range = slopeRange.toString().toDouble()
-        for (i in heightBytes.indices) {
-            out[i * 4] = encodeDouble(dx[i], range).toByte()
-            out[i * 4 + 1] = encodeDouble(dy[i], range).toByte()
-            out[i * 4 + 2] = heightBytes[i]
-            out[i * 4 + 3] = round(255.0 * height[i] * height[i]).toInt().toByte()
+        val height = DoubleArray(256) { it / 255.0 }
+        val squared = ByteArray(256) { round(255.0 * height[it] * height[it]).toInt().toByte() }
+        for (y in 0 until h) {
+            val rowUp = ((y - 1 + h) % h) * w
+            val row = y * w
+            val rowDown = ((y + 1) % h) * w
+            for (x in 0 until w) {
+                val left = (x - 1 + w) % w
+                val right = (x + 1) % w
+                val upLeft = height[src[(rowUp + left) * step].toInt() and 0xFF]
+                val upRight = height[src[(rowUp + right) * step].toInt() and 0xFF]
+                val downLeft = height[src[(rowDown + left) * step].toInt() and 0xFF]
+                val downRight = height[src[(rowDown + right) * step].toInt() and 0xFF]
+                val dx = (3.0 * (upRight - upLeft) +
+                    10.0 * (height[src[(row + right) * step].toInt() and 0xFF] - height[src[(row + left) * step].toInt() and 0xFF]) +
+                    3.0 * (downRight - downLeft)) / 32.0
+                val dy = (3.0 * (downLeft - upLeft) +
+                    10.0 * (height[src[(rowDown + x) * step].toInt() and 0xFF] - height[src[(rowUp + x) * step].toInt() and 0xFF]) +
+                    3.0 * (downRight - upRight)) / 32.0
+                val b = src[(row + x) * step]
+                val i = (row + x) * 4
+                out[i] = encodeDouble(dx, range).toByte()
+                out[i + 1] = encodeDouble(dy, range).toByte()
+                out[i + 2] = b
+                out[i + 3] = squared[b.toInt() and 0xFF]
+            }
         }
         return out
     }

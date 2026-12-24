@@ -572,6 +572,8 @@ def recents():
 
 def walk_colour():
     """The colour picked is the colour painted, picked back up and exported, to the number: dark, light and middling."""
+    global size_now
+    size_now = size()       # strokes and pixel reads must speak of the same screen
     for want in ("123456", "050403", "fafbfc"):
         sh("am force-stop " + PKG)
         other = "ff00c000"
@@ -608,6 +610,11 @@ def walk_colour():
         if not (menu_row("Export  ›") or menu_row("Choose a format  ›")):
             step("no export row " + want)
         time.sleep(3)
+        buttons = [x for x in ui() if x.text == "Export"]
+        if buttons:             # a new drawing is one board: its own sheet, whose button is the lowest "Export"
+            low = max(buttons, key=lambda x: x.cy)
+            tap_xy(low.cx, low.cy)
+            time.sleep(4)
         step("export picker " + want, expect_jb=False)
         tap("Save", ui(), True, 5)      # the system picker's button
         if not in_jb():

@@ -104,6 +104,13 @@ public class GLRecordingPipeline {
 
     /** Where in the film each picture and each sound belongs (AUD-rec). */
     private final com.fadcam.media.TakeClock take = new com.fadcam.media.TakeClock();
+    private final com.fadcam.media.TakeZero.Shared zero = new com.fadcam.media.TakeZero.Shared();
+
+    /** For the second camera's own file: it begins and pauses with this film. */
+    public com.fadcam.fadrec.encoding.RecordingClock clockForSecondFile() {
+        return new com.fadcam.fadrec.encoding.RecordingClock(take, zero);
+    }
+
     private long lastCameraTimestamp = Long.MIN_VALUE, lastPictureUs = -1;
 
     /**
@@ -1424,6 +1431,7 @@ public class GLRecordingPipeline {
             // FLog.d(TAG, "Created FragmentedMp4Muxer with path: " + currentOutputFilePath + " (fMP4 for streaming)");
         }
         mediaMuxer.showOnRemote();
+        mediaMuxer.leads(zero);
         if (goesOn) mediaMuxer.goesOn();
         mediaMuxer.setWriteFailureListener(writeFailureListener);
 

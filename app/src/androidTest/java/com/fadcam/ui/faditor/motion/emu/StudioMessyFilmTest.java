@@ -529,7 +529,7 @@ public final class StudioMessyFilmTest {
                 c.addOrUpdateOpacityKeyframe(0, 0.2f);
                 c.addOrUpdateOpacityKeyframe(1200, 1f);
             }
-            if (i == 2) c.getFx().add("invert");
+            if (i == 2) c.getOrCreateFx().add("invert");
             tl.addClip(c);
         }
         tl.setClipsOverlapAtTransitions(overlap);

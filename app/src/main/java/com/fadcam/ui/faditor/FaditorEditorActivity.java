@@ -9471,6 +9471,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * same clip picked again, so it loads nothing.
      */
     private void showAddedClip(@NonNull Clip added) {
+        if (!added.isImageClip()) oldRecordings().cameIn(added.getSourceUri());
         if (playerManager == null) return;
         if (playerManager.isGapless()) {
             resyncGaplessAfterStructuralEdit(added.getId(), 0L, false);
@@ -57599,6 +57600,70 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** An existing film starts by the playhead, a new project after what it was made with. A rebuilt screen keeps its spot. */
     private void noteProjectOpened() {
         if (!rebuiltScreen && project != null) justAdded().opened(project.getTimeline());
+        // made from a film just now; one that is only opened again is left in peace
+        if (!rebuiltScreen && project != null && Math.abs(System.currentTimeMillis() - project.getCreatedAt()) < 120_000L) {
+            for (int i = 0; i < project.getTimeline().getClipCount(); i++) {
+                Clip c = project.getTimeline().getClip(i);
+                if (!c.isImageClip()) oldRecordings().cameIn(c.getSourceUri());
+            }
+        }
+    }
+
+    @Nullable private com.fadcam.ui.faditor.oldfilm.OldRecordings oldRecordings;
+
+    /** AUD-old: a screen recording from before 2026-12-24 is offered to be put right when it is brought in. */
+    @NonNull
+    private com.fadcam.ui.faditor.oldfilm.OldRecordings oldRecordings() {
+        if (oldRecordings != null) return oldRecordings;
+        return oldRecordings = new com.fadcam.ui.faditor.oldfilm.OldRecordings(this, assetImportExecutor, new com.fadcam.ui.faditor.oldfilm.OldRecordings.Studio() {
+            private boolean gone() { return isFinishing() || isDestroyed() || project == null; }
+
+            @Override public void offer(long worstMs, @NonNull Runnable putRight) {
+                if (gone()) return;
+                JoyToast.warn(FaditorEditorActivity.this, getString(R.string.old_rec_offer,
+                        String.format(java.util.Locale.getDefault(), "%.1f", worstMs / 1000.0)), Toast.LENGTH_LONG)
+                        .action(getString(R.string.old_rec_fix), putRight).show();
+            }
+
+            @Override public void swap(@NonNull Uri was, @NonNull Uri now) { if (!gone()) swapFilm(was, now); }
+
+            @Override public void working(boolean on) { if (!gone()) { if (on) showRemuxProgress(); else hideRemuxProgress(); } }
+
+            @Override public void failed(boolean noRoom) {
+                if (!gone()) JoyToast.error(FaditorEditorActivity.this, noRoom ? R.string.old_rec_no_room : R.string.old_rec_failed, Toast.LENGTH_LONG).show();
+            }
+
+            @Nullable @Override public File folder() {
+                return project == null || projectStorage == null ? null : new File(projectStorage.projectDir(project.getId()), "assets");
+            }
+        });
+    }
+
+    /** Every clip of the film made from {@code was} plays {@code now}; what was done to them, and what follows them, stays. One Undo. */
+    private void swapFilm(@NonNull Uri was, @NonNull Uri now) {
+        final Timeline tl = project.getTimeline();
+        final java.util.Map<Integer, Clip> old = new java.util.LinkedHashMap<>(), fresh = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (!was.equals(c.getSourceUri())) continue;
+            Clip n = c.relinked(now);
+            n.setDisplayName(c.getDisplayName());
+            old.put(i, c);
+            fresh.put(i, n);
+        }
+        if (old.isEmpty()) return;      // taken out again meanwhile
+        java.util.Map<String, Long> anchors = beginStructuralEdit();
+        try {
+            for (java.util.Map.Entry<Integer, Clip> e : fresh.entrySet()) { tl.removeClip(e.getKey()); tl.addClip(e.getKey(), e.getValue()); }
+            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.old_rec_undo),
+                    () -> { for (java.util.Map.Entry<Integer, Clip> e : fresh.entrySet()) { tl.removeClip(e.getKey()); tl.addClip(e.getKey(), e.getValue()); } },
+                    () -> { for (java.util.Map.Entry<Integer, Clip> e : old.entrySet()) { tl.removeClip(e.getKey()); tl.addClip(e.getKey(), e.getValue()); } }));
+        } finally {
+            endStructuralEdit(anchors, "oldRecording");
+        }
+        refreshEditorAfterUndoRedo();
+        saveProjectNow();
+        JoyToast.done(this, R.string.old_rec_fixed, Toast.LENGTH_LONG).show();
     }
 
     /** This screen was made again by Android (unfolded, dark mode): not a fresh opening of the project. */
@@ -58478,6 +58543,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                     endStructuralEdit(insertAnchors, "insert");
                     justAdded().added(createdClips);
+                    for (Clip c : createdClips) if (!c.isImageClip()) oldRecordings().cameIn(c.getSourceUri());
                     if (createdClips.size() == 1) {
                         undoManager.recordAction(new EditActions.AddClipAction(tl, createdClips.get(0), createdIdx.get(0)));
                     } else {

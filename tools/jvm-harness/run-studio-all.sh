@@ -67,6 +67,7 @@ STUDIO_SUITES="$STUDIO_SUITES deepfilternet" # VOX-1 voice clean-up: DeepFilterN
 STUDIO_SUITES="$STUDIO_SUITES ontimeaudio" # AUD-late: an export's sound starts at 0 and each piece ends where its place ends (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundcuts" # AUD-late: a sound in 25 and in 200 pieces comes out sample for sample; needs our media3 patch (own line)
 STUDIO_SUITES="$STUDIO_SUITES fragmenttimes" # AUD-rec: pictures and sounds of our own recordings stand in the file where they were seen and heard; needs our media3 patch (own line)
+STUDIO_SUITES="$STUDIO_SUITES oldtaketimes" # AUD-old: screen recordings from before 12-24 are told by their numbers and put right (own line)
 STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pauses, when a sound was heard, one 0 for pictures and sound (own line)
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)

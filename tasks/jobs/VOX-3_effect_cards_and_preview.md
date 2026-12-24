@@ -139,6 +139,16 @@ Not measured: the 20-minute run (the queue's entry hung after the install, befor
 recording from the headphone socket. (b) Dissolves inside the running player. (c) The 20 minutes with edits, heat and memory.
 (d) The 8 ms fade at cut seams in `FilePieceSound.begin`, as `JoinFadeProcessor` does it in the export (`SoftJoin.of`).
 
+**Since then (AUD-live2, 2026-12-24).**
+- (d) is done: `JoinRamp` is one formula for the export's `JoinFadeProcessor` and the preview's `FilePieceSound`; the length is the
+  piece's own (`LaneSpec.frames`), not that of a part the mixer cut it into.
+- (c), without edits, is measured (Note 9, queue 1376, volume 0): a 20-minute film in 200 pieces with 369 sound pieces on four lanes,
+  15 minutes in one go. Memory 410 to 465 MB in all, the native part level at 125 MB from minute 4; the battery from 31.9 to 39.5 C;
+  the film ended in step with the lanes. 13 s of lane sound came too late, of about an hour on the four lanes; 8.8 s of it at five
+  places where three or four lanes begin a piece within two seconds, each deep inside one 20-minute MP3. (With 25 cuts made while it
+  played, six rounds of 15 s, queue 1375: nothing late.)
+- An entry whose app is not in front within five minutes is ended by the queue: open the app before the install (1356, 1372).
+
 ## After AUD-live: the sound cards of the sound editor (W1-P014, the owner's picks A4 B4 C1 D2 E1 F3 G1 H2 I1, 2026-12-23; not begun)
 
 player-toolkit owns W1-P014 (picking, seams, words, close-up); files are agreed with it before anything is built. Ours:

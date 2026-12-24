@@ -13,8 +13,8 @@ bad() { FAIL=$((FAIL+1)); echo "FAIL $1"; }
 python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q pillow >/dev/null 2>&1 || true
 
 # Fold 4 cover: 904x2316 at density 352 = 411dp wide
-adb shell wm size 904x2316
-adb shell wm density 352
+adb shell wm size "${DR2D_SIZE:-904x2316}"
+adb shell wm density "${DR2D_DENSITY:-352}"
 adb shell wm size; adb shell wm density
 settle 3
 

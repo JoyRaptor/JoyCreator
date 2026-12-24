@@ -261,6 +261,15 @@ Touches from the open page.
 | See the size and shape of a screen recording | not there | 0 |
 | Ask Joybot | not there | 1 |
 
+Pictures, FadCam's beside ours: `tasks/screens/recorder-settings-20261223/before_after.jpg`.
+
+**Proof (emulator, at 06efbf0f1, run 51476048153):** CameraPageTest 6/6 films by each shape, way up, zoom and with both cameras (one film, two
+files) and compares the film with the page's picture; LivePagesTest 5/5; ScreenPageTest 1/1; BothCamerasTest 2/2; FanMenuTest 24/24; HoverMenuTest
+17/17. The whole hover widget contract 88/88 and FilmlessTakeTest 6/6 at dfa4093d8 (run 51455883326).
+**Left:** every choice filmed on the Note 9 (queue 1450; three tries lost every touch to the phone's own stuck status bar); two cameras on a phone
+that runs both. **Seen on two emulator runs, not explained:** a film whose later pictures decode green. Its labels are right wherever they were read;
+the test now fails on it and keeps the film.
+
 ## 12-23 The Library's Details sheet (FR1-f)
 Ours: `ui/library/DetailsSheet` (what it looks like), `DetailsReader` (reads the file), `DetailsFacts` (how it is written; pure, `run-detailsfacts.sh`
 31/31). FadCam's `VideoInfoBottomSheet` is deleted; its layout stays, a scan sheet of ours still uses it. Picture, left to right: FadCam's and

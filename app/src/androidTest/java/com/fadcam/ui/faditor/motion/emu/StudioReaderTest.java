@@ -258,8 +258,8 @@ public final class StudioReaderTest {
 
         said.clear();
         ask("TWO", "Start later");
-        check("a title's start a step later", state().contains("TWO=3000-3400"), state());
-        check("and its new time is said", said("Starts at 3 seconds, 0.4 seconds long"), "" + said);
+        check("a title's start later, down to the shortest it can be", state().contains("TWO=2900-3400"), state());
+        check("and its new time is said", said("Starts at 2.9 seconds, 0.5 seconds long"), "" + said);
         one("trimming a title's start", start, steps);
 
         said.clear();
@@ -305,7 +305,7 @@ public final class StudioReaderTest {
         shot("locked-question");
         check("a locked title asks first", state().equals(start) && !said("Starts at"), state() + said);
         agree();
-        check("and then it is trimmed", state().contains("HAT=3000-3400"), state());
+        check("and then it is trimmed", state().contains("HAT=2900-3400"), state());
         back(start, steps);
     }
 

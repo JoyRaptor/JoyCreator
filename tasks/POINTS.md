@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 304 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 45 |
-| JoyBrush | 73 |
+| JoyBrush | 71 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 18 |
-| **Total** | **304** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 148.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 146.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -87,12 +87,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (73)
+## JoyBrush (71)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| BRD-chips | On a 1080-wide phone a new animation board opens with its name cut off and its side buttons (export, frame number, lock) under the tool strip (emulator); Export still works through Joybot, Files | 1 | [ROADMAP](ROADMAP.md) | worker |
-| BRD-sheet | On a 1080-wide phone the board's export sheet has the tool strip over it and is see-through enough that the frame strip shows through (emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | CLR-a | Colour sets (palettes) cannot be made, renamed or added to inside the app: they are files typed by hand into Supplies/Palettes, or arrive in a Joy pack (read in code 12-24) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1147,3 +1145,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 edge-hunt: ACC-1b closed (-2): Avatar's head pad, walking stick, take strip and the pins on the stage are worked by a screen reader's actions and a keyboard's arrows (`AvatarByReaderTest`, 14 of 14 on the emulator, run 51563629899), as TitleScreen's light pad (2594dbb57b, `LightPadByReaderTest`). Real TalkBack stays ACC-1f. NAME-2b closed (-1): built by studio-edit-bracket (0f7e31cf70, 0f51cdfaef); `AvatarPinNamesTest` 10 of 10 in the same run, pictures looked at. Totals re-added by script
 - 2026-12-24 KEYS-1 opened and closed the same day (42d09303cb): keyframes stay with what they belong to through moving, cutting, trimming, speed, copies and Undo, and an exported title follows its outline, glow, shadow and size keys: 0
 - 2026-12-24 edge-hunt: W1-P004 closed (-1): playing a puppet live over a film, real touch on the emulator, 18 of 18 (run 51563632742). It found a fault anyone could meet: for one tick at every cut, titles, captions, stickers and overlays were drawn at the wrong moment, and a live take got keys seconds ahead (4.4 s of playing saved as 8.1 s, run 51552342158); fixed. How it feels in the hand on a phone is not judged. Totals re-added by script
+- 2026-12-24 jb-tools: BRD-chips and BRD-sheet closed (-2). A new board opens clear of the tool strip, name and side buttons whole, and while a board's export sheet is up the strip and the board's own controls are put away. Seen on the small phone emulator where it was found (51566153361, 12 of 12) and on the usual phone (51559787591): [before and after](screens/brd-small-20261224/before_after.jpg)

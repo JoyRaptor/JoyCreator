@@ -353,6 +353,8 @@ public class SpriteOverlayItem implements com.fadcam.ui.faditor.model.LinkFollow
         setTimeRange(startMs, endMs);
         long after = this.startMs;
         if (after != before) keyframes.shiftAll(before - after);
+        // its bend keeps its place too, as a picture's does
+        if (after != before) com.fadcam.ui.faditor.model.LayerSplit.shiftBend(mesh, before - after);
     }
 
     @Nullable public String getLayerId() { return layerId; }

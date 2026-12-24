@@ -1613,6 +1613,14 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         deleteAllPresetOwnedKeys();
         if (imageAnimPreset != null) imageAnimPreset.kind = ImageAnimPreset.Kind.NONE;
     }
+    /** A ready-made move becomes ordinary keys, exactly where they are: it plays the same, and nothing re-times it to the object's ends any more. */
+    public void keepPresetKeysAsPlain() {
+        if (!hasPresetOwnedKeys()) return;
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : keyframes.tracks()) {
+            for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) k.presetOwned = false;
+        }
+        if (imageAnimPreset != null) imageAnimPreset.kind = ImageAnimPreset.Kind.NONE;
+    }
     /** Full reset with no keys — "No animation (reset)" §2.6. Centred, cover-scaled, static. */
     public void resetToStaticCover(float canvasW, float canvasH, float imgW, float imgH) {
         deleteAllPresetOwnedKeys();
@@ -2423,9 +2431,9 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         // SPEC E: mesh poses ride the same rebase (same reversible contract as KeyframeSet.shiftAll
         // — negative times kept, so trimming out and back restores exactly). Null-safe: every
         // pre-mesh trim is byte-identical.
-        if (after != before && mesh != null && mesh.track() != null) {
-            try { mesh.track().shiftAll(before - after); } catch (Exception ignored) { }
-        }
+        if (after != before) LayerSplit.shiftBend(mesh, before - after);
+        // and a document's scroll, zoom and page keys
+        if (after != before && docObject != null) docObject.keys().shiftAll(before - after);
         // a TextLab look's recorded light and pinned progress ride the same rebase
         if (after != before && textLook != null) textLook.keys.shiftAll(before - after);
         if (hasPresetOwnedKeys()) reflowPresetOwnedKeys(timelineDurationMs);
@@ -2928,6 +2936,8 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
          * with the pose keys, so a diamond drag (and any pose step) undoes them together. Null for any other overlay.
          */
         @Nullable private final com.fadcam.ui.faditor.keyframe.KeyframeSet docKeys;
+        /** A TextLab look's own keys: trimming the front re-times them with the rest, so Undo must give them back too. */
+        @Nullable private final com.fadcam.ui.faditor.keyframe.KeyframeSet lookKeys;
 
         private TransformSnapshot(@NonNull TextOverlayItem o) {
             this.centerX = o.centerX;
@@ -2952,6 +2962,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             this.imageAnimPreset = o.imageAnimPreset == null ? null : o.imageAnimPreset.copy();
             this.keyframes = o.keyframes.copy();
             this.docKeys = o.docObject == null ? null : o.docObject.keys().copy();
+            this.lookKeys = o.textLook == null ? null : o.textLook.keys.copy();
         }
 
         /** True when this snapshot is value-identical to {@code other}. */
@@ -2985,6 +2996,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             }
             if ((docKeys == null) != (other.docKeys == null)) return false;
             if (docKeys != null && !keyframesEqual(docKeys, other.docKeys)) return false;
+            if (lookKeys != null && other.lookKeys != null && !keyframesEqual(lookKeys, other.lookKeys)) return false;
             return keyframesEqual(keyframes, other.keyframes);
         }
 
@@ -3083,6 +3095,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         this.keyframes.copyFrom(s.keyframes);
         // in place: an open document drawer holds this DocObject
         if (s.docKeys != null && this.docObject != null) this.docObject.keys().copyFrom(s.docKeys);
+        if (s.lookKeys != null && this.textLook != null) this.textLook.keys.copyFrom(s.lookKeys);
     }
     /** Timed drag of a preset-owned key in the timeline must convert to manual (spec §3.2). */
     public boolean convertPresetIfTimelineDrag(long oldLocalMs) {

@@ -37865,39 +37865,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         Toast.LENGTH_SHORT).show();
                 return true;
             }
+            // One place knows how (LayerSplit): the two halves play what the whole did, and Undo gives the whole back.
             final com.fadcam.ui.faditor.model.TextOverlayItem left = t;
+            final long total = timeline.getTotalDurationMs();
+            final com.fadcam.ui.faditor.model.LayerSplit.TextState whole = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             final com.fadcam.ui.faditor.model.TextOverlayItem right =
-                    t.copyWithNewId(java.util.UUID.randomUUID().toString());
-            final long beforeStart = start, beforeEnd = end;
-            left.setTimeRange(start, cut);
-            right.setTimeRange(cut, end);   // preserves Long.MAX open-ended via setTimeRange
-            // SAME LANE. copyWithNewId leaves the lane unset on purpose (a DUPLICATE overlaps its
-            // original), but split halves meet end to start and belong side by side. Without
-            // this the right half dropped to the default text lane, rows away from its left half.
-            right.setLayerId(left.getLayerId());
-            // Keyframes are stored item-LOCAL; the right half's start moved to `cut`, so rebase.
-            // The right half must CONTINUE the animation at the cut, not restart it: drop every
-            // pre-cut key and pin one at its new local 0 holding the track's value AT the cut
-            // (adversarial review #2 — a naive shift clamped pre-cut keys to 0 with their authored
-            // value, making the object snap at the seam).
-            rebaseOverlayKeyframes(right.getKeyframes(), left.getKeyframes(), cut - start);
-            // A host-anchored overlay's offset is relative to its host — slide it with the split.
-            if (right.getHostClipId() != null) {
-                right.setHostAnchor(right.getHostClipId(),
-                        right.getHostOffsetMs() + (cut - start));
-            }
+                    com.fadcam.ui.faditor.model.LayerSplit.cut(left, cut, total, java.util.UUID.randomUUID().toString());
+            if (right == null) return true;
+            final com.fadcam.ui.faditor.model.LayerSplit.TextState half = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             timeline.addTextOverlay(right);
             timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_text),
                     () -> {
-                        left.setTimeRange(start, cut);
+                        half.restore();
                         timeline.addTextOverlay(right);
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
                     () -> {
                         timeline.removeTextOverlay(right);
-                        left.setTimeRange(start, beforeEnd);
+                        whole.restore();
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     }));
@@ -37919,26 +37906,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return true;
             }
             final com.fadcam.ui.faditor.sprite.SpriteOverlayItem left = s;
+            final com.fadcam.ui.faditor.model.LayerSplit.SpriteState whole = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             final com.fadcam.ui.faditor.sprite.SpriteOverlayItem right =
-                    s.copyWithNewId(java.util.UUID.randomUUID().toString());
-            final long beforeStart = start, beforeEnd = end;
-            left.setTimeRange(start, cut);
-            right.setTimeRange(cut, end);
-            right.carryOnFrom(cut - start);   // frames + recorded puppet motion carry on past the cut (STUDIO-01/02)
-            right.setLayerId(left.getLayerId());   // same lane as its left half (see the text split)
-            rebaseOverlayKeyframes(right.getKeyframes(), left.getKeyframes(), cut - start);
+                    com.fadcam.ui.faditor.model.LayerSplit.cut(left, cut, timeline.getTotalDurationMs(), java.util.UUID.randomUUID().toString());
+            if (right == null) return true;
+            final com.fadcam.ui.faditor.model.LayerSplit.SpriteState half = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             timeline.addSpriteOverlay(right);
             timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_sprite),
                     () -> {
-                        left.setTimeRange(start, cut);
+                        half.restore();
                         timeline.addSpriteOverlay(right);
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
                     () -> {
                         timeline.removeSpriteOverlay(right);
-                        left.setTimeRange(start, beforeEnd);
+                        whole.restore();
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     }));
@@ -37990,28 +37974,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return true;
         }
         return false;
-    }
-
-    /**
-     * Re-base an overlay's keyframes after a split. The right half's track times were authored
-     * against the ORIGINAL start; its new start is {@code shift} later. A plain subtraction would
-     * clamp pre-cut keys to local 0 holding their AUTHORED value — making the object snap to a
-     * stale pose at the seam. Instead: drop every pre-cut key and pin ONE at local 0 holding the
-     * track's interpolated value AT the cut (from the left/original track), so the right half
-     * continues the animation exactly where the left half stops.
-     */
-    private static void rebaseOverlayKeyframes(
-            @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet rightKeys,
-            @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet leftKeys, long shift) {
-        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : rightKeys.tracks()) {
-            if (tr.keyframes.isEmpty()) continue;
-            com.fadcam.ui.faditor.keyframe.KeyframeTrack src = leftKeys.get(tr.property);
-            float fallback = tr.keyframes.get(0).value;
-            float valueAtCut = src != null ? src.valueAt(shift, fallback) : fallback;
-            tr.keyframes.removeIf(k -> k.timeMs <= shift);
-            tr.keyframes.add(0, new com.fadcam.ui.faditor.keyframe.Keyframe(0L, valueAtCut,
-                    com.fadcam.ui.faditor.keyframe.Easing.EASE_IN_OUT));
-        }
     }
 
     private boolean splitSelectedAdjustmentLayer() {

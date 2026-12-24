@@ -219,11 +219,7 @@ public class ExportService extends Service {
     @Nullable private volatile String runningProjectId;
     /** The project copy of the running (or last) export. */
     @Nullable private volatile String runningSnapshot;
-    /**
-     * A project whose id begins so was made by a room for this one film and is saved nowhere (MusicScape's Share a video):
-     * its notices lead to the room and to the Library, never to Studio, which has nothing to open.
-     */
-    public static final String ROOM_FILM = "room-film-";
+    /** The film was made by a room and its project is saved nowhere: its notices lead to the room and the Library, never to Studio. */
     private volatile boolean roomFilm;
 
     /**
@@ -683,7 +679,7 @@ public class ExportService extends Service {
 
         terminal = false;
         finalizing = false;
-        roomFilm = project.getId().startsWith(ROOM_FILM);
+        roomFilm = project.getId().startsWith(com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.ROOM_FILM);
         runningProjectId = roomFilm ? null : project.getId();
         runningSnapshot = request.snapshotPath;
         recordExportStarted(runningProjectId);   // STU-1n (a queued one too: it starts now)

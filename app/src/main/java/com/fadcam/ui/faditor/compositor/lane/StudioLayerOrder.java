@@ -20,6 +20,9 @@ import com.fadcam.ui.faditor.model.FaditorProject;
 public final class StudioLayerOrder {
     private StudioLayerOrder() {}
 
+    /** How the id of a film made by a room begins ({@link #roomFilm}). */
+    public static final String ROOM_FILM = "room-film-";
+
     /** True layer order can be chosen and is honoured, in release and debug alike. */
     public static boolean enabled(@NonNull Context context) {
         return true;
@@ -42,7 +45,7 @@ public final class StudioLayerOrder {
     @NonNull
     public static FaditorProject roomFilm(@NonNull String name) {
         long now = System.currentTimeMillis();
-        var project = new FaditorProject(com.fadcam.ui.faditor.export.ExportService.ROOM_FILM + java.util.UUID.randomUUID(), name, now, now);
+        var project = new FaditorProject(ROOM_FILM + java.util.UUID.randomUUID(), name, now, now);
         project.setTrueLayerOrder(true);
         return project;
     }

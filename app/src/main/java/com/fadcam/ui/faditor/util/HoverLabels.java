@@ -6,9 +6,12 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
+
+import com.fadcam.R;
 
 /**
  * "Every button gets a hover label" (owner rule), as one mechanism instead of hundreds of calls:
@@ -21,6 +24,9 @@ import androidx.annotation.RequiresApi;
  *
  * <p>Views with no name at all are not guessed at: a glyph's ligature word ("tune", "check") is
  * not a name. Those still need a real label, one by one (STU-D1).</p>
+ *
+ * <p>The same pass keeps those words from a screen reader: an icon inside something with words of its own is silent,
+ * and an icon that is itself the button is called by its hover label ("Copy this message", not "content copy").</p>
  */
 public final class HoverLabels {
 
@@ -110,9 +116,48 @@ public final class HoverLabels {
                 && !TextUtils.isEmpty(v.getContentDescription())) {
             v.setTooltipText(v.getContentDescription());
         }
+        if (v instanceof TextView) sayIcon((TextView) v);
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) fill(g.getChildAt(i));
         }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.O)
+    private static void sayIcon(@NonNull TextView t) {
+        CharSequence said = t.getContentDescription();
+        boolean ours = said != null && said.equals(t.getTag(R.id.said_from_hover));
+        if (!TextUtils.isEmpty(said) && !ours) return;
+        if (!isIcon(t)) return;
+        if (t.isClickable() || t.isLongClickable()) {
+            CharSequence tip = t.getTooltipText();
+            if (TextUtils.isEmpty(tip) || TextUtils.equals(tip, said)) return;
+            t.setContentDescription(tip);
+            t.setTag(R.id.said_from_hover, tip);
+        } else if (t.getImportantForAccessibility() != View.IMPORTANT_FOR_ACCESSIBILITY_NO) {   // (every TextView starts as YES)
+            t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+    }
+
+    /** Which typefaces are icon fonts: they draw a whole word as one picture, one em wide. */
+    private static final java.util.WeakHashMap<android.graphics.Typeface, Boolean> ICON_FONTS = new java.util.WeakHashMap<>();
+
+    private static boolean isIcon(@NonNull TextView t) {
+        CharSequence words = t.getText();
+        android.graphics.Typeface face = t.getTypeface();
+        if (face == null || words == null || words.length() < 2) return false;
+        for (int i = 0; i < words.length(); i++) {
+            char c = words.charAt(i);
+            if (!(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '_')) return false;
+        }
+        Boolean known = ICON_FONTS.get(face);
+        if (known == null) {
+            android.graphics.Paint p = new android.graphics.Paint();
+            p.setTypeface(face);
+            p.setTextSize(100);
+            known = p.measureText("content_copy") < 150;
+            ICON_FONTS.put(face, known);
+        }
+        return known;
     }
 }

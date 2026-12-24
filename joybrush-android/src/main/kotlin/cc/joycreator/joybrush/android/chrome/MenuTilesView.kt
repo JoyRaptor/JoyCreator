@@ -43,7 +43,9 @@ class MenuTilesView(private val kit: ChromeKit, chosen: Group, private val onPic
             addView(disc, LayoutParams(kit.dpi(DISC_DP), kit.dpi(DISC_DP)))
             addView(TextView(context).apply {
                 text = g.title
-                textSize = 10.5f
+                // Bigger text up to 1.6 times: past that "physics" broke in two and "pen" fell off the third line.
+                val scale = resources.configuration.fontScale
+                textSize = 10.5f * minOf(scale, 1.6f) / scale
                 gravity = Gravity.CENTER
                 maxLines = 2
                 setTextColor(kit.p.drawerDim)

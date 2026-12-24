@@ -3,4 +3,10 @@
     <!-- ColorPickerDialog's confirm button. The app defines the same name; when a library and the app both do, the app's wins,
          so every language shows exactly what it showed before the move. -->
     <string name="faditor_color_set">Set</string>
+    <!-- What a screen reader says on a recent colour; the words in ColorNames' order (the app has its own copy). -->
+    <string-array name="kit_color_family_names">
+        <item>Red</item><item>Orange</item><item>Yellow</item><item>Green</item><item>Teal</item><item>Blue</item>
+        <item>Purple</item><item>Pink</item><item>Brown</item><item>Grey</item><item>Black</item><item>White</item>
+    </string-array>
+    <string name="kit_recent_colour">%1$s, recent colour %2$d of %3$d</string>
 </resources>

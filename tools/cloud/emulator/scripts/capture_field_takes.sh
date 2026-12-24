@@ -38,6 +38,7 @@ step films > /tmp/films; cat /tmp/films
 s=$(grep -o "film | .*" /tmp/films | sed 's/.*pictures [0-9]* from [0-9.]* to \([0-9.]*\) s.*/\1/')
 ok "sound film" "$(python3 -c "print('yes' if 18 <= float('${s:-0}') <= 30 else 'no')")" "${s:-no film} s (7 s of talk twice, 4 s kept after each)"
 m=$(grep -o "loud marks at.*" /tmp/films); ok "loud marks" "$(echo "$m" | grep -Eq "at [0-9.]+$" && echo yes)" "$m (one bang was in it)"
+adb logcat -d > "$OUT/log_sound.txt"
 step end | grep -E "deleted|back|NOT"
 
 echo "######## on motion (the emulator's camera has a box that moves)"
@@ -45,11 +46,12 @@ open_app; adb logcat -c
 step begin --es what motion
 step cam-on; settle 25
 adb logcat -d | grep -q "MotionLab armed" && w=yes || w=no; ok "motion waits" $w "armed first: $w"
-a=$(count START); ok "motion starts" "$([ "$a" -ge 1 ] && echo yes)" "$a starts"
-step zoom --ef by 2.0; settle 3; step zoom --ef by 1.0; settle 5
+b=$(count START); step zoom --ef by 2.0; settle 3; step zoom --ef by 1.0; settle 5
+a=$(count START); ok "motion starts" "$([ "$a" -ge 1 ] && echo yes)" "$a starts, $b of them before the zoom"
 step cam-off; settle 8
 step films > /tmp/films; cat /tmp/films
 ok "motion film" "$(grep -Eq 'film \| .*pictures [1-9][0-9]+' /tmp/films && echo yes)" "$(grep -o "film |.*" /tmp/films | head -1)"
+adb logcat -d > "$OUT/log_motion.txt"
 step end | grep -E "deleted|back|NOT"
 
 echo "######## the screen with the webcam's own file, cut into parts"
@@ -63,6 +65,7 @@ step screen-off; settle 8
 step films > /tmp/films; cat /tmp/films
 adb logcat -d | grep -iE "Dual-stream|rollover|Auto-splitting" | cut -c1-200 | head -30 | tee "$OUT/webcam_log.txt"
 n=$(grep -c "field: film |" /tmp/films); ok "screen parts" "$([ "$n" -ge 2 ] && echo yes)" "$n films"
+adb logcat -d > "$OUT/log_webcam.txt"
 step end | grep -E "deleted|back|NOT"
 n=$(grep -c "settings put back" "$OUT/steps.txt"); ok "settings back" "$([ "$n" = 3 ] && ! grep -qE "NOT PUT BACK|COULD NOT" "$OUT/steps.txt" && echo yes)" "$n of 3 times"
 adb logcat -d -b crash | tee "$OUT/crash.txt" | grep -q "$PKG" && say "FAIL crash: see crash.txt" || say "PASS crash: none"

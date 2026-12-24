@@ -23,7 +23,7 @@ public final class StudioMessyExportTest {
     @Test public void withoutSounds() throws Exception { exports("no sounds", tl -> { for (Object s : new ArrayList<>(tl.getAudioClips())) tl.removeAudioClip((com.fadcam.ui.faditor.model.AudioClip) s); }); }
     @Test public void withoutLayers() throws Exception { exports("no layers", tl -> { for (Object c : new ArrayList<>(tl.getOverlayClips())) tl.removeOverlayClip((com.fadcam.ui.faditor.model.Clip) c); }); }
     @Test public void withoutEffects() throws Exception { exports("no effects", tl -> { for (Object l : new ArrayList<>(tl.getAdjustmentLayers())) tl.removeAdjustmentLayer((com.fadcam.ui.faditor.model.AdjustmentLayer) l); }); }
-    @Test public void withoutTransitions() throws Exception { exports("no transitions", tl -> tl.getTransitions().clear()); }
+    @Test public void withoutTransitions() throws Exception { exports("no transitions", tl -> tl.restoreTransitions(new ArrayList<>())); }
 
     private static void exports(String what, Less less) throws Exception {
         FaditorProject p = StudioMessyFilmTest.film(false, false);

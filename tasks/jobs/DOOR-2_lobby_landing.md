@@ -279,4 +279,4 @@ About 1.75 s of the new 3.6 s passes before any of our code runs.
   JoyBrush 1.47 -> 1.18 s, Avatar 1.48 -> 1.44 s (51597362640 old, 51597353430 new). Not run on phones Android calls low-memory.
 - [x] Capture, Screen: Record tapped twice quickly opened Android's question twice, 4 times in 8. Once now, 8 of 8. Walk `capture_screen_twice`
   (51590100454; the old app fails, 51587473409).
-- Queued to confirm on the Note 9: `1462-front-rooms-ab`. The rest of a room's opening is its own screen being built; that belongs to the rooms.
+- [x] Note 9, two rounds each (`1462-front-rooms-ab`): Studio's first opening 2.00 -> 1.67 s; JoyBrush and Avatar within the noise (old 1.40 and 1.32, 1.56 s; new 1.36, 1.33 and 1.33, 1.38 s). The rest of a room's opening is its own screen being built; that belongs to the rooms.

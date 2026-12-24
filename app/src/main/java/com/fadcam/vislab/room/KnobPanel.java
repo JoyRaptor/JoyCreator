@@ -1019,6 +1019,7 @@ final class KnobPanel extends LinearLayout {
         TextView label = Ui.text(c, k.label, 12, Studio.INK_DIM, false, 500);
         label.setSingleLine(true);
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(label, 12f);
         row.addView(k.music ? musicLabel(c, label) : label, new LayoutParams(Ui.dp(c, 98), LayoutParams.WRAP_CONTENT));
         wrap.addView(row);
         if (k.music) {

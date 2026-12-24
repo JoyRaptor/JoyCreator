@@ -299,6 +299,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         lookName = Ui.text(this, "", 13, Studio.LABEL, false, 600);
         lookName.setSingleLine(true);
         lookName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(lookName, 10f);   // the room's name grows with the text too and leaves it little room
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         nlp.setMarginStart(Ui.dp(this, 10));
         top.addView(lookName, nlp);
@@ -337,6 +338,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 32));
         elp.setMarginStart(Ui.dp(this, 6));
         top.addView(edit, elp);
+        com.fadcam.ui.TouchDelegates.growTo(top, 48, edit);   // drawn 32 dp high
         // Joybot lives in the upper-right corner of every room: the Studio editor's own button.
         joy = new ImageView(this);
         joy.setImageResource(R.drawable.joybot_neutral);

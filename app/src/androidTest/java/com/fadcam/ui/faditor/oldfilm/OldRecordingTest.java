@@ -42,7 +42,8 @@ import java.util.concurrent.atomic.AtomicReference;
 /**
  * AUD-old, in the real editor: a screen recording from before 2026-12-24 brought into a new film is noticed, offered to be put
  * right with one button, put right in a copy, and given back by one Undo. The film in the assets is 90 small pictures written
- * by the film writer as it was then, up to 1.4 s out of place.
+ * by the film writer as it was then, up to 1.4 s out of place. On a real phone only: the editor rewrites such a film with our
+ * FFmpeg before it plays it, and that is ARM code, which kills the app on the cloud emulator.
  */
 @RunWith(AndroidJUnit4.class)
 public final class OldRecordingTest {
@@ -52,6 +53,7 @@ public final class OldRecordingTest {
     private FaditorEditorActivity editor;
 
     @Before public void ready() throws Exception {
+        org.junit.Assume.assumeFalse("our FFmpeg does not run here", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
         film = new File(app.getFilesDir(), "TEST-old-recording.mp4");
         try (InputStream in = ins.getContext().getAssets().open("oldfilm/still_screen_before_1224.mp4"); FileOutputStream out = new FileOutputStream(film)) {
             byte[] b = new byte[65536];

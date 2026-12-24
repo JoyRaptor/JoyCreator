@@ -43,9 +43,11 @@ public final class DocReadView extends android.view.View {
     private final java.util.ArrayDeque<Float> left = new java.util.ArrayDeque<>();
     @Nullable private String toHeading;
     private float startAt = -1f;
+    private final DocReadAccess access = new DocReadAccess(this);
 
     public DocReadView(@NonNull Context c) {
         super(c);
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(this, access);
         fling = new OverScroller(c);
         gestures = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
             private boolean stopping;
@@ -80,6 +82,42 @@ public final class DocReadView extends android.view.View {
     /** Told the target of a tapped link, as written in the document. */
     public void onLink(@NonNull java.util.function.Consumer<String> l) {
         links = l;
+    }
+
+    void follow(@NonNull String link) {
+        if (links != null) links.accept(link);
+    }
+
+    float scrolled() {
+        return scroll;
+    }
+
+    float pad() {
+        return 16f * getResources().getDisplayMetrics().density;
+    }
+
+    @Override
+    public boolean canScrollVertically(int way) {
+        return way > 0 ? scroll < maxScroll() - 0.5f : scroll > 0.5f;
+    }
+
+    /** A screen reader turns the page: most of a screenful, so the last line read stays in sight. */
+    @Override
+    public boolean performAccessibilityAction(int action, @Nullable android.os.Bundle args) {
+        int way = action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? 1
+                : action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ? -1 : 0;
+        if (way == 0) return super.performAccessibilityAction(action, args);
+        if (!canScrollVertically(way)) return false;
+        fling.forceFinished(true);
+        scrollTo(scroll + way * getHeight() * 0.8f);
+        access.invalidateRoot();
+        sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED);
+        return true;
+    }
+
+    @Override
+    protected boolean dispatchHoverEvent(@NonNull MotionEvent e) {
+        return access.dispatchHoverEvent(e) || super.dispatchHoverEvent(e);
     }
 
     @Nullable
@@ -210,6 +248,9 @@ public final class DocReadView extends android.view.View {
         }
         FLog.i(TAG, "shown look=" + DocLooks.CLEAN_DARK + " lines=" + page.layout.lines.size()
                 + " height=" + Math.round(page.layout.height) + " width=" + Math.round(colW));
+        synchronized (page.measurer) {
+            access.laidOut(page.layout, page.measurer);
+        }
         if (com.fadcam.BuildConfig.DEBUG) post(this::logLinks);
         invalidate();
     }

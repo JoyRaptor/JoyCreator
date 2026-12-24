@@ -51,9 +51,12 @@ public final class DocLayout {
         /** Where the line's content starts (after indent), in px from the page's left edge. */
         public float x;
         public final List<Run> runs = new ArrayList<>();
-        /** A list marker ("•", "3.", a task box "☐" / "☑") drawn left of {@link #x}, or null. */
+        /** Where the line's room ends. A right-to-left line (Hebrew, Arabic) begins here: its marker and quote bars stand right of it. */
+        public float end;
+        public boolean rtl;
+        /** A list marker ("•", "3.", a task box "☐" / "☑") drawn left of {@link #x} (right of {@link #end} when {@link #rtl}), or null. */
         public String marker;
-        /** Quote depth (bars drawn left of the text), 0 for none. */
+        /** Quote depth (bars drawn before the text), 0 for none. */
         public int quote;
         /** Table rows: column left edges and the right edge (n+1 values); whether this is the header row. */
         public float[] cols;
@@ -129,18 +132,20 @@ public final class DocLayout {
                     y = flow(out, bi, b.spans, left, right, y, m, st::body, null, 0);
                     break;
                 case QUOTE: {
-                    float x = left + st.quoteIndent * b.level;
-                    y = flow(out, bi, b.spans, x, right, y, m, sp -> st.body(new Span("", sp != null && sp.bold, true, sp != null && sp.code,
+                    float in = st.quoteIndent * b.level;
+                    boolean rtl = startsRtl(b.spans);
+                    y = flow(out, bi, b.spans, rtl ? left : left + in, rtl ? right - in : right, y, m, sp -> st.body(new Span("", sp != null && sp.bold, true, sp != null && sp.code,
                             sp != null && sp.strike, sp == null ? null : sp.link, false)), null, b.level);
                     break;
                 }
                 case BULLET_ITEM:
                 case ORDERED_ITEM: {
-                    float x = left + st.listIndent * (b.level + 1);
+                    float in = st.listIndent * (b.level + 1);
+                    boolean rtl = startsRtl(b.spans);
                     String marker = b.checked != null ? (b.checked ? "☑" : "☐")
-                            : b.kind == Block.Kind.ORDERED_ITEM ? b.number + "." : (b.level % 2 == 0 ? "•" : "◦");
+                            : b.kind == Block.Kind.ORDERED_ITEM ? (rtl ? "." + b.number : b.number + ".") : (b.level % 2 == 0 ? "•" : "◦");
                     List<Span> spans = b.spans.isEmpty() ? Collections.singletonList(Span.plain(" ")) : b.spans;
-                    y = flow(out, bi, spans, x, right, y, m, st::body, marker, 0);
+                    y = flow(out, bi, spans, rtl ? left : left + in, rtl ? right - in : right, y, m, st::body, marker, 0);
                     break;
                 }
                 case CODE: {
@@ -275,6 +280,8 @@ public final class DocLayout {
         }
         boolean rtl = startsRtl(spans);
         for (Line l : mine) {
+            l.rtl = rtl;
+            l.end = x1;
             readingOrder(l, x0, x1, rtl, m);
             l.y = y;
             y += l.h;

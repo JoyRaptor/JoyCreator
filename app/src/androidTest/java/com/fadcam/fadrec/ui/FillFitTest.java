@@ -49,6 +49,8 @@ public class FillFitTest extends HoverCase {
     private final List<File> copies = new ArrayList<>();
     private SharedPreferencesManager prefs;
     private Sheet sheet;
+    /** The screen while the film was made, if it has been turned since. */
+    private int[] shape;
 
     @Override boolean fan() { return true; }
 
@@ -128,8 +130,10 @@ public class FillFitTest extends HoverCase {
         sleep(7000);
         List<File> films = stop();
         File f = films.get(0);
+        shape = new int[]{Math.min(screen()[0], screen()[1]), Math.max(screen()[0], screen()[1])};      // as it was then
         middleOfTheScreen("before the pause", at(f, 2_000_000L), false);
         middleOfTheScreen("after the pause", at(f, 7_000_000L), false);
+        shape = screen();
         long end = lasts(f);
         middleOfTheScreen("turned", at(f, end - 1_500_000L), true);
     }
@@ -158,7 +162,7 @@ public class FillFitTest extends HoverCase {
     private void middleOfTheScreen(String what, Bitmap b, boolean turned) throws Exception {
         PageTouch.save(rig.app.getFilesDir(), "fill_" + what.replace(' ', '_'), b);
         assertTrue(what + ": black at the border", !blackBorder(b));
-        int[] s = screen();
+        int[] s = shape == null ? screen() : shape;
         // A film turned halfway lies on its side while the player shows it upright: the screen's top is its left edge.
         float film = turned ? b.getHeight() / (float) b.getWidth() : b.getWidth() / (float) b.getHeight();
         float across = Math.min(1f, film * s[1] / s[0]), down = Math.min(1f, s[0] / (film * s[1]));

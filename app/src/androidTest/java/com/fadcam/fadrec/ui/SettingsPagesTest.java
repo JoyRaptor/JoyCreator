@@ -186,6 +186,10 @@ public class SettingsPagesTest extends CameraRoomCase {
         assertFalse("no PIN row before there is one", shown(byId(R.id.lock_page_pin)));
         tap(byId(R.id.lock_page_lock));
         sleep(2500);
+        long asked = android.os.SystemClock.uptimeMillis();
+        until("the keys come by themselves", 12_000, () -> shell("dumpsys input_method").contains("mInputShown=true"));
+        android.util.Log.i("SettingsPages", "the PIN's keys after " + (android.os.SystemClock.uptimeMillis() - asked) + " ms more");
+        sleep(800);
         rig.shot("lock_2_new_pin");
         pin();
         pin();

@@ -24,7 +24,7 @@ ALLOWED = {
     "initProject": "loads the project; nothing is edited",
     "autoRelinkSiblings": "only called from applyRelink, inside its replaceSource bracket",
     "relinkSameFileNow": "only called from relinkSameFile, inside its bracket",
-    "gapDeleteSelectedSegment": "gap-mode delete: the clip becomes a black spacer of the same length; nothing moves",
+    "swapFilmClip": "gap-mode delete: the clip becomes a black spacer of the same length; nothing moves",
     "syncTrailingBlankForOverhang": "the automatic black padding after the last clip; no layer lies after it",
     "splitLinkedPartnerAndRecord": "a split keeps every clip start; called from splitAtPlayhead",
     "healAtPlayhead": "joins two halves of one split; contiguous halves keep every start (a near-contiguous heal "

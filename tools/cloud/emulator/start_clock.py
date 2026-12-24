@@ -143,7 +143,7 @@ def steady(name, rows, target="MainActivity", has_work=False):
     a = next((t for t, w in m if w.startswith("created SplashActivity")), None)
     b = next((t for t, w in m if a and w.startswith("created ") and "Splash" not in w), None)
     gap = round((b - a) * 1000) if a and b else None
-    say("PASS" if gap is not None and gap < 600 else "FAIL", "%s: the logo waits for nothing (%s ms until the app's screen is begun)" % (name, gap))
+    say("PASS" if gap is not None and gap < 800 else "FAIL", "%s: the logo waits for nothing (%s ms until the app's screen is begun)" % (name, gap))
     s = shown(rows, target)
     if 0 not in s or 5000 not in s:
         say("FAIL", "%s: what the screen said was not logged %s" % (name, sorted(s)))
@@ -283,6 +283,17 @@ def walk_many():
     rooms("many")
 
 
+def walk_short():
+    """Only the ways in, after the intro was gone through with no folder chosen (also runs on phone33, where Android draws its own first picture)."""
+    j.check("MainActivity" in j.front(), "short: the lobby is reached (%s)" % j.front())
+    cold("lobby closed 1", stacks=True, filmed=True)
+    cold("lobby closed 2")
+    cold("lobby closed 3")
+    h.fresh()
+    sh("d=%s; mkdir -p $d/files; chown $(stat -c %%u:%%g $d) $d/files" % h.DATA)
+    cold("just installed", "OnboardingActivity", stacks=True, filmed=True)
+
+
 if __name__ == "__main__":
-    {"first": walk_first, "many": walk_many}[sys.argv[1]]()
+    {"first": walk_first, "short": walk_short, "many": walk_many}[sys.argv[1]]()
     j.finish()

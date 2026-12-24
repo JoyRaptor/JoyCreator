@@ -120,8 +120,10 @@ class EnumFreezeTest {
         // 11 is the pencil's edge blend and build-up (`media.stick.blend`, `.build`; the owner, 2026-10-14).
         // 12 adds explicit Unibrush rotation; absent fields retain the legacy hybrid.
         // 19 adds the opt-in `connect` section (connected lines).
-        assertEquals(19, BRUSH_VERSION)
-        assertEquals(cc.joycreator.joybrush.core.brush.VERSION_CONNECT, BRUSH_VERSION, "the newest version is the one this row added")
+        // 20 adds `tip.dual.alongStroke` (a second tip that lies still under the stroke).
+        assertEquals(20, BRUSH_VERSION)
+        assertTrue(cc.joycreator.joybrush.core.brush.VERSION_CONNECT < cc.joycreator.joybrush.core.brush.VERSION_DUAL_STILL)
+        assertEquals(cc.joycreator.joybrush.core.brush.VERSION_DUAL_STILL, BRUSH_VERSION, "the newest version is the one this row added")
         assertTrue(cc.joycreator.joybrush.core.brush.VERSION_STABILIZER < cc.joycreator.joybrush.core.brush.VERSION_CONNECT)
         assertTrue(VERSION_COLOR_DYNAMICS < cc.joycreator.joybrush.core.brush.VERSION_SAMPLED_TIPS)
         assertTrue(cc.joycreator.joybrush.core.brush.VERSION_SAMPLED_TIPS < cc.joycreator.joybrush.core.brush.VERSION_DUAL_TIP)

@@ -48,7 +48,8 @@ class UnibrushStampPassTest {
             (locations.size + 1).also { names[it] = name }
         }
         override fun uniform1f(loc: Int, a: Float) { scalars[names.getValue(loc)] = a }
-        override fun uniform2f(loc: Int, a: Float, b: Float) {}
+        val pairs = LinkedHashMap<String, List<Float>>()
+        override fun uniform2f(loc: Int, a: Float, b: Float) { pairs[names.getValue(loc)] = listOf(a, b) }
         override fun uniform3f(loc: Int, a: Float, b: Float, c: Float) { triples[names.getValue(loc)] = listOf(a,b,c) }
         override fun uniform4f(loc: Int, a: Float, b: Float, c: Float, d: Float) {
             vectors.add(names.getValue(loc) to listOf(a, b, c, d))
@@ -296,5 +297,21 @@ class UnibrushStampPassTest {
         }
         pass.setStrokeUniforms(gl,gl::loc,look(pass),Dab(1f,2f,3f),256,1f)
         assertEquals(0,gl.integers["u_dualMode"]); assertEquals(7,gl.textures[4])
+    }
+
+    @Test fun aSecondTipThatLiesStillSaysWhereEachDabStands() {
+        val pass=StampPass(Grains()); val gl=Rec()
+        val mask=cc.joycreator.joybrush.core.brush.DualTips.bake(cc.joycreator.joybrush.core.brush.DualTipSpec(alongStroke=true),23)
+        val stroke=pass.lookFor(TipShape(dual=mask),GrainMath.StrokeGrain(GrainMath.GrainUniforms.OFF,GrainMath.GrainUniforms.OFF),
+            null,null,null,null,null,dualBinding=DualMaskBinding(mask,41))
+        fun at(x:Float)=cc.joycreator.joybrush.core.brush.DualAt(x,-x,20f,.25f)
+        val dabs=listOf(Dab(1f,2f,3f,dual=mask,dualAt=at(0f),fadeAmount=.5f),Dab(9f,2f,3f,dual=mask,dualAt=at(8f)))
+        val packed=pass.packForDraw(dabs,stroke)
+        assertEquals(42,packed.limit()) // 2*(17+2+2)
+        assertEquals(listOf(0f,0f,8f,-8f),(38 until 42).map { packed.get(it) })
+        pass.setStrokeUniforms(gl,gl::loc,stroke,dabs.last(),256,1f)
+        assertEquals(listOf(1f/20f,.25f),gl.pairs["u_dualStill"])
+        pass.setStrokeUniforms(gl,gl::loc,look(pass),Dab(1f,2f,3f),256,1f)
+        assertEquals(0f,gl.pairs.getValue("u_dualStill")[0],"the next brush's mask rides on its dabs again")
     }
 }

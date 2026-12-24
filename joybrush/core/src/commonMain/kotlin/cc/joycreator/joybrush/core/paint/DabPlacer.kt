@@ -26,6 +26,7 @@ data class DabLook(val radius: Float, val angle: Float = 0f, val flow: Float = 1
     val sampled: cc.joycreator.joybrush.core.brush.SampledStamp? = null,
     val spacingMultiplier: Float = 1f,
     val dual: cc.joycreator.joybrush.core.brush.DualMask? = null,
+    val dualAt: cc.joycreator.joybrush.core.brush.DualAt? = null,
 )
 
 /**
@@ -117,6 +118,7 @@ class DabPlacer(
             color = l.color,
             sampled = l.sampled,
             dual = l.dual,
+            dualAt = l.dualAt,
             aspect = optional(l.aspect, -1f, 1f), hardness = optional(l.hardness, 0f, 1f),
             tipDepth = optional(l.tipDepth, 0f, 1f), paperDepth = optional(l.paperDepth, 0f, 1f),
             anchor = optional(l.anchor, 0f, 1f))

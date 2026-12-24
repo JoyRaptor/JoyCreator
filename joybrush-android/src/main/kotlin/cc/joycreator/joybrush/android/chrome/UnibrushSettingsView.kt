@@ -602,6 +602,9 @@ class UnibrushSettingsView(
             toggle("Invert secondary image", { model.tip.dual!!.image!!.invert }) { v -> edit(true) { p -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(image = p.tip.dual!!.image!!.copy(invert = v)))) } }
         }
         choices("Dual mask operation", DualMode.entries, { it.name }, { model.tip.dual!!.mode }) { v -> edit(true) { p -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(mode = v))) } }
+        choices("Second tip lies", listOf(false, true), { if (it) "Along the stroke" else "On each dab" }, { model.tip.dual!!.alongStroke }) { v ->
+            edit(true) { p -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(alongStroke = v))) }
+        }
         number("Secondary scale", .05f, 2f, { it.tip.dual!!.scale }, { p, v -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(scale = v))) })
         number("Secondary spacing", .125f, 4f, { it.tip.dual!!.spacing }, { p, v -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(spacing = v))) })
         number("Secondary scatter", 0f, 1f, { it.tip.dual!!.scatter }, { p, v -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(scatter = v))) }, format = ::percent)

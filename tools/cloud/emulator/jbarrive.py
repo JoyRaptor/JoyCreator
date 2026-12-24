@@ -217,7 +217,7 @@ def walk_second():
         if len(seen) == 2:
             break
         w, h = j.size()
-        j.swipe(int(w * .8), int(h * .85), int(w * .8), int(h * .62), 600)
+        j.swipe(int(w * .5), int(h * .77), int(w * .5), int(h * .57), 600)  # from the words, not from a graph
         time.sleep(1.5)
     for w in ("Tip picture", "Second tip's picture"):
         check(w in seen, "the brush's settings show its " + w.lower())

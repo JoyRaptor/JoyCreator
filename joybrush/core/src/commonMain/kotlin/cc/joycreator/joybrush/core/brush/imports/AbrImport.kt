@@ -632,7 +632,9 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         return DualTipSpec(shape = shape, image = image, scale = scale, spacing = spacing,
             // Photoshop lays these along the stroke; in even rows they would read as a grid, so they always stray a little.
             scatter = (thrown / spacing).coerceIn(DualTipSpec().scatter, 1f),
-            mode = if (burn) DualMode.subtract else if (mode == "Drkn") DualMode.min else DualMode.multiply)
+            mode = if (burn) DualMode.subtract else if (mode == "Drkn") DualMode.min else DualMode.multiply,
+            // Photoshop lays the second tip along the stroke, not on each dab: on the dab, close dabs would fill its holes.
+            alongStroke = true)
     }
 
     private fun toolOptions(descriptor: AbrDescriptor) {

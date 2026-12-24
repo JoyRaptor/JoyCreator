@@ -90,7 +90,7 @@ class DabLinker(spec: ConnectSpec, seed: Long) {
             if (dabs > budget) continue
             while (t <= end && budget > 0) {
                 emit(main.copy(x = main.x + ux * t, y = main.y + uy * t, radius = radius, flow = linkFlow,
-                    travelX = ux, travelY = uy, travelKnown = true))
+                    travelX = ux, travelY = uy, travelKnown = true, dualAt = main.dualAt?.moved(ux * t, uy * t)))
                 budget--
                 t += linkStep
             }

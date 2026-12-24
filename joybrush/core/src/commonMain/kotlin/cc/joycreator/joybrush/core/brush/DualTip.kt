@@ -2,11 +2,14 @@ package cc.joycreator.joybrush.core.brush
 
 import cc.joycreator.joybrush.core.paint.TipMath
 import cc.joycreator.joybrush.core.paint.TipShape
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** Unibrush v17 secondary coverage operations; numeric codes are replay ABI. */
@@ -21,6 +24,7 @@ import kotlin.math.roundToInt
     fun sampledRecipe() = SampledTipSpec(listOf(image), coverage = coverage, invert = invert)
 }
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable data class DualTipSpec(
     /** Exactly one of shape/image. Shape profile is always hard; no inherited A/B morph. */
     val shape: QuadShapeSpec? = QuadShapeSpec(),
@@ -32,7 +36,21 @@ import kotlin.math.roundToInt
     /** Independent symmetric x/y center displacement as a fraction of lattice pitch. */
     val scatter: Float = .35f,
     val mode: DualMode = DualMode.multiply,
+    /**
+     * v20: the mask lies still under the stroke, measured from where the stroke began, as Photoshop's Dual Brush does. Off,
+     * it rides on every dab, and dabs that overlap closely fill each other's holes. Written only when on.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val alongStroke: Boolean = false,
 )
+
+/**
+ * Where one dab stands on a mask that lies still: its centre from the stroke's beginning, the main tip's radius the mask is
+ * measured in, and how much of the mask one dab brings ([DualTips.share]). All in the dab's own px.
+ */
+data class DualAt(val x: Float, val y: Float, val px: Float, val gain: Float) {
+    fun moved(dx: Float, dy: Float) = copy(x = x + dx, y = y + dy)
+    fun scaled(by: Float) = DualAt(x * by, y * by, px * by, gain)
+}
 
 data class DualBakeLimits(
     /** Owned bake/output pixels; already-resolved image source memory stays under D5's limits. */
@@ -79,6 +97,13 @@ class DualMask internal constructor(
     }
 
     fun apply(main: Float, qx: Float, qy: Float): Float = DualTips.combine(main, sample(qx, qy), mode)
+
+    /** [DualTipSpec.alongStroke]: (px, py) is the pixel's offset from the dab's centre, not turned with the tip. */
+    fun applyAt(main: Float, at: DualAt, px: Float, py: Float): Float {
+        val x = (at.x + px) / at.px; val y = (at.y + py) / at.px
+        val c = DualTips.TURN_COS; val s = DualTips.TURN_SIN
+        return DualTips.combine(main, DualTips.share(sample(c * x - s * y, s * x + c * y), at.gain, mode), mode)
+    }
 }
 
 object DualTips {
@@ -89,6 +114,27 @@ object DualTips {
     private const val MAX_CELLS_PER_AXIS = 64
     private const val SEED_SALT = 0x4455414c4c415454L
     private const val INDEX_STEP = -0x61c8864680b583ebL
+
+    /**
+     * A mask that lies still repeats, so it lies turned: a level or upright stroke never runs along its rows. The stamps in
+     * it are turned back, so a picture keeps its own way up. The shader has the same two numbers (jb_dual.glsl).
+     */
+    const val TURN_COS = 0.92106099f
+    const val TURN_SIN = 0.38941834f
+    /** How wide one repeat of a mask that lies still is, in radii of the main tip (a mask on the dab: 2). */
+    private const val STILL_PERIOD = 4.0
+
+    /**
+     * What ONE dab takes from a mask that lies still, so that all the dabs over a pixel together leave the mask's own grey:
+     * dabs cover it 1/[gain] times, and each covers part of what the last left. Holes stay holes, solid stays solid.
+     */
+    fun share(secondary: Float, gain: Float, mode: DualMode): Float {
+        val s = secondary.coerceIn(0f, 1f)
+        return if (mode == DualMode.subtract) s.pow(gain) else 1f - (1f - s).pow(gain)
+    }
+
+    /** The share for a brush whose dabs stand [spacing] of their width apart. */
+    fun gainFor(spacing: Float): Float = if (spacing.isFinite()) spacing.coerceIn(.02f, 1f) else 1f
 
     fun problems(spec: DualTipSpec): List<String> = buildList {
         if ((spec.shape == null) == (spec.image == null)) add("dual tip needs exactly one shape or image")
@@ -143,14 +189,20 @@ object DualTips {
             if (resolved != null) throw BrushException("a procedural dual shape must not receive an unrelated image mask")
             shapeSource(checkNotNull(spec.shape))
         }
-        val cells = max(1, ceil(2.0 / (2.0 * spec.scale * spec.spacing)).toInt())
+        val fewest = max(1, ceil(2.0 / (2.0 * spec.scale * spec.spacing)).toInt())
+        val cells = if (!spec.alongStroke) fewest
+            else max(fewest, min(MAX_CELLS_PER_AXIS, ceil(STILL_PERIOD / (2.0 * spec.scale * spec.spacing)).toInt()))
         val period = (cells * (2.0 * spec.scale * spec.spacing)).toFloat()
         val pitch = period / cells
         val texel = period / BAKE_SIDE
         // Include a conservative float-arithmetic guard, not merely the geometric edge.
         val guard = max(1f, period) * 1e-5f
-        val halfX = spec.scale * source.span * source.mask.supportHalfWidth + guard
-        val halfY = spec.scale * source.span * source.mask.supportHalfHeight + guard
+        val c = if (spec.alongStroke) TURN_COS else 1f
+        val s = if (spec.alongStroke) TURN_SIN else 0f
+        val wide = spec.scale * source.span * source.mask.supportHalfWidth
+        val high = spec.scale * source.span * source.mask.supportHalfHeight
+        val halfX = c * wide + s * high + guard
+        val halfY = s * wide + c * high + guard
         val candidates = ArrayList<Candidate>()
         var work = sourceWork
         // Every base cell contributes ALL of its periodic copies intersecting the tile.
@@ -179,8 +231,10 @@ object DualTips {
         val bytes = ByteArray(BAKE_SIDE * BAKE_SIDE)
         val scale = spec.scale * source.span
         for (candidate in candidates) for (y in candidate.y0..candidate.y1) for (x in candidate.x0..candidate.x1) {
-            val qx = ((x + .5f) * texel - candidate.cx) / scale
-            val qy = ((y + .5f) * texel - candidate.cy) / scale
+            val px = ((x + .5f) * texel - candidate.cx) / scale
+            val py = ((y + .5f) * texel - candidate.cy) / scale
+            val qx = c * px + s * py
+            val qy = c * py - s * px
             val value = (source.mask.sample(qx, qy) * 255f).roundToInt().coerceIn(0, 255)
             val index = y * BAKE_SIDE + x
             // Max-union: multiple secondary stamps make one mask, never repeated flow/opacity.

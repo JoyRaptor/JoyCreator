@@ -101,6 +101,7 @@ object TipMath {
         }
 
         fun dualCoverage(dx: Float, dy: Float, coverage: Float): Float {
+            tip.dualAt?.let { return checkNotNull(tip.dual).applyAt(coverage, it, dx, dy) }
             val qx = c * dx + s * dy + shift
             val qy = -s * dx + c * dy
             val along = (qy / hy * .5f + .5f).coerceIn(0f, 1f)

@@ -75,7 +75,7 @@ def file_clicks(path):
     like = np.abs(y) / np.sqrt(np.maximum(e, 1e-9) * (c * c).sum())
     out, taken = [], np.zeros(len(x), bool)
     for i in np.argsort(-like * (np.abs(y) > np.abs(y).max() * 0.12)):
-        if like[i] < 0.35 or np.abs(y[i]) < np.abs(y).max() * 0.12:
+        if like[i] < 0.2 or np.abs(y[i]) < np.abs(y).max() * 0.12:
             break
         if taken[i]:
             continue
@@ -169,7 +169,7 @@ def measure(path, log, latency=None, more=()):
             tc, tf = np.where(these, true_click, np.nan), np.where(these, true_flash, np.nan)
             # the take begins about a second after the check does; the part after a pause stands the pause's length earlier
             ran = re.search(r"RUN \w+ \d+ ms, clock (\d+)", log)
-            near = None if path != first else start - (away[1] - away[0]) if start is not None else -int(ran.group(1)) / 1e6 - 900 if ran else None
+            near = None if path != first else start - (away[1] - away[0]) if start is not None else -int(ran.group(1)) / 1e6 - 900 if ran and len(away) == 2 else None
             c = match(clicks, tc, near)
             here = np.nanmedian(c - tc) if (~np.isnan(c)).any() else None
             p, f = match(played, tc, here), match(flashes, tf, here)

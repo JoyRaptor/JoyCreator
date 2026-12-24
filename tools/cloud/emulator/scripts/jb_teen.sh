@@ -72,9 +72,10 @@ tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; shot expo
 tap_text "Choose a format" >/dev/null; settle 3; shot formats; listing formats 40; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot chosen; listing chosen 40
 tap_text "Export Animation" >/dev/null || say "STEP no Export button on the sheet"
 # the note about the paper is up for a few seconds only: take its offer as soon as it can be read, then undo
-take() { for i in $(seq 1 12); do dump note; if grep -q "the paper" /tmp/ui.xml; then shot "$1_note"
-        tap_text "the paper" >/dev/null; settle 4; shot "$1_tapped"; tap_text btn_undo >/dev/null; settle 4; shot "$1_undone"; return 0; fi
-    shot "$1_wait$i"; done; return 1; }
+# uiautomator does not read the banner, so its button is tapped where it sits, as soon as Studio is up
+take() { for i in $(seq 1 40); do dump note; if grep -q "btn_play_pause" /tmp/ui.xml; then sleep 1; shot "$1_note"
+        adb shell input tap $((W * 70 / 100)) $((H * 933 / 1000)); settle 3; shot "$1_tapped"; tap_text btn_undo >/dev/null; settle 4; shot "$1_undone"; return 0; fi
+    sleep 1; done; return 1; }
 take first || say "STEP no paper note on landing"
 listing after_send 60; probe 06_sent_to_studio
 
@@ -92,7 +93,7 @@ adb shell input tap $((W * 25 / 100)) $((H * 64 / 100)); settle 3; listing toolb
 for i in 1 2 3 4; do has "tool_text" && break; adb shell input swipe $((W * 85 / 100)) $((H - 110)) $((W * 25 / 100)) $((H - 110)) 300; settle 2; done
 tap_text "tool_text" >/dev/null || say "STEP no Text tool"; settle 5; listing title_room 60; shot title_tool
 adb shell input text "My%sfirst%scartoon"; settle 3; probe 08_title_typing
-tap_text "=Done" >/dev/null || tap_text "=Add" >/dev/null || key 4; settle 4; listing titled 60; probe 09_titled
+key 4; settle 2; key 4; settle 4; listing titled 60; shot title_closed; probe 09_titled
 
 # ---- export and share
 tap_text btn_export >/dev/null || tap_text "=Export" >/dev/null || say "STEP no export button"; settle 6; listing export_dialog 60; probe 12_export_dialog
@@ -106,6 +107,7 @@ adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/d
 listing back 60
 probe 15_back_to_drawing
 # send the drawing again, into the film already made: there is something under it now, so it stays see-through
+has "Open saved drawing" && { say "STEP the drawing says its last save did not finish"; shot save_not_finished; tap_text "Open saved drawing" >/dev/null; settle 8; }
 tap_text "Joybot" >/dev/null; settle 4; tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null; settle 3; tap_text "Export…" >/dev/null || say "STEP no Export row again"; settle 4
 tap_text "Whole drawing" >/dev/null || say "STEP no Whole drawing"; settle 3; shot second_menu; listing second_menu 40
 tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio row"; settle 15; shot where_to; listing where_to 30

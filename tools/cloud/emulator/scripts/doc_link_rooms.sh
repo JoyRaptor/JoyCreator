@@ -67,6 +67,7 @@ through_intro; settle 3
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
 tap_text "Record, or bring in a sound" >/dev/null 2>&1 || { shot no_blank; say "FAIL setup: no Blank audio project"; }
 settle 10
+SIZE=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1); W=${SIZE%x*}; H=${SIZE#*x}
 shot studio_new
 # Studio is full screen: reading it brings Android's bar up over the bottom for some seconds, and the bar takes the tap
 late() { local xy; dump; xy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1"); settle 6; [ -n "$xy" ] && adb shell input tap $xy; }

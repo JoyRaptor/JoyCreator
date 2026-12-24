@@ -3014,6 +3014,9 @@ public class ProjectStorage {
 
             // Serialize audio clips
             JsonArray audioArray = new JsonArray();
+            // A drawn wave is written once, on the first piece that has it (W1-P014): a 20 minute talk's is 60,000
+            // numbers, and 318 pieces of it wrote 19 million in every save and Undo snapshot.
+            java.util.Map<int[], String> waveOwner = new java.util.IdentityHashMap<>();
             for (AudioClip ac : src.getTimeline().getAudioClips()) {
                 JsonObject acJson = new JsonObject();
                 acJson.addProperty("id", ac.getId());
@@ -3053,7 +3056,10 @@ public class ProjectStorage {
                 acJson.addProperty("label", ac.getLabel());
                 // Serialize waveform as int array
                 int[] waveform = ac.getWaveform();
-                if (waveform != null) {
+                String sameWave = waveform == null ? null : waveOwner.putIfAbsent(waveform, ac.getId());
+                if (sameWave != null) {
+                    acJson.addProperty("waveformOf", sameWave);   // an older build draws this piece without a wave
+                } else if (waveform != null) {
                     JsonArray wfArray = new JsonArray();
                     for (int val : waveform) {
                         wfArray.add(val);
@@ -3884,6 +3890,7 @@ public class ProjectStorage {
             // Expand a v12 transcript pool back into the inline per-clip shape BEFORE anything
             // below reads the tree, so the clip/audio deserializers keep seeing exactly the one
             // input shape they have always seen. A non-pooled file is untouched by this.
+            final com.fadcam.ui.faditor.transcript.OneWordList soundWords = new com.fadcam.ui.faditor.transcript.OneWordList();
             int danglingRefs = com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.expand(obj);
             if (danglingRefs > 0) {
                 FLog.w(TAG, "transcriptPool: " + danglingRefs
@@ -4059,6 +4066,7 @@ public class ProjectStorage {
                 }
                 if (hasValue(tl, "audioClips")) {
                     JsonArray audioArr = tl.getAsJsonArray("audioClips");
+                    java.util.Map<String, int[]> waves = new java.util.HashMap<>();
                     for (int i = 0; i < audioArr.size(); i++) {
                       // Per-item fault tolerance (load-failure SHAPE fix).
                       try {
@@ -4148,13 +4156,21 @@ public class ProjectStorage {
                             for (int j = 0; j < wfArr.size(); j++) {
                                 waveform[j] = wfArr.get(j).getAsInt();
                             }
+                            for (int[] w : waves.values()) {   // saved before pieces shared it
+                                if (java.util.Arrays.equals(w, waveform)) { waveform = w; break; }
+                            }
                             ac.setWaveform(waveform);
+                            if (hasValue(acObj, "id")) waves.putIfAbsent(acObj.get("id").getAsString(), waveform);
+                        } else if (hasValue(acObj, "waveformOf")) {
+                            ac.setWaveform(waves.get(acObj.get("waveformOf").getAsString()));
                         }
                         // Restore transcripts + caption settings
                         if (hasValue(acObj, "transcripts")) {
                             JsonArray versionsArr = acObj.getAsJsonArray("transcripts");
                             for (int v = 0; v < versionsArr.size(); v++) {
                                 JsonObject vj = versionsArr.get(v).getAsJsonObject();
+                                // The pieces of one recording share its words, read once.
+                                ac.addTranscript(soundWords.of(vj, () -> {
                                 com.fadcam.ui.faditor.transcript.Transcript tr =
                                         parseWordsArray(vj.getAsJsonArray("words"));
                                 if (hasValue(vj, "chapters") && vj.get("chapters").isJsonObject()) {
@@ -4175,9 +4191,8 @@ public class ProjectStorage {
                                         : "Transcript";
                                 String engine = hasValue(vj, "engine") ? vj.get("engine").getAsString()
                                         : "vosk";
-                                ac.addTranscript(
-                                        new com.fadcam.ui.faditor.transcript.NamedTranscript(
-                                                id, label, engine, tr));
+                                return new com.fadcam.ui.faditor.transcript.NamedTranscript(id, label, engine, tr);
+                                }));
                             }
                             if (hasValue(acObj, "activeTranscript")) {
                                 ac.setActiveTranscriptIndex(

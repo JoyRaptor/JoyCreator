@@ -11,6 +11,7 @@ import com.fadcam.ui.faditor.model.SpeedSpan;
 import com.fadcam.ui.faditor.model.RippleAnswer;
 import com.fadcam.ui.faditor.model.SoundCutRipple;
 import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
 import java.util.ArrayList;
@@ -167,9 +168,12 @@ public final class StretchCut {
                 if (!s.left.hasVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(s.left.getTrimmedDurationMs(), 1f);
                 for (AudioClip.VolumeKeyframe k : s.right.getVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(front + k.timeMs, k.volume);
             } else if (s.left.hasVolumeKeyframes()) a.addOrUpdateVolumeKeyframe(front, 1f);
-            // Words struck in the right piece stay struck: each piece has its own copy of the words.
+            // The pieces share their words. In a project from before they did, a word struck in the right piece stays struck.
             for (int t = 0; t < a.getTranscripts().size(); t++) {
-                List<TranscriptWord> to = a.getTranscripts().get(t).transcript.words, from = s.right.getTranscripts().get(t).transcript.words;
+                NamedTranscript r = s.right.getTranscripts().get(t);
+                if (r == a.getTranscripts().get(t) || r.transcript == a.getTranscripts().get(t).transcript) continue;
+                a.getTranscripts().set(t, a.getTranscripts().get(t).copy());   // the left piece's own stay as they are, for Undo
+                List<TranscriptWord> to = a.getTranscripts().get(t).transcript.words, from = r.transcript.words;
                 for (int i = 0; i < to.size(); i++) {
                     if (from.get(i).startMs >= s.right.getInPointMs()) to.get(i).struck = from.get(i).struck;
                 }
@@ -199,6 +203,7 @@ public final class StretchCut {
     private static boolean sameWords(@NonNull AudioClip a, @NonNull AudioClip b) {
         if (a.getTranscripts().size() != b.getTranscripts().size()) return false;
         for (int t = 0; t < a.getTranscripts().size(); t++) {
+            if (a.getTranscripts().get(t).transcript == b.getTranscripts().get(t).transcript) continue;
             List<TranscriptWord> x = a.getTranscripts().get(t).transcript.words, y = b.getTranscripts().get(t).transcript.words;
             if (x.size() != y.size()) return false;
             for (int i = 0; i < x.size(); i++) if (!x.get(i).text.equals(y.get(i).text) || x.get(i).startMs != y.get(i).startMs) return false;

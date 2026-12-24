@@ -101,6 +101,7 @@ public final class StudioReaderTest {
             check("the last clip is there", has(all, "Film clip 300 of 300"), "" + all.size());
             check("so is the title at the far end", has(all, "END"), "" + all.size());
             check("a heading for the film and one for the layer", headings().size() >= 2, "" + headings());
+            readerOn();                         // Android gives a reader's focus only while a reader is on
             AccessibilityNodeInfo last = thing("Film clip 300 of 300");
             check("the reader can come to the last clip", last != null && last.isVisibleToUser()
                     && last.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS), "" + last);
@@ -242,13 +243,30 @@ public final class StudioReaderTest {
     /** Everything the timeline offers, in the order it is read. */
     private List<AccessibilityNodeInfo> things() {
         List<AccessibilityNodeInfo> out = new ArrayList<>();
-        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
-        if (root == null) return out;
-        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId(a.getPackageName() + ":id/editor_timeline_view")) {
-            for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) out.add(n.getChild(i));
-        }
+        AccessibilityNodeInfo n = timelineNode();
+        if (n == null) return out;
+        for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) out.add(n.getChild(i));
         return out;
     }
+
+    /** The timeline as the reader finds it: by walking the window from its top, as a reader does. */
+    private AccessibilityNodeInfo timelineNode() {
+        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
+        java.util.ArrayDeque<AccessibilityNodeInfo> todo = new java.util.ArrayDeque<>();
+        if (root != null) todo.add(root);
+        StringBuilder met = new StringBuilder();
+        while (!todo.isEmpty()) {
+            AccessibilityNodeInfo n = todo.poll();
+            String id = String.valueOf(n.getViewIdResourceName());
+            if (id.endsWith("/editor_timeline_view")) return n;
+            if (met.length() < 3000) met.append(id.substring(id.indexOf('/') + 1)).append('(').append(n.getChildCount()).append(") ");
+            for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) todo.add(n.getChild(i));
+        }
+        if (!lost) MotionEmu.log("INFO  no timeline in " + (root == null ? "no window" : root.getPackageName()) + ": " + met);
+        lost = true;
+        return null;
+    }
+    private boolean lost;
 
     private List<String> words() {
         List<String> out = new ArrayList<>();
@@ -312,15 +330,21 @@ public final class StudioReaderTest {
         check(starts + " offers " + label, false, "" + labels(n));
     }
 
-    /** The app's own question, if there is one: its Delete. */
+    private void readerOn() throws Exception {
+        android.accessibilityservice.AccessibilityServiceInfo me = ui().getServiceInfo();
+        me.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE;
+        ui().setServiceInfo(me);
+        android.view.accessibility.AccessibilityManager m = a.getSystemService(android.view.accessibility.AccessibilityManager.class);
+        for (int i = 0; i < 20 && !m.isTouchExplorationEnabled(); i++) Thread.sleep(250);
+        MotionEmu.log("INFO  reader on: " + m.isTouchExplorationEnabled());
+    }
+
+    /** The app's own question, if there is one: the button that goes ahead ("Remove", "Delete"). */
     private void agree() throws Exception {
         AccessibilityNodeInfo root = ui().getRootInActiveWindow();
-        if (root == null || !root.findAccessibilityNodeInfosByViewId(a.getPackageName() + ":id/editor_timeline_view").isEmpty()) return;
-        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText("Delete")) {
-            if (n.isClickable() && "delete".equalsIgnoreCase(String.valueOf(n.getText()))) {
-                n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                break;
-            }
+        if (root == null || timelineNode() != null) return;
+        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId("android:id/button1")) {
+            n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
         }
         Thread.sleep(1800);
     }

@@ -2822,6 +2822,11 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private val holdFired = Runnable {
         val lastTool = holdIsFinger && fingerSettings.job(FingerMove.ONE_HOLD) == FingerJob.LAST_TOOL
         if (!(longPressEyedropper || lastTool) || !(drawing || holdOverPage)) return@Runnable
+        // It is told off by the first move; a line that has gone somewhere is never thrown away, whatever the clock says.
+        if (drawing && (strokeWent || shapeHold.shaping)) {
+            android.util.Log.w("JoyBrushShape", "a hold for the colour came ${SystemClock.uptimeMillis() - strokeLandedAt} ms into a line: went $strokeWent, shaping ${shapeHold.shaping}, pointer $holdPointer of $pointerId")
+            stopHoldWatch(); return@Runnable
+        }
         // A hold that stayed still: the dot the pen made is thrown away (nothing is committed) and the ring comes up.
         if (drawing) cancelStroke()
         else {

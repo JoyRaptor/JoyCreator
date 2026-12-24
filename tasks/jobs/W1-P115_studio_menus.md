@@ -44,6 +44,10 @@ strip, Add image (the kit's sheet or glass parts already), and everything alread
 - [ ] Found on the way: with any sound under the playhead the transcript panel shows **no version chips** for a video clip
       (`versionBarAudioOwner`), so its versions cannot be renamed, copied or deleted. Sound-editing code; reported, not changed.
 
+- [ ] 12-24: the phone look is queued with the other owed looks (Note 9 entry `1495-studiomenus-owedlooks-note9`, build 859523911),
+      as three instrumented classes in `app/src/androidTest/java/com/fadcam/looks/`. Rehearsed on the emulator: every menu pictured;
+      the caption keyframes drawer is opened by its own method there, not by two taps on the caption.
+
 ## Specs, handoffs and evidence
 - Walks `studio_menus2` (pop-ups and drawers), `studio_settings` (settings, flight, chat), `outside_menus`.
 - The settings walk cannot picture the hold bubble: the emulator draws seconds late.

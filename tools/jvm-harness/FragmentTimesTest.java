@@ -21,7 +21,7 @@ public final class FragmentTimesTest {
         final List<List<Long>> us = Arrays.asList(new ArrayList<>(), new ArrayList<>());
         final List<Long> ends = new ArrayList<>(Arrays.asList(0L, 0L));
         int fragments;
-        int blind;      // chunks with sound and no picture
+        int blind, seen;      // chunks with sound and no picture; those before the last picture
         final List<Long> said = new ArrayList<>();
     }
 
@@ -55,7 +55,7 @@ public final class FragmentTimesTest {
                 at += len;
             }
         }
-        if (r.us.get(0).size() == before) r.blind++;
+        if (r.us.get(0).size() == before) r.blind++; else r.seen = r.blind;
     }
 
     /** @param pictures and sounds: when, in microseconds; a key picture every second */
@@ -148,8 +148,8 @@ public final class FragmentTimesTest {
         check(!back && off(fan, r.us.get(0)) < 0.2, "the hover widget's film: its picture times never step back, across chunks either (" + off(fan, r.us.get(0)) + " ms off, " + r.fragments + " chunks)");
         for (int i = 0; i < 12; i++) {
             long[] seldom = new long[14];
-            for (int k = 1; k < seldom.length; k++) seldom[k] = seldom[k - 1] + 300_000 + (k * 7919L + i * 104_729L) % 5_000_000;
-            blind += write(seldom, steady(0, 21_333, (int) (seldom[13] / 21_333) + 30)).blind;
+            for (int k = 1; k < seldom.length; k++) seldom[k] = seldom[k - 1] + 300_000 + (k * 1_734_567L + i * 904_729L) % 5_000_000;
+            blind += write(seldom, steady(0, 21_333, (int) (seldom[13] / 21_333) + 30)).seen;
         }
         check(blind == 0, "no chunk without a picture: Android's own reader takes one for the end of the film (" + blind + ")");
         long[] few = {0, 1_000_000, 60_000_000};

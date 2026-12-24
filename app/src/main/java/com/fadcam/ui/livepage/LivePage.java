@@ -404,14 +404,26 @@ public final class LivePage extends LinearLayout {
         TextView title = text(c, choice.title, 14f, Studio.INK), value = text(c, "", 13f, Studio.INK_DIM);
         Type.body(title, Type.MEDIUM);
         Type.body(value, Type.REGULAR);
-        value.setGravity(Gravity.END);
-        value.setMaxLines(2);
-        LayoutParams tp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        tp.setMarginStart(dp(12));
-        r.addView(title, tp);
-        LayoutParams vp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        vp.setMargins(dp(12), 0, dp(8), 0);
-        r.addView(value, vp);
+        if (choice.ticked != null) {
+            // What a tick means takes a sentence: under its name, where all of it fits.
+            LinearLayout both = new LinearLayout(c);
+            both.setOrientation(VERTICAL);
+            value.setTextSize(12f);
+            both.addView(title);
+            both.addView(value);
+            LayoutParams bp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            bp.setMargins(dp(12), dp(3), dp(10), dp(3));
+            r.addView(both, bp);
+        } else {
+            value.setGravity(Gravity.END);
+            value.setMaxLines(2);
+            LayoutParams tp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            tp.setMarginStart(dp(12));
+            r.addView(title, tp);
+            LayoutParams vp = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+            vp.setMargins(dp(12), 0, dp(8), 0);
+            r.addView(value, vp);
+        }
         Body body = new Body(card());
         Shown s = add(choice, r, title, value, false, body);
         if (choice.ticked != null) {
@@ -494,6 +506,7 @@ public final class LivePage extends LinearLayout {
             s.view.setVisibility(here ? VISIBLE : GONE);
             CharSequence value = s.choice.value.get();
             s.value.setText(value);
+            if (s.box != null) s.value.setVisibility(android.text.TextUtils.isEmpty(value) ? GONE : VISIBLE);
             s.view.setAlpha(why == null ? 1f : 0.45f);
             boolean lit = on && s.tile;
             s.view.setBackground(ripple(lit ? Studio.ARMED : Studio.RAISED, s.tile ? CORNER_DP : 99f));

@@ -39,7 +39,10 @@ final class LibraryEmpty {
         box.addView(words(c, line));
 
         if (inTrash > 0) {
-            box.addView(SheetKit.pillButton(c, c.getString(R.string.library_find_in_trash, inTrash), false, v -> trash.run()));
+            android.view.View open = SheetKit.pillButton(c, c.getString(R.string.library_find_in_trash, inTrash), false, v -> trash.run());
+            box.addView(open);
+            ((LinearLayout.LayoutParams) open.getLayoutParams()).bottomMargin =
+                    Math.round(8 * c.getResources().getDisplayMetrics().density);
         }
         if (f.narrowed() || f.kind() != null) {
             View all = SheetKit.pillButton(c, c.getString(R.string.library_empty_show_all), false, v -> showAll.run());

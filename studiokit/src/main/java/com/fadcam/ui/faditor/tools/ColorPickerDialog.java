@@ -106,6 +106,19 @@ public final class ColorPickerDialog {
         show(ctx, title, initial, allowNone, onLive, onPicked, null, null);
     }
 
+    /** For a colour whose see-through part would be ignored (a paint brush's): no opacity control, the pick is solid. */
+    public static void showSolid(@NonNull Context ctx, @NonNull String title, @ColorInt int initial,
+                                 @NonNull OnLive onLive, @NonNull OnPicked onPicked) {
+        showSolid(ctx, title, initial, onLive, onPicked, null, null);
+    }
+
+    /** {@link #showSolid} with the slide-aside contract below. */
+    public static void showSolid(@NonNull Context ctx, @NonNull String title, @ColorInt int initial,
+                                 @NonNull OnLive onLive, @NonNull OnPicked onPicked,
+                                 @Nullable Runnable onShown, @Nullable Runnable onDismissed) {
+        open(ctx, title, initial | 0xFF000000, false, onLive, onPicked, onShown, onDismissed, true);
+    }
+
     /**
      * {@code show} plus a slide-aside contract for a bottom drawer that would otherwise sit
      * behind this bottom sheet (W2-4, §3.13): {@code onShown} runs once the sheet is up and
@@ -117,6 +130,13 @@ public final class ColorPickerDialog {
                             @Nullable Integer initial, boolean allowNone,
                             @NonNull OnLive onLive, @NonNull OnPicked onPicked,
                             @Nullable Runnable onShown, @Nullable Runnable onDismissed) {
+        open(ctx, title, initial, allowNone, onLive, onPicked, onShown, onDismissed, false);
+    }
+
+    private static void open(@NonNull Context ctx, @NonNull String title,
+                             @Nullable Integer initial, boolean allowNone,
+                             @NonNull OnLive onLive, @NonNull OnPicked onPicked,
+                             @Nullable Runnable onShown, @Nullable Runnable onDismissed, boolean solid) {
         float d = ctx.getResources().getDisplayMetrics().density;
         int pad = Math.round(14 * d);
 
@@ -179,6 +199,7 @@ public final class ColorPickerDialog {
         alphaNum.setGravity(Gravity.END);
         titleRow.addView(alphaNum);
 
+        if (solid) for (View v : new View[] {alphaLab, alphaBar, alphaNum}) v.setVisibility(View.GONE);
         root.addView(titleRow);
 
         alphaBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -418,7 +439,7 @@ public final class ColorPickerDialog {
 
         // ── the one place that pushes state into every control ──────────────────────────
         syncFromHsb[0] = () -> {
-            int rgb = Color.HSVToColor(alpha[0], hsb);
+            int rgb = Color.HSVToColor(solid ? 255 : alpha[0], hsb);
             bars[0].setProgress(Math.round(hsb[0]));
             bars[1].setProgress(Math.round(hsb[1] * 100f));
             bars[2].setProgress(Math.round(hsb[2] * 100f));
@@ -484,7 +505,7 @@ public final class ColorPickerDialog {
         // cancelled should not crowd out the ones you actually chose).
         final Runnable commit = () -> {
             if (isNone[0]) { onPicked.onPicked(null); return; }
-            int rgb = Color.HSVToColor(alpha[0], hsb);
+            int rgb = Color.HSVToColor(solid ? 255 : alpha[0], hsb);
             pushRecent(ctx, rgb);
             onPicked.onPicked(rgb);
         };

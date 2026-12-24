@@ -1502,6 +1502,8 @@ class JoyBrushActivity : Activity() {
         recentBar = strip.recentBar.apply {
             setOnPick { argb ->
                 canvas.colorArgb = argb
+                // As the eyedropper and the swatch do: with lines selected, a colour is for them.
+                if (linesSelected()) recolourSelection(argb)
                 refreshColour()
             }
         }
@@ -3918,7 +3920,7 @@ class JoyBrushActivity : Activity() {
     private fun openFullColourPicker() {
         // Cancel goes back to the colour in hand when the full picker opened, after everything its live preview tried.
         val start = canvas.strokeColor
-        ColorPickerDialog.show(this, "Colour", start, false,
+        ColorPickerDialog.showSolid(this, "Colour", start,
             { live -> if (live != null) { canvas.colorArgb = live; refreshColour() } },
             { picked ->
                 canvas.colorArgb = picked ?: start
@@ -5985,7 +5987,8 @@ class JoyBrushActivity : Activity() {
         box.addView(wheel, LinearLayout.LayoutParams(dp(WHEEL_DP), dp(WHEEL_DP)))
         box.addView(pair, LinearLayout.LayoutParams(dp(WHEEL_DP) - dp(24), dp(22)).apply { topMargin = dp(8) })
         box.addView(menuRow("More colours…", "Open the full colour picker: sliders, hex, and saved colours") {
-            ColorPickerDialog.show(this, "Colour", before, false, { _ -> }, { picked -> if (picked != null) onPicked(picked) })
+            // Opens on what the wheel showed (already applied as its panel closed), not on the colour before it.
+            ColorPickerDialog.show(this, "Colour", now, false, { _ -> }, { picked -> if (picked != null) onPicked(picked) })
         })
         popovers.show(box, anchor, Popovers.Side.BESIDE, onClosed = { if (now != before) onPicked(now) })
     }

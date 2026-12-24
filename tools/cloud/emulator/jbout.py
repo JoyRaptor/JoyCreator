@@ -527,6 +527,103 @@ def crawl_doors(tag):
                 reopen(False)
 
 
+def decode_png(data):
+    """(w, h, channels, bytes) of an 8-bit RGB or RGBA PNG."""
+    pos, body, head = 8, b"", None
+    while pos < len(data):
+        n = struct.unpack(">I", data[pos:pos + 4])[0]
+        t, d = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + n]
+        if t == b"IHDR":
+            head = struct.unpack(">IIBBBBB", d)
+        if t == b"IDAT":
+            body += d
+        pos += n + 12
+    w, h, depth, kind = head[0], head[1], head[2], head[3]
+    assert depth == 8 and kind in (2, 6), head
+    ch, raw = 4 if kind == 6 else 3, zlib.decompress(body)
+    line, prev, out, at = w * ch, bytearray(w * ch), bytearray(), 0
+    for _ in range(h):
+        f, row = raw[at], bytearray(raw[at + 1:at + 1 + line])
+        at += line + 1
+        for i in range(line):
+            a = row[i - ch] if i >= ch else 0
+            b, c = prev[i], (prev[i - ch] if i >= ch else 0)
+            if f == 1:
+                row[i] = (row[i] + a) & 255
+            elif f == 2:
+                row[i] = (row[i] + b) & 255
+            elif f == 3:
+                row[i] = (row[i] + (a + b) // 2) & 255
+            elif f == 4:
+                q = a + b - c
+                pa, pb, pc = abs(q - a), abs(q - b), abs(q - c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += row
+        prev = row
+    return w, h, ch, bytes(out)
+
+
+def recents():
+    """The app's recent colours, newest first, as rrggbb."""
+    x = sh("run-as %s cat shared_prefs/faditor_color_picker.xml" % PKG)
+    m = re.search(r'name="recents">([^<]*)<', x)
+    return [("%08x" % int(v, 16))[2:] for v in m.group(1).split(",") if v] if m else []
+
+
+def walk_colour():
+    """The colour picked is the colour painted, picked back up and exported, to the number: dark, light and middling."""
+    for want in ("123456", "050403", "fafbfc"):
+        sh("am force-stop " + PKG)
+        other = "ff00c000"
+        xml = '<map><string name="recents">ff%s,%s</string></map>' % (want, other)
+        sh("run-as %s sh -c 'mkdir -p shared_prefs; echo \'%s\' > shared_prefs/faditor_color_picker.xml'" % (PKG, xml.replace('"', '\\"')))
+        if not check(recents()[:1] == [want], "[%s] the recent colour is in place (%s)" % (want, recents())):
+            continue
+        sh("touch /sdcard/jbo_mark")
+        new_drawing()
+        check(pick_brush("Ink"), "[%s] the ink pen is found" % want)
+        newest = find("1 of 2", ui())
+        if not check(bool(newest) and "Recent colour" in newest.desc, "[%s] the recent-colour bar is there" % want):
+            step("no bar " + want)
+            continue
+        tap_xy(newest.cx, newest.cy)
+        time.sleep(1.5)
+        stroke(.15, .5, .85, .5, 900)
+        time.sleep(3)
+        w, h, px = pixels()
+        bx0, by0, bx1, by1 = page_box(w, h)
+        x, y = (bx0 + bx1) // 2, (by0 + by1) // 2
+        o = (y * w + x) * 4
+        seen = "%02x%02x%02x" % (px[o], px[o + 1], px[o + 2])
+        step("painted " + want, look=True)
+        check(seen == want, "[%s] the stroke on the screen is %s" % (want, seen))
+        # the finger eyedropper, dragged off the swatch: it samples above the fingertip
+        sw = find("tap to pick, or drag", ui())
+        if check(bool(sw), "[%s] the colour swatch is there" % want):
+            swipe(sw.cx, sw.cy, x, y + int(76 * DENSITY), 900)
+            time.sleep(2)
+            check(recents()[:1] == [want], "[%s] the eyedropper takes it back as %s" % (want, recents()[:1]))
+        menu_row("Export…", files_menu())
+        if not (menu_row("Export  ›") or menu_row("Choose a format  ›")):
+            step("no export row " + want)
+        time.sleep(3)
+        step("export picker " + want, expect_jb=False)
+        tap("Save", ui(), True, 5)      # the system picker's button
+        if not in_jb():
+            back()
+        new = [f for f in sh("find /sdcard -newer /sdcard/jbo_mark -type f -name '*.png' 2>/dev/null").split("\n") if f.startswith("/")]
+        if not check(bool(new), "[%s] a PNG was written (%s)" % (want, new[:3])):
+            continue
+        adb("pull", new[-1], "%s/export_%s.png" % (OUT, want), timeout=60)
+        ew, eh, ch, body = decode_png(open("%s/export_%s.png" % (OUT, want), "rb").read())
+        count = {}
+        for o in range(0, len(body), ch * 7):
+            c = "%02x%02x%02x" % (body[o], body[o + 1], body[o + 2])
+            count[c] = count.get(c, 0) + 1
+        top = sorted(count.items(), key=lambda kv: -kv[1])[:4]
+        check(count.get(want, 0) > 200, "[%s] the exported picture holds it exactly (%d of the sampled pixels; most common %s)" % (want, count.get(want, 0), top))
+
+
 def walk_crawl():
     """Every control opened, looked at and left with Back, upright."""
     new_drawing()

@@ -161,11 +161,11 @@ def walk():
         check(bool(find("Piano notes")) and not find("Close search"), "lobby: it opens Trash at that thing")
     # behind the app lock
     prefs = DATA + "/shared_prefs/app_prefs.xml"
-    j.adb("push", os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets/edge_media/emu_clip.mp4"), F + "/Recordings/FadCam_20261101_101010.mp4")
+    j.adb("push", os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets/edge_media/emu_clip.mp4"), F + "/Camera 2026-11-01 10.10.10.mp4")
     lf.restart()
     lobby()
     time.sleep(8)
-    palette("recordings", "FadCam", what="a recording, no lock", first=False)
+    palette("recordings", "Camera 2026", what="a recording, no lock", first=False)
     sh("am force-stop " + j.PKG)
     sh("locksettings set-pin 1234")
     sh("sed -i -e '/applock_enabled/d' -e '/applock_session_unlocked/d' -e 's#</map>#<boolean name=\"applock_enabled\" value=\"true\" /></map>#' " + prefs)
@@ -173,7 +173,7 @@ def walk():
         lf.restart()
         lobby()
         time.sleep(8)
-        for q, word in (("notes", "Piano notes"), ("recordings", "FadCam")):
+        for q, word in (("notes", "Piano notes"), ("recordings", "Camera 2026")):
             lobby()
             n = find("Search everything", ui())
             tap_xy(n.cx, n.cy)

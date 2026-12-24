@@ -582,7 +582,9 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 val y0 = pts.minOf { it.second } - .04f * h; val y1 = pts.maxOf { it.second } + .04f * h
                 val page0 = canvas.view.docToScreen(0f, 0f)
                 undoDepth { d0 ->
-                    g.stroke(ellipse((x0 + x1) / 2f, (y0 + y1) / 2f, (x1 - x0) / 2f, (y1 - y0) / 2f), 700, pen = false, settleMs = 700) {
+                    // Square corners: a slanted line's ends stick out of an oval.
+                    val round = listOf(x0 to y0, x1 to y0, x1 to y1, x0 to y1, x0 to y0 + 4f).map { (x, y) -> SelectGestures.P(x, y) }
+                    g.stroke(round, 700, pen = false, settleMs = 700) {
                         val picked = lines()
                         val page1 = canvas.view.docToScreen(0f, 0f)
                         tool?.end()

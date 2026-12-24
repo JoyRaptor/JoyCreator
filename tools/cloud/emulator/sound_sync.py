@@ -403,6 +403,9 @@ def judge(path, plan):
                 if len(got) <= len(want) or want.std() < 1e-4:
                     continue
                 d, sure = place(got, want, 300)
+                d2, sure2 = place(got[240:len(got) - 240], want, 60) if len(got) - 480 > len(want) else (0, 0)   # its own place counts first here too
+                if sure2 > 0.8 or sure2 > sure - 0.05:
+                    d, sure = d2, sure2
             rows.append({"kind": which, "at": a, "late": float(d) if sure > 0.35 else None, "sure": sure, "why": "not heard" if sure <= 0.35 else ""})
         # what is missing just after the cut: the source against what came out, both 12 ms long
         if p["speed"] == 1 and end - start > 60:
@@ -449,6 +452,12 @@ def measure(path, planfile, quiet=False):
         slow = [r["off"] for r in rows if r["kind"] == "picture" and r["speed"] < 1]
         bad |= bool(slow)
         said.append(f"FAIL {plan['name']} slowed picture: {len(slow)} pieces off their cut, {min(slow):+.0f} to {max(slow):+.0f} ms" if slow else f"PASS {plan['name']} slowed picture: in its place in every piece")
+    last = max(plan["pieces"], key=lambda p: p["at"] + p["span"])
+    if not last.get("muted"):   # a player stops where the file says the sound does: its last packets must have a time of their own
+        there = len(heard(path)) / 48
+        ok = there >= plan["ms"] - 2
+        bad |= not ok
+        said.append(("PASS " if ok else "FAIL ") + f"{plan['name']} end: its sound goes on for {there:.0f} ms, should be {plan['ms']:.0f}")
     length = when[-1] - when[0] + np.median(np.diff(when))
     ok = abs(length - plan["ms"]) < 80
     bad |= not ok

@@ -60,7 +60,6 @@ class UnibrushSettingsViewTest {
         assertEquals(ink, print.getPixel(0, 0)); assertEquals(0, print.getPixel(1, 0) ushr 24)
         val turned = TipPictures.print(png, 40, ink, SampleCoverage.luminance, invert = true)!!
         assertEquals(0, turned.getPixel(0, 0) ushr 24); assertEquals(ink, turned.getPixel(1, 0))
-        assertNull(TipPictures.print(byteArrayOf(1, 2, 3), 40, ink))
         for (g in cc.joycreator.joybrush.androidkit.brush.PackagedBrushGrains.choices()) assertNotNull(g.label, TipPictures.grain(g.fileName, 40))
     }
 

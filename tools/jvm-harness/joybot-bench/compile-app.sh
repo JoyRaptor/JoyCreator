@@ -54,7 +54,7 @@ else
   ROOT=tools/jvm-harness/out-joybot-src
   if [ "$(cat "$ROOT/.commit" 2>/dev/null)" != "$KEY" ]; then
     rm -rf "$ROOT"; mkdir -p "$ROOT"
-    git archive "$KEY" app/src/main/java app/src/main/assets studiokit/src/main/java | tar -x -C "$ROOT" || exit 1
+    git archive "$KEY" app/src/main/java app/src/main/assets app/src/main/res/values studiokit/src/main/java | tar -x -C "$ROOT" || exit 1
     echo "$KEY" > "$ROOT/.commit"
   fi
 fi

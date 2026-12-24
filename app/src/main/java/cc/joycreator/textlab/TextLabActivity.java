@@ -419,7 +419,8 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
             showNudge();
         });
         FrameLayout wordsHold = new FrameLayout(this);
-        wordsHold.addView(wordsBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(38)));
+        wordsBox.setMinimumHeight(dp(38));   // taller when the phone's text is: at the biggest size your words were cut in half
+        wordsHold.addView(wordsBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         wordsNudge = new TextView(this);
         wordsNudge.setText(R.string.textlab_words_nudge);
         wordsNudge.setTextColor(DIM);

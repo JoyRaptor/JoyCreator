@@ -80,7 +80,7 @@ def pick(p, name):
         n = j.ui()
         if k == 0:
             shot("the picker")
-        hit = find(name, n)
+        hit = find(name, [x for x in n if not x.desc.startswith("Preview")])    # not Android's own "Preview the file" button
         if hit:
             p.count(name)
             tap_xy(hit.cx, hit.cy)

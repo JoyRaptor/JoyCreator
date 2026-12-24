@@ -1447,9 +1447,10 @@ public final class HelpBook {
             new Topic("joybrush_palettes", "palette in joybrush|colour palette|color palette|colour set|swatches"
                     + "|my colours in joybrush|palette from a pack",
                     "In JoyBrush, tap the colour button: your colour sets show under the wheel, one tap per colour. "
-                            + "Put your own in your Joy Creator folder under Supplies, Palettes, as a .palette.json file "
-                            + "(a name and a list of colours like #B5442A); Joy packs with palettes show there too, under "
-                            + "the pack's name.", "joybrush", null),
+                            + "Tap + New colour set to start one with the colour in hand, + at the end of a set to add to it, "
+                            + "hold a colour to take it out, and tap a set's name to rename or delete it; each can be undone. "
+                            + "They are kept in your Joy Creator folder under Supplies, Palettes; sets from Joy packs show "
+                            + "there too, and you can copy one to change it.", "joybrush", null),
             new Topic("joybrush_words", "text in joybrush|words in joybrush|type words|add text to my drawing|lettering"
                     + "|text tool|write words on my drawing|textlab look in joybrush|my drawing as letters"
                     + "|dress my drawing|hand lettering look|edit text|change the words|change my text|font|text layer"

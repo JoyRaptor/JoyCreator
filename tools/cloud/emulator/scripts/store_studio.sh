@@ -8,10 +8,11 @@ dm() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev
 bar() { dm enter; dm clock -e hhmm 1200; dm battery -e level 100 -e plugged false; dm network -e wifi show -e level 4 -e mobile hide; dm notifications -e visible false; sleep 1; }
 snap() { bar; shot "$1"; }
 REPO="$HERE_LIB/../../.."; A="$REPO/app/src/main/assets"; ID=store-fox-film
-case "$(adb shell wm size)" in *2560*|*1800*) adb shell wm size 1920x1080; adb shell wm density 200; settle 6 ;; esac   # a tablet lying down: Play wants 16 by 9
+FILM=painting.mp4; SIZE=0.098
+case "$(adb shell wm size)" in *2560*|*1800*) FILM=painting_wide.mp4; SIZE=0.2; adb shell wm size 1920x1080; adb shell wm density 200; settle 6 ;; esac   # a tablet lying down: Play wants 16 by 9
 through_intro; settle 3
 point_at "$LOCAL_AI"
-python3 - "$A" > /tmp/project.json <<'PY'
+python3 - "$A" "$SIZE" > /tmp/project.json <<'PY'
 import json, sys
 def clip(i, f, ms, **k):
     return dict({"id": i, "sourceUri": "project://" + f, "imageClip": False, "inPointMs": 0, "outPointMs": ms, "sourceDurationMs": ms, "speedMultiplier": 1.0,
@@ -19,7 +20,7 @@ def clip(i, f, ms, **k):
         "cropTop": 0.0, "cropRight": 1.0, "cropBottom": 1.0, "captionsEnabled": False, "loopMode": 0, "loopBeforeMs": 0, "loopAfterMs": 0}, **k)
 clips = [clip("fox-1", "Fox_painting.mp4", 6200), clip("fox-2", "Music.mp4", 8000), clip("fox-3", "Title.mp4", 6000)]
 look = json.load(open(sys.argv[1] + "/textlab/looks/gold-crown.text.json", encoding="utf-8"))
-title = {"id": "fox-title", "text": "FOXFIRE", "colorInt": -1, "centerX": 0.5, "centerY": 0.19, "sizeFraction": 0.098, "rotationDeg": 0.0, "startMs": 600, "endMs": 6200, "zIndex": 2,
+title = {"id": "fox-title", "text": "FOXFIRE", "colorInt": -1, "centerX": 0.5, "centerY": 0.19, "sizeFraction": float(sys.argv[2]), "rotationDeg": 0.0, "startMs": 600, "endMs": 6200, "zIndex": 2,
          "textLook": {"key": "gold-crown", "name": "Gold Crown", "look": look, "light": "sway"}}
 items = [{"id": c["id"], "timelineStartMs": 0, "zHint": 0, "blendMode": "NORMAL", "payloadKind": "clip", "payloadId": c["id"]} for c in clips]
 print(json.dumps({"schemaVersion": 7, "id": "store-fox-film", "name": "Foxfire", "createdAt": 1795889329454, "lastModified": 1795889706543,
@@ -32,7 +33,7 @@ PY
 P=files/faditor/projects/$ID
 adb shell run-as "$PKG" mkdir -p "$P"
 put() { adb push "$1" "/data/local/tmp/$2" >/dev/null; adb shell chmod 644 "/data/local/tmp/$2"; adb shell run-as "$PKG" cp "/data/local/tmp/$2" "$P/$2"; }
-put "$HERE_LIB/assets/store/painting.mp4" Fox_painting.mp4; put "$A/lobby_demos/musicscape.mp4" Music.mp4; put "$A/lobby_demos/titlescreen.mp4" Title.mp4
+put "$HERE_LIB/assets/store/$FILM" Fox_painting.mp4; put "$A/lobby_demos/musicscape.mp4" Music.mp4; put "$A/lobby_demos/titlescreen.mp4" Title.mp4
 put "$A/vislab/demo/vislab_demo.m4a" Song.m4a; put /tmp/project.json project.json
 adb shell run-as "$PKG" ls -la "$P"
 studio() { adb shell am start -n "$PKG/com.fadcam.ui.faditor.FaditorEditorActivity" --es faditor_project_id "$ID" >/dev/null; settle "${1:-25}"; tap_text "=Got it" >/dev/null 2>&1; }

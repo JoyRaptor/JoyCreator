@@ -574,6 +574,7 @@ def walk_colour():
     """The colour picked is the colour painted, picked back up and exported, to the number: dark, light and middling."""
     global size_now
     size_now = size()       # strokes and pixel reads must speak of the same screen
+    dens = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160.0    # this emulator's own, not the usual one
     for want in ("123456", "050403", "fafbfc"):
         sh("am force-stop " + PKG)
         other = "ff00c000"
@@ -603,14 +604,14 @@ def walk_colour():
         # the finger eyedropper, dragged off the swatch: it samples above the fingertip
         sw = find("tap to pick, or drag", ui())
         if check(bool(sw), "[%s] the colour swatch is there" % want):
-            swipe(sw.cx, sw.cy, x, y + int(76 * DENSITY), 900)
+            swipe(sw.cx, sw.cy, x, y + int(76 * dens), 900)
             time.sleep(2)
             check(recents()[:1] == [want], "[%s] the eyedropper takes it back as %s" % (want, recents()[:1]))
         menu_row("Export…", files_menu())
         if not (menu_row("Export  ›") or menu_row("Choose a format  ›")):
             step("no export row " + want)
         time.sleep(3)
-        buttons = [x for x in ui() if x.text == "Export"]
+        buttons = [x for x in ui() if x.desc.startswith("Export Board")]
         if buttons:             # a new drawing is one board: its own sheet, whose button is the lowest "Export"
             low = max(buttons, key=lambda x: x.cy)
             tap_xy(low.cx, low.cy)

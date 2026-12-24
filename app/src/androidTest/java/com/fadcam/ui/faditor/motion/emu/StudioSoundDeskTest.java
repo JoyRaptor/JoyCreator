@@ -583,6 +583,17 @@ public final class StudioSoundDeskTest {
             Thread.sleep(3000);
             shot(p, "5-found");
             onMain(() -> assertTrue("the transcript's own button marks them", desk(a).focus().finding()));
+            seek(a, 4200);
+            Thread.sleep(1200);
+            onMain(() -> {   // a paragraph parted: the name stays on every word, and it is one Undo
+                a.findViewById(R.id.transcript_break).performClick();
+                Transcript w = timeline(a).getAudioClips().get(0).getTranscript();
+                assertEquals("two paragraphs", 2, com.fadcam.ui.faditor.transcript.TranscriptParagraphs.of(w).paragraphCount());
+                for (String who : com.fadcam.ui.faditor.transcript.PeopleNames.each(w)) assertEquals("Ann", who);
+                invoke(a, "performUndo", new Class<?>[0]);
+            });
+            Thread.sleep(800);
+            onMain(() -> assertEquals("one Undo", 1, com.fadcam.ui.faditor.transcript.TranscriptParagraphs.of(timeline(a).getAudioClips().get(0).getTranscript()).paragraphCount()));
         }
     }
 

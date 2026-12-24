@@ -2161,23 +2161,31 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void sayWho(@NonNull com.fadcam.ui.faditor.transcript.Transcript t, int from, int to, @Nullable String name) {
+        changeNames(t, getString(name == null ? R.string.studio_opt_clear_speaker : R.string.studio_opt_set_speaker),
+                o -> com.fadcam.ui.faditor.transcript.PeopleNames.name(o, from, to, name));
+        JoyToast.done(this, name == null ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.sound_who_done, name), Toast.LENGTH_SHORT).show();
+    }
+
+    /** Names and paragraphs, in every piece of the recording alike: one Undo. */
+    private void changeNames(@NonNull com.fadcam.ui.faditor.transcript.Transcript t, @NonNull String step,
+                             @NonNull java.util.function.Consumer<com.fadcam.ui.faditor.transcript.Transcript> change) {
         List<com.fadcam.ui.faditor.transcript.Transcript> all = soundDesk == null ? java.util.Collections.singletonList(t) : soundDesk.sameWords(t);
         List<com.fadcam.ui.faditor.transcript.PeopleNames.Kept> before = new ArrayList<>(), after = new ArrayList<>();
         for (com.fadcam.ui.faditor.transcript.Transcript o : all) {
             before.add(new com.fadcam.ui.faditor.transcript.PeopleNames.Kept(o));
-            com.fadcam.ui.faditor.transcript.PeopleNames.name(o, from, to, name);
+            change.accept(o);
             after.add(new com.fadcam.ui.faditor.transcript.PeopleNames.Kept(o));
         }
-        undoManager.recordAction(new EditActions.LambdaAction(getString(name == null ? R.string.studio_opt_clear_speaker : R.string.studio_opt_set_speaker),
-                () -> namesPutBack(after), () -> namesPutBack(before)));
+        undoManager.recordAction(new EditActions.LambdaAction(step, () -> namesPutBack(after), () -> namesPutBack(before)));
         namesPutBack(after);
-        JoyToast.done(this, name == null ? getString(R.string.studio_opt_speaker_cleared) : getString(R.string.sound_who_done, name), Toast.LENGTH_SHORT).show();
     }
 
     private void namesPutBack(@NonNull List<com.fadcam.ui.faditor.transcript.PeopleNames.Kept> names) {
+        // run by undo and redo; changeNames records the step
         for (com.fadcam.ui.faditor.transcript.PeopleNames.Kept k : names) k.putBack();
         if (transcriptView != null) transcriptView.wordsChanged();
         if (soundDesk != null) soundDesk.wordsChanged();
+        updateTranscriptBreakButton();
         editorTimeline.invalidate();
         scheduleAutoSave();
     }
@@ -48589,10 +48597,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     return;
                 }
                 com.fadcam.ui.faditor.transcript.TranscriptWord w = currentTranscript.words.get(idx);
-                com.fadcam.ui.faditor.transcript.PeopleNames.toggleBreak(currentTranscript, idx);
-                transcriptView.wordsChanged();
-                updateTranscriptBreakButton();
-                scheduleAutoSave();
+                boolean want = !w.forceLineBreakAfter;
+                changeNames(currentTranscript, getString(w.forceLineBreakAfter ? R.string.studio_opt_paragraph_break_removed : R.string.studio_opt_paragraph_break_added),
+                        o -> { if (o.words.get(idx).forceLineBreakAfter != want) com.fadcam.ui.faditor.transcript.PeopleNames.toggleBreak(o, idx); });
                 JoyToast.done(this,
                         w.forceLineBreakAfter ? getString(R.string.studio_opt_paragraph_break_added) : getString(R.string.studio_opt_paragraph_break_removed),
                         android.widget.Toast.LENGTH_SHORT).show();

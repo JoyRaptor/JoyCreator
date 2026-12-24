@@ -52,6 +52,10 @@ public final class RecordingClock {
     public long nextIn(long moment) { return take.nextIn(moment); }
 
     private long lastDrawn = Long.MIN_VALUE;
+    private long drawnAt = System.nanoTime();
+
+    /** How long ago a picture was last drawn into the film. On the thread that draws. */
+    public long sinceDrawnMs() { return (System.nanoTime() - drawnAt) / 1_000_000L; }
 
     /**
      * For whoever draws the pictures into the encoder: the time to give one, from the time the screen gave it; -1 = it is from a
@@ -61,9 +65,10 @@ public final class RecordingClock {
         long now = System.nanoTime();
         boolean again = given == lastDrawn;
         lastDrawn = given;
-        if (again) return take.into(now) > 0 ? -1 : now;
-        long taken = TakeClock.pictureTime(given, now, SystemClock.elapsedRealtimeNanos());
-        return take.into(taken < 0 ? now : taken) > 0 ? -1 : given;
+        long taken = again ? now : TakeClock.pictureTime(given, now, SystemClock.elapsedRealtimeNanos());
+        if (take.into(taken < 0 ? now : taken) > 0) return -1;
+        drawnAt = now;
+        return again ? now : given;
     }
 
     /** The first film's pictures. */

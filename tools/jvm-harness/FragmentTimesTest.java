@@ -21,7 +21,7 @@ public final class FragmentTimesTest {
         final List<List<Long>> us = Arrays.asList(new ArrayList<>(), new ArrayList<>());
         final List<Long> ends = new ArrayList<>(Arrays.asList(0L, 0L));
         int fragments;
-        boolean overlap;
+        int blind;      // chunks with sound and no picture
         final List<Long> said = new ArrayList<>();
     }
 
@@ -39,7 +39,7 @@ public final class FragmentTimesTest {
         int moof = find(b, 0, b.limit(), "moof");
         if (moof < 0) return;
         r.fragments++;
-        int end = moof + b.getInt(moof);
+        int end = moof + b.getInt(moof), before = r.us.get(0).size();
         for (int t = moof + 8; t < end; t += b.getInt(t)) {
             if (b.getInt(t + 4) != 0x74726166) continue;   // traf
             int te = t + b.getInt(t), h = find(b, t + 8, te, "tfhd"), d = find(b, t + 8, te, "tfdt"), u = find(b, t + 8, te, "trun");
@@ -55,6 +55,7 @@ public final class FragmentTimesTest {
                 at += len;
             }
         }
+        if (r.us.get(0).size() == before) r.blind++;
     }
 
     /** @param pictures and sounds: when, in microseconds; a key picture every second */
@@ -126,6 +127,7 @@ public final class FragmentTimesTest {
         check(r.fragments > 8 && off(film, r.us.get(0)) < 0.2 && off(sound, r.us.get(1)) < 0.2, "a steady film and its sound stand where they were put (" + off(film, r.us.get(0)) + " and " + off(sound, r.us.get(1)) + " ms off, " + r.fragments + " chunks)");
         double worst = 0, worstSound = 0;
         boolean order = true;
+        int blind = 0;
         for (int s = 0; s < 30; s++) {
             long[] p = still(0, 40_000_000, s);
             Read q = write(p, steady(0, 21_333, 1870));
@@ -144,6 +146,15 @@ public final class FragmentTimesTest {
         boolean back = false;
         for (int i = 1; i < r.us.get(0).size(); i++) back |= r.us.get(0).get(i) <= r.us.get(0).get(i - 1);
         check(!back && off(fan, r.us.get(0)) < 0.2, "the hover widget's film: its picture times never step back, across chunks either (" + off(fan, r.us.get(0)) + " ms off, " + r.fragments + " chunks)");
+        for (int i = 0; i < 12; i++) {
+            long[] seldom = new long[14];
+            for (int k = 1; k < seldom.length; k++) seldom[k] = seldom[k - 1] + 300_000 + (k * 7919L + i * 104_729L) % 5_000_000;
+            blind += write(seldom, steady(0, 21_333, (int) (seldom[13] / 21_333) + 30)).blind;
+        }
+        check(blind == 0, "no chunk without a picture: Android's own reader takes one for the end of the film (" + blind + ")");
+        long[] few = {0, 1_000_000, 60_000_000};
+        r = write(few, steady(0, 21_333, 2900));
+        check(r.fragments >= 6 && off(few, r.us.get(0)) < 0.2, "but the sound does not wait a minute for one (" + r.fragments + " chunks)");
         long[] late = steady(640_000, 21_333, 900);
         r = write(film, late);
         check(off(late, r.us.get(1)) < 0.2, "sound that begins 0.64 s after the picture stays there (" + off(late, r.us.get(1)) + " ms off)");

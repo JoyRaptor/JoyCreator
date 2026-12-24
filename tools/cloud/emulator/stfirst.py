@@ -606,7 +606,6 @@ def walk_steps():
     step(p, ["beach", "owl", "dog", "fox", "cat"], "a long one in the middle")
     n = by_id("btn_play_pause")
     p.at(n.cx, n.cy, "Play", wait=1)
-    n = by_id("btn_play_pause")
     p.at(n.cx, n.cy, "Pause", wait=2)
     step(p, ["beach", "owl", "dog", "fox", "cat"], "played its start")
     add_video(p, ["fox.mp4"])

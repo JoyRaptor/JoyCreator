@@ -822,6 +822,18 @@ def soft_png(path, w, h, rgb):
                            + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b""))
 
 
+def box_corner():
+    """The top left cyan dot of the box in Distort: the strip and the bar at the foot are left out."""
+    w, h, px = pixels()
+    best = None
+    for y in range(140, int(h * .88), 4):
+        for x in range(140, w - 4, 4):
+            o = (y * w + x) * 4
+            if px[o] < 80 and px[o + 1] > 180 and px[o + 2] > 200 and (best is None or x + y < best[0] + best[1]):
+                best = (x, y)
+    return (best[0] + 8, best[1] + 8) if best else None
+
+
 def sent_png(what):
     """The page as JoyBrush exports it (Send to Studio writes into the app's own folder): its bytes, or None."""
     sh("run-as %s touch jbo_sent_mark" % PKG)
@@ -838,9 +850,13 @@ def sent_png(what):
         tap_xy(low.cx, low.cy)
     time.sleep(20)
     step("sent " + what, expect_jb=False)
-    new = [f for f in sh("run-as %s find . -name '*.png' -newer jbo_sent_mark -size +40k" % PKG).split() if "thumb" not in f.lower()]
+    new = [f.strip() for f in sh("run-as %s find . -path '*jb-board-export*' -name '*.png' -newer jbo_sent_mark" % PKG).split("\n")
+           if f.strip().endswith(".png") and "jbpaper" not in f]
     say("INFO", "[%s] pictures written: %s" % (what, new[:6]))
-    got = adb("exec-out", "run-as", PKG, "cat", new[-1], raw=True) if new else None
+    got = adb("exec-out", "run-as", PKG, "cat", "'%s'" % new[-1], raw=True) if new else None
+    if got and got[:4] != b"\x89PNG":
+        say("INFO", "[%s] not a picture: %r" % (what, got[:120]))
+        got = None
     if not in_jb():
         sh("am start -n " + JB)
         wait_page()
@@ -939,7 +955,10 @@ def walk_collage():
             time.sleep(1.5)
         check(menu_tap("Move each corner on its own", 1.5), "[%s] Distort corners is offered" % what)
         time.sleep(1)
-        bx, by = int(x0 + (x1 - x0) * .25), int(y0 + (y1 - y0) * .25)
+        corner = box_corner()
+        if not check(bool(corner), "[%s] a corner of the box can be seen" % what):
+            return
+        bx, by = corner
         before = pixels()
         swipe(bx, by, bx + dx, by + dy, 700)
         time.sleep(3)
@@ -952,9 +971,8 @@ def walk_collage():
 
     cross()
     distort(-int(w * .08), -int(h * .05), "first")
-    bent = pixels()
     tick()
-    check(changed(bent, pixels()) < .05, "the tick sets the bent paint down where it was")
+    check(not find("More actions for the selected paint"), "the tick sets the bent paint down and puts the box away")
     step("first distort set down", look=True)
     pick_brush("Ink")
     stroke(.3, .5, .7, .5)

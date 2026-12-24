@@ -5628,6 +5628,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /**
+     * Every picker of this editor (pictures, films, sounds, folders, fonts, bundles) opens through here. A phone whose
+     * Files app is switched off has nothing to open: the editor used to stop, now it says so and whoever asked hears
+     * "nothing was picked" (STU-1tc). Joybot's chat answers in its own words, and a plain startActivity (no request
+     * code) is still the caller's to catch.
+     */
+    @Override
+    public void startActivityForResult(@NonNull Intent intent, int requestCode, @Nullable Bundle options) {
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (android.content.ActivityNotFoundException e) {
+            if (requestCode < 0 || com.fadcam.ui.faditor.ai.ChatPane.owns(requestCode)) throw e;
+            FLog.w(TAG, "nothing on this phone opens " + intent.getAction());
+            JoyToast.makeText(this, R.string.studio_no_file_picker, Toast.LENGTH_LONG).show();
+            getWindow().getDecorView().post(() -> onActivityResult(requestCode, RESULT_CANCELED, null));
+        }
+    }
+
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);

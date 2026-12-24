@@ -1005,29 +1005,19 @@ public class ScreenRecordingPipeline {
     }
 
     /**
-     * The running capture gets another shape. Up to Android 12 the system goes on drawing in the space both shapes share,
-     * so a turned screen was squeezed into half of the film with black beside it (seen on Android 11). A capture that is let
-     * go for a moment is set up afresh in its new shape; Android 13 does it right by itself.
+     * The running capture gets another shape. Up to Android 12 the system may go on drawing in the space both shapes share,
+     * so a turned screen was squeezed into half of the film with black beside it (seen on Android 11). Handed a new surface
+     * it sets the capture up afresh; Android 13 does it right by itself.
      */
     private void reshape(int w, int h) {
         VirtualDisplay v = virtualDisplay;
-        boolean afresh = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU && glScreenInputSurface != null;
-        if (afresh) v.setSurface(null);
+        Surface fresh = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU
+                ? glWatermarkRenderer.freshInput(w, h) : null;
         v.resize(w, h, screenDensity);
-        if (!afresh) return;
-        glRenderHandler.postDelayed(() -> {
-            // Not when the take has ended or rests meanwhile: then the capture is somebody else's.
-            if (isStopped || virtualDisplay != v || glScreenInputSurface == null) return;
-            try {
-                v.setSurface(glScreenInputSurface);
-            } catch (Exception e) {
-                FLog.w(TAG, "Turned screen: could not take the capture up again", e);
-            }
-        }, LET_GO_MS);
+        if (fresh == null) return;
+        glScreenInputSurface = fresh;
+        v.setSurface(fresh);
     }
-
-    /** Long enough for the system to see the capture let go; two changes at once it takes for none. */
-    private static final long LET_GO_MS = 80L;
 
     private void stopFollowingTurns() {
         if (turnPoll != null && glRenderHandler != null) glRenderHandler.removeCallbacks(turnPoll);

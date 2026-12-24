@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 286 points**
+**Total open: 287 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 61 |
+| JoyBrush | 62 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **286** |
+| **Total** | **287** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 120.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -77,7 +77,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | An export still to see on the Note 9: 15 minutes with another app in front (queued as 1492). The full hour is done: 16 min 24 s, whole. A real phone with its screen off is the owner's one try: export something long, press the side button, come back later | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (61)
+## JoyBrush (62)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -120,6 +120,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
+| BRD-col | On a narrow phone an animation board whose left edge is near the tool strip has its side column (frame, lock, export) partly under the strip; panning frees it. Seen on the cloud phone 12-24 (walk `reorder`) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -1181,3 +1182,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Fill and Fit (owner's ask): built and closed the same day, no points moved. A screen film of another shape is filled instead of barred, Fit is one touch away, and both recorder pages show what is cut off at half strength
 - 2026-12-24 FadCam freedom -3: Motion Lab and Smart Detection (FR1-detect 5 to 3), Shortcuts and Appearance (FR1-pages 3 to 2) are our own live pages; the old ones stay one tap away
 - 2026-12-24 Safe takes: the picture no longer stands still at a new file (0.5 to 0.8 s before; 0.12 s at most in an 8-minute Note 9 take of four files in the chosen folder), and all 17 shape and quality choices were filmed there. REC-rest keeps its point for the battery cost of Stay ready
+- 2026-12-24 jb-checks: layers dragged, undone, reopened and dragged during playback (23 pass), a lecture of eight pages with interruptions, a nearly full phone and a kill with the pen down (49 pass), interruptions and pen with a resting palm re-run green: no loss found. BRD-col opened: +1

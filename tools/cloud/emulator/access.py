@@ -105,6 +105,11 @@ def labs():
     """The rooms drawn by the graphics chip: slow on an emulator."""
     for r in ("textlab", "vislab"):
         room(r, wait=20, most=0)
+        # their sliders: with the picture held still, or the emulator's drawing driver stops the walk
+        if r == "vislab":
+            press("Pause", 4)
+        if press("Adjust this look" if r == "textlab" else "Open the editor", 10):
+            pages(r + " sliders", 3)
 
 
 def first():

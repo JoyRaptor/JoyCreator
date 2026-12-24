@@ -101,6 +101,8 @@ public class GLRecordingPipeline {
          * @param nextSegmentNumber The next segment number (1-based)
          */
         void onSegmentRollover(int nextSegmentNumber);
+        /** The picture and sound from now on go into that file; it is opened a while later, when the one before it is closed. */
+        default void onSegmentCut(int nextSegmentNumber) { }
     }
 
     /** Where in the film each picture and each sound belongs (AUD-rec). */
@@ -1881,6 +1883,7 @@ public class GLRecordingPipeline {
 
             segmentNumber++;
             FLog.d(TAG, "Increment segment number to: " + segmentNumber);
+            if (segmentCallback != null) segmentCallback.onSegmentCut(segmentNumber);
 
             // The current file is finished BEFORE the callback is asked for the next one: both on the files' own line, in
             // this order (setupMuxer), so the picture does not stand still meanwhile.

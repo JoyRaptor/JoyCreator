@@ -4,6 +4,7 @@ import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.joybot.his.HisBack;
 import com.fadcam.ui.faditor.ai.joybot.his.HisCards;
 import com.fadcam.ui.faditor.ai.joybot.his.HisUndo;
+import com.fadcam.ui.faditor.ai.joybot.his.UndoNoun;
 import com.fadcam.ui.faditor.ai.joybot.his.UndoWords;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -145,6 +146,9 @@ public final class HistoryE2E {
         same("afterwards", "My 2 cuts and the title “One good day” are gone. Your edits are still here.", UndoWords.gone(AIChatState.partsOf(two)));
         for (Object[] x : new Object[][]{{"set_clip_muted", "clipId", "b", "muted", true}, {"toggle_captions", "clipId", "b", "enabled", true}}) more(two, x);
         same("too many kinds at once", "Undo Joybot", full(two));
+        same("a mode's name is not a number of things", "My switch to Kids is gone.", UndoNoun.gone("switch to Kids"));
+        same("one plain thing", "My speed change is gone.", UndoNoun.gone("speed change"));
+        same("more than one", "My captions are gone.", UndoNoun.gone("captions"));
     }
 
     static void older() {

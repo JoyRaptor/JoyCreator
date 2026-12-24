@@ -195,7 +195,8 @@ public final class JoybotUndoNamesTest {
             shot("narrow-big");
             whole(s, "narrow, big text");
             check("the long one is there", count(s, LONG) >= 1, all(s));
-            press(s, "Undo Joybot's safe zone change", false);
+            fingerOn(s, "Undo Joybot's safe zone change");
+            shot("used");
         } finally {
             prefs.setFaditorSafeZoneOverlayEnabled(zone);
             if (was.isEmpty() || was.equals("null")) sh("settings delete system font_scale");
@@ -315,6 +316,37 @@ public final class JoybotUndoNamesTest {
         TextView b = button(s, words);
         check("a button “" + words + "”" + (list ? " in the list" : ""), b != null, all(s));
         if (b != null) s.onActivity(a -> b.performClick());
+    }
+
+    /** A real finger on it: it does its work, and stays greyed out once the press has sprung back. */
+    private void fingerOn(ActivityScenario<ChatAssistantActivity> s, String words) throws Exception {
+        TextView b = button(s, words);
+        check("a button \u201c" + words + "\u201d for a finger", b != null, all(s));
+        if (b == null) return;
+        int[] at = new int[2];
+        s.onActivity(a -> b.requestRectangleOnScreen(new android.graphics.Rect(0, 0, b.getWidth(), b.getHeight()), true));
+        Thread.sleep(800);
+        s.onActivity(a -> b.getLocationOnScreen(at));
+        long t = android.os.SystemClock.uptimeMillis();
+        for (int i = 0; i < 2; i++) {
+            android.view.MotionEvent e = android.view.MotionEvent.obtain(t, android.os.SystemClock.uptimeMillis(), i, at[0] + b.getWidth() / 2f, at[1] + b.getHeight() / 2f, 0);
+            e.setSource(android.view.InputDevice.SOURCE_TOUCHSCREEN);
+            MotionEmu.ins().getUiAutomation().injectInputEvent(e, true);
+            e.recycle();
+            Thread.sleep(60);
+        }
+        Thread.sleep(1500);
+        s.onActivity(a -> {
+            check("the finger pressed it", !b.isEnabled(), all(a));
+            check("used, it stays greyed out", b.getAlpha() < 0.5f, "alpha " + b.getAlpha());
+            check("and full size", b.getScaleX() == 1f && b.getScaleY() == 1f, "scale " + b.getScaleX());
+        });
+    }
+
+    private static String all(ChatAssistantActivity a) {
+        StringBuilder b = new StringBuilder();
+        for (TextView t : chat(a)) b.append(t.getText()).append('\n');
+        return b.toString();
     }
 
     /** Every Undo of his is read whole: no letter cut, inside the chat, the hover label the same. */

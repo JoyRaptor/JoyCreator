@@ -32,7 +32,7 @@ final class OnTimeAudioEncoder implements Codec {
     private final int bytesPerFrame, rate;
     /** Packets to drop, silence owed in front, and silence still owed at the end; frames. */
     private int drop, owedFront;
-    private long owedBack;
+    private long owedBack, playedBack;
     private final long earlierUs;
     /** Where the sound ends, once the caller has said so. */
     private long endUs = Long.MAX_VALUE;
@@ -77,7 +77,7 @@ final class OnTimeAudioEncoder implements Codec {
         // The caller's last, empty buffer carries the first of the silence that pushes the sound's end out.
         ending = true;
         endUs = b.timeUs;
-        owedBack -= silence(b, owedBack, endUs);
+        silenceBehind(b);
         finish();
     }
 
@@ -85,16 +85,23 @@ final class OnTimeAudioEncoder implements Codec {
     private void finish() throws ExportException {
         while (!ended && real.maybeDequeueInputBuffer(mine)) {
             if (owedBack > 0) {
-                owedBack -= silence(mine, owedBack, endUs);
+                silenceBehind(mine);
             } else {
                 mine.clear();
-                mine.timeUs = endUs;
+                mine.timeUs = endUs + playedBack * C.MICROS_PER_SECOND / rate;
                 mine.addFlag(C.BUFFER_FLAG_END_OF_STREAM);
                 if (mine.data != null) mine.data.position(0).limit(0);
                 ended = true;
                 real.queueInputBuffer(mine);
             }
         }
+    }
+
+    /** A buffer more of the silence behind the sound, at its own time: all of it at one time left the last packets without any. */
+    private void silenceBehind(DecoderInputBuffer b) throws ExportException {
+        int n = silence(b, owedBack, endUs + playedBack * C.MICROS_PER_SECOND / rate);
+        owedBack -= n;
+        playedBack += n;
     }
 
     private int silence(DecoderInputBuffer b, long frames, long timeUs) throws ExportException {

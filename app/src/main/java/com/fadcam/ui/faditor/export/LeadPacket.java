@@ -191,6 +191,8 @@ final class LeadPacket {
             if (rate <= 0 || movieScale <= 0 || scale <= 0 || OnTimeAudioEncoder.PACKET * scale % rate != 0) throw new Unusual("sound times of " + scale + " a second at " + rate + " Hz");
             delta = (int) (OnTimeAudioEncoder.PACKET * scale / rate);
             if (b.getInt(stsz.body + 4) != 0 || b.getInt(stsz.body + 8) < 1 || b.getInt(stco.body + 4) < 1 || b.getInt(stsc.body + 4) < 1 || b.getInt(stts.body + 4) < 1) throw new Unusual("an empty sound");
+            // The note says how long to play: packets behind the sound's own length would no longer be heard.
+            if (mediaLong < (b.getInt(stsz.body + 8) - 1L) * delta) throw new Unusual("last packets without a time of their own");
             firstSize = b.getInt(stsz.body + 12);
             firstAt = wide() ? b.getLong(stco.body + 8) : b.getInt(stco.body + 8) & 0xffffffffL;
             if (firstSize < 1 || firstSize > 1 << 16) throw new Unusual("a first packet of " + firstSize);

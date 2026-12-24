@@ -1072,9 +1072,16 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             val t = host.transform()
             val a = t.screenToDoc(0f, 0f); val b = t.screenToDoc(parent.width.toFloat(), parent.height.toFloat())
             val l = minOf(a.first, b.first); val tp = minOf(a.second, b.second); val r = maxOf(a.first, b.first); val bt = maxOf(a.second, b.second)
+            // Clear of the tool strip and the layer column, with room for the board's own bar beside it (BRD-chips).
+            var fl = l; var fr = r
+            if (t.rotation == 0f) {
+                val covers = (parent as? BoardUnderChrome)?.apply { look() }?.holes.orEmpty().map { it.left to it.right }
+                val free = BoardPresetRect.freeAcross(parent.width, covers, context.resources.displayMetrics.density)
+                fl = t.screenToDoc(free.first, 0f).first; fr = t.screenToDoc(free.second, 0f).first
+            }
             // An exact size when the caller chose one (a 512 px tile, 64 px sprite cells), else fitted to the screen.
-            val rect = if (exact != null) BoardPresetRect.centred(l, tp, r, bt, exact.first, exact.second)
-                else BoardPresetRect.fit(l, tp, r, bt, aspectW, aspectH, if (kind == BoardKind.SPRITE) columns else 1, if (kind == BoardKind.SPRITE) rows else 1)
+            val rect = if (exact != null) BoardPresetRect.centred(l, tp, r, bt, exact.first, exact.second, fl, fr)
+                else BoardPresetRect.fit(l, tp, r, bt, aspectW, aspectH, if (kind == BoardKind.SPRITE) columns else 1, if (kind == BoardKind.SPRITE) rows else 1, fl, fr)
             val id = UUID.randomUUID().toString(); pendingSelection = id; pendingClipHint = kind == BoardKind.ANIMATION
             if (tile) pendingTile = id
             edit { doc -> var first = true; val ids = { if (first) { first = false; id } else UUID.randomUUID().toString() }

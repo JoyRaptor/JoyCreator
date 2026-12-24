@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 312 points**
+**Total open: 315 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 43 |
+| Studio | 46 |
 | JoyBrush | 74 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **312** |
+| **Total** | **315** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 160.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (43)
+## Studio (46)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -83,7 +83,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JB-exp-gone | If the Joy Creator folder goes away in the moment between JoyBrush's check and the copy, the finished export is thrown away after the message (`FolderExport.file`); it should be kept or offered to save elsewhere. Seen in the code by the JoyBrush session, not on a device | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1tm | After Undo of a deleted clip, with the playhead 1 ms before a cut at a clip playing at 2x, the paused picture settles 4 frames (0.13 s) too early (emulator phone, `studio` cut and Undo walk, 23 of 24 pass) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tn | Captions of the clip going out stay clearly visible in the paused preview during an overlap, while the exported film has them almost gone (`order` test, caption fade; passes on the code of 12-16, so it broke since) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1to | A title with a TextLab look shows as plain white letters in the paused preview; the exported film has the look (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
 ## JoyBrush (74)
 
@@ -1118,3 +1121,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 FR1-f: the recorder's four settings pages are ours and show what will be saved (the owner's pick, "See it while you set it"). Mended on the way: an unchanging watermark was never in a camera film; a turned screen recording's stamp lay on its side: 4 -> 3 (-1)
 - 2026-12-23 W1-P014 F3: Two voices: even out by itself, a volume for each named person, names put on picked words (suite `voiceturns` 33/0; emulator `sounddesk` 12/0; Note 9 queue 1363: the phone itself listens, keeps it and exports an interview whose 11 dB quieter guest comes out as loud as the host). A paragraph break is one Undo now and moves no name: 2 to 1, the owner's try. Net -1
 - 2026-12-23 Teenager-evening walk (jb_teen, 256 MB emulator), two faults found and fixed the same day, each with a failing test or walk first: the frame strip pushed + out of reach after six frames, and a line inside an animation board stopped the whole drawing from exporting: 0. BRD-chips opened: +1
+- 2026-12-23 STU-1tm closed: every frame before a cut is kept, in the preview and the exported film (Note 9 `1442-stu-cliplast-note9`): -1
+- 2026-12-23 exports that vanished when Android ended them, asked for far too much room, or did not name a full phone: found and closed the same day on the emulator: 0. What the Note 9 still has to show is STU-1tq: +1
+- 2026-12-23 STU-1tn, STU-1to and STU-1tp opened: the `order` test checks again and finds three places where the paused preview is not the exported film: +3

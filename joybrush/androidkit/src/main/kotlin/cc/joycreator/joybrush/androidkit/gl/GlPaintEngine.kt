@@ -3535,7 +3535,6 @@ class GlPaintEngine(
             return refused("Those lines changed. Tap Copy again.")
         if (strokeInProgress || wcFading || mediaStrokeInProgress || framePreviews.isNotEmpty())
             return refused("Finish the stroke and stop playback before copying lines.")
-        if (tileBoardId != null) return refused("Copying lines on a tiled board isn't available yet.")
         val byLayer = request.expected.groupBy { it.address.layerId }.toMutableMap()
         val ordered = ArrayList<cc.joycreator.joybrush.core.stroke.AddressedStroke>(request.expected.size)
         val owners = LinkedHashSet<LinePlane>()
@@ -3934,6 +3933,7 @@ class GlPaintEngine(
             val ox = (Tiles.tx(key) * size).toFloat(); val oy = (Tiles.ty(key) * size).toFloat()
             GLES30.glUniform2f(commitProg.loc("u_tileOrigin"), ox, oy)
             GLES30.glUniformMatrix3fv(commitProg.loc("u_docToClip"), 1, false, tileToClip(ox, oy), 0)
+            clipTileStroke(key)   // a stroke round a tiled board is kept inside the board, as its paint is
             GLES30.glBindVertexArray(tileVao)
             bindTextures(if (smudge != null && !smudgePaint) under ?: clearTex else clearTex, strokeTex, key)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
@@ -3941,7 +3941,7 @@ class GlPaintEngine(
         } catch (e: Throwable) {
             recycleLayerTex(unit)
             throw e
-        }
+        } finally { GLES30.glDisable(GLES30.GL_SCISSOR_TEST) }
         return unit
     }
 
@@ -4136,17 +4136,27 @@ class GlPaintEngine(
     }
 
     /**
+     * [work] on the drawing itself while a board is being tiled (12-24): the repeat is how the board is shown and how a stroke
+     * is painted, not where its lines are, so lines are redrawn with it set aside, and it is there again afterwards.
+     */
+    private fun <T> untiled(work: () -> T): T {
+        val tiled = tileBoardId
+        tileBoardId = null
+        try { return work() } finally { tileBoardId = tiled }
+    }
+
+    /**
      * One Select edit as ONE undo step: the affected tiles (old and new footprints) are re-rendered as
      * base ∘ every item crossing them (lines from the frozen brushes, slabs as they are), in seq order; bases follow the
      * crossing rule.
      */
     internal fun editLines(edit: LineEdit) {
         requireLocalPaint()
+        if (tileBoardId != null) { untiled { editLines(edit) }; return }
         settleLift()
         settleWatercolourFade()
         check(!strokeInProgress && !wcFading && !mediaStrokeInProgress) { "Finish the stroke before editing lines" }
         check(framePreviews.isEmpty()) { "Stop playback before editing lines" }
-        require(tileBoardId == null) { "Editable lines don't work on a tiled board yet" }
         if (edit is LineEdit.Bake) { bakeLines(edit.ids); return }
         if (edit is LineEdit.Add && edit.erase != null) { replacePaintWithLines(edit, edit.erase); return }
         val brushes = when (edit) { is LineEdit.Replace -> edit.brushes; is LineEdit.Add -> edit.brushes; else -> emptyMap() }

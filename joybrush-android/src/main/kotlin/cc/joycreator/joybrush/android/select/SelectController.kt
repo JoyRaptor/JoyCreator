@@ -776,7 +776,12 @@ class SelectController(
         catch (_: OutOfMemoryError) { host.toast(LineSelectionClipboard.MEMORY_REFUSAL); null }
             ?: return
         // Publication is outside the preparation catch: an error after submission cannot be reported as no edit.
-        if (!tool.addAndSelect(destination)) host.toast("Those lines could not be pasted.") else refresh()
+        if (!tool.addAndSelect(destination)) { host.toast("Those lines could not be pasted."); return }
+        refresh()
+        val tile = canvas.tiledRect ?: return
+        // Paint goes round a tile's edge; a line is one shape in one place, so what is over the edge is simply not in the pattern.
+        if (destination.any { a -> a.record.samples.any { it.x < tile.x || it.y < tile.y || it.x > tile.x + tile.w || it.y > tile.y + tile.h } })
+            host.toast("This board is tiled: a line ends at the tile's edge. Move it inside, or paint over the edge.")
     }
 
     /**
@@ -873,6 +878,10 @@ class SelectController(
         for (step in 0..standing.size) {
             val move = pasteMove(box, step, LineSelectionClipboard.fromPage)
             dx = move.m[2].toFloat(); dy = move.m[5].toFloat()
+            canvas.tiledRect?.let { t ->
+                val (rx, ry) = PastePlace.intoTile((x0 + x1) / 2f + dx, (y0 + y1) / 2f + dy, t)
+                dx += rx; dy += ry
+            }
             val p = host.linePlaneAt((x0 + x1) / 2f + dx, (y0 + y1) / 2f + dy)
                 ?: run { host.toast("Choose an editable layer before pasting lines."); return null }
             plane = p

@@ -877,6 +877,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             post { tileBoardId=actual; onTileBoardChanged?.invoke(actual); ready(actual) }
         }
     }
+    /** The rectangle that repeats while a board is tiled; null when none is. */
+    val tiledRect: RectPx? get() = tileBoardId?.let { id -> retainedContents?.doc?.boards?.firstOrNull { it.id == id }?.rect }
+
     /**
      * Live resize of the armed tile board: [rect] is shown as the repeating tile until null clears it. Queued on
      * the GL thread behind any edit already queued, so clearing right after a commit lands after it and the
@@ -3306,7 +3309,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
         // Editable lines (NATIVE_LINES_V1, v1.2): a layer that holds items (lines or pixel slabs) keeps every stroke it can
         // replay as a line; any other stroke is still painted, and the engine keeps it as a pixel slab in time order with
-        // the lines. Only realistic media (and a tiled board) stay refused in words. With the switch on, a replayable
+        // the lines. Only realistic media (and smudge round a tiled board) stay refused in words. With the switch on, a replayable
         // stroke starts a line.
         // R51, any brush works on any layer (owner, 2026-10-21: his daughter and his wife found the pen did nothing with a brush
         // picked): a realistic brush on a layer that holds editable lines first turns them into paint (Freeze: the picture

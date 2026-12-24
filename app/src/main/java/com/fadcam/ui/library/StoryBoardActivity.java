@@ -559,9 +559,30 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private String sendToStudio() {
         if (board == null) return say(getString(R.string.storyboard_none_yet));
         final Map<String, StoryBoardSend.Moment> found = moments;
-        final StoryBoardSend.Plan plan = StoryBoardSend.plan(board, found::get);
-        if (plan.isEmpty()) return say(getString(R.string.storyboard_send_nothing));
-        final String name = board.name;
+        final StoryBoard sent = board;
+        final StoryBoardSend.Plan hoped = StoryBoardSend.plan(sent, found::get);
+        if (hoped.isEmpty()) return say(whyNothing(hoped));
+        final Context app = getApplicationContext();
+        JoyFolderHome.io().execute(() -> {                   // a film can have gone since this board was opened
+            final Map<String, StoryBoardSend.Moment> there = StoryBoardData.stillThere(app, found);
+            main.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                StoryBoardSend.Plan plan = StoryBoardSend.plan(sent, there::get);
+                if (plan.isEmpty()) say(whyNothing(plan));
+                else send(sent.name, plan);
+            });
+        });
+        return getResources().getQuantityString(R.plurals.storyboard_sending, hoped.pieces.size(), hoped.pieces.size());
+    }
+
+    @NonNull
+    private String whyNothing(@NonNull StoryBoardSend.Plan plan) {
+        return plan.leftOut > 0
+                ? getResources().getQuantityString(R.plurals.storyboard_send_left_out, plan.leftOut, plan.leftOut)
+                : getString(R.string.storyboard_send_nothing);
+    }
+
+    private void send(@NonNull String name, @NonNull StoryBoardSend.Plan plan) {
         final Context app = getApplicationContext();
         JoyFolderHome.io().execute(() -> {
             ArrayList<Uri> uris = new ArrayList<>();
@@ -597,7 +618,6 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 startActivity(i);
             });
         });
-        return getResources().getQuantityString(R.plurals.storyboard_sending, plan.pieces.size(), plan.pieces.size());
     }
 
     /** Detect keeps a recording as a content or file link, or (older rows) a bare path. */

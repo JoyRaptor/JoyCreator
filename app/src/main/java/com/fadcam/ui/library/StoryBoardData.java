@@ -146,6 +146,15 @@ final class StoryBoardData {
         }
     }
 
+    /** These moments, without those whose film has gone. */
+    @NonNull
+    static Map<String, StoryBoardSend.Moment> stillThere(@NonNull Context c, @NonNull Map<String, StoryBoardSend.Moment> moments) {
+        Map<String, Boolean> gone = new HashMap<>();
+        Map<String, StoryBoardSend.Moment> there = new HashMap<>(moments);
+        there.values().removeIf(m -> gone.computeIfAbsent(m.recording, u -> com.fadcam.forensics.service.FilmFiles.gone(c, u)));
+        return there;
+    }
+
     /** m:ss into the recording. */
     @NonNull
     static String clock(long ms) {

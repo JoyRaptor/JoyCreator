@@ -143,6 +143,13 @@ final class DirectFolderOutput implements Muxer.Factory {
         }
     }
 
+    /** {@link LeadPacket#putBack} on the film written in the folder, before it is moved into its place. */
+    synchronized String putLeadBack(@NonNull java.io.File leads) throws IOException {
+        if (!isDirect()) return "nothing written in the folder";
+        java.io.FileDescriptor fd = pfd.getFileDescriptor();   // still this export's: neither stream is closed
+        return LeadPacket.putBack(new java.io.FileInputStream(fd).getChannel(), new java.io.FileOutputStream(fd).getChannel(), leads);
+    }
+
     /**
      * Put the finished export in its place in the folder (beside the project, or in its Exports
      * folder) and index it. Off the main thread. Returns its path in the folder.

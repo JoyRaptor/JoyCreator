@@ -46,6 +46,8 @@ class BrushSettingsView(
     endPicture: ((BrushPreset, Int, Int, cc.joycreator.joybrush.core.brush.TestStroke.Part, Float?, (android.graphics.Bitmap) -> Unit) -> (() -> Unit))? = null,
     /** W1-P034/P035: the media tick boxes kept with the positions but not in the brush file (MediaChoices). */
     private val mediaChoices: List<MediaChoices.Choice> = emptyList(),
+    /** PRV-a: a picture this brush is made of, by its path (null: the sheet shows none). */
+    brushPicture: ((String) -> ByteArray?)? = null,
 ) : LinearLayout(kit.context) {
     private val mediaBoxes = ArrayList<Pair<MediaChoices.Choice, android.widget.CheckBox>>()
     private val endPictures = endPicture?.let { SliderEndPictures(it) }
@@ -141,6 +143,7 @@ class BrushSettingsView(
 
         val list = LinearLayout(context).apply { orientation = VERTICAL }
         BroughtInLine.of(kit, base)?.let { list.addView(it, LayoutParams(MATCH, WRAP)) }
+        brushPicture?.let { BrushPicturesLine.of(kit, base, it) }?.let { list.addView(it, LayoutParams(MATCH, WRAP)) }
         if (editableLines == null) {
             list.addView(text(cc.joycreator.joybrush.android.select.BrushModeBadge.PIXELS_LABEL, 12f).apply {
                 setPadding(kit.dpi(6f), kit.dpi(8f), kit.dpi(6f), kit.dpi(8f))

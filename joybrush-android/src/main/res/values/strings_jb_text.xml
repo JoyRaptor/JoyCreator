@@ -52,4 +52,8 @@
     <string name="jb_text_edit_menu_label">Open this text layer’s words, font, size and colour to change them</string>
     <string name="jb_text_flattened">The words are plain paint now. Undo makes them editable again.</string>
     <string name="jb_text_empty_layer">This text layer has no paint left to redraw. Undo, or type the words again on a new layer.</string>
+    <!-- A brush's settings: the pictures it is made of (BrushPicturesLine). -->
+    <string name="jb_brush_tip">Tip</string>
+    <string name="jb_brush_second_tip">Second tip</string>
+    <string name="jb_brush_picture_of">%1$s %2$d of %3$d</string>
 </resources>

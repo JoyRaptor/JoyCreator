@@ -4,6 +4,10 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import cc.joycreator.joybrush.android.select.testBrush
+import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.brush.DualImageSpec
+import cc.joycreator.joybrush.core.brush.DualTipSpec
+import cc.joycreator.joybrush.core.brush.SampledTipSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,5 +48,20 @@ class BrushEditorStageTest {
         val words = all.filterIsInstance<TextView>().map { it.text.toString() }
         assertTrue(words.toString(), words.containsAll(listOf("Smooth", "Dotted")))
         assertTrue(words.toString(), words.contains("Ink pen"))
+    }
+
+    /** PRV-a: a brush made of pictures shows them under where it came from; one that is not has no such line. */
+    @Test fun aBrushMadeOfPicturesShowsThem() {
+        val context = RuntimeEnvironment.getApplication()
+        val plain = testBrush("ink", name = "Ink pen")
+        val made = plain.copy(tip = plain.tip.copy(sampled = SampledTipSpec(listOf("a/1.png", "a/2.png")),
+            dual = DualTipSpec(shape = null, image = DualImageSpec("a/second.png"))))
+        val asked = java.util.concurrent.LinkedBlockingQueue<String>()
+        fun sheet(p: BrushPreset) = descendants(BrushSettingsView(ChromeKit(context), p, emptyMap(), View(context),
+            onChange = { _, _ -> }, onReset = {}, onTest = {}, onDone = {}, brushPicture = { asked += it; null }))
+        val labels = sheet(made).filterIsInstance<TipPictureView>().map { it.contentDescription.toString() }
+        assertEquals(listOf("Tip 1 of 2", "Tip 2 of 2", "Second tip"), labels)
+        assertEquals(listOf("a/1.png", "a/2.png", "a/second.png"), List(3) { asked.poll(5, java.util.concurrent.TimeUnit.SECONDS) })
+        assertTrue(sheet(plain).none { it.tag == BrushPicturesLine.TAG })
     }
 }

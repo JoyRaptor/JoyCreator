@@ -2677,6 +2677,7 @@ open class JoyBrushActivity : Activity() {
                 ({ ask.cancel() })
             },
             mediaChoices = cc.joycreator.joybrush.android.chrome.MediaChoices.forBrush(brush),
+            brushPicture = { path -> canvas.brushPngs?.invoke(brush)?.png(path) },
         )
         // The pen dot and the curves' markers follow the pen on the drawing and on the preview alike.
         val reading: (Float, Float, Float) -> Unit = { p, t, o -> view.showReading(p, t, o) }

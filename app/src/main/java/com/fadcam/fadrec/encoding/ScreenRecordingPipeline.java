@@ -1572,6 +1572,7 @@ public class ScreenRecordingPipeline {
             return;
         }
         recordingClock.pause();
+        RecordingClock.rest(videoEncoder, true);
         // FLog.d(TAG, "Recording paused");
     }
 
@@ -1583,6 +1584,7 @@ public class ScreenRecordingPipeline {
             return;
         }
         recordingClock.resume();
+        RecordingClock.rest(videoEncoder, false);
         askForWhole();
         FLog.d(TAG, "Recording resumed");
     }

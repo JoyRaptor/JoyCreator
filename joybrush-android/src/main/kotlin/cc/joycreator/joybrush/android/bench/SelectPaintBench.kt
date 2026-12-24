@@ -108,6 +108,7 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
         }
         step("copyPastePaint") { next ->
             undoDepth { d0 ->
+                canvas.benchState(readPixels = true) { s, _ -> beforePaste = s?.planes?.get("visible") }
                 more("Copy") { copied ->
                     if (!copied) { report("copyPastePaint", false, JSONObject().put("why", "no Copy under More")); next(); return@more }
                     waitFor(500, 3000, { cc.joycreator.joybrush.android.select.PaintClipboard.hasPaint }) {
@@ -127,17 +128,22 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
                 }
             }
         }
+        // What was just pasted lies over the paint it was copied from: Delete takes the pasted paint and leaves every pixel of
+        // the rest, and Undo gives the same paint back.
         step("deletePaint") { next ->
             val centre = selectionCentreFraction()
+            canvas.benchState(readPixels = true) { s, _ -> beforeDelete = s?.planes?.get("visible") }
             undoDepth { d0 ->
                 val del = g.labelled("Delete")
                 if (del == null || centre == null) { report("deletePaint", false, JSONObject().put("why", "no Delete or no selection")); next(); return@undoDepth }
                 g.tapView(del, settleMs = 900) {
                     waitFor(400, 4000, { false }) {
                         undoDepth { d1 ->
-                            alpha(centre.first, centre.second) { a ->
-                                report("deletePaint", d1 == d0 + 1 && a == 0 && tool?.selection == null,
-                                    JSONObject().put("steps", d1 - d0).put("alphaAfter", a).put("ended", tool?.selection == null))
+                            canvas.benchState(readPixels = true) { s, _ ->
+                                val after = s?.planes?.get("visible")
+                                val gone = differ(beforeDelete, after); val left = differ(beforePaste, after)
+                                report("deletePaint", d1 == d0 + 1 && gone > 0 && left == 0 && tool?.selection == null,
+                                    JSONObject().put("steps", d1 - d0).put("pixelsTaken", gone).put("pixelsUnlikeBeforeThePaste", left).put("ended", tool?.selection == null))
                                 deleted = centre
                                 next()
                             }
@@ -151,7 +157,10 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
             canvas.undo()
             waitFor(700, 4000, { false }) {
                 if (at == null) { report("undoBringsPaintBack", false, JSONObject().put("why", "delete did not run")); next(); return@waitFor }
-                alpha(at.first, at.second) { a -> report("undoBringsPaintBack", a > 0 && tool?.selection == null, JSONObject().put("alpha", a)); next() }
+                canvas.benchState(readPixels = true) { s, _ ->
+                    val off = differ(beforeDelete, s?.planes?.get("visible"))
+                    report("undoBringsPaintBack", off == 0 && tool?.selection == null, JSONObject().put("pixelsUnlikeBeforeDelete", off)); next()
+                }
             }
         }
         // Realistic pencil (media engine): moved paint keeps its look and is dry from then on.
@@ -830,6 +839,20 @@ class SelectPaintBench(private val canvas: JbCanvasView, private val runId: Stri
     }
 
     private fun selectionCentreFraction(): Pair<Float, Float>? = screenCentreOfSelection()?.let { (x, y) -> x / w to y / h }
+
+    private var beforePaste: Map<Long, ByteArray>? = null
+    private var beforeDelete: Map<Long, ByteArray>? = null
+
+    /** How many pixels two readings of a layer differ in; a tile that is not there is an empty one. -1 with no reading. */
+    private fun differ(a: Map<Long, ByteArray>?, b: Map<Long, ByteArray>?): Int {
+        if (a == null || b == null) return -1
+        var n = 0
+        for (k in a.keys + b.keys) {
+            val p = a[k]; val q = b[k]
+            for (i in 0 until (p ?: q)!!.size step 4) if ((0..3).any { (p?.get(i + it) ?: 0) != (q?.get(i + it) ?: 0) }) n++
+        }
+        return n
+    }
 
     private fun undoDepth(then: (Int) -> Unit) = canvas.benchState(readPixels = false) { s, _ -> if (active) then(s?.undoDepth ?: -1) }
 

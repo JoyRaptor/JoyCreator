@@ -83,12 +83,12 @@ class SelectGestures(private val canvas: View) {
         root.dispatchGenericMotionEvent(ev); ev.recycle()
     }
 
-    /** Two fingers about ([cx],[cy]) on a horizontal line, apart [from] → [to] px, over [ms]. */
-    fun pinch(cx: Float, cy: Float, from: Float, to: Float, ms: Long, settleMs: Long = 400, done: () -> Unit) {
+    /** Two fingers about ([cx],[cy]) on a horizontal line, apart [from] → [to] px, over [ms], sliding ([dx],[dy]) as they go. */
+    fun pinch(cx: Float, cy: Float, from: Float, to: Float, ms: Long, settleMs: Long = 400, dx: Float = 0f, dy: Float = 0f, done: () -> Unit) {
         if (stopped) return
         val n = (ms * 120 / 1000).toInt().coerceAtLeast(4)
         val base = SystemClock.uptimeMillis() + 30
-        fun pair(k: Int): List<P> { val d = (from + (to - from) * k / n) / 2f; return listOf(P(cx - d, cy), P(cx + d, cy)) }
+        fun pair(k: Int): List<P> { val d = (from + (to - from) * k / n) / 2f; val x = cx + dx * k / n; val y = cy + dy * k / n; return listOf(P(x - d, y), P(x + d, y)) }
         val steps = ArrayList<Pair<Int, List<P>>>()
         steps += MotionEvent.ACTION_DOWN to pair(0).take(1)
         steps += (MotionEvent.ACTION_POINTER_DOWN or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)) to pair(0)

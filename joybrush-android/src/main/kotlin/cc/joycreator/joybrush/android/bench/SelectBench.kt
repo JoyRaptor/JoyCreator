@@ -430,11 +430,20 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                                 undoDepth { pastedDepth ->
                                     val added = all() - before
                                     val pasted = added.singleOrNull()?.let { record(it) }
+                                    // The line it was copied from still stands there, so the copy lies one nudge away: every
+                                    // reading by the same step, whole pixels, and the line otherwise as it was.
+                                    val dx = pasted?.samples?.firstOrNull()?.let { p -> recipe?.samples?.firstOrNull()?.let { p.x - it.x } } ?: 0f
+                                    val dy = pasted?.samples?.firstOrNull()?.let { p -> recipe?.samples?.firstOrNull()?.let { p.y - it.y } } ?: 0f
+                                    val nudge = maxOf(1, Math.round(16f * canvas.resources.displayMetrics.density / canvas.view.zoom)).toFloat()
+                                    val same = recipe != null && pasted != null && pasted.samples.size == recipe.samples.size &&
+                                        pasted.samples.indices.all { i -> val p = pasted.samples[i]; val r = recipe.samples[i]
+                                            abs(p.x - r.x - dx) < .01f && abs(p.y - r.y - dy) < .01f && p.copy(x = r.x, y = r.y) == r }
                                     report("copyPaste", recipe != null && pasted != null && added.size == 1 &&
-                                        pasted.samples == recipe.samples && pasted.colorArgb == recipe.colorArgb &&
+                                        same && abs(dx - nudge) < .01f && abs(dy - nudge) < .01f && pasted.colorArgb == recipe.colorArgb &&
                                         pasted.id != recipe.id && copiedDepth == d0 && pastedDepth == d0 + 1 && lines() == added,
                                         JSONObject().put("added", added.size).put("copySteps", copiedDepth - d0)
-                                            .put("pasteSteps", pastedDepth - copiedDepth))
+                                            .put("pasteSteps", pastedDepth - copiedDepth).put("sameLine", same)
+                                            .put("dx", dx.toDouble()).put("dy", dy.toDouble()).put("nudge", nudge.toDouble()))
                                     shot("09_copy_pasted")
                                     hold { if (pastedDepth > d0) canvas.undo(); ui.postDelayed(next, 650) }
                                 }
@@ -561,21 +570,33 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             }
         }
         step("fingerPansWithBrush") { next ->
-            // K18 / P10 B: once the pen has been seen, one finger PANS while another tool is in hand (with the Select
-            // tool in hand a finger picks and loops like the pen, D1.1, as on the owner's page).
+            // Finger modes (JBF-m2, Draw as shipped): once a pen has been used, one finger beside a brush picks things up; two
+            // slide the page. Neither ever leaves paint, and the brush stays in the hand.
             fun fail(why: String) { report("fingerPansWithBrush", false, JSONObject().put("precondition", why)); next() }
             fun panWithBrush() {
                 val before = all()
-                val (x0, _) = canvas.view.docToScreen(0f, 0f)
+                val target = ids[3]
+                val geo = line(target)?.geometry ?: return fail("no L4")
+                val pts = geo.xs.indices.map { canvas.view.docToScreen(geo.xs[it].toFloat(), geo.ys[it].toFloat()) }
+                val x0 = (pts.minOf { it.first } - .04f * w).coerceAtLeast(.13f * w); val x1 = (pts.maxOf { it.first } + .04f * w).coerceAtMost(.97f * w)
+                val y0 = pts.minOf { it.second } - .04f * h; val y1 = pts.maxOf { it.second } + .04f * h
+                val page0 = canvas.view.docToScreen(0f, 0f)
                 undoDepth { d0 ->
-                    // Plain canvas beyond the left tool strip; preserve the original .27w pan distance.
-                    g.stroke(listOf(SelectGestures.P(0.18f * w, 0.50f * h), SelectGestures.P(0.45f * w, 0.50f * h)), 300, pen = false, settleMs = 600) {
-                        val (x1, _) = canvas.view.docToScreen(0f, 0f)
-                        undoDepth { d1 ->
-                            val drew = d1 != d0 || all() != before
-                            report("fingerPansWithBrush", abs(x1 - x0) > 20f && !drew && tool?.selectToolInHand == false,
-                                JSONObject().put("panPx", x1 - x0).put("drew", drew).put("brushInHand", tool?.selectToolInHand == false))
-                            next()
+                    g.stroke(ellipse((x0 + x1) / 2f, (y0 + y1) / 2f, (x1 - x0) / 2f, (y1 - y0) / 2f), 700, pen = false, settleMs = 700) {
+                        val picked = lines()
+                        val page1 = canvas.view.docToScreen(0f, 0f)
+                        tool?.end()
+                        g.pinch(.55f * w, .45f * h, .25f * w, .25f * w, 400, settleMs = 600, dx = .2f * w) {
+                            val page2 = canvas.view.docToScreen(0f, 0f)
+                            undoDepth { d1 ->
+                                val drew = d1 != d0 || all() != before
+                                val slid = page2.first - page1.first
+                                report("fingerPansWithBrush", target in picked && page1 == page0 && abs(slid - .2f * w) < .05f * w && !drew &&
+                                    tool?.selectToolInHand == false,
+                                    JSONObject().put("onePicksUp", target in picked).put("pageStayed", page1 == page0).put("twoSlidePx", slid.toDouble())
+                                        .put("drew", drew).put("brushInHand", tool?.selectToolInHand == false))
+                                g.pinch(.75f * w, .45f * h, .25f * w, .25f * w, 400, settleMs = 600, dx = -.2f * w) { next() }
+                            }
                         }
                     }
                 }
@@ -698,9 +719,14 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                         waitFor(300, 5000, { all().size == before.size + 1 }) {
                             undoDepth { d1 ->
                                 val pieces = activeLines().mapNotNull { record(it.address) }.filter { it.id == original.id || it.id.startsWith(original.id + "~") }
-                                val kept = pieces.sumOf { it.samples.size } == original.samples.size + pieces.size - 1
+                                // The pieces meet at one reading, made at the cut when no reading was near it; every other is as drawn.
+                                val a = pieces.firstOrNull { it.id == original.id }?.samples.orEmpty()
+                                val b = pieces.firstOrNull { it.id != original.id }?.samples.orEmpty()
+                                val kept = a.size > 1 && b.size > 1 && a.last() == b.first() &&
+                                    (a + b.drop(1) == original.samples || a.dropLast(1) + b.drop(1) == original.samples)
                                 val ok = pieces.size == 2 && kept && d1 == d0 + 1 && (before - all()).isEmpty()
                                 report("sliceEraser", ok, JSONObject().put("pieces", pieces.size).put("everySampleKept", kept)
+                                    .put("readings", "${original.samples.size} to ${a.size} + ${b.size}").put("meet", a.lastOrNull() == b.firstOrNull())
                                     .put("steps", d1 - d0).put("lines", all().size).put("linesBefore", before.size))
                                 canvas.undo()
                                 waitFor(600, 4000, { all() == before }) {

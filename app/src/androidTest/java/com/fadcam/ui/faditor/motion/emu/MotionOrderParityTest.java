@@ -1348,6 +1348,47 @@ public final class MotionOrderParityTest {
                 Math.abs(inPreview - inExport) <= Math.max(0.03, 0.35 * inExport));
     }
 
+    /**
+     * STU-1tp: the same moment of a lyric look shows the same stars, reached by a jump (a paused preview, a scrub) or
+     * played up to (a film). Until 12-24 a jump numbered its stars from 0 and flew them all at the landing moment's
+     * loudness, so the paused preview had other, more and longer streaks than the film.
+     */
+    @Test public void aLyricLookJumpedToHasTheStarsOfThePlayedOne() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File black = new File(app.getCacheDir(), "motion-emu-lyric-black.png");
+        File song = new File(app.getCacheDir(), "motion-emu-lyric-tone.wav");
+        solid(black, Color.BLACK, 640, 360);
+        tone(song, 6);
+        FaditorProject p = lyricProject(black, song, true);
+        com.fadcam.ui.faditor.model.WaveformOverlayInstance o = p.getTimeline().getWaveformOverlays().get(0);
+        String json = com.fadcam.vislab.room.VisLabSession.get(app).lookJson(o.visLookAt(MS));
+        com.fadcam.vislab.studio.StudioWords words = com.fadcam.vislab.studio.StudioWords.of(
+                p.getTimeline().getAudioClips().get(0).getTranscript());
+        com.fadcam.vislab.studio.StudioVis v = com.fadcam.vislab.studio.StudioVis.get(app);
+        File dir = MotionEmu.dir("lyric-jump-or-played");
+        // The song's sound copy is made on the first ask: wait for it, or both hear silence.
+        com.fadcam.vislab.studio.VisControls ctl = com.fadcam.vislab.studio.VisControls.at(o, MS, 16f / 9);
+        v.renderBlocking("lyric-warm", json, Uri.fromFile(song), o.mapToSourceMs(MS), MS, 640, 360, ctl, words, null).recycle();
+        for (int i = 0; i < 100 && !com.fadcam.ui.faditor.waveform.PcmSidecar.isBaked(app, Uri.fromFile(song)); i++) Thread.sleep(100);
+        assertTrue("the song can be heard", com.fadcam.ui.faditor.waveform.PcmSidecar.isBaked(app, Uri.fromFile(song)));
+        Bitmap[] at = new Bitmap[2];
+        for (int route = 0; route < 2; route++) {
+            for (int i = route == 0 ? 0 : 30; i >= 0; i--) {
+                long ms = MS - Math.round(i * 1000.0 / 30);
+                if (at[route] != null) at[route].recycle();
+                at[route] = v.renderBlocking("lyric-route-" + route, json, Uri.fromFile(song), o.mapToSourceMs(ms), ms, 640, 360,
+                        com.fadcam.vislab.studio.VisControls.at(o, ms, 16f / 9), words, null);
+            }
+            MotionEmu.save(at[route], new File(dir, route == 0 ? "jumped.png" : "played.png"));
+        }
+        double off = MotionFootageTransitionTest.differs(at[0], at[1]);
+        String line = "lyric-jump-or-played at " + MS + " ms: " + pct(off) + "% of the picture differs; streaks "
+                + pct(streaks(at[0])) + "% jumped to, " + pct(streaks(at[1])) + "% played";
+        MotionEmu.log(line);
+        assertTrue("a lyric look: its streaks are there: " + line, streaks(at[1]) > 0.01);
+        assertTrue("a lyric look: a jump shows the stars of the film: " + line, off < 0.03);
+    }
+
     /** The share of coloured points away from the words in the middle: the stars' streaks (the dust is grey). */
     private static double streaks(Bitmap b) {
         int hit = 0, of = 0;

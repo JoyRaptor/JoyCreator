@@ -5,6 +5,7 @@ import com.fadcam.FLog;
 import android.media.MediaCodec;
 import android.media.MediaFormat;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
@@ -61,13 +62,22 @@ public class FragmentedMp4MuxerWrapper {
     private int nextFragmentNumber = 0;
     private boolean initSegmentSent = false;
     
-    // CRITICAL FIX: Timestamp normalization to prevent serving 45+ minute old video
-    // MediaCodec timestamps accumulate across recording sessions (based on system uptime)
-    // We must normalize them to start from 0 for each new recording
-    private final android.util.SparseArray<Long> timestampOffsets = new android.util.SparseArray<>();
-    private boolean timestampOffsetsInitialized = false;
-    // Track how many samples logged per track to avoid log spam
-    private final android.util.SparseArray<Integer> trackSampleLogs = new android.util.SparseArray<>();
+    /** Times in the file begin at 0, one 0 for pictures and sound (AUD-rec); made when the tracks are known. */
+    @Nullable private TakeZero zero;
+    private boolean goesOn, follows;
+    @Nullable private TakeZero.Shared shared;
+
+    /** This file goes on where another one of the same take ended: nothing is left out at the join. Before {@link #start}. */
+    public void goesOn() { goesOn = true; }
+
+    /** The first film of a take that makes two: the other one begins at the same moment. Before {@link #start}. */
+    public void leads(@Nullable TakeZero.Shared s) { shared = s; }
+
+    /** The second film of a take that makes two. Before {@link #start}. */
+    public void follows(@Nullable TakeZero.Shared s) {
+        shared = s;
+        follows = s != null;
+    }
 
     /**
      * Creates a FragmentedMp4MuxerWrapper with a file path.
@@ -232,6 +242,10 @@ public class FragmentedMp4MuxerWrapper {
                 FLog.w(TAG, "Failed to add timestamp metadata", e);
             }
 
+            zero = new TakeZero(videoTrackIndex >= 0 && audioTrackIndex >= 0,
+                    (track, data, atUs, flags) -> muxer.writeSampleData(track, data, new androidx.media3.muxer.BufferInfo(atUs, data.remaining(), flags)));
+            if (goesOn) zero.goesOn();
+            if (follows) zero.follows(shared); else zero.leads(shared);
             started = true;
 
             // CRITICAL: Force flush to disk so moov atom is written immediately
@@ -264,57 +278,7 @@ public class FragmentedMp4MuxerWrapper {
             }
 
             try {
-            // CRITICAL FIX: Normalize timestamps to start from 0 for each recording
-            // MediaCodec provides timestamps based on system uptime which accumulates across sessions
-            // This causes HLS players to show 45+ minute old timestamps
-            if (!timestampOffsetsInitialized) {
-                // First sample for this track - use its timestamp as the offset
-                Long offset = timestampOffsets.get(trackIndex);
-                if (offset == null) {
-                    timestampOffsets.put(trackIndex, bufferInfo.presentationTimeUs);
-                    // timestamp offset initialized for this track
-                }
-                
-                // Check if all tracks have offsets
-                if (timestampOffsets.size() >= trackCount) {
-                    timestampOffsetsInitialized = true;
-                    FLog.i(TAG, "✅ All track timestamp offsets initialized - timestamps will now start from 0");
-                }
-            }
-            
-            // Normalize timestamp by subtracting the offset for this track
-            Long offset = timestampOffsets.get(trackIndex);
-            long normalizedPresentationTimeUs = offset != null ? 
-                (bufferInfo.presentationTimeUs - offset) : bufferInfo.presentationTimeUs;
-
-            // DEBUG: Log keyframes and first few samples with normalized PTS for diagnostics
-            boolean isKeyFrame = (bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
-            int logCount = trackSampleLogs.get(trackIndex, 0);
-            // Verbose logging reduced per user request - only log first 3 samples to verify initialization
-            if (logCount < 3) {
-                // [MUXER] PTS normalize logging removed (was noisy)
-                trackSampleLogs.put(trackIndex, logCount + 1);
-            }
-            
-            // VLC debugging logs - reduced verbosity (was spamming hundreds of lines)
-            // Uncomment for VLC-specific debugging:
-            // if (trackIndex == audioTrackIndex && audioTrackIndex != -1 && logCount < 5) {
-            //     FLog.d(TAG, String.format("[VLC-AUDIO] Sample #%d: pts=%dus, size=%d, origFlags=0x%X, hasKeyFlag=%b",
-            //         logCount, normalizedPresentationTimeUs, bufferInfo.size, bufferInfo.flags, isKeyFrame));
-            // }
-            // if (trackIndex == videoTrackIndex && videoTrackIndex != -1 && isKeyFrame && logCount < 10) {
-            //     FLog.w(TAG, String.format("[VLC-VIDEO-KEY] Sample #%d: pts=%dus, size=%d, origFlags=0x%X - VIDEO KEYFRAME",
-            //         logCount, normalizedPresentationTimeUs, bufferInfo.size, bufferInfo.flags));
-            // }
-            
-            // Convert MediaCodec.BufferInfo to Media3 BufferInfo with normalized timestamp
             int flags = convertFlags(bufferInfo.flags, trackIndex);
-            androidx.media3.muxer.BufferInfo media3BufferInfo =
-                new androidx.media3.muxer.BufferInfo(
-                    normalizedPresentationTimeUs,  // Use normalized timestamp
-                    bufferInfo.size,
-                    flags
-                );
 
             // Position the buffer correctly for the muxer.
             // IMPORTANT: The caller (GLRecordingPipeline) pre-positions the buffer:
@@ -344,11 +308,23 @@ public class FragmentedMp4MuxerWrapper {
             }
             // Else: buffer is already correctly positioned by caller, use as-is
 
-            muxer.writeSampleData(trackIndex, data, media3BufferInfo);
-            } catch (MuxerException e) {
+            zero.add(trackIndex == videoTrackIndex, trackIndex, data, bufferInfo.presentationTimeUs, flags,
+                    (bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0, android.os.SystemClock.elapsedRealtime());
+            } catch (Exception e) {
                 FLog.e(TAG, "Failed to write sample data", e);
                 throw new RuntimeException("Failed to write sample data: " + e.getMessage(), e);
             }
+        }
+    }
+
+    /** What still waited for the first picture goes into the file before it is finished. */
+    private void keepWaiting() {
+        TakeZero z = zero;
+        if (z == null) return;
+        try {
+            z.finish();
+        } catch (Exception e) {
+            FLog.e(TAG, "What waited for the first picture could not be written", e);
         }
     }
 
@@ -370,6 +346,7 @@ public class FragmentedMp4MuxerWrapper {
             try {
                 // Media3's FragmentedMp4Muxer.close() automatically creates the final fragment
                 // and finalizes all track durations. No need to manually write EOS samples.
+                keepWaiting();
                 muxer.close();
                 // CRITICAL: Mark as not started so release() does not attempt a second muxer.close(),
                 // which would corrupt the file with a duplicate/empty final fragment.
@@ -398,6 +375,7 @@ public class FragmentedMp4MuxerWrapper {
 
             try {
                 if (started) {
+                    keepWaiting();
                     try {
                         muxer.close();
                     } catch (MuxerException e) {

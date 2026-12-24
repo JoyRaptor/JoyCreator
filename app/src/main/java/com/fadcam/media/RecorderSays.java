@@ -76,6 +76,13 @@ public final class RecorderSays {
         return new MicReader.Tell() {
             @Override public void nothing(boolean switchedOff) { warn(c, switchedOff ? R.string.mic_switched_off : R.string.mic_gives_nothing); }
             @Override public void back() { tell(c, R.string.mic_is_back); }
+
+            @Override public boolean allowed() {
+                android.app.AppOpsManager ops = (android.app.AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
+                if (ops == null) return true;
+                int mode = ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_RECORD_AUDIO, android.os.Process.myUid(), c.getPackageName());
+                return mode != android.app.AppOpsManager.MODE_IGNORED && mode != android.app.AppOpsManager.MODE_ERRORED;
+            }
         };
     }
 }

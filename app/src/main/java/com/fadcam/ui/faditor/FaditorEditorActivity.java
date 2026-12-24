@@ -15140,7 +15140,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // captionMultiContainer — the video branch must not hide it while audio multi overlays
         // live inside it (bug: 3-track music captions vanished whenever the video clip under the
         // playhead had ≤1 binding).
-        AudioClip tickActiveAudio = captionsActive ? findAudioClipAtTimelineMs(absoluteMs) : null;
+        AudioClip tickActiveAudio = captionsActive ? captionedSoundAt(absoluteMs) : null;
+        if (captionsActive) showOtherSoundCaptions(absoluteMs, tickActiveAudio);
         boolean hasMultiAudio = tickActiveAudio != null && tickActiveAudio.getCaptionBindings().size() > 1;
         if (captionsActive) {
             Clip phClip = clipUnderPlayhead();
@@ -15171,6 +15172,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         bindCaptionData(phClip);
                     }
                     long capSrc = captionSourceMs(phClip, positionInCurrentSegmentMs);
+                    captionOverlay.setWindow(phClip.getInPointMs(), phClip.getOutPointMs());
                     captionOverlay.setTransitionFade(captionTransitionFade(phClip, absoluteMs));   // STU-5g
                     captionOverlay.setActiveSourceMs(capSrc, captionSpanLocalMs(phClip, positionInCurrentSegmentMs));
                     if (captionOverlay.getVisibility() != View.VISIBLE) captionOverlay.setVisibility(View.VISIBLE);
@@ -15396,24 +15398,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         }
 
-        // Apply caption style keyframe to the caption overlay each tick.
-        if (captionOverlay != null) {
+        // Apply caption style keyframe each tick, to the clip's first track (as the film does). With several tracks that
+        // is one of the captionOverlays: the single layer was styled and shown instead, with an earlier clip's words.
+        if (captionsActive) {
             Clip cc = clipUnderPlayhead();
-            if (cc != null && cc.hasCaptionStyleKeyframes() && cc.isCaptionsEnabled()) {
+            com.fadcam.ui.faditor.transcript.CaptionOverlayView first = cc == null ? null
+                    : cc.getCaptionBindings().size() > 1 ? captionOverlayForBinding(0) : captionOverlay;
+            if (first != null && cc.hasCaptionStyleKeyframes() && cc.isCaptionsEnabled()) {
                 String sid = cc.captionStyleAtClipMs(positionInCurrentSegmentMs);
                 if ("hidden".equals(sid)) {
-                    if (captionOverlay.getVisibility() == View.VISIBLE) {
-                        captionOverlay.setVisibility(View.GONE);
+                    if (first.getVisibility() == View.VISIBLE) {
+                        first.setVisibility(View.GONE);
                     }
                 } else {
                     com.fadcam.ui.faditor.transcript.CaptionStyle cs =
                             com.fadcam.ui.faditor.transcript.CaptionStyle.byId(sid);
-                    captionOverlay.setStyle(cs);
-                    // Only reveal if we're in a clip that supports captions
-                    // (the higher-level captionsActive check handles this).
-                    if (captionOverlay.getVisibility() != View.VISIBLE && captionsActive) {
-                        captionOverlay.setVisibility(View.VISIBLE);
-                    }
+                    first.setStyle(cs);
+                    if (first.getVisibility() != View.VISIBLE) first.setVisibility(View.VISIBLE);
                 }
             }
         }
@@ -16742,6 +16743,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             2.5f,   // restFrameView            STU-7 §K.3: the exact frame at rest covers the
                     //                          composed picture, under captions and handles
                     //                          (inserted 11-28; the six below moved up 0.5)
+            2.75f,  // otherSoundCaptions       the other captioned sounds, beneath the one with the handles
             3.0f,   // audio_caption_overlay
             3.5f,   // caption_overlay
             4.0f,   // captionMultiContainer
@@ -16776,6 +16778,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 spriteOverlayView,
                 overlayLayer,
                 restFrameView,
+                otherSoundCaptions,
                 audioCaptionOverlay,
                 captionOverlay,
                 captionMultiContainer,
@@ -20192,6 +20195,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (cc != null && cc.isCaptionsEnabled() && cc.hasTranscript()) {
                 bindCaptionData(cc);
             }
+            refreshCaptionsAfterTranscriptEdit(false);   // the clip on screen need not be the selected one
         }
         // The AUDIO caption overlay was never re-bound here, so undoing an audio caption
         // edit left the preview showing the un-undone state. Latent while size wasn't
@@ -24926,12 +24930,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (com.fadcam.ui.faditor.transcript.CaptionOverlayView v : audioCaptionOverlays) v.invalidate();
             if (captionOverlay != null) captionOverlay.invalidate();
             if (audioCaptionOverlay != null) audioCaptionOverlay.invalidate();
+            showOtherSoundCaptions(lastPlayheadAbsoluteMs, captionedSoundAt(lastPlayheadAbsoluteMs));
             return;
         }
         Clip vc = getSelectedClip();
         if (vc != null && vc.hasTranscript()) bindCaptionData(vc);
         AudioClip ac = audioCaptionClipId != null ? findAudioClipById(audioCaptionClipId) : null;
-        if (ac == null) ac = findAudioClipAtTimelineMs(Math.max(0L, lastPlayheadAbsoluteMs));
+        if (ac == null) ac = captionedSoundAt(Math.max(0L, lastPlayheadAbsoluteMs));
         if (ac != null && ac.hasTranscript()) bindAudioCaptionData(ac);
         for (com.fadcam.ui.faditor.transcript.CaptionOverlayView v : captionOverlays) v.invalidate();
         for (com.fadcam.ui.faditor.transcript.CaptionOverlayView v : audioCaptionOverlays) v.invalidate();
@@ -49940,59 +49945,71 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // the export correctly drew "is very cute" in the first and "she is white" in the
     // second. The user saw words in the preview that the render would never contain.
     //
-    // Transcript.windowed() allocates a NEW Transcript on every call (sharing the same
-    // TranscriptWord references). Binding it directly would hand CaptionOverlayView a
-    // different instance on every re-bind, which defeats the identity check that stops
-    // setData() resetting the active word — i.e. it would silently reintroduce the
-    // "captions vanish on any re-bind while paused" bug fixed in eaff34b. Hence the cache:
-    // the same clip at the same trim must yield the SAME object.
-    //
-    // The key includes the word count and the source transcript's identity so switching
-    // transcript VERSION or gaining words re-windows; strike edits need no invalidation
-    // because the word objects are shared with the source.
-    @Nullable private String captionWindowKey;
-    @Nullable private com.fadcam.ui.faditor.transcript.Transcript captionWindowCache;
-    @Nullable private String audioCaptionWindowKey;
-    @Nullable private com.fadcam.ui.faditor.transcript.Transcript audioCaptionWindowCache;
+    // CaptionOverlayView keeps the whole transcript and the trim, and cuts (and cuts again when the words change) by
+    // itself: a cut kept here went stale whenever an edit's caller did not know to ask for a new one (12-24).
 
-    private static String captionWindowKeyFor(
-            @NonNull String ownerId, long inMs, long outMs,
-            @NonNull com.fadcam.ui.faditor.transcript.Transcript full) {
-        // contentSignature(), not just words.size(): a word RETIMED or RETYPED keeps the count
-        // and the identity, and windowed() copies the word REFERENCES — so the cached window
-        // held the pre-edit TranscriptWord objects and the preview drew the old text/timing
-        // until the count happened to change. That is the "edits take a while to proliferate"
-        // half of the staleness report.
-        return ownerId + '|' + inMs + '|' + outMs + '|' + full.words.size()
-                + '|' + System.identityHashCode(full)
-                + '|' + full.contentSignature();
+    /** The words the clip's one caption track shows: the track's own transcript, which need not be the one open in the panel. */
+    @Nullable
+    private static com.fadcam.ui.faditor.transcript.Transcript captionedWordsOf(@NonNull Clip clip) {
+        if (clip.getCaptionBindings().isEmpty()) return clip.getTranscript();
+        com.fadcam.ui.faditor.transcript.NamedTranscript nt = clip.transcriptForBinding(clip.getCaptionBindings().get(0));
+        return nt == null ? null : nt.transcript;
     }
 
     @Nullable
-    private com.fadcam.ui.faditor.transcript.Transcript windowedCaptionsFor(@NonNull Clip clip) {
-        com.fadcam.ui.faditor.transcript.Transcript full = clip.getTranscript();
-        if (full == null) return null;
-        String key = captionWindowKeyFor(
-                clip.getId(), clip.getInPointMs(), clip.getOutPointMs(), full);
-        if (captionWindowCache == null || !key.equals(captionWindowKey)) {
-            captionWindowKey = key;
-            captionWindowCache = full.windowed(clip.getInPointMs(), clip.getOutPointMs());
-        }
-        return captionWindowCache;
+    private static com.fadcam.ui.faditor.transcript.Transcript captionedWordsOf(@NonNull AudioClip clip) {
+        if (clip.getCaptionBindings().isEmpty()) return clip.getTranscript();
+        com.fadcam.ui.faditor.transcript.NamedTranscript nt = clip.transcriptForBinding(clip.getCaptionBindings().get(0));
+        return nt == null ? null : nt.transcript;
     }
 
+    /** Whether any of the clip's caption tracks is on (isCaptionsEnabled asks the first alone). */
+    private static boolean anyCaptionOn(@NonNull Clip clip) {
+        if (clip.getCaptionBindings().isEmpty()) return clip.isCaptionsEnabled();
+        for (Clip.CaptionBinding b : clip.getCaptionBindings()) if (b.enabled) return true;
+        return false;
+    }
+
+    /**
+     * The sound whose captions the editor's own layers show at {@code ms}: the one they are on already, else the first
+     * captioned one, null when there is none. (The first sound of all was taken, captioned or not: music under a
+     * voice-over hid the voice's captions, which the film drew.)
+     */
     @Nullable
-    private com.fadcam.ui.faditor.transcript.Transcript windowedCaptionsFor(
-            @NonNull AudioClip clip) {
-        com.fadcam.ui.faditor.transcript.Transcript full = clip.getTranscript();
-        if (full == null) return null;
-        String key = captionWindowKeyFor(
-                clip.getId(), clip.getInPointMs(), clip.getOutPointMs(), full);
-        if (audioCaptionWindowCache == null || !key.equals(audioCaptionWindowKey)) {
-            audioCaptionWindowKey = key;
-            audioCaptionWindowCache = full.windowed(clip.getInPointMs(), clip.getOutPointMs());
+    private AudioClip captionedSoundAt(long ms) {
+        if (project == null) return null;
+        java.util.List<AudioClip> on = com.fadcam.ui.faditor.transcript.OtherSoundCaptions.captionedAt(
+                project.getTimeline().getAudioClips(), ms);
+        for (AudioClip a : on) if (a.getId().equals(audioCaptionClipId)) return a;
+        return on.isEmpty() ? null : on.get(0);
+    }
+
+    /** The other captioned sounds at {@code ms}, besides {@code first} (made when there first is one). */
+    @Nullable private com.fadcam.ui.faditor.transcript.OtherSoundCaptions otherSoundCaptions;
+
+    private void showOtherSoundCaptions(long ms, @Nullable AudioClip first) {
+        if (project == null) return;
+        java.util.List<AudioClip> others = com.fadcam.ui.faditor.transcript.OtherSoundCaptions.captionedAt(
+                project.getTimeline().getAudioClips(), ms);
+        others.remove(first);
+        if (otherSoundCaptions == null) {
+            android.view.ViewGroup host = findViewById(R.id.player_container);
+            if (others.isEmpty() || host == null) return;
+            otherSoundCaptions = new com.fadcam.ui.faditor.transcript.OtherSoundCaptions(this,
+                    new com.fadcam.ui.faditor.transcript.OtherSoundCaptions.Host() {
+                        @NonNull @Override public android.graphics.RectF canvasRect() { return computeCanvasRect(); }
+                        @Override public boolean yieldsTouchAt(float x, float y) { return textEditingBoxAt(x, y); }
+                        @Override public void onTapped(@NonNull AudioClip sound, int track) {
+                            bindAudioCaptionData(sound);   // it becomes the one with the handles
+                            selectCaptionBinding(null, sound, track);
+                            updateCurrentTimeDisplay(lastSourcePositionInSegmentMs);
+                        }
+                    });
+            host.addView(otherSoundCaptions, new android.widget.FrameLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT));
+            applyPreviewStackElevations();
         }
-        return audioCaptionWindowCache;
+        otherSoundCaptions.show(others, ms);
     }
 
     private void bindCaptionData(@NonNull Clip clip) {
@@ -50014,7 +50031,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         captionOverlay.setCaptionAnimation(clip.getCaptionAnimPreset(),
                 clip.getCaptionAnimGranularity(),
                 clip.getCaptionAnimInPct(), clip.getCaptionAnimOutPct());
-        captionOverlay.setData(windowedCaptionsFor(clip),
+        captionOverlay.setData(captionedWordsOf(clip), clip.getInPointMs(), clip.getOutPointMs(),   // audit 2.4: the film's words
                 com.fadcam.ui.faditor.transcript.CaptionStyle.byId(clip.getCaptionStyleId()),
                 new com.fadcam.ui.faditor.transcript.CaptionOverlayView.Callback() {
                     @Override public boolean yieldsTouchAt(float x, float y) { return textEditingBoxAt(x, y); }
@@ -50103,9 +50120,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!clip.getCaptionBindings().isEmpty()) {
             Clip.CaptionBinding b0 = clip.getCaptionBindings().get(0);
             captionOverlay.setBoxWidthFraction(b0.boxWidthFraction);
+            captionOverlay.setAnchor(b0.anchor);
+            captionOverlay.setJustify(b0.justify);
             // FADE_KNOBS §2.5 — legacy single-overlay path gets the same fade as the multi one.
             captionOverlay.setCaptionFade(b0.fadeInMs, b0.fadeOutMs,
                     Math.max(1L, clip.getVisualDurationMs()));
+        } else {   // the layer moves from clip to clip: nothing of the last one's stays
+            captionOverlay.setBoxWidthFraction(0.9f);
+            captionOverlay.setAnchor(0);
+            captionOverlay.setJustify(0);
+            captionOverlay.setCaptionFade(0L, 0L, 1L);
         }
     }
 
@@ -50120,7 +50144,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         audioCaptionClipId = clip.getId();
         highlightActiveCaptionChip(clip.getCaptionStyleId());
-        audioCaptionOverlay.setData(windowedCaptionsFor(clip),   // audit 2.4 — match export
+        // The words' motion too: only a change of it was passed on, so a saved project opened with still words.
+        audioCaptionOverlay.setCaptionAnimation(clip.getCaptionAnimPreset(), clip.getCaptionAnimGranularity(),
+                clip.getCaptionAnimInPct(), clip.getCaptionAnimOutPct());
+        audioCaptionOverlay.setData(captionedWordsOf(clip), clip.getInPointMs(), clip.getOutPointMs(),   // audit 2.4 — match export
                 com.fadcam.ui.faditor.transcript.CaptionStyle.byId(clip.getCaptionStyleId()),
                 new com.fadcam.ui.faditor.transcript.CaptionOverlayView.Callback() {
                     @Override public boolean yieldsTouchAt(float x, float y) { return textEditingBoxAt(x, y); }
@@ -50196,9 +50223,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!clip.getCaptionBindings().isEmpty()) {
             AudioClip.CaptionBinding b0 = clip.getCaptionBindings().get(0);
             audioCaptionOverlay.setBoxWidthFraction(b0.boxWidthFraction);
+            audioCaptionOverlay.setAnchor(b0.anchor);
+            audioCaptionOverlay.setJustify(b0.justify);
             // FADE_KNOBS §2.5 — legacy single-overlay audio path.
             audioCaptionOverlay.setCaptionFade(b0.fadeInMs, b0.fadeOutMs,
                     Math.max(1L, clip.getTrimmedDurationMs()));
+        } else {
+            audioCaptionOverlay.setBoxWidthFraction(0.9f);
+            audioCaptionOverlay.setAnchor(0);
+            audioCaptionOverlay.setJustify(0);
+            audioCaptionOverlay.setCaptionFade(0L, 0L, 1L);
         }
     }
 
@@ -50304,11 +50338,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!audioMulti) captionMultiContainer.setVisibility(View.GONE);
             return;
         }
+        captionsActive = true;   // the first track of a project may be the one being added
         captionMultiContainer.setVisibility(View.VISIBLE);
         for (int i = 0; i < bindings.size(); i++) {
             Clip.CaptionBinding b = bindings.get(i);
             if (!b.enabled) continue;
-            if ("hidden".equals(b.styleId)) continue;
+            if ("hidden".equals(b.styleId) && !(i == 0 && clip.hasCaptionStyleKeyframes())) continue;
             com.fadcam.ui.faditor.transcript.NamedTranscript nt = clip.transcriptForBinding(b);
             if (nt == null || nt.transcript == null || nt.transcript.isEmpty()) continue;
             com.fadcam.ui.faditor.transcript.CaptionOverlayView v = new com.fadcam.ui.faditor.transcript.CaptionOverlayView(this);
@@ -50316,10 +50351,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT));
             final int bindingIdx = i;
-            com.fadcam.ui.faditor.transcript.Transcript win = nt.transcript.windowed(clip.getInPointMs(), clip.getOutPointMs());
             v.setCaptionAnimation(clip.getCaptionAnimPreset(), clip.getCaptionAnimGranularity(),
                     clip.getCaptionAnimInPct(), clip.getCaptionAnimOutPct());
-            v.setData(win, com.fadcam.ui.faditor.transcript.CaptionStyle.byId(b.styleId),
+            v.setData(nt.transcript, clip.getInPointMs(), clip.getOutPointMs(), com.fadcam.ui.faditor.transcript.CaptionStyle.byId(b.styleId),
                     new com.fadcam.ui.faditor.transcript.CaptionOverlayView.Callback() {
                         @Override public boolean yieldsTouchAt(float x, float y) { return textEditingBoxAt(x, y); }
                         @NonNull @Override public android.graphics.RectF getVideoContentRect() { return computeCanvasRect(); }
@@ -50414,6 +50448,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         // Mirror the video rebuild: overlays were just re-created in the shared container.
+        captionsActive = true;
         captionMultiContainer.setVisibility(View.VISIBLE);
         com.fadcam.FLog.d("CAPMULTI", "rebuildAudio: bindings=" + bindings.size());
         for (int i = 0; i < bindings.size(); i++) {
@@ -50427,13 +50462,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT));
             final int bindingIdx = i;
-            com.fadcam.ui.faditor.transcript.Transcript win = nt.transcript.windowed(clip.getInPointMs(), clip.getOutPointMs());
             // Motion presets on an AUDIO-bound caption track: the video rebuild has always done
             // this and the audio one never did, so a picked preset saved and rendered nothing.
             // Set BEFORE setData so the first frame drawn already carries it.
             v.setCaptionAnimation(clip.getCaptionAnimPreset(), clip.getCaptionAnimGranularity(),
                     clip.getCaptionAnimInPct(), clip.getCaptionAnimOutPct());
-            v.setData(win, com.fadcam.ui.faditor.transcript.CaptionStyle.byId(b.styleId),
+            v.setData(nt.transcript, clip.getInPointMs(), clip.getOutPointMs(), com.fadcam.ui.faditor.transcript.CaptionStyle.byId(b.styleId),
                     new com.fadcam.ui.faditor.transcript.CaptionOverlayView.Callback() {
                         @Override public boolean yieldsTouchAt(float x, float y) { return textEditingBoxAt(x, y); }
                         @NonNull @Override public android.graphics.RectF getVideoContentRect() { return computeCanvasRect(); }
@@ -50553,7 +50587,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long absoluteMs = Math.max(0L, lastPlayheadAbsoluteMs);
         if (!audioCaptionOverlays.isEmpty()) {
             AudioClip ac = audioCaptionClipId != null ? findAudioClipById(audioCaptionClipId) : null;
-            if (ac == null) ac = findAudioClipAtTimelineMs(absoluteMs);
+            if (ac == null) ac = captionedSoundAt(absoluteMs);
             if (ac != null) {
                 long audioLocalMs = ac.timelineToSourceMs(absoluteMs);   // STU-8p: at the clip's speed
                 long audioSpanLocalMs = absoluteMs - ac.getOffsetMs();
@@ -50638,7 +50672,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // First try to restore a video clip with captions.
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip clip = tl.getClip(i);
-            if (clip.isCaptionsEnabled() && clip.hasTranscript()) {
+            if (anyCaptionOn(clip) && clip.hasTranscript()) {
                 currentTranscript = clip.getTranscript();
                 transcriptClipId = clip.getId();
                 activeCaptionIsAudio = false;
@@ -50649,7 +50683,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Fallback to audio-clip captions.
         if (audioCaptionOverlay != null) {
             for (AudioClip ac : tl.getAudioClips()) {
-                if (ac.isCaptionsEnabled() && ac.hasTranscript()) {
+                if (com.fadcam.ui.faditor.transcript.OtherSoundCaptions.draws(ac)) {
                     currentTranscript = ac.getTranscript();
                     transcriptClipId = ac.getId();
                     activeCaptionIsAudio = true;

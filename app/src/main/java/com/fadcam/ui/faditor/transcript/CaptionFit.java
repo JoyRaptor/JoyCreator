@@ -121,11 +121,14 @@ public final class CaptionFit {
                 ? CaptionPhrases.ofSlides(transcript)
                 : CaptionPhrases.of(transcript, style.maxWords);
         if (grouping.phrases.isEmpty()) return authoredSize;
+        m = remembering(m);
         float fittedMin = authoredSize;
         boolean first = true;
         for (int i = 0; i < grouping.phrases.size(); i++) {
             List<String> words = grouping.layoutWords(i);
             if (words.isEmpty()) continue;
+            // Fits at the size the phrases before it need: it changes nothing.
+            if (!first && fits(words, fittedMin, boxW, boxH, style.fitMaxLines, m, style.pill)) continue;
             float fitted = fitSizeForWords(words, authoredSize, boxW, boxH,
                     style.fitMinScale, style.fitMaxLines, m, style.pill);
             if (first) { fittedMin = fitted; first = false; }
@@ -133,6 +136,37 @@ public final class CaptionFit {
             if (fittedMin <= authoredSize * clampMinScale(style.fitMinScale) + 0.5f) break;
         }
         return first ? authoredSize : fittedMin;
+    }
+
+    /**
+     * The same measurer, measuring each different word once per size: a three-hour talk says 27,000 words but only some
+     * thousands of different ones, and nearly all of them are asked for at one size.
+     */
+    @NonNull
+    private static Measurer remembering(@NonNull Measurer m) {
+        return new Measurer() {
+            private final java.util.HashMap<String, Float> widths = new java.util.HashMap<>();
+            private float size = Float.NaN, height;
+
+            private void at(float textSizePx) {
+                if (textSizePx == size) return;
+                size = textSizePx;
+                widths.clear();
+                height = m.lineHeight(textSizePx);
+            }
+
+            @Override public float widthOf(@NonNull String text, float textSizePx) {
+                at(textSizePx);
+                Float w = widths.get(text);
+                if (w == null) widths.put(text, w = m.widthOf(text, textSizePx));
+                return w;
+            }
+
+            @Override public float lineHeight(float textSizePx) {
+                at(textSizePx);
+                return height;
+            }
+        };
     }
 
     private static float clampMinScale(float s) {

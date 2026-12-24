@@ -56,7 +56,7 @@ class BrushFileTest {
         assertEquals("\"holiday\" isn't a brush file JoyBrush can read. It takes Photoshop, Procreate, Krita and MyPaint brushes.", notBrush.sentence)
         val broken = BrushFileImport.run("Broken.abr", byteArrayOf(0, 6, 0, 2, 1))
         assertTrue(broken.brushes.isEmpty())
-        assertEquals("None of the brushes in \"Broken\" could come across. Nothing was added.", broken.sentence)
+        assertEquals("None of the brushes in \"Broken\" could come across. Nothing was added. The file may be damaged or only half downloaded.", broken.sentence)
         assertTrue(broken.reasons.isNotEmpty())
     }
 
@@ -83,7 +83,7 @@ class BrushFileTest {
         for (name in listOf("e.abr", "e.brush", "e.brushset", "e.kpp", "e.bundle", "e.myb")) {
             val r = BrushFileImport.run(name, ByteArray(0))
             assertTrue(r.brushes.isEmpty(), name)
-            assertEquals("None of the brushes in \"e\" could come across. Nothing was added.", r.sentence, name)
+            assertEquals("None of the brushes in \"e\" could come across. Nothing was added. The file may be damaged or only half downloaded.", r.sentence, name)
             assertFalse(r.sentence.contains("Exception"), name)
         }
         assertTrue(BrushFileImport.run(null, ByteArray(0)).sentence.startsWith("\"this file\""))

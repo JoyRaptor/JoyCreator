@@ -33,6 +33,7 @@ public class ShareInterruptedTest extends EdgeChecks {
         AudioManager am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
 
+        if (!emulator()) {                                  // (a film being made in software drawing stalls the whole emulator)
         step("notice", () -> {
             VisLabActivity a = open(VisLabActivity.class, new Intent());
             if (emulator()) RoomPicks.still(a);
@@ -64,8 +65,9 @@ public class ShareInterruptedTest extends EdgeChecks {
             Emu.clickText("=Stop", 10_000);
             check(until(40_000, () -> !busy()), "stop: and stops too");
         });
+        }
         step("song gone", () -> {
-            VisLabActivity a = Emu.resumed(VisLabActivity.class, 10_000);
+            VisLabActivity a = emulator() ? open(VisLabActivity.class, new Intent()) : Emu.resumed(VisLabActivity.class, 10_000);
             java.io.File song = new java.io.File(out, "Gone song.m4a");
             try (java.io.InputStream in = app.getAssets().open("vislab/demo/vislab_demo.m4a"); java.io.OutputStream o = new java.io.FileOutputStream(song)) {
                 byte[] b = new byte[65536];
@@ -73,6 +75,7 @@ public class ShareInterruptedTest extends EdgeChecks {
             }
             ui(() -> call(a, "useSource", 2, android.net.Uri.fromFile(song)));
             Emu.sleep(3000);
+            RoomPicks.still(a);
             check(song.delete(), "song gone: deleted while it plays");
             begin();
             check(Emu.find("can’t be read any more", 10_000) != null || Emu.find("can't be read any more", 1000) != null, "song gone: he says the song cannot be read");

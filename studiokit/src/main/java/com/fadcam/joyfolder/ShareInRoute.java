@@ -24,6 +24,8 @@ public final class ShareInRoute {
         DRAWING,
         /** A look file: {@code .vis.json}, {@code .text.json}, {@code .grade.json} and the other look endings. */
         LOOK,
+        /** A colour set ({@code .palette.json}): filed where JoyBrush's colour wheel and the full picker read. */
+        PALETTE,
         /** A plain document ({@code .md}, {@code .markdown}, {@code .txt}): new work at the top, like a drawing (DOC-1c). */
         DOCUMENT,
         /** A {@code .joypack}: the pack screen installs it. */
@@ -43,6 +45,7 @@ public final class ShareInRoute {
         FileKind kind = FileKind.of(name);
         if (kind == FileKind.DRAWING) return Home.DRAWING;
         if (kind == FileKind.LOOK) return Home.LOOK;
+        if (kind == FileKind.PALETTE) return Home.PALETTE;
         if (DocText.isDoc(name)) return Home.DOCUMENT;
         // A brush file is imported from JoyBrush's Brushes screen, not filed (BIM-g): never "media", even with no type.
         if (isBrushFile(name)) return Home.UNSUPPORTED;
@@ -63,6 +66,7 @@ public final class ShareInRoute {
             case DRAWING: return Placement.What.NEW_WORK;
             case DOCUMENT: return Placement.What.NEW_WORK;
             case LOOK:    return Placement.What.SUPPLY;
+            case PALETTE: return Placement.What.SUPPLY;
             default:      return null;
         }
     }
@@ -72,6 +76,7 @@ public final class ShareInRoute {
         switch (h) {
             case DRAWING: return FileKind.DRAWING;
             case LOOK:    return FileKind.LOOK;
+            case PALETTE: return FileKind.PALETTE;
             case DOCUMENT: return FileKind.DOCUMENT;
             default:      return null;
         }

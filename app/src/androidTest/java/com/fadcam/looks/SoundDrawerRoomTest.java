@@ -99,6 +99,7 @@ public final class SoundDrawerRoomTest {
                 if (dp < 190) wrong.append(what).append(": only ").append(Math.round(dp)).append(" dp high; ");
                 if (turn == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE && shown(close).size() != buttons) wrong.append(what).append(": the small window went blank; ");
             }
+            if (turn == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE) wrong.append(useful(name));
             Look.main(() -> drawer().hide());
             Look.sleep(1500);
             shot(name + "_3_after");
@@ -107,6 +108,56 @@ public final class SoundDrawerRoomTest {
         } finally {
             ui.edit().putBoolean("coachmark_item_gestures_shown", coached).commit();
         }
+    }
+
+    /**
+     * What a low drawer gives its tab (Effects is open). A finger's drag in it leaves 135 dp for the rows, the tabs and the close
+     * button stay in reach, MORE brings the end, and a tap folds it to a strip instead of an empty box.
+     */
+    private String useful(String name) throws Exception {
+        StringBuilder wrong = new StringBuilder();
+        float d = Look.app().getResources().getDisplayMetrics().density;
+        android.widget.ScrollView[] body = new android.widget.ScrollView[1];
+        Look.main(() -> body[0] = (android.widget.ScrollView) Look.get(drawer(), "bodyScroll"));
+        if (Look.placeNow(drawer()).height() / d > 280) return "";     // a tall one has the room anyway
+        Rect b = Look.placeNow(drawer());
+        int x = b.left + b.width() / 3;
+        Look.swipe(x, b.bottom - 40 * d, x, b.bottom - 110 * d, 600);
+        Look.sleep(1200);
+        shot(name + "_4_scrolled");
+        View tabs = (View) Look.get(drawer(), "tabLine"), host = (View) Look.get(drawer(), "contentHost"), grip = (View) ((View) Look.get(drawer(), "moreHint")).getParent();
+        float rows = (Look.placeNow(grip).top - Look.placeNow(tabs).bottom) / d;
+        if (rows < 135) wrong.append("only ").append(Math.round(rows)).append(" dp for the rows; ");
+        if (Look.placeNow(tabs).top < b.top - 1) wrong.append("the tabs went off the top; ");
+        View[] x2 = new View[1];
+        Look.main(() -> x2[0] = Look.firstIn(drawer(), v -> v.isShown() && Look.app().getString(R.string.universal_close).contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())));
+        if (x2[0] == null || !b.contains(Look.placeNow(x2[0]))) wrong.append("no close button in reach; ");
+        for (int i = 0; i < 14; i++) {
+            boolean[] more = new boolean[1];
+            Look.main(() -> more[0] = body[0].canScrollVertically(1));
+            if (!more[0]) break;
+            if (i == 13) wrong.append("MORE never came to the end; ");
+            Look.tapAt(Look.placeNow(grip).centerX(), Look.placeNow(grip).centerY());
+            Look.sleep(700);
+        }
+        shot(name + "_5_end");
+        View[] last = new View[1];
+        Look.main(() -> last[0] = body[0].getChildAt(0));
+        if (Look.placeNow(last[0]).bottom > Look.placeNow(grip).top + 2) wrong.append("the last row lies under the grip; ");
+        // The first tab by a finger, scrolled as it is; and a tap on the tab that is open folds the drawer.
+        View strip = ((ViewGroup) Look.get(drawer(), "tabRow")).getChildAt(0);
+        Look.tapAt(Look.placeNow(strip).centerX(), Look.placeNow(strip).centerY());
+        Look.sleep(1200);
+        shot(name + "_6_first_tab");
+        int[] tab = new int[1];
+        Look.main(() -> tab[0] = drawer().activeTabIndex());
+        if (tab[0] != 0) wrong.append("a tap on the first tab did not open it; ");
+        Look.tapAt(Look.placeNow(strip).centerX(), Look.placeNow(strip).centerY());
+        Look.sleep(900);
+        shot(name + "_7_folded");
+        if (Look.placeNow(drawer()).height() / d > 130) wrong.append("folded it still covers ").append(Math.round(Look.placeNow(drawer()).height() / d)).append(" dp; ");
+        if (host.isShown()) wrong.append("it did not fold; ");
+        return wrong.toString();
     }
 
     private ObjectDrawer drawer() { return (ObjectDrawer) Look.get(a, "objectDrawer"); }

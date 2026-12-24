@@ -42,7 +42,7 @@ public class MusicScapeBigTextTest extends EdgeChecks {
         VisLabActivity v = open(VisLabActivity.class, new Intent().putExtra("vislab_look", "sound-city"));
         Emu.sleep(5000);
         RoomPicks.still(v);
-        read("room");
+        tell("room");
         ui(() -> call(v, "setDrawer", true));
         Emu.sleep(2500);
         View panel = (View) get(v, "panel");
@@ -56,7 +56,7 @@ public class MusicScapeBigTextTest extends EdgeChecks {
                 View scroll = find(panel, x -> x instanceof android.widget.ScrollView && x.isShown());
                 int bars = 0;
                 for (int page = 1; page <= 14; page++) {
-                    read("tab" + (n + 1) + "_" + page);
+                    tell("tab" + (n + 1) + "_" + page);
                     if (scroll == null || !ui(() -> scroll.canScrollVertically(1))) break;
                     ui(() -> { scroll.scrollBy(0, scroll.getHeight() * 3 / 4); return null; });
                     Emu.sleep(900);
@@ -79,14 +79,14 @@ public class MusicScapeBigTextTest extends EdgeChecks {
             Emu.drag(r.left + r.width() * (float) was / s.getMax(), r.centerY(), r.left + r.width() * to, r.centerY(), 500, 100);
             Emu.sleep(1200);
             check(s.getProgress() != was, "a finger moves " + s.getContentDescription() + ": " + was + " to " + s.getProgress());
-            read("moved");
+            tell("moved");
         });
         ui(() -> { v.finish(); return null; });
         assertEquals(log.toString(), 0, fails);
     }
 
     /** The picture, and the views as a screen reader is told of them. */
-    private void read(String name) throws Exception {
+    private void tell(String name) throws Exception {
         shot(name);
         java.lang.reflect.Method m = Class.forName("com.fadcam.debug.ViewTreeDump").getDeclaredMethod("dumpTo", Context.class, String.class, boolean.class, boolean.class);
         m.setAccessible(true);

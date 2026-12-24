@@ -70,7 +70,7 @@ tap_text "Joybot" >/dev/null || say "STEP no Joybot"; settle 4; shot joybot; lis
 tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null || say "STEP no Files"; settle 3; shot files
 tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; shot export_menu; listing export_menu 40
 tap_text "Choose a format" >/dev/null; settle 3; shot formats; listing formats 40; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot chosen; listing chosen 40
-tap_text "Export Board" >/dev/null || tap_text "=Export" >/dev/null || tap_text "=Send to Studio" >/dev/null; settle 25
+tap_text "Export Animation" >/dev/null || say "STEP no Export button on the sheet"; settle 40; shot after_export
 listing after_send 60; probe 06_sent_to_studio
 
 # ---- a title and a song

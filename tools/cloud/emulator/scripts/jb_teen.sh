@@ -69,7 +69,6 @@ open_export() { tap_text "Joybot" >/dev/null; settle 3; tap_text "Files:" >/dev/
 tap_text "Joybot" >/dev/null || say "STEP no Joybot"; settle 4; shot joybot; listing joybot 40
 tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null || say "STEP no Files"; settle 3; shot files
 tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; shot export_menu; listing export_menu 40
-tap_text "This board" >/dev/null || say "STEP no This board"; settle 4; shot export_sheet; listing export_sheet 40
 tap_text "Choose a format" >/dev/null; settle 3; shot formats; listing formats 40; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot chosen; listing chosen 40
 tap_text "Export Board" >/dev/null || tap_text "=Export" >/dev/null || tap_text "=Send to Studio" >/dev/null; settle 25
 listing after_send 60; probe 06_sent_to_studio
@@ -90,7 +89,7 @@ tap_text "teen_song_TEST" >/dev/null || say "STEP song not found in the picker";
 # ---- export and share
 tap_text btn_export >/dev/null || tap_text "=Export" >/dev/null || say "STEP no export button"; settle 6; listing export_dialog 60; probe 12_export_dialog
 tap_text "Export now" >/dev/null || tap_text "Export Now" >/dev/null || say "STEP no Export now"
-t0=$SECONDS; for i in $(seq 1 60); do settle 8; has "=Share" && break; done
+t0=$SECONDS; for i in $(seq 1 25); do settle 8; has "=Share" && break; done
 say "STEP export waited $((SECONDS - t0)) s"; probe 13_exported
 tap_text "=Share" >/dev/null || say "STEP no Share after export"; settle 8; listing share_sheet 30; probe 14_share
 key 4; settle 3

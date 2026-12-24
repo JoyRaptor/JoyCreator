@@ -22,6 +22,11 @@
         <receiver
             android:name="com.fadcam.debug.ViewTreeDumpReceiver"
             android:exported="true" />
+        <!-- The same kit card over whatever room is up (emulator script bars_rooms):
+             adb shell am broadcast -n com.fadcam.beta/com.fadcam.ui.dialogkit.CardOverReceiver -->
+        <receiver
+            android:name="com.fadcam.ui.dialogkit.CardOverReceiver"
+            android:exported="true" />
         <!-- REC-uw: make the recorder report a camera device error on its open camera (early failover check):
              adb shell am broadcast -n com.fadcam.beta/com.fadcam.services.CameraErrorProbe (optional int extra "error", default 4) -->
         <receiver

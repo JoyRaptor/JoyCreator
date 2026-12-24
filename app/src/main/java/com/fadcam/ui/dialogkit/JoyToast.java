@@ -183,6 +183,12 @@ public final class JoyToast {
         watch(c);
     }
 
+    /** The screen that is up, or null (debug checks put a card over it). */
+    @Nullable
+    static Activity screenUp() {
+        return resumed.get();
+    }
+
     /** Remember the screen that is showing, for toasts made with the application's context. */
     private static synchronized void watch(@NonNull Context c) {
         if (watching) return;

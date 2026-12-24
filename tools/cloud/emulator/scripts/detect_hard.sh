@@ -64,7 +64,9 @@ LOST=$(sql "select count(*) from ai_event_snapshot")
 sql "delete from ai_event_snapshot where snapshot_uid in (select snapshot_uid from ai_event_snapshot order by captured_epoch_ms desc limit 3)" # as if killed between the picture and its line
 adb shell chown "$APPUID:$APPUID" "$DB" "$DB-wal" "$DB-shm" 2>/dev/null
 echo "moments' pictures before: $LOST"
-fresh_detect
+adb logcat -c
+fresh_detect 25
+adb logcat -d | grep "MomentRepair" | tail -5 | cut -c1-200
 step 60 kept
 verdict "nothing lost by the kill" "$([ "$(sql "select count(*) from ai_event_snapshot")" -ge "$LOST" ] && echo yes)" "$LOST before, $(sql "select count(*) from ai_event_snapshot") after"
 

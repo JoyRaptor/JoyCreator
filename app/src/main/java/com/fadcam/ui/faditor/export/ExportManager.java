@@ -7681,7 +7681,7 @@ public class ExportManager {
         if (isVideo) {
             float speed = clip.getSpeedMultiplier();
             if (speed != 1.0f) {
-                videoEffects.add(new SpeedChangeEffect(speed));
+                videoEffects.add(new SpeedFromCutEffect(speed, timelineCursorMs));   // AUD-slow: from the cut, not the first frame
             }
         }
 

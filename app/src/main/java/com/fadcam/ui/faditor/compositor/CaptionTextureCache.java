@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.transcript.CaptionFit;
+import com.fadcam.ui.faditor.transcript.CaptionPaint;
 import com.fadcam.ui.faditor.transcript.CaptionPhrases;
 import com.fadcam.ui.faditor.transcript.CaptionStyle;
 
@@ -284,7 +285,7 @@ public final class CaptionTextureCache {
                                       float boxW, float boxH, @NonNull String renderedPhrase,
                                       @NonNull List<String> layoutWords) {
         // Build measurer from a temp TextPaint like CaptionOverlayView
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        TextPaint tp = CaptionPaint.text();
         // ONE typeface resolution for the whole fit, not one per measured word. The fitter calls
         // widthOf on the order of 10^5 times for a long transcript in UNIFORM mode, and
         // style.typeface() is a family switch plus a substring + map lookup + Typeface.create on
@@ -323,7 +324,7 @@ public final class CaptionTextureCache {
                                            float fittedPx, int videoW, int videoH) {
         boolean slide = grouping.slideMode;
         float fontPxSup = Math.max(1f, fittedPx * SUPERSAMPLE);
-        TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        TextPaint tp = CaptionPaint.text();
         final android.graphics.Typeface baseFace = style.typeface();
         final android.graphics.Typeface boldFace = boldList != null
                 ? com.fadcam.ui.faditor.transcript.CaptionRich.boldOf(baseFace) : baseFace;

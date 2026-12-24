@@ -82,7 +82,7 @@ public class CaptionOverlayView extends View {
     /** This frame's fade multiplier; recomputed at the top of {@link #onDraw}. */
     private float frameFade = 1f;
 
-    private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint textPaint = CaptionPaint.text();
     private final Paint pillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     // Preview-only bounding-box chrome (SPEC_20260831_CAPTION_SLIDES). Never exported.
     private final Paint boxStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);

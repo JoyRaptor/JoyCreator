@@ -22,7 +22,7 @@ Pictures: [before and after](../screens/access-20261223/before_after.png),
 
 | # | What | State |
 |---|---|---|
-| 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | open, ACC-1a |
+| 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | fixed 12-23 (below); trims, keyframes, transitions and a layer's switches open, ACC-1g to j |
 | 2 | Studio's tool names cut at the biggest text; the picking bar and undo counts too | fixed |
 | 3 | Avatar: "Hold to talk" and "Hold to blink" needed a finger held down; the open stage was told by colour only | fixed; head pad, take strip and stage still finger only, ACC-1b |
 | 4 | Capture: the running time could not be read at big text; a paused film kept the recording dot | fixed |
@@ -37,5 +37,25 @@ Pictures: [before and after](../screens/access-20261223/before_after.png),
 read without colour. **Animations off:** every room walked with them off and worked; Joybot still moves, by the
 owner's rule.
 
-**Not covered:** VisLab, SpriteLab, TextLab and MusicScape's own screens, the pages after the first in the first-run
-set-up, sound told in writing (ACC-1f).
+**Told only by sound:** nothing found, by reading the code: the remote's ring, a silent or blocked microphone and
+Joybot's voice are all written on the screen too.
+
+## The second round (12-23)
+
+- **Studio's timeline** (`TimelineAccess`, on `ExploreByTouchHelper`): the playhead, then the film, each layer and each
+  sound lane, headings to skip by. "Film clip 2 of 3, beach. Starts at 3 seconds, 3 seconds long." Who it is kept
+  together with and what it follows are said; who goes along is said before a move or a delete. Actions: pick, earlier,
+  later (half a second), split at the playhead, delete; on the playhead: a second either way, next and previous cut and
+  bookmark. It edits nothing itself: the editor's own movers do, so locks, questions and Undo are theirs.
+  Proof: `StudioReaderTest` on the emulator (failed without it), with a film of 300 clips.
+- **Message bars** stay, their Undo with them, for someone who has asked the phone for more time (`access_more_time`).
+- **Sprite Lab, MusicScape, TitleScreen, the whole first run** walked at the biggest text (`access_sprite`,
+  `access_music`, `access_title`, `access_first`). [Before and after](../screens/access-20261223/labs_before_after.png):
+  TitleScreen's typed words were cut in half, MusicScape's looks read "Soun...". In Sprite Lab the sheet, the preview
+  and the ghost counts had no name and the counts only a drag; which button, tab or frame is on is now told.
+- **Icons read out as words** in 18 layouts ("handshake", "speed"): quiet now, `IconsAreNotWordsTest` keeps it so. The
+  floating recorder's 39 were quieted by free1-screens the same night.
+- MusicScape and TitleScreen freeze part-way on the emulator (MusicScape's sliders were not reached); the time goes into its drawing driver, not the app's code.
+  Their main jobs were not finished there at the biggest text, nor tried on a phone.
+
+**Not covered:** real TalkBack, a real phone (ACC-1f).

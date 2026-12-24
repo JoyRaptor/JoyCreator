@@ -85,7 +85,7 @@ class PenTrickMapper(
         /** Plain Android keycodes the S Pen remote may send without Samsung's SDK: CAMERA, HEADSETHOOK, MEDIA_PLAY_PAUSE, STYLUS_BUTTON_PRIMARY. */
         val REMOTE_KEYS: Set<Int> = setOf(27, 79, 85, 308)
 
-        private val HEADSET = Regex("headset|headphone|earphone|avrcp", RegexOption.IGNORE_CASE)
+        private val HEADSET = Regex("headset|headphone|earphone|avrcp|button jack", RegexOption.IGNORE_CASE)
 
         /** Whether the keys of the device of this name are a headset's: its play button pauses the music, never undoes a stroke. */
         fun isHeadset(device: String?): Boolean = device != null && HEADSET.containsMatchIn(device)

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 296 points**
+**Total open: 294 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 46 |
-| JoyBrush | 70 |
+| JoyBrush | 68 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 17 |
-| **Total** | **296** |
+| **Total** | **294** |
 
 **Owner (needs the owner): 157 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -87,7 +87,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (70)
+## JoyBrush (68)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -117,7 +117,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
-| JB-2.11b | Hold still at the end of a stroke and it becomes a clean line, circle or shape, with its own hold time (the owner uses it in Concepts). **Landed 12-24**, proven on the cloud emulator; the points go when the Note 9 run passes (queue 1456: every brush, and how smoothly realistic paint settles) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
+| JB-2.11c | Hold to shape with heavy paint: on the Note 9 a shape in All-round oil is redrawn about 3 times a second and in Proto Pencil about 5 (other brushes about 18), so dragging it to size is choppy; the result is right. Draw it lighter while the pen drags, in full when it lifts | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBR-a | Owner look at JoyBrush on brand, and the Look-sheet calls | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
 | JBR-b | Look-sheet trims from his calls | 2 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | worker |
 | JBR-c | Owner, S Pen in hand: draw a watercolour stroke and watch the drop by the tilt pad go down and refill; then tilt the phone and watch the puck follow. (Layer options tick done 12-22, 757527cfc) | 1 | [UI-JBRAND](jobs/UI-JBRAND_joybrush_on_brand.md) | owner |
@@ -1148,3 +1148,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 W1-P006 closed: Joybot's narrative proposal on a sound clip, tried with real transcripts (two clips written down on the Note 9 by both of the phone's speech engines; one part dropped, the rest in a new order; queue 1374): the pieces lie as planned, and the exported films, written down again on the PC, have every word (42 of 42, 37 of 37): -1
 - 2026-12-24 ACC-1g, ACC-1i, ACC-1j closed (-3, a1c2321bee): by a screen reader an item's start and end are trimmed a step at a time, the transition at a cut is heard, added, changed and taken away, and a layer or one thing in it is hidden, locked or muted, one Undo each (`StudioReaderTest`, run 51571746972). ACC-1h keyframes: store-legal. Totals by script
 - 2026-12-24 edge-hunt: ICON-b closed (-1): Detect, Remote and Setup on the lobby floor, Space and Trash in Settings seen on the Note 9 (queue 1458, [picture](screens/icon-b-20261222/note9.png)). No row: Share a video, interrupted (notice, screen made again, Stop, a song deleted while it plays) checked on the same run, pictures looked at. Totals re-added by script
+- 2026-12-24 jb-lines JB-2.11b closed (-3): hold to shape on the Note 9 (queue 1456), all 15 cases: line, circle, box, curve, mirror, one brush of every kind, both Undos and Redos, and a written o, a slow line, Kids and off left alone; filmed. New: JB-2.11c, sizing a shape in heavy paint is choppy (+1). Net -2. Totals re-added by script

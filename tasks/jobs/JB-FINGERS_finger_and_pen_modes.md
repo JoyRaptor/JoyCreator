@@ -56,7 +56,7 @@ drag that changes a value or walks through history. Those two are ours.
 - [x] JB-2.11b (3, jb-lines, 12-23): hold still for 0.8 s at the end of a stroke and it settles into a line, circle, oval, box, triangle, arc or
       curve; still down, the pen sizes and turns it. The stroke is finished as drawn (one step), taken back beside it (`GlPaintEngine.takeBackNewest`,
       also for wet watercolour), and the shape is drawn with the same brush (second step). `shapeHoldMs` in the mode (300-2000, 0 = off; none in Kids);
-      Joybot knows it. Proof: cloud emulator 12-23 (run 51506139111): lines, paint, a mirror and one brush of every kind, wet watercolour and oil too, each two steps, both Undos and both Redos the same picture again; a written o, a slow line, Kids and switched off leave the stroke alone. Not yet run on a phone (Note 9 queue 1456), not owner-tried
+      Joybot knows it. Proof: cloud emulator 12-23 (run 51506139111): lines, paint, a mirror and one brush of every kind, wet watercolour and oil too, each two steps, both Undos and both Redos the same picture again; a written o, a slow line, Kids and switched off leave the stroke alone. Note 9 (queue 1456, 12-24): all 15 cases, filmed; a shape in heavy oil is choppy while it is dragged to size (JB-2.11c). Not owner-tried
 - [ ] JBF-m4 (3): the settings screen in Joybot's place, after the owner's look at the page. Include a row "Hold to tidy a shape" (`FingerSettings.shapeHoldMs`: 800 as shipped, 300 to 2000, off = 0; not in Kids)
 - [x] JBF-m5 (2): asked of Joybot, with no AI: `ChatPane.fingerOrder`, `FingerTalk` (what may be an order), the `joybrush_fingers` tool, help `joybrush_fingers`; emulator walk `joybot_fingers`. Present is not offered at a recording: it would ask every time
 

@@ -123,6 +123,7 @@ public final class StudioMessyFilmTest {
             for (int i = 0; i < steps; i++) { burst("performRedo", 1); settle(120); }
             same("opened again, all undone and redone", end, state());
         }
+        if (seed == 2 || seed == 4) film(p.getId());
         MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
         assertTrue(name + ": " + wrong.size() + " wrong, first " + (wrong.isEmpty() ? "" : wrong.get(0)), wrong.isEmpty());
     }
@@ -319,6 +320,43 @@ public final class StudioMessyFilmTest {
             if (still != c.isImageClip()) bad[0] = "at " + mind + " a " + (still ? "picture" : "film") + " shows over " + who(c.getId());
         });
         if (bad[0] != null) wrong(what + ": " + bad[0]);
+    }
+
+    /** The film that comes out shows what the paused preview shows, at moments all along it (clips overlapping: one clock). */
+    private void film(String id) throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        ProjectStorage st = new ProjectStorage(app);
+        FaditorProject p = st.load(id);
+        Timeline tl = p.getTimeline();
+        File dir = MotionEmu.dir(name + "-film");
+        File out = KeyframesFilmTest.export(app, p);
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(out.getAbsolutePath());
+            long total = tl.getTotalDurationMs();
+            long is = Long.parseLong(r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION));
+            MotionEmu.log("INFO  " + name + " film: " + is + " ms, on the timeline " + total);
+            if (Math.abs(is - total) > 250) wrong("the film is " + is + " ms long, the timeline " + total);
+            for (int i = 1; i <= 8; i++) {
+                long ms = total * (2 * i - 1) / 16;
+                for (Clip c : tl.getClips()) {
+                    long s = tl.getClipStartMs(tl.indexOfClip(c));
+                    if (Math.abs(ms - s) < 150) ms = s + 150;          // not on a cut: a frame off is another picture there
+                }
+                Bitmap f = r.getFrameAtTime(ms * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                if (f == null) { wrong("the film has no frame at " + ms); continue; }
+                f = MotionOrderParityTest.small(f);
+                Bitmap v = MotionOrderParityTest.pausedPreview(app, p, ms);
+                MotionEmu.save(f, new File(dir, ms + "-film.png"));
+                MotionEmu.save(v, new File(dir, ms + "-preview.png"));
+                double d = MotionFootageTransitionTest.differs(v, f);
+                MotionEmu.log("FILM  " + name + " at " + ms + ": " + Math.round(d * 1000) / 10.0 + " % differs");
+                if (d > 0.06) wrong("at " + ms + " the film differs from the preview on " + Math.round(d * 100) + " %");
+            }
+        } finally {
+            r.release();
+            out.delete();
+        }
     }
 
     // ── the state, as saved ──────────────────────────────────────────────

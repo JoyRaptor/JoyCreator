@@ -227,6 +227,14 @@ public final class LivePage extends LinearLayout {
         v.setClipToOutline(true);
     }
 
+    /** Android's own page for this app: the only way left once a permission was refused for good. */
+    public static void appSettings(@NonNull Context c) {
+        try {
+            c.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.fromParts("package", c.getPackageName(), null)));
+        } catch (Exception ignored) { }
+    }
+
     public static float corner(@NonNull Context c) {
         return SheetKit.dp(c, CORNER_DP);
     }

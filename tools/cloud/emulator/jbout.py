@@ -834,6 +834,19 @@ def box_corner():
     return (best[0] + 8, best[1] + 8) if best else None
 
 
+def blobs():
+    """How much of the two see-through pictures' own colours is on the screen (pink, cyan), strip left out."""
+    w, h, px = pixels()
+    n = [0, 0]
+    for y in range(0, h, 4):
+        for x in range(140, w, 4):
+            o = (y * w + x) * 4
+            for i, (r, g, b) in enumerate(((230, 30, 120), (20, 181, 200))):
+                if abs(px[o] - r) < 9 and abs(px[o + 1] - g) < 9 and abs(px[o + 2] - b) < 9:
+                    n[i] += 1
+    return n
+
+
 def sent_png(what):
     """The page as JoyBrush exports it (Send to Studio): every picture Studio was given, smallest first. [] for none."""
     sh("run-as %s touch jbo_sent_mark" % PKG)
@@ -848,8 +861,10 @@ def sent_png(what):
     if buttons:
         low = max(buttons, key=lambda x: x.cy)
         tap_xy(low.cx, low.cy)
-    time.sleep(8)
-    tap("New project", ui(), True, 2)      # asked from the second time on, when a project is there
+    for _ in range(10):                    # "Where should I take it?" comes once a project is there, after preparing
+        time.sleep(5)
+        if tap("New project", ui(), True, 2) or not in_jb():
+            break
     time.sleep(20)
     step("sent " + what, expect_jb=False)
     new = [f.strip() for f in sh("run-as %s find files/faditor/projects -name 'picture-*.png' -newer jbo_sent_mark" % PKG).split("\n")
@@ -1011,6 +1026,7 @@ def walk_collage():
         check(off == 0, "the exported picture is the same before and after reopening")
 
     check(reopen(), "opens again for the last pull")   # a fresh screen: the export's sheet is out of the way
+    had = blobs()
     distort(int(w * .05), -int(h * .04), "killed")    # killed with a fresh pull still open
     held = pixels()
     key("KEYCODE_HOME")
@@ -1019,7 +1035,10 @@ def walk_collage():
     time.sleep(3)
     say("INFO", "killed with the box open: %.2f %% from the box as it was, %.2f %% from before it" %
         (changed(held, pixels()) * 100, changed(last, pixels()) * 100))
-    check(changed(last, pixels()) < .02 or changed(held, pixels()) < .02, "a kill with the box open keeps the paint, before or after the pull")
+    kept = blobs()
+    say("INFO", "see-through paint on the page: %s before the last pull, %s after the kill" % (had, kept))
+    check(changed(last, pixels()) < .06 and all(k > .8 * a > 0 for k, a in zip(kept, had)),
+          "a kill with the box open keeps the paint, before or after the pull")
     step("after the kill", look=True)
 
 

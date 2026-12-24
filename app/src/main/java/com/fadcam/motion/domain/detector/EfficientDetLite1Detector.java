@@ -178,15 +178,24 @@ public class EfficientDetLite1Detector {
     }
 
     public List<DetectionResult> detect(FramePacket packet) {
-        List<DetectionResult> out = new ArrayList<>();
         if (detector == null || packet == null || packet.width <= 0 || packet.height <= 0) {
+            return new ArrayList<>();
+        }
+        return detect(yuv420ToBitmap(packet));
+    }
+
+    public void close() {
+        if (detector != null) {
+            detector.close();
+        }
+    }
+
+    public List<DetectionResult> detect(Bitmap bitmap) {
+        List<DetectionResult> out = new ArrayList<>();
+        if (detector == null || bitmap == null || bitmap.getWidth() <= 0 || bitmap.getHeight() <= 0) {
             return out;
         }
         try {
-            Bitmap bitmap = yuv420ToBitmap(packet);
-            if (bitmap == null || bitmap.getWidth() <= 0 || bitmap.getHeight() <= 0) {
-                return out;
-            }
             MPImage mpImage = new BitmapImageBuilder(bitmap).build();
             ObjectDetectorResult result = detector.detect(mpImage);
             List<Detection> detections = result == null ? new ArrayList<>() : result.detections();

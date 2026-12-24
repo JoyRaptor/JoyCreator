@@ -2,14 +2,11 @@ package com.fadcam.ui.capture;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.location.LocationManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -62,7 +59,7 @@ public class StampPageFragment extends BaseFragment implements FilmStage.Host {
 
     private final ActivityResultLauncher<String> cameraAsk = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) openAppSettings();
+                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) LivePage.appSettings(requireContext());
                 if (stage != null) stage.changed();
             });
     private final ActivityResultLauncher<String> ask = registerForActivityResult(
@@ -289,13 +286,5 @@ public class StampPageFragment extends BaseFragment implements FilmStage.Host {
                 })
                 .setNegativeButton(R.string.btn_cancel, (d, w) -> { })
                 .show();
-    }
-
-    private void openAppSettings() {
-        Context c = getContext();
-        if (c == null) return;
-        try {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.getPackageName(), null)));
-        } catch (Exception ignored) { }
     }
 }

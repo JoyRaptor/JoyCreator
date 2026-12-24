@@ -71,6 +71,8 @@ final class FilmStage implements FilmLook.Host {
     /** For the stamp page: the corner with the words, big enough to read; no lenses and no sizes. */
     private final boolean stamp;
     private boolean close;
+    /** Lies on the live picture, exactly over all of it; null when a page puts nothing there. */
+    @androidx.annotation.Nullable private View over;
     private long free = -1L;
 
     FilmStage(@NonNull Context c, @NonNull FrameLayout s, @NonNull FilmChoices film, @NonNull Host host, boolean stamp) {
@@ -178,6 +180,20 @@ final class FilmStage implements FilmLook.Host {
         FreeRoom.ask(c, bytes -> free = bytes);
     }
 
+    /** For a page about what the camera sees: {@code on} lies over the live picture, and sizes and room are not said. */
+    void over(@NonNull View on) {
+        over = on;
+        s.addView(on, s.indexOfChild(foot));
+        size.setVisibility(View.GONE);
+        left.setVisibility(View.GONE);
+        place();
+    }
+
+    /** The live picture, or null while there is none. */
+    @androidx.annotation.Nullable TextureView live() {
+        return look.state() == FilmLook.State.LIVE && big.isAvailable() ? big : null;
+    }
+
     /** The page comes and goes. */
     void show(boolean on) {
         main.removeCallbacks(ticking);
@@ -221,6 +237,7 @@ final class FilmStage implements FilmLook.Host {
             int x = (half - aw) / 2, y = (h - ah) / 2, fx = (half - fw) / 2, fy = (h - fh) / 2;
             lay(big, aw, ah, x, y);
             lay(bigFilm, fw, fh, fx, fy);
+            if (over != null) lay(over, aw, ah, x, y);
             veil.around(x, y, x + aw, y + ah, fx, fy, fx + fw, fy + fh);
         }
         twoNames.setVisibility(two ? View.VISIBLE : View.GONE);

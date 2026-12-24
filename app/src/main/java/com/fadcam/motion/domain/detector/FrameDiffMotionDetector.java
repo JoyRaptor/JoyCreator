@@ -1,7 +1,5 @@
 package com.fadcam.motion.domain.detector;
 
-import android.media.Image;
-
 import java.nio.ByteBuffer;
 
 public class FrameDiffMotionDetector implements MotionDetector, MotionDebugInfoProvider {
@@ -69,21 +67,7 @@ public class FrameDiffMotionDetector implements MotionDetector, MotionDebugInfoP
     }
 
     @Override
-    public float detectScore(Image image) {
-        if (image == null || image.getPlanes() == null || image.getPlanes().length == 0) {
-            return 0f;
-        }
-        Image.Plane yPlane = image.getPlanes()[0];
-        ByteBuffer buffer = yPlane.getBuffer();
-        if (buffer == null || !buffer.hasRemaining()) {
-            return 0f;
-        }
-
-        int width = image.getWidth();
-        int height = image.getHeight();
-        int rowStride = yPlane.getRowStride();
-        int pixelStride = yPlane.getPixelStride();
-
+    public float detectScore(ByteBuffer buffer, int width, int height, int rowStride, int pixelStride) {
         int gridW = Math.min(SAMPLE_GRID_W, Math.max(8, width));
         int gridH = Math.min(SAMPLE_GRID_H, Math.max(8, height));
         int sampleCount = gridW * gridH;

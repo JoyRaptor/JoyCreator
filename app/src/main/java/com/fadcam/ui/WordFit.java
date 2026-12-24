@@ -28,7 +28,8 @@ public final class WordFit {
     /** Leave a side note (a count, a status) out when it cannot be read whole; {@code with}, its icon, goes with it. */
     public static void hideWhenCut(@NonNull TextView tv, @Nullable View with) {
         watch(tv, () -> {
-            float alpha = isCut(tv) ? 0f : 1f;
+            boolean broken = tv.getMaxLines() == 1 && tv.getLayout() != null && tv.getLayout().getLineCount() > 1;   // the rest is below, unseen
+            float alpha = broken || isCut(tv) ? 0f : 1f;
             if (tv.getAlpha() != alpha) tv.setAlpha(alpha);
             if (with != null && with.getAlpha() != alpha) with.setAlpha(alpha);
         });

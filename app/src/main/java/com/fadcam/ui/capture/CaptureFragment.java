@@ -215,6 +215,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         View orb = v.findViewWithTag(com.fadcam.ui.lobby.arrival.JoybotOpen.BUTTON_TAG)   /* marked as his button, which is its tag */;
         // The biggest text on a small phone cut "Audio" and pushed Joybot off the screen.
         for (TextView b : modeButtons) com.fadcam.ui.WordFit.bigWhileKeeping(b, orb, 12f);
+        TextView room = v.findViewById(R.id.capture_title);
+        com.fadcam.ui.WordFit.hideWhenCut(room, null);   // no room for the name: left out, not one letter of it
         info = new CaptureInfo(v.findViewById(R.id.capture_info));
         whenSlot = v.findViewById(R.id.capture_when);
         when = new CaptureWhen(v.findViewById(R.id.capture_when));

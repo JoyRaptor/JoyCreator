@@ -606,10 +606,9 @@ public class ScreenRecordingService extends Service {
         
         // Calculate bitrate based on resolution
         int fps = sharedPreferencesManager.getScreenRecordingFrameRate();
-        String screenOrientation = sharedPreferencesManager.getScreenRecordingOrientation();
-
-        // "auto" follows the screen as it is held right now (no forced setting needed); the chosen
-        // resolution supplies the pixel count, the current display decides which way round.
+        // Always the screen as it is held right now: the recording follows its turns by itself. The old page's Orientation
+        // changed nothing but the very first picture, which came out small and sideways.
+        String screenOrientation = com.fadcam.fadrec.RecordingGeometry.AUTO;
         boolean displayLandscape = false;
         WindowManager wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         if (wm != null) {

@@ -127,7 +127,7 @@ public class LookPageTest extends CameraRoomCase {
         assertEquals("Calculator", AppIcon.CALCULATOR.label(rig.app).toString());
         sleep(800);
         rig.shot("look_page_disguised");
-        tap(card(rig.app.getString(R.string.app_icon_default)));
+        tap(card("Joy Creator"));
         until("itself again", 6000, () -> isDoor(AppIcon.JOY) && !isDoor(AppIcon.CALCULATOR));
     }
 

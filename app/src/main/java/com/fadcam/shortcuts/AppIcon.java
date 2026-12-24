@@ -16,7 +16,7 @@ import java.util.List;
 
 /** The icon and name Joy Creator stands under on the home screen. Each is a way in of its own in the manifest; one is on. */
 public enum AppIcon {
-    JOY(Constants.APP_ICON_DEFAULT, "SplashActivity", R.string.app_icon_default, R.mipmap.ic_launcher),
+    JOY(Constants.APP_ICON_DEFAULT, "SplashActivity", R.string.theme_joycreator, R.mipmap.ic_launcher),
     NOTES(Constants.APP_ICON_NOTES, "MainActivity.NotesIcon", R.string.app_icon_notes, R.mipmap.ic_launcher_notes),
     CALCULATOR(Constants.APP_ICON_CALCULATOR, "MainActivity.CalculatorIcon", R.string.app_icon_calculator, R.mipmap.ic_launcher_calculator),
     CLOCK(Constants.APP_ICON_CLOCK, "MainActivity.ClockIcon", R.string.app_icon_clock, R.mipmap.ic_launcher_clock),

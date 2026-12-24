@@ -63,14 +63,9 @@ fresh() { local i; adb shell am force-stop "$PKG"; settle 2
     local xy; xy=$(at "=Got it"); [ -n "$xy" ] && { adb shell input tap $xy; settle 2; }; }
 
 fresh; settle 15; look studio
-# two quick taps on the caption in the picture: its style bar and the caption keyframes drawer
-adb shell "input tap 690 1085 & sleep 0.12; input tap 690 1085"; settle 12; look caption_drawer
-if [ -n "$(at caption_kf_prev)" ]; then res "PASS caption keyframes drawer"
-else
-    res "MISS by two taps; trying one tap, then two"
-    adb shell input tap 690 1085; settle 8; look caption_one_tap
-    adb shell "input tap 690 1085 & input tap 690 1085"; settle 12; look caption_drawer_again
-    [ -n "$(at caption_kf_prev)" ] && res "PASS caption keyframes drawer (second try)" || res "MISS caption keyframes drawer"
-fi
+# Two quick taps on the caption open its style bar and the caption keyframes drawer. CaptionOverlayView counts two lifts within
+# 320 ms: `input` starts a program per tap, which is slower than that; `cmd input` asks the running system, which is not.
+adb shell "cmd input tap 660 1093; cmd input tap 660 1093"; settle 12; look caption_drawer
+[ -n "$(at caption_kf_prev)" ] && res "PASS caption keyframes drawer" || res "MISS caption keyframes drawer"
 adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt"
 grep -q "FATAL" "$OUT/crashes.txt" && res "FAIL a crash, see crashes.txt" || res "PASS no crash"

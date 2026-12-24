@@ -43,6 +43,11 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("detect-hard".equals(room)) {         // Detect as someone really uses it; throwaway emulators only (DetectHardProbe)
+            DetectHardProbe.run(getApplicationContext(), getIntent());
+            finish();
+            return;
+        }
         if ("field-take".equals(room)) {
             // FLD-a / FLD-c / FLD-g: --es do begin|feed|cam-on|...|end drives the real recorders with a test sound (FieldTakeProbe).
             com.fadcam.services.FieldTakeProbe.run(getApplicationContext(), getIntent());

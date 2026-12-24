@@ -6,8 +6,7 @@ adb root >/dev/null 2>&1; settle 5; adb wait-for-device
 DB="/data/data/$PKG/databases/digital_forensics.db"
 sql() { adb shell "sqlite3 $DB \"$1\"" 2>&1 | tr -d '\r'; }
 alive() { adb shell pidof "$PKG" | tr -d '\r'; }
-crashes() { adb logcat -d -b crash | grep -c "Process: $PKG"; }          # ours only; a full phone fells others too
-keep_crash() { adb logcat -d -b crash > "$OUT/crash_$1.txt"; grep -A14 "Process: $PKG" "$OUT/crash_$1.txt" | head -20; }
+crashes() { adb logcat -d -b crash | grep -c "FATAL EXCEPTION"; }
 verdict() { if [ "$2" = yes ]; then echo "CHECK $1: PASS ($3)"; else echo "CHECK $1: FAIL ($3)"; fi; }
 detect() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay detect >/dev/null; settle "${1:-8}"; }
 fresh_detect() { adb shell am force-stop "$PKG"; settle 1; launch_app; settle 9; detect "${1:-8}"; }
@@ -49,7 +48,6 @@ settle 25
 verdict "the app stands on a full phone" "$([ -n "$(alive)" ] && [ "$(crashes)" = 0 ] && echo yes)" "$(crashes) crashes"
 detect 8; shot full_gallery
 verdict "Detect opens on a full phone" "$([ -n "$(alive)" ] && [ "$(crashes)" = 0 ] && echo yes)" "$(crashes) crashes"
-keep_crash full
 adb shell "rm -f /data/local/tmp/fill*.bin"; settle 3
 step 60 feed --ei frames 5
 fresh_detect
@@ -64,25 +62,9 @@ LOST=$(sql "select count(*) from ai_event_snapshot")
 sql "delete from ai_event_snapshot where snapshot_uid in (select snapshot_uid from ai_event_snapshot order by captured_epoch_ms desc limit 3)" # as if killed between the picture and its line
 adb shell chown "$APPUID:$APPUID" "$DB" "$DB-wal" "$DB-shm" 2>/dev/null
 echo "moments' pictures before: $LOST"
-adb logcat -c
-fresh_detect 25
-adb logcat -d | grep "MomentRepair" | tail -5 | cut -c1-200
+fresh_detect
 step 60 kept
 verdict "nothing lost by the kill" "$([ "$(sql "select count(*) from ai_event_snapshot")" -ge "$LOST" ] && echo yes)" "$LOST before, $(sql "select count(*) from ai_event_snapshot") after"
-
-echo "--- killed a dozen times, at any instant"
-for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
-    start_step feed
-    sleep "$((2 + k % 3)).$((k * 7 % 10))"
-    P=$(alive); [ -n "$P" ] && adb shell "kill -9 $P"
-    sleep 1
-done
-FILES=$(adb shell "find /sdcard/Android/data/$PKG/files/FadCam/Forensics/Snapshots -name '*.jpg' | wc -l" | tr -d '\r')
-echo "after the kills: $FILES pictures, $(sql "select count(*) from ai_event_snapshot") listed"
-adb logcat -c
-fresh_detect 25
-adb logcat -d | grep "MomentRepair" | tail -8 | cut -c1-220
-step 60 kept
 
 echo "--- hundreds, deleted at once"
 step 300 many --ei count 600

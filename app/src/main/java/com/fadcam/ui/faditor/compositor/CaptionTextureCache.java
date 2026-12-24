@@ -129,9 +129,12 @@ public final class CaptionTextureCache {
         // wrap by word inside the box.
         // The grouping of a whole transcript is rebuilt only when the words change (R3-STU-01): a transcript is edited in
         // place, so the key is its content signature, not its identity.
-        final int sig = nt.transcript.contentSignature();
-        CaptionPhrases grouping = groupingFor(nt.transcript, sig, style);
-        int activeIdx = nt.transcript.indexAtOrBeforeTime(sourceMs);
+        final com.fadcam.ui.faditor.transcript.Transcript words =
+                wordsInTrim(nt.transcript, clip.getInPointMs(), clip.getOutPointMs());
+        if (words.isEmpty()) return null;
+        final int sig = words.contentSignature();
+        CaptionPhrases grouping = groupingFor(words, sig, style);
+        int activeIdx = words.indexAtOrBeforeTime(sourceMs);
         if (activeIdx < 0) return null;
         int phraseIdx = grouping.phraseOf(activeIdx);
         if (phraseIdx < 0) return null;
@@ -157,13 +160,13 @@ public final class CaptionTextureCache {
         float fitBoxH = style.fitTruncate ? boxH : videoH * 8f;
         // The fitted size is measured text: for UNIFORM every phrase of the transcript, for the other modes this phrase.
         // It depends only on the words, the style's fit and font, the authored size and the box, so it is kept by those.
-        String fitKey = fitKeyFor(nt.transcript, sig, style, authoredPx, boxW, fitBoxH, renderedPhrase);
+        String fitKey = fitKeyFor(words, sig, style, authoredPx, boxW, fitBoxH, renderedPhrase);
         Float fitted = fits.get(fitKey);
         float fittedPx;
         if (fitted != null) {
             fittedPx = fitted;
         } else {
-            fittedPx = fittedFontPx(nt.transcript, style, authoredPx, boxW, fitBoxH, renderedPhrase, layoutWords);
+            fittedPx = fittedFontPx(words, style, authoredPx, boxW, fitBoxH, renderedPhrase, layoutWords);
             if (fittedPx <= 0) fittedPx = authoredPx;
             fits.put(fitKey, fittedPx);
             fitBuilds++;
@@ -172,17 +175,52 @@ public final class CaptionTextureCache {
         }
 
         // W1-P016: which layout pieces are bold changes the pixels, so the mask is part of the key.
-        List<Boolean> boldList = com.fadcam.ui.faditor.transcript.CaptionRich.any(nt.transcript)
-                ? com.fadcam.ui.faditor.transcript.CaptionRich.layoutBold(grouping, nt.transcript, phraseIdx) : null;
+        List<Boolean> boldList = com.fadcam.ui.faditor.transcript.CaptionRich.any(words)
+                ? com.fadcam.ui.faditor.transcript.CaptionRich.layoutBold(grouping, words, phraseIdx) : null;
         String key = keyFor(clip.getId(), bindingIdx, renderedPhrase, activeIdx, style, fittedPx, binding.boxWidthFraction, videoW, videoH)
-                + boldMask(boldList);
+                + boldMask(boldList) + "|at" + visible.indexOf(activeIdx);   // a trim renumbers the words: which one is lit
         Bitmap cached = map.get(key);
         if (cached != null && !cached.isRecycled()) return cached;
 
-        Bitmap bmp = rasterizeCaption(binding, style, nt.transcript, grouping, phraseIdx, layoutWords, boldList, activeIdx, fittedPx, videoW, videoH);
+        Bitmap bmp = rasterizeCaption(binding, style, words, grouping, phraseIdx, layoutWords, boldList, activeIdx, fittedPx, videoW, videoH);
         if (bmp == null) return null;
         put(key, bmp);
         return bmp;
+    }
+
+    /** The words inside a clip's trim, and what they were taken from. */
+    private static final class Trimmed {
+        final com.fadcam.ui.faditor.transcript.Transcript from, words;
+        final int signature;
+        final long inMs, outMs;
+
+        Trimmed(com.fadcam.ui.faditor.transcript.Transcript from, int signature, long inMs, long outMs) {
+            this.from = from;
+            this.signature = signature;
+            this.inMs = inMs;
+            this.outMs = outMs;
+            this.words = from.windowed(inMs, outMs);
+        }
+    }
+
+    private final java.util.ArrayDeque<Trimmed> trims = new java.util.ArrayDeque<>();
+
+    /**
+     * Only the words inside the clip's trim, as the export and the Canvas captions have them: with the whole transcript a
+     * cut clip showed words that were cut away, and its lines broke elsewhere than in the film (12-23). The same object
+     * comes back while nothing changed, because the groupings and fitted sizes are kept by it.
+     */
+    @NonNull
+    private com.fadcam.ui.faditor.transcript.Transcript wordsInTrim(
+            @NonNull com.fadcam.ui.faditor.transcript.Transcript full, long inMs, long outMs) {
+        int signature = full.contentSignature();
+        for (Trimmed t : trims) {
+            if (t.from == full && t.signature == signature && t.inMs == inMs && t.outMs == outMs) return t.words;
+        }
+        Trimmed t = new Trimmed(full, signature, inMs, outMs);
+        trims.addFirst(t);
+        if (trims.size() > 8) trims.removeLast();
+        return t.words;
     }
 
     private static final class Grouped {

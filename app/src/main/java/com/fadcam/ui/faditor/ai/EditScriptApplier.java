@@ -394,6 +394,7 @@ public class EditScriptApplier {
         Clip piece = keepId ? new Clip(host, host.getId()) : new Clip(host, UUID.randomUUID().toString());
         piece.setInPointMs(in);
         piece.setOutPointMs(out);
+        com.fadcam.ui.faditor.model.ClipKeys.piece(host, piece);
         piece.setRemovedSpans(clampSpans(host.getRemovedSpans(), in, out));
         return piece;
     }
@@ -451,7 +452,9 @@ public class EditScriptApplier {
         Clip clip = findClip(project, op);
         if (clip == null) return;
         float speed = getParamFloat(op, "speed", 1f);
+        com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
         clip.setSpeedMultiplier(Math.max(0.25f, Math.min(4f, speed)));
+        keys.follow(clip);
     }
 
     private void applySetClipVolume(@NonNull FaditorProject project,
@@ -842,6 +845,8 @@ public class EditScriptApplier {
         Clip b = new Clip(original, idB);
         a.setOutPointMs(atSourceMs);
         b.setInPointMs(atSourceMs);
+        com.fadcam.ui.faditor.model.ClipKeys.piece(original, a);
+        com.fadcam.ui.faditor.model.ClipKeys.piece(original, b);
         a.setRemovedSpans(clampSpans(original.getRemovedSpans(), original.getInPointMs(), atSourceMs));
         b.setRemovedSpans(clampSpans(original.getRemovedSpans(), atSourceMs, original.getOutPointMs()));
         // NOTE: Transcript is NOT partitioned on split — non-destructive. See Timeline.partitionAfterSplit.
@@ -1240,10 +1245,9 @@ public class EditScriptApplier {
         long at = ac.getOffsetMs();
         for (int i = 0; i < pieces.size(); i++) {
             long[] p = pieces.get(i);
-            com.fadcam.ui.faditor.model.AudioClip piece = new com.fadcam.ui.faditor.model.AudioClip(ac);
-            piece.setInPointMs(p[0]);
-            piece.setOutPointMs(p[1]);
-            piece.setOffsetMs(at);
+            // the one cut rule: its volume, pan and card keys stay on their own sound
+            com.fadcam.ui.faditor.model.AudioClip piece = com.fadcam.ui.faditor.audio.AudioSilenceCut.piece(ac, p[0], p[1], at);
+            if (piece == null) continue;
             piece.setFadeInMs(i == 0 ? fadeIn : 0);
             piece.setFadeOutMs(i == pieces.size() - 1 ? fadeOut : 0);
             at += piece.getTrimmedDurationMs();

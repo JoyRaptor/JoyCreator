@@ -1613,6 +1613,14 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         deleteAllPresetOwnedKeys();
         if (imageAnimPreset != null) imageAnimPreset.kind = ImageAnimPreset.Kind.NONE;
     }
+    /** A ready-made move becomes ordinary keys, exactly where they are: it plays the same, and nothing re-times it to the object's ends any more. */
+    public void keepPresetKeysAsPlain() {
+        if (!hasPresetOwnedKeys()) return;
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : keyframes.tracks()) {
+            for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) k.presetOwned = false;
+        }
+        if (imageAnimPreset != null) imageAnimPreset.kind = ImageAnimPreset.Kind.NONE;
+    }
     /** Full reset with no keys — "No animation (reset)" §2.6. Centred, cover-scaled, static. */
     public void resetToStaticCover(float canvasW, float canvasH, float imgW, float imgH) {
         deleteAllPresetOwnedKeys();
@@ -2343,7 +2351,23 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         return Math.max(0L, motionRangeEndMs(timelineDurationMs) - motionRangeStartMs());
     }
 
+    /** Move it: its own keys are counted from its start, and those on the project's clock (effects, masks, blur) come along. */
     public void setTimeRange(long startMs, long endMs) {
+        long before = this.startMs;
+        placeTimeRange(startMs, endMs);
+        ride(this.startMs - before);
+    }
+
+    /** How far the keys on the project's clock have been carried so far, so a snapshot can take them back exactly. */
+    private long rodeMs;
+
+    private void ride(long ms) {
+        KeyRide.by(null, fx, compositing, this, ms);
+        rodeMs += ms;
+    }
+
+    /** Set the window and touch no key at all: reading a project, a trim, the halves of a cut. */
+    public void placeTimeRange(long startMs, long endMs) {
         this.startMs = Math.max(0, startMs);
         // Guard against a degenerate range (end at/before start) that would make
         // the overlay invisible everywhere — treat it as "visible to the end".
@@ -2417,15 +2441,15 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
     /** Trim with sticky bookends — ONE helper for every trim site (§2.1). */
     public void setTrimmedTimeRange(long startMs, long endMs, long timelineDurationMs) {
         long before = this.startMs;
-        setTimeRange(startMs, endMs);
+        placeTimeRange(startMs, endMs);
         long after = this.startMs;
         if (after != before) keyframes.shiftAll(before - after);
         // SPEC E: mesh poses ride the same rebase (same reversible contract as KeyframeSet.shiftAll
         // — negative times kept, so trimming out and back restores exactly). Null-safe: every
         // pre-mesh trim is byte-identical.
-        if (after != before && mesh != null && mesh.track() != null) {
-            try { mesh.track().shiftAll(before - after); } catch (Exception ignored) { }
-        }
+        if (mesh != null) mesh.shiftKeys(before - after);
+        // and a document's scroll, zoom and page keys
+        if (after != before && docObject != null) docObject.keys().shiftAll(before - after);
         // a TextLab look's recorded light and pinned progress ride the same rebase
         if (after != before && textLook != null) textLook.keys.shiftAll(before - after);
         if (hasPresetOwnedKeys()) reflowPresetOwnedKeys(timelineDurationMs);
@@ -2774,26 +2798,18 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         }
         if (wasPresetOwned) {
             // Spec §3.2: dragging an owned key in the timeline converts — clear every flag + preset.
-            clearImagePresetOwnership();
+            keepPresetKeysAsPlain();
         }
         return moved;
     }
 
     /** Remove all animation, leaving the static transform. */
     public void clearKeyframes() {
-        for (String p : new String[]{
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.X,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.Y,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.SCALE,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.OPACITY,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION}) {
-            com.fadcam.ui.faditor.keyframe.KeyframeTrack tr = keyframes.get(p);
-            if (tr != null) {
-                while (!tr.keyframes.isEmpty()) {
-                    keyframes.removeKey(p, tr.keyframes.get(0).timeMs);
-                }
-            }
-        }
+        // every one of them: width and height, the corners and the text's own (stroke, glow, shadow) used to stay behind
+        java.util.List<String> all = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : keyframes.tracks()) all.add(tr.property);
+        for (String p : all) keyframes.removeProperty(p);
+        if (imageAnimPreset != null) imageAnimPreset.kind = ImageAnimPreset.Kind.NONE;
     }
 
     // ── STYLE-row keyframes (SPEC_TEXT_DRAWER) ──────────────────────────────────────────
@@ -2843,6 +2859,23 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             && !keyframes.get(TRACK_GLOW_RADIUS).isEmpty(); }
     public boolean isShadowArmed() { return keyframes.get(TRACK_SHADOW_ANGLE) != null
             && !keyframes.get(TRACK_SHADOW_ANGLE).isEmpty(); }
+
+    /**
+     * Everything keyframes can change about this box at {@code timelineMs}: two equal stamps draw the same. The export
+     * draws a still box once and reuses it by this, so a kind of key left out here would freeze in the exported film.
+     */
+    @NonNull
+    public String momentStamp(long timelineMs) {
+        StringBuilder sb = new StringBuilder(64);
+        sb.append(animatedCenterX(timelineMs)).append(',').append(animatedCenterY(timelineMs)).append(',')
+                .append(animatedSizeFraction(timelineMs)).append(',').append(animatedRotation(timelineMs)).append(',')
+                .append(animatedOpacity(timelineMs));
+        // width and height, stroke, glow, shadow, and whatever is keyed next
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : keyframes.tracks()) {
+            sb.append(',').append(keyframes.valueAt(tr.property, localTime(timelineMs), 0f));
+        }
+        return sb.toString();
+    }
 
     public float animatedStrokeWidthPx(long timelineMs) {
         return keyframes.valueAt(TRACK_STROKE_WIDTH, localTime(timelineMs), strokeWidthPx);
@@ -2919,7 +2952,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         @NonNull private final float[] cornerPin;
         /** SPEC E bend, deep-copied (a pose undo/redo restores the bend with the centre it rode). */
         @Nullable private final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec mesh;
-        private final long startMs, endMs;
+        private final long startMs, endMs, rodeMs;
         private final long imageFadeInMs, imageFadeOutMs;
         @Nullable private final ImageAnimPreset imageAnimPreset;
         @NonNull private final com.fadcam.ui.faditor.keyframe.KeyframeSet keyframes;
@@ -2928,6 +2961,8 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
          * with the pose keys, so a diamond drag (and any pose step) undoes them together. Null for any other overlay.
          */
         @Nullable private final com.fadcam.ui.faditor.keyframe.KeyframeSet docKeys;
+        /** A TextLab look's own keys: trimming the front re-times them with the rest, so Undo must give them back too. */
+        @Nullable private final com.fadcam.ui.faditor.keyframe.KeyframeSet lookKeys;
 
         private TransformSnapshot(@NonNull TextOverlayItem o) {
             this.centerX = o.centerX;
@@ -2947,11 +2982,13 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             this.mesh = o.mesh == null ? null : o.mesh.copy();
             this.startMs = o.startMs;
             this.endMs = o.endMs;
+            this.rodeMs = o.rodeMs;
             this.imageFadeInMs = o.imageFadeInMs;
             this.imageFadeOutMs = o.imageFadeOutMs;
             this.imageAnimPreset = o.imageAnimPreset == null ? null : o.imageAnimPreset.copy();
             this.keyframes = o.keyframes.copy();
             this.docKeys = o.docObject == null ? null : o.docObject.keys().copy();
+            this.lookKeys = o.textLook == null ? null : o.textLook.keys.copy();
         }
 
         /** True when this snapshot is value-identical to {@code other}. */
@@ -2985,6 +3022,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             }
             if ((docKeys == null) != (other.docKeys == null)) return false;
             if (docKeys != null && !keyframesEqual(docKeys, other.docKeys)) return false;
+            if (lookKeys != null && other.lookKeys != null && !keyframesEqual(lookKeys, other.lookKeys)) return false;
             return keyframesEqual(keyframes, other.keyframes);
         }
 
@@ -3077,12 +3115,14 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         if (this.mesh != null) installMeshCurve();
         this.startMs = s.startMs;
         this.endMs = s.endMs;
+        ride(s.rodeMs - rodeMs);
         this.imageFadeInMs = s.imageFadeInMs;
         this.imageFadeOutMs = s.imageFadeOutMs;
         this.imageAnimPreset = s.imageAnimPreset == null ? null : s.imageAnimPreset.copy();
         this.keyframes.copyFrom(s.keyframes);
         // in place: an open document drawer holds this DocObject
         if (s.docKeys != null && this.docObject != null) this.docObject.keys().copyFrom(s.docKeys);
+        if (s.lookKeys != null && this.textLook != null) this.textLook.keys.copyFrom(s.lookKeys);
     }
     /** Timed drag of a preset-owned key in the timeline must convert to manual (spec §3.2). */
     public boolean convertPresetIfTimelineDrag(long oldLocalMs) {
@@ -3092,7 +3132,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
             for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) if (k.timeMs == oldLocalMs && k.presetOwned) { wasOwned = true; break; }
             if (wasOwned) break;
         }
-        if (wasOwned) clearImagePresetOwnership();
+        if (wasOwned) keepPresetKeysAsPlain();
         return wasOwned;
     }
 

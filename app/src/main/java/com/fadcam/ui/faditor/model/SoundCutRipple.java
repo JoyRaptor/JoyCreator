@@ -174,7 +174,7 @@ public final class SoundCutRipple {
         for (WaveformOverlayInstance o : tl.getWaveformOverlays()) {
             if (o.getAttachedClipId() != null) continue;   // rides its own film clip
             long s = map(o.getStartMs());
-            o.setTimeRange(s, mapEnd(o.getStartMs(), s, o.getEndMs()));
+            o.moveTimeRange(s, mapEnd(o.getStartMs(), s, o.getEndMs()));
         }
         for (AdjustmentLayer o : tl.getAdjustmentLayers()) {
             long s = map(o.getStartMs()), e = mapEnd(o.getStartMs(), s, o.getEndMs());
@@ -195,7 +195,7 @@ public final class SoundCutRipple {
                     if (bEnd > s) s = Math.min(old, bEnd);
                 }
             }
-            c.setOverlayStartMs(s);
+            c.moveOverlayTo(s);
         }
         Set<AudioClip> mine = new HashSet<>(pieces);
         List<AudioClip> sounds = new ArrayList<>(tl.getAudioClips());

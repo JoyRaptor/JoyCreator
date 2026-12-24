@@ -84,7 +84,7 @@ public final class RiderPositions {
         for (Clip c : tl.getOverlayClips()) {
             long[] v = times.get(c.getId());
             if (v == null) continue;
-            if (c.getOverlayStartMs() != v[0]) { c.setOverlayStartMs(v[0]); moved++; }
+            if (c.getOverlayStartMs() != v[0]) { c.moveOverlayTo(v[0]); moved++; }
         }
         for (AudioClip a : tl.getAudioClips()) {
             long[] v = times.get(a.getId());
@@ -104,7 +104,7 @@ public final class RiderPositions {
             if (w.getAttachedClipId() != null) continue;
             long[] v = times.get(w.getId());
             if (v == null) continue;
-            if (w.getStartMs() != v[0] || w.getEndMs() != v[1]) { w.setTimeRange(v[0], v[1]); moved++; }
+            if (w.getStartMs() != v[0] || w.getEndMs() != v[1]) { w.moveTimeRange(v[0], v[1]); moved++; }
         }
         if (moved > 0) tl.rebaselineLinkOffsets();
         return moved;

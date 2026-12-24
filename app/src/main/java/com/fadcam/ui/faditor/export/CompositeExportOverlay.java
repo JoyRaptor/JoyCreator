@@ -852,12 +852,7 @@ public class CompositeExportOverlay extends BitmapOverlay {
             if (o.getDocObject().isAnimated()) sb.append("dt=").append(timelineMs).append('|');
         }
         sb.append(com.fadcam.ui.faditor.overlay.TextBoxRenderer.textAt(
-                o, timelineMs, projectDurationMs)).append('|')
-                .append(o.animatedCenterX(timelineMs)).append(',')
-                .append(o.animatedCenterY(timelineMs)).append(',')
-                .append(o.animatedSizeFraction(timelineMs)).append(',')
-                .append(o.animatedRotation(timelineMs)).append(',')
-                .append(o.animatedOpacity(timelineMs));
+                o, timelineMs, projectDurationMs)).append('|').append(o.momentStamp(timelineMs));
         return sb.toString();
     }
 

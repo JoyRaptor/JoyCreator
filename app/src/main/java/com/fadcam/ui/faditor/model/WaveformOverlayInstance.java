@@ -302,6 +302,16 @@ public class WaveformOverlayInstance implements LinkFollower {
         // Keys are stored relative to the start, so moving the start must move them the other
         // way or they would slide along the timeline with it (same rule as sprites).
         if (this.startMs != before && !keyframes.isEmpty()) keyframes.shiftAll(before - this.startMs);
+        if (this.startMs != before) visKeys.shiftAll(before - this.startMs);   // the look's keys keep their place as well
+    }
+
+    /** Move it: its keys come along. ({@link #setTimeRange} is a trim: they keep their place on the timeline.) */
+    public void moveTimeRange(long startMs, long endMs) {
+        final long before = this.startMs;
+        setTimeRange(startMs, endMs);
+        if (this.startMs == before) return;
+        if (!keyframes.isEmpty()) keyframes.shiftAll(this.startMs - before);
+        visKeys.shiftAll(this.startMs - before);
     }
 
     @Nullable public String getAttachedClipId() { return attachedClipId; }

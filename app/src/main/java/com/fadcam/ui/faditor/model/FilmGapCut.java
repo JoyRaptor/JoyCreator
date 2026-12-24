@@ -40,6 +40,7 @@ public final class FilmGapCut {
             Clip c = new Clip(original);   // every effect copied, a fresh id
             c.setInPointMs(p.getInPointMs());
             c.setOutPointMs(p.getOutPointMs());
+            ClipKeys.piece(original, c);
             clips.add(c);
         }
     }

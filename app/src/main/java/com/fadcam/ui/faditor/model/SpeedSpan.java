@@ -43,4 +43,9 @@ public final class SpeedSpan {
     public static long editorCeil(double speed, double mediaMs) {
         return speed > 0d ? (long) Math.ceil(mediaMs / speed) : (long) Math.ceil(mediaMs);
     }
+
+    /** A moment at {@code t} when the clip played at {@code was} is at {@code t} times this now that it plays at {@code now}. */
+    public static double ratio(float was, float now) {
+        return was / (double) now;
+    }
 }

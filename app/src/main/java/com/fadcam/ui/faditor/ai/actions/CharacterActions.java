@@ -42,7 +42,7 @@ final class CharacterActions {
                         + " start, as the Add sheet's Character row does.")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
                 .where("Studio › Add › Character (Avatar Studio)")
-                .text("name", true, "The character's name (Topps, Pip, or one the person made)")
+                .text("name", true, "The character's name (Topps, Pip, or one the person made; \"built-in Topps\" or \"my Topps\" when both have it)")
                 .time("atMs", false, "Where it starts, in milliseconds on the timeline (default 0)", 0.0, null)
                 .build(), CharacterActions::add);
 
@@ -69,17 +69,30 @@ final class CharacterActions {
                 .build(), CharacterActions::bake);
     }
 
+    /** The one character on the shelf a name means; with a built-in one and the person's own called the same, he asks which. */
+    @NonNull
+    static StudioCharacter.Choice which(@NonNull String want, @NonNull List<StudioCharacter.Choice> shelf) throws ActionError {
+        List<String> names = new ArrayList<>();
+        List<Boolean> builtIn = new ArrayList<>();
+        for (StudioCharacter.Choice ch : shelf) {
+            names.add(ch.name);
+            builtIn.add(ch.ref.startsWith(cc.joycreator.avatar.studio.CharacterLoader.assetRef("")));
+        }
+        cc.joycreator.avatar.perform.JoybotReach.Pick p = cc.joycreator.avatar.perform.JoybotReach.pickCharacter(want, names, builtIn);
+        if (p.index >= 0) return shelf.get(p.index);
+        if (p.several) {
+            boolean alike = new java.util.HashSet<>(p.close).size() < p.close.size();
+            throw new ActionError("More than one character fits \"" + want + "\": " + String.join(", ", p.close) + ". Ask which one"
+                    + (alike ? "; two of the person's own have the same name, so one needs another name in Avatar Studio first." : " (\"built-in\" or \"my\" before the name chooses)."));
+        }
+        throw new ActionError("No character is called \"" + want + "\". The characters are: " + String.join(", ", names) + ".");
+    }
+
     @NonNull
     private static ActionResult add(@NonNull StudioCtx ctx, @NonNull Args a) throws ActionError {
         String want = a.str("name").trim();
         List<StudioCharacter.Choice> shelf = StudioCharacter.shelfNow(ctx.app);
-        StudioCharacter.Choice hit = null;
-        for (StudioCharacter.Choice ch : shelf) if (ch.name.equalsIgnoreCase(want)) hit = ch;
-        if (hit == null) {
-            StringBuilder names = new StringBuilder();
-            for (StudioCharacter.Choice ch : shelf) names.append(names.length() == 0 ? "" : ", ").append(ch.name);
-            throw new ActionError("No character is called \"" + want + "\". The characters are: " + names + ".");
-        }
+        StudioCharacter.Choice hit = which(want, shelf);
         Long at = a.whole("atMs");
         long start = at == null ? 0L : at;
         StudioCharacter.Prepared p;

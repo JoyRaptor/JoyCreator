@@ -103,11 +103,30 @@ final class VisLabActions {
                 .param("colors", Type.STRING_LIST, false, "Five colours like #FF2BD6, darkest to brightest")
                 .flag("off", false, "true: each look uses its own colours again")
                 .build(), VisLabActions::brand);
+        r.add(ActionSpec.of("vislab_undo", "Undo or redo in MusicScape")
+                .help(UNDO_HELP)
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("MusicScape › Undo / Redo")
+                .flag("redo", false, "true to press Redo instead")
+                .build(), (c, a) -> {
+                    boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+                    return undone(session(c).undoSaying(redo), redo);
+                });
         VisLabLookFiles.register(r);
         VisLabFloat.register(r);
     }
 
     // ------------------------------------------------------------------ handlers
+
+    static final String UNDO_HELP = "Presses the room's own Undo (or Redo) once, for \"undo that\". It takes back the last thing done there,"
+            + " the person's own too: say what it was.";
+
+    /** One press of a room's Undo or Redo in words; {@code what} null = there was nothing. */
+    @NonNull
+    static ActionResult undone(@Nullable String what, boolean redo) {
+        if (what == null) return ActionResult.unchanged(redo ? "There's nothing to put back here." : "There's nothing to undo here.");
+        String name = what.isEmpty() ? "the last change" : "“" + what + "”";
+        return ActionResult.changed((redo ? "Put back " : "Took back ") + name + ".", new ArrayList<>());
+    }
 
     @NonNull
     private static ActionResult looks(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {

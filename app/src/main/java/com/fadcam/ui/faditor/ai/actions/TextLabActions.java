@@ -65,6 +65,19 @@ final class TextLabActions {
                 .param("changes", Type.STRING_LIST, true, "Lines like \"Pushed back = 1.2\" or \"piece Fire on\"")
                 .build(), TextLabActions::change);
 
+        r.add(ActionSpec.of("textlab_undo", "Undo or redo in TitleScreen")
+                .help(VisLabActions.UNDO_HELP)
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("TitleScreen › Undo / Redo")
+                .flag("redo", false, "true to press Redo instead")
+                .build(), (c, a) -> {
+                    boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+                    try {
+                        return VisLabActions.undone(TextLabRoom.undo(redo), redo);
+                    } catch (TextLabRoom.Refused e) {
+                        throw new ActionError(e.getMessage());
+                    }
+                });
+
         r.add(ActionSpec.of("textlab_save", "Save the TitleScreen look")
                 .help("Saves the look on screen into the Joy Creator folder (Supplies › Looks). A built-in look"
                         + " becomes the person's own copy in its place (Back to the original undoes that). as_new:"
@@ -135,6 +148,9 @@ final class TextLabActions {
         if (lines.isEmpty()) throw new ActionError("Nothing to change: give changes lines.");
         try {
             List<String> done = TextLabRoom.change(lines, group());
+            boolean any = false;
+            for (String d : done) any |= !TextLabRoom.refusal(d);
+            if (!any) throw new ActionError((done.isEmpty() ? "Nothing to change." : String.join("\n", done)) + "\nNothing changed.");
             return ActionResult.changed(String.join("\n", done) + "\n(Not saved yet: textlab_save keeps it.)",
                     Collections.emptyList());
         } catch (TextLabRoom.Refused e) {

@@ -768,6 +768,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             undoMoves++;
             JoyToast.done(this, label, Toast.LENGTH_SHORT).show();
         }
+        if (SheetReach.beyond(storage.toJson(project), storage.toJson(next), sheet.getId())) joybotBeyond.add(request);
         project = next;
         if (fresh != null) sheet = fresh;   // a new sheet is not in the project until its first save: it stays as held
         boolean pruned = false;
@@ -833,6 +834,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private int undoMoves;
     /** One undo press per Joybot request (LiveSteps). */
     private final com.fadcam.ui.faditor.ai.LiveSteps joybotSteps = new com.fadcam.ui.faditor.ai.LiveSteps();
+    /** His requests that changed more than the open sheet (SheetReach). */
+    private final java.util.Set<String> joybotBeyond = new java.util.HashSet<>();
 
     /** Joybot's chat inside this room on a wide window (TAB-1 K7b): the sheet beside it stays editable. */
     private final com.fadcam.ui.faditor.ai.RoomChat roomChat = new com.fadcam.ui.faditor.ai.RoomChat(this,
@@ -858,6 +861,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         @Override public boolean takeBack(@NonNull String request) {
             if (undoStack.isEmpty() || joybotSteps.opens(request, undoMoves)) return false;
+            if (joybotBeyond.contains(request)) return false;   // this Undo holds the open sheet only; the project's puts the rest back too
             undo();
             return true;
         }

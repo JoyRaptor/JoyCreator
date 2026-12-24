@@ -65,6 +65,9 @@ final class VisLabFloat {
         JsonObject look = VisLabActions.look(s, lookRef);
         String name = VisLabEdit.str(look, "name");
         VisOverlayService.setLook(ctx.app, VisLabEdit.str(look, "id"));
+        if (on == null && !VisOverlayService.isRunning) {   // a look alone only chooses: floating over other apps is the person's own word
+            return ActionResult.changed("“" + name + "” is the look that will float. The floating visualiser is off (on=true floats it).", new java.util.ArrayList<>());
+        }
         if (VisOverlayService.isRunning) {
             return ActionResult.changed("The floating visualiser now shows “" + name + "”.", new java.util.ArrayList<>());
         }

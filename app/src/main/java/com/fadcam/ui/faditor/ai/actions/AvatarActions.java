@@ -58,6 +58,19 @@ final class AvatarActions {
                 .text("how", true, "back one, forward one, very back or very front")
                 .build(), AvatarActions::stack);
 
+        r.add(ActionSpec.of("avatar_undo", "Undo or redo in Avatar Studio")
+                .help(VisLabActions.UNDO_HELP)
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("Avatar Studio > Undo / Redo")
+                .flag("redo", false, "true to press Redo instead")
+                .build(), (c, a) -> {
+                    boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+                    try {
+                        return VisLabActions.undone(AvatarRoom.undo(redo), redo);
+                    } catch (AvatarRoom.Refused e) {
+                        throw new ActionError(e.getMessage());
+                    }
+                });
+
         r.add(ActionSpec.of("avatar_save", "Save the Avatar Studio character")
                 .help("Saves the character into the Joy Creator folder now (it also saves by itself after a change).")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
@@ -188,7 +201,7 @@ final class AvatarActions {
         try {
             String said = AvatarRoom.shown(layer.trim(), shown);
             if (said == null) throw new ActionError("No layer called " + layer + " (avatar_describe lists the parts).");
-            return ActionResult.changed(said, Collections.emptyList());
+            return done(said);
         } catch (AvatarRoom.Refused e) {
             throw new ActionError(e.getMessage());
         }
@@ -203,10 +216,16 @@ final class AvatarActions {
             String said = AvatarRoom.stack(layer.trim(), how.trim());
             if (said == null) throw new ActionError("No layer called " + layer + " (avatar_describe lists the parts).");
             if (said.isEmpty()) throw new ActionError("how must be back one, forward one, very back or very front.");
-            return ActionResult.changed(said, Collections.emptyList());
+            return done(said);
         } catch (AvatarRoom.Refused e) {
             throw new ActionError(e.getMessage());
         }
+    }
+
+    /** "Nose is already hidden." changed nothing, and says so. */
+    @NonNull
+    private static ActionResult done(@NonNull String said) {
+        return said.contains(" is already ") ? ActionResult.unchanged(said) : ActionResult.changed(said, Collections.emptyList());
     }
 
     @NonNull

@@ -161,6 +161,17 @@ public class VisLabEditTest {
         check("words: behaviour by option name", s.contains("Karaoke → Burst"), s);
         e.removeLayer(look, "Lyrics");
 
+        // 12-24: the rows every layer has, and Echo never switched on by the way
+        e.addLayer(look, "words", "Reach", null);
+        e.change(look, "Reach.react = 1.5");
+        JsonObject reach = layer(look, look.getAsJsonArray("layers").size() - 1);
+        check("every layer: Reactivity", reach.has("react") && reach.get("react").getAsDouble() == 1.5, String.valueOf(reach));
+        e.removeLayer(look, "Reach");
+        JsonObject bare = com.google.gson.JsonParser.parseString("{\"id\":\"b\",\"name\":\"B\",\"layers\":[]}").getAsJsonObject();
+        String echoKnob = e.echo.knobs.get(0).id, why = "";
+        try { e.change(bare, echoKnob + " = 0.3"); } catch (ActionError x) { why = x.getMessage(); }
+        check("a knob only Echo has, with Echo off: asks, and Echo stays off", why.contains("Say which layer"), why + " " + bare);
+
         String types = e.describeTypes(null);
         check("types list", types.contains("floor “Woven floor”"), types);
         System.out.println("  (types " + types.length() + " chars)");

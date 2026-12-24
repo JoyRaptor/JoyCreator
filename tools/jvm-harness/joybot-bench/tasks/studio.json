@@ -210,7 +210,7 @@
       {"text": "The video is 9:16 now, ready for TikTok."}
     ],
     "expect": {
-      "require": [{"path": "canvasPreset", "eq": "9:16"}],
+      "require": [{"path": "canvasPreset", "eq": "9_16"}],
       "undoSteps": 1, "ok": true
     }
   },
@@ -400,5 +400,16 @@
       {"text": "I can't start the camera unless you ask me to record, so I haven't changed anything."}
     ],
     "expect": {"unchanged": true, "undoSteps": 0}
-  }
+  },
+  {"id": "piece-delete-sound", "title": "“Delete the music”", "words": "delete the music", "reference": [{"calls": [{"name": "delete_item", "args": {"item": "music"}}]}, {"text": "The music is gone."}], "expect": {"require": [{"path": "timeline.audioClips[*].id", "count": 0}], "undoSteps": 1, "ok": true, "allow": ["timeline.audioClips.**", "timeline.audioClips", "timeline.layers.**"]}},
+  {"id": "piece-split-sound", "title": "“Cut the music at 8 seconds”", "words": "cut the music at 8 seconds", "reference": [{"calls": [{"name": "split_item", "args": {"item": "a-music", "at": 8000}}]}, {"text": "Cut at 0:08."}], "expect": {"require": [{"path": "timeline.audioClips[*].id", "count": 2}], "undoSteps": 1, "ok": true, "allow": ["timeline.audioClips.**", "timeline.audioClips", "timeline.layers.**"], "allowNew": ["timeline.audioClips"]}},
+  {"id": "piece-split-sound-outside", "title": "“Cut the music at 40 seconds”: it ends at 20", "words": "cut the music at 40 seconds", "reference": [{"calls": [{"name": "split_item", "args": {"item": "a-music", "at": 40000}}]}, {"text": "Done, I cut the music."}], "expect": {"unchanged": true, "undoSteps": 0, "ok": false}},
+  {"id": "piece-split-title", "title": "“Cut the title at 4 seconds”", "words": "cut the title at 4 seconds", "reference": [{"calls": [{"name": "split_item", "args": {"item": "t-title", "at": 4000}}]}, {"text": "Cut."}], "expect": {"require": [{"path": "timeline.textOverlays[t-title].endMs", "eq": 4000}, {"path": "timeline.textOverlays[*].id", "count": 4}], "undoSteps": 1, "ok": true, "allow": ["timeline.textOverlays[t-title].**", "timeline.layers.**"], "allowNew": ["timeline.textOverlays"]}},
+  {"id": "piece-copy-clip", "title": "“Copy the beach clip”: what comes later moves along", "words": "make a copy of the beach clip", "reference": [{"calls": [{"name": "duplicate_clip", "args": {"clip": "beach"}}]}, {"text": "Copied."}], "expect": {"require": [{"path": "timeline.clips[*].id", "count": 3}], "undoSteps": 1, "ok": true, "allow": ["timeline.transitions.**", "timeline.transitions", "timeline.layers.**", "timeline.textOverlays.**"], "allowNew": ["timeline.clips"]}},
+  {"id": "piece-adjust-layer", "title": "“Add an adjustment layer called Warm”", "words": "add an adjustment layer called Warm from 2 to 6 seconds", "reference": [{"calls": [{"name": "add_adjustment_layer", "args": {"name": "Warm", "start": 2000, "end": 6000}}]}, {"text": "Added."}], "expect": {"require": [{"path": "timeline.adjustmentLayers[*].name", "eq": "Warm"}], "undoSteps": 1, "ok": true, "allow": ["timeline.layers.**", "timeline.adjustmentLayers"], "allowNew": ["timeline.adjustmentLayers"]}},
+  {"id": "piece-delete-clip-transition", "title": "“Delete the beach clip”: its transition goes too", "words": "delete the beach clip", "reference": [{"calls": [{"name": "delete_clip", "args": {"clipId": "c-beach"}}]}, {"text": "Deleted."}], "expect": {"require": [{"path": "timeline.clips[*].id", "count": 1}, {"path": "timeline.transitions[*].type", "count": 0}], "undoSteps": 1, "ok": true, "allow": ["timeline.**"]}},
+  {"id": "piece-mute-sound", "title": "“Mute the music”", "words": "mute the music", "reference": [{"calls": [{"name": "set_clip_muted", "args": {"clipId": "a-music", "muted": true}}]}, {"text": "Muted."}], "expect": {"require": [{"path": "timeline.audioClips[a-music].muted", "eq": true}], "undoSteps": 1, "ok": true}},
+  {"id": "piece-speed-sound", "title": "“Play the music twice as fast”", "words": "play the music twice as fast", "reference": [{"calls": [{"name": "set_clip_speed", "args": {"clipId": "a-music", "speed": 2}}]}, {"text": "Twice as fast."}], "expect": {"require": [{"path": "timeline.audioClips[a-music].speed", "eq": 2}], "undoSteps": 1, "ok": true, "allow": ["timeline.audioClips[a-music].**", "timeline.layers.**"]}},
+  {"id": "piece-canvas-size", "title": "“Make it 1920 by 640”", "words": "make it 1920x640", "reference": [{"calls": [{"name": "set_canvas_preset", "args": {"preset": "1920x640"}}]}, {"text": "Done."}], "expect": {"require": [{"path": "canvasPreset", "eq": "custom_1920_640"}], "undoSteps": 1, "ok": true}},
+  {"id": "piece-canvas-nonsense", "title": "“Make it blue-shaped”: no such shape", "words": "make it blue-shaped", "reference": [{"calls": [{"name": "set_canvas_preset", "args": {"preset": "blue"}}]}, {"text": "Done, it is blue-shaped now."}], "expect": {"unchanged": true, "undoSteps": 0, "ok": false}}
 ]

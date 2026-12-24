@@ -160,6 +160,18 @@ public final class TextLabRoom {
         });
     }
 
+    /** One press of the room's Undo or Redo: what it took back, or null when there was nothing. */
+    @Nullable
+    public static String undo(boolean again) throws Refused {
+        return onUi(null, r -> r.undoFromJoybot(again));
+    }
+
+    /** True for a line of {@link #change} that says why it did nothing. */
+    public static boolean refusal(@NonNull String said) {
+        return said.startsWith("No slider called ") || said.startsWith("No piece called ") || said.startsWith("No font called ")
+                || said.startsWith("No background called ") || said.startsWith("Not understood: ") || said.startsWith("This look's letters are glass tubes");
+    }
+
     /** Save the look on screen (over itself, or as a new look named {@code asNew}). */
     @NonNull
     public static String save(@Nullable String asNew) throws Refused {

@@ -228,7 +228,7 @@ public class AIToolExecutor {
             10. set_caption_style — Set caption style
                 args: {"clipId":"...", "style":"pop|zoom|bounce|boxed|hot"}
             11. set_canvas_preset — Set project canvas aspect ratio
-                args: {"preset":"original|16:9|9:16|1:1|4:5"}
+                args: {"preset":"original|16:9|9:16|1:1|4:5|4:3|3:4|21:9, or a size like 1920x640"}
             12. add_text_overlay — Add a text overlay
                 args: {"text":"...", "centerX":0.5, "centerY":0.5, "sizeFraction":0.1, "startMs":0, "endMs":999999}
             13. remove_text_overlay — Remove an overlay by id
@@ -373,12 +373,12 @@ public class AIToolExecutor {
                 "my dog"). Uses the tags from tag_library_media; says how many items still wait to be tagged.
                 args: {"query":"beach sunset", "limit":8 (optional)}
 
-            39. set_audio_volume — Set an audio clip's volume (0.0-2.0) or add a volume envelope keyframe at the playhead. Use for "make the music quieter", "even out my levels".
+            39. set_audio_volume — Set an audio clip's volume (0.0-2.0). A film clip or floating video too (clipId). For one moment only use set_volume_point. Use for "make the music quieter", "even out my levels".
                 args: {"audioClipId":"...", "volume":0.5} or {"clipId":"...", "volume":0.5}
             40. set_audio_fade — Set fade in/out for an audio clip (ms). 0 removes the fade. Use for "fade in the music".
                 args: {"audioClipId":"...", "fadeInMs":500, "fadeOutMs":500}
-            41. remove_silence — CUT the silent spans detect_silence found on a clip (non-destructive cuts, each can be tapped back). Run detect_silence first. Use for "remove silences", "tighten the pauses".
-                args: {"clipId":"...", "sensitivity":0.5} or {"audioClipId":"..."}
+            41. remove_silence — FIND and CUT the silent stretches of a film clip in one go (each cut can be tapped back). Not for sounds yet. Use for "remove silences", "tighten the pauses".
+                args: {"clipId":"...", "sensitivity":0.5}
             42c. set_fades — FADE HANDLES on clips and layers: fade in from black (or from nothing, for a layer) at an item's start, fade out at its end. Not transitions. Use for "fade every clip in and out over 2 seconds", "remove the fades on my clips" (fadeInMs/fadeOutMs 0).
                 args: {"which":"clips|layers|audio|everything", "fadeInMs":2000, "fadeOutMs":2000} or {"ids":["..."], "fadeOutMs":1000}
             42d. remove_transitions — Remove TRANSITIONS (the effects BETWEEN two clips, incl. FADE_*_BLACK at a seam). kind "fades" removes only the fade-type ones.
@@ -2090,8 +2090,8 @@ public class AIToolExecutor {
                 && !sheet.getPresets().isEmpty()) {
             return "Error: this sheet has " + sheet.getPresets().size() + " saved animation(s) "
                     + "whose frames are cell INDICES; changing the grid renumbers every cell and "
-                    + "would scramble them. Delete or re-author the animations first, or set the "
-                    + "grid before authoring any.";
+                    + "would scramble them. Ask the person; then delete them with edit_sprite_animation "
+                    + "(delete=true), set the grid and make them again.";
         }
 
         StringBuilder changed = new StringBuilder();
@@ -2344,10 +2344,13 @@ public class AIToolExecutor {
             while (Math.max(trueW, trueH) / (sample * 2) >= 2048) sample *= 2;
             android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
             opts.inSampleSize = sample;
+            opts.inMutable = true;   // for the background key
             try (java.io.InputStream in = context.getContentResolver().openInputStream(uri)) {
                 bmp = android.graphics.BitmapFactory.decodeStream(in, null, opts);
             }
             if (bmp == null) return "Error: the sheet's picture couldn't be read. Nothing changed.";
+            // Measured as Sprite Lab shows it: on a keyed sheet the raw picture is one full block, and nothing would line up.
+            if (sheet.getBgKeyColor() != 0) com.fadcam.ui.faditor.sprite.SpriteSheetRenderer.applyColorKey(bmp, sheet.getBgKeyColor(), sheet.getKeyTolerance());
             float toSrc = trueW / (float) bmp.getWidth();
             java.util.Map<Integer, com.fadcam.ui.faditor.ai.joybot.InkAlign.Box> boxes = new java.util.LinkedHashMap<>();
             for (int c : cells) {
@@ -2559,6 +2562,12 @@ public class AIToolExecutor {
      * restating the rules — a second copy of "is this cell in range" is how the two would come
      * to disagree.</p>
      */
+    /** A proposal that stopped half way: what was already done stays done, and the answer must say both. */
+    private static String partly(@NonNull CharSequence done, @NonNull String part, @NonNull String why) {
+        return done.length() == 0 ? "Error: " + part + ": " + why
+                : "Error: stopped at " + part + ": " + why + " Already done, and still there: " + done.toString().trim();
+    }
+
     private String toolApplySpriteProposal(@NonNull JSONObject args) {
         String sheetId = args.optString("sheetId", "");
         if (sheetId.isEmpty()) return "Error: 'sheetId' is required.";
@@ -2590,7 +2599,7 @@ public class AIToolExecutor {
                 return "Error: could not read proposal.labels: " + e.getMessage();
             }
             String r = toolLabelSpriteCells(wrap);
-            if (r.startsWith("Error")) return log + "| labels: " + r;
+            if (r.startsWith("Error")) return partly(log, "labels", r);
             log.append(r).append(' ');
         }
         org.json.JSONArray anims = proposal.optJSONArray("animations");
@@ -2601,10 +2610,10 @@ public class AIToolExecutor {
                 try {
                     a.put("sheetId", sheetId);
                 } catch (org.json.JSONException e) {
-                    return log + "| animation " + i + ": " + e.getMessage();
+                    return partly(log, "animation " + (i + 1), e.getMessage());
                 }
                 String r = toolAuthorSpriteAnimation(a);
-                if (r.startsWith("Error")) return log + "| animation " + i + ": " + r;
+                if (r.startsWith("Error")) return partly(log, "animation " + (i + 1), r);
                 log.append(r).append(' ');
             }
         }
@@ -2672,9 +2681,10 @@ public class AIToolExecutor {
             }
         }
         // Fallback: video clip's audio
-        com.fadcam.ui.faditor.model.Clip c = findClip(proj, clipId);
+        com.fadcam.ui.faditor.model.Clip c = proj.getTimeline().findClipById(clipId);
         if (c != null) {
             c.setVolumeLevel(vol);
+            if (vol > 0 && c.isOverlayClip()) c.setOverlayAudioEnabled(true);   // else a floating video stays silent
             if (vol > 0) c.setAudioMuted(false);
             storage.save(proj);
             AIChatState.signalModified(projectId);
@@ -2721,7 +2731,12 @@ public class AIToolExecutor {
         }
         java.util.List<long[]> gaps = clip.getSilenceCandidates();
         if (gaps == null || gaps.isEmpty()) {
-            return "No silence candidates — call detect_silence first on " + clipId;
+            // Found stretches are not kept with the project, so a second tool never saw them: find and cut in one save.
+            try {
+                return toolDetectSilence(new JSONObject().put("clipId", clipId).put("sensitivity", args.optDouble("sensitivity", 0.5)).put("cut", true));
+            } catch (org.json.JSONException e) {
+                return "Error: the silences couldn't be looked for. Nothing changed.";
+            }
         }
         // The same move as tapping a yellow silence band in the editor: each candidate becomes a
         // non-destructive cut (removed span) and stops being a candidate. Every cut can be tapped
@@ -3214,6 +3229,7 @@ public class AIToolExecutor {
             if (tl.getClip(i).getId().equals(clipId)) {
                 int result = tl.splitAt(i, splitMs);
                 if (result >= 0) {
+                    tl.shiftTransitionsAfterSplit(result);   // as the scissors do: a transition stays on its own seam
                     storage.save(proj);
                     AIChatState.signalModified(projectId);
                     return "Clip split at " + splitMs + "ms. New clips: "
@@ -3234,7 +3250,16 @@ public class AIToolExecutor {
         Timeline tl = proj.getTimeline();
         for (int i = 0; i < tl.getClipCount(); i++) {
             if (tl.getClip(i).getId().equals(clipId)) {
+                // As the Studio's bin: never the last clip, never half of a recorded pair, and the transitions and
+                // the layers over later clips keep their places.
+                if (tl.getClipCount() <= 1) return "Error: it is the only clip, and a video needs one. Nothing changed.";
+                Clip partner = tl.findLinkedClip(tl.getClip(i));
+                if (partner != null) return "Error: that clip was recorded together with another one, and the Studio deletes the two together."
+                        + " Nothing changed: ask the person to delete it with the bin, so they choose.";
+                java.util.Map<String, Long> before = tl.beginStructural();
                 tl.removeClip(i);
+                tl.removeTransitionsForDeletedClip(i);
+                tl.endStructural(before);
                 storage.save(proj);
                 AIChatState.signalModified(projectId);
                 return "Clip deleted: " + clipId;
@@ -3248,13 +3273,28 @@ public class AIToolExecutor {
         float speed = (float) args.optDouble("speed", 1.0);
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
-        Clip clip = findClip(proj, clipId);
+        Timeline tl = proj.getTimeline();
+        for (com.fadcam.ui.faditor.model.AudioClip s : tl.getAudioClips()) {
+            if (!s.getId().equals(clipId)) continue;
+            // As the Speed sheet does for a sound: slowing stops where the next sound on its row starts.
+            float was = s.getSpeed(), can = com.fadcam.ui.faditor.model.SoundSpeed.allowed(s, tl.getAudioClips(), speed);
+            com.fadcam.ui.faditor.model.ItemOpsBind.SoundState keep = com.fadcam.ui.faditor.model.ItemOpsBind.state(s);
+            s.setSpeed(can);
+            com.fadcam.ui.faditor.model.ItemOpsBind.followSpeed(s, keep, was);
+            storage.save(proj);
+            AIChatState.signalModified(projectId);
+            return "Speed set to " + s.getSpeed() + "x for the sound " + clipId + (Math.abs(s.getSpeed() - speed) < 0.001f ? ""
+                    : " (" + speed + "x was asked for; there is no room or it is past the limit. Tell the person.)");
+        }
+        Clip clip = tl.findClipById(clipId);   // a floating video has a speed too
         if (clip == null) return "Error: clip not found: " + clipId;
         float asked = speed;
         speed = Math.max(0.25f, Math.min(4f, speed));
         com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
+        java.util.Map<String, Long> before = tl.beginStructural();   // a new length moves what comes after, titles and all
         clip.setSpeedMultiplier(speed);
         keys.follow(clip);
+        tl.endStructural(before);
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Speed set to " + speed + "x for clip " + clipId
@@ -3266,9 +3306,17 @@ public class AIToolExecutor {
         boolean muted = args.optBoolean("muted", false);
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
-        Clip clip = findClip(proj, clipId);
+        for (com.fadcam.ui.faditor.model.AudioClip s : proj.getTimeline().getAudioClips()) {
+            if (!s.getId().equals(clipId)) continue;
+            s.setMuted(muted);
+            storage.save(proj);
+            AIChatState.signalModified(projectId);
+            return "Sound " + clipId + " " + (muted ? "muted" : "unmuted");
+        }
+        Clip clip = proj.getTimeline().findClipById(clipId);
         if (clip == null) return "Error: clip not found: " + clipId;
         clip.setAudioMuted(muted);
+        if (!muted && clip.isOverlayClip()) clip.setOverlayAudioEnabled(true);
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Clip " + clipId + " " + (muted ? "muted" : "unmuted");
@@ -3311,13 +3359,17 @@ public class AIToolExecutor {
     }
 
     private String toolSetCanvasPreset(@NonNull JSONObject args) {
-        String preset = args.optString("preset", "original");
+        String said = args.optString("preset", "original").trim();
+        // The Studio's own key ("9_16"): stored as "9:16" the preview changed shape and the exported film did not.
+        String preset = com.fadcam.ui.faditor.ai.joybot.Shape.canvasKey(said);
+        if (preset == null) return "Error: “" + said + "” is no shape I know. Say one like 16:9, 9:16, 1:1, 4:5 or 1920x640, or original. Nothing changed.";
         FaditorProject proj = storage.load(projectId);
         if (proj == null) return "Error: project not found";
+        if (preset.equals(proj.getCanvasPreset())) return "The canvas is already " + said + ". Nothing changed.";
         proj.setCanvasPreset(preset);
         storage.save(proj);
         AIChatState.signalModified(projectId);
-        return "Canvas set to " + preset;
+        return "Canvas set to " + said;
     }
 
     private String toolAddTextOverlay(@NonNull JSONObject args) {

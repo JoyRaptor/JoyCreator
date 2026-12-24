@@ -492,7 +492,8 @@ public class EditScriptApplier {
     private void applySetCanvasPreset(@NonNull FaditorProject project,
                                       @NonNull EditScript.EditOp op) {
         String preset = getParamString(op, "preset");
-        if (preset != null) project.setCanvasPreset(preset);
+        String key = com.fadcam.ui.faditor.ai.joybot.Shape.canvasKey(preset);   // the exporter only reads the Studio's own keys
+        if (key != null) project.setCanvasPreset(key);
     }
 
     private void applySetExportSetting(@NonNull FaditorProject project,
@@ -890,8 +891,10 @@ public class EditScriptApplier {
         Timeline tl = project.getTimeline();
         int index = indexOfClip(tl, getParamString(op, "clipId"));
         if (index < 0) return;
+        java.util.Map<String, Long> before = tl.beginStructural();
         tl.removeClip(index);
         tl.removeTransitionsForDeletedClip(index);
+        tl.endStructural(before);
     }
 
     @Nullable

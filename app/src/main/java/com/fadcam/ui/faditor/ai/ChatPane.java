@@ -1323,8 +1323,9 @@ public final class ChatPane extends android.content.ContextWrapper {
             transcripts, captions, text and picture layers, keyframes, transitions, visualizers, \
             animated slides, export), JoyBrush (painting, illustration and frame-by-frame \
             animation), SpriteLab (cut sprite sheets into named cells and animations), Avatar \
-            Studio (puppet characters driven by face tracking and the mic), Capture (screen and \
-            camera recording) and the Library (recordings and exports). People often use it \
+            Studio (puppet characters driven by face tracking and the mic), MusicScape (looks that \
+            move to music), TitleScreen (film-poster words), Capture (screen and camera recording) \
+            and the Library (projects, recordings, exports, pictures, drawings, documents). People often use it \
             one-handed and in a hurry.
 
             How you talk: short, warm, plain words. No jargon, no code, no ids in what you say — \
@@ -3643,7 +3644,9 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (step == null) {
             // These rooms keep their own list, his changes in it, and lend him its Undo.
             String own = room == IdeaEngine.Room.PLAYER ? "player_undo" : room == IdeaEngine.Room.STORYBOARD ? "storyboard_undo"
-                    : room == IdeaEngine.Room.JOYBRUSH && drawingHere() ? "joybrush_undo" : null;
+                    : room == IdeaEngine.Room.JOYBRUSH && drawingHere() ? "joybrush_undo"
+                    : room == IdeaEngine.Room.VISLAB ? "vislab_undo" : room == IdeaEngine.Room.TEXTLAB ? "textlab_undo"
+                    : room == IdeaEngine.Room.AVATAR ? "avatar_undo" : null;
             if (own != null) {
                 if (idleOrSay()) runAppAction(own, new org.json.JSONObject());
                 return;
@@ -3716,6 +3719,10 @@ public final class ChatPane extends android.content.ContextWrapper {
             case "remote": openOverlay("remote"); return;
             case "finder": openOverlay("detect"); return;
             case "supplies": openOverlay("supplies"); return;
+            case "storyboard":
+                startActivity(com.fadcam.ui.library.StoryBoardActivity.intent(this));
+                finish();
+                return;
             // The Lobby's own screens, not the classic FadCam tabs (lead, DOOR-1 10-28).
             case "library": openOverlay("library"); return;
             case "studio": openOverlay("projects"); return;

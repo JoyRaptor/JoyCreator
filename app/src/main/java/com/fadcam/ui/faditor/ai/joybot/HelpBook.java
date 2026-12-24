@@ -354,9 +354,9 @@ public final class HelpBook {
                     + "|joybrush menu|menu in joybrush|where did the menu go|three dots gone"
                     + "|joybot menu in joybrush|joybot panel|where is smoothing|stabilizer|clear drawing"
                     + "|save a copy of my drawing",
-                    "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Pen, "
-                            + "Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Share a "
-                            + "picture…, Save a copy…, Open… (comes in as a new drawing) and Export…. Smoothing is under Pen. "
+                    "In JoyBrush the menu is under Joybot, top right (there is no ⋯ button now). Tiles: Brush, Fingers "
+                            + "and pen, Tilt, Paint physics, Files, Layers, Screen and Look, with Ask Joybot… below. Files has Share a "
+                            + "picture…, Save a copy…, Open… (comes in as a new drawing) and Export…. Smoothing is under Fingers and pen. "
                             + "Once a drawing has some, Earlier versions… sits under the tiles.", "joybrush", null),
             new Topic("joybrush_tablet", "joybrush on a tablet|pull out the layer column|layer column on a tablet"
                     + "|star a brush|starred brushes|brush panel|paper beside panels",
@@ -855,7 +855,7 @@ public final class HelpBook {
                     "Select the video clip and tap Extract audio in the tool strip to split its sound onto its own track.",
                     "studio", null, "audio"),
             new Topic("blend", "blend mode|blend|blending|multiply|screen mode|overlay mode",
-                    "Double-tap a picture or a video overlay (hold a visualizer), open its Blend mode tab, tap the "
+                    "Double-tap a picture, a video overlay or a visualizer, open its Blend mode tab, tap the "
                             + "mode chip and pick one such as Multiply or Screen. Pictures and visualizers show their blend in "
                             + "the preview too; a video overlay's blend shows only in the export.", "studio", null),
             new Topic("fx_layer", "adjustment layer|fx layer|fx adjustment|effect over everything|effects over everything"
@@ -1274,13 +1274,13 @@ public final class HelpBook {
                     "record", null),
             new Topic("vislab_in_studio", "vislab look in studio|look on my video|visualiser style"
                     + "|visualizer style|vislab in studio|look as a layer",
-                    "In Studio, tap Visualizer in the tool strip, then hold the visualiser and open its Style tab: "
+                    "In Studio, tap Visualizer in the tool strip, then double-tap the visualiser and open its Style tab: "
                             + "pick any MusicScape look, and keyframe which look shows when. Its Blend mode tab mixes it with "
                             + "the video (Screen, Difference…), and the preview matches the export.",
                     "studio", null, "visualizer"),
             new Topic("vislab_follow", "follow a dummy|follow an object|follows an object|logo follow|move the logo"
                     + "|look layer follow|keep its place|snaps to it|follow my picture|follow a sprite",
-                    "In Studio, hold a visualiser and open its Style tab: under “Layers can follow an object”, pick "
+                    "In Studio, double-tap a visualiser and open its Style tab: under “Layers can follow an object”, pick "
                             + "a proxy, picture, title or sprite for any part of the look (its logo, rings, sparks…). Animate "
                             + "the object and that part goes with it. The chip beside it chooses Snaps to it, or Keeps its "
                             + "place (it stays where the look draws it and moves only as the object moves). The “copies” row "
@@ -1288,7 +1288,7 @@ public final class HelpBook {
                     "studio", null, "visualizer"),
             new Topic("vislab_show", "picture in the look|title in the look|sprite in the look|video in the logo"
                     + "|logo shows|show my picture in|show a studio picture|look shows|put my title in the look",
-                    "A look's picture layer can show something from your project: hold the visualiser, Style tab, "
+                    "A look's picture layer can show something from your project: double-tap the visualiser, Style tab, "
                             + "then that layer's “shows” row. Pick a picture, title, sprite, video overlay or the main "
                             + "video; it plays inside the look with the look's pump, shake, halo and colour effects.",
                     "studio", null, "visualizer"),
@@ -1319,7 +1319,7 @@ public final class HelpBook {
                     + "brushset|krita brush|mypaint|abr file|brush file|procreate|import+brush|brushes from",
                     "In JoyBrush, open the brush drawer (tap the Brush button, then tap it again), tap Import… under "
                             + "the shelf names and pick a file: Photoshop (.abr), Procreate (.brush, .brushset), Krita (.kpp, "
-                            + ".bundle) or MyPaint (.myb), up to 32 MB. A big set counts as it goes; Stop takes back what it "
+                            + ".bundle) or MyPaint (.myb), up to 32 to 64 MB, depending on your phone's memory. A big set counts as it goes; Stop takes back what it "
                             + "had added. At the end I say how many came in and which couldn't, and for a few seconds a button "
                             + "takes the whole import back. They land on the Imported shelf, and each is a file in your Joy "
                             + "Creator folder, so they survive an uninstall. Bristle brushes and Photoshop pattern textures "
@@ -1366,8 +1366,8 @@ public final class HelpBook {
                     "studio", null),
             new Topic("studio_pingpong", "clip ping pong|clip ping-pong|ping pong a clip|ping-pong a clip|ping pong video|ping-pong video|pingpong|play backwards|plays backward|play it backwards|forwards and backwards"
                     + "|back and forth clip|reverse leg",
-                    "Select the clip, tap Loop in the tool strip, choose Ping-pong, then extend it (Extend to end, "
-                            + "or drag the edge). After the clip's own pass it plays backward, then forward again, each leg "
+                    "Select the clip, tap Loop in the tool strip, choose Ping-pong, then make it longer: drag its edge, "
+                            + "or tap Extend to end, which adds a second each time. After the clip's own pass it plays backward, then forward again, each leg "
                             + "starting where the last one ended, and the export does the same. This works for a clip up to 30 "
                             + "seconds long; a longer one plays its tail forward and I say so. In the preview, a seek far into "
                             + "the extension may show a stale picture; the exported video is right.",
@@ -1498,10 +1498,11 @@ public final class HelpBook {
                             + "fingers), a one-finger tap plays or stops an animation board.", "joybrush", null),
             new Topic("joybrush_pen_button", "pen button|s pen button|side button|pen side button|button on the pen"
                     + "|remote button|knife scrape|flip the knife|swap colours|swap colors|pen buttons",
-                    "In JoyBrush, open Joybot's menu, Pen, then the Pen buttons rows: tap a row to change what the S Pen's "
-                            + "side button (while the pen hovers) or its remote button does. Choices include flipping a "
+                    "In JoyBrush, open Joybot's menu, Fingers and pen, then the Pen buttons rows: tap a row to change what the "
+                            + "S Pen's buttons do. Holding the side button while you draw selects, or nudges. Quick presses of it "
+                            + "work while the pen hovers, and the remote button has its own rows. Choices include flipping a "
                             + "palette knife between laying and scraping, swapping to your previous colour, undo, play or "
-                            + "pause and onion skin. Nothing happens while you are drawing a line.",
+                            + "pause and onion skin. A press does nothing in the middle of a line.",
                     "joybrush", null),
             // ── L12 (12-11): JoyBrush rows that had no help ──
             new Topic("joybrush_select_swap", "swap the brush of|swap brush|swap list|change the brush of my lines"
@@ -1590,8 +1591,8 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybot_beside", "chat beside|beside my work|joybot side panel|side panel|floating card|chat on a wide screen"
                     + "|chat covers|keep working while joybot|keep editing while|move the chat",
-                    "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and in "
-                            + "the lobby, Studio, Library, Sprite Lab, MusicScape and TitleScreen you can keep working. In ⚙, "
+                    "On a tablet or sideways phone my chat can stand beside your work as a see-through panel, and "
+                            + "you can keep working in every room. In ⚙, "
                             + "“The chat on a wide screen” picks Side panel or Floating card. On an upright phone ⚙ has a tick "
                             + "box instead: “A card I can move and size, instead of the full screen”.",
                     null, null),
@@ -1653,7 +1654,7 @@ public final class HelpBook {
             new Topic("studio_look_missing", "look not found|look can't draw|look cant draw|showing the classic style|classic style"
                     + "|visualizer looks different|visualiser looks different",
                     "“Look not found” or “Look can't draw here” means the visualiser's MusicScape look is missing or "
-                            + "can't draw, so the classic style shows, in the export too. Hold the visualiser, open its Style "
+                            + "can't draw, so the classic style shows, in the export too. Double-tap the visualiser, open its Style "
                             + "tab and pick another look.",
                     "studio", null, "visualizer"),
             new Topic("studio_layer_order", "true layer order|layer order|old layer order|which layer is on top"
@@ -1705,7 +1706,7 @@ public final class HelpBook {
                     + "|trim at the playhead",
                     "Use Select to pick several pictures, titles, sprites or visualizers, then long-press the "
                             + "selection and tap Trim selected…. Choose Trim the start or Trim the end, then To the playhead "
-                            + "or a set length. Only things the playhead is inside are cut. It is one Undo step; nothing else "
+                            + "or a set length. To the playhead cuts only the things the playhead is inside; a set length cuts them all. It is one Undo step; nothing else "
                             + "shifts. Frame-sequence sprites are trimmed by dragging their edge.",
                     "studio", null, "select"),
             new Topic("studio_export_small", "smaller file|small file|low bandwidth|draft export|export a draft|faster export"
@@ -1722,7 +1723,7 @@ public final class HelpBook {
                     "studio", null, "add_asset"),
             new Topic("vislab_key_knobs", "this look's own|this looks own|look's own sliders|looks own sliders|visualizer sliders"
                     + "|visualiser sliders|tweak the look in studio|keyframe the look's",
-                    "In Studio, hold the visualiser and open its Style tab: This look's own has the few sliders that "
+                    "In Studio, double-tap the visualiser and open its Style tab: This look's own has the few sliders that "
                             + "matter most in that look. 100% is the look as made, and each one can be keyframed.",
                     "studio", null, "visualizer"),
             // HYG-5 / BOT-2 (12-05), Avatar Studio: rows STATE marked help pending. Words read from the code.
@@ -2181,7 +2182,8 @@ public final class HelpBook {
                     "If the background is one plain colour, like a green screen: tap Add, then Video overlay (PiP), "
                             + "and pick that video. Double-tap it, open its Green screen tab, turn on Key out a colour, tap "
                             + "Pick from video and tap the colour, then slide Tolerance until it's gone. I can't cut a person "
-                            + "out of an ordinary background; a Mask can hide the edges.",
+                            + "out of an ordinary background; a Mask can hide the edges. A still picture on a plain background I "
+                            + "can cut out for you: ask me.",
                     "studio", null, "add_asset"),
             new Topic("studio_reverse", "reverse|backward|rewind a video|play+back to front",
                     "There is no reverse yet. The nearest: select the clip, tap Loop, pick Ping-pong and extend it. "
@@ -2269,14 +2271,16 @@ public final class HelpBook {
             new Topic("joybrush_turn_page", "turn the page|turn+page|rotate the page|rotate+drawing|rotate+canvas|move the page|move+canvas|"
                     + "turn+drawing|move around",
                     "In JoyBrush, use two fingers on the drawing: drag to move the page, pinch to zoom, twist to "
-                            + "turn it. Once you have drawn with a pen, one finger moves the page too.",
+                            + "turn it. One finger paints until you use a pen; after that it selects. To make one finger move the "
+                            + "page, tap Joybot, then Fingers and pen.",
                     "joybrush", null),
             new Topic("joybrush_fingers", "finger mode|finger modes|finger+settings|pen settings|fingers+do|finger+do|present mode|kids mode|"
                     + "draw mode|lock+turning|lock+rotation|lock+zoom|stop+turning|page+keeps turning|page+turns by itself|"
                     + "finger+paint|finger+draw|fingers+paint|change+gesture|what+gestures|toddler+draw|child+draw|kid+draw|kids+draw|"
                     + "palm+draw|three fingers|four fingers",
-                    "In JoyBrush, your fingers and pen have three modes. Draw: the pen draws and your fingers move the page. "
-                            + "Present: the page stays put while you talk. Kids: every finger paints, and one Undo takes back the "
+                    "In JoyBrush, your fingers and pen have three modes. Draw: the pen draws, one finger "
+                            + "selects and two move the page (one finger paints until you use a pen). Present: one finger moves the "
+                            + "page and never paints, and zooming and turning are locked. Kids: every finger paints, and one Undo takes back the "
                             + "lot. Tap Joybot, then Fingers and pen, to switch or to choose what each finger does. Or tell me here: "
                             + "“switch to present”, “lock turning”.",
                     "joybrush", null),

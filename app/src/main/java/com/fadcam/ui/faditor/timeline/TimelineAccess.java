@@ -112,6 +112,7 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         view.setFocusable(false);               // the helper turns this on for keys, which the timeline has never taken
         this.view = view;
         this.place = place;
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(view, this);
     }
 
     public void setHost(@NonNull Host host) { this.host = host; }

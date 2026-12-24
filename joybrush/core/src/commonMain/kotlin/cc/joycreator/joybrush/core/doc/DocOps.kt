@@ -61,7 +61,7 @@ object DocOps {
 
     /** Every problem found (empty = valid). One message per problem, never a crash. */
     fun validate(doc: JbDocument): List<String> {
-        if (doc == lastSound) return emptyList()
+        if (doc == lastSound) { lastSound = doc; return emptyList() } // the newer copy: what is made from it shares its parts
         return problems(doc).also { if (it.isEmpty()) lastSound = doc }
     }
 

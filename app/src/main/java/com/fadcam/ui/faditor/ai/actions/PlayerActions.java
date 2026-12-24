@@ -33,6 +33,13 @@ final class PlayerActions {
                 .wing("APP", FAMILY).effect(Effect.READ).where("the video player")
                 .build(), (c, a) -> ActionResult.unchanged(onMain(PlayerActions::now)));
 
+        r.add(ActionSpec.of("player_play", "Play, pause or jump")
+                .help("do: play, pause, restart, jump (at = seconds from the start), skip (at = seconds on, negative = back), sound_on.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player's own buttons")
+                .choice("do", true, "What to do", java.util.Arrays.asList("play", "pause", "restart", "jump", "skip", "sound_on"))
+                .number("at", false, "Seconds, for jump and skip")
+                .build(), PlayerActions::play);
+
         r.add(ActionSpec.of("player_share", "Share the video")
                 .help("Opens the share sheet for the video that is playing, to send it to an app or a person.")
                 .wing("APP", FAMILY).effect(Effect.READ).where("the video player › Joybot › Share")
@@ -70,25 +77,26 @@ final class PlayerActions {
 
         r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
                 .help("Saves the exact frame at the playhead, full size, as a PNG (or JPG) beside the video in the Library,"
-                        + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Trash.")
+                        + " named with the video and the moment (\"Trip @ 01m23.456s.png\"). Undo puts it in Trash."
+                        + " It comes from the original file, without the edits made on the player.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save this frame (camera button), or Joybot")
                 .choice("as", false, "png (default, lossless) or jpg (smaller)", java.util.Arrays.asList("png", "jpg"))
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Picture kind = "jpg".equalsIgnoreCase(a.str("as"))
                             ? com.fadcam.ui.library.VideoKeep.Picture.JPG : com.fadcam.ui.library.VideoKeep.Picture.PNG;
-                    return done(waitFor(t -> video().saveFrame(kind, t), 20), "saved frame");
+                    return done(fromOriginal(c, waitFor(t -> video().saveFrame(kind, t), 20)), "saved frame");
                 });
 
         r.add(ActionSpec.of("player_save_sound", "Save the video's sound as its own file")
                 .help("Saves the sound of the video that is playing as M4A (default: the video's own sound copied as it is"
                         + " when it can be, no quality lost) or MP3, beside the video in the Library (\"Trip - sound.m4a\")."
-                        + " Undo puts it in Trash.")
+                        + " Undo puts it in Trash. It is the original file's sound, without the edits made on the player.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Save the sound (note button), the Library's long-press sheet, or Joybot")
                 .choice("as", false, "m4a (default) or mp3", java.util.Arrays.asList("m4a", "mp3"))
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Sound kind = "mp3".equalsIgnoreCase(a.str("as"))
                             ? com.fadcam.ui.library.VideoKeep.Sound.MP3 : com.fadcam.ui.library.VideoKeep.Sound.M4A;
-                    return done(waitFor(t -> video().saveSound(kind, t), 300), "saved sound");
+                    return done(fromOriginal(c, waitFor(t -> video().saveSound(kind, t), 300)), "saved sound");
                 });
 
         r.add(ActionSpec.of("player_info", "Show the video's details")
@@ -144,7 +152,7 @@ final class PlayerActions {
                 });
 
         r.add(ActionSpec.of("player_undo", "Undo the last player change")
-                .help("Takes back the last change made to the player through Joybot (speed, timer, screen-off, a saved frame).")
+                .help("Takes back the last change made to the open video: Joybot's, or the person's own on the player's edit strip.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Undo")
                 .build(), (c, a) -> {
                     String said = onMain(() -> { video(); return PlayerHands.undo(); });
@@ -166,11 +174,38 @@ final class PlayerActions {
     }
 
     @NonNull
+    private static ActionResult play(@NonNull AppCtx c, @NonNull Args a) throws ActionError {
+        String what = a.str("do");
+        boolean at = a.has("at");
+        if (("jump".equals(what) || "skip".equals(what)) && !at) throw new ActionError("How many seconds? Give at.");
+        double s = at ? a.num("at") : 0;
+        return done(onMain(() -> {
+            PlayerHands.Video v = video();
+            switch (what) {
+                case "play": return v.play(true);
+                case "pause": return v.play(false);
+                case "sound_on": return v.soundOn();
+                case "skip": return v.seek(v.positionMs() + Math.round(s * 1000));
+                case "jump": return v.seek(Math.round(s * 1000));
+                default: return v.seek(0L);
+            }
+        }), "jump");
+    }
+
+    /** A saved frame or sound is the original's: with edits on, that is not what they see and hear, so he says it. */
+    @NonNull
+    private static PlayerHands.Result fromOriginal(@NonNull AppCtx c, @NonNull PlayerHands.Result r) throws ActionError {
+        boolean edited = onMain(() -> { PlayerHands.Video v = PlayerHands.open(); return v != null && v.edited(); });
+        return r.undo == null || !edited ? r
+                : new PlayerHands.Result(r.said + " " + c.app.getString(com.fadcam.R.string.player_hands_from_original), r.undo);
+    }
+
+    @NonNull
     private static String now() throws ActionError {
         PlayerHands.Video v = video();
         StringBuilder b = new StringBuilder("Playing \"").append(v.name()).append('"');
         if (v.durationMs() > 0) b.append(", ").append(clock(v.positionMs())).append(" of ").append(clock(v.durationMs()));
-        b.append(", at ").append(v.speed()).append("x");
+        b.append(v.paused() ? ", paused" : ", playing").append(", at ").append(v.speed()).append("x");
         b.append(v.playsWithScreenOff() ? ", keeps playing with the screen off" : ", stops when the screen goes off");
         if (v.sleepMinutesLeft() > 0) b.append(", sleep timer ").append(v.sleepMinutesLeft()).append(" min");
         return b.append('.').toString();

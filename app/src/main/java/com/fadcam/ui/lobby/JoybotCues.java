@@ -28,17 +28,18 @@ public final class JoybotCues {
 
     /** Animation name, then the tools it shows. Every name here is one of his packed animations (checked by a test). */
     static final String[][] TABLE = {
-            {"cutting-film", "split_clip", "remove_span", "cut_all_fillers", "remove_silence", "detect_silence",
+            {"cutting-film", "split_clip", "split_item", "remove_span", "cut_all_fillers", "remove_silence", "detect_silence",
                     "set_item_time", "edit_sequence", "apply_edit_script"},
-            {"discarding-clip", "delete_clip", "remove_text_overlay", "remove_transitions", "clear_motion",
+            {"discarding-clip", "delete_clip", "delete_item", "remove_text_overlay", "remove_transitions", "clear_motion",
                     "clear_volume_points", "vislab_delete_look", "vislab_revert", "player_trash", "storyboard_delete", "player_edit_tidy", "player_revert"},
             {"joining-film", "add_transition", "set_transition", "add_broll_overlay", "apply_broll_proposal"},
-            {"arranging-clips", "move_clip_to", "reorder_clips_by_name", "set_layer_order", "duplicate_layer",
+            {"arranging-clips", "move_clip_to", "reorder_clips_by_name", "set_layer_order", "duplicate_layer", "duplicate_clip",
                     "set_layer_transform", "resize_overlay", "set_clip_zoom", "auto_zoom", "set_canvas_preset",
                     "set_layer_flags", "link_things", "unlink_thing", "set_clip_shape", "set_clip_loop", "apply_narrative_proposal",
-                    "avatar_layer_stack", "avatar_layer_visible", "storyboard_undo"},
+                    "avatar_layer_stack", "avatar_layer_visible", "storyboard_undo", "storyboard_cards",
+                    "vislab_undo", "textlab_undo", "avatar_undo", "edit_sprite_cells"},
             {"color-grading", "set_color_grade", "apply_look", "set_chroma_key", "set_blend_mode", "vislab_apply_look"},
-            {"adjusting-colors", "set_visualizer_look", "add_visualizer", "vislab_change", "vislab_brand",
+            {"adjusting-colors", "add_adjustment_layer", "set_visualizer_look", "add_visualizer", "vislab_change", "vislab_brand",
                     "add_opacity_keyframe", "set_fades", "set_title_look", "set_text_style", "set_caption_look",
                     "textlab_change", "storyboard_look"},
             {"choosing-video", "vislab_pick_look", "textlab_pick_look", "list_transitions", "list_fonts",

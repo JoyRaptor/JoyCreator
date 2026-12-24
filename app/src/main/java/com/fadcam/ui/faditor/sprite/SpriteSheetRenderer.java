@@ -205,7 +205,7 @@ public final class SpriteSheetRenderer {
      * Package-private rather than private so {@link SequenceFrameCache} applies the identical
      * key to sequence frames — two implementations of this would be two sets of pixels.
      */
-    static void applyColorKey(@NonNull Bitmap bmp, int keyColor, float tolerance) {
+    public static void applyColorKey(@NonNull Bitmap bmp, int keyColor, float tolerance) {
         int kr = Color.red(keyColor), kg = Color.green(keyColor), kb = Color.blue(keyColor);
         int tol = (int) (Math.max(0f, Math.min(1f, tolerance)) * 255f);
         int w = bmp.getWidth(), h = bmp.getHeight();

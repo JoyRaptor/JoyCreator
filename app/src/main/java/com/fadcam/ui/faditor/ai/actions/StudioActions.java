@@ -66,6 +66,7 @@ public final class StudioActions {
         add(r, "captions", CaptionActions::register);
         add(r, "transform", TransformActions::register);
         add(r, "organise", OrganiseActions::register);
+        add(r, "pieces", PieceActions::register);
         add(r, "links", LinkActions::register);
         add(r, "slides", SlideActions::register);
         add(r, "looks", LooksActions::register);
@@ -78,6 +79,7 @@ public final class StudioActions {
         add(r, "sprite on video", SpriteVideoActions::register);
         add(r, "sprite gif", SpriteGifActions::register);
         add(r, "sprite bake", SpriteBakeActions::register);
+        add(r, "sprites", SpriteEditActions::register);
         add(r, "rooms to studio", RoomSendActions::register);
         add(r, "motion", MotionActions::register);
         add(r, "characters", CharacterActions::register);

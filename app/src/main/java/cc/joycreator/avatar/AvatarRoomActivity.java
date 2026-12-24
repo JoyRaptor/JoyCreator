@@ -4260,6 +4260,33 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         restackDone(id, by);
     }
 
+    /**
+     * What Arrange's four chips do for this part: a whole part (or any part while a stance is open) keeps a word about its
+     * place in the drawing order, a piece changes places among its neighbours. False when nothing changed (no step).
+     */
+    private boolean stackAsButtons(CharacterDoc.Node n, int by) {
+        final java.util.List<String> drawn = drawOrder();
+        final String pid = poseJson() == null ? null : poseEdit;
+        cc.joycreator.avatar.file.Stack.Read r = drawn.isEmpty() ? null : cc.joycreator.avatar.file.Stack.read(character.json, drawn, n.id);
+        if (r == null || r.mine(n.json) < 0 || !(pid != null || r.whole)) return restackDone(n.id, by);
+        final cc.joycreator.avatar.file.Stack.Step step = (ch, p, node, d) -> {
+            if (by == Integer.MIN_VALUE || by == Integer.MAX_VALUE)
+                cc.joycreator.avatar.file.Stack.setZ(ch, p, node, new org.json.JSONObject().put("how", by < 0 ? "back" : "front"));
+            else cc.joycreator.avatar.file.Stack.step(ch, p, d, node, by);
+        };
+        try {                                                   // tried on a copy: a move that changes nothing makes no undo step
+            CharacterDoc copy = CharacterDoc.parse(character.json.toString());
+            String before = copy.json.toString();
+            step.apply(copy.json, pid, copy.find(n.id).json, drawn);
+            if (copy.json.toString().equals(before)) return false;
+        } catch (Exception e) {
+            return false;
+        }
+        String nm = cc.joycreator.avatar.ui.RoleNames.of(n.role, n.name);
+        stackEdit(getString(R.string.avatar_stack_step, nm, by == Integer.MIN_VALUE ? "very back" : by == Integer.MAX_VALUE ? "very front" : by < 0 ? "back one" : "forward one"), n.id, step);
+        return true;
+    }
+
     /** Moves the part in the stack; false when it was already as far as it goes (nothing changed, no step). */
     private boolean restackDone(String id, int by) {
         CharacterDoc.Node node = character.find(id);
@@ -4312,9 +4339,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final StringBuilder parts = new StringBuilder();
         final int[] layers = {0, 0};
         final java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        final java.util.List<String> others = new java.util.ArrayList<>();   // the layers with no part word: they can be hidden and moved too
         character.walk((n, depth, p) -> {
             if (p == null) return;
             layers[0]++;
+            if (n.role.isEmpty() && others.size() < 60) others.add((n.name.isEmpty() ? n.id : n.name) + (n.hidden ? " (hidden)" : ""));
             if (n.hidden) layers[1]++;
             if (!n.role.isEmpty() && seen.add(n.role)) parts.append(parts.length() == 0 ? "" : ", ").append(n.name.isEmpty() ? n.role : n.name).append(" (").append(n.role).append(")");
         });
@@ -4322,9 +4351,24 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return characterName() + ": " + layers[0] + " layers (" + layers[1] + " hidden). Stage: " + getString(STAGE_NAMES[stageIndex])
                 + ". In hand: " + (hand == null ? "nothing" : (hand.name.isEmpty() ? hand.id : hand.name))
                 + ". Parts: " + (parts.length() == 0 ? "none named yet" : parts) + ". "
+                + (others.isEmpty() ? "" : "Other layers: " + String.join(", ", others) + ". ")
                 + (unsaved || characterPath == null ? "Not saved yet." : "Saved in the Joy Creator folder.")
                 + " Poses (avatar_pose, in Motion or Perform): " + cc.joycreator.avatar.perform.JoybotReach.describe(joybotPoses())
                 + " Mic: " + (inputs.micOn() ? "on." : "off.");
+    }
+
+    /** The top bar's Undo or Redo, pressed once; what it took back ("" when it has no name), or null when there was nothing. */
+    String joybotUndo(boolean again) {
+        if (sceneHistory()) {
+            String what = again ? sceneRoom.redoLabel() : sceneRoom.undoLabel();
+            if (what != null) sceneRoom.undo(again);
+            return what;
+        }
+        if (edit == null) return null;
+        String what = again ? edit.redoName() : edit.undoName();
+        if (!(again ? edit.redo() : edit.undo())) return null;
+        rebindCards();
+        return what == null ? "" : what;
     }
 
     /** Finds a layer by what a person would call it: its name, or its part (role), ignoring case. */
@@ -4392,7 +4436,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 : h.contains("back") ? -1 : h.contains("forward") || h.contains("front") ? 1 : 0;
         if (by == 0) return "";
         String nm = n.name.isEmpty() ? n.id : n.name;
-        return restackDone(n.id, by) ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
+        return stackAsButtons(n, by) ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
     }
 
     /** Saves into the Joy Creator folder now (the same as Menu, Save). */

@@ -22,8 +22,34 @@ public class StoryBoardTests {
         roundTrip();
         store();
         links();
+        lines();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
+    }
+
+    /** Joybot's storyboard_cards: what dragging a card and its sheet do, by words. */
+    static void lines() throws Exception {
+        StoryBoard b = board(folder());
+        StoryBoard.Card beach = b.pin("Videos/beach.mp4", null), city = b.pin("Videos/city.mp4", null), note = b.addNote("Music comes in", 0);
+        java.util.function.Function<StoryBoard.Card, String> name = c -> c.kind == StoryBoard.Kind.NOTE ? c.note : c.rel;
+        List<String> said = com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("move 3 to first", "tag beach #opening", "note city = slow start"), name);
+        check(b.placeOf(note.id) == 1 && said.size() == 3 && said.get(0).contains("card 1 now"), "a card moves by its number: " + said);
+        check(b.card(beach.id).tags.contains("opening") && "slow start".equals(b.card(city.id).note), "a card is tagged and noted by its name");
+        check(com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("move 1 to 1"), name).get(0).contains("already"), "a move to where it is says already");
+        String before = new String(b.toBytes(), StandardCharsets.UTF_8);
+        check(refused(b, name, "remove beach", "move 9 to 1").contains("no card 9"), "a card that is not there is refused");
+        check(before.equals(new String(b.toBytes(), StandardCharsets.UTF_8)), "and the line before it did nothing either");
+        check(refused(b, name, "remove videos").contains("More than one"), "two cards fit: asks which");
+        check(refused(b, name, "paint it red").contains("don't know"), "nonsense is refused");
+        com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("remove 1", "remove 2"), name);
+        check(b.cards().size() == 1 && b.card(city.id) != null, "two numbers mean the board as it was read");
+        com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList("note 1 ="), name);
+        check(b.card(city.id).note == null, "an empty note clears it");
+    }
+
+    static String refused(StoryBoard b, java.util.function.Function<StoryBoard.Card, String> name, String... lines) {
+        try { com.fadcam.joyfolder.StoryBoardLines.run(b, java.util.Arrays.asList(lines), name); return ""; }
+        catch (com.fadcam.joyfolder.StoryBoardLines.Refused e) { return e.getMessage(); }
     }
 
     static JoyFolder folder() throws IOException {

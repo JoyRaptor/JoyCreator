@@ -567,6 +567,18 @@ public final class VisLabSession {
         return onMain(() -> step(redo, undo));
     }
 
+    /** Joybot's "undo that": one press of the room's own button; what it took back (or put back), "" when it has no name, null when there was nothing. */
+    @Nullable
+    public String undoSaying(boolean again) {
+        return onMain(() -> {
+            java.util.List<?> from = again ? redo : undo;
+            if (from.isEmpty()) return null;
+            String label = again ? redo.get(redo.size() - 1).label : undo.get(undo.size() - 1).label;
+            boolean did = again ? step(redo, undo) : step(undo, redo);
+            return did ? label == null ? "" : label : null;
+        });
+    }
+
     /** What the next undo would undo, for a hover label ("Undo: Height"); null when nothing. */
     @Nullable
     public String undoLabel() {

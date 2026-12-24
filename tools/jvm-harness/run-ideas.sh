@@ -65,6 +65,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   studiokit/src/main/java/com/fadcam/ui/faditor/Studio.java \
   app/src/main/java/com/fadcam/ui/faditor/slides/SlideContract.java \
   app/src/main/java/com/fadcam/ui/faditor/slides/SlideDesigns.java \
+  tools/jvm-harness/HonestTongueCases.java \
   tools/jvm-harness/IdeaEngineTest.java || exit 1
 [ -f "$OUT/IdeaEngineTest.class" ] || { echo "no IdeaEngineTest class — compile did not run"; exit 1; }
-java -cp "$OUT" IdeaEngineTest
+java -Dstdout.encoding=UTF-8 -cp "$OUT" IdeaEngineTest

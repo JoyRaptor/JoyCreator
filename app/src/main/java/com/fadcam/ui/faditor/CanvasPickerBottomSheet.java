@@ -378,7 +378,7 @@ public class CanvasPickerBottomSheet extends BottomSheetDialogFragment {
             return new int[]{(custom[0] / 2) * 2, (custom[1] / 2) * 2};
         }
         int ratioW, ratioH;
-        switch (preset) {
+        switch (preset.replace(':', '_')) {   // Joybot stored "9:16" until 12-24: those films exported in the source's shape
             case "16_9":  ratioW = 16; ratioH = 9;  break;
             case "9_16":  ratioW = 9;  ratioH = 16; break;
             case "1_1":   ratioW = 1;  ratioH = 1;  break;

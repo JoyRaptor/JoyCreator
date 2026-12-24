@@ -300,7 +300,11 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     // ── controls ─────────────────────────────────────────────────────────────
 
-    private void togglePlay() {
+    boolean silent() { return silent; }
+
+    void soundOn() { silent = false; sound(); }
+
+    void togglePlay() {
         if (player == null) return;
         if (player.isPlaying()) player.pause();
         else {

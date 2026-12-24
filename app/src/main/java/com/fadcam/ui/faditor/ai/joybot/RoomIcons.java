@@ -26,6 +26,7 @@ public final class RoomIcons {
             case "avatar": return "ic_room_avatar";
             case "record": return "ic_room_capture";
             case "library":
+            case "storyboard":
             case "supplies": return "ic_room_library";
             default: return null;   // Setup, Remote, Detect, Space, Recently deleted: no ICON-1 picture yet
         }

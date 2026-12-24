@@ -1201,6 +1201,10 @@ public class IdeaEngineTest {
                 for (com.fadcam.ui.faditor.ai.joybot.HelpBook.Topic x : com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS) {
                     if (x.route != null) named.add(x.route);
                 }
+                // 12-24: a hold picks a thing on the timeline; its drawer opens with a double-tap. Help must not send people to hold it.
+                for (com.fadcam.ui.faditor.ai.joybot.HelpBook.Topic x : com.fadcam.ui.faditor.ai.joybot.HelpBook.TOPICS) {
+                    check("help: " + x.id + " never says to hold the visualiser", !x.answer.toLowerCase(java.util.Locale.ROOT).matches("(?s).*hold (a|the) visuali[sz]er.*"), x.answer);
+                }
                 java.util.regex.Matcher rooms = java.util.regex.Pattern.compile(
                         "ROOMS = Arrays.asList\\(([^;]*)\\);").matcher(nav);
                 check("routes: open_room's list is readable", rooms.find(), "");
@@ -1218,7 +1222,7 @@ public class IdeaEngineTest {
                 int av = chat.indexOf("case \"avatar\":"), sp = chat.indexOf("case \"space\":");
                 check("routes: Avatar opens standalone with no project (no Studio fallback)",
                         av > 0 && sp > av && !chat.substring(av, sp).contains("route(\"studio\")"), "");
-                check("routes: open_room lists 14 rooms", navRooms == 14, String.valueOf(navRooms));
+                check("routes: open_room lists 15 rooms", navRooms == 15, String.valueOf(navRooms));
             } catch (java.io.IOException ex) {
                 check("routes: sources readable", false, ex.toString());
             }
@@ -1671,6 +1675,7 @@ public class IdeaEngineTest {
             check("done in German", com.fadcam.ui.faditor.ai.joybot.HonestTongue.claims("Fertig! Der Titel ist jetzt rot."), "");
             check("a German no", com.fadcam.ui.faditor.ai.joybot.HonestTongue.admits("Das kann ich leider nicht machen."), "");
             check("English is not one of its languages", !com.fadcam.ui.faditor.ai.joybot.HonestTongue.claims("Done! The title is red now."), "");
+            HonestTongueCases.run(IdeaEngineTest::check);
         }
 
         // ── SlideContract: a slide that would draw nothing is refused (Note 9, 2026-10-15) ──

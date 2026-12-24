@@ -20,7 +20,7 @@ final class NavigateActions {
     /** What open_room accepts, in the chat's route() spelling ("record" is the Capture room). */
     static final List<String> ROOMS = Arrays.asList(
             "studio", "spritelab", "avatar", "library", "record", "joybrush", "space", "setup", "trash", "vislab", "textlab",
-            "remote", "finder", "supplies");
+            "remote", "finder", "supplies", "storyboard");
 
     static void register(@NonNull ActionRegistry<AppCtx> r) {
         r.add(ActionSpec.of("open_room", "Open a part of the app")
@@ -32,7 +32,7 @@ final class NavigateActions {
                         + " space (what takes room on the phone, clearing caches), setup (settings), trash"
                         + " (Trash: bring things back), vislab (MusicScape, the music visualiser: looks that move with a song), textlab (TitleScreen, film-poster words: chrome, gold, neon, fire), remote (Remote Studio: watch and control the phone's"
                         + " camera from a browser on the same Wi-Fi), finder (Smart Detection: people, vehicles, pets and"
-                        + " objects found in recordings; the lobby calls it Detect), supplies (fonts, looks and installed packs in the Library)."
+                        + " objects found in recordings; the lobby calls it Detect), supplies (fonts, looks and installed packs in the Library), storyboard (Story Boards: cards in story order)."
                         + " Say where you're taking them first. spritelab needs a project"
                         + " open (else the Studio); avatar without one opens the character library.")
                 .wing("APP", FAMILY).effect(Effect.NAVIGATE)
@@ -73,6 +73,7 @@ final class NavigateActions {
             case "remote": return "Remote";
             case "finder": return "Smart Detection";
             case "supplies": return "Fonts and supplies";
+            case "storyboard": return "the Story Board";
             case "setup": return "Setup";
             case "library": return "the Library";
             default: return "the Studio";

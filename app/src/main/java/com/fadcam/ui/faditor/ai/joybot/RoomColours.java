@@ -93,7 +93,7 @@ public final class RoomColours {
             case "avatar": case "puppet": return "avatar";
             case "viz": case "vislab": return "vislab";
             case "textlab": return "textlab";
-            case "library": case "supplies": case "finder": case "trash": case "space": return "library";
+            case "library": case "storyboard": case "supplies": case "finder": case "trash": case "space": return "library";
             case "joybrush": case "drawing": return "joybrush";
             default:
                 if (r.startsWith("project:")) return "studio";

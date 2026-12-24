@@ -82,7 +82,7 @@ final class LooksActions {
                         + " Normal is the plain layer; the others are the standard blend modes (Multiply,"
                         + " Screen, Overlay, Add, and so on).")
                 .wing("STUDIO", FAMILY).effect(Effect.EDIT)
-                .where("Studio › tap a floating video, picture or adjustment layer (hold a visualizer) › Blend mode")
+                .where("Studio › tap a floating video, picture, visualizer or adjustment layer › Blend mode")
                 .id("layer", "layer", true, LAYER_HELP)
                 .choice("mode", true, "The blend mode", MODES)
                 .build(), LooksActions::setBlend);

@@ -43,6 +43,24 @@ final class StoryBoardActions {
                 .text("name", false, "The board's name (optional)")
                 .build(), (c, a) -> changed(onMain(() -> board().newBoard(a.str("name")))));
 
+        r.add(ActionSpec.of("storyboard_cards", "Move, note or tag cards")
+                .help("Changes the open board's cards; one call is one Undo. lines, one each: \"move <card> to <place>\", \"remove <card>\""
+                        + " (its file stays), \"note <card> = <words>\", \"tag <card> #<tag>\", \"untag <card> #<tag>\". <card> is its place as"
+                        + " storyboard_now lists it, or its name.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("the Story Board › hold a card and drag, or tap it")
+                .param("lines", ActionSpec.Type.STRING_LIST, true, "Lines like \"move 3 to 1\"")
+                .build(), (c, a) -> {
+                    java.util.List<String> lines = a.list("lines");
+                    if (lines.isEmpty()) throw new ActionError("Say what to do with which card.");
+                    java.util.List<String> said = onMain(() -> {
+                        try { return withBoard().cards(lines); }
+                        catch (com.fadcam.joyfolder.StoryBoardLines.Refused e) { throw new ActionError(e.getMessage()); }
+                    });
+                    boolean any = false;
+                    for (String s : said) any |= !s.contains(" already ") && !s.contains(" has no tag ");
+                    return any ? changed(String.join("\n", said)) : ActionResult.unchanged(String.join("\n", said) + " Nothing changed.");
+                });
+
         r.add(ActionSpec.of("storyboard_rename", "Rename the board")
                 .help("Gives the open board a new name.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the Story Board › Joybot › Rename")
@@ -54,7 +72,7 @@ final class StoryBoardActions {
                         c.route = "room";
                         return ActionResult.unchanged(said);
                     }
-                    return changed(onMain(() -> board().rename(n)));
+                    return changed(onMain(() -> withBoard().rename(n)));
                 });
 
         r.add(ActionSpec.of("storyboard_note", "Add a note card")
@@ -68,7 +86,7 @@ final class StoryBoardActions {
                         c.route = "room";
                         return ActionResult.unchanged(said);
                     }
-                    return changed(onMain(() -> board().addNote(w)));
+                    return changed(onMain(() -> withBoard().addNote(w)));
                 });
 
         r.add(ActionSpec.of("storyboard_switch", "Show another board")
@@ -94,11 +112,14 @@ final class StoryBoardActions {
                 .text("look", true, "pinboard, cards or toggle")
                 .build(), (c, a) -> {
                     String l = a.str("look") == null ? "toggle" : a.str("look").trim().toLowerCase(java.util.Locale.ROOT);
-                    return changed(onMain(() -> {
+                    // The board's Undo doesn't hold the look (it is the person's setting), so the way back is said, not promised.
+                    String[] did = onMain(() -> {
                         StoryBoardHands.Board b = board();
-                        boolean pin = "toggle".equals(l) ? !"pinboard".equals(b.look()) : !l.startsWith("card");
-                        return b.setLook(pin);
-                    }));
+                        boolean now = "pinboard".equals(b.look()), pin = "toggle".equals(l) ? !now : !l.startsWith("card");
+                        return now == pin ? new String[]{null, b.look()} : new String[]{b.setLook(pin), now ? "pinboard" : "cards"};
+                    });
+                    return did[0] == null ? ActionResult.unchanged("The board already looks like that (" + did[1] + ").")
+                            : changed(did[0] + "\n(Undo doesn't cover this: storyboard_look " + did[1] + " puts it back.)");
                 });
 
         r.add(ActionSpec.of("storyboard_delete", "Delete the board")
@@ -137,6 +158,14 @@ final class StoryBoardActions {
     private static StoryBoardHands.Board board() throws ActionError {
         StoryBoardHands.Board b = StoryBoardHands.open();
         if (b == null) throw new ActionError("No Story Board is open. Open one from the Library first.");
+        return b;
+    }
+
+    /** The board in front with a board on it: a change to nothing must never be told as done. */
+    @NonNull
+    private static StoryBoardHands.Board withBoard() throws ActionError {
+        StoryBoardHands.Board b = board();
+        if (!b.hasBoard()) throw new ActionError("There is no board yet, so nothing changed. Make one first (storyboard_new).");
         return b;
     }
 

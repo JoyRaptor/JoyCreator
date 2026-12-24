@@ -40,7 +40,7 @@ final class JoyBrushActions {
                 .build(), JoyBrushActions::describe);
 
         r.add(ActionSpec.of("joybrush_layers", "Change layers")
-                .help("Changes the open drawing's layers. lines, one command each (a whole request is one Undo):"
+                .help("Changes the open drawing's layers. lines, one command each (one Undo; hide, show and select are not Undo steps):"
                         + " \"add <name>\", \"rename <layer> to <name>\", \"hide <layer>\", \"show <layer>\", \"lock <layer>\","
                         + " \"unlock <layer>\", \"select <layer>\" (paint on it), \"opacity <layer> <0-100>\","
                         + " \"move <layer> to <number|top|bottom>\", \"duplicate <layer>\", \"delete <layer>\"."
@@ -91,7 +91,7 @@ final class JoyBrushActions {
                         + " line, \"<label or key> <0-100>\" (\"Hardness 80\", \"stamp.spacing 25\"), \"+10\"/\"-10\" to nudge,"
                         + " or on/off for a tick box. Joybot tries it with a trial stroke first and refuses a tuning that"
                         + " draws nothing or breaks the stroke apart; the trial picture is kept in the Library. The settings"
-                        + " sheet's Reset to factory puts the brush back. brush: name or id (default: the one in hand).")
+                        + " sheet's Reset puts back the brush as it came (the person's own tuning goes too); Undo doesn't. brush: name or id (default: the one in hand).")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › hold a brush › its settings")
                 .text("brush", false, "A brush's name or id (default: the one in hand)")
@@ -133,7 +133,8 @@ final class JoyBrushActions {
         // BOT4-b (12-09): the rest of the top bar, by voice or by the connected AI.
         r.add(ActionSpec.of("joybrush_undo", "Undo or redo")
                 .help("Presses JoyBrush's own Undo (or Redo, with redo=true) steps times, 1-20 (default 1), as the top bar's"
-                        + " buttons do: guide changes count as steps too. Everything one Joybot request changed is one step."
+                        + " buttons do: guide changes count as steps too. What one request painted or changed in the layers is one step;"
+                        + " brush, colour, size and what is shown or selected are not steps."
                         + " Says when there was nothing more to undo. Use it for \"undo that\", \"take back the last three\".")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("JoyBrush › the top bar's Undo / Redo")
@@ -280,9 +281,17 @@ final class JoyBrushActions {
         }
     }
 
+    /** "remove Sketch" deletes on the screen, so it needs the person's yes exactly as "delete Sketch" does. */
+    @NonNull
+    static List<String> plainDeletes(@NonNull List<String> lines) {
+        List<String> out = new java.util.ArrayList<>();
+        for (String l : lines) out.add(l.trim().replaceFirst("(?i)^remove\\b", "delete"));
+        return out;
+    }
+
     @NonNull
     private static ActionResult layers(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
-        List<String> lines = a.list("lines");
+        List<String> lines = plainDeletes(a.list("lines"));
         if (lines.isEmpty()) throw new ActionError("Give lines like \"add Sketch\".");
         List<String> deletes = JoybotHands.deletes(lines);
         if (!deletes.isEmpty()) {
@@ -295,7 +304,7 @@ final class JoyBrushActions {
 
     @NonNull
     private static ActionResult frames(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
-        List<String> lines = a.list("lines");
+        List<String> lines = plainDeletes(a.list("lines"));
         if (lines.isEmpty()) throw new ActionError("Give lines like \"add copy\".");
         List<String> deletes = JoybotHands.deletes(lines);
         if (!deletes.isEmpty()) {

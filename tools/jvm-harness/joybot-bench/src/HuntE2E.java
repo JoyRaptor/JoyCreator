@@ -165,6 +165,7 @@ public final class HuntE2E {
         TroubleE2E.plain("two logos beside a title that worked", t.said);
         t = TroubleE2E.run(two("studio-two-logos", "name", "i-logo", "i-logo-dark", "Logo"), "call the logo Brand",
                 call("rename_item", "{\"id\":\"Logo\",\"name\":\"Brand\"}"), text("There are two logos. Which one: the light one or the dark one?"));
+        com.fadcam.ui.faditor.ai.actions.HuntShelves.run();
         check("two logos, he asks which: his question is passed on", t.said.startsWith("There are two logos.") && t.said.endsWith("?"), "said: " + t.said);
     }
 

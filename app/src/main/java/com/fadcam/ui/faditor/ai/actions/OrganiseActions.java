@@ -274,10 +274,10 @@ final class OrganiseActions {
 
     // ── layers: finding them and what they hold ──────────────────────────────
 
-    private enum Kind { TEXT, SPRITE, ADJUSTMENT, VIDEO, VISUALIZER }
+    enum Kind { TEXT, SPRITE, ADJUSTMENT, VIDEO, VISUALIZER }
 
     /** One layer object of any kind the Studio can show in a row. */
-    private static final class Hit {
+    static final class Hit {
         final Kind kind;
         final String id;
         final TextOverlayItem text;
@@ -383,7 +383,7 @@ final class OrganiseActions {
 
     /** A layer by id, else by name or words (the same rule as the text actions); ambiguity is an error. */
     @NonNull
-    private static Hit find(@NonNull Timeline tl, @NonNull String ref) throws ActionError {
+    static Hit find(@NonNull Timeline tl, @NonNull String ref) throws ActionError {
         List<Hit> all = all(tl);
         if (all.isEmpty()) throw new ActionError("This project has no layers.");
         String r = ref.trim();

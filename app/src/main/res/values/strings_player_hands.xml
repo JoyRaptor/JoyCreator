@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Joybot's hands on the player (12-24): what player_play and the saved frame or sound say. -->
+<resources>
+    <string name="player_hands_playing">Playing.</string>
+    <string name="player_hands_playing_already">It is already playing.</string>
+    <string name="player_hands_paused">Paused.</string>
+    <string name="player_hands_paused_already">It is already paused.</string>
+    <string name="player_hands_at">Now at %s.</string>
+    <string name="player_hands_sound">The sound is on.</string>
+    <string name="player_hands_sound_already">The player\'s sound is already on. If you hear nothing, the phone itself is turned down.</string>
+    <string name="player_hands_from_original">It comes from the original, without the edits you see on the player.</string>
+</resources>

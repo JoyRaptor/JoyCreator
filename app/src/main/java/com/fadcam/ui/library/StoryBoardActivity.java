@@ -621,6 +621,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     @Override public void afterStep() { render(); }
 
     private final StoryBoardHands.Board hands = new StoryBoardHands.Board() {
+        @Override public boolean hasBoard() { return board != null; }
         @NonNull @Override public String name() { return board == null ? "" : board.name; }
         @Override public int boardCount() { return boards.size(); }
         @Override public int cardCount() { return board == null ? 0 : board.cards().size(); }
@@ -645,6 +646,20 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             if (board == null) return getString(R.string.storyboard_none_yet);
             change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null);
             return getString(R.string.storyboard_note_added);
+        }
+
+        @NonNull @Override public java.util.List<String> cards(@NonNull java.util.List<String> lines) throws com.fadcam.joyfolder.StoryBoardLines.Refused {
+            if (board == null) return new ArrayList<>();
+            java.util.function.Function<StoryBoard.Card, String> name = c -> StoryBoardAdapter.shownName(StoryBoardActivity.this, c, items.get(c.id));
+            StoryBoard after = board.copy();
+            java.util.List<String> said = com.fadcam.joyfolder.StoryBoardLines.run(after, lines, name);   // a line that can't be done throws here
+            if (!java.util.Arrays.equals(after.toBytes(), board.toBytes())) {
+                change(android.text.TextUtils.join(" ", said), b -> {
+                    try { com.fadcam.joyfolder.StoryBoardLines.run(b, lines, name); return true; }
+                    catch (com.fadcam.joyfolder.StoryBoardLines.Refused e) { return false; }
+                });
+            }
+            return said;
         }
 
         @NonNull @Override public String askNote() {

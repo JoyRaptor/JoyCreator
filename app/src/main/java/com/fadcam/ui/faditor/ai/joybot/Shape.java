@@ -57,6 +57,20 @@ public final class Shape {
         }
     }
 
+    /** The key Studio's canvas is stored under for "9:16", "9_16", "1920x640" or "original"; null when it is no shape. */
+    @Nullable
+    public static String canvasKey(@Nullable String said) {
+        String s = said == null ? "" : said.trim().toLowerCase(java.util.Locale.ROOT);
+        if (s.equals("original") || s.matches("custom_[1-9]\\d{0,4}_[1-9]\\d{0,4}")) return s;
+        java.util.regex.Matcher px = Pattern.compile("(\\d{3,5})\\s*[x×]\\s*(\\d{3,5})").matcher(s);
+        if (px.matches()) {
+            int w = Integer.parseInt(px.group(1)) / 2 * 2, h = Integer.parseInt(px.group(2)) / 2 * 2;
+            return w >= 16 && h >= 16 && w <= 7680 && h <= 7680 ? "custom_" + w + "_" + h : null;
+        }
+        Shape shape = parse(s.replace('_', ':'));
+        return shape == null ? null : shape.studioCanvas();
+    }
+
     /** Pixel size with the given long edge, even numbers. */
     @NonNull
     public int[] pixels(int longEdge) {

@@ -45,11 +45,7 @@ public final class RecordingClock {
 
     @NonNull public TakeZero.Shared zero() { return zero; }
 
-    /** Microseconds into the film of a moment on {@code System.nanoTime}. */
-    public long at(long moment) { return take.at(moment); }
-
-    /** The first moment from this one on that is in the film, not in a pause; MAX_VALUE = there is none yet. */
-    public long nextIn(long moment) { return take.nextIn(moment); }
+    @NonNull public TakeClock take() { return take; }
 
     private long lastDrawn = Long.MIN_VALUE;
     private long drawnAt = System.nanoTime();

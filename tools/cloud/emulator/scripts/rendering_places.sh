@@ -82,6 +82,7 @@ has "=100%" && r=1 || r=0; yes_no "the export finishes" $r
 moves 1; key KEYCODE_HOME; sleep 1; back_in; sleep 6; shot r7_done
 d=$(frames); echo "  frames in 4 s on the finished screen: $d"
 [ "${d:-99}" -le $(( ${e:-0} + 6 )) ] && r=1 || r=0; yes_no "the film is done: no more is drawn than in the plain editor ($d against $e)" $r
+rot 1; shot r8_done_turned; rot 0
 calm "the whole walk"
 python3 - "$OUT" <<'PY'
 import glob, sys

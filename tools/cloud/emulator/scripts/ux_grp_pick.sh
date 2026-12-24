@@ -50,8 +50,8 @@ park $P; undo; settle 3; [ -n "$(picked)" ] || { tap_text btn_select_mode >/dev/
 
 # 5. how it works: the settings, and the buttons by the thumb
 hold_text btn_select_mode 900; settle 2; shot settings
-tap_text "By the thumb" >/dev/null; settle 1; tap_text "Picks it" >/dev/null; settle 1; shot settings_changed
-key 4; settle 2; shot bar_by_thumb
+tap_text "Above it" >/dev/null; settle 1; shot settings_changed
+key 4; settle 2; shot bar_above
 key 4; settle 2; check "Back leaves picking" "$(picked)" ""
 timeline_box; find_film
 hold "$X_C" "$FILM_Y" 1000; settle 2; shot hold_picks; check "holding a clip picks it" "$(picked)" "1 picked"
@@ -64,7 +64,7 @@ echo "deleted: $(state $P)"
 undo; settle 3; echo "undone once: $(state $P)"; shot delete_undone
 
 # back to how it starts, so what runs next sees the defaults
-hold_text btn_select_mode 900; settle 2; tap_text "Above it" >/dev/null; settle 1; tap_text "Opens its drawer" >/dev/null; settle 1; shot settings_default; back $P
+hold_text btn_select_mode 900; settle 2; tap_text "By the thumb" >/dev/null; settle 1; shot settings_default; back $P
 
 # 7. forty things
 seed_project TEST-grp40 "TEST grp40" "$(pick_timeline 40)"

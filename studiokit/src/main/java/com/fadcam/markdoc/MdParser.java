@@ -136,6 +136,22 @@ public final class MdParser {
                     continue;
                 }
                 int depth = quoted(t);
+                if (depth <= DEEPEST_QUOTE) {                                       // it may hold more than words
+                    int j = i;
+                    StringBuilder in = new StringBuilder();
+                    boolean more = false;
+                    for (; j < raw.length && raw[j].trim().startsWith(">"); j++) {
+                        String r = raw[j].trim().substring(1), w = tabs(unquoted(r));
+                        in.append(r.startsWith(" ") ? r.substring(1) : r).append('\n');
+                        more |= !w.isEmpty() && (isItem(w) || w.startsWith("#") || w.startsWith("![") || w.startsWith("[!")
+                                || fenceOf(w) != null || isRule(w) || isAlignRow(w));
+                    }
+                    if (more) {
+                        quote(parse(in.toString()), out);
+                        i = j;
+                        continue;
+                    }
+                }
                 StringBuilder body = new StringBuilder(unquoted(t));
                 i++;
                 while (i < raw.length && raw[i].trim().startsWith(">")) {           // more lines of the same quote
@@ -199,6 +215,24 @@ public final class MdParser {
     }
 
     private static final java.util.regex.Pattern CALLOUT = java.util.regex.Pattern.compile("^>\\s*\\[!([\\w-]+)[^\\]]*\\][+-]?(.*)$");
+
+    private static final int DEEPEST_QUOTE = 9;
+
+    /** What a quote held, one quote deeper. */
+    private static void quote(List<Block> held, List<Block> out) {
+        int boxes = out.size() + 1;                                                 // its callouts' numbers must not meet ours
+        for (Block b : held) {
+            if (b.box > 0) b.box += boxes;
+            if (b.kind == Block.Kind.QUOTE && b.within == 0) b.level = Math.min(b.level + 1, DEEPEST_QUOTE);
+            else if (b.kind == Block.Kind.PARAGRAPH && b.box == 0) {
+                Block q = new Block(Block.Kind.QUOTE);
+                q.level = 1;
+                q.spans = b.spans;
+                b = q;
+            } else b.within = Math.min(b.within + 1, DEEPEST_QUOTE);
+            out.add(b);
+        }
+    }
 
     /** Obsidian's callout: a title (the type's own name when none is typed) and its words, all in one box. */
     private static void callout(String type, String title, String body, List<Block> out) {

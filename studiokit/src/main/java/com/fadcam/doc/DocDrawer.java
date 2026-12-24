@@ -440,7 +440,7 @@ public final class DocDrawer {
         fill.setColor(look.quoteBar);
         float w = Math.max(2f, em * 0.1f);
         for (int k = 0; k < line.quote; k++) {
-            float in = st.quoteIndent * k + st.quoteIndent * 0.2f, x = line.rtl ? line.right - in - w : line.left + in;
+            float in = st.quoteIndent * k + st.quoteIndent * 0.2f, x = line.rtl ? line.barRight - in - w : line.barLeft + in;
             float bottom = line.y + line.h;
             if (next != null && next.quote > k && next.rtl == line.rtl) bottom = next.y;
             c.drawRect(x, line.y, x + w, bottom, fill);

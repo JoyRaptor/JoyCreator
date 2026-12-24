@@ -48,7 +48,7 @@ public final class DocPage {
         for (DocLayout.Line l : layout.lines) {
             if (l.box > 0) {
                 if (l.box != calloutBox) {
-                    callouts.add(new float[]{l.y - style.codePad, 0f, style.margin, layout.width - style.margin});
+                    callouts.add(new float[]{l.y - style.codePad, 0f, l.left - style.codePad * 1.4f, l.right + style.codePad});   // its title line: the box's own room
                     calloutTypes.add(l.callout);
                 }
                 float[] cb = callouts.get(callouts.size() - 1);

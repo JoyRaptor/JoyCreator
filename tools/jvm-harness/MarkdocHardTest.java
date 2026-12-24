@@ -161,6 +161,26 @@ public class MarkdocHardTest {
         inPage("a table with one very long word", "| a | b |\n|---|---|\n| " + repeat("abcdefghij", 12) + " | some words here |", 420);
     }
 
+    /** What Obsidian shows inside a quote: tables, lists, titles, code and callouts, not their marks. */
+    static void quotes() {
+        List<Block> b = MdParser.parse("> # A title\n> words\n>\n> - one\n>   - two\n>\n> | a | b |\n> |---|---|\n> | 1 | 2 |\n>\n> ```\n> code\n> ```\n\nAfter");
+        check(kinds(b).equals("HEADING QUOTE BULLET_ITEM0 BULLET_ITEM1 TABLE CODE PARAGRAPH"), "a quote holds more than words: " + kinds(b));
+        DocLayout l = DocLayout.of(b, 600, style(), FAKE);
+        boolean bars = true, in = true;
+        for (DocLayout.Line x : l.lines) {
+            if (x.block == b.size() - 1) { bars &= x.quote == 0; continue; }
+            bars &= x.quote == 1;
+            in &= x.x >= style().margin + style().quoteIndent - .01f;
+        }
+        check(bars && in, "its bar runs beside all of it, and stops with it: " + bars + " " + in);
+        b = MdParser.parse("> a\n>> - b\n>> - c\n> d");
+        l = DocLayout.of(b, 600, style(), FAKE);
+        check(kinds(b).equals("QUOTE BULLET_ITEM0 BULLET_ITEM0 QUOTE") && l.lines.get(1).quote == 2 && l.lines.get(3).quote == 1, "a list two quotes deep: " + kinds(b));
+        b = MdParser.parse("> [!note] First\n> x\n\n> said\n>> [!tip] Second\n>> y");
+        check(b.size() == 5 && b.get(0).box > 0 && b.get(3).box > 0 && b.get(0).box != b.get(3).box && b.get(2).box == 0, "a callout inside a quote is a box of its own: " + kinds(b));
+        inPage("a table six quotes deep", ">>>>>> | one | two |\n>>>>>> |---|---|\n>>>>>> | some words | more words |", 300);
+    }
+
     static void pictures() {
         String t = Inline.text(Inline.parse("Look ![](pics/cat.png) here"));
         check(t.equals("Look pics/cat.png here"), "a picture in a line with no words shows its name: " + t);
@@ -182,6 +202,7 @@ public class MarkdocHardTest {
         longOnes();
         brokenMarks();
         tables();
+        quotes();
         pictures();
         System.out.println(fail == 0 ? "MarkdocHardTest: all " + pass + " passed" : "MarkdocHardTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);

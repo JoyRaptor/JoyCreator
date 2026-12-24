@@ -11,7 +11,7 @@ import sys
 import tempfile
 import urllib.request
 
-MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # VoiceWindTest (Windy outside) VoiceLoudnessTest (the measurement that comes late, or not at all) or VoiceEdgesTest (two at once, killed half-way, no sound, very short)
+MAIN = sys.argv[1] if len(sys.argv) > 1 else "VoicePreviewTest"   # VoiceWindTest (Windy outside) VoiceLoudnessTest (the measurement that comes late, or not at all) VoiceEdgesTest (two at once, killed half-way, no sound, very short) or VoiceAwkwardTest (silence, very loud, a voice on one side; SPEECH=<file>)
 ROOT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 A = ROOT / "app/src/main/java/com/fadcam/ui/faditor/audio"
@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
-    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "VoiceCleanChains.java", "DfnDsp.java",
+    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "VoiceSides.java", "VoiceCleanChains.java", "DfnDsp.java",
                            "DfnModel.java", "OrtDfnModel.java", "DeepFilterNet.java", "VoiceRoomNotches.java",
                            "RoomEcho.java", "EchoModel.java", "OrtEchoModel.java")]
     app += [ROOT / "app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java",
@@ -143,7 +143,7 @@ with tempfile.TemporaryDirectory() as tmp:
     out.mkdir()
     cp = str(ORT)
     subprocess.run(["javac", "-nowarn", "-encoding", "UTF-8", "-d", str(out), "-cp", cp, *files,
-                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java"), str(TOOLS / "VoiceEdgesTest.java")], check=True)
+                    *map(str, app), str(TOOLS / "VoicePreviewTest.java"), str(TOOLS / "VoiceWindTest.java"), str(TOOLS / "VoiceLoudnessTest.java"), str(TOOLS / "VoiceEdgesTest.java"), str(TOOLS / "VoiceAwkwardTest.java")], check=True)
     props = []
     if MAIN == "VoiceWindTest":
         # The noise model only keeps real speech, so the voice is spoken: JC_SPEECH_WAV, or Windows' own David voice.

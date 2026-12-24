@@ -522,6 +522,21 @@ public class TranscriptionEngine {
             outPcm.delete();
             return null;
         }
+        // Next to nothing in it: the two sides may have taken each other away (LostVoice).
+        File less = new File(outPcm.getPath() + ".less");
+        try {
+            double sum = LostVoice.loudness(outPcm);
+            if (sum < LostVoice.QUIET_DB) {
+                FFmpegSession other = FFmpegKit.execute(cmd.replace("first_pts=0", "first_pts=0," + LostVoice.LESS)
+                        .replace("\"" + outPcm.getAbsolutePath() + "\"", "\"" + less.getAbsolutePath() + "\""));
+                if (ReturnCode.isSuccess(other.getReturnCode()) && LostVoice.found(sum, LostVoice.loudness(less))
+                        && outPcm.delete() && less.renameTo(outPcm)) FLog.i(TAG, "extractPcm: the sides ran against each other; one was turned over");
+            }
+        } catch (java.io.IOException e) {
+            FLog.w(TAG, "extractPcm: not looked at again", e);
+        } finally {
+            less.delete();
+        }
         // SELF-CHECK. The PCM's own length IS the clock every word timestamp is derived from,
         // so comparing it against the span we asked for detects a mis-timed extraction directly
         // — no transcript, no playback, no human ear required. The original bug (gaps dropped,

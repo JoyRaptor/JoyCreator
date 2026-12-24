@@ -27,9 +27,17 @@ public final class VoiceCleanChains {
     public static final String WIND = "voice_wind";
     public static final String ALL = "voice_all";
     /** Bump when any of them changes, so an old bake is never served as the new sound. */
-    public static final String VERSION = "vox2-v2";
+    public static final String VERSION = "vox2-v3";
 
     public enum Step { WIND_CUT, NOISE, ECHO, ROOM, MIC, LOUDNESS }
+
+    /**
+     * Before the de-esser, and only for what is over full scale (a loud recording is, once its highs are lifted): FFmpeg's
+     * de-esser turns sound 1 dB over into one 35 dB over, and a little more into no sound at all (12-24). Pressed together
+     * first, then cut, so that nothing whatever gets past; everything below comes through as it was.
+     */
+    static final String OVER_THE_TOP = ",acompressor=threshold=0.93:ratio=20:attack=0.01:release=50:detection=peak:knee=1"
+            + ",asoftclip=type=hard:threshold=0.98";
 
     /**
      * Chain 23's "mic polish" from the 12-17 bake-off (it did not lift the background: the expander
@@ -42,6 +50,7 @@ public final class VoiceCleanChains {
             + ",equalizer=f=320:t=o:w=1.2:g=-3"
             + ",equalizer=f=4000:t=o:w=1.5:g=3"
             + ",highshelf=f=9000:g=2.5"
+            + OVER_THE_TOP
             + ",deesser=i=0.4"
             + ",acompressor=threshold=-16dB:ratio=2:attack=10:release=150:knee=6";
 

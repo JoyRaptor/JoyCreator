@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.media.OldTakeTimes;
+import com.fadcam.playback.FragmentedMp4Remuxer;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -93,6 +94,13 @@ public final class OldRecordings {
                 done = !noRoom && OldTakeTimes.repair(to) && OldTakeTimes.look(to) == null;
             } catch (IOException | RuntimeException e) {
                 FLog.e(TAG, "an old recording could not be put right", e);
+            }
+            if (done) {
+                try {       // the preview jumps about in a version of it made for that, as with every recording of ours
+                    new FragmentedMp4Remuxer(app).remuxSync(to);
+                } catch (RuntimeException | LinkageError e) {
+                    FLog.w(TAG, "the copy plays as it is", e);
+                }
             }
             if (!done && to.exists() && !to.delete()) FLog.w(TAG, "a copy was left: " + to.getName());
             final boolean ok = done, room = noRoom;

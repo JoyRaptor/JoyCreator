@@ -98,6 +98,20 @@ public final class DrawerPlace {
     }
 
     /**
+     * The picture floats in its small window (a phone on its side): on automatic a drawer stands beside that window when there
+     * is room, however wide the phone is. Dropped from the top it lay over the title, the timeline and the tools, with the
+     * window standing on a third of it (12-24). {@code or} is what the plain rule says, kept in every other case.
+     *
+     * @param rootW, panelW, picLeft, picRight as in {@link #insetClearOf}
+     */
+    @NonNull
+    public static Place chooseBesideWindow(@NonNull String mode, boolean column, int windowDp, int rootW, int panelW,
+                                           int picLeft, int picRight, @NonNull Place or) {
+        if (!AUTO.equals(mode) || windowDp < PHONE_UNDER_DP) return or;
+        return Math.max(picLeft, rootW - picRight) >= panelW ? column ? Place.COLUMN : Place.DESK : or;
+    }
+
+    /**
      * How far the picture slides away from a side panel (owner, 11-15): only as far as the panel
      * covers it and never past the picture's own room to the far wall. It never shrinks; past that
      * room the see-through panel overlaps the rest, as the transcript panel does.

@@ -262,7 +262,7 @@ public final class LivePage extends LinearLayout {
     @Override protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
         boolean wide = halves.getOrientation() == HORIZONTAL;
-        int w = wide ? stage.getRight() + dp(12) : getWidth(), h = wide ? halves.getHeight() : stage.getBottom() + dp(6);
+        int w = wide ? stage.getRight() + dp(4) : getWidth(), h = wide ? halves.getHeight() : stage.getBottom() + dp(6);
         if (w <= 0 || h <= 0) return;
         int back = canvas.save();
         canvas.translate(0, halves.getTop());
@@ -319,7 +319,8 @@ public final class LivePage extends LinearLayout {
         t.setGravity(Gravity.CENTER);
         TextView value = text(c, "", 18f, Studio.INK), title = text(c, choice.title, 11f, Studio.INK_FAINT);
         Type.display(value, Type.EXTRA);
-        value.setSingleLine(true);
+        value.setMaxLines(1);               // not single-line: those never shrink to fit
+        value.setEllipsize(android.text.TextUtils.TruncateAt.END);
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(value, 11, 18, 1, TypedValue.COMPLEX_UNIT_SP);
         value.setGravity(Gravity.CENTER);
         Type.body(title, Type.MEDIUM);

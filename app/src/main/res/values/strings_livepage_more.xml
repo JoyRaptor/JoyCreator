@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The video player, lock and notification pages (FR1-f): settings that show what they do. -->
+<resources>
+    <item name="play_page" type="id" />
+    <item name="play_page_look" type="id" />
+    <item name="play_page_film" type="id" />
+    <item name="play_page_buttons" type="id" />
+    <item name="play_page_skip_back" type="id" />
+    <item name="play_page_skip_forward" type="id" />
+    <item name="play_page_play" type="id" />
+    <item name="play_page_wave_view" type="id" />
+    <item name="play_page_said" type="id" />
+    <item name="play_page_off" type="id" />
+    <item name="play_page_speed" type="id" />
+    <item name="play_page_hold" type="id" />
+    <item name="play_page_skip" type="id" />
+    <item name="play_page_hide" type="id" />
+    <item name="play_page_wave" type="id" />
+    <item name="play_page_awake" type="id" />
+    <item name="play_page_silent" type="id" />
+    <item name="play_page_behind" type="id" />
+    <item name="play_page_stop" type="id" />
+    <item name="play_page_old_player" type="id" />
+    <item name="play_page_old_camera" type="id" />
+    <item name="lock_page" type="id" />
+    <item name="lock_page_look" type="id" />
+    <item name="lock_page_lock" type="id" />
+    <item name="lock_page_pin" type="id" />
+    <item name="lock_page_change" type="id" />
+    <item name="lock_page_remove" type="id" />
+    <item name="lock_page_hide" type="id" />
+    <item name="lock_page_black" type="id" />
+    <item name="lock_page_leave" type="id" />
+    <item name="lock_page_now" type="id" />
+    <item name="notice_page" type="id" />
+    <item name="notice_page_card" type="id" />
+    <item name="notice_page_card_title" type="id" />
+    <item name="notice_page_card_text" type="id" />
+    <item name="notice_page_card_stop" type="id" />
+    <item name="notice_page_off" type="id" />
+    <item name="notice_page_allow" type="id" />
+    <item name="notice_page_style" type="id" />
+    <item name="notice_page_stop" type="id" />
+    <item name="notice_page_own_title" type="id" />
+    <item name="notice_page_own_text" type="id" />
+    <item name="notice_page_android" type="id" />
+
+    <string name="player_sound_on">Turn the sound on</string>
+
+    <string name="play_page_title">Video player</string>
+    <string name="play_page_film">Try it: tap, tap twice at a side, or hold</string>
+    <string name="play_page_no_sound">Sound off</string>
+    <string name="play_page_seconds">%1$d s</string>
+    <string name="play_page_minutes">%1$d min</string>
+    <string name="play_page_hours">%1$d h</string>
+    <string name="play_page_speed">Speed</string>
+    <string name="play_page_speed_hint">Every video starts at this speed. You can change it for one video while you watch.</string>
+    <string name="play_page_hold">While you hold</string>
+    <string name="play_page_hold_hint">Hold a finger on a video to play it this fast. Let go and it carries on as before.</string>
+    <string name="play_page_skip">Skip</string>
+    <string name="play_page_skip_title">Skip, in seconds</string>
+    <string name="play_page_skip_hint">How far the skip buttons jump, and two quick taps at the side of a video.</string>
+    <string name="play_page_screen">On the screen</string>
+    <string name="play_page_hide">Hide the buttons after</string>
+    <string name="play_page_hide_title">Hide the buttons after, in seconds</string>
+    <string name="play_page_hide_hint">Tap the video to bring them back.</string>
+    <string name="play_page_hide_never">They stay until you tap the video.</string>
+    <string name="play_page_wave">Show the shape of the sound</string>
+    <string name="play_page_awake">Keep the screen on</string>
+    <string name="play_page_sound">Sound</string>
+    <string name="play_page_silent">Start with the sound off</string>
+    <string name="play_page_behind">Keep playing when you leave</string>
+    <string name="play_page_stop">Then stop after</string>
+    <string name="play_page_stop_title">Stop after, in minutes</string>
+    <string name="play_page_stop_hint">Counted from when you leave the video or turn the screen off.</string>
+    <string name="play_page_stop_needs">Tick Keep playing when you leave first.</string>
+    <string name="play_page_before">As it was before</string>
+    <string name="play_page_old_player">The old video player</string>
+    <string name="play_page_old_camera">The old camera screen</string>
+
+    <string name="lock_page_title">Lock and privacy</string>
+    <string name="lock_page_library">Library</string>
+    <string name="lock_page_look_open">Opens for anyone</string>
+    <string name="lock_page_look_locked">Asks for your PIN</string>
+    <string name="lock_page_look_shown">Shows your films</string>
+    <string name="lock_page_look_hidden">Shows nothing</string>
+    <string name="lock_page_films">Your films</string>
+    <string name="lock_page_lock">Lock the Library</string>
+    <string name="lock_page_lock_hint">Asked once each time the app starts</string>
+    <string name="lock_page_pin">PIN</string>
+    <string name="lock_page_pin_set">Set</string>
+    <string name="lock_page_pin_hint">Removing the PIN also unlocks the Library.</string>
+    <string name="lock_page_hide">Hide from open apps</string>
+    <string name="lock_page_hide_hint">Blocks screenshots too</string>
+    <string name="lock_page_while">While you film</string>
+    <string name="lock_page_black">Black screen</string>
+    <string name="lock_page_black_hint">Looks switched off, still films</string>
+    <string name="lock_page_leave">Leave it with</string>
+    <string name="lock_page_swipe">Swipe up</string>
+    <string name="lock_page_taps">Three taps</string>
+    <string name="lock_page_hold">Hold</string>
+    <string name="lock_page_leave_hint">Pick one or more. On the old camera screen it also opens from the name at the top.</string>
+    <string name="lock_page_now">Go black now</string>
+
+    <string name="notice_page_title">Recording notification</string>
+    <string name="notice_page_who">%1$s · now</string>
+    <string name="notice_page_off">Android is hiding it, with its Stop button</string>
+    <string name="notice_page_allow">Turn it on</string>
+    <string name="notice_page_style">It says</string>
+    <string name="notice_page_plain">Video recording</string>
+    <string name="notice_page_own">Your own words</string>
+    <string name="notice_page_own_title">First line</string>
+    <string name="notice_page_own_text">Second line</string>
+    <string name="notice_page_plain_hint">Says plainly that the camera is filming.</string>
+    <string name="notice_page_other_hint">Shown while you film with the camera, in place of the plain words.</string>
+    <string name="notice_page_stop">Stop button</string>
+    <string name="notice_page_android">Android\'s settings for it</string>
+</resources>

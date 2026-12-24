@@ -42,6 +42,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 
 /**
@@ -458,6 +459,7 @@ public final class LivePage extends LinearLayout {
             SheetKit.label(s.view, s.choice.title + ": " + value + (why == null ? "" : ". " + why));
             if (on) {
                 used.add(s.body);
+                if (s.body.box.findFocus() instanceof android.widget.EditText) continue;    // somebody is typing in there
                 s.body.box.removeAllViews();
                 if (why != null) s.body.say(why);
                 else s.choice.fill.accept(s.body);
@@ -489,12 +491,21 @@ public final class LivePage extends LinearLayout {
 
         /** The choices as pills, the chosen one solid cyan; {@code at} -1 for none. */
         public void chips(@NonNull List<? extends CharSequence> words, int at, @NonNull IntConsumer pick) {
+            pills(words, i -> i == at, pick);
+        }
+
+        /** The choices as pills of which any number may be on. */
+        public void several(@NonNull List<? extends CharSequence> words, @NonNull boolean[] on, @NonNull IntConsumer pick) {
+            pills(words, i -> on[i], pick);
+        }
+
+        private void pills(List<? extends CharSequence> words, IntPredicate chosen, IntConsumer pick) {
             Context c = context();
             ChipGroup g = new ChipGroup(c);
             g.setChipSpacing(dp(6));
             for (int i = 0; i < words.size(); i++) {
                 int n = i;
-                boolean on = i == at;
+                boolean on = chosen.test(i);
                 TextView t = text(c, words.get(i), 13f, on ? Studio.ON_GO : Studio.INK_DIM);
                 Type.body(t, on ? Type.BOLD : Type.MEDIUM);
                 t.setGravity(Gravity.CENTER);

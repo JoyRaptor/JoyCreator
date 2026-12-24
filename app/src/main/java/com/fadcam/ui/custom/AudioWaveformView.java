@@ -152,6 +152,17 @@ public class AudioWaveformView extends View {
         invalidate();
     }
 
+    private boolean plain;
+
+    /** A plain line instead of the shape of the sound (Settings, Video player): nothing is read from the file then. */
+    public void setPlain(boolean on) {
+        plain = on;
+        if (on) stopAudioAnalysis();
+        invalidate();
+    }
+
+    public boolean isPlain() { return plain; }
+
     /** The bars' side padding (the drawing leaves this much at each end), for overlays that line up with them. */
     public float barPaddingPx() {
         return 6f * getContext().getResources().getDisplayMetrics().density;
@@ -161,7 +172,7 @@ public class AudioWaveformView extends View {
      * Analyze real audio from video file using MediaExtractor.
      */
     public void analyzeAudioFromVideo(Uri videoUri) {
-        if (videoUri == null || videoUri.equals(currentVideoUri)) {
+        if (plain || videoUri == null || videoUri.equals(currentVideoUri)) {
             return;
         }
 
@@ -529,6 +540,14 @@ public class AudioWaveformView extends View {
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
 
+        if (plain) {
+            float d = getResources().getDisplayMetrics().density, pad = barPaddingPx(), y = getHeight() / 2f, h = 2f * d;
+            float to = pad + (getWidth() - 2 * pad) * progress;
+            canvas.drawRoundRect(pad, y - h, getWidth() - pad, y + h, h, h, wavePaint);
+            canvas.drawRoundRect(pad, y - h, to, y + h, h, h, playedWavePaint);
+            canvas.drawCircle(Math.max(pad, to), y, 6f * d, playedWavePaint);
+            return;
+        }
         if (realWaveformData.isEmpty()) return;
 
         int width  = getWidth();

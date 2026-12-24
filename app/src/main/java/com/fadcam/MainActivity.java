@@ -1199,7 +1199,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                             com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                                 if (!isFinishing()) OverlayNavUtil.show(this,
-                                        new com.fadcam.ui.SecuritySettingsFragment(), "SecuritySettingsFragment");
+                                        new com.fadcam.ui.livepage.LockPageFragment(), "LockPageFragment");
                             }, 250);
                             break;
                         default:

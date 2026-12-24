@@ -157,6 +157,20 @@
                     android:text="content_cut"
                     android:textColor="@color/s_ink"
                     android:textSize="20sp" />
+
+                <!-- Videos start silent (Settings, Video player): a tap brings the sound. -->
+                <TextView
+                    android:id="@+id/player_silent"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/player_round"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="volume_off"
+                    android:textColor="@color/s_ink"
+                    android:textSize="20sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- PTK-1: the tools, one button each (a value tool opens Joybot with its slider). -->

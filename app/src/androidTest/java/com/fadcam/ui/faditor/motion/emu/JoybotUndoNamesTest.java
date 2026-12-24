@@ -176,6 +176,9 @@ public final class JoybotUndoNamesTest {
 
     @Test public void aNarrowPhoneWithBigTextReadsThemWhole() throws Exception {
         String pid = project();
+        // The emulator runs with its animations off; a press must spring back here as on a phone. A phone keeps its own.
+        boolean still = android.os.Build.HARDWARE.contains("ranchu") && sh("settings get global animator_duration_scale").trim().startsWith("0");
+        if (still) sh("settings put global animator_duration_scale 1");
         String was = sh("settings get system font_scale").trim();
         com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(app);
         boolean zone = prefs.isFaditorSafeZoneOverlayEnabled();
@@ -198,6 +201,7 @@ public final class JoybotUndoNamesTest {
             fingerOn(s, "Undo Joybot's safe zone change");
             shot("used");
         } finally {
+            if (still) sh("settings put global animator_duration_scale 0");
             prefs.setFaditorSafeZoneOverlayEnabled(zone);
             if (was.isEmpty() || was.equals("null")) sh("settings delete system font_scale");
             else sh("settings put system font_scale " + was);

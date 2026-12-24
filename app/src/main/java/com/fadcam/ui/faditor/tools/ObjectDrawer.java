@@ -233,6 +233,8 @@ public final class ObjectDrawer extends LinearLayout {
     /** A second header line, used only beside the picture when one line cannot hold everything; see {@link #fitHeader}. */
     private final LinearLayout tabLine;
     private final View headerGap = new View(getContext());
+    /** A low drawer's name line rides out of the way as its tab is scrolled. */
+    private final DrawerTuck tuck;
     /** The drawer's own buttons (where it stands, Frost) at the end of the second line, when the first cannot hold them. */
     private final LinearLayout placeLine = new LinearLayout(getContext());
     /** The longest the name may be drawn when there is room. */
@@ -324,6 +326,7 @@ public final class ObjectDrawer extends LinearLayout {
         detach(placeLine);
         if (own2 > 0) tabLine.addView(placeLine);   // last, so it stands at the right edge
         tabLine.setVisibility(two ? VISIBLE : GONE);
+        tuck.set(two && sidePanelHeightPx > 0 && sidePanelHeightPx < dp(DrawerTuck.LOW_DP), bodyScroll);
     }
 
     /** The last {@code own} header buttons go to {@link #placeLine}, the rest stay in the header, in their order. */
@@ -411,6 +414,7 @@ public final class ObjectDrawer extends LinearLayout {
     private void expandTo(int index) {
         collapsed = false;
         contentHost.setVisibility(VISIBLE);
+        tuck.fit(bodyScroll);
         if (index != activeTab) {
             switchTo(index);
         } else {
@@ -631,6 +635,7 @@ public final class ObjectDrawer extends LinearLayout {
         Kit.describe(grip, ctx.getString(com.fadcam.R.string.lane_a_drawer_grip));
         wireGrip(grip);
         addView(grip, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        tuck = new DrawerTuck(header, tabLine, contentHost, close, grip, pill);
     }
 
     /** Drag up (or tap) on the grip dismisses. Tap is kept because a 4dp pill is a small drag
@@ -665,7 +670,7 @@ public final class ObjectDrawer extends LinearLayout {
                     case android.view.MotionEvent.ACTION_MOVE: {
                         float dy = e.getRawY() - downY;
                         if (!moved && Math.abs(dy) > slop) { moved = true; resizing = true; }
-                        if (resizing && bodyScroll != null) {
+                        if (resizing && bodyScroll != null && sideEdge == 0) {     // a side panel's height is its place's
                             // CLAMPED AT ASSIGNMENT. Unclamped, any upward drag past the start
                             // height drove this to <= 0, maxBodyHeightPx read that as "unset"
                             // and snapped the body back to 55% of the screen -- so dragging up
@@ -794,6 +799,13 @@ public final class ObjectDrawer extends LinearLayout {
      * the reflow was added to stop. Deduped against the last reported value so the ordinary
      * layout traffic does not restart the 220ms tween on every pass.</p>
      */
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        // Folded beside the picture it is its header strip, as it is when it drops: no empty box over the timeline.
+        super.onMeasure(widthSpec, collapsed && sideEdge != 0
+                ? MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(heightSpec), MeasureSpec.AT_MOST) : heightSpec);
+    }
+
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
@@ -1450,6 +1462,7 @@ public final class ObjectDrawer extends LinearLayout {
     private void fold() {
         collapsed = true;
         contentHost.setVisibility(GONE);
+        tuck.fit(bodyScroll);       // the name line is back
         paintTabs(activeTab);
         post(this::reportHeight);
     }
@@ -1556,7 +1569,7 @@ public final class ObjectDrawer extends LinearLayout {
                     // it; the phone's opening limits (peek rows, floor) were about covering less
                     // picture, which a side panel no longer does.
                     super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(
-                            Math.max(dp(MIN_BODY_DP), sidePanelHeightPx - chromeHeightPx()),
+                            Math.max(dp(MIN_BODY_DP), sidePanelHeightPx - chromeHeightPx() + tuck.room()),
                             MeasureSpec.EXACTLY));
                     post(ObjectDrawer.this::syncMoreHint);
                     return;
@@ -1594,6 +1607,12 @@ public final class ObjectDrawer extends LinearLayout {
                 FrameLayout.LayoutParams.WRAP_CONTENT));
         sv.setMinimumHeight(0);
         bodyScroll = sv;
+        sv.setOnScrollChangeListener((v, x, y, ox, oy) -> {
+            if (v != bodyScroll || sideEdge == 0) return;
+            tuck.at(y);
+            syncMoreHint();
+        });
+        tuck.fit(sv);
         return sv;
     }
 
@@ -1675,13 +1694,21 @@ public final class ObjectDrawer extends LinearLayout {
     private void syncMoreHint() {
         if (moreHint == null) return;
         ScrollView sv = bodyScroll;
-        boolean scrollable = sv != null && sv.getChildCount() > 0
-                && sv.getChildAt(0).getHeight() > sv.getHeight() + 1;
-        moreHint.setVisibility(scrollable ? VISIBLE : GONE);
+        // Beside the picture a tap on MORE scrolls (see expandToFull), so there it goes once the end is reached. Its room stays
+        // kept in a tall panel, where nothing takes its place, so the end does not move away.
+        boolean side = sideEdge != 0;
+        boolean scrollable = sv != null && sv.getChildCount() > 0 && (side ? sv.canScrollVertically(1)
+                : sv.getChildAt(0).getHeight() > sv.getHeight() + 1);
+        moreHint.setVisibility(scrollable ? VISIBLE : side && !tuck.on() && moreHint.getVisibility() != GONE ? INVISIBLE : GONE);
+        tuck.more(scrollable);
     }
 
-    /** The tap behind MORE: grow to the default cap, never past it. */
+    /** The tap behind MORE: grow to the default cap, never past it. A side panel cannot grow: it shows the next rows. */
     private void expandToFull() {
+        if (sideEdge != 0) {
+            if (bodyScroll != null) bodyScroll.smoothScrollBy(0, Math.max(dp(48), bodyScroll.getHeight() - tuck.room() - dp(16)));
+            return;
+        }
         int screen = getResources().getDisplayMetrics().heightPixels;
         float frac = audioOnly ? MAX_HEIGHT_FRACTION_AUDIO_ONLY : MAX_HEIGHT_FRACTION;
         userHeightPx = Math.round(screen * frac);

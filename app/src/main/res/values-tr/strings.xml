@@ -2605,7 +2605,7 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="sprite_editor_saved">Sprite sayfası kaydedildi</string>
     <string name="sprite_editor_save_failed">Kaydedilemedi — tekrar dene</string>
     <string name="sprite_editor_import_failed">Bu resim içe aktarılamadı</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Eksen</string>
     <string name="sprite_editor_auto">Otomatik</string>

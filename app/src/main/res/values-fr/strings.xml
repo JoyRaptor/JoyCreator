@@ -4348,7 +4348,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="sprite_editor_saved">Planche de sprites enregistrée</string>
     <string name="sprite_editor_save_failed">Échec de l\'enregistrement — réessaie</string>
     <string name="sprite_editor_import_failed">Impossible d\'importer cette image</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Pivot</string>
     <string name="sprite_editor_auto">Auto</string>

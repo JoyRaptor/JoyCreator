@@ -492,7 +492,9 @@ public final class StudioVis {
                 it.uri = r.uri;
                 it.sound = r.uri != null ? new SoundClock(app, r.uri) : null;
                 it.renderer.setHitCounter(it.sound);
+                it.renderer.setTickSound(it.sound);
             }
+            if (it.sound != null) it.sound.setRate(r.ctl.rate);
             Features f = it.sound != null ? it.sound.at(r.sourceMs / 1000.0) : it.silence;
             double t = r.timelineMs / 1000.0;
             double dt = Double.isNaN(it.lastTime) ? 1.0 / 30 : Math.max(0, Math.min(0.1, t - it.lastTime));

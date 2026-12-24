@@ -54,6 +54,8 @@
 
     <string name="livepage_back_hint">Back</string>
     <string name="livepage_ask_joybot">Ask Joybot about %1$s</string>
+    <!-- Put in his message box, ready to finish; the space at the end stays. -->
+    <string name="livepage_joybot_starter">"%1$s settings: "</string>
     <string name="camera_page_title">Camera and video</string>
     <string name="camera_page_size">%1$d MB\na minute</string>
     <string name="camera_page_size_hint">How big a take gets with these choices</string>

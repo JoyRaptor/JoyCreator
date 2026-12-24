@@ -1329,6 +1329,24 @@ public final class MotionOrderParityTest {
         MotionEmu.save(preview, new File(dir, "preview.png"));
         MotionEmu.save(export, new File(dir, "export.png"));
         MotionEmu.save(bare, new File(dir, "export-without.png"));
+        {
+            com.fadcam.ui.faditor.model.WaveformOverlayInstance o = p.getTimeline().getWaveformOverlays().get(0);
+            String json = com.fadcam.vislab.room.VisLabSession.get(app).lookJson(o.visLookAt(at));
+            com.fadcam.vislab.studio.StudioWords words = com.fadcam.vislab.studio.StudioWords.of(
+                    p.getTimeline().getAudioClips().get(0).getTranscript());
+            com.fadcam.vislab.studio.StudioVis v = com.fadcam.vislab.studio.StudioVis.get(app);
+            for (int w : new int[] {320, 480, 640, 960, 1280, 1920}) for (int route = 0; route < 2; route++) {
+                Bitmap b = null;
+                int h = w * 9 / 16;
+                for (int i = route == 0 ? 0 : 40; i >= 0; i--) {
+                    long ms = Math.max(0, at - i * 33L);
+                    b = v.renderBlocking("why-" + w + "-" + route, json, Uri.fromFile(song), o.mapToSourceMs(ms), ms, w, h,
+                            com.fadcam.vislab.studio.VisControls.at(o, ms, 16f / 9), words, null);
+                }
+                MotionEmu.save(b, new File(dir, "why-" + w + (route == 0 ? "-jump" : "-played") + ".png"));
+            }
+            MotionEmu.save(MotionFootageTransitionTest.render(app, p, at), new File(dir, "why-film-raw.png"));
+        }
         double inExport = MotionFootageTransitionTest.differs(export, bare);
         double inPreview = MotionFootageTransitionTest.differs(preview, bare);
         double pixels = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));

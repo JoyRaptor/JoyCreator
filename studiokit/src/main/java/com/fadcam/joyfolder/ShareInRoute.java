@@ -110,7 +110,7 @@ public final class ShareInRoute {
         if (names.size() == 1) return "\u201C" + names.get(0) + "\u201D wasn't saved: " + why;
         String which = names.size() <= NAMED + 1 ? String.join(", ", names)
                 : String.join(", ", names.subList(0, NAMED)) + " and " + (names.size() - NAMED) + " more";
-        return names.size() + " weren't saved: " + which + ". The first one: " + why;
+        return names.size() + " weren't saved: " + which + ". Why: " + why;
     }
 
     /** The endings of brush files JoyBrush imports: Photoshop, Procreate, Krita, MyPaint. */

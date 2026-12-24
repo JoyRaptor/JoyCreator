@@ -24,9 +24,8 @@ import com.fadcam.ui.faditor.Studio;
  * screen does not reach, or the film filled and what is cut off hanging over it at half strength, as over Studio's canvas.
  */
 final class ScreenLookView extends View {
-    /** The picture behind a home screen, and the apps on it in the rooms' own colours. */
-    private static final int[] PAPER = {0xFF2A3F63, 0xFF4B3A66, 0xFF7A4A5C}, APPS = {Studio.ROOM_CAPTURE, Studio.ROOM_VIZ,
-            Studio.ROOM_STUDIO, Studio.ROOM_TEXTLAB, Studio.ROOM_AVATAR};
+    /** The apps on a made-up home screen, in the rooms' own colours. */
+    private static final int[] APPS = {Studio.ROOM_CAPTURE, Studio.ROOM_VIZ, Studio.ROOM_STUDIO, Studio.ROOM_TEXTLAB, Studio.ROOM_AVATAR};
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), picture = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG),
             words = new Paint(Paint.ANTI_ALIAS_FLAG), name = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -168,7 +167,7 @@ final class ScreenLookView extends View {
 
     /** No picture of the person's own: a home screen of apps, bright to the very edges, so what is cut off is plain to see. */
     private void any(Canvas c) {
-        paint.setShader(new LinearGradient(screen.left, screen.top, screen.right, screen.bottom, PAPER, null, Shader.TileMode.CLAMP));
+        paint.setShader(new LinearGradient(screen.left, screen.top, screen.right, screen.bottom, HomeLook.PAPER, null, Shader.TileMode.CLAMP));
         c.drawRect(screen, paint);
         paint.setShader(null);
         float across = Math.min(screen.width(), screen.height()), side = across * 0.15f, gap = across * 0.07f, step = side + gap;

@@ -33,6 +33,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/materialicons"
             android:text="handshake"
+            android:importantForAccessibility="no"
             android:textSize="46sp"
             android:textColor="@color/s_go"
             android:includeFontPadding="false"

@@ -222,7 +222,8 @@ class SelectController(
             onSelectAllLines = { popovers.close(); tool.selectAllLines(); refresh() },
             onSelectAllPaint = (host as? CanvasSelectionHost)?.let { h -> {
                 popovers.close()
-                if (!canvas.layers.active.visible) h.toast("\"${canvas.layers.active.name}\" is hidden. Show it to select its paint.")
+                val unseen = canvas.unseenSentence(canvas.layers.activeId, "paint")
+                if (unseen != null) h.toast(unseen)
                 else h.paintBounds { r ->
                     if (r == null) h.toast("There is no paint on this layer.")
                     else { tool.selectAllPaint(r.x.toDouble(), r.y.toDouble(), (r.x + r.w).toDouble(), (r.y + r.h).toDouble()); refresh() }
@@ -686,7 +687,9 @@ class SelectController(
         // Words are pasted on a layer of their own, so only the layer they were copied from can already hold them.
         val ownLayer = copied.words != null
         val beside = if (ownLayer) PaintClipboard.source else here
-        val newest = PaintClipboard.landedAt(if (ownLayer) WORDS else here)
+        // Per drawing: the copies in the drawing open before this one are not in the way here.
+        val spot = if (ownLayer) PaintClipboard.place(h.selectionEpoch, WORDS) else here
+        val newest = PaintClipboard.landedAt(spot)
         val known = !ownLayer || beside.substringBefore('/') == h.selectionEpoch.toString()
         val from = if (known) newest ?: 0 else -1
         val moves = List((newest ?: 0) + 2) { pasteMove(box, it, PaintClipboard.fromPage) }
@@ -711,7 +714,7 @@ class SelectController(
             val back = look.bare && step == 0 && here == PaintClipboard.source && move.m[2] == 0.0 && move.m[5] == 0.0 &&
                 canvas.layerText(h.activeLayerId()) == copied.words
             val words = if (back) null else copied.moved(move)
-            if (words != null && app.placeWords(words)) { PaintClipboard.landed(WORDS, step); refresh(); return }
+            if (words != null && app.placeWords(words)) { PaintClipboard.landed(PaintClipboard.place(h.selectionEpoch, WORDS), step); refresh(); return }
         }
         val layer = canvas.layers.active
         val loop = PaintClipboard.loop() ?: return
@@ -841,6 +844,7 @@ class SelectController(
         if (copied.isEmpty()) return null
         val available = Runtime.getRuntime().let { it.maxMemory() - (it.totalMemory() - it.freeMemory()) }
         if (!LineSelectionClipboard.canPaste(copied, available)) { host.toast(LineSelectionClipboard.MEMORY_REFUSAL); return null }
+        host.activeLinesRefusal()?.let { host.toast(it); return null }
         if (host.activeLinePlane() == null) { host.toast("Choose an editable layer before pasting lines."); return null }
         val existing = host.visibleLines().mapTo(HashSet()) { it.record.id }
         existing += copied.map { it.record.id }
@@ -880,7 +884,7 @@ class SelectController(
             val preset = try { sourceBrushes.getOrPut(entry.record.brushId) { entry.brush() } }
                 catch (_: Exception) { host.toast("A copied line's brush couldn't be read."); return null }
             val brushId = brushIds.getOrPut(preset) {
-                host.importBrush(preset) ?: run { host.toast("That line's brush can't be brought into this drawing."); return null }
+                host.importBrush(preset, entry.pictures) ?: run { host.toast("That line's brush can't be brought into this drawing."); return null }
             }
             destinationBrushIds += brushId
         }

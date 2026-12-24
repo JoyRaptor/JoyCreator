@@ -1,7 +1,9 @@
 package cc.joycreator.joybrush.androidkit.lines
 
 import cc.joycreator.joybrush.core.brush.BrushJson
+import cc.joycreator.joybrush.core.brush.BrushAssetPaths
 import cc.joycreator.joybrush.core.brush.BrushPreset
+import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
 import cc.joycreator.joybrush.core.stroke.AddressedStroke
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
 import java.util.Collections
@@ -35,6 +37,8 @@ class LineCopyItem private constructor(
     /** Conservative decode allowance, not a claim that JSON bytes equal retained heap. */
     val brushDecodeAllowance: Long,
     val proof: LineCopyProof,
+    /** The pictures the brush stamps, as its drawing keeps them: the drawing pasted into may not have that brush. */
+    val pictures: FrozenBrushPngs,
 ) {
     /** Decode a separate brush value; mutating a caller's collections cannot alter this payload. */
     fun brush(): BrushPreset = BrushJson.decodeChecked(brushJson)
@@ -42,9 +46,9 @@ class LineCopyItem private constructor(
     companion object {
         internal fun freeze(address: cc.joycreator.joybrush.core.stroke.LineAddress, record: StrokeRecord,
                             admittedSamples: Int, brushJson: String, brushDecodeAllowance: Long,
-                            proof: LineCopyProof): LineCopyItem? {
+                            proof: LineCopyProof, pictures: FrozenBrushPngs = FrozenBrushPngs.empty()): LineCopyItem? {
             val frozen = freezeSamples(record, admittedSamples) ?: return null
-            return LineCopyItem(address, frozen, brushJson, brushDecodeAllowance, proof)
+            return LineCopyItem(address, frozen, brushJson, brushDecodeAllowance, proof, pictures)
         }
     }
 }
@@ -79,7 +83,7 @@ class LineCopyRequest private constructor(
                 for (i in 0 until count) refs += expected[i]
                 if (expected.size != count) return null
                 val sizes = IntArray(count) { refs[it].record.samples.size }
-                val bytes = LineCopyBudget.estimateCounted(refs, snapshot.brushes, sizes) ?: return null
+                val bytes = LineCopyBudget.estimateCounted(refs, snapshot.brushes, sizes, snapshot.brushAssets) ?: return null
                 if (!LineCopyBudget.heapAdmits(bytes, availableHeapBytes)) return null
                 if (refs.map { it.address }.toSet().size != count) return null
                 val frozen = ArrayList<AddressedStroke>(count)
@@ -104,14 +108,16 @@ object LineCopyBudget {
     private const val SAMPLE_BYTES = 128L // conservative heap allowance, above StrokeCodec's 21–33 byte wire sample
     private const val HEAP_RESERVE = 8L * 1024 * 1024
 
-    fun estimate(records: List<AddressedStroke>, brushes: Map<String, BrushPreset>): Long? {
+    fun estimate(records: List<AddressedStroke>, brushes: Map<String, BrushPreset>,
+                 pictures: Map<String, FrozenBrushPngs> = emptyMap()): Long? {
         if (records.isEmpty() || records.size > MAX_LINES) return null
-        return try { estimateCounted(records, brushes, IntArray(records.size) { records[it].record.samples.size }) }
+        return try { estimateCounted(records, brushes, IntArray(records.size) { records[it].record.samples.size }, pictures) }
         catch (_: IndexOutOfBoundsException) { null }
         catch (_: ConcurrentModificationException) { null }
     }
 
-    internal fun estimateCounted(records: List<AddressedStroke>, brushes: Map<String, BrushPreset>, counts: IntArray): Long? {
+    internal fun estimateCounted(records: List<AddressedStroke>, brushes: Map<String, BrushPreset>, counts: IntArray,
+                                 pictures: Map<String, FrozenBrushPngs> = emptyMap()): Long? {
         if (counts.isEmpty() || counts.size > MAX_LINES || records.size != counts.size) return null
         var total = 256L
         val brushIds = LinkedHashSet<String>()
@@ -127,8 +133,7 @@ object LineCopyBudget {
         }
         for (id in brushIds) {
             val preset = brushes[id] ?: return null
-            if (needsAssets(preset)) return null
-            val cost = brushDecodeBytes(brushUpperBound(preset) ?: return null) ?: return null
+            val cost = brushBytes(preset, pictures[id]) ?: return null
             if (cost > MAX_BYTES - total) return null
             total += cost
         }
@@ -142,6 +147,14 @@ object LineCopyBudget {
     /** JSON characters do not bound Map nodes, strings or decoded parameter objects one for one. */
     fun brushDecodeBytes(jsonUpperBound: Long): Long? =
         if (jsonUpperBound in 1L..MAX_BRUSH_BYTES) 64L * 1024 + jsonUpperBound * 8L else null
+
+    /** One brush in a copy: its definition decoded, and the pictures it stamps; null = too large, or its pictures are not there. */
+    fun brushBytes(preset: BrushPreset, pictures: FrozenBrushPngs?): Long? {
+        val decoded = brushDecodeBytes(brushUpperBound(preset) ?: return null) ?: return null
+        val paths = BrushAssetPaths.required(preset)
+        if (paths.isEmpty()) return decoded
+        return if (pictures != null && pictures.paths.containsAll(paths)) decoded + pictures.encodedBytes else null
+    }
 
     /** Fresh Paste admission without decoding a brush or cloning/translating any samples. */
     fun estimateCopied(entries: List<LineCopyItem>): Long? {
@@ -162,11 +175,6 @@ object LineCopyBudget {
         }
         return total
     }
-
-    fun needsAssets(p: BrushPreset): Boolean = p.sourceFormat != "native" || p.tip.source != "procedural" ||
-        p.tip.image != null || p.tipTexture.source != "cloud" || p.tipTexture.image != null ||
-        p.paperGrain.source != "cloud" || p.paperGrain.image != null ||
-        p.engine !in setOf("stamp", "fill", "tuft", cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR)
 
     fun brushUpperBound(preset: BrushPreset): Long? = try {
         val counter = BrushSizeCounter()

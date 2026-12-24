@@ -3122,7 +3122,7 @@ open class JoyBrushActivity : Activity() {
         // EVD-m: a paint selection picking the layer its paint is on keeps itself up through that switch.
         if (lastActiveLayer != null && lastActiveLayer != stack.activeId && !canvas.pickingPaintLayer) endSelection()
         // Paint selected on a layer that is then hidden: the box would move and delete what nobody can see.
-        else if (!stack.active.visible && selection?.tool?.selection is SelectionState.Pixels) endSelection()
+        else if (!stack.shows(stack.activeId) && selection?.tool?.selection is SelectionState.Pixels) endSelection()
         lastActiveLayer = stack.activeId
         selection?.tool?.let { tool -> selectionHost?.let { SelectionSync.afterLinesChanged(tool, it) } }
         canvas.maxLayers = budget()

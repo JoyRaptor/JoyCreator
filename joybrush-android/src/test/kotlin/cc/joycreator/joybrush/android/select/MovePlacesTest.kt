@@ -222,6 +222,7 @@ class MovePlacesTest {
         assertEquals(setOf("base", "over"), seen(base = true)); assertEquals(null, canvas.activeLinesRefusal())
         assertEquals(emptySet<String>(), seen(base = false))
         assertTrue("${canvas.activeLinesRefusal()}", canvas.activeLinesRefusal().orEmpty().let { "Shading" in it && "Shape" in it })
+        assertTrue("Select all paint says so too", canvas.unseenSentence("over", "paint").orEmpty().let { "Shape" in it && "paint" in it })
     }
 
     private val names = listOf("tips/one.png")

@@ -123,6 +123,9 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
         return layers.take(i).lastOrNull { !it.clip }
     }
 
+    /** Can [id] be seen: shown, and not clipped to a layer that is hidden (such a layer draws nothing, 12-24). */
+    fun shows(id: String): Boolean = this[id]?.visible == true && clipBaseOf(id)?.visible != false
+
     /**
      * What to tell the person when the change to [after] clipped a layer, or clipped it to another one: a sentence, or null
      * when every clip is as it was. [first] (the layer just moved) is the one named when several changed.

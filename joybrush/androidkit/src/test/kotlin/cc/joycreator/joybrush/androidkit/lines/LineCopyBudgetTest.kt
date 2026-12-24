@@ -56,13 +56,20 @@ class LineCopyBudgetTest {
         assertNull(LineCopyBudget.brushUpperBound(brush.copy(extensions = mapOf("raw" to "x".repeat(1024 * 1024)))))
     }
 
-    @Test fun pictureTipAndImportedAssetTransferStayGated() {
-        assertTrue(LineCopyBudget.needsAssets(brush.copy(tip = brush.tip.copy(source = "image", image = "custom.png"))))
-        assertTrue(LineCopyBudget.needsAssets(brush.copy(sourceFormat = "abr")))
-        assertFalse(LineCopyBudget.needsAssets(brush))
-        assertTrue(LineCopyBudget.needsAssets(brush.copy(tip = brush.tip.copy(source = "unknown"))))
-        assertTrue(LineCopyBudget.needsAssets(brush.copy(tipTexture = brush.tipTexture.copy(source = "unknown"))))
+    /** 12-24: a brush's pictures travel with its copied lines, and count; the sponge's own texture ships with the app. */
+    @Test fun aPictureBrushIsAdmittedWithItsPicturesAndRefusedWithoutThem() {
+        val picture = brush.copy(tip = brush.tip.copy(sampled = cc.joycreator.joybrush.core.brush.SampledTipSpec(listOf("tips/one.png"))))
+        val pngs = cc.joycreator.joybrush.core.brush.FrozenBrushPngs.snapshot(mapOf("tips/one.png" to png()))
+        val plain = assertNotNull(LineCopyBudget.brushBytes(brush, null))
+        assertNull(LineCopyBudget.brushBytes(picture, null))
+        assertTrue(assertNotNull(LineCopyBudget.brushBytes(picture, pngs)) >= pngs.encodedBytes + plain)
+        assertNull(LineCopyBudget.estimate(listOf(item()), mapOf(brush.id to picture)))
+        assertNotNull(LineCopyBudget.estimate(listOf(item()), mapOf(brush.id to picture), mapOf(brush.id to pngs)))
+        assertNotNull(LineCopyBudget.brushBytes(brush.copy(tipTexture = brush.tipTexture.copy(source = "image", image = "sponge_256.png")), null))
     }
+
+    private fun png(): ByteArray = java.io.ByteArrayOutputStream().also {
+        javax.imageio.ImageIO.write(java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB), "png", it) }.toByteArray()
 
     @Test fun aGrowingSampleListRefusesRatherThanTruncatingOrFollowingItsNewSize() {
         val backing = mutableListOf(PenSample(1f, 2f, 0.0), PenSample(3f, 4f, 1.0))

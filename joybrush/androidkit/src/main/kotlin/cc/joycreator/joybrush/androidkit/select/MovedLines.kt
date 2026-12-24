@@ -25,7 +25,7 @@ internal class MovedLines {
         val last = moved.remove(line.address)?.takeIf { it.weight == weight && sameShape(it.now, r) }
         // Its colour, brush, lock and group are the line's own of now; only the shape goes back to the start.
         val start = if (last == null) r else r.copy(samples = last.start.samples, screenPerDoc = last.start.screenPerDoc,
-            widthScale = last.start.widthScale, washFrame = last.start.washFrame)
+            widthScale = last.start.widthScale, washFrame = last.start.washFrame, laneFrame = last.start.laneFrame)
         val by = last?.by?.then(h) ?: h
         val now = LineTransform.apply(start, by, weight)
             ?: return LineTransform.apply(r, h, weight)?.let { AddressedStroke(line.address, it) }
@@ -37,7 +37,7 @@ internal class MovedLines {
     }
 
     private fun sameShape(a: StrokeRecord, b: StrokeRecord) = a.widthScale == b.widthScale && a.screenPerDoc == b.screenPerDoc &&
-        a.washFrame == b.washFrame && a.samples == b.samples
+        a.washFrame == b.washFrame && a.laneFrame == b.laneFrame && a.samples == b.samples
 
     private companion object { const val MOST = 4000 }
 }

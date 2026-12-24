@@ -350,8 +350,12 @@ class CanvasSelectionHost(
 
     override fun brushPreset(brushId: String): BrushPreset? = brushFor(brushId)
 
-    override fun importBrush(preset: BrushPreset): String? = try {
-        freezeBrush(preset)
+    override fun importBrush(preset: BrushPreset): String? = bringIn(preset, null)
+
+    override fun importBrush(preset: BrushPreset, pictures: FrozenBrushPngs): String? = bringIn(preset, pictures)
+
+    private fun bringIn(preset: BrushPreset, pictures: FrozenBrushPngs?): String? = try {
+        freezeBrush(preset, pictures)
     } catch (e: Exception) {
         ui.say("That line's brush can't be brought into this drawing.")
         null
@@ -371,25 +375,22 @@ class CanvasSelectionHost(
         try {
             return build().also { ready = it != null }
         } finally {
-            if (!ready) staged.keys.retainAll(before)
+            if (!ready) { staged.keys.retainAll(before); stagedAssets.keys.retainAll(before) }
         }
     }
 
     /**
      * Freezes the library brush [preset] into the drawing (an identical copy already there is reused) and returns the id a
      * record names it by. The copy rides along on whichever edit first uses it. Throws `BrushException` for a brush that
-     * cannot be frozen.
+     * cannot be frozen. [pictures]: what it stamps, when it comes from another drawing and not from the library.
      */
-    fun freezeBrush(preset: BrushPreset): String {
+    fun freezeBrush(preset: BrushPreset, pictures: FrozenBrushPngs? = null): String {
         pruneStaged()
         val known = canvas.lineSnapshot.brushes + staged
-        if (BrushAssetPaths.required(preset).isEmpty()) {
-            val result = FrozenBrushRegistry.freeze(known, preset, newBrushId)
-            for ((id, p) in result.newEntries) staged[id] = p
-            return result.id
-        }
-        // A brush that draws from pictures freezes them too, so its lines save, reopen and redraw (Unibrush U7).
-        val pngs = canvas.brushPngs(preset) ?: throw BrushException("${preset.name}'s pictures are not available here")
+        // A brush that draws from pictures freezes them too, so its lines save, reopen and redraw (Unibrush U7). Any brush is
+        // checked beside the drawing's own and THEIR pictures: without those a drawing with one picture brush took no other.
+        val pngs = if (BrushAssetPaths.required(preset).isEmpty()) FrozenBrushPngs.empty()
+            else pictures ?: canvas.brushPngs(preset) ?: throw BrushException("${preset.name}'s pictures are not available here")
         val result = FrozenBrushRegistry.freezeWithAssets(known, canvas.lineSnapshot.brushAssets + stagedAssets, preset, pngs, newBrushId)
         val added = result.newEntries
         for ((id, p) in added) staged[id] = p

@@ -1076,12 +1076,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     fun activeLinePlanes(): List<LinePlane> = if (layerLocked(activeLayer)) emptyList() else linePlanesOf(activeLayer)
 
     /** Every visible, unlocked layer's planes, bottom to top (the All layers chip). A locked layer's lines still show. */
-    fun visibleLinePlanes(): List<LinePlane> = stackUi.layers.filter { it.visible && !layerLocked(it.id) }.flatMap { linePlanesOf(it.id) }
+    fun visibleLinePlanes(): List<LinePlane> = stackUi.layers.filter { stackUi.shows(it.id) && !layerLocked(it.id) }.flatMap { linePlanesOf(it.id) }
 
     /** Why the active layer's lines can't be selected, in words; null = they can. */
     fun activeLinesRefusal(): String? = when {
         layerLocked(activeLayer) -> lockedSentence(activeLayer)
-        !stackUi.active.visible -> "\"${stackUi.active.name}\" is hidden. Show it to select its lines."
+        !stackUi.shows(activeLayer) -> hiddenSentence(activeLayer, "lines")
         else -> null
     }
 
@@ -1104,9 +1104,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /**
      * Bumped by every open (v1.2 H10): an edit handed in before a load is about another drawing, and is answered
-     * "The drawing changed" rather than applied. Select clears its in-flight edits when this moves.
+     * "The drawing changed" rather than applied. Select clears its in-flight edits when this moves. No two drawings share
+     * one, on this canvas or on the next screen's: the clipboard outlives both and remembers what it copied from where.
      */
-    @Volatile var lineEditEpoch = 0
+    @Volatile var lineEditEpoch = DRAWINGS.incrementAndGet()
         private set
 
     // Cached per board document (immutable, replaced whenever it changes): hover asks for these on every move.
@@ -1151,7 +1152,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
         if (request == null) {
             reply.finish(cc.joycreator.joybrush.androidkit.lines.LineCopyResult.Refused(
-                "Those lines aren't ready for Copy. Try a smaller selection without imported or picture-tip brushes."))
+                "That is too much to copy at once. Try fewer lines."))
             return
         }
         val pending = java.util.concurrent.atomic.AtomicReference<cc.joycreator.joybrush.androidkit.lines.LineCopyRequest?>(request)
@@ -4378,7 +4379,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
      * the file that failed. Without [onFailed], [onDone] is called on the empty drawing.
      */
     fun load(opened: JbContents, onFailed: ((String) -> Unit)?, onDone: () -> Unit) {
-        lineEditEpoch += 1          // edits handed in before this are about the old drawing (H10)
+        lineEditEpoch = DRAWINGS.incrementAndGet()   // edits handed in before this are about the old drawing (H10)
         frozenBrushes.clear()
         // A drawing that still carries the once-shared id gets its own now; the next save writes it (audit 2026-10-18).
         val contents = if (opened.doc.id == LEGACY_SHARED_DOC_ID) opened.copy(doc = opened.doc.copy(id = newDocumentId())) else opened
@@ -6091,7 +6092,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // EVD-m: no paint here, but a layer above or below has some inside the loop: that layer is picked and comes into
         // the hand (the selection stays up through the switch); [picked] hears it, to say so with a way back.
         val layers = if (editingMask) listOf(activeLayer) else cc.joycreator.joybrush.core.select.PaintLayerPick.candidates(stackUi)
-        if (layers.isEmpty()) { refused(hiddenSentence(activeLayer)); return null }
+        if (layers.isEmpty()) { refused(hiddenSentence(activeLayer, "paint")); return null }
         return cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paintLiftGl, layers, mask, keepSource, { to ->
             val from = activeLayer
             if (to != from && stackUi[to] != null) {
@@ -6106,7 +6107,15 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     var pickingPaintLayer = false
         private set
 
-    private fun hiddenSentence(id: String): String = "\"${stackUi[id]?.name ?: "This layer"}\" is hidden. Show it to select its paint."
+    /** Why the [what] ("paint", "lines") of layer [id] cannot be selected unseen; null = it can be seen. */
+    fun unseenSentence(id: String, what: String): String? = if (stackUi.shows(id)) null else hiddenSentence(id, what)
+
+    private fun hiddenSentence(id: String, what: String): String {
+        val name = stackUi[id]?.name ?: "This layer"
+        val base = stackUi.clipBaseOf(id)?.takeIf { stackUi[id]?.visible == true && !it.visible }
+            ?: return "\"$name\" is hidden. Show it to select its $what."
+        return "\"$name\" is clipped to \"${base.name}\", which is hidden. Show that to select its $what."
+    }
 
     /**
      * Before a paste of [clip], looking at [onLayer]: which of [moves] to use ([cc.joycreator.joybrush.androidkit.select.PasteLook.step],
@@ -6655,6 +6664,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
         /** A new drawing's one layer. */
         private const val FIRST_LAYER = "layer-1"
+        /** The number [lineEditEpoch] gives the next drawing opened anywhere in the app. */
+        private val DRAWINGS = java.util.concurrent.atomic.AtomicInteger()
         private const val FIRST_LAYER_NAME = "Layer 1"
         /** Said when a pencil, watercolour or oil stroke ends early for a reason that is not the artist's to fix. */
         private const val MEDIA_STROKE_STOPPED = "That stroke stopped early. What it painted is kept: carry on from there."

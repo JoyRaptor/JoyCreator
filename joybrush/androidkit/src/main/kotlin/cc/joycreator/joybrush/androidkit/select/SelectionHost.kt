@@ -60,6 +60,9 @@ interface SelectionHost {
     /** Freeze a brush definition into the active drawing and return the id its new lines should use. */
     fun importBrush(preset: BrushPreset): String? = null
 
+    /** As above for a copied line's brush, which brings the pictures it stamps along ([pictures], empty for most). */
+    fun importBrush(preset: BrushPreset, pictures: cc.joycreator.joybrush.core.brush.FrozenBrushPngs): String? = importBrush(preset)
+
     /** Every visible layer's current cel's lines, for the All layers chip. */
     fun visibleLines(): List<Line>
 

@@ -3539,22 +3539,22 @@ class GlPaintEngine(
         val byLayer = request.expected.groupBy { it.address.layerId }.toMutableMap()
         val ordered = ArrayList<cc.joycreator.joybrush.core.stroke.AddressedStroke>(request.expected.size)
         val owners = LinkedHashSet<LinePlane>()
+        var verified = 0
         // Layer order is canonical here. A seq is local to one physical plane, never a cross-layer z index.
         for (layer in layers.values) {
             val selected = byLayer.remove(layer.id) ?: continue
             if (layer.isMask || !layer.visible) return refused("Those lines aren't visible on a paint layer now.")
-            if (layer.mask != null || layer.clip)
-                return refused("Lines clipped by a mask or another layer can't be copied yet.")
             val plan = layer.plan
-            if (plan != null && plan.frames.isNotEmpty())
-                return refused("Lines clipped by animation regions can't be copied yet.")
+            // A stroke over a frame's edge is kept twice, inside and outside, in one group ([LineCommit]): copied once.
+            val framed = plan != null && plan.frames.isNotEmpty()
+            val taken = HashSet<StrokeRecord>()
             for (wanted in selected.sortedBy { it.record.seq }) {
                 val plane = LinePlane(wanted.address.layerId, wanted.address.celId)
                 if (plan == null) {
                     if (layer.sharedCel != null || layer.cels.isNotEmpty() || plane.celId != null)
                         return refused("That line's source plane can't be verified for Copy yet.")
-                } else if (plane.celId != plan.shared.celId || layer.sharedCel != plan.shared.celId ||
-                    layer.cels[plan.shared.celId] !== layer.tiles) {
+                } else if (layer.sharedCel != plan.shared.celId || layer.cels[plan.shared.celId] !== layer.tiles ||
+                    plane.celId != plan.shared.celId && plan.frames.none { it.celId == plane.celId }) {
                     return refused("That line's source plane can't be verified for Copy yet.")
                 }
                 val record = nativeLines.record(plane, wanted.address.recordId)
@@ -3562,14 +3562,16 @@ class GlPaintEngine(
                 if (record != wanted.record) return refused("Those lines changed. Tap Copy again.")
                 if (record.capturedPhysicalSource != null)
                     return refused("Copying this line's captured source isn't available yet.")
+                verified++
+                if (framed && record.groupId != null && !taken.add(record.copy(id = "", seq = 0L))) continue
                 ordered += cc.joycreator.joybrush.core.stroke.AddressedStroke(wanted.address, record)
                 owners += plane
             }
         }
-        if (byLayer.isNotEmpty() || ordered.size != request.expected.size)
+        if (byLayer.isNotEmpty() || verified != request.expected.size)
             return refused("Those lines changed. Tap Copy again.")
-        val bytes = LineCopyBudget.estimate(ordered, snapshot.brushes)
-            ?: return refused("Copy fewer lines, using brushes without imported or picture-tip assets.")
+        val bytes = LineCopyBudget.estimate(ordered, snapshot.brushes, snapshot.brushAssets)
+            ?: return refused("Copy fewer lines at once.")
         if (!LineCopyBudget.heapAdmits(bytes, availableHeapBytes)) return refused("Copy fewer lines at once.")
         return try {
             val frozen = LinkedHashMap<String, String>()
@@ -3580,8 +3582,7 @@ class GlPaintEngine(
                 if (json.encodeToByteArray().size > LineCopyBudget.MAX_BRUSH_BYTES)
                     return refused("That brush is too large to copy.")
                 cc.joycreator.joybrush.core.brush.BrushJson.decodeChecked(json)
-                decodeBudgets[record.brushId] = LineCopyBudget.brushDecodeBytes(
-                    LineCopyBudget.brushUpperBound(preset) ?: return refused("That brush is too large to copy."))
+                decodeBudgets[record.brushId] = LineCopyBudget.brushBytes(preset, snapshot.brushAssets[record.brushId])
                     ?: return refused("That brush is too large to copy.")
                 frozen[record.brushId] = json
             }
@@ -3589,7 +3590,8 @@ class GlPaintEngine(
             val expectedCounts = request.expected.associate { it.address to it.record.samples.size }
             val copied = ordered.map {
                 LineCopyItem.freeze(it.address, it.record, expectedCounts.getValue(it.address),
-                    frozen.getValue(it.record.brushId), decodeBudgets.getValue(it.record.brushId), proof)
+                    frozen.getValue(it.record.brushId), decodeBudgets.getValue(it.record.brushId), proof,
+                    snapshot.brushAssets[it.record.brushId] ?: cc.joycreator.joybrush.core.brush.FrozenBrushPngs.empty())
                     ?: return refused("Those lines changed. Tap Copy again.")
             }
             LineCopyResult.Ready(LineCopyPayload(proof, copied, bytes))

@@ -85,8 +85,10 @@ public final class StudioPausedPictureTest {
             onMain(() -> ((UndoManager) field(a, "undoManager")).recordAction(
                     new EditActions.LambdaAction("TEST", () -> { }, () -> { })));
             jump(8300);
+            check("4b-jump", 8300);
+            jump(6700);
             onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
-            check("5-undo", 8300);
+            check("5-undo", 6700);
             jump(4000);
             onMain(() -> ((View) field(a, "btnPlayPause")).performClick());
             Thread.sleep(3500);

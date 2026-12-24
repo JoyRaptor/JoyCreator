@@ -907,9 +907,13 @@ public class OverlayVideoPreviewView extends FrameLayout {
      * pending seek when a newer one supersedes it, so a fast drag costs each player roughly one
      * fetch as it settles rather than one per tick.</p>
      */
+    private String diagLast = "";
     private void syncPlayerTo(@NonNull ExoPlayer p, @NonNull Clip clip) {
         long want = clip.overlaySourceMsAt(currentTimeMs);
         long pos = p.getCurrentPosition();
+        String d = "want=" + want + " pos=" + pos + " asked=" + pausedAsked.get(p) + " playing=" + masterPlaying + " pwr=" + p.getPlayWhenReady() + " st=" + p.getPlaybackState();
+        if (!d.equals(diagLast)) android.util.Log.i("PIPDIAG", "sync " + d);
+        diagLast = d;
         // The player plays at the PiP's own speed, so it keeps step with the frame it should show.
         float speed = Math.max(0.1f, clip.getSpeedMultiplier());
         if (p.getPlaybackParameters().speed != speed) {
@@ -1465,9 +1469,12 @@ public class OverlayVideoPreviewView extends FrameLayout {
             activeCards = rf.cards();
             activeAudio = rf;
             player.setVideoTextureView(textureView);
+            player.setVideoFrameMetadataListener((pts, rel, f, mf) -> android.util.Log.i("PIPDIAG", "frame pts=" + pts / 1000));
             player.setVolume(0f); // silent until a clip opts in — applyActiveVolume() below
             player.setSeekParameters(SeekParameters.CLOSEST_SYNC);
             player.addListener(new Player.Listener() {
+                @Override public void onRenderedFirstFrame() { android.util.Log.i("PIPDIAG", "firstframe"); }
+                @Override public void onPlaybackStateChanged(int st) { android.util.Log.i("PIPDIAG", "state " + st); }
                 @Override public void onVideoSizeChanged(@NonNull VideoSize size) {
                     if (size.width > 0 && size.height > 0) {
                         boolean changed = videoW != size.width || videoH != size.height;

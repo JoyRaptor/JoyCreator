@@ -68,6 +68,7 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
             steps += "two lines joined" to { n -> two(List(50) { i -> S(.3f * w, .3f * h + i * .004f * h, i * 8L) }, List(50) { i -> S(.3f * w + i * .006f * w, .496f * h, i * 8L) }, n) }
             steps += "a shape closed" to { n -> one(List(121) { i -> S(c + .25f * w * cos(i * 2 * PI / 120).toFloat(), m + .25f * w * sin(i * 2 * PI / 120).toFloat(), i * 9L) }, n) }
         }
+        if (!many) steps += "hurried editing" to ::hurried
         fun next() {
             if (!active) return
             val (name, run) = steps.removeFirstOrNull() ?: run {
@@ -187,6 +188,91 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
                 }
             }
         }
+    }
+
+    // ── selecting and editing in a hurry (12-24) ──
+
+    /** The box carried by [to] (document px), as a drag of it does: one step. */
+    private fun box(what: String, to: (Float, Float) -> Pair<Float, Float>, let: Boolean = true) {
+        val q = tool.boxDoc?.copyOf() ?: run { problems.add("$what: no box"); return }
+        for (i in 0 until 4) { val (x, y) = to(q[i * 2], q[i * 2 + 1]); q[i * 2] = x; q[i * 2 + 1] = y }
+        tool.beginBox()
+        check(tool.boxTo(q) && (!let || tool.commitBox())) { "$what refused: $heard" }
+    }
+    private fun middle(): Pair<Float, Float> = tool.boxDoc!!.let { q -> (q[0] + q[4]) / 2 to (q[1] + q[5]) / 2 }
+    private fun scale(by: Float) { val (cx, cy) = middle(); box("x$by", { x, y -> cx + (x - cx) * by to cy + (y - cy) * by }) }
+    private fun quarter() { val (cx, cy) = middle(); box("a quarter turn", { x, y -> cx - (y - cy) to cy + (x - cx) }) }
+
+    /** The whole drawing as Export and Send to Studio make it. */
+    private fun picture(then: (ByteArray?) -> Unit) = canvas.snapshotPicture({ snap -> Thread {
+        val png = try {
+            val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(snap)
+            cc.joycreator.joybrush.androidkit.io.CanvasPng.encodeRegion(shown, cc.joycreator.joybrush.androidkit.io.ExportPicture.wholeDrawing(shown), false)
+        } catch (e: Exception) { Log.w(BenchRunner.TAG, e); null }
+        ui.post { if (active) later(0) { then(png) } }
+    }.start() }, { why -> ui.post { if (active) { problems.add("picture: $why"); later(0) { then(null) } } } })
+
+    /** 120 lines tiny and back, turned right round, flipped there and back, grouped in groups, copied, sent, and all undone. */
+    private fun hurried(next: () -> Unit) {
+        val count = 120
+        for (i in 0 until count) {
+            val x = (.2f + .05f * (i % 12)) * w; val y = (.3f + .03f * (i / 12)) * h
+            send(listOf(S(x, y, 0), S(x + .01f * w, y + 8, 8, .7f), S(x + .025f * w, y - 6, 16, .9f), S(x + .035f * w, y + 2, 24, .4f), S(x + .035f * w, y + 2, 28)))
+        }
+        once({ lines().size >= count }, 100) { page { was -> later {
+            check(lines().size == count) { "${lines().size} of $count lines: ${heard.take(3)}" }
+            picture { before -> later {
+                check(before != null) { "no picture" }
+                check(tool.selectAllLines()) { "nothing selected" }
+                page { drawn -> later {   // drawn again from the recordings: what the edits below are judged by
+                    val names = lines().map { it.address }
+                    tool.recolour(BLUE); tool.recolour(RED)
+                    page { redrawn -> later {
+                        scale(.01f); scale(100f)
+                        page { back -> later {
+                            val off = back.worst(redrawn); numbers.put("tiny and back off", off)
+                            check(off <= 6) { "tiny and back is another drawing (off by $off of 255)" }
+                            repeat(4) { quarter() }; tool.flip(true); tool.flip(true); tool.flip(false); tool.flip(false)
+                            page { turned -> later {
+                                val round = turned.worst(redrawn); numbers.put("round and flipped off", round)
+                                check(round <= 6) { "turned right round it is another drawing (off by $round of 255)" }
+                                tool.selectAddresses(names.take(20)); check(tool.groupSelection("one")) { "no group: $heard" }
+                                tool.selectAddresses(names.take(60)); check(tool.groupSelection("two")) { "no outer group: $heard" }
+                                check(tool.groupSelection(null)) { "no ungroup: $heard" }
+                                var n = 0
+                                check(tool.duplicate { "hurried-${n++}" }) { "no copy: $heard" }
+                                val held = (tool.selection as? cc.joycreator.joybrush.core.select.SelectionState.Lines)?.ids.orEmpty()
+                                check(held.size == 60 && held.none { it in names }) { "${held.size} copies in the hand" }
+                                later(1500) {
+                                    val inner = lines().filter { it.groupId == "one" }.size
+                                    check(inner == 20) { "$inner lines in the inner group after Ungroup" }
+                                    check(tool.deleteSelection()) { "the copies stayed: $heard" }
+                                    page { gone -> later {
+                                        check(gone.worst(turned) <= 1) { "the copies left something behind" }
+                                        // 2 colours, 2 sizes, 4 turns, 4 flips, 3 groupings, the copy, its delete.
+                                        val steps = gone.undo - was.undo; numbers.put("steps", steps)
+                                        check(steps == 17) { "$steps steps for 17 changes" }
+                                        repeat(steps) { canvas.undo() }
+                                        page { undone -> later {
+                                            check(undone.same(was) && lines().map { it.record.widthScale }.all { it == 1f }) { "Undo through all of it did not bring the drawing back" }
+                                            // Sent to Studio with everything in the hand and the box half dragged: the drawing, not the drag.
+                                            tool.selectAllLines()
+                                            val (cx, cy) = middle()
+                                            box("a drag", { x, y -> cx + (x - cx) * .5f to cy + (y - cy) * .5f }, let = false)
+                                            picture { sent -> later {
+                                                check(sent != null && before != null && sent.contentEquals(before)) { "the picture sent is not the drawing" }
+                                                tool.cancelBox(); tool.end(); next()
+                                            } }
+                                        } }
+                                    } }
+                                }
+                            } }
+                        } }
+                    } }
+                    check(drawn.same(was)) { "selecting changed the page" }
+                } }
+            } }
+        } } }
     }
 
     // ── thousands on one page ──

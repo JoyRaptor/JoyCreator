@@ -1980,6 +1980,7 @@ public final class ObjectDrawer extends LinearLayout {
             t.setMaxLines(1);
             t.setSingleLine(true);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            com.fadcam.ui.WordFit.shrinkWhenCut(t, 6f);     // whole at the biggest text too (ACC-1c)
             return t;
         }
 

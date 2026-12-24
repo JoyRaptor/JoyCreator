@@ -884,6 +884,7 @@ public final class ObjectMenuSheet extends LinearLayout {
             label.setTextSize(12);
             label.setSingleLine(true);
             label.setWidth(dp(64));
+            com.fadcam.ui.WordFit.shrinkWhenCut(label, 6f);     // "Pos X" whole at the biggest text (ACC-1c)
             controls.addView(label);
 
             if (com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION.equals(p.key)) {

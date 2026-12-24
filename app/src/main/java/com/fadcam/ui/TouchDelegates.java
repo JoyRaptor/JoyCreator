@@ -109,4 +109,23 @@ public final class TouchDelegates extends TouchDelegate {
         }
         row.setTouchDelegate(all);
     }
+
+    /**
+     * Gives each of {@code targets} (direct children of {@code host}) a touch area of at least {@code minDp} both
+     * ways, centred on it, without changing what is drawn. A hidden one gets none. Rebuilt on every layout pass.
+     */
+    public static void growTo(ViewGroup host, int minDp, View... targets) {
+        if (host == null) return;
+        final int min = Math.round(minDp * host.getResources().getDisplayMetrics().density);
+        host.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            TouchDelegates all = new TouchDelegates(host);
+            for (View c : targets) {
+                if (c == null || c.getVisibility() != View.VISIBLE || c.getWidth() <= 0) continue;
+                Rect area = new Rect(c.getLeft(), c.getTop(), c.getRight(), c.getBottom());
+                area.inset(Math.min(0, (area.width() - min) / 2), Math.min(0, (area.height() - min) / 2));
+                all.add(new TouchDelegate(area, c));
+            }
+            host.setTouchDelegate(all.isEmpty() ? null : all);
+        });
+    }
 }

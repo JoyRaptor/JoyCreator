@@ -77,7 +77,7 @@ public final class Microphone {
                 .setAudioSource(outside ? MediaRecorder.AudioSource.MIC : MediaRecorder.AudioSource.CAMCORDER)
                 .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setSampleRate(rate).setChannelMask(mask).build())
-                .setBufferSizeInBytes(Math.max(least * 2, rate * channels))
+                .setBufferSizeInBytes(Math.max(least * 2, rate * channels * 2))     // a second
                 .build();
         if (from != null) FLog.i(TAG, from.getProductName() + ": " + (mic.setPreferredDevice(from) ? "chosen" : "could not be chosen"));
         if (mic.getState() != AudioRecord.STATE_INITIALIZED) {

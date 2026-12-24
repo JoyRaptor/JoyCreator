@@ -6679,6 +6679,22 @@ public class RecordingService extends Service {
 
     // Inner class for OpenGL pipeline segment callback
     private class GLSegmentCallback implements com.fadcam.opengl.GLRecordingPipeline.SegmentCallback {
+        /** Where in the take each file begins that is not open yet. */
+        private final java.util.Map<Integer, Long> cuts = new java.util.concurrent.ConcurrentHashMap<>();
+
+        @Override
+        public void onSegmentCut(int nextSegmentNumber) {
+            cuts.put(nextSegmentNumber, getEffectiveTimelineMs());
+        }
+
+        /** What Detect saw is found again by its place in its own file, so it is told where in the take this one begins. */
+        private void tellDetect(int number) {
+            Long at = cuts.remove(number);
+            if (at == null) return;
+            FLog.d(TAG, "File " + number + " begins at " + at + " ms of the take");
+            if (digitalForensicsEventRecorder != null) digitalForensicsEventRecorder.onNextFile(currentSegmentUriString, at);
+        }
+
         @Override
         public void onSegmentRollover(int nextSegmentNumber) {
             FLog.d(TAG, "GLSegmentCallback.onSegmentRollover called for segment " + nextSegmentNumber);
@@ -6745,6 +6761,7 @@ public class RecordingService extends Service {
             currentSegmentUriString = safUri.toString();
             currentSegmentPath = safUri.toString();
             currentSegmentFile = null;
+            tellDetect(nextSegmentNumber);
             com.fadcam.ActiveRecordingStats.rolloverToNewSegment(null, safUri.toString(), RecordingService.this);
             // Track SAF URI for STREAM_ONLY cleanup during segment rollover
             boolean isStreamOnlyRollover = isStreamingActive
@@ -6843,6 +6860,7 @@ public class RecordingService extends Service {
             currentSegmentFile = nextFile;
             currentSegmentPath = nextFile.getAbsolutePath();
             currentSegmentUriString = Uri.fromFile(nextFile).toString();
+            tellDetect(nextSegmentNumber);
             com.fadcam.ActiveRecordingStats.rolloverToNewSegment(nextFile.getAbsolutePath(), null, RecordingService.this);
             
             if (glRecordingPipeline != null) {

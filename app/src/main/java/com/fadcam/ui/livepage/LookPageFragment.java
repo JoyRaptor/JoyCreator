@@ -195,7 +195,7 @@ public final class LookPageFragment extends Fragment {
         t.setMaxWidth(SheetKit.dp(c, 96));
         Type.body(t, on ? Type.BOLD : Type.MEDIUM);
         t.setPadding(0, SheetKit.dp(c, 5), 0, 0);
-        box.addView(t);
+        box.addView(t, new LinearLayout.LayoutParams(-2, -2));
         LivePage.chosen(box, on);
         SheetKit.label(box, name);
         SheetKit.press(box);

@@ -793,8 +793,9 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // overlay stack by themselves. Show them again over the lobby, rather than putting the
                 // classic Settings tab under them and a second Appearance on top.
                 final Fragment restoredTop = getSupportFragmentManager().findFragmentById(R.id.overlay_fragment_container);
-                final boolean fromHub = (restoredTop instanceof com.fadcam.ui.AppearanceSettingsFragment
-                        || restoredTop instanceof com.fadcam.ui.livepage.LookPageFragment)
+                // Our own page stands wherever it was opened from; it is simply shown again.
+                final boolean fromHub = restoredTop instanceof com.fadcam.ui.livepage.LookPageFragment
+                        || restoredTop instanceof com.fadcam.ui.AppearanceSettingsFragment
                         && getSupportFragmentManager().findFragmentByTag(com.fadcam.ui.settingshub.SettingsHubFragment.TAG) != null;
                 //  Ensure Settings tab selected (index 4)
                 if (!fromHub) switchFragment(4, false);

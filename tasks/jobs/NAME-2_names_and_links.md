@@ -13,7 +13,7 @@ they can be renamed and Joybot can see them and I can wire things".
 - [x] One call for Joybot: `links/StudioLinks` list, find, link, unlink, namePin; each says in words what Undo takes back.
 - [x] Titles: they already took a name of their own in the drawer; it now shows in Link too, and a title is found by its words as well.
 - [ ] Avatar: name the picked pin, one Undo, shown wherever the pin is offered (NAME-2b).
-- [ ] Joybot wires by voice or words (joybot-closeout builds it on the call above).
+- [x] Joybot wires by voice or words (12-24): "make the hat follow Bob", "unlink the hat", "what is linked", with or without an AI (`LinkActions`, `LinkTalk`); two hats: he asks which; Undo reads "Undo Joybot's link “Hat follows Bob”".
 - [x] The walk on the Note 9: 18 of 18, pictures looked at (queue 1444, build dfef5d093, the same link code before it was joined with main).
 
 ## Where it stands

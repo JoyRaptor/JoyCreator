@@ -44,11 +44,7 @@ public final class JoinFadeProcessor extends BaseAudioProcessor {
 
     /** 0 at the join, 1 once {@code inMs} is past or {@code outMs} is still to come. */
     public static float gain(long frame, int rate, long inMs, long outMs, long lengthMs) {
-        double ms = frame * 1000.0 / rate;
-        double g = 1.0;
-        if (inMs > 0L && ms < inMs) g = ms / inMs;
-        if (outMs > 0L && ms > lengthMs - outMs) g = Math.min(g, (lengthMs - ms) / outMs);
-        return (float) Math.max(0.0, g);
+        return JoinRamp.gain(frame, rate, inMs, outMs, lengthMs);
     }
 
     @Override

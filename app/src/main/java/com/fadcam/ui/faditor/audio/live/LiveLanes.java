@@ -121,7 +121,8 @@ public final class LiveLanes implements LaneSync {
             if (c == null) continue;
             long start = c.getOffsetMs(), end = c.getEndOnTimelineMs();
             List<long[]> kept = map.cuts().isEmpty() ? Collections.singletonList(new long[]{start, end}) : map.cuts().keptRanges(start, end);
-            for (long[] k : kept) {
+            for (int n = 0; n < kept.size(); n++) {
+                long[] k = kept.get(n);
                 long in = c.timelineToSourceMs(k[0]), out = Math.min(c.getOutPointMs(), c.timelineToSourceMs(k[1]));
                 if (k[1] <= k[0] || out <= in) continue;
                 Uri uri = c.getSourceUri();
@@ -130,7 +131,8 @@ public final class LiveLanes implements LaneSync {
                     fit = 1f;
                     if (asked.add(uri.toString())) indexer.post(() -> { AacIndex.fit(app, uri, 0, 1); main.post(this::fitKnown); });
                 }
-                LaneSpec s = new LaneSpec(c, uri, in, out, c.getSpeed(), fit, k[0] - start);
+                long[] soft = com.fadcam.ui.faditor.sound.SoftJoin.of(clips, c, n == 0, n == kept.size() - 1);      // as the export does it
+                LaneSpec s = new LaneSpec(c, uri, in, out, c.getSpeed(), fit, k[0] - start, soft[0], soft[1], frames(k[1] - k[0]));
                 long at = map.editorToFileMs(k[0]);
                 all.add(new LanePiece(s.key(), s.line(at), frames(at), frames(k[1] - k[0]), s));
             }

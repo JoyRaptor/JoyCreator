@@ -15,8 +15,12 @@ final class LaneSpec {
     final float speed, fit;
     /** Where the stretch begins on the clip's own clock, and on the editor's. */
     final long localMs, editorMs;
+    /** How long it comes up after a join and goes down before one, in ms; 0 = there is none (SoftJoin). */
+    final long softIn, softOut;
+    /** How long all of it plays, in the mixer's samples: the mixer may read it in parts, and a part's end is no join. */
+    final long frames;
 
-    LaneSpec(@NonNull AudioClip clip, @NonNull Uri uri, long inMs, long outMs, float speed, float fit, long localMs) {
+    LaneSpec(@NonNull AudioClip clip, @NonNull Uri uri, long inMs, long outMs, float speed, float fit, long localMs, long softIn, long softOut, long frames) {
         this.clip = clip;
         this.uri = uri;
         this.inMs = inMs;
@@ -25,6 +29,9 @@ final class LaneSpec {
         this.fit = fit;
         this.localMs = localMs;
         editorMs = clip.getOffsetMs() + localMs;
+        this.softIn = softIn;
+        this.softOut = softOut;
+        this.frames = frames;
     }
 
     /** Two stretches that start at the same place with the same key sound the same, up to the knobs that reach the sound live. */

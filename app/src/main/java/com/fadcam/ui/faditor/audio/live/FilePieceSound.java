@@ -78,6 +78,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
     @Nullable private ChannelMixingMatrix toStereo;
     private boolean told;
     private float gain = Float.NaN;
+    private long given;
 
     FilePieceSound(@NonNull Tools tools, @NonNull LanePiece piece, long skip) {
         this.tools = tools;
@@ -256,9 +257,13 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
         if (n <= 0) { wet.position(wet.limit()); return 0; }
         if (into != null) {
             ShortBuffer x = wet.order(ByteOrder.nativeOrder()).asShortBuffer();
-            float to = tools.gate.of(spec.clip), from = Float.isNaN(gain) ? to : gain;
+            LaneSpec s = spec;
+            long here = skipped + given;
+            boolean joins = com.fadcam.ui.faditor.sound.JoinRamp.touches(here, n, LaneMixer.RATE, s.softIn, s.softOut, s.frames);
+            float to = tools.gate.of(s.clip), from = Float.isNaN(gain) ? to : gain;
             for (int i = 0; i < n; i++) {
                 float g = (from + (to - from) * (i + 1) / n) / 32768f;
+                if (joins) g *= com.fadcam.ui.faditor.sound.JoinRamp.at(here + i, LaneMixer.RATE, s.softIn, s.softOut, s.frames);
                 for (int in = 0; in < c; in++) {
                     float v = x.get(i * c + in) * g;
                     into[(at + i) * 2] += v * toStereo.getMixingCoefficient(in, 0);
@@ -268,6 +273,7 @@ class FilePieceSound implements PieceSound, SourceRun.Feed {
             gain = to;
         }
         wet.position(wet.position() + n * 2 * c);
+        given += n;
         return n;
     }
 

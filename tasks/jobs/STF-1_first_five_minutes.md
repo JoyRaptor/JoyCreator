@@ -75,8 +75,32 @@ once, in the order tapped); the song's note did what it says.
 | Song | Its note says how far it runs past the film and offers to end it with the film, for a few seconds only. Missed, the film keeps black at its end (30 s here) | **the owner's choice** |
 | Song under the voice | Nothing in sight makes the song quieter while someone speaks. "Duck under..." is only in the sound lane's own menu | **settled** by W1-P014 the same day: music steps back by itself (not walked again here) |
 | Second title | With a sound picked, Text is two swipes along the tool row | open |
-| To the middle | A quick flick along the film started on a clip's cyan end and trimmed 4 seconds off it, unasked, while the song was picked. Nothing said so | **bug STF-b** |
+| To the middle | A quick flick along the film started on a clip's cyan end and trimmed 4 seconds off it, unasked, while the song was picked. Nothing said so | **fixed** (STF-b, a213555208) |
 | Move a clip | With a clip picked, Move is one to three swipes along the tool row | open |
 
 Suggested: a new title shrinks to fit the picture until its size is touched; Stop puts the playhead back where the voice began;
 the song's note stays up until it is answered or the film is touched.
+
+## 12-23: a flick never trims (STF-b), landed a213555208
+
+- The end of a clip, title, sound, transition or slide's rest is only taken hold of by a touch that rests on it for a moment (under
+  a tenth of a second) or that sets off no faster than a drag. A touch that is off at once looks along the film, and the film
+  follows the finger from where it came down. A flick that gathers speed late is seen as it lets go: the end goes back, no Undo step.
+  The rule is `pick/EndGrab` (90 ms, 36 dp); its test plays hands of every speed at four screen rates (`run-endgrab.sh`, 110 checks).
+- While an end is dragged, and for a moment after, the ruler shows the new length and the difference
+  ([picture](../screens/studio-flick-20261223/trim_length.png)). One Undo puts it back.
+- Tried by finger and pen at five speeds of looking and three of trimming, on ends that lie close together (a 0.7 s clip, titles 50 ms
+  apart), with the song picked and not (`StudioFlickTest`, motion-emu `flick`): the old code let every flick trim, the new one
+  passes 328 of 328 on the emulator; Note 9: 328 of 328 (queue 1443).
+- Found on the way and fixed: a tap that wavered on an end trimmed it a little; a transition's end sprang back when it was let go. From
+  reading the code, not seen happen: a trim right after a gentle scrub along the lanes could have left no Undo step.
+- Not changed: fade knobs, keyframes and a puppet's tape still take hold at once. They change no length; a flick from one can move it.
+
+## 12-23: the rule for a new clip, in steps the size of a hand's
+
+Walk `stfirst_steps`, 16 of 16 (run 51461102228, [every step](../screens/studio-flick-20261223/clip_rule_steps.png)): add one, play it
+to its end, add: last. A nudge back over the join, add: into the join. Add again, untouched: right after that one. Tap late in the
+first clip, add: after it. Two Undos by hand, add: beside the playhead, where the tap left it.
+
+One doubt, from the rule itself (read in `JustAdded`, not walked): playing counts as moving the playhead. Who adds a clip, plays only
+its first second and adds the next gets that one *before* the clip just added. The note then says where it went and offers Move it to the end.

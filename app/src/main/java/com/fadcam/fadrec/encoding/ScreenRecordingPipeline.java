@@ -102,8 +102,11 @@ public class ScreenRecordingPipeline {
     private MediaFormat cachedAudioFormat;
 
     // Current output path/descriptor (mutable for rollover)
-    private String currentOutputFilePath;
-    private FileDescriptor currentOutputFd;
+    private volatile String currentOutputFilePath;
+    private volatile FileDescriptor currentOutputFd;
+    private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
+    /** How the file that was just finished is to play. */
+    private int finishedTurn;
 
     // The screen turning while it is recorded (owner, 12-16; com.fadcam.fadrec.TurnedScreen): captured at full size and
     // laid sideways, never shrunk into the file with black bars; a file sideways for most of its length is tagged to
@@ -496,10 +499,13 @@ public class ScreenRecordingPipeline {
      * Initialize FragmentedMp4Muxer for crash-safe recording
      */
     private void initializeMuxer() throws IOException {
-        if (currentOutputFd != null) {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd);
+        if (segmentNumber > 1) {
+            final int next = segmentNumber, turn = finishedTurn;
+            mediaMuxer = new FragmentedMp4MuxerWrapper(files, () -> nextFile(next, turn));
+        } else if (currentOutputFd != null) {
+            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd).on(files);
         } else {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath);
+            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath).on(files);
         }
         mediaMuxer.leads(recordingClock.zero());
         if (segmentNumber > 1) mediaMuxer.goesOn();
@@ -1489,16 +1495,25 @@ public class ScreenRecordingPipeline {
         }
     }
 
-    private void stayInThisFile(@Nullable String path, @Nullable FileDescriptor fd) {
-        currentOutputFilePath = path;
-        currentOutputFd = fd;
-        segmentNumber--;
-        segmentBytesWritten = 0L;
-    }
-
     /** True when a screen on which nothing moves still gives pictures: then none at all is a fault. */
     public boolean drawsStillScreens() {
         return glInitialized;
+    }
+
+    /** On the files' line, once the file before it is closed: that one is tagged, and the callback says where the take goes on. */
+    private java.io.FileOutputStream nextFile(int number, int turn) throws IOException {
+        tagIfMostlySideways(turn, currentOutputFilePath, currentOutputFd);
+        // Not with the old one still set: opened again it would be wiped.
+        currentOutputFilePath = null;
+        currentOutputFd = null;
+        if (segmentCallback != null) segmentCallback.onSegmentRollover(number);
+        FileDescriptor fd = currentOutputFd;
+        String path = currentOutputFilePath;
+        if (fd != null) return new java.io.FileOutputStream(fd);
+        if (path == null) throw new IOException("There is no next file");
+        java.io.File folder = new java.io.File(path).getParentFile();
+        if (folder != null && !folder.isDirectory() && !folder.mkdirs()) throw new IOException("No folder for the next file");
+        return new java.io.FileOutputStream(path);
     }
 
     private void rollOver() {
@@ -1511,60 +1526,13 @@ public class ScreenRecordingPipeline {
             }
             rolloverInProgress = true;
 
-            // The segment being finished, before the callback replaces the output with the next one.
-            final String finishingPath = currentOutputFilePath;
-            final FileDescriptor finishingFd = currentOutputFd;
-
-            // Request the next segment file/descriptor from callback. Not with the old one still set: opened again it would
-            // be wiped. With no next file the take goes on in this one, and asks again after as much film.
             segmentNumber++;
-            currentOutputFilePath = null;
-            currentOutputFd = null;
-            if (segmentCallback != null) {
-                segmentCallback.onSegmentRollover(segmentNumber);
-            } else {
-                stayInThisFile(finishingPath, finishingFd);
-                FLog.e(TAG, "Segment callback is null, cannot continue rollover");
-                rolloverInProgress = false;
-                return;
-            }
-
-            // Check if callback set the new output
-            if (currentOutputFilePath == null && currentOutputFd == null) {
-                FLog.e(TAG, "Segment callback did not set new output path or descriptor");
-                stayInThisFile(finishingPath, finishingFd);
-                rolloverInProgress = false;
-                return;
-            }
-
-            // Validate output path exists and is writable
-            if (currentOutputFilePath != null) {
-                try {
-                    java.io.File segFile = new java.io.File(currentOutputFilePath);
-                    java.io.File parentDir = segFile.getParentFile();
-                    if (parentDir != null && !parentDir.exists()) {
-                        if (!parentDir.mkdirs()) {
-                            FLog.e(TAG, "Failed to create segment directory: " + parentDir.getAbsolutePath());
-                            stayInThisFile(finishingPath, finishingFd);
-                            rolloverInProgress = false;
-                            return;
-                        }
-                    }
-                } catch (Exception e) {
-                    FLog.e(TAG, "Invalid segment path: " + currentOutputFilePath, e);
-                    stayInThisFile(finishingPath, finishingFd);
-                    rolloverInProgress = false;
-                    return;
-                }
-            }
-
-            // Stop and release the current muxer
             if (mediaMuxer != null) {
                 try {
                     if (muxerStarted) {
                         mediaMuxer.stop();
                     }
-                    mediaMuxer.release();
+                    mediaMuxer.releaseLater();
                 } catch (Exception e) {
                     FLog.e(TAG, "Error releasing muxer during rollover", e);
                 }
@@ -1572,7 +1540,7 @@ public class ScreenRecordingPipeline {
                 muxerStarted = false;
             }
             long turnNow = System.currentTimeMillis();
-            tagIfMostlySideways(turnTally.savedTurn(turnNow), finishingPath, finishingFd);
+            finishedTurn = turnTally.savedTurn(turnNow);
             turnTally.restart(turnNow);
 
             // Reset track indices
@@ -1607,9 +1575,7 @@ public class ScreenRecordingPipeline {
             // Start muxer if conditions met
             tryStartMuxer();
 
-            FLog.i(TAG, "Started new segment: " + segmentNumber +
-                    (currentOutputFilePath != null ? " at path: " + currentOutputFilePath
-                            : " with file descriptor"));
+            FLog.i(TAG, "Started new segment: " + segmentNumber);
             rolloverInProgress = false;
         } catch (Exception e) {
             FLog.e(TAG, "Error during segment rollover — stopping recording", e);
@@ -1698,10 +1664,8 @@ public class ScreenRecordingPipeline {
         // Release resources (the muxer finishes the file), then tag a mostly-sideways file to play turned.
         stopFollowingTurns();
         int turn = turnTally.savedTurn(System.currentTimeMillis());
-        String lastPath = currentOutputFilePath;
-        FileDescriptor lastFd = currentOutputFd;
         release();
-        tagIfMostlySideways(turn, lastPath, lastFd);
+        tagIfMostlySideways(turn, currentOutputFilePath, currentOutputFd);
         
         // Stop BT SCO if it was started
         if (isBtSco) {

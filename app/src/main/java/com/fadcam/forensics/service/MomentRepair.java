@@ -26,7 +26,7 @@ public final class MomentRepair {
     /** The end of a picture's name while it is being written. */
     static final String PART = ".part";
     /** Longer ago than this, and no recording is busy with it. */
-    private static final long LIVE_MS = 20_000;
+    private static final long LIVE_MS = 12_000;
 
     public static void run(Context c) {
         ForensicsDatabase db = ForensicsDatabase.getInstance(c);

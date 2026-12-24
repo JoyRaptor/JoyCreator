@@ -62,6 +62,10 @@ public final class CrashCardTest {
 
     @Before public void ready() throws Exception {
         CrashOffer.allowUnderTest = true;
+        // Past the welcome of a fresh phone, or the lobby never opens (a phone in use is past it already).
+        android.content.SharedPreferences prefs = com.fadcam.SharedPreferencesManager.getInstance(app).sharedPreferences;
+        if (!prefs.getBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, false))
+            prefs.edit().putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, true).commit();
         kept = pending().renameTo(aside());   // a real one waiting is not this test's to answer
         FaditorProject p = new FaditorProject("TEST crash card");
         new ProjectStorage(app).save(p);
@@ -380,8 +384,10 @@ public final class CrashCardTest {
     }
 
     private static void back() {
+        long t = SystemClock.uptimeMillis();   // a key without its time is dropped as stale
         for (int action = KeyEvent.ACTION_DOWN; action <= KeyEvent.ACTION_UP; action++)
-            MotionEmu.ins().getUiAutomation().injectInputEvent(new KeyEvent(action, KeyEvent.KEYCODE_BACK), true);
+            if (!MotionEmu.ins().getUiAutomation().injectInputEvent(new KeyEvent(t, SystemClock.uptimeMillis(), action, KeyEvent.KEYCODE_BACK, 0), true))
+                MotionEmu.log("INFO  Back was not taken");
     }
 
     /** A real touch this far along the button, wherever it is at that moment. */

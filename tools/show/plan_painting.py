@@ -22,6 +22,17 @@ SETS = {
 }
 
 
+FOCUS = (540, 1470, 330, 330)      # the fox: middle and half size; finished further than the rest, the grass below it less
+
+
+def wet(c):
+    """The colour to load so thick oil dries to c: its ridges catch the light, which greys darks and dulls brights (measured)."""
+    c = np.asarray(c, float)
+    k = max(0.0, 1 - c @ [.3, .59, .11] / 110)
+    out = np.linalg.solve([[.879, -.006, .009], [-.174, .881, .023], [.05, -.052, .781]], c - [9.2, 44.1 * (1 - k), 17.9]) + k * np.array([16, 0, 42])
+    return c + .85 * (out - c)
+
+
 def main(src, out, preview=None, kind="oil"):
     random.seed(3)
     pic = Image.open(src).convert("RGB")
@@ -39,6 +50,10 @@ def main(src, out, preview=None, kind="oil"):
         firm = np.sqrt((jxx - jyy) ** 2 + 4 * jxy ** 2) / (jxx + jyy + 1e-3)
         now = np.asarray(sim).astype(np.float32)
         err = np.sqrt(((soft - now) ** 2).sum(-1))
+        if width < 40:
+            yy, xx = np.mgrid[0:H, 0:W]
+            fox = ((xx - FOCUS[0]) / FOCUS[2]) ** 2 + ((yy - FOCUS[1]) / FOCUS[3]) ** 2 < 1
+            err *= np.where(fox, 1.7, np.where(yy > 1620, .62, .85))
         g = max(4, int(width * step))
         spots = []
         for y in range(0, H, g):
@@ -78,7 +93,8 @@ def main(src, out, preview=None, kind="oil"):
             if random.random() < .5:
                 pts.reverse()
             c = np.clip(col + random.uniform(-7, 7), 0, 255).astype(int)
-            head = "B %s|%d|%02x%02x%02x" % (brush, width, *c)
+            load = np.clip(wet(c), 0, 255).astype(int) if kind == "oil" else c
+            head = "B %s|%d|%02x%02x%02x" % (brush, width, *load)
             if head != last:
                 lines.append(head)
                 last = head

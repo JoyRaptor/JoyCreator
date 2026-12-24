@@ -42,6 +42,36 @@ public final class StickPad extends View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setTextSize(11 * dp);
         text.setFakeBoldText(true);
+        com.fadcam.ui.a11y.PadSteps.on(this, () -> com.fadcam.ui.a11y.PadSteps.where(this, stick.knobX(), stick.knobY()), this::step,
+                new com.fadcam.ui.a11y.PadSteps.More(com.fadcam.R.id.pad_let_go, com.fadcam.R.string.pad_let_go, () -> stepped, this::letGo),
+                new com.fadcam.ui.a11y.PadSteps.More(com.fadcam.R.id.pad_gestures, com.fadcam.R.string.pad_gestures, () -> l != null, () -> l.openGestures()));
+    }
+
+    /** Held by steps, not by a finger. */
+    private boolean stepped;
+
+    /** A push without a finger: half way, then all the way; back in the middle it is let go. */
+    private boolean step(int dx, int dy) {
+        if (pointer >= 0) return false;
+        double x = Math.max(-1, Math.min(1, stick.knobX() + dx * 0.5)), y = Math.max(-1, Math.min(1, stick.knobY() + dy * 0.5));
+        if (x == stick.knobX() && y == stick.knobY()) return false;
+        if (x == 0 && y == 0) {
+            letGo();
+            return true;
+        }
+        if (!stepped) stick.press();
+        stepped = true;
+        stick.knob(x, y);
+        invalidate();
+        return true;
+    }
+
+    /** Whoever held it by steps is done, or can no longer reach the pad. */
+    public void letGo() {
+        if (!stepped) return;
+        stepped = false;
+        stick.release();
+        invalidate();
     }
 
     @Override
@@ -177,6 +207,7 @@ public final class StickPad extends View {
                     invalidate();
                     return true;
                 }
+                stepped = false;                                          // the finger takes it over
                 pointer = e.getPointerId(0);
                 stick.press();
                 touch = stick.begin(System.currentTimeMillis(), padX(e, 0), padY(e, 0));

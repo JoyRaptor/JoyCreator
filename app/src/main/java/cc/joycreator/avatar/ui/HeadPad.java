@@ -42,6 +42,29 @@ public final class HeadPad extends View {
         line.setColor(Studio.PRESSED);
         line.setStyle(Paint.Style.STROKE);
         line.setStrokeWidth(Math.max(1f, dp));
+        com.fadcam.ui.a11y.PadSteps.on(this, () -> com.fadcam.ui.a11y.PadSteps.where(this, x, y), this::step,
+                new com.fadcam.ui.a11y.PadSteps.More(com.fadcam.R.id.pad_let_go, com.fadcam.R.string.pad_let_go, () -> down, this::letGo));
+    }
+
+    /** A step without a finger: the head is held there until {@link #letGo}. */
+    private boolean step(int dx, int dy) {
+        float nx = Math.max(-1f, Math.min(1f, x + dx * 0.25f)), ny = Math.max(-1f, Math.min(1f, y + dy * 0.25f));
+        if (nx == x && ny == y) return false;
+        down = true;
+        x = nx;
+        y = ny;
+        invalidate();
+        if (listener != null) listener.head(x, y);
+        return true;
+    }
+
+    /** The finger lifted, or whoever held it by steps is done (or can no longer reach the pad). */
+    public void letGo() {
+        if (!down) return;
+        down = false;
+        pointer = -1;
+        invalidate();
+        if (listener != null) listener.released();
     }
 
     public void setListener(Listener l) {
@@ -111,12 +134,7 @@ public final class HeadPad extends View {
             }
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                if (down) {
-                    down = false;
-                    pointer = -1;
-                    invalidate();
-                    if (listener != null) listener.released();
-                }
+                letGo();
                 return true;
             default:
                 return true;

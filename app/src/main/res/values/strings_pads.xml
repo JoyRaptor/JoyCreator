@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pads that are dragged, worked by a screen reader or a keyboard (PadSteps, ACC-1b). -->
+<resources>
+    <item name="pad_left" type="id" />
+    <item name="pad_right" type="id" />
+    <item name="pad_up" type="id" />
+    <item name="pad_down" type="id" />
+    <item name="pad_let_go" type="id" />
+    <item name="pad_gestures" type="id" />
+    <string name="pad_left">Move left</string>
+    <string name="pad_right">Move right</string>
+    <string name="pad_up">Move up</string>
+    <string name="pad_down">Move down</string>
+    <string name="pad_let_go">Let go</string>
+    <string name="pad_gestures">Open the gestures</string>
+    <string name="pad_take_at">%1$s of %2$s seconds</string>
+</resources>

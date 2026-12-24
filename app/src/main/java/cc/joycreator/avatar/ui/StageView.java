@@ -213,8 +213,63 @@ public final class StageView extends View {
 
     public void setLandmarks(LandmarkLayer layer) {
         if (layer != marks) dragging = null;                            // (the same layer set again, as a pick's refresh does, keeps the finger's drag)
+        boolean other = marks != layer;
         marks = layer;
+        if (other) reader.invalidateRoot();
         invalidate();
+    }
+
+    // ── the handles for a screen reader (ACC-1b, {@link StageReader}) ──
+    private final StageReader reader = new StageReader(this);
+
+    {
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(this, reader);
+        if (android.os.Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(false);   // (the reader makes it focusable; no grey wash over the picture)
+    }
+
+    @Override
+    protected boolean dispatchHoverEvent(android.view.MotionEvent e) {
+        return reader.dispatchHoverEvent(e) || super.dispatchHoverEvent(e);
+    }
+
+    java.util.List<Dot> dotsNow() {
+        return marks == null || picking || doc == null || pose == null ? java.util.Collections.<Dot>emptyList() : marks.dots();
+    }
+
+    /** Which handle is under (x, y) in this view's pixels, or -1. */
+    int dotAt(float x, float y) {
+        if (marks == null || picking) return -1;
+        Dot at = hit((x - fitX) / fitS, (y - fitY) / fitS);
+        java.util.List<Dot> all = dotsNow();
+        for (int i = 0; at != null && i < all.size(); i++) if (all.get(i) == at || all.get(i).x == at.x && all.get(i).y == at.y) return i;
+        return -1;
+    }
+
+    /** The handle's place on this view, 48 dp across. */
+    android.graphics.Rect dotBox(Dot d) {
+        int r = Math.round(24 * getResources().getDisplayMetrics().density), x = Math.round(fitX + d.x * fitS), y = Math.round(fitY + d.y * fitS);
+        return new android.graphics.Rect(x - r, y - r, x + r, y + r);
+    }
+
+    boolean pickDot(int i) {
+        java.util.List<Dot> all = dotsNow();
+        if (i < 0 || i >= all.size() || dragging != null || moving) return false;
+        marks.picked(all.get(i));
+        invalidate();
+        return true;
+    }
+
+    /** One step as a whole drag: picked, moved, let go (one undo step). */
+    boolean stepDot(int i, float dxDp, float dyDp) {
+        if (!pickDot(i)) return false;
+        java.util.List<Dot> all = dotsNow();                               // (picking can make them again)
+        if (i >= all.size()) return false;
+        Dot d = all.get(i);
+        float px = getResources().getDisplayMetrics().density / fitS, x = d.x + dxDp * px, y = d.y + dyDp * px;
+        marks.moved(d, x, y, false);
+        marks.moved(d, x, y, true);
+        invalidate();
+        return true;
     }
 
     /** The part being drawn: the pose as it is, so a layer with no solid or ghost (the pins) shows the whole character. */

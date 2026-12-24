@@ -194,6 +194,7 @@ public final class PerformPanel extends LinearLayout {
     private final LinearLayout column;
     private HeadPad pad;
     private StickPad stickPad;
+    private final List<HeadPad> headPads = new ArrayList<>();                       // the head's, then one for each further set to turn
     private TextView stickChip;
     private RecordRing rec;
     private TextView play, back, clear;
@@ -268,6 +269,7 @@ public final class PerformPanel extends LinearLayout {
         boundTakeBar = takeBar;
         letGo();                                                               // a hold button the rebuild takes away would never hear its finger lift
         holdLook.clear();
+        headPads.clear();
         column.removeAllViews();
         barBox.removeAllViews();
         buttonChips.clear();
@@ -312,6 +314,7 @@ public final class PerformPanel extends LinearLayout {
         });
         TooltipCompat.setTooltipText(pad, c.getString(R.string.avatar_hover_head_pad));
         pad.setContentDescription(c.getString(R.string.avatar_hover_head_pad));
+        headPads.add(pad);
         row.addView(pad);
         row.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout side = new LinearLayout(c);
@@ -426,6 +429,7 @@ public final class PerformPanel extends LinearLayout {
                 String hover = c.getString(R.string.avatar_hover_extra_pad, mp.name);
                 TooltipCompat.setTooltipText(hp, hover);
                 hp.setContentDescription(hover);
+                headPads.add(hp);
                 one.addView(hp);
                 TextView nm = label(mp.name);
                 nm.setGravity(Gravity.CENTER);
@@ -879,6 +883,50 @@ public final class PerformPanel extends LinearLayout {
             setContentDescription(c.getString(R.string.avatar_hover_strip));
             TooltipCompat.setTooltipText(this, c.getString(R.string.avatar_hover_strip));
             p.setTypeface(com.fadcam.ui.type.Type.body(c, com.fadcam.ui.type.Type.REGULAR));
+            setFocusable(true);
+        }
+
+        /** Through the take by a twentieth, without a finger (ACC-1b). False with nothing to move through, or at its end. */
+        private boolean step(int way) {
+            Inputs in = host.inputs();
+            double dur = in.recorder.duration(), now = in.recorder.clock();
+            if (dur <= 0 || in.recorder.recording()) return false;
+            double to = Math.max(0, Math.min(0.999 * dur, now + way * dur / 20));
+            if (Math.abs(to - now) < 1e-6) return false;
+            in.recorder.stop();
+            in.recorder.scrubTo(to);
+            invalidate();
+            return true;
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(android.view.accessibility.AccessibilityNodeInfo i) {
+            super.onInitializeAccessibilityNodeInfo(i);
+            Inputs in = host.inputs();
+            double dur = in.recorder.duration();
+            i.setClassName(android.widget.SeekBar.class.getName());
+            boolean some = dur > 0 && !in.recorder.recording();
+            androidx.core.view.accessibility.AccessibilityNodeInfoCompat.wrap(i).setStateDescription(some
+                    ? getContext().getString(R.string.pad_take_at, String.format(Locale.US, "%.1f", in.recorder.clock()), String.format(Locale.US, "%.1f", dur))
+                    : getContext().getString(in.recorder.recording() ? R.string.avatar_take_recording : R.string.avatar_no_take));
+            if (!some) return;
+            i.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+            i.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+        }
+
+        @Override
+        public boolean performAccessibilityAction(int action, android.os.Bundle args) {
+            boolean on = action == android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
+            if (!on && action != android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return super.performAccessibilityAction(action, args);
+            boolean moved = step(on ? 1 : -1);
+            if (moved) sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+            return moved;
+        }
+
+        @Override
+        public boolean onKeyDown(int key, android.view.KeyEvent e) {
+            boolean moved = key == android.view.KeyEvent.KEYCODE_DPAD_LEFT ? step(-1) : key == android.view.KeyEvent.KEYCODE_DPAD_RIGHT && step(1);
+            return moved || super.onKeyDown(key, e);
         }
 
         @Override
@@ -1028,8 +1076,10 @@ public final class PerformPanel extends LinearLayout {
         void lit(boolean on);
     }
 
-    /** Every hold button up, and drawn so. */
+    /** Every hold button up, and drawn so; every pad a reader holds let go. */
     private void letGo() {
+        for (HeadPad p : headPads) p.letGo();
+        if (stickPad != null) stickPad.letGo();
         for (Hold held : new ArrayList<>(activeHolds)) {
             activeHolds.remove(held);
             held.up();

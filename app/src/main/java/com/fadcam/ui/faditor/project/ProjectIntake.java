@@ -52,7 +52,7 @@ public final class ProjectIntake {
 
     /** Before anything is unpacked. */
     void open() throws Stop {
-        if (fileSize > room) throw noRoom("It needs " + size(fileSize));
+        if (fileSize > room) throw noRoom(size(fileSize));
         if (fileSize > large) {
             askFor(fileSize, false);
             askAt = 2 * fileSize;
@@ -67,7 +67,7 @@ public final class ProjectIntake {
     void adding(int more, long ofFile, boolean page) throws Stop {
         written += more;
         if (page && ofFile > LARGEST_PAGE) throw new Stop("It isn't a project from Joy Creator.", false);
-        if (written > room) throw noRoom("It needs more than " + size(written));
+        if (written > room) throw noRoom("more than " + size(written));
         if (written <= askAt) return;
         askFor(written, true);
         askAt = Long.MAX_VALUE;   // asked and answered; from here only the room counts
@@ -77,8 +77,8 @@ public final class ProjectIntake {
         if (ask == null || !ask.bringIn(bytes, atLeast, free)) throw new Stop("It was stopped.", true);
     }
 
-    private Stop noRoom(String needs) {
-        return new Stop("There isn't room for it. " + needs + " and the phone has " + size(free) + " free.", false);
+    private Stop noRoom(String takes) {
+        return new Stop("There isn't room for it. It takes " + takes + "; the phone has " + size(free) + " free and needs some of that itself.", false);
     }
 
     static String size(long bytes) {

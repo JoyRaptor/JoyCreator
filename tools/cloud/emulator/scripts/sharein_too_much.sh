@@ -8,7 +8,7 @@ R="$OUT/result.txt"
 ok() { if [ "$1" = 0 ]; then echo "PASS $2" | tee -a "$R"; else echo "FAIL $2${3:+: $3}" | tee -a "$R"; fi; }
 words() { dump "$1" >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/words.txt; cat /tmp/words.txt | head -12; }
 # waits up to <seconds> for those words
-sees() { local i; for i in $(seq 1 "$1"); do words "$3" >/dev/null; grep -qi "$2" /tmp/words.txt && return 0; sleep 1; done; return 1; }
+sees() { local i; for i in $(seq 1 "$1"); do words "$3" >/dev/null; grep -qi "$2" /tmp/ui.xml && return 0; sleep 1; done; return 1; }
 projects() { adb shell "run-as $PKG ls files/faditor/projects 2>/dev/null" | grep -c . ; }
 incoming() { adb shell "run-as $PKG ls files/faditor/incoming 2>/dev/null" | grep -c . ; }
 send_project() { adb shell am force-stop "$PKG"; settle 2; adb shell am start -n "$PKG/com.fadcam.joyfolder.studio.ShareInActivity" \
@@ -68,7 +68,7 @@ send_photos() {
     adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room share-many --es from "$S/photos" --ei count "$1" >/dev/null
 }
 send_photos 200; sees 240 "200 files saved" photos200; ok $? "200 photos: all saved, nothing asked" "$(head -3 /tmp/words.txt)"; shot photos200
-grep -qi "and 194 more" /tmp/words.txt; ok $? "200 photos: a few named, the rest counted"
+grep -qi "and 194 more" /tmp/ui.xml; ok $? "200 photos: a few named, the rest counted"
 python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Done" | grep -q .; ok $? "200 photos: the buttons are on the screen"
 send_photos 620; sees 60 "620 files at once" photos620; ok $? "620 files: one question first" "$(head -3 /tmp/words.txt)"; shot photos620
 tap_text "Save all 620" >/dev/null; sees 400 "620 files saved" photos620_in; ok $? "620 files: yes saves them all" "$(head -3 /tmp/words.txt)"; shot photos620_in

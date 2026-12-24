@@ -22,10 +22,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.links.LinkProps;
+import com.fadcam.ui.faditor.links.ObjectLinks;
 import com.fadcam.ui.faditor.links.PinNames;
 import com.fadcam.ui.faditor.links.StudioLinks;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.LinkPose;
+import com.fadcam.ui.faditor.model.MeshPinLink;
+import com.fadcam.ui.faditor.model.SpaceLink;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
@@ -33,6 +38,8 @@ import com.fadcam.ui.faditor.puppet.PuppetPin;
 import com.fadcam.ui.faditor.puppet.PuppetRig;
 import com.fadcam.ui.faditor.puppet.PuppetSubjects;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.transform.TransformOverlayView;
+import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
 import com.fadcam.ui.faditor.undo.UndoManager;
 
 import org.junit.Test;
@@ -55,7 +62,7 @@ public final class StudioNamesTest {
     private FaditorProject p;
     private EditorTimelineView t;
     private int shots;
-    private String bobId, hatId;
+    private String bobId, hatId, hat2Id, titleId;
     private final List<String> wrong = new ArrayList<>();
 
     @Test public void linkByName() throws Exception {
@@ -115,6 +122,9 @@ public final class StudioNamesTest {
                     && "waving hand".equals(PinNames.of(item(bobId), 1)) && undos() == steps + 2, undos() + " steps");
             check("and nothing moved", same(was, at()), "moved");
 
+            resetBend("a title", titleId);
+            resetBend("a picture", hat2Id);
+
             // A loop says so.
             arm(bobId);
             press(a.getString(R.string.links_pick_bar_list_desc), 0);
@@ -156,6 +166,45 @@ public final class StudioNamesTest {
             check("follow says what", done.ok && "Hat (1) follows Bob".equals(done.undo), done.said);
         }
         assertTrue("names: " + wrong, wrong.isEmpty());
+    }
+
+    /** "Reset" on something bent by hand: what follows a point of the bend stays put, and one Undo brings all of it back. */
+    private void resetBend(String what, String ownerId) throws Exception {
+        final TextOverlayItem o = item(ownerId), hat = item(hatId);
+        final Object pose = hat.snapshotPose();
+        final SpaceLink link = hat.getSpaceLink();
+        onMain(() -> {
+            MeshWarpSpec bend = MeshWarpSpec.lattice(2);
+            bend.handles()[0] = 0.4f;
+            bend.handles()[1] = 0.3f;
+            o.setMesh(bend);
+            LinkPose point = timeline(a).pinPoseById(ownerId + MeshPinLink.MARK + 0, 0.5625f);
+            ObjectLinks.link(timeline(a), hat, point, new LinkProps(), 1000, 0.5625f);
+            invoke(a, "afterLinkChange", new Class<?>[0]);
+            t.selectLayerItemById(ownerId);
+        });
+        Thread.sleep(1200);
+        float[] was = at();
+        int steps = undos();
+        onMain(() -> {
+            TransformOverlayView.Host h = ((TransformOverlayView) field(a, "transformOverlay")).host();
+            h.beginGesture();
+            h.resetObjectGeometry();
+            h.commitGesture("Reset");
+        });
+        Thread.sleep(900);
+        check("reset takes the bend off " + what, o.getMesh() == null, "still bent");
+        check("the hat stays where it was, " + what, hat.getSpaceLink() == null && same(was, at()), java.util.Arrays.toString(at()));
+        check("one step, " + what, undos() == steps + 1, undos() + " steps");
+        undo();
+        check("Undo brings back bend and link, " + what, o.getMesh() != null && hat.getSpaceLink() != null
+                && hat.getSpaceLink().parentRef != null && same(was, at()), java.util.Arrays.toString(at()));
+        onMain(() -> {
+            o.setMesh(null);
+            hat.restorePose(pose);
+            hat.setSpaceLink(link);
+            invoke(a, "afterLinkChange", new Class<?>[0]);
+        });
     }
 
     private void arm(String id) throws Exception {
@@ -293,10 +342,11 @@ public final class StudioNamesTest {
         PinNames.set(b, 1, "L.Hand");
         bobId = b.getId();
         hatId = picture(tl, hat, "Hat", 0.2f, 0.45f, 0.12f, 200, 4800).getId();
-        picture(tl, hat, "Hat", 0.8f, 0.25f, 0.12f, 400, 4600);
+        hat2Id = picture(tl, hat, "Hat", 0.8f, 0.25f, 0.12f, 400, 4600).getId();
         TextOverlayItem o = new TextOverlayItem("Hello there", 0xFFFFFFFF, 0.5f, 0.12f, 0.08f, 0f);
         o.setTimeRange(600, 3000);
         o.setLayerId("L9");
+        titleId = o.getId();
         tl.addTextOverlay(o);
     }
 

@@ -154,4 +154,46 @@ class TweenPreviewsTest {
         tweens.clear()
         assertEquals(emptySet(), gpu.live)
     }
+
+    /** ANIM-H: one slide that cannot be drawn plays its frame; the clip's other slides still slide, on every loop. */
+    @Test
+    fun oneRefusedSlideLeavesTheOthersSliding() {
+        lines = NativeLines { r, _ -> columns(r) }
+        lines.addBrushes(mapOf("ink" to ink))
+        lines.put(LinePlane("L", "La"), "l", line(10f))
+        lines.put(LinePlane("L", "Lb"), "l", line(410f))
+        lines.put(LinePlane("L", "Lc"), "l", line(810f))
+        val three = listOf(Frame("a", 4, true), Frame("b", 4, true), Frame("c"))
+        val clip = doc.copy(boards = listOf(doc.boards.single().copy(frames = three)),
+            layers = listOf(doc.layers.single().copy(cels = listOf(Cel("shared"), Cel("La"), Cel("Lb"), Cel("Lc")),
+                regions = listOf(RegionFrames("anim", mapOf("a" to "La", "b" to "Lb", "c" to "Lc"))))))
+        val gpu = FakeGpu()
+        val tweens = TweenPreviews(lines, TweenPreviews.BUDGET_BYTES, 256L * 256 * 4, gpu)
+        gpu.onRender = { throw IllegalStateException("This line cannot slide") }
+        val slide = { tick: Long -> mapOf("anim" to TweenFrameSample.atTick(three, tick)) }
+        assertEquals(listOf("This line cannot slide"), tweens.show(clip, slide(1)).second)
+        gpu.onRender = {}
+        repeat(2) { loop ->
+            assertEquals(emptyList(), tweens.show(clip, slide(2)).second, "said once")
+            assertTrue(tweens.shown.isEmpty(), "loop $loop: the refused slide plays its frame")
+            assertEquals(emptyList(), tweens.show(clip, slide(6)).second)
+            assertTrue(tweens.shown.isNotEmpty(), "loop $loop: the next slide still slides")
+        }
+        tweens.clear()
+        assertEquals(emptySet(), gpu.live)
+    }
+
+    /** ANIM-H: the export hears a slide that cannot be drawn as a refusal in words, so it can go on with the frame as playback does. */
+    @Test
+    fun theExportHearsARefusedSlideAsARefusal() {
+        val (tweens, gpu) = setup()
+        gpu.onRender = { throw IllegalStateException("This line cannot slide") }
+        val e = kotlin.test.assertFailsWith<cc.joycreator.joybrush.core.doc.DocException> {
+            tweens.renderOnce(doc, "anim", at(2).getValue("anim")) { } }
+        assertEquals("This line cannot slide", e.message)
+        // A stop while it draws is a fault, not a refusal.
+        gpu.onRender = { tweens.clear() }
+        kotlin.test.assertFailsWith<IllegalStateException> { tweens.renderOnce(doc, "anim", at(2).getValue("anim")) { } }
+        assertEquals(emptySet(), gpu.live)
+    }
 }

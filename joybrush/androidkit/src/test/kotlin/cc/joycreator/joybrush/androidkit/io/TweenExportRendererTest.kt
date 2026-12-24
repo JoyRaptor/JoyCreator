@@ -4,6 +4,7 @@ import cc.joycreator.joybrush.core.anim.TweenFrameSample
 import cc.joycreator.joybrush.core.doc.Board
 import cc.joycreator.joybrush.core.doc.BoardKind
 import cc.joycreator.joybrush.core.doc.Cel
+import cc.joycreator.joybrush.core.doc.DocException
 import cc.joycreator.joybrush.core.doc.DocOps
 import cc.joycreator.joybrush.core.doc.JbDocument
 import cc.joycreator.joybrush.core.doc.Layer
@@ -11,6 +12,8 @@ import cc.joycreator.joybrush.core.doc.LayerKind
 import cc.joycreator.joybrush.core.doc.NewFrame
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.doc.RegionDocumentOps
+import cc.joycreator.joybrush.core.export.AnimExport
+import cc.joycreator.joybrush.core.export.GifImport
 import cc.joycreator.joybrush.core.render.RegionRenderer
 import cc.joycreator.joybrush.core.render.TileSource
 import kotlin.test.Test
@@ -72,5 +75,41 @@ class TweenExportRendererTest {
         val (c, key) = contents()
         val out = TweenExportRenderer({ mapOf(key to null) })(c, sample(c.doc, 1L), c.doc.boards.last().rect, false)
         assertTrue(out.all { it == 0.toByte() })
+    }
+
+    /** ANIM-H: a slide the player shows as its plain frame exports as that frame, with the reason said once. */
+    @Test
+    fun aSlideThatCannotBeDrawnExportsItsFrameAndSaysWhyOnce() {
+        val (c, _) = contents()
+        val said = ArrayList<String>()
+        val r = TweenExportRenderer({ throw DocException("This wash cannot slide") }, { said += it })
+        val rect = c.doc.boards.last().rect
+        val plain = r(c, sample(c.doc, 0L), rect, false)
+        for (tick in 1L..3L) assertContentEquals(plain, r(c, sample(c.doc, tick), rect, false))
+        assertEquals(1, said.size); assertTrue("This wash cannot slide" in said.single())
+    }
+
+    /** A real failure (the clip changed, the painter gave no answer) still stops the export. */
+    @Test
+    fun aRealFailureStillStopsTheExport() {
+        val (c, _) = contents()
+        val r = TweenExportRenderer({ throw JbArchiveException("the tween could not be drawn in time; export it again") })
+        kotlin.test.assertFailsWith<JbArchiveException> { r(c, sample(c.doc, 1L), c.doc.boards.last().rect, false) }
+    }
+
+    /** ANIM-H: a quick tween (60 fps) is a GIF like any other quick clip: as long as it plays, saying what was left out. */
+    @Test
+    fun aQuickTweenIsAGifThatLastsAsLongAsItPlays() {
+        val (c, key) = contents()
+        val quick = c.copy(doc = c.doc.copy(boards = c.doc.boards.map { if (it.kind == BoardKind.ANIMATION) it.copy(fps = 60f,
+            frames = listOf(it.frames[0].copy(holdFrames = 59), it.frames[1])) else it }))
+        val clip = quick.doc.boards.last()
+        val said = ArrayList<String>()
+        val gif = AnimExportRunner.encodeOne(AnimFormat.GIF, quick, clip.id, AnimExport.plan(clip, "Clip"), false,
+            onWarning = { said += it }, tweenRenderer = TweenExportRenderer({ s -> mapOf(key to solid(0, 0, 4 * s.tickOffset.toInt())) })).single()
+        val pictures = GifImport.decode(gif.bytes).frames.map { it.delayMs }
+        assertEquals(1000, pictures.sum())
+        assertTrue(pictures.size in 45..50, "${pictures.size} drawings")
+        assertTrue(said.any { "50 drawings a second" in it })
     }
 }

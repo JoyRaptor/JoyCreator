@@ -104,4 +104,39 @@ class SceneTweenExportTest {
         assertEquals(List(4) { 0xffff0000.toInt() } + 0, colours)
         assertTrue(warnings.any { "in-betweens" in it })
     }
+
+    @Test
+    fun aSlideThatCannotBeDrawnPlaysItsFrameAndTheExportGoesOn() {
+        val (c, _) = scene()
+        val warnings = arrayListOf<String>()
+        val colours = pngs(c, { _, _ -> throw cc.joycreator.joybrush.core.doc.DocException("This wash cannot slide") }, warnings)
+        assertEquals(List(4) { 0xffff0000.toInt() } + 0, colours)
+        assertEquals(1, warnings.count { "This wash cannot slide" in it })
+    }
+
+    /** ANIM-H: 300 drawings on an ordinary small clip are one GIF, from the clip and from Play all, every drawing in order. */
+    @Test
+    fun threeHundredDrawingsAreOneGif() {
+        val frames = List(300) { cc.joycreator.joybrush.core.doc.Frame("f$it") }
+        val board = Board("clip", "Clip", BoardKind.ANIMATION, RectPx(0, 0, 256, 256), fps = 10f, frames = frames, currentFrameId = "f0")
+        val doc = JbDocument(id = "d", name = "D", boards = listOf(board), layers = listOf(Layer("paint", "Paint", LayerKind.PAINT,
+            sharedCelId = "shared", cels = listOf(Cel("shared")) + frames.map { Cel("c-${it.id}", tiles = listOf("0_0")) },
+            regions = listOf(cc.joycreator.joybrush.core.doc.RegionFrames("clip", frames.associate { it.id to "c-${it.id}" })))))
+        // A hundred tiles shared by many frames: the test holds little, the export draws 300 pictures.
+        val colours = List(100) { solid(2 * it, 255 - 2 * it, 128) }
+        val c = JbContents(doc, frames.indices.associate { Triple("paint", "c-f$it", "0_0") to colours[it % 100] }, emptyMap())
+        val wanted = frames.indices.map { 2 * (it % 100) }
+        fun reds(gif: ByteArray): List<Int> = ImageIO.createImageInputStream(ByteArrayInputStream(gif)).use { input ->
+            val reader = ImageIO.getImageReadersByFormatName("gif").next()
+            try { reader.input = input; (0 until reader.getNumImages(true)).map { reader.read(it).getRGB(9, 9) shr 16 and 0xFF } } finally { reader.dispose() }
+        }
+        val done = ArrayList<Pair<Int, Int>>()
+        val one = AnimExportRunner.encodeOne(AnimFormat.GIF, c, "clip", cc.joycreator.joybrush.core.export.AnimExport.plan(board, "Clip"), false,
+            onFrame = { d, t -> done += d to t }).single()
+        assertEquals(wanted, reds(one.bytes))
+        assertTrue(done.zipWithNext().all { (a, b) -> b.first == a.first + 1 && a.second == b.second } && done.last().first == done.last().second, "steady progress")
+        var all: ByteArray? = null
+        SceneAnimExportRunner.write(c, SceneAnimExportPlan.build(doc), true, false, AnimFileSink { _, _, bytes -> all = bytes })
+        assertEquals(wanted, reds(all!!))
+    }
 }

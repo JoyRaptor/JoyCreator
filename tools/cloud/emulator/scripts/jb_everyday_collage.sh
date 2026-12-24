@@ -8,6 +8,11 @@
 #   5 the Smudge drawer's Push, one stroke across another picture moves its colour
 #   6 Export as JPEG goes straight into the folder
 . "$HERE_LIB/lib_app.sh"
+# It exports, so the app gets a Joy Creator folder first, as a person's phone has (else Export opens the system save screen).
+adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+through_intro; settle 3
+choose_folder || echo "choose_folder stopped early"
+key 4; settle 3; key 4; settle 3
 PASS=0; FAIL=0
 ok() { PASS=$((PASS+1)); echo "PASS $1" | tee -a "$OUT/result.txt"; }
 bad() { FAIL=$((FAIL+1)); echo "FAIL $1" | tee -a "$OUT/result.txt"; }
@@ -104,30 +109,35 @@ for i in $(seq 1 40); do settle 1; adb logcat -d | grep -q "placed 3 of 3 pictur
 settle 4
 shot 10_three_in
 if adb logcat -d | grep -q "placed 3 of 3 pictures"; then ok "three pictures in, one layer each"; else bad "three pictures were not placed"; fi
+if has_ui "More actions"; then say "INFO the last-placed picture shows its box (More) straight after bringing in"; else say "INFO no More button straight after bringing in (the last picture is not shown selected)"; fi
+# The placed picture is selected, which fades the others: put it down before reading where each picture is.
+tap 540 300; settle 2; shot 10b_put_down
 read gn gx gy gx0 gy0 gx1 gy1 <<< "$(colour "$(last_shot)" 20 200 20)"
 read rn rx ry rx0 ry0 rx1 ry1 <<< "$(colour "$(last_shot)" 220 20 20)"
 read un ux uy ux0 uy0 ux1 uy1 <<< "$(colour "$(last_shot)" 20 40 220)"
 say "INFO blue (last placed, current layer) $un px at $ux,$uy [$ux0,$uy0 - $ux1,$uy1]"
 say "INFO green $gn px at $gx,$gy [$gx0,$gy0 - $gx1,$gy1]; red $rn px at $rx,$ry"
-if has_ui "=Bend"; then say "INFO the last-placed picture shows its box (Bend pill) straight after bringing in"; else say "INFO no Bend pill straight after bringing in (the last picture is not shown selected)"; fi
+
+# Bend is in the selection's More menu (12-22); More is there only while something is selected.
+selected() { has_ui "More actions"; }
+bend() { tap_ui "More actions" && settle 2 && tap_ui "=$1"; }
 
 # ---- 2 a loop round the green picture
-tap 540 300; settle 2
 pts=$(loop_pts "$gx" "$gy" $(( (gx1 - gx0) * 6 / 10 + 20 )) $(( (gy1 - gy0) * 6 / 10 + 20 )))
 motion_path $pts
 settle 3
 shot 11_loop
-if has_ui "=Bend"; then say "INFO a loop round the green picture (another layer) selected it"; else say "INFO a loop round the green picture (another layer) selected nothing"; fi
+if selected; then say "INFO a loop round the green picture (another layer) selected it"; else say "INFO a loop round the green picture (another layer) selected nothing"; fi
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/11_words.txt"
 tap 540 300; settle 2
 motion_path $(loop_pts "$ux" "$uy" $(( (ux1 - ux0) * 6 / 10 + 20 )) $(( (uy1 - uy0) * 6 / 10 + 20 )))
 settle 3
 shot 11b_loop_blue
-if has_ui "=Bend"; then ok "a finger loop round the blue picture (current layer) selects it (Bend pill shows)"; else bad "no Bend pill after a loop round the blue picture (current layer)"; fi
+if selected; then ok "a finger loop round the blue picture (current layer) selects it (More shows)"; else bad "no More button after a loop round the blue picture (current layer)"; fi
 gn=$un; gx=$ux; gy=$uy; gx0=$ux0; gy0=$uy0; gx1=$ux1; gy1=$uy1   # Bend and Adjust colour work on blue from here
 
 # ---- 3 Bend
-if tap_ui "=Bend"; then
+if bend "Bend"; then
     settle 2; shot 12_bend_net
     motion_path $(line_pts "$gx" "$gy" "$gx" $((gy + 160)) 12)
     settle 3; shot 13_bent
@@ -135,7 +145,7 @@ if tap_ui "=Bend"; then
     say "INFO blue after the bend: $bn px, centre $bx,$by (was $gx,$gy), bottom $by1 (was $gy1)"
     if [ "$by" -gt $((gy + 20)) ] || [ "$by1" -gt $((gy1 + 20)) ]; then ok "Bend: dragging the middle dot bent the picture down"; else bad "Bend: the picture did not move down"; fi
     if adb logcat -d | grep -qi "can't bend"; then bad "Bend refused (logcat)"; fi
-    tap_ui "=Bend" >/dev/null; settle 2
+    bend "Bend: on" >/dev/null || bad "could not turn Bend off again"; settle 2
 else bad "could not tap Bend"; fi
 
 # ---- 4 Adjust colour
@@ -143,7 +153,7 @@ read g2 _ <<< "$(colour "$(last_shot)" 20 40 220)"
 if tap_ui "More actions" && settle 2 && tap_ui "Adjust colour"; then
     settle 3; shot 14_adjust
     dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/14_words.txt"
-    hxy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Hue")
+    hxy=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "Hue:" 1)   # the first is the label above the slider
     if [ -n "$hxy" ]; then
         set -- $hxy; motion_path $(line_pts "$1" "$2" $(( $1 + 260 )) "$2" 10); settle 3; shot 15_hue
         read g3 _ <<< "$(colour "$(last_shot)" 20 40 220)"
@@ -169,7 +179,7 @@ if tap_ui "=Push"; then
     settle 3; shot 19_pushed
     read pn px py px0 py0 px1 py1 <<< "$(colour "$(last_shot)" 20 40 220)"
     say "INFO blue before / after the Push stroke: $rn px right edge $rx1 / $pn px right edge $px1"
-    if [ "$px1" -gt $((rx1 + 15)) ] || [ "$px" -gt $((rx + 15)) ]; then ok "Liquify Push dragged the picture's colour along the stroke"; else bad "the Push stroke did not move the picture"; fi
+    if [ "$px1" -gt $((rx1 + 15)) ] || [ "$px" -gt $((rx + 15)) ] || [ "$pn" -gt $((rn + 400)) ]; then ok "Liquify Push dragged the picture's colour along the stroke"; else bad "the Push stroke did not move the picture"; fi
     if adb logcat -d | grep -E "JoyBrush" | grep -qiE "refus|half-float|can't liquify"; then say "INFO a liquify refusal line in logcat"; fi
 else bad "no Push in the Smudge drawer"; fi
 
@@ -177,7 +187,7 @@ else bad "no Push in the Smudge drawer"; fi
 adb logcat -c
 tap_ui "Joybot" >/dev/null; settle 3; tap_ui "Files:" >/dev/null || tap_ui "=Files" >/dev/null; settle 2
 tap_ui "=Export…" >/dev/null || tap_ui "Export" >/dev/null; settle 2
-tap_ui "=Export as JPEG" >/dev/null; settle 6
+tap_ui "Export as JPEG" >/dev/null; settle 10
 shot 20_export
 if adb logcat -d | grep -q "exported into the folder: "; then ok "Export as JPEG went into the folder: $(adb logcat -d | grep -o 'exported into the folder: .*' | head -1)"; else bad "no folder export"; fi
 if adb logcat -d | grep -A2 "FATAL EXCEPTION" | grep -q "$PKG"; then bad "a crash (logcat)"; else ok "no crash"; fi

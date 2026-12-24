@@ -15,7 +15,7 @@ open_trash() {
     main_start --es open_overlay library; settle 6
     tap_text "Sort, view and more" >/dev/null 2>&1; settle 3
     # the options sheet names the row "Trash" (run 48414675634 looked for "Recently deleted" and never opened it)
-    tap_text "=Trash" >/dev/null 2>&1 || tap_text "Recently deleted" >/dev/null 2>&1; settle 5
+    tap_text "=Trash" >/dev/null 2>&1 || tap_text "=Trash" >/dev/null 2>&1; settle 5
 }
 on_library() { has "Sort, view and more"; }
 

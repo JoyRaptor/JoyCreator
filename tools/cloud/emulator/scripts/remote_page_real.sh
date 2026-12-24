@@ -1,4 +1,4 @@
-# REM-pass (12-10): the Remote page against the REAL server (the app's own LiveM3U8Server on the emulator, reached through adb forward),
+# REM-pass (12-10): the Remote page against the REAL server (the app's own RemoteHttpServer on the emulator, reached through adb forward),
 # not the stand-in: the pairing code signs in, a password is set from Joybot's panel, then "Use password instead" signs in with it.
 # Steps: turn Remote on from the phone card's ring, read the pairing code off the card, forward the port, then
 #   A. curl: the page is served, /auth/check says no password yet, the code signs in, a wrong code is refused,

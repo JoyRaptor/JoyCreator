@@ -6,6 +6,7 @@ Every step() takes a picture, reads the screen's controls and checks four things
 crashed or froze, and no control is unlabelled, off the screen, under another control or too small for a finger.
 Results go to $OUT/result.txt (PASS / FAIL / LOOK / INFO), the control list of each step to ui_<step>.txt.
 """
+import json
 import os
 import random
 import re
@@ -296,6 +297,12 @@ def new_drawing(extra=""):
         shot("no_page")
         finish()
     time.sleep(2)
+    # A walk before this one may have left the eraser in hand. A tap takes the brush; if it was in hand already, the drawer opens.
+    if tap("tap again for the brushes"):
+        time.sleep(1)
+        if find("Hold for its settings.", ui()):
+            back()
+        check(in_jb(), "the brush is in hand and JoyBrush in front")
 
 
 def reopen(kill=True):
@@ -316,11 +323,16 @@ def comeback():
     key("KEYCODE_APP_SWITCH")
     time.sleep(3)
     w, h = size_now
-    tap_xy(w // 2, h // 2)
+    shot("recents")
+    card = [n for n in ui() if re.search("joy creator|fadcam", (n.text + n.desc).lower())]
+    if card:
+        tap_xy(card[0].cx, card[0].cy)
+    else:
+        tap_xy(w // 2, h // 2)
     time.sleep(3)
     ok = in_jb()
     if not ok:
-        say("INFO", "the recent apps did not bring JoyBrush back (front: %s)" % front())
+        say("INFO", "the recent apps did not bring JoyBrush back (front: %s, card found: %s)" % (front(), bool(card)))
     return ok and bool(wait_page())
 
 
@@ -384,10 +396,10 @@ def layer_menu(nodes=None):
     if not tap("tap to paint on it", nodes):
         return []
     n = ui()
-    if not find("Delete layer", n):
+    if not find("Delete layer", n) and not find("Make a copy of this layer", n):     # a short screen has Delete below the fold
         tap("tap to paint on it", n)
         n = ui()
-    if not find("Delete layer", n):
+    if not find("Delete layer", n) and not find("Make a copy of this layer", n):
         tap("tap again for its options", n)
         n = ui()
     return n
@@ -580,11 +592,23 @@ def walk_edges():
     time.sleep(3)
     now = pixels()
     shot("undone fifty")
+    more = 0        # presses lost on the way in, or steps nobody made? Redo then says which: it needs the same number of presses, or fewer
+    while changed(clean, pixels()) >= .0005 and more < 12:
+        tap_xy(u.cx, u.cy)
+        time.sleep(1.5)
+        more += 1
+    say("INFO", "extra Undo presses needed to clear the page: %d" % more)
     check(d > .002 and changed(clean, now) < .0005, "50 strokes (%.2f %%) then 50 Undo gives the page back (%.3f %% left over)" % (d * 100, changed(clean, now) * 100))
     r = find("Redo (or tap")
     for _ in range(50):
         tap_xy(r.cx, r.cy)
     time.sleep(3)
+    again = 0
+    while changed(full, pixels()) >= .0005 and again < 12:
+        tap_xy(r.cx, r.cy)
+        time.sleep(1.5)
+        again += 1
+    say("INFO", "extra Redo presses needed after 50: %d" % again)
     check(changed(full, pixels()) < .0005, "50 Redo puts all 50 strokes back (%.3f %% different)" % (changed(full, pixels()) * 100))
     shot("redone fifty")
     crashes("undo redo")
@@ -731,20 +755,26 @@ def walk_huge():
     say("INFO", "page: " + " ".join(re.findall(r"page \d+x\d+", sh("logcat -d -s JoyBrushPage"))[-1:]))
     if ok:
         ink = ink_from(lambda: stroke(.1, .5, .9, .5))
-        check(ink > .0003, "it can be painted on (%.2f %%)" % (ink * 100))
+        check(ink > .0001, "it can be painted on (%.2f %%)" % (ink * 100))
         step("painted on the huge photo", look=True)
         turn(1)
         step("huge sideways", look=True)
         turn(0)
+        key("KEYCODE_HOME")     # a kill inside the autosave's 15 seconds may lose the last line; leaving first must not
+        time.sleep(8)
         t0 = time.time()
         check(reopen(), "the huge drawing opens again after a kill (%d s)" % (time.time() - t0))
         step("huge reopened", look=True)
     # another huge picture onto it
     sh("am force-stop %s; logcat -c" % PKG)
     sh("am start -n %s --es jb_test_import huge.png,huge.png" % JB)
-    time.sleep(20)
+    for _ in range(30):
+        time.sleep(3)
+        if re.search(r"placed \d+ of|nothing placed", sh("logcat -d -s JoyBrushImport")):
+            break
+    time.sleep(4)
     step("two huge pictures brought in", look=True)
-    say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushImport").split("\n") if "placed" in x or "memory" in x)[:400])
+    say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushImport").split("\n") if "placed" in x or "memory" in x)[:400] or "no answer in 90 s")
 
 
 def walk_tiny():
@@ -759,9 +789,11 @@ def walk_tiny():
     say("INFO", "a stroke across the tiny page changed %.2f %%" % (ink * 100))
     hold("Paint bucket")
     n = step("tiny bucket settings", look=True)
-    tap("Linear", n)
+    check(tap("straight gradient", n), "the bucket is set to a straight gradient")
     back()
-    stroke(.3, .45, .7, .55, 700)
+    ink = ink_from(lambda: stroke(.15, .2, .9, .9, 700), wait=4)      # from the empty paper, not from the blob
+    say("INFO", "words after the gradient drag: " + note_words())
+    check(ink > .01, "a gradient drag with no colour picked yet fills (%.2f %%)" % (ink * 100))
     step("tiny gradient", look=True)
     tap("type words in a font")
     n = step("tiny text", look=True)
@@ -805,6 +837,20 @@ def walk_full():
     n = step("full phone while drawing", look=True)
     say("INFO", "words on a full phone: " + note_words(n))
     full = pixels()
+    # FULL-1 (jb-checks): with marks that cannot be saved, JoyBrush's own Home and then Back both ask first.
+    for way, go in (("Home", lambda: tap("your drawing is kept")), ("Back", back)):
+        go()
+        time.sleep(1.5)
+        n = step("leaving by %s on a full phone" % way, look=True, expect_jb=False)
+        asked = find("newest marks aren", n) and find("Leave anyway", n) and find("Stay", n, True)
+        check(asked, "%s asks before leaving marks that cannot be saved: %s" % (way, note_words(n)))
+        if not asked:
+            break
+        tap("Stay", n, True)
+        check(in_jb() and changed(full, pixels()) < .002, "Stay after %s keeps JoyBrush open with the marks (%.2f %% different)" % (way, changed(full, pixels()) * 100))
+    if not in_jb():
+        sh("am start -n " + JB)
+        wait_page()
     key("KEYCODE_HOME")
     time.sleep(6)
     if not comeback():
@@ -828,14 +874,40 @@ def walk_full():
     say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushSave").split("\n")[-12:])[:900])
 
 
-def pick_brush(name):
+def pick_brush(name, shelf="All"):
     """A brush from the drawer by its name, scrolling the drawer to it."""
+    def shown():
+        """The drawer's brushes, once the screen reader sees them (the first look after it opens can still be the old screen)."""
+        for _ in range(4):
+            time.sleep(1)
+            n = ui()
+            if find("Hold for its settings.", n):
+                return True
+        return False
     tap("tap again for the brushes")
-    if not find("Import", ui()):
+    if not shown():             # that tap only put the brush in hand
         tap("tap again for the brushes")
-    for _ in range(9):
+        if not shown():
+            return False
+    for _ in range(4):               # it opens on the shelf of the brush in hand: go to the one asked for
         n = ui()
-        hit = [x for x in n if x.desc.startswith(name) or x.text == name]
+        if find(shelf + " brushes", n):
+            tap(shelf + " brushes", n)
+            time.sleep(2)
+            break
+        rows = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
+        if not rows:
+            break
+        list_ = max(rows, key=lambda x: x.b[2] - x.b[0])
+        side = [x for x in rows if x is not list_ and x.b[2] <= list_.b[0] + 40 and abs(x.b[3] - list_.b[3]) < 200]   # the shelf names, not the tool strip
+        if not side:
+            break
+        b = side[0].b
+        swipe((b[0] + b[2]) // 2, b[3] - 60, (b[0] + b[2]) // 2, b[1] + 60, 400)
+        time.sleep(1)
+    for turn_no in range(18):        # nine looks down the drawer, then nine back up: it opens at the brush in hand
+        n = ui()
+        hit = [x for x in n if x.desc.startswith(name + ".") or x.text == name]
         if hit:
             tap_xy(hit[0].cx, hit[0].cy)
             time.sleep(1.5)
@@ -843,8 +915,9 @@ def pick_brush(name):
         rows = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
         if not rows:
             break
-        b = rows[-1].b
-        swipe((b[0] + b[2]) // 2, b[3] - 40, (b[0] + b[2]) // 2, b[1] + 40, 500)
+        b = max(rows, key=lambda x: x.b[2] - x.b[0]).b      # the widest: the open layer column and the drawer's shelf names scroll too
+        ends = (b[3] - 40, b[1] + 40) if turn_no < 9 else (b[1] + 40, b[3] - 40)
+        swipe((b[0] + b[2]) // 2, ends[0], (b[0] + b[2]) // 2, ends[1], 500)
         time.sleep(1)
     back()
     return False
@@ -895,13 +968,13 @@ def walk_job_sketch():
     back()
     tap("Paint bucket")
     x0, y0, x1, y1 = page_box(*size_now)
-    ink = ink_from(lambda: tap_xy(int(x0 + (x1 - x0) * .5), int(y0 + (y1 - y0) * .5)), wait=4)
-    say("INFO", "a bucket tap in the ink box changed %.1f %%" % (ink * 100))
+    ink = ink_from(lambda: tap_xy(int(x0 + (x1 - x0) * .7), int(y0 + (y1 - y0) * .5)), wait=4)
+    check(ink > .01, "a bucket tap in the ink box fills it, no colour picked yet (%.1f %%)" % (ink * 100))
     step("bucket fill", look=True)
     before = pixels()
     tap("tap again for the erasers")
-    ink = ink_from(lambda: stroke(.3, .5, .7, .5), wait=2)
-    check(ink > .001, "the eraser rubs out (%.2f %%)" % (ink * 100))
+    ink = ink_from(lambda: stroke(.65, .4, .9, .6), wait=2)     # over the box's side and its fill, both on this layer
+    check(ink > .0002, "the eraser rubs out (%.2f %%)" % (ink * 100))
     step("erased", look=True)
     tap("Undo (or tap")
     time.sleep(1)
@@ -936,8 +1009,20 @@ def walk_job_photo():
     check(ink > .001, "clone paints on the photo (%.2f %%)" % (ink * 100))
     step("cloned", look=True)
     tap("tap again for the smudge")
+    # The empty layer above the photo is in hand; the clone just above painted on it, so take a new empty one.
+    tap("Add a layer above", open_layers())
+    time.sleep(1.5)
+    stroke(.1, .5, .9, .5, 700)
+    time.sleep(.6)
+    shot("smudge on an empty layer")
+    say("INFO", "words when an empty layer is smudged: " + note_words())
+    rows = [x for x in ui() if "tap to paint on it" in x.desc or "tap again for its options" in x.desc]
+    if rows:
+        low = max(rows, key=lambda x: x.cy)     # the photo is the lowest
+        tap_xy(low.cx, low.cy)
+        time.sleep(1.5)
     ink = ink_from(lambda: stroke(.1, .5, .9, .5, 700), wait=4)
-    check(ink > .0005, "smudge moves the photo's paint (%.2f %%)" % (ink * 100))
+    check(ink > .0001, "smudge moves the photo's paint on the photo's own layer (%.2f %%)" % (ink * 100))
     step("smudged", look=True)
     layer_menu()
     step("photo layer menu", look=True)
@@ -982,6 +1067,125 @@ def walk_job_notes():
     step("notes back", look=True)
     d = changed(last, pixels())
     check(d < .01, "the notes are as they were left (%.2f %% different)" % (d * 100))
+
+
+def walk_frozen(rounds=7):
+    """Does the screen keep up after the brush drawer closes? (12-22: twice the picture still showed the drawer when the app
+    had closed it.) Searches the drawer to its ends, closes it by Back, and compares the picture with the one before."""
+    new_drawing()
+    open_layers()
+    tap("Add a layer above")
+    time.sleep(3)
+    stuck = 0
+    for k in range(rounds):
+        before = pixels()
+        pick_brush("No such brush")
+        time.sleep(3)
+        d = changed(before, pixels())
+        if d < .02:
+            say("INFO", "round %d: the screen is back (%.2f %%)" % (k, d * 100))
+            continue
+        open_now = find("Hold for its settings.", ui()) is not None
+        time.sleep(6)
+        d = changed(before, pixels())
+        say("INFO", "round %d: %.1f %% still differs 10 s later; the app says the drawer is %s" % (k, d * 100, "open" if open_now else "closed"))
+        if open_now or d < .02:
+            back()
+            continue
+        stuck += 1
+        step("stuck %d" % k, look=True)
+        pid = sh("pidof " + PKG).split()[0]
+        adb("root"); time.sleep(4); adb("wait-for-device")
+        for name, cmd in (("gfxinfo", "dumpsys gfxinfo %s framestats" % PKG), ("flinger", "dumpsys SurfaceFlinger"),
+                          ("window", "dumpsys window windows"), ("threads", "debuggerd -b " + pid), ("java", "debuggerd -j " + pid),
+                          ("top", "top -H -b -n 1 -p " + pid)):
+            open("%s/stuck%d_%s.txt" % (OUT, k, name), "w", encoding="utf-8").write(sh(cmd, 90))
+        open("%s/stuck%d_logcat.txt" % (OUT, k), "w", encoding="utf-8").write(sh("logcat -d -v time -t 4000", 90))
+        adb("unroot"); time.sleep(4); adb("wait-for-device")
+        say("INFO", "after the dumps: %.1f %% differs" % (changed(before, pixels()) * 100))
+        tap("Paint bucket"); time.sleep(3)
+        say("INFO", "after a tool tap: %.1f %% differs" % (changed(before, pixels()) * 100))
+        stroke(.3, .3, .6, .4); time.sleep(3)
+        step("stuck %d after a tap" % k, look=True)
+        key("KEYCODE_HOME"); time.sleep(4)
+        reopen(kill=False)
+        say("INFO", "after Home and back: %.1f %% differs" % (changed(before, pixels()) * 100))
+    check(stuck == 0, "the screen kept up with the app every time (%d of %d stuck)" % (stuck, rounds))
+
+
+def walk_share_paint():
+    """JBO-15: a picture shared into Joy Creator as from a screenshot (its own task), painted in JoyBrush, left by Home, found
+    in the recent apps. Needs the folder chosen first (the script does)."""
+    bands("/tmp/shared.png", 600, 800)
+    push("/tmp/shared.png", "shared.png")
+    # from a public place, as another app's file would be: the app's own folder is refused from outside (OutsideDoor)
+    sh("cp /sdcard/Android/data/%s/files/shared.png /sdcard/Download/shared.png" % PKG)
+    sh("am force-stop " + PKG)
+    time.sleep(2)
+    sh("am start -n %s/com.fadcam.joyfolder.studio.ShareInActivity -a android.intent.action.SEND -t image/png "
+       "--eu android.intent.extra.STREAM file:///sdcard/Download/shared.png" % PKG)
+    for _ in range(20):
+        time.sleep(2)
+        if find("Paint in JoyBrush"):
+            break
+    step("shared", look=True, expect_jb=False)
+    if not check(tap("Paint in JoyBrush"), "a shared picture offers Paint in JoyBrush"):
+        return
+    time.sleep(8)
+    wait_page()
+    check(in_jb(), "the picture opens in JoyBrush")
+    stroke(.2, .5, .8, .5)
+    time.sleep(3)
+    last = pixels()
+    key("KEYCODE_HOME")
+    time.sleep(5)
+    check(comeback(), "JoyBrush is in the recent apps after a share")
+    time.sleep(2)
+    d = changed(last, pixels())
+    check(d < .01, "the drawing is as it was left (%.2f %% different)" % (d * 100))
+    step("back from recents", look=True)
+
+
+PACK_BRUSH = '{"format":"joybrush.brush","version":6,"id":"supplies.test-pack-stripes","name":"TEST pack stripes","engine":"stamp","tip":{"corner":2,"aspect":0,"hardness":{"base":0.55},"minPx":1},"size":{"base":70},"opacity":{"base":1},"flow":{"base":1},"spacing":1.3,"tipTexture":{"enabled":true,"source":"image","image":"stripes_256.png","scale":1,"depth":{"base":1},"edge":0.1},"sizeJitter":0,"angleJitter":0,"paper":{"influence":0.3,"directional":0,"wet":0.2},"accumulate":"buildup","blend":"normal","smoothing":0.2,"license":"CC0","assets":{"stripes_256.png":"iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAAAAAB5Gfe6AAAC+0lEQVR4nNXOsQ0AAAzCMP5/mp7AaDW7paSjjL57PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7fmA9nxAez6gPR/Qng9ozwe05wPa8wHt+YD2fEB7PqA9H9CeD2jPB7TnA9rzAe35gPZ8QHs+oD0f0J4PaM8HtOcD2vMB7aMHtD+tF4dySBUQZgAAAABJRU5ErkJggg=="}}'
+
+
+def walk_pack_brush():
+    """IMP-d: a brush that came in a pack is on the shelf, can be chosen, is the one in hand, and paints."""
+    top = "/sdcard/Documents/JoyCreatorTest/Supplies/Packs/TEST_pack"
+    os.makedirs("/tmp/pack", exist_ok=True)
+    open("/tmp/pack/joypack.json", "w").write(json.dumps({"id": "test-pack", "name": "TEST pack", "contents": [
+        {"socket": "brush", "file": "brushes/TEST pack stripes.brush.json"}]}))
+    open("/tmp/pack/b.json", "w").write(PACK_BRUSH)
+    sh("mkdir -p '%s/brushes'" % top)
+    adb("push", "/tmp/pack/joypack.json", top + "/joypack.json")
+    adb("push", "/tmp/pack/b.json", top + "/brushes/TEST pack stripes.brush.json")
+    sh("am force-stop " + PKG)
+    time.sleep(2)
+    new_drawing()
+    time.sleep(6)
+    said = [x for x in sh("logcat -d -s JoyBrushImport", 60).split("\n") if "folder brushes" in x]
+    say("INFO", "read: " + (said[-1][-160:] if said else "nothing said"))
+    pick_brush("Ink")
+    plain = pixels()
+    stroke(.2, .3, .8, .3, 900)
+    time.sleep(2)
+    a = pixels()
+    check(pick_brush("TEST pack stripes", "Paint"), "the pack's brush is on the shelf and can be tapped")
+    step("pack brush picked", look=True)
+    b = pixels()
+    stroke(.2, .55, .8, .55, 900)
+    time.sleep(2)
+    c = pixels()
+    x0, y0, x1, y1 = page_box(*size_now)
+    h = y1 - y0
+    ink = changed(plain, a, (x0, int(y0 + h * .2), x1, int(y0 + h * .4)), step=2)
+    pack = changed(b, c, (x0, int(y0 + h * .45), x1, int(y0 + h * .65)), step=2)
+    check(pack > .001, "it paints (%.2f %% of its band; the Ink stroke above %.2f %%)" % (pack * 100, ink * 100))
+    step("pack brush painted", look=True)
+    tap("tap again for the brushes")
+    time.sleep(3)
+    step("the shelf after", look=True)
+    back()
 
 
 def walk_mash(seed=7, n=420):

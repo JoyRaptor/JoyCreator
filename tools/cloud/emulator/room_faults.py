@@ -49,8 +49,19 @@ def main():
     def area(b):
         return max(0, b[2] - b[0]) * max(0, b[3] - b[1])
 
-    shown = [f for f in found if area(f[2]) > 0]
     big = 0.45 * w * h
+
+    def over(f, g):
+        """g's page (its branch where the two part ways) is drawn later and fills most of the screen: f is behind it."""
+        a, b = f[3] + (f[0],), g[3] + (g[0],)
+        i = next((k for k in range(min(len(a), len(b))) if a[k] is not b[k]), None)
+        if i is None or i == 0:
+            return False
+        kids = list(a[i - 1])
+        return kids.index(b[i]) > kids.index(a[i]) and area(box(b[i])) >= big
+
+    shown = [f for f in found if area(f[2]) > 0]
+    shown = [f for f in shown if not any(over(f, g) for g in shown if g is not f)]
     for n, b, seen, chain, scr in shown:
         if not any_words(n) and area(b) < big:
             out.append("NAMELESS " + name(n, b))

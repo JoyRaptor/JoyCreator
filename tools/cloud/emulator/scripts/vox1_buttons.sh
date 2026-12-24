@@ -53,7 +53,7 @@ tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT
 settle 10
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true
 tap_text "=Add" >/dev/null 2>&1; settle 3
-tap_text "Audio" >/dev/null 2>&1; settle 5
+tap_text "Music or sound" >/dev/null 2>&1; settle 5
 dump picker
 if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "aud1_tone" | grep -qv '^0$'; then
     tap_text "Show roots" >/dev/null 2>&1; settle 2
@@ -61,7 +61,7 @@ if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "aud1_tone" | grep -qv '^0$'; 
 fi
 tap_text "aud1_tone" >/dev/null 2>&1 || { shot sound_not_found; echo "VERDICT FAIL setup: test sound not found"; exit 1; }
 settle 6
-tap_text "=Lazily" >/dev/null 2>&1 || tap_text "Lazily" >/dev/null 2>&1; settle 3
+tap_text "=When opened" >/dev/null 2>&1 || tap_text "When opened" >/dev/null 2>&1; settle 3
 shot project_with_sound; listing project_with_sound 40
 
 # open the sound's drawer: double-tap where the sound row sits (a few likely rows; the timeline draws clips itself)

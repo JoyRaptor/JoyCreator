@@ -25,6 +25,6 @@ tap_text "Setup" >/dev/null 2>&1; settle 4
 tap_text "Space" >/dev/null 2>&1; settle 6
 shot space; dump space; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 key KEYCODE_BACK; settle 2
-tap_text "Recently deleted" >/dev/null 2>&1; settle 4
+tap_text "=Trash" >/dev/null 2>&1; settle 4
 shot recently_deleted; dump recently_deleted; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -20
 echo "explore done"

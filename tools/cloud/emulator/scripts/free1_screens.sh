@@ -91,7 +91,7 @@ main_start --es open_overlay library
 settle 6
 tap_text "Sort, view and more" || echo "no options button"; settle 3
 shot library_options
-tap_text "Classic Records" || echo "no Classic Records row"; settle 6
+tap_text "Classic Library" || echo "no Classic Records row"; settle 6
 shot classic_records
 say classic_records
 key 4; settle 3

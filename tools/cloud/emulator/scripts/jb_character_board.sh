@@ -18,13 +18,12 @@ board() {   # <tag> x0 y0 x1 y1
     tap_text "=Apply" >/dev/null || { shot "$1_no_apply"; listing "$1_no_apply" 40; }
     settle 4; shot "board_$1"
 }
-board body 160 420 500 900
 board mouth 560 420 900 900
-board face 160 980 500 1460
+board face 160 420 500 900
 # the body; the open mouth and the happy face where the face is on the body
-pen 250 520 410 520; pen 330 540 330 800; pen 250 640 410 640
+pen 420 1150 680 1150; pen 550 1160 550 1700; pen 420 1350 680 1350
 pen 680 560 780 560; pen 680 600 780 600
-pen 260 1080 300 1120; pen 360 1120 400 1080
+pen 260 520 300 560; pen 360 560 400 520
 shot drawn
 
 tap_text "Joybot" >/dev/null; settle 3
@@ -54,8 +53,8 @@ tap_text "becomes a face with its own button" || fail "no Face button chip"
 settle 2; shot assigned; listing assigned 80
 tap_text "Pin Head" >/dev/null || tap_text "Pinning Head" >/dev/null; settle 1
 # the pins go on the first board, wherever the bar's view shows it
-tap 330 530; settle 2
-tap_text "Pin Hips" >/dev/null; settle 1; tap 330 780; settle 2
+tap 550 1160; settle 2
+tap_text "Pin Hips" >/dev/null; settle 1; tap 550 1690; settle 2
 shot pinned
 swipe 1000 108 100 108 400; settle 2
 if tap_text "Make a character from this drawing" && wait_front AvatarRoomActivity 20; then
@@ -63,7 +62,9 @@ if tap_text "Make a character from this drawing" && wait_front AvatarRoomActivit
 else fail "did not reach the Avatar room: $(front)"; shot noavatar; fi
 F=$(adb shell "grep -rl joybrushDrawing /sdcard/Documents/JoyCreatorTest 2>/dev/null" | tr -d '\r' | head -1); echo "character file: $F"
 adb shell "cat '$F'" > /tmp/character.json
-python3 - "$A" "$B" <<'PY'
+cp /tmp/character.json "$OUT/character.json"
+python3 -c "import PIL" 2>/dev/null || pip3 install -q pillow --break-system-packages 2>&1 | tail -1
+python3 - "$A" "$B" "$OUT" <<'PY'
 import json, sys
 def say(ok, what): print("VERDICT", "PASS" if ok else "FAIL", what)
 try: d = json.load(open("/tmp/character.json", encoding="utf-8"))
@@ -80,10 +81,33 @@ def walk(o):
 walk(d)
 print("shapes", shapes, "by", by, "buttons", trigs)
 say("Aa" in shapes and "viseme" in by, "board %s is the mouth the voice picks for Aa" % sys.argv[1])
+# The pictures themselves: the body holds its own strokes only; each look holds the body and its own strokes.
+import base64, os
+from PIL import Image
+pics, looks = d.get("pictures", {}), {}
+def find(o):
+    if isinstance(o, dict):
+        if o.get("type") == "set" and any("shape" in k or "trig" in k for k in o.get("kids", [])):
+            for k in o["kids"]: looks["mouth" if "shape" in k else "face" if "trig" in k else "body"] = k.get("img")
+        for v in o.values(): find(v)
+    elif isinstance(o, list):
+        for v in o: find(v)
+find(d)
+ink, box = {}, {}
+for n, r in looks.items():
+    f = os.path.join(sys.argv[3], "look_%s.png" % n)
+    open(f, "wb").write(base64.b64decode(pics[r].split(",", 1)[1]))
+    a = Image.open(f).convert("RGBA").getchannel("A")
+    ink[n], box[n] = sum(a.histogram()[40:]), a.getbbox()
+print("ink", ink, "boxes", box)
+say(len(ink) == 3 and ink["body"] > 0 and ink["mouth"] > ink["body"] and ink["face"] > ink["body"],
+    "each look keeps the body and adds its own drawing: %s" % ink)
+say(bool(box.get("body")) and box["body"][1] > 1000, "the body leaves the other boards out: %s" % (box.get("body"),))
 say(bool(trigs) and sys.argv[2] in json.dumps(d, ensure_ascii=False), "board %s is a face button" % sys.argv[2])
 PY
+[ "$A" != "$B" ] && [ -n "$B" ] && pass "the boards have names of their own: $A, $B" || fail "the boards cannot be told apart: '$A' '$B'"
 if [ -n "$B" ] && has "$B"; then
-    tap_text "$B"; settle 2; shot face_pressed; pass "the face button is in the room"
+    pass "the face button is in the room"
 else fail "the face button '$B' is not on the room's first screen"; fi
 adb logcat -d | grep -E "FATAL EXCEPTION" | head -3
 echo "script done"

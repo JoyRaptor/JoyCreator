@@ -1,5 +1,5 @@
 # add_media through Joybot with a video and a sound (bot1f_add_media proved a picture), a missing file and a damaged one,
-# then one press of Undo for each thing he added. Over the computer bridge: no key, no model. Results: $OUT/result.txt.
+# then one press of Undo for the whole request. Over the computer bridge: no key, no model. Results: $OUT/result.txt.
 . "$HERE_LIB/lib_app.sh"
 R="$OUT/result.txt"
 res() { echo "$1" | tee -a "$R"; }
@@ -62,9 +62,9 @@ E=$(what refused); echo "after the refusals: $E"
 key KEYCODE_BACK; settle 8; for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot studio_with_media
 tap_text "btn_play" >/dev/null 2>&1; settle 4; shot playing; tap_text "btn_play" >/dev/null 2>&1; settle 2
-n=3; [ "$E" != "$S" ] && n=4
-for i in $(seq 1 $n); do tap_text "btn_undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 4; shot "undo_$i"; done
+# calls that come close together are one request, so one Undo (JoybotAgent BURST_MS): a single press must take all three off
+tap_text "btn_undo" >/dev/null 2>&1 || tap_text "Undo" >/dev/null 2>&1; settle 4; shot undo_once
 key KEYCODE_HOME; settle 6
-U=$(what undone); [ "$U" = "$B0" ] && res "PASS one Undo each took all of it off ($U)" || res "FAIL after $n Undos: $U, before: $B0"
+U=$(what undone); [ "$U" = "$B0" ] && res "PASS one Undo took the whole request off ($U)" || res "FAIL after one Undo: $U, before: $B0"
 adb logcat -d -b crash 2>/dev/null | grep -aq "$PKG" && res "FAIL a crash (logcat)" || res "PASS no crash"
 echo "script done"

@@ -65,6 +65,6 @@ if [ -n "$found" ]; then
     dump opened >/dev/null 2>&1; cp /tmp/ui.xml "$OUT/ui_opened.xml"
     words | head -30 > "$OUT/opened_words.txt"
     echo "INFO front after: $(front)"
-    if words | grep -q "Search by name"; then say "VERDICT FAIL opens: still on the Library after a tap on the old take (old_take_open.png)"
+    if words | grep -q "Shared in"; then say "VERDICT FAIL opens: still on the Library after a tap on the old take (old_take_open.png)"
     else say "VERDICT PASS opens: a tap on the old take opens it (opened_words.txt: $(head -3 "$OUT/opened_words.txt" | tr '\n' ' ' | cut -c1-120))"; fi
 fi

@@ -1,10 +1,16 @@
 # Edge hunt 12-22: a new person who presses Back at every step, says No to everything, and turns the phone. A shot of each
 # step; FAIL only for a crash, a dead end or a step that swallows Back. Emulator only (it wipes the app). Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
+# A clean start whatever ran before it on this emulator: the app wiped, the crash list and rotation put back.
+adb shell pm clear "$PKG" >/dev/null 2>&1; adb logcat -b all -c 2>/dev/null; adb shell settings put system user_rotation 0
+# run.sh installs with every permission granted; a new person has granted none.
+for q in CAMERA RECORD_AUDIO READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION READ_PHONE_STATE; do
+    adb shell pm revoke "$PKG" "android.permission.$q" >/dev/null 2>&1
+done
 RES="$OUT/result.txt"; : > "$RES"
 say() { echo "$1" | tee -a "$RES"; }
 F=/sdcard/Documents/JoyCreatorTest
-crashes() { adb logcat -d -b crash | grep -c "FATAL EXCEPTION"; }
+crashes() { adb logcat -d -b crash | grep -c "Process: $PKG"; }   # this app only: others fall over on a full phone
 front() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | grep -oE '[A-Za-z0-9_.]+/[A-Za-z0-9_.]+' | tr -d '\r'; }
 see() { shot "$1"; dump "$1"; echo "-- $1  front: $(front)"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -"${2:-14}"; }
 overlay() { adb shell am start -n "$PKG/com.fadcam.MainActivity" --es open_overlay "$1" >/dev/null 2>&1; settle "${2:-6}"; }

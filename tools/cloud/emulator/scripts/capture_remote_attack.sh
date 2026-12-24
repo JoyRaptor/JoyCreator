@@ -30,7 +30,10 @@ PY
 }
 CODE=$(read_code)
 [ -n "$CODE" ] && say "PASS the pairing code was read off the card" || say "FAIL no pairing code on the card"
-recording() { adb shell dumpsys activity services "$PKG" | grep -q "RecordingService" && echo yes || echo no; }
+# The recorder also runs for the idle picture, so "alive" is not "recording": count the takes it began.
+starts() { adb logcat -d -s RecordingService 2>/dev/null | grep -cE "Starting recording"; }
+STARTS0=$(starts)
+recording() { [ "$(starts)" -gt "$STARTS0" ] && echo yes || echo no; }
 
 # 1. A stranger on the same Wi-Fi: the way in is open, nothing else is.
 for u in live.m3u8 init.mp4 seg-1.m4s status camera/list audio/volume; do is "a stranger is refused /$u" "$(code_of "$BASE/$u")" 401; done
@@ -71,11 +74,17 @@ curl -s -o "$OUT/startB.txt" -b "$B" -X POST -H "$JSON" -d '{"want":"start"}' "$
 wait
 settle 14
 curl -s -b "$A" "$BASE/status" > "$OUT/status_rec.json"
-grep -q '"isRecording": true' "$OUT/status_rec.json" && say "PASS two Starts at once leave one take running" || say "FAIL no take is running after two Starts"
+grep -q -E '"isRecording": ?true' "$OUT/status_rec.json" && say "PASS two Starts at once leave one take running" || say "FAIL no take is running after two Starts"
+is "and this check sees a take that did start" "$(recording)" yes
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"start"}' "$BASE/recording/toggle" >/dev/null; settle 6
-curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": true' && say "PASS a late Start does not stop the take" || say "FAIL a late Start stopped the take"
+curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?true' && say "PASS a late Start does not stop the take" || say "FAIL a late Start stopped the take"
 
-# 6. The picture really plays in a real browser, with the internet out of reach.
+# 6. The picture really plays in a real browser, with the internet out of reach. The stream is kept to look at.
+mkdir -p "$OUT/stream"
+curl -s -b "$A" "$BASE/live.m3u8" > "$OUT/stream/live.m3u8"
+for f in $(grep -o 'init[^"]*\|seg-[0-9]*.m4s' "$OUT/stream/live.m3u8" | sort -u); do
+  curl -s -b "$A" -o "$OUT/stream/${f%%\?*}" "$BASE/$f"
+done
 pip install --quiet playwright >/dev/null 2>&1 || echo "pip install playwright failed"
 cat > /tmp/live.py <<'PY'
 import sys
@@ -100,7 +109,9 @@ with sync_playwright() as p:
         pg.wait_for_timeout(1000)
         a = pg.evaluate(look)
         if a[1] and a[2] >= 2: break
-    pg.wait_for_timeout(8000)
+    full = "(() => { const v = document.getElementById('video'), r = []; for (let i = 0; i < v.buffered.length; i++) r.push([v.buffered.start(i), v.buffered.end(i)]); return JSON.stringify({t: v.currentTime, ready: v.readyState, paused: v.paused, err: v.error && v.error.message, buffered: r}); })()"
+    for _ in range(8):
+        print("INFO video " + pg.evaluate(full)); pg.wait_for_timeout(1000)
     z = pg.evaluate(look)
     pg.screenshot(path=out + "/page_live.png")
     print(("PASS" if z[1] > 0 and z[0] - a[0] > 4 else "FAIL") + f" the live picture plays without the internet ({z[1]} wide, moved {z[0]-a[0]:.1f} s in 8 s)")
@@ -113,10 +124,20 @@ with sync_playwright() as p:
 PY
 python3 /tmp/live.py "$BASE" "$CODE" "$OUT" > "$OUT/live_run.txt" 2>&1 || say "FAIL the browser run could not complete (live_run.txt)"
 grep -E '^(PASS|FAIL|INFO)' "$OUT/live_run.txt" | tee -a "$OUT/result.txt"
+# Somebody who joins late: the start of the take is long gone from the phone's memory (30 s), so the recorder must be asked
+# for a whole picture, and must give it. Two people reading the list for 8 s, then the list and its newest pieces are kept.
+settle 25
+for i in 1 2 3 4 5 6 7 8; do curl -s -o /dev/null -b "$A" "$BASE/live.m3u8"; curl -s -o /dev/null -b "$B" "$BASE/live.m3u8"; sleep 1; done
+mkdir -p "$OUT/late"; curl -s -b "$A" "$BASE/live.m3u8" > "$OUT/late/live.m3u8"
+for f in $(grep -o 'init[^"]*\|seg-[0-9]*.m4s' "$OUT/late/live.m3u8" | sort -u); do curl -s -b "$A" -o "$OUT/late/${f%%\?*}" "$BASE/$f"; done
+whole=$(grep -c 'JOY-WHOLE' "$OUT/late/live.m3u8"); first=$(grep -o 'SEQUENCE:[0-9]*' "$OUT/late/live.m3u8" | cut -d: -f2)
+[ "${first:-0}" -gt 1 ] && [ "$whole" -ge 1 ] && say "PASS a late browser has a whole picture to begin with ($whole of the listed pieces, from piece $first)" || say "FAIL a late browser has nothing to begin with ($whole whole, from piece ${first:-none})"
+python3 /tmp/live.py "$BASE" "$CODE" "$OUT" > "$OUT/late_run.txt" 2>&1 || say "FAIL the late browser run could not complete (late_run.txt)"
+grep -E '^(PASS|FAIL) the live picture' "$OUT/late_run.txt" | sed 's/^\(PASS\|FAIL\) /\1 late: /' | tee -a "$OUT/result.txt"
 code_of -b "$A" -X POST -H "$JSON" -d '{"want":"stop"}' "$BASE/recording/toggle" >/dev/null; settle 8
-curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": false' && say "PASS Stop stops the take" || say "FAIL the take is still running after Stop"
+curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?false' && say "PASS Stop stops the take" || say "FAIL the take is still running after Stop"
 code_of -b "$B" -X POST -H "$JSON" -d '{"want":"stop"}' "$BASE/recording/toggle" >/dev/null; settle 6
-curl -s -b "$A" "$BASE/status" | grep -q '"isRecording": false' && say "PASS a late Stop does not start the camera" || say "FAIL a late Stop started the camera"
+curl -s -b "$A" "$BASE/status" | grep -q -E '"isRecording": ?false' && say "PASS a late Stop does not start the camera" || say "FAIL a late Stop started the camera"
 
 # 7. A crowd of idle connections: the phone keeps its head.
 PID=$(adb shell pidof "$PKG" | tr -d '\r')

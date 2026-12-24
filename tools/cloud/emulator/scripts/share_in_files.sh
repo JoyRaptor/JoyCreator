@@ -49,7 +49,7 @@ share_one() {
 echo "######## 1: a Joy Brush drawing"
 share_one "Dino walk.joybrush" application/octet-stream sharein_drawing
 echo "== top of the folder:"; adb shell "ls -p $F"
-tap_text "Open in Joy Brush" >/dev/null 2>&1; settle 8; shot sharein_drawing_opened
+tap_text "Open in JoyBrush" >/dev/null 2>&1; settle 8; shot sharein_drawing_opened
 adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
 
 echo "######## 2: a VisLab look"

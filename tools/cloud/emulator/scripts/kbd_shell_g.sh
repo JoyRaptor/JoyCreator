@@ -21,7 +21,7 @@ for n in 1 2; do
     probe "row072_$n"
     hub "Record sound, microphone"; scroll_tap "row_audio_advanced"; scroll_tap "Bitrate" 3
     probe "row074_$n"
-    fresh_main --es open_overlay library; tap_text "Sort, view and more"; settle 2; scroll_tap "Classic Records" 4; settle 5
+    fresh_main --es open_overlay library; tap_text "Sort, view and more"; settle 2; scroll_tap "Classic Library" 4; settle 5
     tap_text "Video options"; settle 3; scroll_tap "Rename" 5
     probe "row060_$n"
     adb shell am force-stop "$PKG"; settle 2

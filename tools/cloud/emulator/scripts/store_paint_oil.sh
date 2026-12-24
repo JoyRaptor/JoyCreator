@@ -25,32 +25,4 @@ adb logcat -d -s JoyBrushPerf:I JoyBrushPerf:W > "$OUT/bench_log.txt"; grep -E "
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -30 | tee "$OUT/crash.txt"
 sleep 8; bar; sleep 2; shot painted; dump painted; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml
 for w in "=Brushes" "=Brush" "=Layers" "=Colour"; do tap_text "$w" >/dev/null 2>&1 && { sleep 4; shot "open_${w#=}"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; key 4; sleep 2; }; done
-
-grep -q "painting TOTAL" && break
-    [ "$(adb logcat -d | grep -c 'FATAL EXCEPTION')" != 0 ] && break
-done
-adb logcat -d -s JoyBrushPerf:I JoyBrushPerf:W > "$OUT/bench_log.txt"; grep -E "TOTAL|refused" "$OUT/bench_log.txt" | tail -5
-adb logcat -d | grep -A12 "FATAL EXCEPTION" | head -30 | tee "$OUT/crash.txt"
-sleep 8; bar; sleep 2; shot painted; dump painted; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml
-for w in "=Brushes" "=Brush" "=Layers" "=Colour"; do tap_text "$w" >/dev/null 2>&1 && { sleep 4; shot "open_${w#=}"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; key 4; sleep 2; }; done
-
-# The floating recorder's Fan over the painting: open, recording, then drawing on top. Its windows are not in the screen's list, so it is
-# touched by place (1080 x 2220, tab at the right edge); a picture after every touch.
-adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow; adb shell appops set "$PKG" PROJECT_MEDIA allow
-adb shell am start-foreground-service -n "$PKG/com.fadcam.fadrec.ui.AnnotationService" 2>&1 | tail -1; sleep 8; bar; shot fan_tab
-adb shell dumpsys window windows | grep -A6 "Window{.*$PKG" | grep -E "Window\{|frame|mFrame" | head -30 | tee "$OUT/fan_windows.txt"
-T=${FAN_TAB:-"1066 1200"}
-adb shell input tap $T; sleep 3; shot fan_open
-adb shell input tap 832 1200; sleep 12; bar; shot fan_recording                      # Record, in the middle of the ring
-adb shell input tap $T; sleep 3; shot fan_open_recording
-adb shell input tap 830 1265; sleep 3; shot fan_drawing                               # the pencil's place in a take
-python3 - > /tmp/marks.sh <<'PY'
-import math
-def line(p):
-    for i, (x, y) in enumerate(p): print("input motionevent", "DOWN" if i == 0 else "UP" if i == len(p) - 1 else "MOVE", int(x), int(y))
-line([(735 + 175 * math.cos(a), 880 + 165 * math.sin(a)) for a in [-2.2 + 6.5 * i / 40 for i in range(41)]])
-PY
-adb push /tmp/marks.sh /data/local/tmp/marks.sh >/dev/null; adb shell input tap 640 1150; sleep 2; shot fan_yellow
-adb shell sh /data/local/tmp/marks.sh; sleep 3; bar; sleep 1; shot fan_marked
-adb shell input tap $T; sleep 3; bar; sleep 1; shot fan_marked_open
-[ -s "$OUT/painted.png" ] || ls "$OUT"/*painted.png   # the log's early lines may have rolled away; the picture is the result
+ls "$OUT"/*painted.png   # the log's early lines may have rolled away: the picture is the result

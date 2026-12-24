@@ -98,11 +98,16 @@ public class AudioExtractor {
                 // on EVERY editor open — it was the visible "loading the audio" wait.
                 // Disk-cache the tiny int[] (one byte-range value per 20ms bin) keyed by
                 // source identity so a project reopen loads it instantly.
-                int[] waveform = readWaveformCache(audioUri);
+                // Every piece of one recording gets the same array, so it is held and saved once (W1-P014).
+                String key = waveformCacheFile(audioUri).getName();
+                java.lang.ref.WeakReference<int[]> held = IN_USE.get(key);
+                int[] waveform = held == null ? null : held.get();
+                if (waveform == null) waveform = readWaveformCache(audioUri);
                 if (waveform == null) {
                     waveform = doGenerateWaveform(audioUri);
                     writeWaveformCache(audioUri, waveform);
                 }
+                IN_USE.put(key, new java.lang.ref.WeakReference<>(waveform));
                 final int[] result = waveform;
                 runOnMain(() -> callback.onWaveformReady(result));
             } catch (Throwable e) {
@@ -117,6 +122,8 @@ public class AudioExtractor {
     }
 
     private static final int WAVEFORM_CACHE_VERSION = 1;
+    /** Waves some clip still holds, by cache file name. */
+    private static final java.util.Map<String, java.lang.ref.WeakReference<int[]>> IN_USE = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * Cache file keyed by the URI string plus the source's length+mtime when it resolves

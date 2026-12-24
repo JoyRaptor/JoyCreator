@@ -43,6 +43,11 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("detect-store".equals(room)) {        // every older store, kills in a move, renamed films (DetectStoreProbe)
+            DetectStoreProbe.run(getApplicationContext(), getIntent());
+            finish();
+            return;
+        }
         if ("detect-hard".equals(room)) {         // Detect as someone really uses it; throwaway emulators only (DetectHardProbe)
             DetectHardProbe.run(getApplicationContext(), getIntent());
             finish();

@@ -182,6 +182,11 @@ camera 45 to 60 ms early with up to half the clicks missing (a full encoder lost
 - The camera's microphone stays open in a pause on Android 10 and later; a stopped one loses count of its samples.
 - A still screen is drawn again each second, and `media3-fadcam.patch` (FragmentedMp4Writer) keeps every sample's own time and closes no
   piece without a picture for ten seconds: Android 11's reader takes such a piece for the end of the film.
+- No length in a file is guessed: when a piece closes, a track whose next sample is not there yet keeps its last one for the next
+  piece. Android's own reader adds the lengths up and ignores where a piece says it begins; with a guess in every piece a still
+  screen's pictures ended long before its sound (28.8 s of 47). `StillScreenTest` reads a film that way. Two guesses are left: the
+  very end of a film, and a piece that the ten-second limit closes while one single sample waits (held back, there would be a piece
+  without a picture, which is worse; the still screen is drawn again each second, so it should hardly happen).
 - `LiveCutter`: a live picture begins where the film does.
 
 **Measure it.** `RecorderProofActivity` (debug builds) flashes and clicks by the phone's own clock while a recorder films it;

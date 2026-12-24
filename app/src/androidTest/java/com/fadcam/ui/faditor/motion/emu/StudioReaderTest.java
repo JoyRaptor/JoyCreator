@@ -181,6 +181,7 @@ public final class StudioReaderTest {
     /** ACC-1h: a title's, a sound's and a film clip's keyframes, heard, come to and changed. */
     private void keyframes() throws Exception {
         onMain(() -> {
+            t.picked().setPicking(false);                          // the group picked before; else a press adds or takes away
             com.fadcam.ui.faditor.keyframe.KeyframeSet k = title("THREE").getKeyframes();
             com.fadcam.ui.faditor.keyframe.Easing e = com.fadcam.ui.faditor.keyframe.Easing.LINEAR;
             k.getOrCreate("x").put(0, .2f, e);

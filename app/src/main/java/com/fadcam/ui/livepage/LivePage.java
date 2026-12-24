@@ -6,7 +6,9 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
 import android.graphics.Outline;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -15,6 +17,7 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.CompoundButton;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -25,7 +28,7 @@ import androidx.annotation.Nullable;
 import androidx.core.widget.TextViewCompat;
 
 import com.fadcam.R;
-import com.fadcam.ui.dialogkit.DialogJoybot;
+import com.fadcam.ui.faditor.RoomWallpaper;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.ai.ChatAssistantActivity;
@@ -130,6 +133,8 @@ public final class LivePage extends LinearLayout {
     private final List<Shown> all = new ArrayList<>();
     @Nullable private Choice open;
     private boolean held;
+    /** Studio's film doodles, on the empty canvas around the picture. */
+    private final RoomWallpaper print;
 
     public LivePage(@NonNull Context c, @NonNull CharSequence title, @NonNull Runnable back) {
         super(c);
@@ -137,6 +142,7 @@ public final class LivePage extends LinearLayout {
         setBackgroundColor(Studio.GROUND);
         setClickable(true);
         setFocusableInTouchMode(true);
+        print = new RoomWallpaper(c);
 
         LinearLayout top = new LinearLayout(c);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -158,10 +164,6 @@ public final class LivePage extends LinearLayout {
         addView(halves, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         stage = new FrameLayout(c);
         stage.setId(R.id.livepage_stage);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Studio.SUNK);
-        g.setCornerRadius(dp(CORNER_DP));
-        stage.setBackground(g);
         round(stage);
         halves.addView(stage);
         ScrollView scroll = new ScrollView(c);
@@ -176,21 +178,28 @@ public final class LivePage extends LinearLayout {
         arrange(0, 0);
     }
 
-    /** Joybot sits in the corner: these settings live with him too. */
+    /** Joybot's button as in Studio and every other room; his chat opens on these settings. */
     private static View joybot(Context c, CharSequence title) {
-        FrameLayout seat = new FrameLayout(c);
-        seat.setId(R.id.livepage_joybot);
-        DialogJoybot bot = new DialogJoybot(c);
-        bot.play("idle");
-        seat.addView(bot, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        SheetKit.label(seat, c.getString(R.string.livepage_ask_joybot, title));
-        seat.setOnClickListener(v -> {
+        ImageView joy = new ImageView(c);
+        joy.setId(R.id.livepage_joybot);
+        joy.setImageResource(R.drawable.joybot_neutral);
+        joy.setBackgroundResource(R.drawable.joybot_orb);
+        joy.setImageTintList(android.content.res.ColorStateList.valueOf(Studio.INK));
+        joy.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int p = SheetKit.dp(c, 4);
+        joy.setPadding(p, p, p, p);
+        SheetKit.label(joy, c.getString(R.string.livepage_ask_joybot, title));
+        SheetKit.press(joy);
+        com.fadcam.ui.lobby.arrival.JoybotOpen.markButton(joy);         // he flies out of here
+        joy.setOnClickListener(v -> {
             Context a = c;
             while (a instanceof ContextWrapper && !(a instanceof Activity)) a = ((ContextWrapper) a).getBaseContext();
             if (!(a instanceof Activity)) return;
-            RoomChat.open((Activity) a, v, new Intent(a, ChatAssistantActivity.class).putExtra(ChatAssistantActivity.EXTRA_ROOM, "LOBBY"));
+            RoomChat.open((Activity) a, v, new Intent(a, ChatAssistantActivity.class)
+                    .putExtra(ChatAssistantActivity.EXTRA_ROOM, "LOBBY")
+                    .putExtra(ChatAssistantActivity.EXTRA_STARTER_TEXT, c.getString(R.string.livepage_joybot_starter, title)));
         });
-        return seat;
+        return joy;
     }
 
     private int dp(float v) {
@@ -217,6 +226,17 @@ public final class LivePage extends LinearLayout {
         v.setClipToOutline(true);
     }
 
+    /** The same, on the part {@code seen} of a view larger than what shows of it. */
+    public static void round(@NonNull View v, @NonNull Rect seen) {
+        int r = SheetKit.dp(v.getContext(), CORNER_DP);
+        v.setOutlineProvider(new ViewOutlineProvider() {
+            @Override public void getOutline(View view, Outline o) {
+                o.setRoundRect(seen, r);
+            }
+        });
+        v.setClipToOutline(true);
+    }
+
     /** A glass pill of words for on top of the picture. */
     @NonNull
     public static TextView glass(@NonNull Context c, @NonNull CharSequence words, boolean mono) {
@@ -236,6 +256,19 @@ public final class LivePage extends LinearLayout {
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         post(() -> arrange(getWidth(), getHeight()));
+    }
+
+    /** The print runs from edge to edge behind the picture, as on Studio's canvas; never behind the choices. */
+    @Override protected void onDraw(@NonNull Canvas canvas) {
+        super.onDraw(canvas);
+        boolean wide = halves.getOrientation() == HORIZONTAL;
+        int w = wide ? stage.getRight() + dp(12) : getWidth(), h = wide ? halves.getHeight() : stage.getBottom() + dp(6);
+        if (w <= 0 || h <= 0) return;
+        int back = canvas.save();
+        canvas.translate(0, halves.getTop());
+        canvas.clipRect(0, 0, w, h);
+        print.draw(canvas, w, h);
+        canvas.restoreToCount(back);
     }
 
     private void arrange(int w, int h) {

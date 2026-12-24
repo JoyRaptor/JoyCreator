@@ -190,7 +190,7 @@
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:gravity="center"
-                android:text="rounded_corner"
+                android:text="rounded_corner" android:importantForAccessibility="no"
                 android:textSize="16sp"
                 android:textColor="@android:color/white"
                 android:fontFamily="@font/materialicons" />
@@ -211,7 +211,7 @@
             android:layout_height="32dp"
             android:layout_gravity="bottom|end"
             android:gravity="center"
-            android:text="south_east"
+            android:text="south_east" android:importantForAccessibility="no"
             android:textSize="18sp"
             android:textColor="#AAFFFFFF"
             android:fontFamily="@font/materialicons" />
@@ -220,6 +220,7 @@
     <!-- Minimized bubble (shown when minimized) -->
     <FrameLayout
         android:id="@+id/webcamBubble"
+        android:contentDescription="@string/webcam_overlay"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="@drawable/floating_button_bg"
@@ -229,7 +230,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="videocam"
+            android:text="videocam" android:importantForAccessibility="no"
             android:textSize="24sp"
             android:textColor="@android:color/white"
             android:fontFamily="@font/materialicons" />

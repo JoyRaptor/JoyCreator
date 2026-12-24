@@ -21,7 +21,8 @@ import com.fadcam.ui.faditor.Studio;
 final class ScreenLookView extends View {
 
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), picture = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG),
-            words = new Paint(Paint.ANTI_ALIAS_FLAG), name = new Paint(Paint.ANTI_ALIAS_FLAG);
+            words = new Paint(Paint.ANTI_ALIAS_FLAG), name = new Paint(Paint.ANTI_ALIAS_FLAG),
+            rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF film = new RectF(), screen = new RectF(), still = new RectF();
     private final Path round = new Path();
     @Nullable private Bitmap shot;
@@ -97,6 +98,14 @@ final class ScreenLookView extends View {
             name.setTextSize(SheetKit.dp(getContext(), 13));
             c.drawText(getContext().getString(R.string.screen_page_yours), screen.centerX(), screen.centerY(), name);
         }
+        c.restore();
+        // Black film on a dark canvas: a hairline says where it ends.
+        rim.setStyle(Paint.Style.STROKE);
+        rim.setStrokeWidth(SheetKit.dp(getContext(), 1));
+        rim.setColor(Studio.INK_OFF);
+        c.drawPath(round, rim);
+        c.save();
+        c.clipPath(round);
         c.translate(film.left, film.top);
         c.scale(film.width() / filmW, film.width() / filmW);
         stamp(c);

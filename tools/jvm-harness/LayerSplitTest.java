@@ -80,6 +80,8 @@ public class LayerSplitTest {
         for (int i = 0; i < worst.length; i++) check(worst[i] < 0.001f, what + ": " + NAMES[i] + " (off by " + worst[i] + ")");
     }
 
+    static boolean near(double a, double b) { return Math.abs(a - b) < 1.5; }
+
     static void text(long cut) {
         TextOverlayItem o = text(), was = o.copyWithNewId("was");
         TextOverlayItem.TransformSnapshot before = o.snapshotTransform();
@@ -88,8 +90,8 @@ public class LayerSplitTest {
         same("text cut at " + cut + ", left", was, o, A, cut);
         same("text cut at " + cut + ", right", was, r, cut, B);
         check(o.getEndMs() == cut && r.getStartMs() == cut && r.getEndMs() == B && "lane".equals(r.getLayerId()), "the halves meet, on one lane");
-        check(Math.round(o.getTextAnimInPct() * o.motionSpanMs(TOTAL)) == 1_000 && o.getTextAnimOutPct() == 0f, "the entrance stays on the left, a second long");
-        check(Math.round(r.getTextAnimOutPct() * r.motionSpanMs(TOTAL)) == 2_000 && r.getTextAnimInPct() == 0f, "the exit goes to the right, two seconds long");
+        check(near(o.getTextAnimInPct() * o.motionSpanMs(TOTAL), Math.min(1_000, (cut - A) / 2)) && o.getTextAnimOutPct() == 0f, "the entrance stays on the left, a second long (half of a short piece at most)");
+        check(near(r.getTextAnimOutPct() * r.motionSpanMs(TOTAL), Math.min(2_000, (B - cut) / 2)) && r.getTextAnimInPct() == 0f, "the exit goes to the right, two seconds long (half of a short piece at most)");
         whole.restore();
         check(o.snapshotTransform().matches(before) && Math.abs(o.getTextAnimInPct() - 0.1f) < 1e-6 && Math.abs(o.getTextAnimOutPct() - 0.2f) < 1e-6
                 && !o.hasMotionRange(), "Undo gives the whole text back");

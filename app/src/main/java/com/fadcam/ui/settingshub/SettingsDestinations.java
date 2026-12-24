@@ -14,7 +14,6 @@ import androidx.fragment.app.FragmentActivity;
 import com.fadcam.FLog;
 import com.fadcam.MainActivity;
 import com.fadcam.R;
-import com.fadcam.ui.AppearanceSettingsFragment;
 import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
@@ -80,7 +79,7 @@ final class SettingsDestinations {
             case WATERMARK:          over(a, new com.fadcam.ui.capture.StampPageFragment()); break;
             case LOCATION_EMBED:     over(a, new com.fadcam.ui.LocationPrivacySettingsFragment()); break;
             // ── appearance, notifications, security ──
-            case APPEARANCE:         over(a, new AppearanceSettingsFragment()); break;
+            case APPEARANCE:         over(a, new com.fadcam.ui.livepage.LookPageFragment()); break;
             case NOTIFICATIONS:      over(a, new com.fadcam.ui.livepage.NoticePageFragment()); break;
             case SECURITY:           over(a, new com.fadcam.ui.livepage.LockPageFragment()); break;
             // ── shortcuts and tools ──

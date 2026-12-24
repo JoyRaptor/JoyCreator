@@ -793,15 +793,15 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                 // overlay stack by themselves. Show them again over the lobby, rather than putting the
                 // classic Settings tab under them and a second Appearance on top.
                 final Fragment restoredTop = getSupportFragmentManager().findFragmentById(R.id.overlay_fragment_container);
-                final boolean fromHub = restoredTop instanceof com.fadcam.ui.AppearanceSettingsFragment
+                final boolean fromHub = (restoredTop instanceof com.fadcam.ui.AppearanceSettingsFragment
+                        || restoredTop instanceof com.fadcam.ui.livepage.LookPageFragment)
                         && getSupportFragmentManager().findFragmentByTag(com.fadcam.ui.settingshub.SettingsHubFragment.TAG) != null;
                 //  Ensure Settings tab selected (index 4)
                 if (!fromHub) switchFragment(4, false);
                 // Post to allow SettingsHomeFragment attach
                 new Handler(Looper.getMainLooper()).postDelayed(() -> {
                     try {
-                        final com.fadcam.ui.AppearanceSettingsFragment frag = fromHub
-                                ? (com.fadcam.ui.AppearanceSettingsFragment) restoredTop
+                        final Fragment frag = fromHub ? restoredTop
                                 : new com.fadcam.ui.AppearanceSettingsFragment();
                         if (fromHub) {
                             View overlay = findViewById(R.id.overlay_fragment_container);
@@ -1192,7 +1192,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
                             com.fadcam.ui.settingshub.SettingsHubFragment.open(this, false);
                             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                                 if (!isFinishing()) OverlayNavUtil.show(this,
-                                        new com.fadcam.ui.AppearanceSettingsFragment(), "AppearanceSettingsFragment");
+                                        new com.fadcam.ui.livepage.LookPageFragment(), "LookPageFragment");
                             }, 250);
                             break;
                         case "security":   // debug builds export this activity; Settings, then Security over it

@@ -265,6 +265,7 @@ jobs:
             keyframes) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyframesFilmTest ;;
             reader) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioReaderTest ;;
             messy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest ;;
+            cutshort) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             pictureshade) CLASSES=com.fadcam.ui.faditor.motion.emu.PictureShadeTest,com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             speedframe) CLASSES=com.fadcam.ui.faditor.motion.emu.SpeedFrameTimingTest ;;

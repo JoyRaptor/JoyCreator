@@ -60,7 +60,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 /**
  * A long, messy film, edited the way an impatient person does: cuts, deletes, copies, trims, transitions, lifts and set
@@ -87,7 +86,6 @@ public final class StudioMessyFilmTest {
     private String name;
     private Random dice;
     private final List<String> wrong = new ArrayList<>();
-    private final Set<String> always = new TreeSet<>();
 
     private void mess(int seed, boolean overlap, boolean gap) throws Exception {
         name = "mess-" + seed;
@@ -313,32 +311,24 @@ public final class StudioMessyFilmTest {
     // ── the state, as saved ──────────────────────────────────────────────
 
     private Map<String, String> state() {
-        String[] json = new String[2];
-        onMain(() -> {
-            ProjectStorage st = (ProjectStorage) field(a, "projectStorage");
-            json[0] = st.toJson((FaditorProject) field(a, "project"));
-            if (always.isEmpty()) {
-                SystemClock.sleep(20);
-                json[1] = st.toJson((FaditorProject) field(a, "project"));
-            }
-        });
-        if (json[1] != null) {
-            always.add("modified");
-            Map<String, String> one = flat(json[0]), two = flat(json[1]);
-            for (String k : differ(one, two)) always.add(k.substring(0, k.indexOf(' ')));
-        }
+        return state(a);
+    }
+
+    /** What a save would write now. */
+    static Map<String, String> state(FaditorEditorActivity a) {
+        String[] json = new String[1];
+        onMain(() -> json[0] = ((ProjectStorage) field(a, "projectStorage")).toJson((FaditorProject) field(a, "project")));
         return flat(json[0]);
     }
 
-    private Map<String, String> saved(String id) {
+    static Map<String, String> saved(String id) {
         ProjectStorage st = new ProjectStorage(MotionEmu.ins().getTargetContext());
         return flat(st.toJson(st.load(id)));
     }
 
-    private Map<String, String> flat(String json) {
+    static Map<String, String> flat(String json) {
         Map<String, String> out = new TreeMap<>();
         put("", JsonParser.parseString(json), out);
-        out.keySet().removeAll(always);
         out.keySet().removeIf(k -> k.toLowerCase(java.util.Locale.US).contains("modified") || k.contains("selectedClip"));
         return out;
     }
@@ -372,7 +362,7 @@ public final class StudioMessyFilmTest {
         return id.length() > 8 ? id.substring(0, 8) : id;
     }
 
-    private static List<String> differ(Map<String, String> x, Map<String, String> y) {
+    static List<String> differ(Map<String, String> x, Map<String, String> y) {
         List<String> out = new ArrayList<>();
         for (Map.Entry<String, String> e : x.entrySet()) {
             String v = y.get(e.getKey());
@@ -387,7 +377,7 @@ public final class StudioMessyFilmTest {
         if (!d.isEmpty()) wrong(what + ": " + few(d));
     }
 
-    private static String few(List<String> d) {
+    static String few(List<String> d) {
         StringBuilder b = new StringBuilder().append(d.size()).append(" differ: ");
         for (int i = 0; i < Math.min(7, d.size()); i++) b.append(d.get(i).length() > 220 ? d.get(i).substring(0, 220) : d.get(i)).append(" | ");
         return b.toString();
@@ -406,7 +396,7 @@ public final class StudioMessyFilmTest {
         t = (EditorTimelineView) field(a, "editorTimeline");
     }
 
-    private static ActivityScenario<FaditorEditorActivity> open(String id) {
+    static ActivityScenario<FaditorEditorActivity> open(String id) {
         return ActivityScenario.launch(new android.content.Intent(MotionEmu.ins().getTargetContext(), FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id));
     }
@@ -506,7 +496,7 @@ public final class StudioMessyFilmTest {
     // ── the film ─────────────────────────────────────────────────────────
 
     /** Eight clips (two of them film, one sped up, one slowed), five titles, two layers, two effects, three sounds; keys, links, groups. */
-    private static FaditorProject film(boolean overlap, boolean gap) throws Exception {
+    static FaditorProject film(boolean overlap, boolean gap) throws Exception {
         FaditorProject p = new FaditorProject("TEST-messy-" + overlap + "-" + gap);
         Timeline tl = p.getTimeline();
         File shot = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_messy.mp4");

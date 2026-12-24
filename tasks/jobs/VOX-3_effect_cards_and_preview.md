@@ -215,3 +215,29 @@ number in it) and `OldRecordings`; the note does not mention the sound yet.
 - 2026-12-24 AUD-slow closed: Media3 counts a speed from a piece's first frame; `SpeedFromCutEffect` counts it from the cut. `sound_sync_slow`: four pieces 29 to 65 ms early before, none after.
 - 2026-12-24 AUD-first closed: `OnTimeAudioEncoder` tells the last run-up packet it drops, `LeadPacket` puts it back in front of the finished file (new index behind everything, the old one freed last in one small write). Found on the way: the silence behind the sound was all stamped with one time, so the last three packets had no length; each has its own now, and `sound_sync` checks that the sound lasts as long as the film.
 - 2026-12-24 Awkward sound: FFmpeg's `-ac 1` to float adds the sides at 0.71 each and never holds back, so one side alone loses 3 dB, two alike gain 3, and two that run against each other are gone. `VoiceSides` makes the one voice now, and `LostVoice` gives a near-silent transcript a second try with one side turned over. FFmpeg's `deesser` blows up on anything over full scale (1 dB over in, 36 dB over out): a peak press and a hard cut stand before it, and sound below that comes through as it was. The cache version is `vox2-v3`. `SPEECH=<file> python tools/jvm-harness/run-voicepreview.py VoiceAwkwardTest`; `BAKE=<folder>` cleans every .wav in it to listen to.
+
+## After the restart (12-24, 11:05, the Studio STU worker)
+
+**Done, on joy-creator (0f7c6193eb):** the unlucky ways of repairing old recordings; voice clean-up on awkward sound (suite 441/0, run
+51616089707; the same app code compiled as 4abf222e01).
+
+**Owed on the Note 9:** queue entry `1502-stu-awkward-note9` was waiting in `C:\Temp\phone-queue\pending` at 10:52 (its apps are in
+`C:\Temp\phone-queue\apk\1502-stu-awkward-note9`, build 4999a3552). Read `results\1502-stu-awkward-note9\result.txt`: OldRecordingTest,
+OldRecordingDoorsTest, VoiceAwkwardPhoneTest. The voice fixes have not run on a phone yet: if VoiceAwkwardPhoneTest fails, look at the
+guard before the de-esser first (`VoiceCleanChains.OVER_THE_TOP`). Then correct the two STATE rows, and delete the entry's apk folder.
+
+**Half done, not landed: the sound drawer over other controls** (from owed-checks). Branch `claude/stu-drawer-wip`, four commits.
+- Upright: finished. The close-up of the sound makes room (`WordBarRoom`), and the drawer opens no lower than the play bar.
+- A phone on its side: a drawer stands beside the small window, between the play row and the tools (`DrawerPlace.chooseBesideWindow`,
+  `belowPlayRow`). This moves every object drawer there, not only the sound's.
+- Green on dc9cc5842e: `SoundDrawerRoomTest` 2/2 (run 51617379271; red on the old code, run 51613119996), suite 441/0 (51617425599).
+- **Not explained yet, so not landed:** the walks `stwide_side_drawers` (phone, 51617485778) and `stwide_tab_drawers` (tablet,
+  51617515253) each say "title: the picture froze twice", the tablet also "a double tap opens the drawer: sprite" (it passed in the
+  same run too).
+- **Next:** (1) run both walks on joy-creator without the branch; the same failures there mean they are not ours. (2) Look at the
+  pictures of both walks. (3) On a small phone (829 dp wide) little of the drawer is left under its two header lines: see whether
+  it can be better. (4) Rebase, suite, land, STATE and POINTS.
+
+**Waiting for others:** VOX-3a, 3d and 3f close when owed-checks sends its numbers and pictures. AUD-live2 (2 points) is as its row says.
+
+**Tools and pictures** that were only in a temp folder: the shared notes folder, `studio-worker-tools-20261224` (README there).

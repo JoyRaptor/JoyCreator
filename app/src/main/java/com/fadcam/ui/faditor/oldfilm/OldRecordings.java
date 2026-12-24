@@ -14,7 +14,7 @@ import com.fadcam.media.OldTakeTimes;
 import com.fadcam.playback.FragmentedMp4Remuxer;
 
 import java.io.File;
-import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashSet;
@@ -36,9 +36,10 @@ public final class OldRecordings {
     public interface Studio {
         /** Say it, with a button for {@code putRight}. */
         void offer(long worstMs, @NonNull Runnable putRight);
-        /** Every clip made from {@code was} plays {@code now}, in one step of Undo. */
-        void swap(@NonNull Uri was, @NonNull Uri now);
-        void working(boolean on);
+        /** Every clip made from {@code was} plays {@code now}, in one step of Undo. False when there is none any more. */
+        boolean swap(@NonNull Uri was, @NonNull Uri now);
+        /** @param percent of the copy; 100 = it is being made ready to play; -1 = done with it */
+        void working(int percent);
         void failed(boolean noRoom);
         /** Where the project keeps its own files; null when it is gone. */
         @Nullable File folder();
@@ -49,6 +50,7 @@ public final class OldRecordings {
     private final Studio studio;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<String> seen = new HashSet<>();
+    private volatile boolean closed;
 
     public OldRecordings(@NonNull Context context, @NonNull Executor work, @NonNull Studio studio) {
         app = context.getApplicationContext();
@@ -56,14 +58,17 @@ public final class OldRecordings {
         this.studio = studio;
     }
 
+    /** The editor closes: a copy on its way is stopped and taken away, and a note still on the screen does nothing more. */
+    public void close() { closed = true; }
+
     /** A film was brought in just now. Asked once for each while the editor is open. */
     public void cameIn(@Nullable Uri film) {
-        if (film == null || !seen.add(film.toString())) return;
+        if (closed || film == null || !seen.add(film.toString())) return;
         work.execute(() -> {
             OldTakeTimes.Found f = look(film);
             if (f == null || f.worstMs < WORTH_MS || f.moved < WORTH_PICTURES) return;
             FLog.i(TAG, "an old recording: " + f.moved + " of " + f.pictures + " pictures out of place, the worst by " + f.worstMs + " ms");
-            main.post(() -> studio.offer(f.worstMs, () -> putRight(film)));
+            main.post(() -> { if (!closed) studio.offer(f.worstMs, () -> putRight(film)); });
         });
     }
 
@@ -73,7 +78,8 @@ public final class OldRecordings {
             if ("file".equals(u.getScheme()) && u.getPath() != null) return OldTakeTimes.look(new File(u.getPath()));
             if (!"content".equals(u.getScheme())) return null;
             try (ParcelFileDescriptor d = app.getContentResolver().openFileDescriptor(u, "r")) {
-                return d == null ? null : OldTakeTimes.look(new File("/proc/self/fd/" + d.getFd()));
+                if (d == null) return null;
+                try (FileInputStream in = new FileInputStream(d.getFileDescriptor())) { return OldTakeTimes.look(in.getChannel()); }
             }
         } catch (IOException | RuntimeException e) {     // gone, or a cloud file that cannot be read out of order
             FLog.d(TAG, "not looked at: " + e);
@@ -82,45 +88,55 @@ public final class OldRecordings {
     }
 
     private void putRight(@NonNull Uri film) {
-        File folder = studio.folder();
+        File folder = closed ? null : studio.folder();
         if (folder == null) return;
-        studio.working(true);
+        studio.working(0);
         work.execute(() -> {
             File to = new File(folder, UUID.randomUUID() + ".mp4");
-            boolean done = false, noRoom = false;
+            FixedCopy.End end;
             try {
-                if (!folder.isDirectory() && !folder.mkdirs()) throw new IOException("no folder " + folder);
-                noRoom = !copy(film, to);
-                done = !noRoom && OldTakeTimes.repair(to) && OldTakeTimes.look(to) == null;
-            } catch (IOException | RuntimeException e) {
-                FLog.e(TAG, "an old recording could not be put right", e);
+                folder.mkdirs();
+                end = FixedCopy.make(new Film(film), to, folder.getUsableSpace(), () -> !closed, p -> main.post(() -> { if (!closed) studio.working(Math.min(99, Math.max(0, p))); }));
+            } catch (RuntimeException e) {      // the film's own app is gone, or takes its leave back
+                FLog.e(TAG, "an old recording could not be read", e);
+                end = FixedCopy.End.FAILED;
             }
-            if (done) {
+            final FragmentedMp4Remuxer ready = new FragmentedMp4Remuxer(app);
+            if (end == FixedCopy.End.DONE && !closed) {
+                main.post(() -> { if (!closed) studio.working(100); });
                 try {       // the preview jumps about in a version of it made for that, as with every recording of ours
-                    new FragmentedMp4Remuxer(app).remuxSync(to);
+                    ready.remuxSync(to);
                 } catch (RuntimeException | LinkageError e) {
                     FLog.w(TAG, "the copy plays as it is", e);
                 }
             }
-            if (!done && to.exists() && !to.delete()) FLog.w(TAG, "a copy was left: " + to.getName());
-            final boolean ok = done, room = noRoom;
+            FLog.i(TAG, "a fixed copy: " + end);
+            final FixedCopy.End how = end;
             main.post(() -> {
-                studio.working(false);
-                if (ok) studio.swap(film, Uri.fromFile(to)); else studio.failed(room);
+                if (!closed) studio.working(-1);
+                boolean plays = how == FixedCopy.End.DONE && !closed && studio.swap(film, Uri.fromFile(to));
+                if (how == FixedCopy.End.DONE && !plays) {      // the clip or the editor is gone: so goes the copy
+                    ready.getRemuxedFile(to).delete();
+                    to.delete();
+                }
+                if (!closed && (how == FixedCopy.End.NO_ROOM || how == FixedCopy.End.FAILED)) studio.failed(how == FixedCopy.End.NO_ROOM);
             });
         });
     }
 
-    /** False when the phone has no room for it. */
-    private boolean copy(@NonNull Uri from, @NonNull File to) throws IOException {
-        try (ParcelFileDescriptor d = app.getContentResolver().openFileDescriptor(from, "r")) {
-            if (d != null && d.getStatSize() > 0 && d.getStatSize() + (64L << 20) > to.getParentFile().getUsableSpace()) return false;
+    private final class Film implements FixedCopy.Film {
+        private final Uri uri;
+
+        Film(Uri uri) { this.uri = uri; }
+
+        @Override public long size() throws IOException {
+            try (ParcelFileDescriptor d = app.getContentResolver().openFileDescriptor(uri, "r")) { return d == null ? -1 : d.getStatSize(); }
         }
-        try (InputStream in = app.getContentResolver().openInputStream(from); FileOutputStream out = new FileOutputStream(to)) {
-            if (in == null) throw new IOException("cannot be opened: " + from);
-            byte[] b = new byte[1 << 16];
-            for (int n; (n = in.read(b)) > 0; ) out.write(b, 0, n);
+
+        @NonNull @Override public InputStream open() throws IOException {
+            InputStream in = app.getContentResolver().openInputStream(uri);
+            if (in == null) throw new IOException("cannot be opened: " + uri);
+            return in;
         }
-        return true;
     }
 }

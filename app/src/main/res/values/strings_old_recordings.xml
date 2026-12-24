@@ -3,6 +3,8 @@
     <!-- AUD-old: a screen recording from before 2026-12-24 brought into a Studio film. %1$s: seconds, such as 0.9 -->
     <string name="old_rec_offer">Older recording: its picture is up to %1$s s out of place.</string>
     <string name="old_rec_fix">Fix a copy</string>
+    <!-- %1$d: percent -->
+    <string name="old_rec_working">Fixing a copy… %1$d%%</string>
     <string name="old_rec_fixed">Picture fixed in a copy. Your recording stays as it was.</string>
     <string name="old_rec_no_room">Not enough space on the phone for a fixed copy.</string>
     <string name="old_rec_failed">That didn\'t work. Your recording is unchanged.</string>

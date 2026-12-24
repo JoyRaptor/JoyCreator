@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,9 +48,14 @@ public final class OldTakeTimes {
     /** Null when nothing is wrong with it, or it is not one of ours. */
     public static Found look(File f) throws IOException {
         try (RandomAccessFile r = new RandomAccessFile(f, "r")) {
-            Film film = read(r);
-            return film == null ? null : found(film);
+            return look(r.getChannel());
         }
+    }
+
+    /** The same for a film that is not a file of ours: Android hands it over open, and may not let its path be opened again. */
+    public static Found look(FileChannel r) throws IOException {
+        Film film = read(r);
+        return film == null ? null : found(film);
     }
 
     private static Found found(Film film) {
@@ -70,7 +76,7 @@ public final class OldTakeTimes {
     /** Puts every picture of {@code copy} where it was seen. The file keeps its size; only numbers in it change. */
     public static boolean repair(File copy) throws IOException {
         try (RandomAccessFile r = new RandomAccessFile(copy, "rw")) {
-            Film film = read(r);
+            Film film = read(r.getChannel());
             if (film == null) return false;
             for (int k = 0; k < film.pieces.size(); k++) {
                 Piece p = film.pieces.get(k);
@@ -89,24 +95,34 @@ public final class OldTakeTimes {
 
     // ── reading ──
 
-    private static Film read(RandomAccessFile r) throws IOException {
-        long size = r.length();
+    private static boolean fill(FileChannel r, byte[] into, int n, long at) throws IOException {
+        ByteBuffer b = ByteBuffer.wrap(into, 0, n);
+        while (b.hasRemaining()) {
+            int got = r.read(b, at + b.position());
+            if (got <= 0) return false;
+        }
+        return true;
+    }
+
+    /** Our header is a few hundred bytes and a piece's a few thousand; other people's may be as long as their films. */
+    private static final int MOST = 4 << 20;
+
+    private static Film whole(FileChannel r) throws IOException {
+        long size = r.size();
         Film film = null;
         byte[] head = new byte[16];
         for (long at = 0; at + 8 <= size; ) {
-            r.seek(at);
-            r.readFully(head, 0, 8);
+            if (!fill(r, head, 8, at)) break;
             ByteBuffer b = ByteBuffer.wrap(head);
             long n = b.getInt(0) & 0xFFFFFFFFL;
             int kind = b.getInt(4);
-            if (n == 1) { r.readFully(head, 8, 8); n = b.getLong(8); }
+            if (n == 1) { if (!fill(r, head, 16, at)) break; n = b.getLong(8); }
             if (n == 0) n = size - at;
             if (n < 8 || at + n > size) break;       // cut off by a crash: what is whole is read
             if (kind == MOOV || kind == MOOF) {
-                if (n > 64 << 20) return null;
+                if (n > MOST) return null;
                 byte[] box = new byte[(int) n];
-                r.seek(at);
-                r.readFully(box);
+                if (!fill(r, box, box.length, at)) break;
                 if (kind == MOOV) film = pictures(ByteBuffer.wrap(box));
                 else if (film == null) return null;
                 else if (!piece(film, ByteBuffer.wrap(box), at)) return null;
@@ -116,6 +132,14 @@ public final class OldTakeTimes {
         if (film == null || film.pieces.size() < 2) return null;
         work(film);
         return written(film) ? film : null;
+    }
+
+    private static Film read(FileChannel r) throws IOException {
+        try {
+            return whole(r);
+        } catch (IndexOutOfBoundsException | NegativeArraySizeException e) {
+            return null;        // a file in a bad way, and none of our making
+        }
     }
 
     private static final int MOOV = 0x6d6f6f76, MOOF = 0x6d6f6f66, TRAK = 0x7472616b, TKHD = 0x746b6864, MDIA = 0x6d646961, MDHD = 0x6d646864,

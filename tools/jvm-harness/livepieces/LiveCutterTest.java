@@ -37,14 +37,14 @@ public class LiveCutterTest {
 
     static byte[] picture(int n) { return new byte[]{0, 0, 0, 1, 0x65, (byte) n, 7, 0, 0, 1, 0x41, (byte) n}; }
 
-    /** Sound every 21.333 ms and 30 pictures a second, a whole one every two seconds, as a phone gives them. */
+    /** Sound every 21.333 ms and 30 pictures a second, a whole one every two seconds, by one clock, as our recorders give them (AUD-rec). */
     static List<P> film(int seconds, long soundFrom, boolean sound) {
         List<P> got = new ArrayList<>();
         LiveCutter c = cutter(got, true);
-        long nextSound = 5_000_000;
+        long nextSound = 9_000_000 + soundFrom;
         for (int i = 0; i < seconds * 30; i++) {
             long us = 9_000_000 + i * 1_000_000L / 30;
-            for (; sound && nextSound - 5_000_000 + soundFrom <= i * 1_000_000L / 30; nextSound += 21_333)
+            for (; sound && nextSound <= us; nextSound += 21_333)
                 c.add(0, ByteBuffer.wrap(new byte[]{1, 2, 3}), nextSound, false);
             c.add(1, ByteBuffer.wrap(picture(i)), us, i % 60 == 0);
         }
@@ -91,6 +91,13 @@ public class LiveCutterTest {
 
         f = film(3, 700_000, true);
         check(!only(read(f.get(0).data), 1).isEmpty(), "a microphone 0.7 s late is waited for");
+        check(near(only(read(f.get(0).data), 1).get(0).at, 700), "and its sound stands 0.7 s in, where it was heard");
+        for (long from : new long[]{12_000, 60_000, -5_000, -50_000}) {
+            all.clear();
+            for (P p : film(3, from, true)) all.addAll(only(read(p.data), 1));
+            long first = from >= 0 ? from : from + 21_333 * ((-from + 21_332) / 21_333);     // the first bit heard after the first picture
+            check(near(all.get(0).at, first / 1000.0) && joined(all), "sound " + from / 1000 + " ms from the first picture stays there (" + all.get(0).at / 48 + " ms)");
+        }
         f = film(4, 0, false);
         check(f.size() > 3 && f.get(0).ms >= 1500 && f.get(0).ms < 1600, "one that never comes is not (" + f.get(0).ms + ")");
 
@@ -140,6 +147,8 @@ public class LiveCutterTest {
         for (int i = 0; i < 20; i++) c.add(0, ByteBuffer.wrap(ready), i * 33_333L, i == 0);
         check(Arrays.equals(read(got.get(0).data).get(0).data, ready), "a picture that has lengths keeps them");
     }
+
+    static boolean near(long ticks, double ms) { return Math.abs(ticks / 48.0 - ms) < 1; }
 
     static boolean joined(List<S> l) {
         for (int i = 1; i < l.size(); i++) if (Math.abs(l.get(i - 1).at + l.get(i - 1).ticks - l.get(i).at) > 1) return false;

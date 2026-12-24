@@ -66,6 +66,13 @@ public class MusicScapeBigTextTest extends EdgeChecks {
                 int nameless = 0;
                 for (View s : all) if (s.getContentDescription() == null || s.getContentDescription().length() == 0) nameless++;
                 check(nameless == 0, tabs[n] + ": " + all.size() + " sliders, " + nameless + " with no name");
+                java.util.List<String> broken = new java.util.ArrayList<>();
+                find(panel, x -> {
+                    if (x instanceof android.widget.TextView && x.isShown() && ((android.widget.TextView) x).getLineCount() > 1
+                            && String.valueOf(((android.widget.TextView) x).getText()).matches("-?[0-9.]+")) broken.add("" + ((android.widget.TextView) x).getText());
+                    return false;
+                });
+                check(broken.isEmpty(), tabs[n] + ": every number is on one line " + broken);
             });
         }
         step("a slider moves", () -> {

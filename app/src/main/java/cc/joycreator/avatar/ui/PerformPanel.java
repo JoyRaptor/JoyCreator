@@ -210,7 +210,8 @@ public final class PerformPanel extends LinearLayout {
     private View voiceMeter;                                        // the bar under Hold to talk: how open the mouth is
     private FaceSheet faceSheet;                                    // the face's settings, behind the Face chip
     private boolean compact, walkOpen;
-    private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now
+    private final List<Hold> activeHolds = new ArrayList<>();                  // hold buttons with a finger on them now, or a reader's tap
+    private final java.util.Map<Hold, Lit> holdLook = new java.util.HashMap<>();
     private int faceWords = R.string.avatar_face;
     private final List<TextView> detailChips = new ArrayList<>();               // Mesh detail (P050): one chip per level, the character's lit
     private final List<TextView> aliveChips = new ArrayList<>();
@@ -265,8 +266,8 @@ public final class PerformPanel extends LinearLayout {
     public void bind(CharacterDoc doc, boolean takeBar) {
         boolean newStage = boundTakeBar == null || boundTakeBar != takeBar;
         boundTakeBar = takeBar;
-        for (Hold held : new ArrayList<>(activeHolds)) held.up();               // a hold button the rebuild takes away would never hear its finger lift
-        activeHolds.clear();
+        letGo();                                                               // a hold button the rebuild takes away would never hear its finger lift
+        holdLook.clear();
         column.removeAllViews();
         barBox.removeAllViews();
         buttonChips.clear();
@@ -1027,8 +1028,26 @@ public final class PerformPanel extends LinearLayout {
         void lit(boolean on);
     }
 
+    /** Every hold button up, and drawn so. */
+    private void letGo() {
+        for (Hold held : new ArrayList<>(activeHolds)) {
+            activeHolds.remove(held);
+            held.up();
+            Lit look = holdLook.get(held);
+            if (look != null) look.lit(false);
+        }
+    }
+
+    /** Another stage, or the app behind another: the button that lets go is out of reach, and a reader's tap has no finger to lift. */
+    @Override
+    public void onVisibilityAggregated(boolean visible) {
+        super.onVisibilityAggregated(visible);
+        if (!visible && activeHolds != null) letGo();                          // (null: the first call can come while the view is being made)
+    }
+
     /** A screen reader taps, it cannot hold: its tap holds the button down, and the next one lets go. A finger is unchanged. */
     private void holdByTap(TextView t, Hold h, Lit look) {
+        holdLook.put(h, look);
         androidx.core.view.ViewCompat.setAccessibilityDelegate(t, new androidx.core.view.AccessibilityDelegateCompat() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View v, androidx.core.view.accessibility.AccessibilityNodeInfoCompat i) {

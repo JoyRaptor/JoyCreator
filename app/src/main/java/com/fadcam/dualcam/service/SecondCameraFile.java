@@ -37,26 +37,27 @@ final class SecondCameraFile {
     private static final int BITRATE = 6_000_000;
 
     private final Context context;
-    private final RecordingClock clock = new RecordingClock();
+    private final RecordingClock clock;
     private WebcamEncoderPipeline encoder;
     private File file;
     private Uri uri;
     private ParcelFileDescriptor pfd;
     private boolean started;
 
-    private SecondCameraFile(Context context) {
+    private SecondCameraFile(Context context, RecordingClock clock) {
         this.context = context;
+        this.clock = clock;
     }
 
     /**
      * Gets the file and encoder ready, or null if this phone cannot. {@code mainFile} is the main
-     * recording inside the app, or null with {@code mainName} set when it is in the chosen folder.
+     * recording inside the app ({@code mainClock} its clock: both begin and pause together), or null with {@code mainName} set when it is in the chosen folder.
      */
     @Nullable
-    static SecondCameraFile open(@NonNull Context context, @NonNull SharedPreferencesManager prefs,
+    static SecondCameraFile open(@NonNull Context context, @NonNull RecordingClock mainClock, @NonNull SharedPreferencesManager prefs,
             @NonNull CameraManager cameras, @NonNull String cameraId,
             @NonNull Size film, @Nullable File mainFile, @Nullable String mainName, @NonNull Runnable writeFailed) {
-        SecondCameraFile out = new SecondCameraFile(context.getApplicationContext());
+        SecondCameraFile out = new SecondCameraFile(context.getApplicationContext(), mainClock);
         try {
             CameraCharacteristics about = cameras.getCameraCharacteristics(cameraId);
             StreamConfigurationMap map = about.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);

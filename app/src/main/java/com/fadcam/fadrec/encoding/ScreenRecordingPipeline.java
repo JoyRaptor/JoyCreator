@@ -94,10 +94,8 @@ public class ScreenRecordingPipeline {
     private long lastVideoSegmentBytes = 0L;
     private long lastAudioSegmentBytes = 0L;
     private static final double ROLLOVER_PREEMPT_THRESHOLD_RATIO = 0.95;
-    private boolean pendingRollover = false;
     private boolean awaitingKeyframeForRollover = false;
     private boolean rolloverInProgress = false;
-    private volatile boolean rolloverRequestedByDrain = false;
 
     // Cached formats for muxer recreation during segment rollover
     private MediaFormat cachedVideoFormat;
@@ -226,6 +224,12 @@ public class ScreenRecordingPipeline {
         }
     }
     private volatile boolean audioMuted = false;
+    /** The sound's thread and the pictures' both write to the file, and a new part replaces it. */
+    private final Object muxerLock = new Object();
+    /** Samples the sound encoder puts in front: taken off, or the sound is late by them. In microseconds. */
+    private long soundRunUpUs;
+    /** Pictures were left out in a pause: what follows them can be shown only from the next whole one on. */
+    private boolean needsWhole;
 
     // Timestamp management — the pause/rebase math now lives in RecordingClock
     // (spec Decision 3). This pipeline OWNS/drives the clock (start/pause/resume)
@@ -239,15 +243,18 @@ public class ScreenRecordingPipeline {
     // handed to this listener AFTER it is queued to the screen audio encoder, so
     // the webcam pipeline can encode the same audio into its own file.
     public interface AudioTap {
-        /** @param pcm buffer positioned/limited to the readable PCM; @param size bytes. */
-        void onPcm(ByteBuffer pcm, int size);
+        /** @param pcm buffer positioned/limited to the readable PCM; @param size bytes; @param heardAt when its first sample was heard ({@code System.nanoTime}) */
+        void onPcm(ByteBuffer pcm, int size, long heardAt);
     }
     private volatile AudioTap audioTap;
 
     // Second, independent PCM tap for the live recording visualizer (spec Phase 4). Kept separate
     // from audioTap (which the dual-stream webcam pipeline uses) so both can run at once. The
     // buffer is read through a duplicate on the sampler side, so tap order is irrelevant.
-    private volatile AudioTap visualizerAudioTap;
+    private volatile LookTap visualizerAudioTap;
+
+    /** The sound for a look drawn while recording: when it was heard does not matter to it. */
+    public interface LookTap { void onPcm(ByteBuffer pcm, int size); }
 
     /**
      * Builder for ScreenRecordingPipeline
@@ -477,8 +484,9 @@ public class ScreenRecordingPipeline {
         } else {
             mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath);
         }
+        mediaMuxer.leads(recordingClock.zero());
+        if (segmentNumber > 1) mediaMuxer.goesOn();
         mediaMuxer.setWriteFailureListener(writeFailureListener);
-        // FLog.d(TAG, "FragmentedMp4Muxer created");
     }
     
     /**
@@ -788,6 +796,8 @@ public class ScreenRecordingPipeline {
             
             audioEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
             audioEncoder.configure(audioFormat_encoder, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            soundRunUpUs = com.fadcam.ui.faditor.export.EncoderDelay.known(context, audioEncoder.getName(), Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1)
+                    * 1_000_000L / Constants.DEFAULT_AUDIO_SAMPLING_RATE;
             
             FLog.d(TAG, "Audio encoder initialized: AAC, " + sampleRate + "Hz, source=" + audioSource);
             
@@ -1092,10 +1102,10 @@ public class ScreenRecordingPipeline {
                 // Muxer setup
                 MediaFormat newFormat = videoEncoder.getOutputFormat();
                 cachedVideoFormat = newFormat; // Cache for rollover
-                videoTrackIndex = mediaMuxer.addTrack(newFormat);
-                // FLog.d(TAG, "Video track added: " + videoTrackIndex);
-
-                tryStartMuxer();
+                synchronized (muxerLock) {
+                    videoTrackIndex = mediaMuxer.addTrack(newFormat);
+                    tryStartMuxer();
+                }
 
             } else if (outputBufferIndex >= 0) {
                 ByteBuffer outputBuffer = videoEncoder.getOutputBuffer(outputBufferIndex);
@@ -1104,10 +1114,15 @@ public class ScreenRecordingPipeline {
                     bufferInfo.size = 0;
                 }
 
-                if (bufferInfo.size > 0 && !recordingClock.isPaused()) {
-                    // Normalize timestamp
-                    long presentationTimeUs = recordingClock.videoPtsUs(bufferInfo.presentationTimeUs);
-                    bufferInfo.presentationTimeUs = presentationTimeUs;
+                boolean whole = (bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                long at = bufferInfo.size > 0 ? recordingClock.videoPtsUs(bufferInfo.presentationTimeUs) : -1;
+                if (at >= 0 && needsWhole && !whole) {
+                    askForWhole();
+                    at = -1;
+                } else if (at >= 0) needsWhole = false;
+                else if (bufferInfo.size > 0) needsWhole = true;
+                if (at >= 0) {
+                    bufferInfo.presentationTimeUs = at;
 
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
@@ -1119,7 +1134,14 @@ public class ScreenRecordingPipeline {
                         continue;
                     }
                     writeHeld();
-                    mediaMuxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                    if (whole && awaitingKeyframeForRollover) {     // this picture begins the next file
+                        FLog.d(TAG, "Size limit reached, rolling over segment");
+                        awaitingKeyframeForRollover = false;
+                        rolloverSegment();
+                    }
+                    synchronized (muxerLock) {
+                        if (muxerStarted) mediaMuxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                    }
                     picturesWritten++;
 
                     // Track segment bytes for auto-splitting
@@ -1128,8 +1150,8 @@ public class ScreenRecordingPipeline {
 
                     // Check if we need to split the segment due to size
                     if (shouldSplitSegment()) {
-                        FLog.d(TAG, "Size limit reached, rolling over segment");
-                        rolloverSegment();
+                        awaitingKeyframeForRollover = true;
+                        askForWhole();
                     }
                 }
 
@@ -1146,11 +1168,24 @@ public class ScreenRecordingPipeline {
         } // end synchronized (encoderDrainLock)
     }
 
+    /** The next picture the encoder makes can be shown without the ones before it. */
+    private void askForWhole() {
+        try {
+            android.os.Bundle ask = new android.os.Bundle();
+            ask.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+            videoEncoder.setParameters(ask);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Could not ask for a whole picture; the next regular one will do", e);
+        }
+    }
+
     /** Once the file is open: the pictures that waited for it. */
     private void writeHeld() {
         while (muxerStarted && !held.isEmpty()) {
             HeldPicture p = held.poll();
-            mediaMuxer.writeSampleData(videoTrackIndex, p.data, p.info);
+            synchronized (muxerLock) {
+                mediaMuxer.writeSampleData(videoTrackIndex, p.data, p.info);
+            }
             picturesWritten++;
             segmentBytesWritten += p.info.size;
             lastVideoSegmentBytes += p.info.size;
@@ -1174,17 +1209,13 @@ public class ScreenRecordingPipeline {
             
             while (isRecording && !isStopped) {
                 if (recordingClock.isPaused()) {
-                    mic.rest();
-                    try {
-                        Thread.sleep(10);
-                    } catch (InterruptedException e) {
-                        break;
-                    }
+                    // The microphone stays open: it is emptied, or what it heard in the pause would come after it.
+                    if (mic.read(sound, 2048, () -> isRecording && !isStopped && recordingClock.isPaused()) <= 0) mic.rest();
                     continue;
                 }
                 
                 audioBuffer.clear();
-                int bytesRead = mic.read(sound, sound.length, () -> isRecording && !isStopped && !recordingClock.isPaused());
+                int bytesRead = mic.read(sound, 4096, () -> isRecording && !isStopped && !recordingClock.isPaused());
 
                 if (bytesRead > 0 && isRecording) {
                     audioBuffer.put(sound, 0, bytesRead);
@@ -1193,7 +1224,7 @@ public class ScreenRecordingPipeline {
                         zeroAudioBuffer(audioBuffer, bytesRead);
                     }
                     audioBuffer.limit(bytesRead);
-                    queueAudioData(audioBuffer, bytesRead);
+                    queueAudioData(audioBuffer, bytesRead, mic.heardAt());
                 }
             }
             if (mic.endedInSilence() && !audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
@@ -1207,19 +1238,42 @@ public class ScreenRecordingPipeline {
         }
     }
     
-    /**
-     * Queue audio data to encoder
-     */
-    private void queueAudioData(ByteBuffer audioData, int size) {
-        int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
-        if (inputBufferIndex >= 0) {
-            ByteBuffer inputBuffer = audioEncoder.getInputBuffer(inputBufferIndex);
-            inputBuffer.clear();
-            inputBuffer.put(audioData);
-
-            long presentationTimeUs = recordingClock.audioPtsUs();
-            audioEncoder.queueInputBuffer(inputBufferIndex, 0, size, presentationTimeUs, 0);
+    /** Sound for {@code encoder}, each piece stamped with when it was heard; what was heard in a pause is left out. */
+    static void feedSound(MediaCodec encoder, ByteBuffer pcm, int size, long heardAt, int rate, RecordingClock clock,
+                          java.util.function.BooleanSupplier on) {
+        long busySince = 0;
+        int offset = 0;
+        while (offset < size && on.getAsBoolean()) {
+            long heard = heardAt + offset / 2 * 1_000_000_000L / rate, from = clock.nextIn(heard);
+            if (from == Long.MAX_VALUE) return;
+            if (from > heard) {
+                offset += (int) Math.min(size - offset, ((from - heard) * rate / 1_000_000_000L + 1) * 2);
+                continue;
+            }
+            int index = encoder.dequeueInputBuffer(10000);
+            if (index < 0) {
+                // The encoder is full: the microphone keeps some for us, so it is waited for before a piece is given up.
+                long now = android.os.SystemClock.elapsedRealtime();
+                if (busySince == 0) busySince = now;
+                if (now - busySince < 2000) continue;
+                FLog.w(TAG, "The sound encoder takes nothing: " + (size - offset) + " bytes lost");
+                return;
+            }
+            busySince = 0;
+            ByteBuffer in = encoder.getInputBuffer(index);
+            in.clear();
+            int n = Math.min(size - offset, in.remaining());
+            n -= n % 2;
+            ByteBuffer piece = pcm.duplicate();
+            piece.limit(offset + n).position(offset);
+            in.put(piece);
+            encoder.queueInputBuffer(index, 0, n, clock.at(heard), 0);
+            offset += n;
         }
+    }
+
+    private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
+        feedSound(audioEncoder, audioData, size, heardAt, Constants.DEFAULT_AUDIO_SAMPLING_RATE, recordingClock, () -> isRecording && !isStopped);
 
         // Decision 4: tee the SAME PCM to the webcam pipeline. Reset the buffer's
         // position (the put() above advanced it) so the tap reads from the start.
@@ -1228,14 +1282,14 @@ public class ScreenRecordingPipeline {
             audioData.position(0);
             audioData.limit(size);
             try {
-                tap.onPcm(audioData, size);
+                tap.onPcm(audioData, size, heardAt);
             } catch (Exception e) {
                 FLog.w(TAG, "Audio tap failed", e);
             }
         }
 
         // Phase 4 live visualizer: feed the SAME PCM to the sampler (never a second AudioRecord).
-        AudioTap vizTap = visualizerAudioTap;
+        LookTap vizTap = visualizerAudioTap;
         if (vizTap != null) {
             audioData.position(0);
             audioData.limit(size);
@@ -1264,7 +1318,7 @@ public class ScreenRecordingPipeline {
      * watermark. Pass {@code source == null} to disarm. The GL call is posted to the render thread.
      */
     public void setLiveVisualizer(@Nullable GLWatermarkRenderer.OverlayFrameSource source,
-                                  @Nullable AudioTap pcmTap) {
+                                  @Nullable LookTap pcmTap) {
         this.visualizerAudioTap = pcmTap;
         final GLWatermarkRenderer.OverlayFrameSource src = source;
         if (glRenderHandler != null) {
@@ -1322,10 +1376,10 @@ public class ScreenRecordingPipeline {
             if (outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 MediaFormat newFormat = audioEncoder.getOutputFormat();
                 cachedAudioFormat = newFormat; // Cache for rollover
-                audioTrackIndex = mediaMuxer.addTrack(newFormat);
-                // FLog.d(TAG, "Audio track added: " + audioTrackIndex);
-
-                tryStartMuxer();
+                synchronized (muxerLock) {
+                    audioTrackIndex = mediaMuxer.addTrack(newFormat);
+                    tryStartMuxer();
+                }
                 
             } else if (outputBufferIndex >= 0) {
                 ByteBuffer outputBuffer = audioEncoder.getOutputBuffer(outputBufferIndex);
@@ -1334,17 +1388,17 @@ public class ScreenRecordingPipeline {
                     bufferInfo.size = 0;
                 }
                 
-                if (bufferInfo.size > 0 && muxerStarted && !recordingClock.isPaused()) {
-                    long presentationTimeUs = recordingClock.audioPtsUs();
-                    bufferInfo.presentationTimeUs = presentationTimeUs;
-                    
+                if (bufferInfo.size > 0) {
+                    bufferInfo.presentationTimeUs = Math.max(0, bufferInfo.presentationTimeUs - soundRunUpUs);
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
-
-                    mediaMuxer.writeSampleData(audioTrackIndex, outputBuffer, bufferInfo);
-
-                    segmentBytesWritten += bufferInfo.size;
-                    lastAudioSegmentBytes += bufferInfo.size;
+                    synchronized (muxerLock) {      // waits while a new part takes the old one's place
+                        if (muxerStarted) {
+                            mediaMuxer.writeSampleData(audioTrackIndex, outputBuffer, bufferInfo);
+                            segmentBytesWritten += bufferInfo.size;
+                            lastAudioSegmentBytes += bufferInfo.size;
+                        }
+                    }
                 }
                 
                 audioEncoder.releaseOutputBuffer(outputBufferIndex, false);
@@ -1386,7 +1440,7 @@ public class ScreenRecordingPipeline {
 
     private boolean shouldSplitSegment() {
         if (maxFileSizeBytes <= 0) return false;
-        if (pendingRollover || awaitingKeyframeForRollover || rolloverInProgress || rolloverRequestedByDrain) return false;
+        if (awaitingKeyframeForRollover || rolloverInProgress) return false;
         return segmentBytesWritten >= maxFileSizeBytes;
     }
 
@@ -1396,6 +1450,12 @@ public class ScreenRecordingPipeline {
      * and starts writing to the new file. Encoders keep running without interruption.
      */
     private void rolloverSegment() {
+        synchronized (muxerLock) {
+            rollOver();
+        }
+    }
+
+    private void rollOver() {
         try {
             FLog.i(TAG, "Auto-splitting: segment size limit reached, rolling over to next segment");
             FLog.d(TAG, "Current segment number: " + segmentNumber + ", rolling over to " + (segmentNumber + 1));
@@ -1523,6 +1583,7 @@ public class ScreenRecordingPipeline {
             return;
         }
         recordingClock.resume();
+        askForWhole();
         FLog.d(TAG, "Recording resumed");
     }
 

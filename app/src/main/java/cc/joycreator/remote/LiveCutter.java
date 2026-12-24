@@ -41,10 +41,8 @@ public final class LiveCutter {
         int id;
         long perSecond = 90_000;
         boolean picture;
-        boolean begun;
         long each;              // how long one bit of sound lasts, or nought for pictures
         long end;               // where the last piece ended
-        long zero;              // like the file, each track begins at nought
         final List<Sample> waiting = new ArrayList<>();
 
         long ticks(long us) {
@@ -63,6 +61,8 @@ public final class LiveCutter {
     private final Map<Integer, Track> tracks = new LinkedHashMap<>();
     private final Out out;
     private int made;
+    /** Pictures and sound begin at one nought: the first sample of either. */
+    private long zero = Long.MIN_VALUE;
 
     public LiveCutter(byte[] header, Out out) {
         this.out = out;
@@ -73,11 +73,8 @@ public final class LiveCutter {
     public synchronized void add(int track, ByteBuffer data, long us, boolean whole) {
         Track t = tracks.get(track + 1);
         if (t == null || !data.hasRemaining()) return;
-        if (!t.begun) {
-            t.begun = true;
-            t.zero = us;
-        }
-        us -= t.zero;
+        if (zero == Long.MIN_VALUE) zero = us;
+        us = Math.max(0, us - zero);
         if (!t.waiting.isEmpty()) {
             long since = us - t.waiting.get(0).us;
             boolean due = t.picture ? whole || since >= (made == 0 ? FIRST_US : PIECE_US) : since >= MOST_US;

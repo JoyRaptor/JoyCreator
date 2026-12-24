@@ -24,7 +24,7 @@ android {
             // arm64-v8a + armeabi-v7a with a universal APK
             isEnable = !isBundle
             reset()
-            include("armeabi-v7a", "arm64-v8a")
+            include("x86_64")
             isUniversalApk = true
         }
     }
@@ -47,7 +47,7 @@ android {
             debugSymbolLevel = "FULL"
             // whisper.cpp native build: arm64-v8a only for now (the sideload
             // target). armeabi-v7a can be re-added once arm64 is validated.
-            abiFilters += listOf("arm64-v8a")
+            abiFilters += listOf("x86_64")
         }
 
         externalNativeBuild {

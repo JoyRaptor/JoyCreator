@@ -289,3 +289,11 @@ remote copy holds more), so those stay. Every deleted branch's commits are insid
 notes folder (`hyg3a-deleted-branches-20261217.txt`), so `git branch <name> <sha>` brings any back. No remote branch was deleted, nothing was forced.
 
 Left (HYG3-a, 1 point): the 61 kept-by-git branches, the 6 backed-up STU-8 worktrees and the 7 with a change need their lane's word; D: folders need the owner's `safe.directory`.
+
+## 12-24 HYG3-a closed (front door + files)
+- Removed, with `git worktree remove` and no force, after checking that the commit is in joy-creator, the session is archived or gone and every loose file
+  is in joy-creator's history: beautiful-khorana, competent-perlman, infallible-euler, confident-sanderson, joybot-flight and joybot-play (C:\Temp). 33 to 27. Emulator pictures
+  that a record names, and the loose logs, are kept in `C:\Temp\kept-cloud-proof`.
+- 47 landed local branches deleted (names and SHAs in the orchestrator notes, `hyg3a-deleted-branches-20261224.txt`). 60 landed ones stay: git refuses them because their copy on GitHub holds more; they take no space.
+- Left on purpose: the running sessions' own copies; `avatar-parity-audit` (its session is open); `hopeful-borg-fixes` (all landed as 6d4dde79fb and later, its lane asked to clear it);
+  `jc-stu3a` and `jc-stu4looks` (three held queue entries use them); `jc-open`, `jc-fmp4`, `landscript` (in use today); four on D: (three landed; two are locked, and git needs the owner's `safe.directory` for the drive).

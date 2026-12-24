@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 304 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 20 |
 | FadCam freedom | 35 |
-| Library/files/safety | 14 |
+| Library/files/safety | 11 |
 | App-wide UI | 29 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 18 |
-| **Total** | **307** |
+| **Total** | **304** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 148.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -246,20 +246,20 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (14)
+## Library/files/safety (11)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
-| FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device **Done 12-24:** the three moved roots seen on a device (cloud emulator `fileb_roots` 51562766010, 14 of 14): each comes into the folder when the Library opens, and after the app is wiped each is still there once and the caption style is back in the app. The old FadCam recordings stay an owner question in the FILE-1 card; Bring in works for them today | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | BAK-c | Two phones on one synced folder: built and walked on the emulator 12-23 (BAK-2). Left: once with two real phones and a real sync app | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
-| HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
+| HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named **Done 12-24:** 6 more finished helper copies and 47 landed branches removed (names and SHAs in the orchestrator notes, `hyg3a-deleted-branches-20261224.txt`). What is left is in use, held for a queued check, or git's own refusal; listed in the HYG-3 card, with the hourly disk-care taking finished copies from now on | 0 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look. **12-11:** drawer toggles proven by an emulator test (fail-first); rotated-picture puppet pins (queue 358) and the job-99 batches (split per feature in STATE; queues 356, 357, 359) go by script; the owner looks are listed on the card | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
-| HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
+| HYG5-b | Re-prove inherited "~" rows; fix stale rows. **12-10 desk pass done** (19 upgraded on code + tests, 3 corrected). Left: **12-11:** 5 rows proven by tests (fonts, zip, relink, loudness, apply over adb; 3 bugs fixed on the way); the 21 rows still marked "~" need a device or owner look each (listed in STATE with what is missing) **Done 12-24:** the last rows a test can settle are settled (webcam bubble's buttons, Screenshot shortcut, generated slides, bake, puppet tape). Two rows keep "~" because only the owner can judge them: Avatar rigs and Point-at-video | 0 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
 | LIB-x1 | Export finished notice: **Watch** and **Show in Library**. **Built 12-17 for Studio (video and one frame), TextLab and screen recording** (one notice, `ui/library/ExportNotice`; emulator `lib_export_arrival` C: both buttons on the editor's notice, Show in Library opens the Library at the new card). **JoyBrush done 12-17 (jb-tools, EVD-f):** PNG, JPEG and board exports save into the Joy Creator folder and show this notice (Note 9 queue jbtools-evd-import-export-r7). Left: Avatar (shares only, saves nothing to the folder), VisLab (no export of its own), the Note 20 by the owner 12-22: nothing is left for a worker (Avatar only shares, VisLab has no export of its own). **Owner:** on your Note 20, export any video from Studio and tap Watch, then export again and tap Show in Library. | 1 | owner report 12-16 (export to Library) | owner |
 | LIB-v6 | Voice recordings and opening files (LIB-v1..v5, built 12-17, emulator `lib_open_voice` 16/16) tried on the owner's phone: Share after recording to the Claude app, the Library card, our player, Rename / Move, Joy Creator in another app's Open with | 2 | owner report 12-17 (voice recordings, open-with) | owner |
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -1132,6 +1132,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 capture-edges: Joybot's last landings walked silently on the Note 9 (queue 1360 r4, all passed), and too much shared at once (orchestrator's ask, opened and closed the same day): a huge or swelling .joy asks first, one with no room is refused whole, over 500 files get one question, 200 photos none. Found on the way and fixed: "Open in MusicScape / TitleScreen" on a shared look closed the card and opened nothing: 0
 - 2026-12-23 ACC-1c/d, Studio and Detect: slider names whole at the biggest text; bigger touch areas in the play row and on Detect's menu, look unchanged; a tap beside Undo no longer switches gap delete on: -2
 - 2026-12-23 front door: the first ten seconds landed (no flat wait, the lobby opens on your own work, nothing jumps); FIRST10-a added for the Note 9 comparison: +1
+- 2026-12-24 front door + files: FILE-b closed (-1; TextLab exports, caption styles and Avatar scenes seen coming into the folder and outliving a wiped app, `fileb_roots` 14/14), HYG3-a closed (-1; 6 helper copies, 47 landed branches), HYG5-b closed (-1; `hyg5b_rest` 6/6 on 51561717611, `OutsideWorldTest` 16/16 on 93928f9b9, `run-slideoffline` 128/0, `run-bakepop` and `run-puppet` green)
 - 2026-12-24 DR3-n closed (front door + files): the folder screen no longer says "Done. 0 projects are in your folder." beside "1 project is kept here."; the number is said once: -1
 - 2026-12-24 front door: finding things landed (a slip, a day, a kind, words said or written in it, Arabic as typed, what is in Trash, and why it matched; the app lock holds in the lobby's search), opened and closed the same day; FIND-a added for the owner: +1. The phone queue keeps one copy of a build however many entries use it
 - 2026-12-23 recorder, no rows: a camera take resumed with nothing on screen filmed nothing more (mended, `ResumeUnseenTest`); FadCam's old Orientation choice spoiled a screen film's first picture (mended); the settings pages wear Joybot's button and Studio's print (owner); 39 icons of the floating recorder are no longer read out as words. No points moved.

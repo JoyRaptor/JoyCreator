@@ -282,3 +282,9 @@ Limits: emulator only. The room set aside is proven by host tests (`JoyFolderTes
 can fill, Trash still works but the place is lost if the app is closed before there is room (the file comes back at the top).
 
 Seen and left: "Another copy" can't be opened as a project of its own; a half-copied photo opens with what it has and no word.
+
+## 12-24 FILE-b closed: the moved roots seen on a device (front door + files)
+- [x] Walk `fileb_roots` (cloud emulator 51562766010, 14 of 14). A finished TextLab export, a saved caption style and an Avatar scene are put where the
+  app used to keep them. Opening the Library brings each into the folder (`<folder>/`, `Supplies/Looks/<name>.caption.json`, `.joycreator/scene-drops/`).
+  The app is then wiped, as an uninstall does: each is still in the folder, once, and the caption style is back in the app.
+- Still the owner's to say: whether old FadCam recordings made before a folder was chosen come forward by themselves at the next start.

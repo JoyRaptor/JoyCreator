@@ -120,3 +120,8 @@ Still open: the whole-product pass, inherited "~" rows, and the many "Help: pend
 - [x] The gap closed the same day: a clip made longer swings on through the added time (`lfb_dangle` 51294469168). Swing keys of your own are left as they are.
 - [x] The two larger speech models, Balanced and Best wording: Note 9, queue 1362, both 7 of 7 words.
 - [ ] Left: generated slides (queue 1311), avatar rigs and the puppet tape (owner's feel), the bake row, point-at-video (needs a real face), the bubble's fade.
+
+**2026-12-24 (front door + files): the row is closed.**
+- [x] Webcam bubble's buttons fade, the Screenshot shortcut saves one picture: `hyg5b_rest` 6/6 (51561717611).
+- [x] Generated slides: `OutsideWorldTest` 16/16 on 93928f9b9, `run-slideoffline.sh` 128/128. Bake and puppet tape: `run-bakepop.sh`, `run-puppet.sh`, Note 9 queue 1018.
+- Two rows keep "~", for the owner only: Avatar rigs (needs the owner's own try) and Point-at-video (needs a real face).

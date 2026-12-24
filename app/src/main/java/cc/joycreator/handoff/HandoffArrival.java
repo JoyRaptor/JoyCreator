@@ -65,6 +65,7 @@ public final class HandoffArrival implements HandoffEngine.Listener {
     private final ViewGroup decor;
     private final HandoffSurfaceView layer;
     private boolean drawn, reporting, reported, gone;
+    private final java.util.List<Runnable> afterwards = new java.util.ArrayList<>();
     @Nullable private Room place;
     private long holdUntil, reportBy, stillSince;
     @Nullable private RectF lastRect;
@@ -211,6 +212,15 @@ public final class HandoffArrival implements HandoffEngine.Listener {
         });
     }
 
+    /**
+     * Run {@code then} once the show is off the screen (at once when it already is). Until then its layer covers the
+     * room and takes the touches, so anything that only stays a few seconds would come and go unreachable under it.
+     */
+    public void whenDone(@NonNull Runnable then) {
+        if (gone) { then.run(); return; }
+        afterwards.add(then);
+    }
+
     /** The room is closing (its onDestroy): the show ends with it. */
     public void drop() {
         if (gone) return;
@@ -244,5 +254,7 @@ public final class HandoffArrival implements HandoffEngine.Listener {
         gone = true;
         drawn = true;
         try { decor.removeView(layer); } catch (RuntimeException ignored) { /* the window is going */ }
+        for (Runnable then : afterwards) decor.post(then);
+        afterwards.clear();
     }
 }

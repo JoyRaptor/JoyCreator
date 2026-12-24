@@ -5893,9 +5893,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         }
         if (swap == null) return;
-        JoyToast.makeText(this, onPaper ? R.string.studio_drawing_on_paper : R.string.studio_drawing_see_through, Toast.LENGTH_LONG)
-                .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.COLOUR)
-                .action(getString(onPaper ? R.string.studio_drawing_hide_paper : R.string.studio_drawing_show_paper), swap).show();
+        final Runnable tap = swap;
+        final Runnable note = () -> {
+            if (isFinishing() || isDestroyed()) return;
+            JoyToast.makeText(this, onPaper ? R.string.studio_drawing_on_paper : R.string.studio_drawing_see_through, Toast.LENGTH_LONG)
+                    .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.COLOUR)
+                    .action(getString(onPaper ? R.string.studio_drawing_hide_paper : R.string.studio_drawing_show_paper), tap).show();
+        };
+        // the drawing arrives under Joybot's show, which takes every touch: the note waits for it to leave
+        if (handoffArrival != null) handoffArrival.whenDone(note); else note.run();
     }
 
     private void recordDrawingPaper(boolean wasOnPaper, @NonNull Runnable apply, @NonNull Runnable back) {

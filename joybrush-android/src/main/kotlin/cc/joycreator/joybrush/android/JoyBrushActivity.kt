@@ -789,8 +789,7 @@ class JoyBrushActivity : Activity() {
             launch(intent, REQUEST_BOARD_EXPORT)
         }, { why -> toast(why) },
         frost={ drawing,target -> boardBackdrop?.draw(drawing,target) },
-        refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) },
-        covering={ up -> coverForExport(up) }) }
+        refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) }) }
 
     private var loadingDrawing = true
     private var replacingDrawing = false
@@ -2930,12 +2929,6 @@ class JoyBrushActivity : Activity() {
         prefs.edit().putString(PREF_STRIP, placement.encode()).apply()
         strip.post { placeStrip() }
         reference.putBack()
-    }
-
-    /** The board's export sheet is see-through: the strip, the column and the boards' bars under it are put away. */
-    private fun coverForExport(up: Boolean) {
-        if (!chromeShown) return
-        for (v in listOfNotNull(strip, hairline, column.takeIf { columnOpen }, boardOverlay)) v.visibility = if (up) View.INVISIBLE else View.VISIBLE
     }
 
     /** Four fingers: the chrome fades out, or back in (170 ms). The drawing and the pinned reference are never touched. */

@@ -32,9 +32,6 @@ import cc.joycreator.joybrush.core.sprite.CellRoll
 import java.util.UUID
 import kotlin.math.*
 
-/** What a board's side icons need beside it (they stand 44 dp out, BoardChromeLayout). */
-private const val ICON_ROOM_DP = 48f
-
 /** UI-only board selection and transient previews. Content transactions belong to the canvas. */
 class BoardRuntimeController(private val context: Context, private val parent: FrameLayout, private val host: Host) {
     interface Host {
@@ -1075,16 +1072,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             val t = host.transform()
             val a = t.screenToDoc(0f, 0f); val b = t.screenToDoc(parent.width.toFloat(), parent.height.toFloat())
             val l = minOf(a.first, b.first); val tp = minOf(a.second, b.second); val r = maxOf(a.first, b.first); val bt = maxOf(a.second, b.second)
-            // Clear of the tool strip and the layer column, with room beside the board for its own icons.
-            val density = context.resources.displayMetrics.density
-            val holes = if (t.rotation != 0f) emptyList() else (parent as? BoardUnderChrome)?.holes.orEmpty()
-            val (onLeft, onRight) = holes.partition { it.exactCenterX() < parent.width / 2f }
-            val from = onLeft.maxOfOrNull { it.right }?.let { t.screenToDoc(it + ICON_ROOM_DP * density, 0f).first } ?: l
-            val to = onRight.minOfOrNull { it.left }?.let { t.screenToDoc(it - 8 * density, 0f).first } ?: r
             // An exact size when the caller chose one (a 512 px tile, 64 px sprite cells), else fitted to the screen.
-            val rect = if (exact != null) BoardPresetRect.centred(l, tp, r, bt, exact.first, exact.second, from, to)
-                else BoardPresetRect.fit(l, tp, r, bt, aspectW, aspectH, if (kind == BoardKind.SPRITE) columns else 1, if (kind == BoardKind.SPRITE) rows else 1,
-                    from, to)
+            val rect = if (exact != null) BoardPresetRect.centred(l, tp, r, bt, exact.first, exact.second)
+                else BoardPresetRect.fit(l, tp, r, bt, aspectW, aspectH, if (kind == BoardKind.SPRITE) columns else 1, if (kind == BoardKind.SPRITE) rows else 1)
             val id = UUID.randomUUID().toString(); pendingSelection = id; pendingClipHint = kind == BoardKind.ANIMATION
             if (tile) pendingTile = id
             edit { doc -> var first = true; val ids = { if (first) { first = false; id } else UUID.randomUUID().toString() }

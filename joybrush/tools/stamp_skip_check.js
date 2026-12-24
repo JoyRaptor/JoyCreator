@@ -2,7 +2,7 @@
 // A stamp's empty pixels are skipped (u_tightTip, jb_dab.vert jb_tightBox). The stroke buffer with the skip on must be byte for
 // byte the one with it off, over the Unibrush shapes that use it and random tips: every profile, quads and circles, corners,
 // thinness from round to razor, fade, anchor, grain, scale, far from the document's origin.
-//   CONTROL: a box a tenth too small must differ, so the comparison can fail.
+//   CONTROL: a box half as big must differ in a third of the cases that skip anything (a tiny tip is all edge), so the comparison can fail.
 //   USE: thin tips must really skip most of their square, or the check proves nothing about the speed.
 // Run: NODE_PATH=<bundled node_modules> node stamp_skip_check.js
 const fs = require('fs'), path = require('path');
@@ -12,7 +12,7 @@ const src = name => fs.readFileSync(path.join(root, name), 'utf8').replace(/\r\n
 const once = (s, a, b) => { if (s.split(a).length !== 2) throw Error('Expected one place: ' + a); return s.replace(a, b); };
 (async () => {
   const vert = src('jb_dab.vert'), frag = src('jb_dab.frag');
-  const small = once(vert, 'vec2 limit = axes * (reach + ', 'vec2 limit = 0.9 * axes * (reach + ');
+  const small = once(vert, 'vec2 limit = axes * (reach + ', 'vec2 limit = 0.5 * axes * (reach + ');
   const count = once(frag, 'float d = jb_contactCoverage();', 'float d = 1.0;');
   const { chromium } = require('playwright-core');
   const browser = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
@@ -87,7 +87,8 @@ const once = (s, a, b) => { if (s.split(a).length !== 2) throw Error('Expected o
         make({ name: 'razor', aspect: 1, radius: 40 }), make({ name: 'turned to the axes', aspect: .8, turn: 0 }),
         make({ name: 'far away', aspect: .8, ox: 65536, oy: -131072 }), make({ name: 'left alone: bell curve', profile: 4 }),
         make({ name: 'left alone: drawn curve', profile: 5 }), make({ name: 'left alone: taper', taper: .4 }),
-        make({ name: 'left alone: dual', dual: 2 }), make({ name: 'left alone: legacy', live: 0, meta: [0, 0, 0, 0] }),
+        make({ name: 'left alone: dual', dual: 2 }), make({ name: 'left alone: razor square that overflows', meta: [0, 0, 0, 0], corner: 16, aspect: 1, scale: .5, profile: 2, hardness: .5, anchor: -.6, tipGrain: true }),
+        make({ name: 'left alone: legacy', live: 0, meta: [0, 0, 0, 0] }),
       ];
       for (let k = 0; k < (+(CASES) || 400); k++) {
         const quadOn = rnd() < .7, tri = rnd() < .2;
@@ -114,7 +115,7 @@ const once = (s, a, b) => { if (s.split(a).length !== 2) throw Error('Expected o
     console.log(JSON.stringify(out, null, 1));
     const fails = [];
     if (out.wrong.length) fails.push(out.wrong.length + ' cases differ');
-    if (out.control < 50) fails.push('CONTROL: a box too small went unseen (' + out.control + ')');
+    if (!(out.control > out.used / 3)) fails.push('CONTROL: a box too small went unseen (' + out.control + ')');
     for (const n of ['nib', 'flat', 'ribbon']) if (!(out.skipped[n] > 60)) fails.push(n + ' skips only ' + out.skipped[n] + ' %');
     for (const [n, v] of Object.entries(out.skipped)) if (n.startsWith('left alone') && v !== 0) fails.push(n + ' was skipped');
     if (out.glError) fails.push('glError ' + out.glError);

@@ -322,6 +322,10 @@ public class GLWatermarkRenderer {
 
     // Reference to recording pipeline for timestamp synchronization
     private GLRecordingPipeline recordingPipeline;
+    /** Without a pipeline: the time a picture gets in the encoder, from the one it came with; below 0 = it is not encoded. */
+    @androidx.annotation.Nullable private volatile java.util.function.LongUnaryOperator stamps;
+
+    public void setStamps(@androidx.annotation.Nullable java.util.function.LongUnaryOperator s) { stamps = s; }
     private boolean isScreenRecording = false; // true for ScreenRecordingPipeline, false for GLRecordingPipeline
     /**
      * Screen recording only: the turn that lays a turned screen sideways into the file (null = drawn as captured). Set
@@ -666,6 +670,9 @@ public class GLWatermarkRenderer {
                     }
                     
                     presentationTimeNanos = ptsUs * 1000L;
+                } else if (stamps != null) {
+                    presentationTimeNanos = stamps.applyAsLong(cameraTimestamp);
+                    if (presentationTimeNanos < 0) return;      // no part of the film
                 } else {
                     // Fallback to camera timestamp (already in nanoseconds)
                     presentationTimeNanos = cameraTimestamp;

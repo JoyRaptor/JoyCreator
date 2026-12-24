@@ -662,6 +662,7 @@ public class ScreenRecordingPipeline {
                 glWatermarkRenderer = new GLWatermarkRenderer(
                         context, encoderInputSurface, "portrait", 0, screenWidth, screenHeight, true);
 
+                glWatermarkRenderer.setStamps(recordingClock::stamp);
                 glWatermarkRenderer.initializeEGL();
 
                 // The surface returned here is backed by GLWatermarkRenderer's internal
@@ -1593,7 +1594,7 @@ public class ScreenRecordingPipeline {
             return;
         }
         recordingClock.pause();
-        RecordingClock.rest(videoEncoder, true);
+        if (!glInitialized) RecordingClock.rest(videoEncoder, true);     // what is drawn asks the clock itself
         // FLog.d(TAG, "Recording paused");
     }
 
@@ -1605,8 +1606,16 @@ public class ScreenRecordingPipeline {
             return;
         }
         recordingClock.resume();
-        RecordingClock.rest(videoEncoder, false);
-        askForWhole();
+        if (glInitialized) {
+            // The screen may have changed in the pause and stand still now: the film goes on with what is on it.
+            glRenderHandler.post(() -> {
+                GLWatermarkRenderer r = glWatermarkRenderer;
+                if (r != null && isRecording && !isStopped) r.renderFrame(true);
+            });
+        } else {
+            RecordingClock.rest(videoEncoder, false);
+            askForWhole();
+        }
         FLog.d(TAG, "Recording resumed");
     }
 

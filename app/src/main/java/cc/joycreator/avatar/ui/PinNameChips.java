@@ -37,7 +37,7 @@ final class PinNameChips {
             String home = Reshape.pinHome(n.json, q);
             if (home.startsWith("pose:") && !worn.containsKey(home)) continue;           // (not on the picture either)
             final String id = q.optString("id"), own = PinName.own(q);
-            add(c, row, PinName.of(q, i), own, own != null, host, dp,
+            add(c, row, PinName.of(q, i), own, host, dp,
                     s -> host.partEdit(c.getString(R.string.avatar_step_pin_name), nid, (d, p) -> PinName.set(p, id, s)));
         }
         if (row.getChildCount() == 0) return;
@@ -52,15 +52,15 @@ final class PinNameChips {
         LinearLayout row = new LinearLayout(c);
         for (int i = 0; i < names.length; i++) {
             final int which = i;
-            add(c, row, names[i], names[i], false, host, dp,
+            add(c, row, names[i], names[i], host, dp,
                     s -> host.partEdit(c.getString(R.string.avatar_step_pin_name), sid, (d, p) -> PinName.setLimb(p, which, s)));
         }
         col.addView(MotionSections.label(c, c.getString(R.string.avatar_pin_names), dp));
         col.addView(MotionSections.scroll(c, row));
     }
 
-    private static void add(Context c, LinearLayout row, String shown, String own, boolean on, ShapeSections.Host host, float dp, java.util.function.Consumer<String> then) {
-        row.addView(MotionSections.chip(c, shown, on, c.getString(R.string.avatar_hover_pin_name, shown), dp,
+    private static void add(Context c, LinearLayout row, String shown, String own, ShapeSections.Host host, float dp, java.util.function.Consumer<String> then) {
+        row.addView(MotionSections.chip(c, shown, false, c.getString(R.string.avatar_hover_pin_name, shown), dp,
                 v -> host.askNameOrNone(c.getString(R.string.avatar_pin_name_title), own == null ? "" : own, then)));
     }
 }

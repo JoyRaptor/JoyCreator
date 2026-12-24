@@ -79,7 +79,7 @@ public class LookPageTest extends CameraRoomCase {
 
     private static View described(View v, String words) {
         if (v == null) return null;
-        if (v.isClickable() && v.getContentDescription() != null && words.contentEquals(v.getContentDescription())) return v;
+        if (v.isClickable() && v.isShown() && v.getContentDescription() != null && words.contentEquals(v.getContentDescription())) return v;
         if (v instanceof ViewGroup) {
             for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) {
                 View f = described(((ViewGroup) v).getChildAt(i), words);

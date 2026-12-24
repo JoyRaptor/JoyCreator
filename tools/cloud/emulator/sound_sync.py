@@ -373,8 +373,9 @@ def judge(path, plan):
             shift = 0.0 if -45 / p["speed"] <= ahead <= early else -ahead
             if shift or ahead > 10:
                 rows.append({"kind": "picture", "at": p["at"], "off": -ahead, "speed": p["speed"]})
-        spots = [(start, min(end, start + 160)), (max(start, end - 160), end)] if end - start < 2000 else \
-                [(start, start + 160)] + [(t, t + 160) for t in np.arange(start + 5000, end - 400, 5000)] + [(end - 160, end)]
+        n = 160 / min(1, p["speed"])   # as much of the source at any speed: 40 ms of it, one burst, fits in many places
+        spots = [(start, min(end, start + n)), (max(start, end - n), end)] if end - start < 2000 else \
+                [(start, start + n)] + [(t, t + n) for t in np.arange(start + 5000, end - n - 240, 5000)] + [(end - n, end)]
         for a, b in spots:
             if b - a < 50:
                 continue

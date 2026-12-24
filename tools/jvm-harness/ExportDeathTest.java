@@ -102,6 +102,9 @@ public class ExportDeathTest {
                 "the editor watches while its export progress shows");
         check(body(ed, "private void hideExportProgressStripe(").contains("stopExportDeathWatch()"),
                 "and stops when it hides");
+        String hidden = ed.substring(ed.indexOf("Runnable exportDeathWatch"), ed.indexOf("private void startExportDeathWatch("));
+        check(hidden.contains("Lifecycle.State.RESUMED") && hidden.indexOf("Lifecycle.State.RESUMED") < hidden.indexOf("onExportProcessDied()"),
+                "an editor behind Home leaves the death to be told when the person is back");
         String died = body(ed, "private void onExportProcessDied(");
         check(died.contains("exportUiOnError(") && died.contains("PROCESS_DIED"),
                 "a death in the editor becomes the usual failure dialog (it holds Retry)");

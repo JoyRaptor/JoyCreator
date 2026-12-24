@@ -19184,7 +19184,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             exportLiveness.reset();
             if (ExportService.lastExportVerdict(FaditorEditorActivity.this)
                     == com.fadcam.ui.faditor.export.ExportLiveness.Verdict.DIED) {
-                onExportProcessDied();
+                // Behind Home nobody sees the window, and telling it counts as told and ends the carrying on: left for
+                // the return (checkRunningExportState).
+                if (getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) onExportProcessDied();
+                else hideExportProgress();
             } else {
                 // It ended and the broadcast was missed: the ledger has the ending.
                 hideExportProgress();

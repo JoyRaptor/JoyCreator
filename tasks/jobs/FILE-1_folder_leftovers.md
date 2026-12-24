@@ -312,3 +312,21 @@ Read from the phone with nothing changed (`1454-filec-list4`). Every file and na
 - **Next step:** the queue runs `1990-filec-clean-a` to `-h` on the Note 9 (`STOP-note9` is set and the runner is off; the orchestrator restarts it). When 494 are done, close the row (POINTS, this card). Start the disk check again: tell everyone under 40 GB.
 - **Branch and commit:** worktree `happy-pike-f2b933`, `claude/happy-pike-edges`, nothing unlanded, no work in progress. No cloud run is going.
 - **Just before the restart (11:10):** C: 62.9 GB free (64,365 MB); memory file 34.6 GB, 5.3 GB of it in use (it was 41.8 GB at 09:46).
+
+## 12-24 LIB-HUNT: the Library under hard use (front door + files)
+Seven cases walked on the cloud emulator (Android 10) with the old app (51655073651, 51646699259) and the new one. No change to the lobby's look.
+
+| Case | The old app | Now | Walk, new app |
+|---|---|---|---|
+| 2,000 things to Trash | 551 still to go after ten minutes | 69 s; Undo 61 s, every name back | `libhunt_bulk` 6/6 (51675351217) |
+| Ten files shared in, one gone from its app | three came in, nothing said about the rest | nine come in, the tenth is named with the reason | `libhunt_ten` 7/7 (51659301403) |
+| A long share, stopped or touched beside the card | the card closed and the files went on unseen | the card stays, "Stop here" stops it, "21 of 200 saved" | `libhunt_stop` 8/8 (51666635746) |
+| Put back, the folder is gone | not proven on screen (leftovers in the Trash muddled that walk); the old folder code fails the host tests for it | the folder is made again; at the top, and said, if it can't be | `libhunt_back` 10/10 (51666635746) |
+| Two things with one name | the new name was not said; Undo changed a double space | the name it got is said; Undo gives the old name exactly | `libhunt_names` 6/6 (51659301403) |
+| Folder gone or access withdrawn | already right (LIB-MESS) | the same | `libmess_behind` 17/17 (51659301403), `libmess_denied` 9/9, `libmess_card` 12/12 (51659327906) |
+| A full phone | already right (LIB-MESS) | the same | `libmess_full` 9/9 (51659301403) |
+
+- [x] Also fixed: a file named only with signs keeps its kind ("Untitled.mp4", was "mp4"); Restore blames the folder only for the folder's own things.
+- [x] Older walks on the new app: `trash_gone`, `share_in_files`, `sharein_too_much`, `folder_trash` (51666635746), and the rename and Undo parts of `lib_keep_rename`.
+- [ ] LIB-HUNT-a: `lib_keep_rename` is 9 of 10 (51679714654). The walk slides Joybot's buttons over the player eight times and never reaches "Save this frame"; the row is still at "Rename". Either the walk's swipes or a row that jumps back to its start (`ChatPane.showChips` scrolls to 0 each time it is filled). Not settled. So saving a frame from there was not seen on this app.
+- Not seen on a real phone.

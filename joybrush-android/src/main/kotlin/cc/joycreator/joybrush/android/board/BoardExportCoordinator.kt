@@ -57,6 +57,17 @@ class BoardExportCoordinator(private val activity: Activity,
             setPadding(paddingLeft, 0, dp(12), 0)   // the words ran into the backing's right edge
         }
         cc.joycreator.joybrush.android.chrome.ChromeKit(activity).surface(paper,12f)
+        // The box follows where the export goes until the person ticks it themselves (SendPaper).
+        var paperTouched = false
+        paper.setOnClickListener { paperTouched = true }
+        fun followPaper() {
+            if(paperTouched) return
+            paper.isChecked = cc.joycreator.joybrush.core.chrome.SendPaper.ticked(format == Export.Format.STUDIO,
+                doc.paper.includeInExport, doc.paper.screenTransparent,
+                activity.getSharedPreferences(cc.joycreator.joybrush.android.CHROME_PREFS, Activity.MODE_PRIVATE)
+                    .getBoolean(cc.joycreator.joybrush.android.PREF_EXPORT_WITH_PAPER, true),
+                activity.intent?.hasExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT) == true)
+        }
         val container = FrameLayout(activity)
         container.addView(paper, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,dp(36),Gravity.TOP).apply { leftMargin = dp(14) })
         container.addView(sheet, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(236),Gravity.BOTTOM))
@@ -99,6 +110,7 @@ class BoardExportCoordinator(private val activity: Activity,
             }
         }
         refresh = {
+            followPaper()
             val scopes = when(board.kind) {
                 BoardKind.ANIMATION -> listOf(Export.Scope.ANIMATION,Export.Scope.RANGE,Export.Scope.FRAME)
                 BoardKind.CANVAS -> listOf(Export.Scope.BOARD,Export.Scope.ALL_IMAGES)

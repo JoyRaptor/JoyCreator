@@ -190,7 +190,7 @@ private const val PREF_NEW_PAPER = "new_drawing_paper"
 
 // JB-2.01: where the chrome remembers itself between visits — the strip's place, each tool's brush and size, the
 // pinned reference picture.
-private const val CHROME_PREFS = "joybrush_chrome"
+internal const val CHROME_PREFS = "joybrush_chrome"
 private const val PREF_STRIP = "strip"
 private const val PREF_TOOLS = "tools"
 /** GOTO-a: the paint bucket's settings ([cc.joycreator.joybrush.android.fill.BucketSettings.encode]). */
@@ -249,7 +249,7 @@ private const val DEFAULT_PAINT_ENGINE = "atlas"
 private const val PREF_EXPORT_WHOLE = "joybrush.exportWhole"
 private const val PREF_EXPORT_LAYERED = "joybrush.exportLayered"
 // A fresh key: the older "export_paper" may hold a value of another type from an earlier build.
-private const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
+internal const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
 /** EVD-f: exports go straight into the Joy Creator folder (true, the default) or to a place chosen each time. */
 private const val PREF_EXPORT_TO_FOLDER = "joybrush.exportToFolder"
 

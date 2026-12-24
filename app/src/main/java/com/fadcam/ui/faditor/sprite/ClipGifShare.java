@@ -60,7 +60,14 @@ final class ClipGifShare {
     private static File write(@NonNull Activity a, @NonNull SpriteSheetRenderer renderer,
                               @NonNull ClipGifPlan plan, @NonNull String name) throws Exception {
         if (plan.cells.length == 0) return null;
-        byte[] gif = SpriteClipGif.encode(renderer, plan);
+        // The room's own picture of a big sheet is a small one (a cell of 200 is 51 pixels wide in it): the GIF is drawn from the sheet itself.
+        SpriteSheetRenderer whole = renderer.isReduced() ? SpriteSheetRenderer.loadForFilm(a, renderer.sheet(), ClipGifPlan.MAX_SIDE * 2) : null;
+        byte[] gif;
+        try {
+            gif = SpriteClipGif.encode(whole != null ? whole : renderer, plan);
+        } finally {
+            if (whole != null) whole.recycle();
+        }
         File dir = new File(a.getCacheDir(), "clip-gif");
         if (!dir.isDirectory() && !dir.mkdirs()) return null;
         File f = new File(dir, name);

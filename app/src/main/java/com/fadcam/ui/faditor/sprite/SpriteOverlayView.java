@@ -287,9 +287,7 @@ public class SpriteOverlayView extends View {
         int cell = SpriteFrameResolver.resolveCellAt(sheet, o, currentTimeMs);
         float aspect = 1f;
         try {
-            android.graphics.Rect cr = cell != SpriteFrameResolver.NO_CELL
-                    ? renderer.cellRectBitmap(cell) : null;
-            if (cr != null && cr.height() > 0) aspect = cr.width() / (float) cr.height();
+            if (cell != SpriteFrameResolver.NO_CELL) aspect = renderer.cellAspect(cell);
         } catch (Exception ignored) { }
         if (!(aspect > 0f)) aspect = 1f;
         int hi = Math.max(1, Math.min(4096, Math.round(hNorm * frameH)));

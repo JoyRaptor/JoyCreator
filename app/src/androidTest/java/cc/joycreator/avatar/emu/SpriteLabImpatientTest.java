@@ -14,7 +14,7 @@ import com.fadcam.ui.faditor.gif.GifData;
 import com.fadcam.ui.faditor.gif.GifDecoder;
 import com.fadcam.ui.faditor.gif.GifEncoder;
 import com.fadcam.ui.faditor.model.FaditorProject;
-import com.fadcam.ui.faditor.sprite.SpriteClipGif;
+import com.fadcam.ui.faditor.sprite.ClipGifPlan;
 import com.fadcam.ui.faditor.sprite.SpriteFrameResolver;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
 import com.fadcam.ui.faditor.sprite.SpriteSheet;
@@ -81,19 +81,37 @@ public class SpriteLabImpatientTest extends ImpatientChecks {
         SpriteSheet.Preset clip = new SpriteSheet.Preset("hurried", "hurried");
         clip.type = "loop";
         for (int i = 0; i < 200; i++) { clip.frames.add(i); clip.weights.add(1); }
-        byte[] gif = SpriteClipGif.encode((SpriteSheetRenderer) get(a, "renderer"), clip, 10f);
-        GifData g = gif == null ? null : GifDecoder.decode(gif);
+        // as "Send as GIF" writes it
+        java.lang.reflect.Method write = Class.forName("com.fadcam.ui.faditor.sprite.ClipGifShare").getDeclaredMethod("write",
+                android.app.Activity.class, SpriteSheetRenderer.class, ClipGifPlan.class, String.class);
+        write.setAccessible(true);
+        File gif = (File) write.invoke(null, a, get(a, "renderer"), ClipGifPlan.of(clip.frames, clip.weights, 10f, clip.type), "hurried.gif");
+        GifData g = gif == null ? null : GifDecoder.decode(java.nio.file.Files.readAllBytes(gif.toPath()));
         check(g != null && g.frames.size() == 200, "as a GIF: " + (g == null ? "nothing" : g.frames.size() + " frames of " + g.width + " x " + g.height));
         if (g != null) {
             int wrong = 0;
             for (int i = 0; i < g.frames.size(); i++)
                 if (red(g.frames.get(i)[g.width * 2 + g.width / 2]) != even(i, 20) || red(g.frames.get(i)[g.width * 3 - 1]) != even(i, 20)) wrong++;
             check(wrong == 0, "every frame of it its own cell to the edge (" + wrong + " wrong)");
+            Bitmap one = Bitmap.createBitmap(g.frames.get(7), g.width, g.height, Bitmap.Config.ARGB_8888);
+            Emu.save(one, new File(out, "1-gif-frame.png"));
+            check(stripes(one) >= 27, "and as sharp as it was drawn (" + stripes(one) + " of 29 stripes' edges)");
         }
-        send(a, "2", 20, true);
+        send(a, "2", 20, true, cell, cell);
     }
 
     private static boolean even(int i, int cols) { return (i % cols + i / cols) % 2 == 0; }
+
+    /** How many of the 29 edges between a cell's fine stripes can be told. */
+    private static int stripes(Bitmap f) {
+        int turns = 0, w = f.getWidth(), y = f.getHeight() / 2;
+        boolean light = true;
+        for (int x = Math.round(w * 57f / 205); x < w * 147f / 205; x++) {
+            int l = Color.green(f.getPixel(x, y));
+            if (light ? l < 70 : l > 185) { light = !light; turns++; }
+        }
+        return turns;
+    }
 
     private static boolean red(int c) { return Color.red(c) > Color.blue(c); }
 
@@ -114,11 +132,11 @@ public class SpriteLabImpatientTest extends ImpatientChecks {
         check(s.getPresets().size() == 1 && s.getPresets().get(0).frames.size() == n, name + ": all " + n + " frames came in ("
                 + (s.getPresets().isEmpty() ? "one still picture" : s.getPresets().get(0).frames.size() + " on " + s.getCols() + " x " + s.getRows()) + ")");
         shot(name + "-lab");
-        send(a, name, 0, false);
+        send(a, name, 0, false, w, h);
     }
 
     /** Use in Studio, then the film in the middle of a frame: the colour of the cell Studio's own rule names, edge to edge. */
-    private void send(SpriteSheetEditorActivity a, String name, int cols, boolean stripes) throws Throwable {
+    private void send(SpriteSheetEditorActivity a, String name, int cols, boolean stripes, int cellW, int cellH) throws Throwable {
         Object clip = ui(() -> call(a, "inHand"));
         ui(() -> call(a, "useInStudio", clip));
         FaditorEditorActivity st = studio(1);
@@ -132,7 +150,21 @@ public class SpriteLabImpatientTest extends ImpatientChecks {
             int cell = SpriteFrameResolver.resolveCellAt(s, it, ms);
             boolean want = cols > 0 ? even(cell, cols) : cell % 2 == 0;
             Bitmap f = film(st, ms, name, null);
-            int w = f.getWidth(), h = f.getHeight(), other = 0, own = 0, in = Math.max(2, Math.min(w, h) / 100);
+            // where the sprite is in the film: all of it, but for a thin one, which has black round it
+            int l = f.getWidth(), t = f.getHeight(), r = -1, b = -1;
+            for (int y = 0; y < f.getHeight(); y++) for (int x = 0; x < f.getWidth(); x++) {
+                int q = f.getPixel(x, y);
+                if (Color.red(q) + Color.blue(q) < 120) continue;
+                l = Math.min(l, x);
+                t = Math.min(t, y);
+                r = Math.max(r, x);
+                b = Math.max(b, y);
+            }
+            check(r > l && b >= t, name + ": the sprite is in the film");
+            if (r <= l || b < t) return;
+            if (r - l > 60 && b - t > 60) check(Math.abs((r - l + 1f) / (b - t + 1f) * cellH / cellW - 1) < .03, name + ": in its own shape (" + (r - l + 1) + " x " + (b - t + 1) + ")");
+            f = Bitmap.createBitmap(f, l, t, r - l + 1, b - t + 1);
+            int w = f.getWidth(), h = f.getHeight(), other = 0, own = 0, in = Math.min(Math.max(2, Math.min(w, h) / 100), (Math.min(w, h) - 1) / 2);
             for (int i = 0; i < 40; i++) {
                 int x = in + (w - 1 - 2 * in) * i / 39, y = in + (h - 1 - 2 * in) * i / 39;
                 for (int q : new int[]{f.getPixel(x, in), f.getPixel(x, h - 1 - in), f.getPixel(in, y), f.getPixel(w - 1 - in, y)}) {
@@ -144,13 +176,7 @@ public class SpriteLabImpatientTest extends ImpatientChecks {
             check(own > 100 && other == 0, name + ": the film shows cell " + cell + " (" + (want ? "red" : "blue") + ") to its edges and nothing of the next one ("
                     + own + " right, " + other + " wrong of 160)");
             if (stripes) {
-                int turns = 0, y = Math.round(h * .5f);
-                boolean light = true;
-                for (int x = Math.round(w * 57f / 205); x < w * 147f / 205; x++) {
-                    int l = Color.green(f.getPixel(x, y));
-                    if (light ? l < 70 : l > 185) { light = !light; turns++; }
-                }
-                check(turns >= 27, name + ": and as sharp as it was drawn (" + turns + " of 29 stripes' edges)");
+                check(stripes(f) >= 27, name + ": and as sharp as it was drawn (" + stripes(f) + " of 29 stripes' edges)");
             }
         } finally {
             ui(() -> {

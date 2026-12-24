@@ -48,9 +48,10 @@ final class SheetToStudio {
         item.setTimeRange(at.startMs, at.endMs);
         item.setEndBehavior(at.endBehavior);
         if (empty) {
-            int k = BoardAttachPlan.canvasTimes(cellW, cellH);
-            line.addClip(canvas(projectDir, item.getEndMs(), cellW * k, cellH * k));
-            project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(cellW * k, cellH * k));
+            int[] film = BoardAttachPlan.canvas(cellW, cellH);
+            item.setSizeFraction(at.sizeFraction * film[2] / film[1]);
+            line.addClip(canvas(projectDir, item.getEndMs(), film[0], film[1]));
+            project.setCanvasPreset(CanvasPickerBottomSheet.customPresetKey(film[0], film[1]));
         }
         line.addSpriteOverlay(item);
         return true;

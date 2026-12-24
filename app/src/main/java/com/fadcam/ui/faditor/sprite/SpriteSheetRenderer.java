@@ -244,6 +244,8 @@ public final class SpriteSheetRenderer {
 
     @NonNull public Bitmap getBitmap() { return bitmap; }
 
+    @NonNull SpriteSheet sheet() { return sheet; }
+
     /** Source-image width/height (pre-sampling), for geometry in source space. */
     public int sourceWidth() { return Math.round(bitmap.getWidth() * sample); }
     public int sourceHeight() { return Math.round(bitmap.getHeight() * sample); }
@@ -281,6 +283,17 @@ public final class SpriteSheetRenderer {
         }
         Rect r = cellRectSource(sheet, sheet.sourceCell(0), sourceWidth(), sourceHeight());   // (the same whatever size it was decoded at)
         return r.height() <= 0 ? 1f : (float) r.width() / r.height();
+    }
+
+    /** The same for one cell: a sequence's frames each have their own; a sheet's as it was drawn, not rounded to the decoded pixels. */
+    public float cellAspect(int index) {
+        if (frames == null) {
+            Rect r = cellRectSource(sheet, sheet.sourceCell(index), sourceWidth(), sourceHeight());
+            return Math.max(1, r.width()) / (float) Math.max(1, r.height());
+        }
+        Bitmap b = frames.frame(index);
+        if (b == null || b.isRecycled()) b = bitmap;
+        return Math.max(1, b.getWidth()) / (float) Math.max(1, b.getHeight());
     }
 
     /** True when this renderer is backed by N files rather than one sliced image. */
@@ -352,19 +365,8 @@ public final class SpriteSheetRenderer {
      */
     @NonNull
     public RectF fitCell(int cellIndex, @NonNull RectF box) {
-        float cw, ch;
-        if (frames != null) {
-            Bitmap b = frames.frame(cellIndex);
-            if (b == null || b.isRecycled()) b = bitmap;
-            cw = Math.max(1, b.getWidth());
-            ch = Math.max(1, b.getHeight());
-        } else {
-            Rect r = cellRectBitmap(cellIndex);
-            cw = Math.max(1, r.width());
-            ch = Math.max(1, r.height());
-        }
-        float k = Math.min(box.width() / cw, box.height() / ch);
-        float w = cw * k, h = ch * k;
+        float aspect = cellAspect(cellIndex);
+        float h = Math.min(box.height(), box.width() / aspect), w = h * aspect;
         float cx = box.centerX(), cy = box.centerY();
         return new RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
     }

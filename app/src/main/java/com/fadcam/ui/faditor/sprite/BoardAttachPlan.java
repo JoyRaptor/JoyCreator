@@ -72,6 +72,15 @@ public final class BoardAttachPlan {
         return k;
     }
 
+    /** No side of a film is shorter than this: phones' video encoders refuse the rest (a GIF of 1001 x 3 made a film 12 pixels high). */
+    static final int FILM_SIDE = 144;
+
+    /** The film a sprite of this size makes on its own: {width, height, the sprite's own height in it}. A very thin sprite has room round it. */
+    public static int[] canvas(int w, int h) {
+        int k = canvasTimes(w, h);
+        return new int[]{Math.max(FILM_SIDE, w * k), Math.max(FILM_SIDE, h * k), h * k};
+    }
+
     /**
      * The id the sheet keeps in the project. A board sent twice into the same project must not share a sheet id (the
      * second would replace the first's pictures), so a taken id is swapped for a fresh one.

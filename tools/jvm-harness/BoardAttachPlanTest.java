@@ -74,6 +74,9 @@ public class BoardAttachPlanTest {
         check(one.endMs == 800 && "hold".equals(one.endBehavior), "a once clip is not repeated");
         check(BoardAttachPlan.canvasTimes(128, 128) == 6, "128 px sprites film at 768");
         check(BoardAttachPlan.canvasTimes(1080, 1920) == 1, "a big sprite keeps its size");
+        check(java.util.Arrays.equals(BoardAttachPlan.canvas(128, 128), new int[]{768, 768, 768}), "a square one fills its film");
+        check(java.util.Arrays.equals(BoardAttachPlan.canvas(1001, 3), new int[]{4004, 144, 12}), "a long thin one has room above and below: no encoder films 12 pixels");
+        check(java.util.Arrays.equals(BoardAttachPlan.canvas(1, 200), new int[]{144, 4000, 4000}), "a tall thin one has room beside it");
         for (int[] c : new int[][]{{33, 47}, {1, 1}, {16, 16}, {1001, 501}, {8, 900}}) {
             int k = BoardAttachPlan.canvasTimes(c[0], c[1]);
             check(k >= 1 && c[0] * k % 2 == 0 && c[1] * k % 2 == 0 && Math.max(c[0], c[1]) * k <= 4096,

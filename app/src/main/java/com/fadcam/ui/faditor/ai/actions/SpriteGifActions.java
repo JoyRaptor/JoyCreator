@@ -39,7 +39,7 @@ final class SpriteGifActions {
         SpriteSheet sheet = SpriteVideoActions.sheetRef(ctx, a.str("sheet"));
         SpriteSheet.Preset clip = SpriteVideoActions.presetRef(sheet, a.str("animation"));
         if (clip.frames == null || clip.frames.isEmpty()) throw new ActionError("The animation \"" + clip.name + "\" has no frames.");
-        SpriteSheetRenderer renderer = SpriteSheetRenderer.load(ctx.app, sheet);
+        SpriteSheetRenderer renderer = SpriteSheetRenderer.loadForFilm(ctx.app, sheet, 512);
         if (renderer == null) {
             throw new ActionError("The picture of the sprite sheet \"" + sheet.getName() + "\" can't be opened (moved or deleted?).");
         }

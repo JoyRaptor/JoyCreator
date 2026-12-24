@@ -14,7 +14,7 @@ finished() {   # finished <shape|film> <seconds>
 }
 bench shape
 finished shape 480
-adb logcat -d -s JoyBrushPerf:I JoyBrushShape:V JoyBrushCanvas:V JoyBrushMedia:V AndroidRuntime:E > "$OUT/bench_log.txt"
+adb logcat -d -s JoyBrushPerf:I JoyBrushShape:V JoyBrushPage:V JoyBrushSave:V JoyBrushCanvas:V JoyBrushMedia:V AndroidRuntime:E > "$OUT/bench_log.txt"
 shot shape_bench_end
 bench shapefilm
 sleep 7

@@ -171,6 +171,18 @@ public class TrashManager {
         return false;
     }
 
+    /** Many of the app's own plain files into the Trash in one go; returns those that went. */
+    public static List<File> moveAllToTrash(Context context, List<File> files, String subDirectory) {
+        List<File> went = new ArrayList<>();
+        if (context == null || files == null || files.isEmpty()) return went;
+        TrashStore s = classicEngine(context) ? null : store(context);
+        if (s == null || SharedPreferencesManager.getInstance(context).getTrashAutoDeleteMinutes() == TrashStore.AT_ONCE) {
+            for (File f : files) if (moveToTrash(context, Uri.fromFile(f), f.getName(), false, subDirectory)) went.add(f);
+            return went;
+        }
+        return s.moveInAll(files, subDirectory, System.currentTimeMillis());
+    }
+
     /** The source's size in bytes (0 when not known). */
     private static long sizeOf(@NonNull Context context, @NonNull Uri uri) {
         if ("file".equals(uri.getScheme())) {

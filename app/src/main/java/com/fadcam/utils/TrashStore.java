@@ -173,20 +173,50 @@ public final class TrashStore {
     public String moveIn(File src, String displayName, String sub, Progress p) {
         if (src == null || !src.isFile()) return null;
         String name = freeName(displayName, sub);
-        File to = new File(dir, name);
-        if (!moveByCopy && src.renameTo(to)) return name;
+        return moveTo(src, new File(dir, name), p) ? name : null;
+    }
+
+    private boolean moveTo(File src, File to, Progress p) {
+        if (!moveByCopy && src.renameTo(to)) return true;
         try {
             copy(new FileInputStream(src), to, src.length(), p);         // the original is only touched once the copy is whole
         } catch (IOException | RuntimeException e) {
-            return null;
+            return false;
         }
-        if (to.length() != src.length()) {
-            to.delete();
-            return null;
-        }
-        if (src.delete()) return name;
+        if (to.length() == src.length() && src.delete()) return true;
         to.delete();
-        return null;
+        return false;
+    }
+
+    /**
+     * Moves many plain files in at once, the list saved twice in all instead of once a file (hundreds took minutes). They are listed
+     * first and moved after: killed halfway, a listed one is still where it was, and none lies in the Trash unlisted.
+     * Returns the files that went.
+     */
+    public List<File> moveInAll(List<File> files, String sub, long now) {
+        synchronized (LOCK) {
+            List<File> went = new ArrayList<>();
+            List<TrashItem> all = load(), rows = new ArrayList<>();
+            List<File> from = new ArrayList<>();
+            java.util.Set<String> taken = new java.util.HashSet<>();
+            for (File f : files) {
+                if (f == null || !f.isFile()) continue;
+                String name = freeName(f.getName(), sub);
+                if (!taken.add(name)) continue;                          // two of one name in one go: the second stays, for the next go
+                from.add(f);
+                rows.add(new TrashItem(f.toURI().toString().replaceFirst("^file:/(?!/)", "file:///"), f.getName(), name, now, false, f.length()));
+            }
+            if (rows.isEmpty()) return went;
+            all.addAll(rows);
+            if (!save(all)) return went;
+            for (int i = 0; i < rows.size(); i++) {
+                File to = fileOf(rows.get(i));
+                if (moveTo(from.get(i), to, null)) went.add(from.get(i));
+                else all.remove(rows.get(i));
+            }
+            if (went.size() < rows.size()) save(all);
+            return went;
+        }
     }
 
     /** Copies {@code in} (closed after) into {@code to}, telling {@code p} as it goes. A part copy is removed on failure. */

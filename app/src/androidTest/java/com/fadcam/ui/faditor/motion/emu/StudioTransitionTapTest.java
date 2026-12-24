@@ -210,7 +210,12 @@ public final class StudioTransitionTapTest {
     // ── at rest ──────────────────────────────────────────────────────────
 
     private void rests() throws Exception {
-        Thread.sleep(4000);
+        // the sample pictures of the effects are made once after installing: not what an editor at rest costs
+        Field left = com.fadcam.ui.faditor.gltransitions.GlTransitionCardBaker.class.getDeclaredField("PENDING");
+        left.setAccessible(true);
+        for (int i = 0; i < 90 && ((AtomicInteger) left.get(null)).get() > 0; i++) Thread.sleep(1000);
+        MotionEmu.log("INFO  sample pictures still to make: " + left.get(null));
+        Thread.sleep(8000);
         int[] moving = new int[2];
         onMain(() -> cards(a.getWindow().getDecorView(), moving));
         AtomicInteger draws = new AtomicInteger();

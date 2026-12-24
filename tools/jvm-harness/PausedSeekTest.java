@@ -59,21 +59,22 @@ public class PausedSeekTest {
             Player p = new Player(60_000, 5_000);
             p.tick(5_000);
             p.tick(5_033);
-            check("a one-frame move is followed", p.pos == 5_033 && p.seeks == 1, "pos " + p.pos + " seeks " + p.seeks);
+            check("a one-frame move is followed", p.pos == 5_033 && p.seeks == 2, "pos " + p.pos + " seeks " + p.seeks);
             p.tick(5_034);
-            check("a one-millisecond move is followed", p.pos == 5_034 && p.seeks == 2, "pos " + p.pos);
+            check("a one-millisecond move is followed", p.pos == 5_034 && p.seeks == 3, "pos " + p.pos);
             p.tick(5_001);
-            check("a move backwards is followed", p.pos == 5_001 && p.seeks == 3, "pos " + p.pos);
+            check("a move backwards is followed", p.pos == 5_001 && p.seeks == 4, "pos " + p.pos);
         }
 
         // ── at rest: nothing is asked ─────────────────────────────────────────────────────
         {
             Player p = new Player(60_000, 5_000);
             for (int i = 0; i < 500; i++) p.tick(5_000);
-            check("500 ticks on the frame it already shows: no seek", p.seeks == 0, "seeks " + p.seeks);
+            check("500 ticks from a pause on the time it reports: asked exactly once (it may show the whole frame before it)",
+                    p.seeks == 1, "seeks " + p.seeks);
             p.tick(7_000);
             for (int i = 0; i < 500; i++) p.tick(7_000);
-            check("after one move, 500 ticks at rest: one seek in all", p.seeks == 1 && p.pos == 7_000, "seeks " + p.seeks);
+            check("after one move, 500 ticks at rest: one more seek in all", p.seeks == 2 && p.pos == 7_000, "seeks " + p.seeks);
         }
 
         // ── just paused: the player was playing and is a few ms off ───────────────────────

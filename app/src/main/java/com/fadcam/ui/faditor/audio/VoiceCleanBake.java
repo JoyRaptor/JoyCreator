@@ -28,7 +28,8 @@ import java.util.concurrent.Executors;
  * LocalVQE turns the room echo down through a 16 kHz copy ({@link RoomEcho}) (Java + ONNX
  * Runtime); the hum/ring finder listens to the cleaned sound; FFmpeg runs the notches and the mic
  * polish, measures loudness and applies it (Do it all, Windy outside), puts {@code startMs} of silence in front
- * and writes AAC. Voice is mono: a stereo source comes out as the same voice on both sides.</p>
+ * and writes AAC. Voice is mono: a stereo source comes out as the same voice on both sides, as loud as it was
+ * ({@link VoiceSides}).</p>
  */
 final class VoiceCleanBake {
     private static final String TAG = "VoiceCleanBake";
@@ -109,22 +110,31 @@ final class VoiceCleanBake {
         final DeepFilterNet.Cancel cancel = () -> job.cancelled;
         List<VoiceCleanChains.Step> steps = VoiceCleanChains.steps(request.chain);
         long spanMs = request.endMs - request.startMs;
-        long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 2 : 1)
+        // one for the sound as it comes (stereo: two, and then the one voice made of them), one for each step
+        long rawBytes = (spanMs + 1000) * 48L * 4 * (steps.contains(VoiceCleanChains.Step.NOISE) ? 4 : 3)
                 + (steps.contains(VoiceCleanChains.Step.WIND_CUT) ? (spanMs + 1000) * 48L * 4 : 0)
                 + (steps.contains(VoiceCleanChains.Step.ECHO) ? (spanMs + 1000) * (48L + 16L) * 4 : 0);
         if (app.getCacheDir().getUsableSpace() < rawBytes + (64L << 20))
             throw new IOException("Not enough free space for voice clean-up");
         File raw = File.createTempFile("vox-in-", ".f32", app.getCacheDir());
         File clean = File.createTempFile("vox-clean-", ".f32", app.getCacheDir());
+        File sides = new File(app.getCacheDir(), clean.getName() + ".sides");
         File voice16 = new File(app.getCacheDir(), clean.getName() + ".16k");
         File dry = new File(app.getCacheDir(), clean.getName() + ".dry");
         File calm = new File(app.getCacheDir(), clean.getName() + ".calm");
         try {
-            run(job, new String[]{"-nostdin", "-v", "error", "-y",
-                    "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
-                    "-i", input, "-vn", "-af", BakedAudioCache.spanTrim(request),
-                    "-ac", "1", "-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", raw.getPath()},
-                    progress, request.endMs, 0f, 0.08f);
+            // The source's own sides first: just added up they can take a voice away (VoiceSides).
+            run(job, extract(input, request, sides), progress, request.endMs, 0f, 0.08f);
+            int sideCount = VoiceSides.channels(sides.length(), Math.max(100, spanMs));
+            if (sideCount == 1) {
+                raw.delete();
+                if (!sides.renameTo(raw)) throw new IOException("The sound could not be put in place");
+            } else if (sideCount == 2) {
+                if (VoiceSides.toOne(sides, raw, () -> job.cancelled) < 0) FLog.i(TAG, "one side ran against the other and was turned over");
+            } else {
+                run(job, extract(input, request, raw, "-ac", "1"), progress, request.endMs, 0f, 0.08f);
+            }
+            sides.delete();
             if (raw.length() < 4 * 480) throw new IOException("No audio in this span");
             if (request.previewFromMs >= 0 && !request.stretch) {
                 // VOX-3b: the "before" of a preview, the same seconds untouched, cut from the same extracted sound
@@ -208,11 +218,22 @@ final class VoiceCleanBake {
             return found;
         } finally {
             raw.delete();
+            sides.delete();
             clean.delete();
             voice16.delete();
             dry.delete();
             calm.delete();
         }
+    }
+
+    /** The span's sound at 48 kHz, as raw floats. */
+    private static String[] extract(String input, BakedAudioCache.Request request, File to, String... more) {
+        List<String> a = new ArrayList<>(Arrays.asList("-nostdin", "-v", "error", "-y",
+                "-ss", String.format(Locale.US, "%.3f", BakedAudioCache.coarseSeekS(request)),
+                "-i", input, "-vn", "-af", BakedAudioCache.spanTrim(request)));
+        a.addAll(Arrays.asList(more));
+        a.addAll(Arrays.asList("-ar", "48000", "-c:a", "pcm_f32le", "-f", "f32le", to.getPath()));
+        return a.toArray(new String[0]);
     }
 
     private static String[] rawInput(File raw, String... rest) {

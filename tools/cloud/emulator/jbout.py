@@ -67,7 +67,11 @@ def shot(name):
 
 def pixels():
     """The screen as (w, h, bytes RGBA)."""
-    d = adb("exec-out", "screencap", raw=True)
+    for _ in range(5):                  # just after a wake or a restart the grab can come back empty
+        d = adb("exec-out", "screencap", raw=True)
+        if len(d) > 12:
+            break
+        time.sleep(3)
     w, h, _ = struct.unpack("<III", d[:12])
     return w, h, d[len(d) - w * h * 4:]
 

@@ -135,7 +135,9 @@ def lit(c):
 
 
 def faults(path, picture):
+    global DP
     im = Image.open(picture).convert("RGB")
+    DP = 315 / 160.0 * min(im.size) / 1080              # some walks halve the screen's size and its density
     vs = [v for v in front(read(path), im.width, im.height) if v.visible()]
     out, middling = [], 0
     for v in vs:

@@ -119,7 +119,16 @@ def first():
 def main_job(module, walk):
     """A room's main job as its own walk does it (spfirst, mtfirst), each step with what a screen reader is told."""
     import importlib
-    getattr(importlib.import_module(module), "walk_" + walk)()
+    m = importlib.import_module(module)
+    find = m.find
+
+    def seen_on_screen(words, nodes=None, exact=False):
+        """A room's name past the edge is in the list but not under a finger: with big text most of them are."""
+        w, h = j.size_now if getattr(j, "size_now", None) else (1080, 2220)
+        nodes = [n for n in (nodes if nodes is not None else j.ui()) if 0 < n.cx < w and 0 < n.cy < h]
+        return find(words, nodes, exact)
+    m.find = seen_on_screen
+    getattr(m, "walk_" + walk)()
 
 
 def capture():

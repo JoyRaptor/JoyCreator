@@ -104,4 +104,17 @@ if resumed | grep -q FaditorEditorActivity; then echo "CHECK Studio opens: PASS"
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 2; done
 shot studio_from_detect
 if dump_has "3 marks"; then echo "CHECK Studio holds the 3 moments as marks: PASS"; else echo "CHECK Studio holds the 3 moments as marks: LOOK (studio_from_detect.png)"; fi
+
+# The film goes away (deleted, moved out of the app): its moments are left out and the person is told, Studio does not open on nothing
+key 3; settle 2
+adb shell rm -f "/data/data/$PKG/files/seed/take.mp4"
+adb shell am force-stop "$PKG"; launch_app; settle 9
+open_overlay detect
+tap_text "Detect's Story Board" >/dev/null 2>&1; settle 7
+adb logcat -c
+tap_text "Send to Studio" >/dev/null 2>&1; settle 2
+shot film_gone
+settle 8
+if resumed | grep -q FaditorEditorActivity; then echo "CHECK a moment whose film has gone does not open an empty Studio: FAIL"; else echo "CHECK a moment whose film has gone does not open an empty Studio: PASS"; fi
+adb logcat -d -s StoryBoard:I | tail -2
 echo "script done"

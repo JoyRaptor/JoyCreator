@@ -126,10 +126,10 @@ public final class JoyTrashBridge {
 
     /**
      * What Restore or Undo did, in words: how many came back of how many, and any that are now called or kept otherwise.
-     * With the folder out of reach it says that, and that nothing in it has gone.
+     * With the folder out of reach it says that, and that nothing in it has gone ({@code folderOnly}: all of them were the folder's).
      */
-    public static String saidBack(Context c, int back, int total, List<String[]> elsewhere) {
-        if (back == 0 && JoyFolderHome.isChosen(c) && !JoyFolderHome.isReachable(c)) return c.getString(com.fadcam.R.string.library_empty_away);
+    public static String saidBack(Context c, int back, int total, List<String[]> elsewhere, boolean folderOnly) {
+        if (back == 0 && folderOnly && JoyFolderHome.isChosen(c) && !JoyFolderHome.isReachable(c)) return c.getString(com.fadcam.R.string.library_empty_away);
         StringBuilder s = new StringBuilder(back == total
                 ? c.getResources().getQuantityString(com.fadcam.R.plurals.trash_done_restored, back, back)
                 : c.getString(com.fadcam.R.string.trash_done_restored_part, back, total));

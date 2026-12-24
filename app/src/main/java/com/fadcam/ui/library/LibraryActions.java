@@ -676,7 +676,7 @@ final class LibraryActions {
             final int n = back;
             final int total = added.size() - gone.size();
             String lost = gone.isEmpty() ? "" : app.getResources().getQuantityString(R.plurals.trash_gone_undo, gone.size(), gone.size());
-            String msg = total == 0 ? lost : com.fadcam.joyfolder.studio.JoyTrashBridge.saidBack(app, n, total, elsewhere) + (lost.isEmpty() ? "" : " " + lost);
+            String msg = total == 0 ? lost : com.fadcam.joyfolder.studio.JoyTrashBridge.saidBack(app, n, total, elsewhere, saf.isEmpty() && own.isEmpty()) + (lost.isEmpty() ? "" : " " + lost);
             MAIN.post(() -> done.onDone(msg, n > 0));
         });
     }

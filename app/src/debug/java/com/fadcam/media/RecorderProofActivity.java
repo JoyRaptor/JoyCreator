@@ -36,9 +36,11 @@ import java.io.File;
  * {@code dumpsys SurfaceFlinger --latency}). tools/cloud/emulator/recorder_sync.py compares that with the file.
  *
  * <pre>am start -n com.fadcam.beta/com.fadcam.media.RecorderProofActivity -e what camera|screen|voice --ei seconds 30 [--ei every 1500] [-e sound microphone|internal]
- *     [--ei pause_at 10 --ei pause_for 3] [--ei split_mb 4] [--ez busy true]</pre>
+ *     [--ei pause_at 10 --ei pause_for 3] [--ei split_mb 4] [--ez busy true] [--ez bare true] [-e turned landscape]</pre>
  * {@code pause_at}: the take is paused then, in seconds, as its own Pause does. {@code split_mb}: a new file after so many.
  * {@code busy}: something always moves; without it the screen stands still between the flashes. Takes are named TEST.
+ * {@code bare}: the camera is given nothing to draw on, at the start or after a pause, as when a widget starts it.
+ * {@code turned}: FadCam's old Orientation choice, which must no longer matter (look at the first picture, with {@code busy}).
  * The front camera sees the screen's light on the room. The screen recorder needs {@code appops set ... PROJECT_MEDIA allow}
  * first (HearProofActivity says how). It never touches the phone's volume. Settings it needs are put back at the end.
  * logcat RECPROOF; the voice recorder's file lands in the app's external files, recproof/.
@@ -54,7 +56,7 @@ public final class RecorderProofActivity extends Activity {
     private volatile boolean on;
     private AudioTrack track;
     private SharedPreferences prefs;
-    private String cameraWas, soundWas;
+    private String cameraWas, soundWas, turnedWas;
     private boolean busy, named;
     private Boolean splitWas;
     private int splitSizeWas;
@@ -100,6 +102,8 @@ public final class RecorderProofActivity extends Activity {
             soundWas = prefs.getString(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, null);
             String sound = getIntent().getStringExtra("sound");
             prefs.edit().putString(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, sound == null ? Constants.AUDIO_SOURCE_MIC : sound).commit();
+            turnedWas = prefs.getString(Constants.PREF_SCREEN_RECORDING_ORIENTATION, null);
+            if (getIntent().hasExtra("turned")) prefs.edit().putString(Constants.PREF_SCREEN_RECORDING_ORIENTATION, getIntent().getStringExtra("turned")).commit();
             startActivityForResult(getSystemService(MediaProjectionManager.class).createScreenCaptureIntent(), 1);
             return;
         }
@@ -118,7 +122,9 @@ public final class RecorderProofActivity extends Activity {
         if ("camera".equals(what)) {
             cameraWas = prefs.getString(Constants.PREF_CAMERA_SELECTION, null);
             prefs.edit().putString(Constants.PREF_CAMERA_SELECTION, com.fadcam.CameraType.FRONT.toString()).commit();
-            ContextCompat.startForegroundService(this, new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING).putExtra("SURFACE", preview()));
+            Intent i = new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
+            if (!bare()) i.putExtra("SURFACE", preview());
+            ContextCompat.startForegroundService(this, i);
         } else if ("voice".equals(what)) {
             voice = new VoiceoverRecorder();
             long before = System.nanoTime();
@@ -128,7 +134,9 @@ public final class RecorderProofActivity extends Activity {
         run();
     }
 
-    /** Somewhere for the camera to show its picture, as Capture's screen gives it: a resume without one films nothing (12-23). */
+    private boolean bare() { return getIntent().getBooleanExtra("bare", false); }
+
+    /** Somewhere for the camera to show its picture, as Capture's screen gives it. */
     private android.view.Surface preview() {
         if (shows == null) {
             texture = new android.graphics.SurfaceTexture(false);
@@ -148,7 +156,7 @@ public final class RecorderProofActivity extends Activity {
         Intent i = new Intent(this, camera ? RecordingService.class : ScreenRecordingService.class).setAction(camera
                 ? yes ? Constants.INTENT_ACTION_PAUSE_RECORDING : Constants.INTENT_ACTION_RESUME_RECORDING
                 : yes ? Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING : Constants.INTENT_ACTION_RESUME_SCREEN_RECORDING);
-        if (camera && !yes) i.putExtra("SURFACE", preview());
+        if (camera && !yes && !bare()) i.putExtra("SURFACE", preview());
         startService(i);
     }
 
@@ -259,7 +267,10 @@ public final class RecorderProofActivity extends Activity {
                 .putInt(SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB, splitSizeWas).commit();
         splitWas = null;
         if ("camera".equals(what)) set(Constants.PREF_CAMERA_SELECTION, cameraWas);
-        if ("screen".equals(what)) set(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, soundWas);
+        if ("screen".equals(what)) {
+            set(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, soundWas);
+            set(Constants.PREF_SCREEN_RECORDING_ORIENTATION, turnedWas);
+        }
     }
 
     private void set(@NonNull String key, @Nullable String was) {

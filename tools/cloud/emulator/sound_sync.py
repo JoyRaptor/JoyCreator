@@ -222,6 +222,10 @@ def projects(folder, device, long=False):
     p = new("speeds")
     for i, (a, b) in enumerate(cuts(FILM, 16, 7)):
         p.clip(("film30.mp4", "film60.mp4")[i % 2], a, b, (1.0, 2.0, 0.5, 1.5, 1.0, 1.25)[i % 6])
+    p = new("slow")   # AUD-slow: slowed pieces whose cuts fall between two frames
+    for i, (a, b) in enumerate(cuts(6_000, 8, 9)):
+        a = round(a * 30 // 1000 * 1000 / 30) + (5, 12, 8, 20)[i % 4]   # the first frame after each cut is 13 to 28 ms further on
+        p.clip("film30.mp4", a, b, (0.5, 0.25, 0.75, 1.0)[i % 4])
     p = new("blends")
     for i, (a, b) in enumerate(cuts(FILM, 6, 8)):
         p.clip(("film30.mp4", "filmvfr.mp4")[i % 2], max(0, a - 300), b)
@@ -364,12 +368,11 @@ def judge(path, plan):
             # ms later (a cut between two frames): the second furthest counts, when there are enough.
             far = [a / p["speed"] for a in sorted(code[j] - (p["from"] + (when[j] - p["at"]) * p["speed"]) for j in i)]
             ahead = far[-1] if far[-1] < 0 or len(far) < 5 else max(0, far[-2])
-            # A slowed picture may be up to a frame early (Media3 slows it from its first frame, not from the cut): said, and
-            # not held against the sound, which is then judged by its place.
-            early = 3 + 10 * (p["speed"] != 1) + 34 * max(0, 1 / p["speed"] - 1)
+            # Media3 slowed a piece from its first frame, not from the cut: its picture came up to 100 ms early (AUD-slow, until 12-24).
+            early = 3 + 10 * (p["speed"] != 1)
             shift = 0.0 if -45 / p["speed"] <= ahead <= early else -ahead
             if shift or ahead > 10:
-                rows.append({"kind": "picture", "at": p["at"], "off": -ahead})
+                rows.append({"kind": "picture", "at": p["at"], "off": -ahead, "speed": p["speed"]})
         spots = [(start, min(end, start + 160)), (max(start, end - 160), end)] if end - start < 2000 else \
                 [(start, start + 160)] + [(t, t + 160) for t in np.arange(start + 5000, end - 400, 5000)] + [(end - 160, end)]
         for a, b in spots:
@@ -437,6 +440,10 @@ def measure(path, planfile, quiet=False):
     off = [r["off"] for r in rows if r["kind"] == "picture"]
     if off:
         said.append(f"INFO {plan['name']} picture: {len(off)} pieces off their place, {min(off):+.0f} to {max(off):+.0f} ms (the film's sound is judged against the picture)")
+    if any(p["speed"] < 1 for p in plan["pieces"]):
+        slow = [r["off"] for r in rows if r["kind"] == "picture" and r["speed"] < 1]
+        bad |= bool(slow)
+        said.append(f"FAIL {plan['name']} slowed picture: {len(slow)} pieces off their cut, {min(slow):+.0f} to {max(slow):+.0f} ms" if slow else f"PASS {plan['name']} slowed picture: in its place in every piece")
     length = when[-1] - when[0] + np.median(np.diff(when))
     ok = abs(length - plan["ms"]) < 80
     bad |= not ok

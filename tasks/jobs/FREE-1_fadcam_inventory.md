@@ -326,3 +326,30 @@ and the app closed (emulator run 51368694395). Now both keep filming and only th
 picture context, and the app closed (emulator run 51385162090). Now the encoder stops first, the thread lets go, and only then is it freed.
 **Proof (at 1555956c3a, emulator):** BothCamerasTest 2/2, FullCameraTest 5/5, FilmlessTakeTest 6/6. BothRuleTest 4/4 on the PC.
 **Left:** a real phone that can run both cameras; the finished film watched there after a swap.
+
+## 12-24 Safe takes, the rest (REC-rest, REC-kill)
+
+What FadCam's recorder did when something went wrong in the middle of a take, and what ours does now. "Emulator" is a cloud Android 11;
+each test in the last column failed on the code before it.
+
+| What happens | FadCam | Ours | Proof |
+|---|---|---|---|
+| The film splits at the chosen size | sound was left out of the count, so a camera file could grow to nearly twice the size asked for | at the size, with nothing missing in between | `LongTakeTest` |
+| The folder or card goes away mid-take | the take ended | it goes on inside the app, and says so | `LongTakeTest.theFolderGoesAway` |
+| The file takes no more | the take ended | on in a new file, and says so | `LongTakeTest.the...FileTakesNoMore` |
+| Another app takes the camera, or it breaks | the take ended | black picture, sound goes on, the camera is asked for again; both are said | `TakenAwayTest` |
+| The microphone is taken and given back | silence, nobody told | told when it goes and when it is back | `TakenAwayTest` |
+| Film stops arriving later in the take | noticed only at the start | on in a new file, and says so | `StallTest` |
+| Hot phone, empty battery, switching off | nothing said; the last seconds lost | said in time; switching off finishes the film first | `PhoneInTroubleTest` |
+| The phone fills up | the take ended | film kept, and says why | `PhoneInTroubleTest` |
+| One of two cameras goes | both lost | the big one goes on alone | `TwoCamerasInTroubleTest` |
+| Two cameras are the first thing ever recorded | the app closed | it films | `TwoCamerasInTroubleTest` |
+| The app was closed by Android mid-take | nothing said | the next start says how much was kept | `EmptyTakeTest` |
+
+Warnings also leave a silent notification, for a person who was not looking. Classes: `media/PhoneCare`, `FilmWatch`, `RecorderSays`,
+`services/EmptyTake`.
+
+**For the owner to weigh:** on Android 10 and later the camera's microphone stays open in a pause and what it hears is thrown away, so the
+sound after the pause is exactly in step. Android's microphone dot therefore stays on in a pause, as it already did for screen recordings.
+
+**Limits:** heat, low battery and a full phone are played on the emulator, not real. A lecture on a real phone: `LectureOnPhoneTest`.

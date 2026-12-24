@@ -124,6 +124,11 @@ tap_text "=Beach day" >/dev/null; settle 6
 if ! tap_text "Joybot: share, edit" >/dev/null; then tap 540 700; settle 1; tap_text "Joybot: share, edit" >/dev/null; fi
 settle 5
 shot player_joybot
+# Joybot's suggestions are a row that slides; this one may be off its right end
+for i in 1 2 3 4 5 6 7 8; do
+    dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Save this frame" | grep -qv '^0$' && break
+    adb shell input swipe 900 1954 400 1954 500; settle 1
+done
 tap_text "=Save this frame" >/dev/null || { shot no_frame_chip; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; }
 wait_file "Beach day @ " 90                        # the emulator decodes the exact frame in software: slow (run 50226769871 took over 30 s)
 FRAME=$(clips | grep -m1 -E '^Beach day @ [0-9]{2}m[0-9]{2}\.[0-9]{3}s\.png$')

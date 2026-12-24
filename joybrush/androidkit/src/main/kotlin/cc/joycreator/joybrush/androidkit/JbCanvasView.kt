@@ -3229,11 +3229,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // Painting where the paint cannot be seen is how work gets lost (JB-2.04), but a refusal turned the toddler away
         // (JBX-05, ledger A3): the hidden layer is shown and the stroke paints. The way back is the layer's Hide, as
         // before; showing is still not an undo step (JB-2.04 Decision 7), so Undo takes the stroke and leaves it shown.
-        if (!stackUi.active.visible) {
-            val name = stackUi.active.name
-            setLayerVisible(activeLayer, true)
-            onNotice?.invoke("\"$name\" was hidden, so it is shown again for your paint.")
-        }
+        showForPaint()
         if (redrawn == null) onBeforeStroke?.invoke()
         val b = brush
         var p = preset
@@ -6176,16 +6172,20 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** Shows the active layer again, and the layer it is clipped to, when paint about to land there could not be seen; and says so. */
+    private fun showForPaint() {
+        for (layer in stackUi.hiding(activeLayer)) {
+            setLayerVisible(layer.id, true)
+            onNotice?.invoke("\"${layer.name}\" was hidden, so it is shown again for your paint.")
+        }
+    }
+
     /** Paste a [clip] of paint onto the ACTIVE layer through [h], as ONE undo step, floating there for the box. Main thread. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? {
         paintLiftRefusal()?.let { refused(it); return null }
         // As a stroke on a hidden layer does: shown again, and said.
-        if (!stackUi.active.visible) {
-            val name = stackUi.active.name
-            setLayerVisible(activeLayer, true)
-            onNotice?.invoke("\"$name\" was hidden, so it is shown again for your paint.")
-        }
+        showForPaint()
         return cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paintLiftGl, activeLayer, clip, h, refused)
     }
 

@@ -36,6 +36,10 @@ class PaintLayerPickTest {
         assertEquals(listOf("top"), PaintLayerPick.candidates(LayerStack(layers, "top")))
         assertEquals(listOf("top"), PaintLayerPick.candidates(LayerStack(layers, "over")))
         assertEquals(listOf("over", "top", "base"), PaintLayerPick.candidates(LayerStack(layers.map { it.copy(visible = true) }, "over")))
+        // Paint about to land there shows what hides it, and nothing else.
+        assertEquals(listOf("base"), LayerStack(layers, "over").hiding("over").map { it.id })
+        assertEquals(listOf("over", "base"), LayerStack(layers.map { it.copy(visible = false) }, "over").hiding("over").map { it.id })
+        assertEquals(emptyList(), LayerStack(layers, "top").hiding("top"))
     }
 
     @Test

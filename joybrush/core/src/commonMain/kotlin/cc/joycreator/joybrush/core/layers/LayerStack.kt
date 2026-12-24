@@ -123,8 +123,11 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
         return layers.take(i).lastOrNull { !it.clip }
     }
 
-    /** Can [id] be seen: shown, and not clipped to a layer that is hidden (such a layer draws nothing, 12-24). */
-    fun shows(id: String): Boolean = this[id]?.visible == true && clipBaseOf(id)?.visible != false
+    /** The hidden layers that keep [id] from being seen: itself, and the one it is clipped to (a clipped layer draws nothing then). */
+    fun hiding(id: String): List<LayerState> = listOfNotNull(this[id], clipBaseOf(id)).filter { !it.visible }
+
+    /** Can [id] be seen ([hiding])? */
+    fun shows(id: String): Boolean = this[id] != null && hiding(id).isEmpty()
 
     /**
      * What to tell the person when the change to [after] clipped a layer, or clipped it to another one: a sentence, or null

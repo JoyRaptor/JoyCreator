@@ -90,7 +90,8 @@ public final class LiveLanes implements LaneSync {
                     LaneSpec a = (LaneSpec) before.what, b = (LaneSpec) piece.what;
                     if (a.uri.equals(b.uri) && b.inMs >= a.outMs - 1 && b.inMs <= a.outMs + SourceRun.PASS_US / 1000) return 0;
                 }
-                return Math.round(readers.opensInMs() * LaneMixer.RATE / 1000);
+                LaneSpec s = (LaneSpec) piece.what;
+                return Math.round(readers.opensInMs(s.uri, s.inMs) * LaneMixer.RATE / 1000);
             }
         });
         output = new LaneOutput(app, mixer, clock, () -> main.post(() -> say(true)), readers::tell);

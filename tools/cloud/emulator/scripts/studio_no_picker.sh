@@ -22,12 +22,11 @@ way() {   # <name for the pictures> <row on the Add sheet> [row on the sheet aft
     settle 1; see "nopick_after_$1"; settle 3
     NOW=$(appid)
     [ -n "$NOW" ] && [ "$NOW" = "$PID" ] && r=1 || r=0; yes_no "$2: the editor is still running" $r
-    has "${4:-Add a video, picture or sound}" && r=1 || r=0; yes_no "$2: Studio is still in front" $r
-    [ -n "$4" ] && { tap_text "Cancel" >/dev/null 2>&1; settle 2; }
+    has "Add a video, picture or sound" && r=1 || r=0; yes_no "$2: Studio is still in front" $r
     [ "$r" = 1 ] && [ "$NOW" = "$PID" ] || { open_studio TEST-nopick; PID=$(appid); }
 }
 way picture "Add image" "Files"
-way clip "Image as clip" "Browse files" "Browse files"   # our own tray stays up behind it
+way clip "Image as clip" "Browse files"
 way sound "Music or sound"
 n=$(adb logcat -d | grep -c "nothing on this phone opens"); [ "$n" -ge 3 ] && r=1 || r=0; yes_no "all three really asked for a picker that is not there ($n)" $r
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1

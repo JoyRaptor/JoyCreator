@@ -114,6 +114,12 @@ public final class FragmentTimesTest {
         return out;
     }
 
+    static final int[] FAN_MS = {
+            0, 224, 498, 1057, 1898, 3231, 3849, 4828, 5432, 6115, 6479, 7448, 7785, 8125, 8504, 9495,
+            10261, 11499, 12123, 14240, 14522, 15164, 15637, 16593, 17562, 18238, 19880, 20212, 20998, 21349, 22322, 22966,
+            24023, 24485, 25127, 25444, 27131, 28139, 29030, 29492, 30365, 30745, 31230, 32030, 32421, 32825, 33804, 34096,
+            34437, 35725, 36005, 36911, 37887, 38916, 39040, 39256, 39950, 41398, 42663, 43295, 43927, 44502};
+
     public static void main(String[] args) throws Exception {
         long[] film = steady(0, 33_333, 900), sound = steady(0, 21_333, 1400);
         Read r = write(film, sound);
@@ -130,6 +136,14 @@ public final class FragmentTimesTest {
         check(worst < 0.2, "thirty takes of a still screen: every picture where it was seen (" + worst + " ms off at most)");
         check(worstSound < 0.2, "and every sound where it was heard (" + worstSound + ")");
         check(order, "no picture stands before the one before it");
+        // A take of the hover widget's test whose picture times stepped back four times, by up to 2.1 s; Android 11's own reader
+        // gave up on it once. These are the times the screen gave its pictures.
+        long[] fan = new long[FAN_MS.length];
+        for (int i = 0; i < fan.length; i++) fan[i] = FAN_MS[i] * 1000L;
+        r = write(fan, steady(0, 21_333, 2090));
+        boolean back = false;
+        for (int i = 1; i < r.us.get(0).size(); i++) back |= r.us.get(0).get(i) <= r.us.get(0).get(i - 1);
+        check(!back && off(fan, r.us.get(0)) < 0.2, "the hover widget's film: its picture times never step back, across chunks either (" + off(fan, r.us.get(0)) + " ms off, " + r.fragments + " chunks)");
         long[] late = steady(640_000, 21_333, 900);
         r = write(film, late);
         check(off(late, r.us.get(1)) < 0.2, "sound that begins 0.64 s after the picture stays there (" + off(late, r.us.get(1)) + " ms off)");

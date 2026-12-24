@@ -4,6 +4,7 @@ name in Hebrew or Arabic, something now in Trash. From the lobby, counted in tou
   python3 find_way.py    Emulator only, as root: it wipes the app and writes projects into it.
 """
 import json
+import os
 import re
 import sys
 import time
@@ -83,7 +84,7 @@ def palette(q, want, why=None, what="", first=True):
     time.sleep(4)
     nodes = ui()
     shot("lobby " + q)
-    rows = [m for m in nodes if m.click and re.search(r", [^,]+$", m.desc)]
+    rows = [m for m in nodes if m.click and re.search(r", [^,]+$", m.desc) and not m.desc.startswith("Find a room")]
     says = [m.desc for m in rows]
     hit = next((m for m in rows if want in m.desc), None)
     check(bool(hit) and (not first or says[0] == hit.desc), "lobby: %s \"%s\" finds %s%s (%s)" % (what, q, want, " first" if first else "", says[:4]))
@@ -107,7 +108,7 @@ def walk():
     library("projects", ["House tour", "Beach day", "Winter film"], ["Dragon"], "a kind")
     library("piano", ["House tour", "Piano notes"], ["Beach"], "a spoken word")
     shot("library spoken")
-    check(bool(find("carried the old piano", ui())), "Library: the card says what was said")
+    check(bool(find("the old piano upstairs", ui())), "Library: the card says what was said")
     library("grand opening", ["House tour"], ["Beach"], "words on the picture")
     check(bool(find("Grand opening Saturday", ui())), "Library: the card says what its title says")
     library("הבית", ["הבית הלבן"], ["House"], "Hebrew")
@@ -119,7 +120,7 @@ def walk():
     palette("huose", "House tour", what="a slip", first=False)
     palette("drawings", "Dragon", what="a kind", first=False)
     palette("last week", "House tour", what="a day")
-    hit = palette("piano", "House tour", "carried the old piano", "a spoken word", first=False)
+    hit = palette("piano", "House tour", "the old piano upstairs", "a spoken word", first=False)
     if hit:
         tap_xy(hit.cx, hit.cy)
         time.sleep(9)
@@ -158,6 +159,32 @@ def walk():
         time.sleep(4)
         shot("trash from the lobby")
         check(bool(find("Piano notes")) and not find("Close search"), "lobby: it opens Trash at that thing")
+    # behind the app lock
+    prefs = DATA + "/shared_prefs/app_prefs.xml"
+    j.adb("push", os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets/edge_media/emu_clip.mp4"), F + "/Recordings/FadCam_20261101_101010.mp4")
+    lf.restart()
+    lobby()
+    time.sleep(8)
+    palette("recordings", "FadCam", what="a recording, no lock", first=False)
+    sh("am force-stop " + j.PKG)
+    sh("locksettings set-pin 1234")
+    sh("sed -i -e '/applock_enabled/d' -e '/applock_session_unlocked/d' -e 's#</map>#<boolean name=\"applock_enabled\" value=\"true\" /></map>#' " + prefs)
+    try:
+        lf.restart()
+        lobby()
+        time.sleep(8)
+        for q, word in (("notes", "Piano notes"), ("recordings", "FadCam")):
+            lobby()
+            n = find("Search everything", ui())
+            tap_xy(n.cx, n.cy)
+            time.sleep(3)
+            sh("input text " + q)
+            time.sleep(5)
+            nodes = ui()
+            shot("locked " + q)
+            check(bool(find("Search the Library for", nodes)) and not find(word, nodes), "locked: \"%s\" does not show %s before the lock is opened" % (q, word))
+    finally:
+        sh("locksettings clear --old 1234")
     j.crashes("finding")
 
 

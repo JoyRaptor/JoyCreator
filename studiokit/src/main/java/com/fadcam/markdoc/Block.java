@@ -36,6 +36,8 @@ public final class Block {
     /** Blocks of one callout share a box number (above 0); {@link #calloutTitle} marks its title line. */
     public int box;
     public boolean calloutTitle;
+    /** A title, list, table, code, picture or callout inside a quote: how deep (a quote's own words carry it in {@link #level}). */
+    public int within;
 
     public Block(Kind kind) {
         this.kind = kind;

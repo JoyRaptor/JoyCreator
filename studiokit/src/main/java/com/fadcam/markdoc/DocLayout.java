@@ -63,6 +63,8 @@ public final class DocLayout {
         public boolean header;
         /** The left and right edges the line's block was given (a callout's are inside its box). */
         public float left, right;
+        /** The edges a quote's bars stand at: the block's own, before the quote moved its words in. */
+        public float barLeft, barRight;
         /** Inside a callout: its type and box number; whether this is its title. */
         public String callout;
         public int box;
@@ -119,6 +121,14 @@ public final class DocLayout {
             Block b = blocks.get(bi);
             boolean boxed = b.box > 0;
             float left = pageLeft + (boxed ? st.codePad * 1.4f : 0), right = Math.max(left + 1, pageRight - (boxed ? st.codePad : 0));
+            float barLeft = left, barRight = right;
+            int within = 0;
+            if (b.within > 0) {                                                                  // a list, a table, a title in a quote
+                within = quoteDepth(b.within, right - left, st);
+                float in = Math.min(st.quoteIndent * within, (right - left) / 2f);
+                if (startsRtl(b.spans)) right -= in;
+                else left += in;
+            }
             if (boxed && (bi == 0 || blocks.get(bi - 1).box != b.box)) y += st.codePad;
             if (b.kind == Block.Kind.HEADING && bi > 0) y += st.base * st.headingGapAbove;
             int start = out.size();
@@ -132,7 +142,7 @@ public final class DocLayout {
                     y = flow(out, bi, b.spans, left, right, y, m, st::body, null, 0);
                     break;
                 case QUOTE: {
-                    int deep = Math.max(1, Math.min(b.level, (int) ((right - left) * 0.4f / Math.max(1f, st.quoteIndent))));   // the words keep most of the page
+                    int deep = quoteDepth(b.level, right - left, st);
                     float in = Math.min(st.quoteIndent * deep, (right - left) / 2f);
                     boolean rtl = startsRtl(b.spans);
                     y = flow(out, bi, b.spans, rtl ? left : left + in, rtl ? right - in : right, y, m, sp -> st.body(new Span("", sp != null && sp.bold, true, sp != null && sp.code,
@@ -207,6 +217,9 @@ public final class DocLayout {
                 Line l = out.get(k);
                 l.left = left;
                 l.right = right;
+                l.barLeft = barLeft;
+                l.barRight = barRight;
+                if (within > 0) l.quote = within;
                 l.callout = b.callout;
                 l.box = b.box;
                 l.calloutTitle = b.calloutTitle;
@@ -216,6 +229,11 @@ public final class DocLayout {
         }
         if (!blocks.isEmpty()) y += edge - st.base * st.blockGap;                             // no gap after the last block
         return new DocLayout(width, out, heads, Math.max(0, y));
+    }
+
+    /** How deep a quote is drawn: its words keep most of the page. */
+    private static int quoteDepth(int level, float room, DocStyle st) {
+        return Math.max(1, Math.min(level, (int) (room * 0.4f / Math.max(1f, st.quoteIndent))));
     }
 
     interface FontOf {

@@ -51,7 +51,7 @@ def to_picker(p):
     if not p.tap("SPRITE LAB", n, True, wait=4):
         p.doubt("the lobby does not show the words Sprite Lab")
     n = seen("the lobby's Sprite Lab")
-    for w in ("Start one", "New", "Open"):
+    for w in ("Pick a picture", "Start one", "New", "Open"):
         if find(w, n, True):
             p.tap(w, n, True, wait=7)
             break

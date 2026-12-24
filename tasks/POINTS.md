@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 272 points**
+**Total open: 270 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 36 |
-| JoyBrush | 68 |
+| JoyBrush | 66 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 12 |
-| **Total** | **272** |
+| **Total** | **270** |
 
 **Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 108.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 106.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -81,11 +81,10 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | The emulator now and then draws a Lyric Flight look late or not at all in the paused preview, and the still loop's repeat over a black film (joy-creator without this work does the same, 12-24); lyrics matched on the Note 9 on the build before. Being looked at again there, seven cases (queued as 1449b) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, and 15 minutes with another app in front (queued as 1490 to 1492). A real phone with its screen off is the owner's one try: export something long, press the side button, come back later. The 15 minute film whose process is ended finished whole (1447) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (68)
+## JoyBrush (66)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| CLR-a | Colour sets (palettes) cannot be made, renamed or added to inside the app: they are files typed by hand into Supplies/Palettes, or arrive in a Joy pack (read in code 12-24) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1152,3 +1151,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 AUD-slow closed: a slowed piece's picture is counted from its cut (up to 65 ms early before, in its place in every piece now; `sound_sync_slow`): -2
 - 2026-12-24 AUD-first closed: a film's first moment of sound is whole (first 12 ms 4.6 to 8 dB too quiet before, within 0.5 dB now), and its last packets have a time of their own (`sound_sync`, `firstsound`): -1
 - 2026-12-24 HYG5-a (menus lane): naming an item in its drawer, Sprite Lab zoom / key picker / cell names, and the Avatar room's "What is this?" / "Pin it again" seen working on the cloud emulator; also title bend, chapters, Joybot In line / On top. Sprite Lab zoom buttons were cut off on an upright phone: fixed. HYG5-a stays 1 for the rows still open (card): 0
+- 2026-12-24 CLR-a closed: colour sets are made, changed, renamed, deleted and copied from a pack in JoyBrush, one Undo a press; a shared set is filed with them instead of refused, and renaming a set, brush, paper or look keeps its two-part ending (`PaletteEditsTest`, walk `jbout_palette`): -2

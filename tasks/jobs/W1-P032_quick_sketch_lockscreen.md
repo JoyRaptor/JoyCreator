@@ -28,6 +28,8 @@ lock screen. The phone stays locked, and only the drawing is reachable. It is sa
 - Checked 12-24 (`tools/cloud/emulator/scripts/jb_lock_sketch.sh`): over a PIN lock the board opens, a stroke draws, Back and the screen turning off
   both keep the drawing, Home and the menus lead nowhere past the lock, and the phone is still locked after each. The menu has no Files tile and no way
   into Joybot's chat (it holds earlier talk).
+- Note 9 (queue 1460, 12-24): opened over its real lock from a cold start, Back led to the lock. Its injected pen stroke selected instead of drawing
+  (probably read as a finger, which selects once a pen has been used; not proven), so nothing was drawn there.
 - Owed: Joybot's menu, Fingers and pen, tick Quick sketch. On your Note 20: hold Joy Creator's icon and choose Quick sketch; does a small page open, and is it in JoyBrush afterwards? The pen tap on a locked screen needs Android 14, and the Note 20 stops at 13: on a pen device with Android 14, make Joy Creator the notes app, lock it and tap it with the pen; does the page open?
 - Samsung's own "Screen off memo" cannot be hooked; this works only through the Notes role and the shortcut.
 - Buttons in the editor that start other screens are not greyed while locked; they show "Unlock your phone to do that".

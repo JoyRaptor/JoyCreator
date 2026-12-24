@@ -1,6 +1,6 @@
 # Pen buttons: side button and remote button (W1-P030, W1-P031), 2026-12-09
 
-Status: built; checked with the events Android sends, cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236), 12-24 (`PenButtonBench`, bench case `penbuttons`). Left: the owner's own pen.
+Status: built; checked with the events Android sends, cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236) and the Note 9 (queue 1460), 12-24 (`PenButtonBench`, bench case `penbuttons`). Left: the owner's own pen.
 
 ## What it does for the artist
 

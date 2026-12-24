@@ -1489,3 +1489,7 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   before and just after, and ask that the answer lies between.
   (5) `cloud-build.ps1 avatar-emu` with a long list of tests (about ten full names) fails within a minute and says nothing: most
   likely GitHub refuses a run's name over 400 characters. Split the list, each half at a commit of its own.
+- **2026-12-24 (jb-lines), two things I took for granted.** (1) I took the Note 9 for a swipe lock and had a test turn its screen off: it has a
+  fingerprint lock, so the phone stayed shut and the queue behind it ran against a locked phone. Read a phone's state before a script relies on it.
+  (2) I put "has anyone else changed this code?" and the landing in one command, so it landed whatever the answer was. A check that should stop
+  something must be able to stop it.

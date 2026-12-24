@@ -49,6 +49,10 @@ adb devices -l
 | **Note 20** (SM-N986U, 1440x3088) | The owner's real projects. **Not in use and not open to any session** | Never install, tap or open anything unless he says so | `$env:PHONE_SLOT = "note20"`; `jb-phone2.lock` |
 | **Test tablet** (Tab S8 Ultra, SM-X900, 1848x2960 landscape, Android 15) | Blank test device with nothing of the owner's; for tablet layouts and checks | Throwaway projects named "TEST ..."; never change rotation or system settings; no `monkey`; never uninstall or clear data | `$env:PHONE_SLOT = "tablet"`; `jb-phone3.lock` |
 
+**The Note 9 has a real lock (fingerprint / PIN). Never turn its screen off from a script** (`keyevent 26` or `223`, `KEYCODE_POWER`, `KEYCODE_SLEEP`):
+only the owner can open it again, and every queued entry after yours runs against a locked phone (12-24, queue 1460). Lock-screen checks belong on the
+emulator. `dumpsys trust` shows `deviceLocked=1` when it is locked.
+
 ```powershell
 .\tools\phone.ps1 serial                       # the serial of the device the tool would use (Note 9 by default)
 $env:PHONE_SLOT = "tablet"; .\tools\phone.ps1 serial   # the tablet's

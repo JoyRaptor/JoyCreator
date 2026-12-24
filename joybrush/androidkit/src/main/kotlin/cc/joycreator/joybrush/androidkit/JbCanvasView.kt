@@ -1081,7 +1081,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Why the active layer's lines can't be selected, in words; null = they can. */
     fun activeLinesRefusal(): String? = when {
         layerLocked(activeLayer) -> lockedSentence(activeLayer)
-        !stackUi.shows(activeLayer) -> hiddenSentence(activeLayer, "lines")
+        !stackUi.shows(stackUi.activeId) -> hiddenSentence(stackUi.activeId, "lines")
         else -> null
     }
 

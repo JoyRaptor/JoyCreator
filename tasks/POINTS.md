@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 307 points**
+**Total open: 303 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 20 |
-| FadCam freedom | 35 |
+| FadCam freedom | 31 |
 | Library/files/safety | 14 |
 | App-wide UI | 29 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 17 |
-| **Total** | **307** |
+| **Total** | **303** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
@@ -215,19 +215,16 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (35)
+## FadCam freedom (31)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; full-screen camera and two cameras at once landed 12-23; recorder settings pages landed 12-23; left: engine split, a phone that runs both cameras) | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| REC-rest | Safe takes and asking once, what is left: a real phone (a dead microphone, asking once, the battery cost of Stay ready), film that stalls later in a take, the voice recorder's own microphone, a test of the two-camera recorder's no-film stop | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
+| REC-rest | Safe takes, what is left: the picture stands still 0.5 to 0.8 s at every new file of a long take in the chosen folder (repair built on `claude/free1-nextfile`, green on the emulator, Note 9 check owed), the camera films on the Note 9 (queue 1470), the battery cost of Stay ready | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| FR1-lens | Capture lens row (owner 12-10): small camera icons beside flip, one per lens, active one in colour, marked front / wide / tele / ultra-wide, tap to switch; a shared view Remote reuses (with the record button) | 1 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and the capture prompt, one take saved | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
-| HOV-rest | The floating recorder's small faults left in [HOVER_WIDGET_CONTRACT.md](HOVER_WIDGET_CONTRACT.md): 5 (board and tool buttons after opening another project), 7 (some messages English only), 10 (the full menu cannot be dragged by its body), 12 (the background beside words set left or right). To go with the new look | 1 | same | free1-ui1 |
-| REC-kill | A take when things go wrong around it. **Killed app: survives (Note 9, 12-22, `capture-killed-take-note9`): stopped about 42 s in, 40.9 s plays at 30 pictures a second; a 1.5 s take and a 10 s take are whole too.** Turning, locking and a call hold on the emulator. Left: another app really taking the camera (the phone's camera app was opened and recording carried on, but the log shows no camera loss), and a phone filling up mid-take (`capture_edges` full_phone, once starts are reliable: REC-start) | 1 | `tools/phone-queue/entries` | worker |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
@@ -241,7 +238,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone, a real take on a real phone, the small bar in the new look | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | REM-trust | Trust this Wi-Fi: built and landed 12-23 (67d6c6470). Owed: one try on a real phone and a browser on a secured Wi-Fi (an emulator cannot prove that trusting works there, only that it refuses) | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | worker |
-| FLD-f | Annotation becomes a JoyBrush layer | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-f | Annotation becomes a JoyBrush layer. Design written 12-24, nothing built: [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
@@ -1147,3 +1144,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 edge-hunt: W1-P004 closed (-1): playing a puppet live over a film, real touch on the emulator, 18 of 18 (run 51563632742). It found a fault anyone could meet: for one tick at every cut, titles, captions, stickers and overlays were drawn at the wrong moment, and a live take got keys seconds ahead (4.4 s of playing saved as 8.1 s, run 51552342158); fixed. How it feels in the hand on a phone is not judged. Totals re-added by script
 - 2026-12-24 AUD-rec closed: films from our own recorders are in step from the first second to the last, through pauses and split files (Note 9; before: 45 to 60 ms early on the camera with half the clicks lost, 1.2 s late in later files, 0.2 s late and wandering on the screen; now steady, 35 to 65 ms with a microphone and within 8 ms from inside the phone), and Android's own reader no longer has a still screen's pictures end long before the sound: -2. AUD-old opened: offer to put old screen recordings right when they are brought into Studio: +3
 - 2026-12-24 W1-P006 closed: Joybot's narrative proposal on a sound clip, tried with real transcripts (two clips written down on the Note 9 by both of the phone's speech engines; one part dropped, the rest in a new order; queue 1374): the pieces lie as planned, and the exported films, written down again on the PC, have every word (42 of 42, 37 of 37): -1
+- 2026-12-24 Safe takes, the rest: REC-kill closed (-1), HOV-rest closed (-1), FR1-lens closed (-1, looks seen on the Fold and the Note 9), REC-rest 2 -> 1 (-1). A take goes on and says so when its folder, file, camera, microphone or film goes away in the middle; hot, empty and full phones are told in time; a split file is the size asked for; two cameras can be the first thing ever filmed. The hover widget's last four small faults are mended, contract green (all 102 Fan, small-bar and tab tests on the emulator, menus three times over). Emulator only: heat, battery and a full phone are played, not real. FLD-f: design written, points unchanged

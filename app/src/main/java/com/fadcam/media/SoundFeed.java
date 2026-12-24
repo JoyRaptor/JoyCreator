@@ -79,6 +79,8 @@ public final class SoundFeed {
             }
             int n = Math.min(size - offset, room.remaining());
             n -= n % frame;
+            long out = take.nextOut(heard);     // a piece a pause begins in is cut there, or all that follows it is late
+            if (out != Long.MAX_VALUE) n = (int) Math.min(n, Math.max(1, (out - heard) * rate / 1_000_000_000L) * frame);
             ByteBuffer piece = pcm.duplicate();
             piece.limit(offset + n).position(offset);
             room.put(piece);

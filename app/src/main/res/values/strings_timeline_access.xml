@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a screen reader says on Studio's timeline (timeline/TimelineAccess). Heard, never seen: short, and nothing that needs eyes. -->
+<resources>
+    <item name="tla_earlier" type="id" />
+    <item name="tla_later" type="id" />
+    <item name="tla_split" type="id" />
+    <item name="tla_delete" type="id" />
+    <item name="tla_next_cut" type="id" />
+    <item name="tla_previous_cut" type="id" />
+    <item name="tla_next_mark" type="id" />
+    <item name="tla_previous_mark" type="id" />
+
+    <string name="tla_playhead">Playhead</string>
+    <string name="tla_film_heading">Film, %1$s</string>
+    <plurals name="tla_clips">
+        <item quantity="one">%1$d clip</item>
+        <item quantity="other">%1$d clips</item>
+    </plurals>
+    <string name="tla_layer_heading">Layer %1$d of %2$d, %3$s</string>
+    <string name="tla_sound_heading">Sound %1$d of %2$d, %3$s</string>
+    <plurals name="tla_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="tla_hidden">Hidden</string>
+    <string name="tla_locked">Locked</string>
+    <string name="tla_muted">Muted</string>
+
+    <string name="tla_film_clip">Film clip %1$d of %2$d</string>
+    <string name="tla_film_gap">Black gap, film clip %1$d of %2$d</string>
+    <string name="tla_captions">Captions</string>
+    <string name="tla_when">Starts at %1$s, %2$s long</string>
+    <plurals name="tla_together">
+        <item quantity="one">Together with %1$d other</item>
+        <item quantity="other">Together with %1$d others</item>
+    </plurals>
+    <string name="tla_stitched">Goes with the film clip above it</string>
+    <string name="tla_follows">Follows %1$s</string>
+
+    <string name="tla_do_pick">pick</string>
+    <string name="tla_do_earlier">Earlier</string>
+    <string name="tla_do_later">Later</string>
+    <string name="tla_do_split">Split at the playhead</string>
+    <string name="tla_do_delete">Delete</string>
+    <string name="tla_do_next_cut">Next cut</string>
+    <string name="tla_do_previous_cut">Previous cut</string>
+    <string name="tla_do_next_mark">Next bookmark</string>
+    <string name="tla_do_previous_mark">Previous bookmark</string>
+
+    <string name="tla_said_picked">Picked</string>
+    <string name="tla_said_let_go">Let go</string>
+    <string name="tla_said_moved">Moved to %1$s</string>
+    <string name="tla_said_place">Moved to place %1$d of %2$d, at %3$s</string>
+    <plurals name="tla_said_went_along">
+        <item quantity="one">%1$d other thing went with it</item>
+        <item quantity="other">%1$d other things went with it</item>
+    </plurals>
+    <string name="tla_said_no_earlier">No room to go earlier</string>
+    <string name="tla_said_no_later">No room to go later</string>
+    <string name="tla_said_split">Split in two</string>
+    <string name="tla_said_deleted">Deleted</string>
+    <string name="tla_said_no_more">No more that way</string>
+</resources>

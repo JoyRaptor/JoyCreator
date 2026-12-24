@@ -58,6 +58,30 @@ agent-checked or host-tested; none has been seen by you.
 - [ ] **Never lose work:** after an install over the top, the Library still shows all your projects.
 Tell me anything that looks stale (an old FadCam name, a "coming soon" row) as you go.
 
+## Remote with two phones (added 12-24; only you can do these)
+Both phones need the same new version and your home Wi-Fi (the one with a password). If a step goes differently, that is the
+finding: tell me which one. REM-trust, REM-fleet and FLD-e close on these.
+
+**A. One phone and a computer**
+- [ ] On the phone: lobby > **Remote** > tap the ring. On the computer, type the address the card shows. It asks for a code;
+  the code on the card lets you in.
+- [ ] Record from the computer: picture and sound arrive, Stop works, and the recording is in the Library with its sound.
+- [ ] On the phone, tick **Trust this Wi-Fi**, allow location (only used to read the Wi-Fi's name), then **Trust it**. In a new private
+  window on the computer the address now opens without a code.
+- [ ] Put the phone on another Wi-Fi (a phone hotspot will do) and open Remote: the tick is gone. Back at home it stays off until
+  you tick it again.
+
+**B. Two phones filming together**
+- [ ] Second phone: **Remote** > **Join as a camera**, and leave that screen open. First phone: **Remote** > **Add a phone**; the
+  second one appears by name; tap **Let it join**. Both show the same number; tap **Let it in**. Its live picture appears.
+- [ ] Tick both phones and tap the one record button. Film a minute and **clap once, loudly, near the start**, where both can see
+  and hear it. Stop. The second phone's recording comes over by itself.
+
+**C. The two angles in Studio**
+- [ ] Tap **Cut the angles in Studio**. Both recordings are there whole, one under the other.
+- [ ] Play from before the clap. It looks and sounds like **one** moment in both. If one is early or late, say which and by about how much.
+- [ ] While it plays, tap the other angle: the film cuts to it. One **Undo** takes back only that cut.
+
 ## Decisions only you can make
 - **Length-change picks** page (what happens to the layers above when a transition or trim changes the length).
 - **Store basics:** app ID, privacy email, Play account.

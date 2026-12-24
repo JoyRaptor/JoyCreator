@@ -149,7 +149,7 @@ final class TextLabActions {
         try {
             List<String> done = TextLabRoom.change(lines, group());
             boolean any = false;
-            for (String d : done) any |= !TextLabRoom.refusal(d);
+            for (String d : done) any |= !cc.joycreator.textlab.TlSaid.refusal(d);
             if (!any) throw new ActionError((done.isEmpty() ? "Nothing to change." : String.join("\n", done)) + "\nNothing changed.");
             return ActionResult.changed(String.join("\n", done) + "\n(Not saved yet: textlab_save keeps it.)",
                     Collections.emptyList());

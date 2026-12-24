@@ -168,8 +168,7 @@ final class ShareVideo {
         asking = null;
         if (up != null && up.isShowing()) up.dismiss();
         ShareVideo m = making;
-        if (m != null && m.a == a) m.closeCard();
-        else if (m != null && m.card != null && m.cardOn == a) m.closeCard();
+        if (m != null && m.cardOn == a) m.closeCard();     // (not the card of the room opened after it: Android ends the old one late)
     }
 
     /** True while a video is being made (for checks). */
@@ -393,6 +392,8 @@ final class ShareVideo {
             MAIN.postDelayed(alive, LOOK_IN_MS);
         } catch (RuntimeException e) {                     // the app went behind while the song was read
             FLog.w(TAG, "the export was not allowed to start", e);
+            //noinspection ResultOfMethodCallIgnored
+            snapshot.delete();
             failed(null, e.getClass().getName());
         }
     }

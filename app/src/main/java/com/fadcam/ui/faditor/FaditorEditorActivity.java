@@ -38796,6 +38796,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean left = com.fadcam.ui.faditor.tools.DrawerPlace.left(this);
         // Below the app's own header, which stays in place beside a panel (it is not covered).
         int top = editor.getTop() + (topBar != null && topBar.getVisibility() != View.GONE ? topBar.getTop() + topBar.getHeight() : 0);
+        if (place != com.fadcam.ui.faditor.tools.DrawerPlace.Place.COLUMN) top = Math.max(top, belowPlayRow());
         // K5: small drawers stacked above it in the same column.
         top += smallStackPx;
         View root = (View) editor.getParent();
@@ -38807,6 +38808,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // The picture in its small window: down to that window's bottom edge, beside it (its own slot is not in the column).
         if (floating != null && place != com.fadcam.ui.faditor.tools.DrawerPlace.Place.COLUMN) {
             bottom = Math.max(top + dp(240), Math.min(floating[2], root.getHeight() - dp(72)));
+            View tools = findViewById(R.id.faditor_tools_overlay);      // and not onto the tool row
+            if (tools != null && tools.isShown() && topInRoot(tools) >= top + dp(160)) bottom = Math.min(bottom, topInRoot(tools));
         }
         lp.height = Math.max(dp(160), bottom - top);
         int inset = panelInset(left ? -1 : 1);
@@ -38827,6 +38830,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int l = Math.round(shell.getLeft() + shell.getTranslationX());
         View picture = findViewById(R.id.player_container);        // the window may hold Puppet's buttons under it
         return new int[]{l, l + shell.getWidth(), Math.round(shell.getTop() + shell.getTranslationY() + picture.getBottom())};
+    }
+
+    /** With the picture in its small window the title and the play button are at the top: where the row they are in ends. 0 = elsewhere. */
+    private int belowPlayRow() {
+        View tapes = findViewById(R.id.timeline_scroll);
+        return floatingPictureBox() == null || tapes == null || !tapes.isShown() ? 0 : topInRoot(tapes);
+    }
+
+    /** Where a view of the editor begins, counted from the top of the frame the drawers stand in. */
+    private int topInRoot(@NonNull View v) {
+        android.graphics.Rect r = new android.graphics.Rect(0, 0, 0, 0);
+        ((android.view.ViewGroup) findViewById(R.id.editor_root).getParent()).offsetDescendantRectToMyCoords(v, r);
+        return r.top;
     }
 
     /** {@code plain}, unless the picture is in its small window with room for a drawer beside it. */
@@ -38917,6 +38933,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean objBeside = objectDrawer != null && objectDrawer.isShowing() && objectDrawer.side() != 0;
         int edge = com.fadcam.ui.faditor.tools.DrawerPlace.split(this) && objBeside ? -mainEdge : mainEdge;
         int top = editor.getTop() + (topBar != null && topBar.getVisibility() != View.GONE ? topBar.getTop() + topBar.getHeight() : 0);
+        if (side && !com.fadcam.ui.faditor.tools.DrawerPlace.column(this)) top = Math.max(top, belowPlayRow());
         int panelW = dp(com.fadcam.ui.faditor.tools.DrawerPlace.PANEL_DP), gap = dp(6), stack = 0;
         boolean any = false;
         StringBuilder key = new StringBuilder().append(side).append(edge).append(objBeside)

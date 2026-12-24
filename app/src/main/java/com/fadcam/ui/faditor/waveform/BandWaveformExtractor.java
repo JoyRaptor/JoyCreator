@@ -18,7 +18,6 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -343,8 +342,7 @@ public class BandWaveformExtractor {
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             int sampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int channels = fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
-                    ? fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 1;
+            DecodedSound sound = new DecodedSound(fmt);
             long gateStartUs = Math.round(gateStartSample * 1_000_000.0 / sampleRate);
             if (gateStartUs > 0) {
                 extractor.seekTo(Math.max(0, gateStartUs - PREROLL_MS * 1000L),
@@ -370,7 +368,6 @@ public class BandWaveformExtractor {
             }
             double[] sumSq = new double[BandedWaveformData.BAND_COUNT];
             int hopFill = 0;
-            short[] pcm = new short[4096];
             final double samplesPerUs = sampleRate / 1_000_000.0;
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
@@ -408,12 +405,8 @@ public class BandWaveformExtractor {
                     }
                     ByteBuffer ob = codec.getOutputBuffer(outIdx);
                     if (ob != null && info.size > 0) {
-                        ob.order(ByteOrder.LITTLE_ENDIAN);
-                        ShortBuffer sb = ob.asShortBuffer();
-                        int shorts = info.size / 2;
-                        if (pcm.length < shorts) pcm = new short[shorts];
-                        sb.get(pcm, 0, shorts);
-                        int ch = Math.max(1, channels);
+                        int shorts = sound.read(ob, info), ch = sound.channels;
+                        short[] pcm = sound.pcm;
                         int frames = shorts / ch;
                         long bufStart = Math.round(info.presentationTimeUs * samplesPerUs);
                         int accFrom = (int) Math.max(0, Math.min(frames,
@@ -457,9 +450,8 @@ public class BandWaveformExtractor {
                     drainStalls = 0;
                     if (reachedEnd) outputDone = true;
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    MediaFormat of = codec.getOutputFormat();
-                    if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                        channels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    if (sound.changed(codec.getOutputFormat())) {   // (the pipelined way takes it from here)
+                        throw new IllegalStateException("decodes at " + sound.rate + ", not " + sampleRate);
                     }
                 } else if (inputDone) {
                     // ~15s of patience at the 10ms dequeue timeout — see pipelined-mode note.
@@ -513,8 +505,7 @@ public class BandWaveformExtractor {
             MediaFormat fmt = extractor.getTrackFormat(track);
             String mime = fmt.getString(MediaFormat.KEY_MIME);
             int sampleRate = fmt.getInteger(MediaFormat.KEY_SAMPLE_RATE);
-            int channels = fmt.containsKey(MediaFormat.KEY_CHANNEL_COUNT)
-                    ? fmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 1;
+            DecodedSound sound = new DecodedSound(fmt);
             long durationUs = fmt.containsKey(MediaFormat.KEY_DURATION)
                     ? fmt.getLong(MediaFormat.KEY_DURATION) : 0;
             if (startUs > 0) {
@@ -542,7 +533,6 @@ public class BandWaveformExtractor {
             float[] busy = new float[BATCH_SAMPLES];
             int fillN = 0;
             List<Future<?>> inflight = new ArrayList<>();
-            short[] pcm = new short[4096];
             long firstSampleUs = -1;
             long progSpanUs = (endUs != FULL_END ? endUs : durationUs) - startUs;
 
@@ -584,12 +574,8 @@ public class BandWaveformExtractor {
                     }
                     ByteBuffer ob = codec.getOutputBuffer(outIdx);
                     if (ob != null && info.size > 0) {
-                        ob.order(ByteOrder.LITTLE_ENDIAN);
-                        ShortBuffer sb = ob.asShortBuffer();
-                        int shorts = info.size / 2;
-                        if (pcm.length < shorts) pcm = new short[shorts];
-                        sb.get(pcm, 0, shorts);
-                        int ch = Math.max(1, channels);
+                        int shorts = sound.read(ob, info), ch = sound.channels;
+                        short[] pcm = sound.pcm;
                         int frames = shorts / ch;
                         float invCh = 1f / (ch * 32768f);
                         int idx = 0;
@@ -618,9 +604,11 @@ public class BandWaveformExtractor {
                     drainStalls = 0;
                     if (endUs != FULL_END && info.presentationTimeUs > endUs) outputDone = true;
                 } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    MediaFormat of = codec.getOutputFormat();
-                    if (of.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                        channels = of.getInteger(MediaFormat.KEY_CHANNEL_COUNT);
+                    if (sound.changed(codec.getOutputFormat()) && fillN == 0 && inflight.isEmpty()) {
+                        sampleRate = sound.rate;
+                        for (int b = 0; b < ctxs.length; b++) {
+                            if (ctxs[b] != null) ctxs[b] = new BandCtx(Biquad.bandChain(b, sampleRate, lowHz, presHz, highHz, midTop), sizeHint);
+                        }
                     }
                 } else if (inputDone) {
                     // 200→1500 (~15s at the 10ms dequeue timeout): under editor load a long

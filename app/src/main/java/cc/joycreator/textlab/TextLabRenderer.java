@@ -321,6 +321,23 @@ public final class TextLabRenderer {
         return lay == null ? new double[]{0, 0} : new double[]{lay.fieldW, lay.fieldH};
     }
 
+    /** The words' own box without the room round them, em: width, height. Laid out, nothing drawn. */
+    @NonNull
+    double[] wordsEm() {
+        if (lay == null || dirty) build();
+        double[] room = margins();
+        return new double[]{lay.fieldW - room[0] - room[2], lay.fieldH - room[1] - room[3]};
+    }
+
+    /** The look's room round the words, em: left, top, right, bottom. */
+    @NonNull
+    private double[] margins() {
+        double[] margin = {0.7, 0.7, 0.7, 0.7};
+        JSONArray m = look.optJSONArray("margin");
+        if (m != null && m.length() == 4) for (int i = 0; i < 4; i++) margin[i] = m.optDouble(i);
+        return margin;
+    }
+
     public void setKnob(@NonNull String name, @NonNull Object value) {
         if (value.equals(over.get(name))) return;   // set every frame by Studio: only a change counts
         over.put(name, value);
@@ -504,9 +521,7 @@ public final class TextLabRenderer {
 
     private void build() {
         TlText.Font font = TlText.Font.of(look.optJSONObject("font"));
-        double[] margin = {0.7, 0.7, 0.7, 0.7};
-        JSONArray m = look.optJSONArray("margin");
-        if (m != null && m.length() == 4) for (int i = 0; i < 4; i++) margin[i] = m.optDouble(i);
+        double[] margin = margins();
         TlText.Layout inkLay = null;
         if (inkCov != null) {
             if (inkPiece == null || !font.key().equals(inkFont)) {

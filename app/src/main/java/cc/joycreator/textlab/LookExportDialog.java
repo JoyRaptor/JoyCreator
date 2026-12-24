@@ -241,6 +241,11 @@ final class LookExportDialog {
             @Override
             public void done(String where, String problem) {
                 running = null;
+                if (a.isDestroyed()) {   // the room was cleared away meanwhile, its window too: only the word is left to say
+                    if (where != null) com.fadcam.ui.dialogkit.JoyToast.done(a.getApplicationContext(), R.string.textlab_title_ready, Toast.LENGTH_LONG).show();
+                    else if (problem != null) com.fadcam.ui.dialogkit.JoyToast.error(a.getApplicationContext(), problem, Toast.LENGTH_LONG).show();
+                    return;
+                }
                 after.run();
                 if (dialog.isShowing()) dialog.dismiss();
                 // LIB-x1: the same finished notice as every room, with Watch and Show in Library.

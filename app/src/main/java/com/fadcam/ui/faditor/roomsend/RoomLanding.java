@@ -95,13 +95,28 @@ public final class RoomLanding {
         return wo;
     }
 
+    /** A new title's letter size: a share of the picture's height. */
+    public static final float TITLE_SIZE = 0.10f;
+    /** The share of the picture a title's words may fill. */
+    private static final float ROOM = 0.94f;
+
+    /**
+     * The letter size for words {@code em} letter sizes wide and high in a picture {@code aspect} (width over height): the
+     * usual one, or smaller when they would run off its edges, as TitleScreen fits them on its own stage (12-24). Null: the
+     * usual one.
+     */
+    public static float titleSize(@Nullable double[] em, float aspect) {
+        if (em == null || em[0] <= 0 || em[1] <= 0 || !(aspect > 0f)) return TITLE_SIZE;
+        return (float) Math.min(TITLE_SIZE, Math.min(ROOM * aspect / em[0], ROOM / em[1]));
+    }
+
     /** A new title saying {@code words}, wearing {@code look}, centred, from {@code at} for {@code lenMs}, on its own lane on top. */
     @NonNull
     public static TextOverlayItem addTitle(@NonNull FaditorProject p, @NonNull cc.joycreator.textlab.TitleLook look,
-                                           @NonNull String words, long at, long lenMs) {
+                                           @NonNull String words, long at, long lenMs, float size) {
         Timeline tl = p.getTimeline();
         // White as a literal, as Studio's new text: the colour is burned into the video, never a UI token.
-        TextOverlayItem item = new TextOverlayItem(words, 0xFFFFFFFF, 0.5f, 0.5f, 0.10f, 0f);
+        TextOverlayItem item = new TextOverlayItem(words, 0xFFFFFFFF, 0.5f, 0.5f, size, 0f);
         item.setTextLook(look);
         item.setTimeRange(Math.max(0L, at), Math.max(0L, at) + Math.max(100L, lenMs));
         item.setLayerId(newTopLane(tl, "Title " + look.name));

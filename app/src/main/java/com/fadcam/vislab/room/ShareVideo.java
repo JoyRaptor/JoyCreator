@@ -42,6 +42,7 @@ import com.fadcam.ui.faditor.rendering.RenderingFilmView;
 import com.fadcam.ui.faditor.roomsend.RoomLanding;
 import com.fadcam.ui.faditor.roomsend.RoomSend;
 import com.fadcam.ui.library.ExportNotice;
+import com.fadcam.vislab.studio.LooksCarried;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -292,6 +293,9 @@ final class ShareVideo {
         making = this;
         a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("shape", shape).putInt("length", length).apply();
         showProgress(a, room);
+        VisLabSession looks = VisLabSession.get(app);
+        final String mine = looks.lookJson(lookId);        // as it stands now: a change after this is not in the film
+        final String look = mine == null ? null : LooksCarried.inBrand(mine, looks.brand());
         final int len = LENGTHS[length];
         new Thread(() -> {
             try {
@@ -318,7 +322,8 @@ final class ShareVideo {
                     music.setInPointMs(piece[0]);
                 }
                 ProjectStorage storage = new ProjectStorage(app);
-                File snapshot = snapshot(storage.toJson(film(app, music, lookId, lookName, SHAPES[shape])));
+                String copy = storage.toJson(film(app, music, lookId, lookName, SHAPES[shape]));
+                File snapshot = snapshot(look == null ? copy : LooksCarried.with(java.util.Collections.singletonMap(lookId, look), copy));
                 MAIN.post(() -> handOver(snapshot));
             } catch (Exception | OutOfMemoryError e) {
                 FLog.w(TAG, "not started", e instanceof Exception ? (Exception) e : new RuntimeException(e));

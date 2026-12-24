@@ -87,8 +87,9 @@ final class RoomSendActions {
             Double sv = a.num("seconds");
             if (sv != null) len = Math.round(sv * 1000);
         }
-        TextOverlayItem item = RoomLanding.addTitle(ctx.project,
-                cc.joycreator.textlab.TitleLook.of(found.key, found.name, found.look.toString()), words, at, len);
+        cc.joycreator.textlab.TitleLook look = cc.joycreator.textlab.TitleLook.of(found.key, found.name, found.look.toString());
+        TextOverlayItem item = RoomLanding.addTitle(ctx.project, look, words, at, len,
+                com.fadcam.ui.faditor.roomsend.RoomSend.titleSize(ctx.app, ctx.project, look, words));
         return ActionResult.changed("Brought “" + shorten(words) + "” in as a new title wearing the TitleScreen look "
                 + found.name + ", from " + StudioCtx.clock(at) + " to " + StudioCtx.clock(at + len) + ", on its own lane on top.",
                 java.util.Collections.singletonList(item.getId()));

@@ -18668,7 +18668,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         try {
             com.fadcam.ui.faditor.project.ProjectStorage storage =
                     new com.fadcam.ui.faditor.project.ProjectStorage(this);
-            String json = preparedJson != null ? preparedJson : storage.toJson(project);
+            String json = com.fadcam.vislab.studio.LooksCarried.into(this, project.getTimeline(),
+                    preparedJson != null ? preparedJson : storage.toJson(project));
             java.io.File dir = new java.io.File(getFilesDir(), "faditor");
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();

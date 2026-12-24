@@ -181,7 +181,7 @@ public final class StudioLinks {
     private static long playhead(@NonNull FaditorProject p) { return p.getId().equals(openId) ? openAt : 0L; }
 
     /** The picture's width over its height: the open editor's, else the canvas's, else the first clip's. */
-    private static float frameAspect(@NonNull Context c, @NonNull FaditorProject p) {
+    public static float frameAspect(@NonNull Context c, @NonNull FaditorProject p) {
         if (p.getId().equals(openId) && openAspect > 0.01f) return openAspect;
         int[] src = {9, 16};
         for (Clip clip : p.getTimeline().getClips()) {

@@ -10,12 +10,12 @@ import java.nio.ByteBuffer;
  * A decoder's samples as the 16-bit ones the speaker and the picture take. Android 11 hands every recording over as 16-bit
  * (tested 12-23); a decoder may say otherwise (KEY_PCM_ENCODING), and read as 16-bit that would be noise.
  */
-final class PcmShorts {
+public final class PcmShorts {
     private static final int PCM_24 = 21, PCM_32 = 22;    // AudioFormat.ENCODING_PCM_24BIT_PACKED, _32BIT (API 31)
 
     private PcmShorts() { }
 
-    static int bytes(int encoding) {
+    public static int bytes(int encoding) {
         switch (encoding) {
             case AudioFormat.ENCODING_PCM_8BIT: return 1;
             case PCM_24: return 3;
@@ -26,7 +26,7 @@ final class PcmShorts {
     }
 
     /** {@code n} samples from {@code b} on, into {@code out}. */
-    static void read(@NonNull ByteBuffer b, int encoding, @NonNull short[] out, int n) {
+    public static void read(@NonNull ByteBuffer b, int encoding, @NonNull short[] out, int n) {
         switch (encoding) {
             case AudioFormat.ENCODING_PCM_FLOAT:
                 for (int i = 0; i < n; i++) out[i] = (short) Math.round(Math.max(-1f, Math.min(1f, b.getFloat())) * 32767f);

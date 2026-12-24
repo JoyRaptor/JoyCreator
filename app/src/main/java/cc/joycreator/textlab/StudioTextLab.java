@@ -159,6 +159,34 @@ public final class StudioTextLab {
     }
 
     /**
+     * How wide and high {@code words} are in this look, in letter sizes (em), without the room round them; null when that
+     * cannot be told. Nothing is drawn. Never call on the main thread.
+     */
+    @Nullable
+    public double[] wordsEm(@NonNull TitleLook look, @NonNull String words) {
+        java.util.concurrent.FutureTask<double[]> job = new java.util.concurrent.FutureTask<>(() -> {
+            if (!gl.ready()) return null;
+            TextLabRenderer r = new TextLabRenderer(rendererAssets(), app);
+            try {
+                r.setLook(new org.json.JSONObject(look.lookToDraw().toString()));
+                r.setText(words);
+                r.setEm(16, CAP);
+                return r.wordsEm();
+            } finally {
+                r.release();
+            }
+        });
+        glThread().post(job);
+        try {
+            return job.get(20, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Log.w(TAG, "words not measured", e);
+            job.cancel(false);
+            return null;
+        }
+    }
+
+    /**
      * W1-P037 (JoyBrush's Text look…): the person's drawing [ink] dressed in [look] as the letters, at [em] px to the
      * em, as {@link #renderBlocking}; the frame says where the marks landed ({@link Frame#inkBox}). The caller keeps
      * [ink] unchanged until this returns. Never call on the main thread.

@@ -205,8 +205,21 @@ public final class VisLabSession {
         });
     }
 
+    /**
+     * The looks a film's hand-over file brought (the export process): id to JSON, null for one that was gone. That process
+     * read the folder once and may live on through many films, so its own list is as old as its first one.
+     */
+    private volatile Map<String, String> carried = Collections.emptyMap();
+
+    /** Until the next film, these looks are drawn as given here ({@link com.fadcam.vislab.studio.LooksCarried}). */
+    public void carry(@NonNull Map<String, String> looks) {
+        carried = looks;
+    }
+
     @Nullable
     public String lookJson(@NonNull String id) {
+        Map<String, String> c = carried;
+        if (c.containsKey(id)) return c.get(id);
         return onMain(() -> {
             int i = indexOf(id);
             return i < 0 ? null : looks.get(i).toJson();

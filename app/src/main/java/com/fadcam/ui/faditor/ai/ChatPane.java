@@ -5995,7 +5995,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                     java.io.File snapshot = new java.io.File(dir,
                             "export_snapshot_" + System.currentTimeMillis() + ".json");
                     try (java.io.FileOutputStream fos = new java.io.FileOutputStream(snapshot)) {
-                        fos.write(storage.toJson(proj).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        fos.write(com.fadcam.vislab.studio.LooksCarried.into(this, proj.getTimeline(), storage.toJson(proj)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                     }
                     android.content.Intent svc = new android.content.Intent(this,
                             com.fadcam.ui.faditor.export.ExportService.class);

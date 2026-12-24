@@ -863,7 +863,7 @@ def sent_png(what):
         tap_xy(low.cx, low.cy)
     for _ in range(10):                    # "Where should I take it?" comes once a project is there, after preparing
         time.sleep(5)
-        if tap("New project", ui(), True, 2) or not in_jb():
+        if tap("New project", ui(), True, 2):   # the sheet is another window, so "not in JoyBrush" says nothing
             break
     time.sleep(20)
     step("sent " + what, expect_jb=False)

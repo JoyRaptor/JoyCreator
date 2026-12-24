@@ -201,9 +201,9 @@ def fingers_ready():
     return bool(DEV)
 
 
-def fingers(frames, tool=0):
+def fingers(frames, tool=0, at_once=False):
     """frames: a list of {finger: (x, y, pressure 0..1)}, about 10 ms each; a finger missing from a frame is up.
-    tool 1 is a pen."""
+    tool 1 is a pen. at_once: all of them in one go, as fast as the panel takes them."""
     dev, r = DEV
     w, h = j.size_now
     pmax = r.get("ABS_MT_PRESSURE", 0)
@@ -231,6 +231,9 @@ def fingers(frames, tool=0):
     raw = b"".join(b[:-24] + ev(4, 4, 0) * ((size - len(b)) // 24) + b[-24:] for b in out)
     open("/tmp/touch.bin", "wb").write(raw)
     j.adb("push", "/tmp/touch.bin", "/data/local/tmp/touch.bin")
+    if at_once:
+        sh("dd if=/data/local/tmp/touch.bin of=%s bs=%d 2>/dev/null" % (dev, size), 120)
+        return
     sh("i=0; while [ $i -lt %d ]; do dd if=/data/local/tmp/touch.bin of=%s bs=%d skip=$i count=1 2>/dev/null; i=$((i+1)); done"
        % (len(out), dev, size), 120)
 

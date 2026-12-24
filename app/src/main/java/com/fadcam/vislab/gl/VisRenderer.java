@@ -267,6 +267,11 @@ public final class VisRenderer {
         hitCounter = c;
     }
 
+    /** Render thread: the next frame starts the look's memory afresh, as after a jump. */
+    public void forget() {
+        lastTick = Long.MIN_VALUE;
+    }
+
     /** What the look heard on earlier ticks (Studio); null = every tick hears its frame's sound. */
     public void setTickSound(@Nullable TickSound s) {
         tickSound = s;

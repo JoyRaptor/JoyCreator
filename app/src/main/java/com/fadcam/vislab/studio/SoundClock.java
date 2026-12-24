@@ -48,7 +48,15 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
     private final SoundPast past = new SoundPast();
     private float rate = 1f; // song seconds per second of the film
 
+    /** Told once (any thread) when a sound that was not there yet can be heard. */
+    @Nullable private final Runnable onReady;
+
     SoundClock(@NonNull Context context, @NonNull Uri uri) {
+        this(context, uri, null);
+    }
+
+    SoundClock(@NonNull Context context, @NonNull Uri uri, @Nullable Runnable onReady) {
+        this.onReady = onReady;
         this.app = context.getApplicationContext();
         this.uri = uri;
     }
@@ -157,7 +165,9 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
         if (!baking) {
             baking = true;
             PcmSidecar.bakeAsync(app, uri, new PcmSidecar.BakeCallback() {
-                @Override public void onBaked(@NonNull java.io.File file) { /* opened on next use */ }
+                @Override public void onBaked(@NonNull java.io.File file) {
+                    if (onReady != null) onReady.run();   // opened on next use
+                }
                 @Override public void onFailed(@NonNull String message) { /* stays silent */ }
             });
         }

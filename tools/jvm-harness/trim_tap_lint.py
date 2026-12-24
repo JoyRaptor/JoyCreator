@@ -27,6 +27,11 @@ def main() -> int:
         print("FAIL: onTrimFinished not found (did the code move?)")
         return 1
     body = m.group(1)
+    # its second half is a method of its own, shared with a screen reader's trim: read as if written out here
+    shared = re.search(r"private void finishFilmTrim\(int segmentIndex,.*?\) \{(.*?)\n    \}\n", src, re.S)
+    call = "finishFilmTrim(segmentIndex, clip, fPreIn, fPreOut, newIn, newOut);"
+    if shared and call in body:
+        body = body.replace(call, shared.group(1))
     bad = []
     tap = re.search(r"if \(preTrimInMs < 0\)[^;{]*\{[^}]*return;", body)
     first_write = min([i for i in (body.find("setInPointMs"), body.find("updateTrimBounds"),

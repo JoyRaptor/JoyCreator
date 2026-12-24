@@ -46,6 +46,10 @@ public class TrimBracketTest {
         String src = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
         String fin = body(src, "public void onTrimFinished(int segmentIndex, float startFraction, float endFraction)");
         check(!fin.isEmpty(), "onTrimFinished found");
+        // Its second half is a method of its own, shared with a screen reader's trim: read as if written out here.
+        String shared = body(src, "private void finishFilmTrim(int segmentIndex,");
+        check(!shared.isEmpty(), "finishFilmTrim found");
+        fin = fin.replace("finishFilmTrim(segmentIndex, clip, fPreIn, fPreOut, newIn, newOut);", shared);
 
         int restore = fin.indexOf("setTrimRange(clip, fPreIn, fPreOut)");
         int begin = fin.indexOf("beginStructuralEdit()");

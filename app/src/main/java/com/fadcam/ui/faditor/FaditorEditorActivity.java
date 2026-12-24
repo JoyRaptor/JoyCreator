@@ -21060,7 +21060,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 long to = was + way * 100L;
                 if (way > 0) to = Math.min(to, Math.min(10_000L, editorTimeline.longestTransitionMs(index)));
                 if (way > 0 ? to <= was : to < 100L) return false;
-                finishTransitionDrag(index, to);
+                finishTransitionDrag(index, to);                       // records the undo step
                 saveProjectNow();
                 updateTransitionInspector(index);
                 return true;

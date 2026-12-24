@@ -2205,7 +2205,8 @@ public final class FxLivePreviewController {
             // Alpha: the transition fade (STU-5g); otherwise 1, captions have no per-clip opacity envelope
             FxPreviewTextureView.Pip pip = FxPreviewTextureView.Pip.ofImage(
                     cx, cy, halfW, halfH, 0f, capAlpha,
-                    null, playheadMs, null, 0f, videoW, videoH, key, tex, 1f);
+                    null, playheadMs, null, 0f, videoW, videoH, key, tex, 1f)
+                    .premultipliedPicture();   // as GlCaptionEffect
             out.add(pip);
         }
         // Audio captions: stay on Canvas fallback for this pass (documented — same "cheap first" sequencing as visualizer)

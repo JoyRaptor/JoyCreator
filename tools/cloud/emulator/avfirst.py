@@ -6,6 +6,7 @@ The room never stands still, so uiautomator never answers there: the app's own v
 """
 import math
 import random
+import re
 import sys
 import time
 import xml.etree.ElementTree as ET
@@ -15,6 +16,7 @@ import jbout as j
 from jbout import back, changed, check, crashes, find, front, pixels, say, sh, shot, swipe, tap_xy
 
 plain_ui = j.ui
+ALL = ""                      # " --ez all true": every window, the one in front first (sheets and menus are windows of their own)
 
 
 def ui(tries=4):
@@ -23,7 +25,7 @@ def ui(tries=4):
         if n or j.PKG not in front():
             return n
     for _ in range(tries):
-        sh('am broadcast -n "%s/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml' % j.PKG, 40)
+        sh('am broadcast -n "%s/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml%s' % (j.PKG, ALL), 40)
         x = j.adb("exec-out", "run-as", j.PKG, "cat", "files/viewtree/v.xml", raw=True)
         sh("run-as %s rm -f files/viewtree/v.xml" % j.PKG)
         try:
@@ -40,6 +42,8 @@ def ui(tries=4):
                     parents[-1].kids.append(n)
                 out.append(n)
                 walk(c, parents + [n])
+        if ALL:
+            root[:] = list(reversed(root))
         walk(root, [])
         if out:
             return out
@@ -199,6 +203,64 @@ def walk_artist():
             p.tap("Save", n, True, wait=4)
     time.sleep(3)
     seen("the lobby afterwards")
+    p.done()
+
+
+def rooms():
+    """How many Avatar rooms are open, one on another."""
+    return len(re.findall(r"\* Hist .*AvatarRoomActivity", sh("dumpsys activity activities")))
+
+
+def walk_twice():
+    """A small child's double tap on the lobby's Character button opens one room: on the first visit, and on a later one."""
+    p = Person("double tap")
+    fresh()
+    f.to_lobby(p)
+    for when in ("first visit", "later visit"):
+        p.goal(when)
+        n = find("New character")
+        if not check(bool(n), "%s: the Character button is there" % when):
+            return
+        sh("input tap %d %d & input tap %d %d; wait" % (n.cx, n.cy, n.cx, n.cy))
+        time.sleep(15)
+        k = rooms()
+        shot(when)
+        check(k == 1, "%s: a double tap opens one Avatar room (open: %d)" % (when, k))
+        for _ in range(8):
+            if not room():
+                break
+            back()
+            time.sleep(3)
+        time.sleep(3)
+    p.done()
+
+
+def walk_twice_new():
+    """The same double tap on New in the lobby's Avatar room."""
+    p = Person("double tap on New")
+    fresh()
+    f.to_lobby(p)
+    for when in ("New, first visit", "New, later visit"):
+        p.goal(when)
+        if when == "New, first visit":                  # (the lobby stays on it; its name again would open the room)
+            p.tap("AVATAR", exact=True, wait=4)
+        n = find("New", None, True)
+        shot(when + " before")
+        if not check(bool(n), "%s: the room's New is there" % when):
+            return
+        sh("input tap %d %d & input tap %d %d; wait" % (n.cx, n.cy, n.cx, n.cy))
+        time.sleep(15)
+        k = rooms()
+        shot(when)
+        check(k == 1, "%s: a double tap opens one Avatar room (open: %d)" % (when, k))
+        for _ in range(8):
+            if not room():
+                break
+            back()
+            time.sleep(3)
+        say("INFO", "%s: out of the room again: %s" % (when, front()))
+        sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
+        time.sleep(6)
     p.done()
 
 

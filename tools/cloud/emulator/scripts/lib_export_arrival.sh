@@ -85,37 +85,38 @@ fi
 FIRST_B=$(head -1 /tmp/paintsB.txt | awk '{print $2}')
 echo "first paint of the reopened Library: ${FIRST_B:-none} cards"
 
-# ── C: the editor's finished notice: Watch and Show in Library; Show in Library scrolls to the card ────────────────
+# ── C: the editor's finished screen: Watch, Share and Show in Library stay on it; Show in Library scrolls to the card ──
 EDITOR="$PKG/com.fadcam.ui.faditor.FaditorEditorActivity"
 adb shell am start -n "$EDITOR" --es faditor_project_id "$PROJ" >/dev/null; settle 12
 tap_text "Got it" >/dev/null 2>&1 && settle 2
 T2=$(adb shell date +%s | tr -d '\r')
 adb shell am start -n "$EXPORT_DEBUG" -e project_id "$PROJ" --ez keep_awake false >/dev/null
-# The notice stays 8 s: tap Show in Library as soon as its place is logged, read everything else afterwards.
-XY=""
 for i in $(seq 1 240); do
     sleep 1
-    XY=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -o "pill 'Show in Library' at [0-9]*,[0-9]*" | tail -1 | sed 's/.* at //')
-    [ -n "$XY" ] && break
+    adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -q "Export saved to" && break
     adb logcat -d -v epoch -s ExportService:* | awk -v t0="$T2" '$1 + 0 >= t0' | grep -q -E "Export failed|Export cancelled" && break
 done
+settle 12   # longer than the old passing notice stayed: the buttons must still be there
+shot finished_screen
+dump finished_screen
+HAS=1
+for w in "=Watch" "=Share" "=Show in Library"; do
+    python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "${w#=}" | grep -qv '^0$' || HAS=0
+done
+result "C: the finished screen keeps Watch, Share and Show in Library" "$HAS"
 T3=$(adb shell date +%s | tr -d '\r')
-[ -n "$XY" ] && adb shell input tap ${XY%,*} ${XY#*,}
+XY=""
+tap_text "=Show in Library" >/dev/null 2>&1 && XY=1
 settle 10
 shot show_in_library
-adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -E "ExportNotice|JoyBanner|Export completed|focus:" | tail -10
-NOTICE=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -c "ExportNotice: notice for folder:")
-[ "$NOTICE" -ge 1 ] && result "C: the editor's finished notice knows the export's Library card" 1 \
-    || result "C: the editor's finished notice knows the export's Library card" 0
-WATCH=$(adb logcat -d -v epoch | awk -v t0="$T2" '$1 + 0 >= t0' | grep -c "pill 'Watch' at")
-[ -n "$XY" ] && [ "$WATCH" -ge 1 ] && result "C: the notice has Watch and Show in Library" 1 \
-    || result "C: the notice has Watch and Show in Library" 0
 if [ -n "$XY" ]; then
     FOCUS=$(adb logcat -d -v epoch | awk -v t0="$T3" '$1 + 0 >= t0' | grep -o "focus: folder:.* at [0-9]*" | tail -1)
     echo "focus line: ${FOCUS:-none}"
     [ -n "$FOCUS" ] && result "C: Show in Library opens the Library at the new card ($FOCUS)" 1 \
         || result "C: Show in Library opens the Library at the new card" 0
     key 4; settle 3
+else
+    result "C: Show in Library could be tapped" 0
 fi
 
 # clean up only what this run made

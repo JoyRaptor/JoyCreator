@@ -16,6 +16,7 @@ W, H = 1080, 2220
 
 def on_top(nodes):
     """Only what a finger can reach: the lobby stays laid out under the Library, which covers it whole."""
+    nodes = [n for n in nodes if n.b[0] < W - 8 and n.b[2] > 8 and n.b[1] < H and n.b[3] > 0]      # the intro's next pages wait beside this one
     cut = 0
     for i, n in enumerate(nodes):
         if n.click and n.parents and n.b[2] - n.b[0] >= W * .98 and n.b[3] - n.b[1] >= H * .9:
@@ -144,6 +145,9 @@ def walk_artist():
         lobby()
         goal(p, "start " + name, chip, wait=7)
         look("new " + name)
+        if name == "a drawing":         # one nobody touched isn't kept (walk_blank)
+            j.stroke(.2, .4, .8, .6)
+            time.sleep(2)
         print("in front:", front())
     lobby()
     look("lobby after looking into every room")
@@ -165,6 +169,97 @@ def walk_artist():
             look("lobby at " + room)
 
 
+def walk_blank():
+    """A new drawing is kept once anything was done to it, undone or not; one nobody touched isn't."""
+    p = Person("blank")
+    fresh()
+    to_lobby(p)
+
+    def new(name, then):
+        goal(p, "a drawing: " + name, "Start a new drawing", wait=8)
+        if not check(j.in_jb(), "blank: %s: JoyBrush opens (front: %s)" % (name, front())):
+            return []
+        then()
+        back()
+        time.sleep(5)
+        lobby()
+        return look("lobby after " + name)
+    n = new("nothing done", lambda: None)
+    check(not find("Drawing 1", n), "blank: left untouched, it isn't in the lobby")
+    look("library") if j.tap("Open the library", wait=4) else None
+    check(not find("Drawing 1"), "blank: nor in the Library")
+
+    def undone():
+        got = 100 * j.ink_from(lambda: j.stroke(.2, .4, .8, .6), wait=4)
+        check(got > .02, "blank: the stroke painted (%.2f %%)" % got)
+        j.tap("Undo", wait=3)
+    lobby()
+    n = new("a stroke undone", undone)
+    check(bool(find("Drawing 1", n)), "blank: a stroke, even undone, keeps the drawing")
+    n = new("nothing done again", lambda: None)
+    check(bool(find("Drawing 1", n)) and not find("Drawing 2", n), "blank: carry on is still the drawing with something done")
+    goal(p, "carry on", "Drawing 1", wait=6)
+    check(j.in_jb(), "blank: and it opens (front: %s)" % front())
+
+
+def walk_count():
+    """The number beside the Library's door is what the Library holds: after a drawing, a blank one, and a change made inside it."""
+    import re
+    p = Person("count")
+    fresh()
+    to_lobby(p)
+
+    def door():
+        for m in ui():
+            g = re.match(r"(\d+) items?$", m.text.strip(), re.I)
+            if g:
+                return int(g.group(1))
+        return None
+
+    def held():
+        n = library()
+        shot("library")
+        return next((int(g.group(1)) for m in n for g in [re.match(r"(\d+) items?$", m.text.strip(), re.I)] if g), None)
+
+    def drawing(mark):
+        j.tap("Start a new drawing", wait=8)
+        if mark:
+            j.stroke(.2, .4, .8, .6)
+            time.sleep(3)
+        back()
+        time.sleep(2)
+        lobby()
+        time.sleep(10)
+
+    def same(name):
+        lobby()
+        time.sleep(4)
+        a = door()
+        shot("lobby " + name)
+        b = held()
+        check(a is not None and a == b, "count: %s: the lobby says %s, the Library holds %s" % (name, a, b))
+
+    # from another room the row counts the Library; in JoyBrush's it counts drawings
+    look("lobby at first")
+    drawing(False)
+    same("after a drawing nobody touched")
+    lobby()
+    drawing(True)
+    same("after a drawing with a mark")
+    things()                      # the Library is open: what is in it changes while the lobby waits behind it
+    # and a drawing gets another name behind the app's back, as any change the lobby is not told of
+    ix = "/sdcard/Android/data/%s/files/joybrush/library.json" % j.PKG
+    sh("sed -i 's/Drawing \\([0-9]\\)/Pony \\1/' " + ix)
+    named = "\"Pony " in sh("cat " + ix)
+    back()
+    time.sleep(12)
+    check(named and bool(find("Pony ")) and not find("Drawing 1") and not find("Drawing 2"), "count: a drawing renamed while the Library was open has its new name in the lobby's row (renamed: %s)" % named)
+    a = door()
+    shot("lobby after things came while the Library was open")
+    b = held()
+    check(a == b and (b or 0) >= 4, "count: things that came while the Library was open: the lobby says %s, the Library holds %s" % (a, b))
+
+
 def walk_pro():
     """Has things already and wants them in order: found, sorted, renamed, thrown away and brought back."""
     p = Person("pro")
@@ -176,7 +271,8 @@ def walk_pro():
     restart()
     look("lobby with my things")
     goal(p, "open the Library", "Open the library", wait=6)
-    look("library with my things")
+    n = look("library with my things")
+    check(not find("Neon Bars", n) and not find("My look", n), "pro: All holds my own things, not the app's looks")
     for name, thing in (("film", "Beach day"), ("photo", "Kitten"), ("song", "Lullaby"), ("note", "Song ideas")):
         library()
         goal(p, "look at my " + name, thing, wait=5)
@@ -190,6 +286,7 @@ def walk_pro():
     sh("input keyevent KEYCODE_MOVE_END; input text 1; input keyevent KEYCODE_ENTER")
     time.sleep(3)
     look("renamed")
+    check("Kitten1.png" in sh("ls " + F), "pro: Enter on a real keyboard renames it")
     library()
     goal(p, "throw it away", "hold:Lullaby", "Move to Trash", "Tap again")
     look("trashed")
@@ -200,7 +297,9 @@ def walk_pro():
     goal(p, "find it by name", "=Search")
     sh("input text beach")
     time.sleep(3)
-    look("searching")
+    n = look("searching")
+    check(bool(find("Beach day", n)) and not find("Lullaby.", n), "pro: a tap on the lens starts a search")
+    sh("input keyevent KEYCODE_MOVE_END; input keyevent " + "KEYCODE_DEL " * 5)
     back()
     library()
     goal(p, "sort by name", "Sorted newest first")
@@ -211,6 +310,17 @@ def walk_pro():
     library()
     goal(p, "the other options", "Sort, view and more")
     look("library options")
+    back()
+    p.goal("the app's looks")
+    for _ in range(6):
+        if p.tap("Supplies and presets"):
+            break
+        swipe(900, 1972, 200, 1972, 300)
+        p.count("swipe the chips")
+        time.sleep(1.5)
+    p.done()
+    check(bool(find("Neon Bars") or find("SUPPLY") or find("Outrun")), "pro: the app's looks are under Supplies and presets")
+    look("supplies")
 
 
 def walk_toddler():
@@ -241,6 +351,67 @@ def walk_toddler():
         after = sh("find " + F + " -type f")
         gone = [x for x in before.split("\n") if x.strip() and "/." not in x and x not in after]
         check(not gone, "toddler: nothing in the folder is lost after tapping everything in %s %s" % (place, gone or ""))
+
+
+def walk_looks():
+    """The app's looks in the Library: each card draws its look, and a second visit has them at once."""
+    p = Person("looks")
+    fresh()
+    to_lobby(p)
+    goal(p, "a music visual, so the app's looks are there", "Make a new music visual", wait=20)
+
+    lobby()
+    t = time.time()
+    n = 0
+    while time.time() - t < 240 and n < 46:      # MusicScape copies its looks into the folder as it is left
+        time.sleep(5)
+        n = int(sh("find " + F + " -name '*.vis.json' | wc -l").strip() or 0)
+    say("INFO", "looks: %d of the app's looks in the folder %d s after leaving MusicScape" % (n, time.time() - t))
+
+    def supplies(name, waits):
+        library()
+        for _ in range(6):
+            chip = find("Supplies and presets")
+            if chip and p.tap("Supplies and presets"):
+                time.sleep(3)
+                if find("SUPPLY") or find("Neon Bars"):
+                    break
+                say("INFO", "%s: a tap on the chip at %d,%d opened nothing" % (name, chip.cx, chip.cy))
+                shot(name + " chip tapped at %d" % chip.cx)
+            swipe(900, 1972, 200, 1972, 300)
+            time.sleep(1.5)
+        for w in waits:
+            time.sleep(w)
+            shot("%s after %d s more" % (name, w))
+
+    def log(word):
+        return [l for l in sh("logcat -d | grep LookStripPictures").splitlines() if word in l]
+
+    def cards():
+        """Every 7th pixel's three colours over the first three rows, all drawn by the time it is asked."""
+        w, h, d = j.pixels()
+        return [d[4 * (y * w + x) + k] for y in range(220, 1560, 7) for x in range(20, w - 20, 7) for k in range(3)]
+
+    p.goal("the pictures")
+    sh("logcat -c")
+    supplies("first visit", (1, 6, 12))
+    fresh_px = cards()
+    for i in range(5):
+        swipe(540, 1500, 540, 600, 500)
+        time.sleep(12)
+        shot("further down %d" % (i + 1))
+    p.done()
+    drawn, bad = [l for l in log(": drawn") if " 320x240" in l], [l for l in log("still 320x240") if ": drawn" not in l]
+    say("INFO", "looks: drawn %d, not drawn %d %s" % (len(drawn), len(bad), bad[:3]))
+    check(len(drawn) >= 20 and not bad, "looks: each look draws itself")
+    sh("am force-stop " + j.PKG + "; logcat -c")
+    restart()
+    supplies("second visit", (1, 3))
+    again = [l for l in log("still 320x240") if ": drawn" in l]
+    check(not again and bool(find("SUPPLY") or find("Neon Bars")), "looks: a second visit has them at once (%d drawn again)" % len(again))
+    kept_px = cards()
+    off = sum(abs(a - b) for a, b in zip(fresh_px, kept_px)) / len(kept_px)
+    check(off < 2, "looks: kept pictures look as they did when drawn (%.2f of 255 apart; 7.8 when the glow was lost)" % off)
 
 
 WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}

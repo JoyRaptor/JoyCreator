@@ -60,7 +60,7 @@ wait_file "$W/req_01.json" 40; echo "said: $(said 30)"; settle 2; shot frame_ans
 python3 - "$W" "$OUT/frame_sent.jpg" <<'PY' && res "PASS 2 the frame's picture reached the model" || res "FAIL 2 no picture in what was sent"
 import base64, glob, re, sys
 for p in sorted(glob.glob(sys.argv[1] + "/req_*.json")):
-    m = re.search(r"data:image/jpeg;base64,([A-Za-z0-9+/=\\]+)", open(p, encoding="utf-8").read())
+    m = re.search(r"data:image\\?/jpeg;base64,([A-Za-z0-9+/=\\]+)", open(p, encoding="utf-8").read())
     if m:
         d = base64.b64decode(m.group(1).replace("\\/", "/").replace("\\n", "")); open(sys.argv[2], "wb").write(d); print("picture of", len(d), "bytes in", p); sys.exit(0)
 sys.exit(1)

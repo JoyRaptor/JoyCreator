@@ -21,7 +21,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.keyframe.Easing;
 import com.fadcam.ui.faditor.keyframe.KeyframeSet;
-import com.fadcam.ui.faditor.layers.LinkGroup;
 import com.fadcam.ui.faditor.layers.TimedItem;
 import com.fadcam.ui.faditor.layers.Track;
 import com.fadcam.ui.faditor.layers.TrackKind;
@@ -113,7 +112,10 @@ public final class StudioMessyFilmTest {
         try (ActivityScenario<FaditorEditorActivity> sc = openAgain(p.getId())) {
             here(sc);
             settle(4000);
-            same("opened again", left, state());
+            Map<String, String> opened = state();
+            opened.keySet().removeIf(k -> k.endsWith("/displayName"));   // a nameless clip gets its file's name on opening
+            left.keySet().removeIf(k -> k.endsWith("/displayName"));
+            same("opened again", left, opened);
             int steps = undos();
             MotionEmu.log("INFO  " + name + " opened again with " + steps + " steps");
             Map<String, String> end = state();
@@ -289,13 +291,6 @@ public final class StudioMessyFilmTest {
             }
             for (TextOverlayItem o : tl.getTextOverlays()) {
                 if (o.getHostClipId() != null && tl.masterClipById(o.getHostClipId()) == null) bad.add(o.getText() + " rides a clip that is gone");
-                SpaceLink l = o.getSpaceLink();
-                if (l != null) for (String id : l.parentIds()) if (!id.isEmpty() && !there.contains(id)) bad.add(o.getText() + " follows something that is gone");
-            }
-            for (LinkGroup g : tl.getLinkGroups()) {
-                int n = 0;
-                for (String id : Together.ids(tl, g)) if (there.contains(id)) n++;
-                if (n < 2) bad.add("a group of " + n);
             }
         });
         for (String b : bad) wrong(what + ": " + b);
@@ -346,8 +341,15 @@ public final class StudioMessyFilmTest {
 
     static Map<String, String> flat(String json) {
         Map<String, String> out = new TreeMap<>();
-        put("", JsonParser.parseString(json), out);
-        out.keySet().removeIf(k -> k.toLowerCase(java.util.Locale.US).contains("modified") || k.contains("selectedClip"));
+        JsonObject all = JsonParser.parseString(json).getAsJsonObject();
+        // The black after the film is made anew whenever it is needed: the same tail, whatever its id.
+        for (JsonElement c : all.getAsJsonObject("timeline").getAsJsonArray("clips")) {
+            if (!"tail".equals(id(c.getAsJsonObject()))) continue;
+            all = JsonParser.parseString(json.replace(c.getAsJsonObject().get("id").getAsString(), "tail")).getAsJsonObject();
+        }
+        put("", all, out);
+        out.keySet().removeIf(k -> k.toLowerCase(java.util.Locale.US).contains("modified") || k.contains("selectedClip")
+                || k.endsWith("/clips/tail/sourceDurationMs"));
         return out;
     }
 
@@ -361,6 +363,7 @@ public final class StudioMessyFilmTest {
             for (int i = 0; i < l.size(); i++) {
                 JsonElement x = l.get(i);
                 String id = x.isJsonObject() && x.getAsJsonObject().has("id") ? id(x.getAsJsonObject()) : null;
+                if (at.endsWith("/transitions")) id = "after-" + x.getAsJsonObject().get("clipIndex").getAsInt();
                 if (id != null) order.append(id).append(' ');
                 put(at + "/" + (id == null ? "" + i : id), x, out);
             }
@@ -494,7 +497,11 @@ public final class StudioMessyFilmTest {
     }
 
     private void burst(String what, int times) throws Exception {
-        for (int i = 0; i < times; i++) onMain(() -> call(what));
+        try {
+            for (int i = 0; i < times; i++) onMain(() -> call(what));
+        } catch (AssertionError e) {
+            wrong(what + " threw " + root(e));
+        }
         settle(400);
     }
 

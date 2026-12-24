@@ -187,8 +187,8 @@ public class SettingsPagesTest extends CameraRoomCase {
         tap(byId(R.id.lock_page_lock));
         sleep(2500);
         rig.shot("lock_2_new_pin");
-        type(PIN);
-        type(PIN);
+        pin();
+        pin();
         until("locked", 6000, () -> prefs.isAppLockEnabled() && AppLock.isEnrolled(rig.app));
         until("its PIN row", 4000, () -> shown(byId(R.id.lock_page_pin)));
         sleep(600);
@@ -197,13 +197,13 @@ public class SettingsPagesTest extends CameraRoomCase {
         tap(byId(R.id.lock_page_lock));
         sleep(2500);
         assertTrue("still locked until the PIN is given", prefs.isAppLockEnabled());
-        type(PIN);
+        pin();
         until("open again", 6000, () -> !prefs.isAppLockEnabled());
 
         open(R.id.lock_page_pin);
         tap(byId(R.id.lock_page_remove));
         sleep(2500);
-        type(PIN);
+        pin();
         until("no PIN", 6000, () -> !AppLock.isEnrolled(rig.app) && !shown(byId(R.id.lock_page_pin)));
 
         tap(byId(R.id.lock_page_black));
@@ -228,6 +228,17 @@ public class SettingsPagesTest extends CameraRoomCase {
         return main(() -> (activity().getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_SECURE) != 0);
     }
 
+    private static void pin() {
+        type(PIN);
+        shell("input keyevent 66");
+        sleep(1500);
+    }
+
+    /** What was typed has all arrived, letter by letter. */
+    private static void arrived(int id) {
+        until("every letter typed is there", 15_000, () -> text(id).equals("TESTharbour"));
+    }
+
     private static void type(String s) {
         shell("input text " + s);
         sleep(2000);
@@ -247,7 +258,7 @@ public class SettingsPagesTest extends CameraRoomCase {
         tap(byId(R.id.notice_page_own_title));
         sleep(1500);
         type("TESTharbour");
-        assertEquals("typed letter by letter", "TESTharbour", text(R.id.notice_page_own_title));
+        arrived(R.id.notice_page_own_title);
         until("the card follows", 2000, () -> text(R.id.notice_page_card_title).equals("TESTharbour"));
         assertEquals("the recorder gets the same", "TESTharbour", prefs.getNotificationTitle());
         rig.shot("notice_2_own");
@@ -280,8 +291,8 @@ public class SettingsPagesTest extends CameraRoomCase {
             tap(byId(R.id.stamp_page_type));
             sleep(1500);
             type("TESTharbour");
-            assertEquals("TESTharbour", text(R.id.stamp_page_type));
-            assertEquals("TESTharbour", prefs.getWatermarkCustomText());
+            arrived(R.id.stamp_page_type);
+            until("it is kept", 3000, () -> "TESTharbour".equals(prefs.getWatermarkCustomText()));
             keysAway();
             leavePage(R.id.stamp_page);
         } finally {

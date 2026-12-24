@@ -67,11 +67,14 @@ public class ClockWidgetProvider extends AppWidgetProvider {
     }
 
     private void updateClock(Context context, AppWidgetManager manager, int appWidgetId) {
+        manager.updateAppWidget(appWidgetId, look(context, getWidgetSize(context, manager, appWidgetId), widthNowDp(manager, appWidgetId)));
+    }
+
+    /** The widget as the person set it, for a place of {@code widgetSize} dp that is {@code wideNow} dp wide with the phone upright. */
+    public static RemoteViews look(Context context, android.util.Size widgetSize, float wideNow) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_clock);
         WidgetPreferences prefs = new WidgetPreferences(context);
 
-    // Get widget size for dynamic scaling
-    android.util.Size widgetSize = getWidgetSize(context, manager, appWidgetId);
     float scaleFactor = calculateScaleFactor(widgetSize);
 
     // Compute dynamic text sizes (in sp)
@@ -127,7 +130,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
         // Show/hide date based on preference
         if (prefs.showDate()) {
-            float room = widthNowDp(manager, appWidgetId) - 12 - 12   // the edges, and the gaps around the time
+            float room = wideNow - 12 - 12   // the edges, and the gaps around the time
                     - widthDp(context, "00:00", timeSizeSp) - (h24 ? 0 : 4 + widthDp(context, "PM", ampmSizeSp));
             String today = android.text.format.DateFormat.format(prefs.getDateFormat(), System.currentTimeMillis()).toString();
             // as wide as it can be and still whole; under 9 it goes on two lines instead
@@ -162,7 +165,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         PendingIntent pi = PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         views.setOnClickPendingIntent(R.id.clock_root, pi);
 
-    manager.updateAppWidget(appWidgetId, views);
+        return views;
     }
 
     /** How wide the widget is with the phone upright, which is the narrower way (Android gives that as the least width). */
@@ -216,7 +219,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         return new android.util.Size(maxWidth, maxHeight);
     }
 
-    private float calculateScaleFactor(android.util.Size widgetSize) {
+    private static float calculateScaleFactor(android.util.Size widgetSize) {
         // Base size is approximately a 4x1 widget (250x110 dp)
         int baseWidth = 250;
         int baseHeight = 110;
@@ -231,7 +234,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         return Math.max(0.7f, Math.min(2.0f, scale));
     }
 
-    private Bitmap renderTextBitmap(Context context, String text, float textSizeSp, int color,
+    private static Bitmap renderTextBitmap(Context context, String text, float textSizeSp, int color,
                                     boolean addShadow, boolean rtl, int maxWidthPx,
                                     android.graphics.Typeface typeface) {
         TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);

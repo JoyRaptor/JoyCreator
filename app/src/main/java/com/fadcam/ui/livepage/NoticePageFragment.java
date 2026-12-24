@@ -193,14 +193,21 @@ public final class NoticePageFragment extends Fragment {
         });
         if (SharedPreferencesManager.NOTIFICATION_PRESET_CUSTOM.equals(now)) {
             b.put(line(b.context(), R.id.notice_page_own_title, R.string.notice_page_own_title, prefs.getCustomNotificationTitle(),
-                    prefs::setCustomNotificationTitle));
+                    words -> {
+                        prefs.setCustomNotificationTitle(words);
+                        show();
+                    }));
             b.put(line(b.context(), R.id.notice_page_own_text, R.string.notice_page_own_text, prefs.getCustomNotificationText(),
-                    prefs::setCustomNotificationText));
+                    words -> {
+                        prefs.setCustomNotificationText(words);
+                        show();
+                    }));
         }
         b.say(getString(SharedPreferencesManager.NOTIFICATION_PRESET_DEFAULT.equals(now) ? R.string.notice_page_plain_hint : R.string.notice_page_other_hint));
     }
 
-    private EditText line(Context c, int id, int hint, @Nullable String now, Consumer<String> keep) {
+    /** A line to type in; {@code keep} hears every letter. */
+    static EditText line(Context c, int id, int hint, @Nullable String now, Consumer<String> keep) {
         EditText t = new EditText(c);
         t.setId(id);
         t.setText(now);
@@ -210,14 +217,13 @@ public final class NoticePageFragment extends Fragment {
         t.setTextSize(15);
         Type.body(t, Type.REGULAR);
         t.setSingleLine(true);
-        t.setPadding(dp(14), dp(11), dp(14), dp(11));
+        t.setPadding(SheetKit.dp(c, 14), SheetKit.dp(c, 11), SheetKit.dp(c, 14), SheetKit.dp(c, 11));
         t.setBackground(SheetKit.pillBackground(c, Studio.SUNK));
         t.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int n, int m) { }
             @Override public void onTextChanged(CharSequence s, int a, int n, int m) { }
             @Override public void afterTextChanged(Editable e) {
                 keep.accept(e.toString());
-                show();
             }
         });
         return t;

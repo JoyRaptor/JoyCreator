@@ -244,7 +244,7 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
                                 check(tool.duplicate { "hurried-${n++}" }) { "no copy: $heard" }
                                 val held = (tool.selection as? cc.joycreator.joybrush.core.select.SelectionState.Lines)?.ids.orEmpty()
                                 check(held.size == 60 && held.none { it in names }) { "${held.size} copies in the hand" }
-                                later(1500) {
+                                once({ records().size >= count + 60 }, 150) {   // the engine is still working through them
                                     val inner = records().count { it.groupId == "one" }
                                     check(inner == 20) { "$inner lines in the inner group after Ungroup" }
                                     check(tool.deleteSelection()) { "the copies stayed: $heard" }

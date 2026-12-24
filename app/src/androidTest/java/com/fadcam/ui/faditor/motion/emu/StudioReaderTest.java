@@ -207,6 +207,7 @@ public final class StudioReaderTest {
             beach.getOrCreateSpineTransform().getOrCreate("rotation").put(2000, 20f, e);
             t.invalidate();
         });
+        Thread.sleep(1200);                                        // the reader is told of a change a moment after it
         String start = keys();
         int steps = undos();
         check("a thing says how many keyframes it has", has(words(), "THREE. Starts at 4 seconds, 1 second long. 2 keyframes"), "" + words());

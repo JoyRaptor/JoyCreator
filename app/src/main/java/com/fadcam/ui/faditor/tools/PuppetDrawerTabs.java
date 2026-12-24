@@ -385,13 +385,24 @@ public final class PuppetDrawerTabs {
         name.setHint(R.string.lane_b_puppet_name);
         name.setHintTextColor(TXT_DIM);
         androidx.core.view.ViewCompat.setTooltipText(name, ctx.getString(R.string.lane_b_puppet_name));
+        // One Undo for one rename: the step is made with the first letter, and the letters after it go into the same one.
+        final com.fadcam.ui.faditor.links.PinNames.Kept[] now = {null};
+        name.setOnFocusChangeListener((v, has) -> now[0] = null);
         name.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable e) {
-                // No undo step per keystroke — a rename is not a gesture, and one undo press
-                // per letter is exactly the behaviour the one-press ruling exists to prevent.
+                final com.fadcam.ui.faditor.links.PinNames.Kept was = com.fadcam.ui.faditor.links.PinNames.keep(host.rig(), index);
                 host.rig().renamePin(index, e.toString());
+                if (now[0] == null && was != null) {
+                    final com.fadcam.ui.faditor.links.PinNames.Kept after = com.fadcam.ui.faditor.links.PinNames.keep(host.rig(), index);
+                    now[0] = after;
+                    host.recordUndo(ctx.getString(R.string.links_rename_pin_undo),
+                            () -> { after.putBack(host.rig()); host.rebuildRows(); host.onChanged(); },
+                            () -> { was.putBack(host.rig()); host.rebuildRows(); host.onChanged(); });
+                } else if (now[0] != null) {
+                    now[0].read(host.rig());
+                }
                 host.onChanged();
             }
         });

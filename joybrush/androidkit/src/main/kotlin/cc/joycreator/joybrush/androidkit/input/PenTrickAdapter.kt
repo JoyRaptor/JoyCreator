@@ -25,7 +25,9 @@ class PenTrickAdapter(
     private val onTrick: (PenTrick) -> Unit,
     private val handler: Handler = Handler(Looper.getMainLooper()),
 ) {
-    private val mapper = PenTrickMapper(settings, { SystemClock.uptimeMillis() })
+    /** When the event being read happened, by Android's own word: a busy screen hears of a press late. */
+    private var stamp: Long? = null
+    private val mapper = PenTrickMapper(settings, { stamp ?: SystemClock.uptimeMillis() })
     private val tricks = settings
 
     /** True while the pen is touching the screen: a stroke may be in flight, so buttons wait. */
@@ -56,7 +58,9 @@ class PenTrickAdapter(
             MotionEvent.ACTION_HOVER_EXIT -> { mapper.onPenGone(); return }
         }
         val down = (ev.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY) != 0
-        fire(mapper.onSideButton(down, strokeActive = touching))
+        stamp = ev.eventTime
+        val trick = try { mapper.onSideButton(down, strokeActive = touching) } finally { stamp = null }
+        fire(trick)
         reschedulePoll()
     }
 
@@ -68,7 +72,9 @@ class PenTrickAdapter(
         val down = ev.action == KeyEvent.ACTION_DOWN
         if (down) { if (heldKey == 0) handler.postDelayed(holdCheck, PenTrickMapper.REMOTE_HOLD_MS + 20) ; heldKey = ev.keyCode }
         else { heldKey = 0; handler.removeCallbacks(holdCheck) }
-        fire(mapper.onKey(ev.keyCode, down, ev.repeatCount, touching))
+        stamp = ev.eventTime
+        val trick = try { mapper.onKey(ev.keyCode, down, ev.repeatCount, touching) } finally { stamp = null }
+        fire(trick)
         reschedulePoll()
         return true
     }

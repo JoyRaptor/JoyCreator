@@ -105,21 +105,29 @@ class PenButtonBench(private val canvas: JbCanvasView, private val screen: Scree
             InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN, 0)
         try { if (touch) canvas.rootView.dispatchTouchEvent(e) else canvas.rootView.dispatchGenericMotionEvent(e) } finally { e.recycle() }
     }
-    private fun hover(action: Int, button: Boolean) = main {
-        val now = SystemClock.uptimeMillis()
+    private fun hover(action: Int, button: Boolean, at: Long? = null) {
+        val now = at ?: SystemClock.uptimeMillis()
         pen(action, canvas.width * .55f, canvas.height * .6f, button, now, now)
         hovering = action != MotionEvent.ACTION_HOVER_EXIT
     }
-    private fun near() { if (!hovering) { hover(MotionEvent.ACTION_HOVER_ENTER, false); rest(40) } }
-    private fun away() { if (hovering) hover(MotionEvent.ACTION_HOVER_EXIT, false) }
+    private fun near() { if (!hovering) { main { hover(MotionEvent.ACTION_HOVER_ENTER, false) }; rest(40) } }
+    private fun away() { if (hovering) main { hover(MotionEvent.ACTION_HOVER_EXIT, false) } }
 
-    /** The side button pressed for [ms] over the page, as Android tells it: the press, the hover while it is down, the release. */
-    private fun side(ms: Long) {
-        near()
-        hover(MotionEvent.ACTION_BUTTON_PRESS, true)
-        var gone = 0L
-        while (gone < ms) { hover(MotionEvent.ACTION_HOVER_MOVE, true); rest(20); gone += 20 }
-        hover(MotionEvent.ACTION_BUTTON_RELEASE, false); hover(MotionEvent.ACTION_HOVER_MOVE, false)
+    /**
+     * The side button pressed [times] times for [ms] over the page, as Android tells it: the press, the hover while it is
+     * down, the release. Every event says when it happened, so a slow phone's screen changes nothing.
+     */
+    private fun side(ms: Long, times: Int = 1) {
+        near(); rest((ms + 80) * times)
+        main {
+            var t = SystemClock.uptimeMillis() - (ms + 80) * times
+            repeat(times) {
+                hover(MotionEvent.ACTION_BUTTON_PRESS, true, t)
+                for (g in 0 until ms step 20) hover(MotionEvent.ACTION_HOVER_MOVE, true, t + g)
+                hover(MotionEvent.ACTION_BUTTON_RELEASE, false, t + ms); hover(MotionEvent.ACTION_HOVER_MOVE, false, t + ms + 5)
+                t += ms + 80
+            }
+        }
     }
 
     /** A short stroke; [button] says for which of its 30 moves the button is down, [between] runs half way. Times are the same every time. */
@@ -185,7 +193,7 @@ class PenButtonBench(private val canvas: JbCanvasView, private val screen: Scree
             "brush" to knife.name, "before" to k0, "once" to k1, "twice" to k2)
         side(1000); rest(500); val held = knob()
         check("side button held is not a press", wrong((held != k2) to "holding flipped the knife"), "before" to k2, "after" to held)
-        near(); hover(MotionEvent.ACTION_BUTTON_PRESS, true); hover(MotionEvent.ACTION_HOVER_EXIT, true); rest(300); near(); rest(300); val gone = knob()
+        near(); main { hover(MotionEvent.ACTION_BUTTON_PRESS, true); hover(MotionEvent.ACTION_HOVER_EXIT, true) }; rest(300); near(); rest(300); val gone = knob()
         side(120); rest(200); val after = knob()
         check("the pen leaves with the button down", wrong((gone != k2) to "that flipped the knife", (after == k2) to "the next press did nothing"), "before" to k2, "gone" to gone, "after" to after)
         away()
@@ -197,7 +205,7 @@ class PenButtonBench(private val canvas: JbCanvasView, private val screen: Scree
 
         fresh(knife, mapOf(PenSlot.SIDE_DOUBLE to PenTrick.NEXT_COLOUR))
         main { screen.recentColours(listOf(red, blue)); canvas.colorArgb = red }
-        val s0 = knob(); side(60); rest(60); side(60); rest(700)
+        val s0 = knob(); side(60, times = 2); rest(700)
         val c1 = main { canvas.colorArgb }; val s1 = knob()
         side(60); val early = knob(); rest(700); val s2 = knob(); val c2 = main { canvas.colorArgb }
         check("two quick presses swap the colour, one still flips", wrong((c1 != blue) to "the colour did not swap", (s1 != s0) to "two presses flipped the knife",
@@ -242,7 +250,8 @@ class PenButtonBench(private val canvas: JbCanvasView, private val screen: Scree
         away()
 
         // ── and pressed from outside, through Android ──
-        for (code in keys) {
+        // Android learned the stylus button's own key in version 14; an older phone cannot send it.
+        for (code in keys.filter { it != KeyEvent.KEYCODE_STYLUS_BUTTON_PRIMARY || android.os.Build.VERSION.SDK_INT >= 34 }) {
             fresh(ink); stroke(.4f); val a = steps()
             Log.i(BenchRunner.TAG, "penkey $code")
             val undone = waitFor { steps() == a - 1 }

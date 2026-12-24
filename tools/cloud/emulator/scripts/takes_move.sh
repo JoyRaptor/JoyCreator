@@ -119,7 +119,7 @@ check killed_linking && ok=1 || ok=0
 # an update put on top, and on; killed while the big film is being copied
 adb install -r -g apk/app-debug.apk | tail -1
 adb shell am start -n "$DOOR" -e room takes --es do move >/dev/null
-adb shell "for i in \$(seq 1 4000); do s=\$(stat -c %s $D/.joycreator/Writing/move-* 2>/dev/null | head -1); if [ \"\${s:-0}\" -gt 5000000 ]; then am force-stop $PKG; break; fi; done"
+ADB_TIMEOUT=100 adb shell "for i in \$(seq 1 20000); do s=\$(stat -c %s $D/.joycreator/Writing/move-* 2>/dev/null | head -1); if [ \"\${s:-0}\" -gt 5000000 ]; then am force-stop $PKG; break; fi; done"
 n=$(adb shell "stat -c %s $D/.joycreator/Writing/move-*" 2>/dev/null | head -1 | tr -d '\r')
 adb shell "run-as $PKG cat files/recordings_move/log.txt" | tee "$OUT/log_killed_copying.txt"
 check killed_copying && ok=1 || ok=0

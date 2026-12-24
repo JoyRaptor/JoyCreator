@@ -1479,3 +1479,5 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
 - 2026-12-23 (AUD-late's aftermath): a new use of FFmpeg in a path everybody runs (every export's first seconds) broke that path
   on the cloud emulator for a day: our FFmpeg is ARM code, and there it kills the process instead of throwing. Before landing one,
   run an export on the emulator, and give x86 an answer that needs no FFmpeg.
+- 2026-12-23 (W1-P014 F3): a name kept by a paragraph's NUMBER moved to other words as soon as a paragraph was parted before it.
+  Whatever is kept by a number must be carried over by the one place that changes the numbers (`PeopleNames`).

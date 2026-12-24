@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 313 points**
+**Total open: 312 points**
 
 | Wing | Points |
 |---|---|
@@ -34,11 +34,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 36 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 20 |
-| **Total** | **313** |
+| Wave 1 | 19 |
+| **Total** | **312** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 158.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -320,7 +320,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (20)
+## Wave 1 (19)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -333,7 +333,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 |---|---|---|---|---|
 | W1-MEDa | Watercolour "coarse while running" as a trial setting (owner 12-16: parked, not refused): 4 x 4 water cells only while tilted water runs, back to full detail when it settles (resample water and paint between the grids both ways, a setting with today's look as the default); then the owner sees it live on his phone and picks. Lab look: [MED-a comparison](screens/med-a-options-20261216/README.md). **12-22 landed as a trial, off by default** (⋯ "Drip detail"): 2 x 2 cells, not 4 x 4 (the engine has no 4 x 4 water), **Proved on the Note 9 12-22** (queues 1290, 1291): about 88 -> 65 ms a frame on a tilted Wash, one move to coarse and one back, no failed frame; drips match in shape at all four tilts, slightly smoother and a little further along. Left: the owner tries it | 1 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | owner |
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
-| W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H2 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** two voices (studio-voice; the cards on a stretch, the music that steps back and sending just the sound landed 12-23); a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 2 | [job card](jobs/W1-P014.md) | worker |
+| W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H2 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** nothing to build: the cards on a stretch, the music that steps back, sending just the sound and two voices landed 12-23; a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 1 | [job card](jobs/W1-P014.md) | worker |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
 | W1-P004 | Studio: Live-performance polish. Built 12-09 (118e62c9c: takes follow the picture, no old frames left by a slow frame, a pass ends when Studio stops, voice lands where the Mic began, a puppet take closes on leaving), cloud-tested; Note 9 check owed (feel). | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P004 | worker |
 | W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
@@ -1114,3 +1114,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STF-b closed (a213555208): flicks never trim, at five speeds, by finger and pen, with ends 50 ms apart (`StudioFlickTest`; the old code failed every flick; Note 9: 328 of 328 (queue 1443)). -2. Found and fixed on the way: a transition's end sprang back when let go; a tap that wavered on an end trimmed it. The rule for a new clip walked in hand-sized steps, 16 of 16
 - 2026-12-23 jb-tools BRA-1 found and closed, no row: brushes from Photoshop, Procreate and Krita draw what their files ask and say what stayed behind; Find, sets on Imported, Import… in sight (ac40b79af1; four suites green (core 3462, androidkit 1718, jb-android 1102, Studio 428), emulator walks 13/13 and 13/13, Note 9: four sets, the same set again, 500 brushes in 84 s; [before and after](screens/arriving-brushes-20261223/before_after.jpg)). New rows BRA-b (1, owner), BRA-c (3): +4
 - 2026-12-23 ACC-1, the app for someone who sees, hears or moves differently (orchestrator's ask): every room walked at the phone's biggest text with what a screen reader is told written down. Fixed the same day: words cut in Studio's tools, picking bar and filter, Capture's time, the lobby, Avatar's first cards, JoyBrush's menu and Paper sheet; Talk and Blink without a finger held down; the open stage and the chosen paper told; a paused film's sign; icon words silent; recent colours named. What is left opened as ACC-1a to ACC-1f: +15
+- 2026-12-23 W1-P014 F3: Two voices: even out by itself, a volume for each named person, names put on picked words (suite `voiceturns` 33/0; emulator `sounddesk` 12/0; Note 9 queue 1363: the phone itself listens, keeps it and exports an interview whose 11 dB quieter guest comes out as loud as the host). A paragraph break is one Undo now and moves no name: 2 to 1, the owner's try. Net -1

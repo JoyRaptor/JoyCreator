@@ -8,7 +8,7 @@
 #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
 #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
-#   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, run-talk.sh, run-bridge.sh
+#   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, --trouble, --longday, run-talk.sh, run-bridge.sh
 #
 # The logs are public: nothing here prints a secret, and no live model is ever called (no key exists here).
 # Exit code: the number of suites that failed.
@@ -95,6 +95,7 @@ for s in $SUITES; do
         joybot)
             harness joybot-flight "flights," bash tools/jvm-harness/run-joybot-flight.sh
             harness joybot-body "body language" bash tools/jvm-harness/run-joybot-body.sh
+            harness open-doors "open-doors:" python3 -B tools/check_open_doors.py
             harness joybot-play "checks, .* failed" bash tools/jvm-harness/run-joybot-play.sh
             harness joybot-idles "checks, .* failed" bash tools/jvm-harness/run-joybot-idles.sh
             harness joybot-cues "checks, .* failed" bash tools/jvm-harness/run-joybot-cues.sh
@@ -103,6 +104,7 @@ for s in $SUITES; do
             harness joybot-ideas "passed, .* failed" bash tools/jvm-harness/run-ideas.sh
             harness joybot-spriteframes "passed, .* failed" bash tools/jvm-harness/run-spriteframes.sh
             [ -f tools/jvm-harness/run-cutout.sh ] && harness joybot-cutout "passed, .* failed" bash tools/jvm-harness/run-cutout.sh
+            harness slide-offline "passed, .* failed" bash tools/jvm-harness/run-slideoffline.sh
             [ -f tools/jvm-harness/run-aiapps.sh ] && harness joybot-aiapps "passed, .* failed" bash tools/jvm-harness/run-aiapps.sh
             [ -f tools/jvm-harness/run-helppick.sh ] && harness joybot-helppick "passed, .* failed" bash tools/jvm-harness/run-helppick.sh
             harness joybot-picturerefs "passed, .* failed" bash tools/jvm-harness/run-picturerefs.sh
@@ -118,6 +120,7 @@ for s in $SUITES; do
             harness joybot-twolistens "passed, .* failed" bash tools/jvm-harness/run-twolistens.sh
             harness joybot-doit "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --doit
             harness joybot-trouble "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --trouble
+            harness joybot-longday "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --longday
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
         *) record "$s" 0 0 "unknown suite (known: jb-core jb-androidkit jb-android studio joybot)" ;;
     esac

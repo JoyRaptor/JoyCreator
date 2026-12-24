@@ -75,7 +75,7 @@ def into_room(p, name, here):
     if not p.tap(name, n, True, wait=4):
         p.doubt("the lobby does not show the word " + name)
     n = look_at("the lobby's " + name)
-    for w in ("Start one", "New", "Open"):
+    for w in ("Type my words", "Just watch", "Start one", "New", "Open"):
         if find(w, n, True):
             p.tap(w, n, True, wait=10)
             break
@@ -147,7 +147,7 @@ def pick_look(p, here, tries=3, box=(.8, .97)):
 def into_studio(p):
     p.goal("into Studio")
     n = ui()
-    if not p.tap("Send to Studio", n, wait=5):
+    if not (p.tap("Use in Studio", n, wait=5) or p.tap("Send to Studio", n, wait=5)):
         p.doubt("nothing in the room says Studio")
         return False
     if not studio():
@@ -256,7 +256,7 @@ def journey(who, name, here, steps):
 
 
 def music_look(p): pick_look(p, music)
-def title_look(p): pick_look(p, title, box=(.29, .36))
+def title_look(p): pick_look(p, title, box=(.42, .84))
 
 
 def video_from_studio(p):

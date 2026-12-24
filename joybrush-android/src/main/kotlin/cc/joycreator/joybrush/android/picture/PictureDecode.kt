@@ -62,15 +62,11 @@ object PictureDecode {
             resolver.openInputStream(uri)?.use { android.media.ExifInterface(it).getAttributeInt(
                 android.media.ExifInterface.TAG_ORIENTATION, android.media.ExifInterface.ORIENTATION_NORMAL) }
         } catch (_: Exception) { null } ?: android.media.ExifInterface.ORIENTATION_NORMAL
+        val t = ExifTurn.of(turn)
+        if (!t.mirror && t.degrees == 0) return bmp
         val m = Matrix()
-        when (turn) {
-            android.media.ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
-            android.media.ExifInterface.ORIENTATION_ROTATE_180 -> m.postRotate(180f)
-            android.media.ExifInterface.ORIENTATION_ROTATE_270 -> m.postRotate(270f)
-            android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> m.postScale(-1f, 1f)
-            android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> m.postScale(1f, -1f)
-            else -> return bmp
-        }
+        if (t.mirror) m.postScale(-1f, 1f)
+        m.postRotate(t.degrees.toFloat())
         return Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true).also { if (it !== bmp) bmp.recycle() }
     }
 }

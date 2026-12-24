@@ -63,6 +63,8 @@ public class DigitalForensicsEventRecorder {
     private final AiEventSnapshotDao snapshotDao;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
     private final List<ActiveEvent> activeEvents = new ArrayList<>();
+    /** The moments being followed right now; any other one still open was cut off by a kill (MomentRepair). */
+    static final java.util.Set<String> FOLLOWED = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final MomentRules.FilmClock filmClock = new MomentRules.FilmClock();
     private volatile boolean snapshotRootLogged;
     private long snapshotPersistCount;
@@ -322,6 +324,7 @@ public class DigitalForensicsEventRecorder {
         event.className = className;
         event.startMs = timelineMs;
         event.firstSeenEpochMs = nowEpoch;
+        FOLLOWED.add(event.eventUid);                // before it is written
         activeEvents.add(event);
         return event;
     }
@@ -347,6 +350,7 @@ public class DigitalForensicsEventRecorder {
             } catch (RuntimeException e) {          // a full phone: MomentRepair ends it later
                 FLog.w(TAG, "A moment's end could not be written", e);
             }
+            FOLLOWED.remove(event.eventUid);
         }
     }
 

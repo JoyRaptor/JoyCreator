@@ -175,6 +175,28 @@ public final class KnobSet {
         return t > 1e-3 ? (float) (dist[i] / t) : v;
     }
 
+    private double[] markDist, markAt;
+    private boolean[] markOn;
+
+    /** Remember how far every speed has travelled, for {@link #rewind}: the frame's ticks are evaluated after its end. */
+    public void mark() {
+        if (markDist == null) {
+            markDist = new double[dist.length];
+            markAt = new double[dist.length];
+            markOn = new boolean[dist.length];
+        }
+        System.arraycopy(dist, 0, markDist, 0, dist.length);
+        System.arraycopy(distAt, 0, markAt, 0, dist.length);
+        System.arraycopy(distOn, 0, markOn, 0, dist.length);
+    }
+
+    /** Back to where the speeds were at {@link #mark}. */
+    public void rewind() {
+        System.arraycopy(markDist, 0, dist, 0, dist.length);
+        System.arraycopy(markAt, 0, distAt, 0, dist.length);
+        System.arraycopy(markOn, 0, distOn, 0, dist.length);
+    }
+
     /** After an edit recompiles the look: speeds carry on from where they were, no jump. */
     public void carryFrom(@Nullable KnobSet prev) {
         if (prev == null) return;

@@ -104,6 +104,7 @@ STUDIO_SUITES="$STUDIO_SUITES scrubseek" # STU-8c: a slow or resting finger gets
 STUDIO_SUITES="$STUDIO_SUITES blendrest" # STU-8d: a film stopped inside a blend rests on the blend moment on screen; play goes on from there (own line)
 STUDIO_SUITES="$STUDIO_SUITES pictureblend" # STU-5q: a picture plays through the blend that ends it; the next picture goes on from the head the blend showed (own line)
 STUDIO_SUITES="$STUDIO_SUITES tickplan" # STU-8m: a VisLab look's memory steps on the 60 Hz grid and pre-rolls after a jump; the old per-frame rule is the control (own line)
+STUDIO_SUITES="$STUDIO_SUITES soundpast" # STU-1tp: after a jump a VisLab look hears the song's own earlier moments (own line)
 STUDIO_SUITES="$STUDIO_SUITES enginehandover" # STU-8d: the gapless engine takes over and the old player stops (own line)
 STUDIO_SUITES="$STUDIO_SUITES videokeep" # LIB-m1/m2: a video's sound and frame names (exact moment, sortable) and FFmpeg commands (M4A copies AAC as is, MP3 via libmp3lame)
 STUDIO_SUITES="$STUDIO_SUITES renamelinks" # LIB-m3: a Library rename carries Studio projects, folder copies, TextLab/VisLab looks; remembered moves never loop on Undo

@@ -26,7 +26,8 @@ final class LivingLayers {
 
         /**
          * STU-8m: forget everything, keeping the GPU memory: the next step starts as a fresh layer would (a jump;
-         * the renderer then pre-rolls). Same serials and counters as new, so every route grows the same thing.
+         * the renderer then pre-rolls). Particles are numbered by the tick they are born on, so a jump
+         * grows the very ones that playing up to here did.
          */
         abstract void restart();
     }
@@ -39,6 +40,7 @@ final class LivingLayers {
         int cursor;
         long serial;
         double acc;
+        boolean fresh;
 
         void ensure(int want, @NonNull GlTarget.Format fmt) {
             if (cur != null && n == want) return;
@@ -52,6 +54,7 @@ final class LivingLayers {
 
         @Override
         void restart() {
+            fresh = true;
             if (cur == null) return;
             // Everyone starts dead (life 2); emission brings them in.
             for (GlTarget t : new GlTarget[]{cur, next}) {
@@ -65,6 +68,7 @@ final class LivingLayers {
             acc = 0;
         }
 
+        private static final long SERIALS = 1048576;
         private static final float[] DEAD = {0, 0, 0, 2}, ZERO = {0, 0, 0, 0};
 
         void step(@NonNull VisRenderer r, @NonNull CompiledScene.Layer L, float punch) {
@@ -74,6 +78,17 @@ final class LivingLayers {
             ensure(want, r.stateFormat);
             double life = Math.max(0.05, k.value(t, "life", 2.5f));
             acc += k.value(t, "rate", 1f) * n / life * TICK;
+            if (fresh) {
+                // As if the layer had always run at this rate: which particle is born now (its place, colour and size
+                // come from its number) depends on the moment only. Counting from 0 at every jump gave the paused
+                // preview other stars than the film (STU-1tp, 12-24). A kick's extra particles still shift the count.
+                fresh = false;
+                double born = k.value(t, "rate", 1f) * n / life * TickPlan.tickOf(r.stepSeconds()) * TICK;
+                double whole = Math.floor(born);
+                acc += born - whole;
+                serial = Math.floorMod((long) whole, SERIALS);
+                cursor = (int) Math.floorMod((long) whole, (long) n);
+            }
             int count = (int) Math.floor(acc);
             acc -= count;
             if (punch > 0) count += (int) Math.floor(k.value(t, "burst", 0.05f) * n * punch);
@@ -85,7 +100,7 @@ final class LivingLayers {
             r.tex(p, "uState0", cur.texs[0], unit++);
             r.tex(p, "uState1", cur.texs[1], unit++);
             r.tex(p, "uShape", r.shapeTexture(L), unit);   // Born from a picture (TX-i)
-            GLES30.glUniform4f(p.u("uEmit"), cursor, count, n, (float) (serial % 1048576));
+            GLES30.glUniform4f(p.u("uEmit"), cursor, count, n, (float) (serial % SERIALS));
             r.drawFullscreen();
             cursor = (cursor + count) % n;
             serial += count;

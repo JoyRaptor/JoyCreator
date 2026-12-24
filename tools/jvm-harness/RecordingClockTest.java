@@ -42,6 +42,20 @@ public final class RecordingClockTest {
             long gap = written.get(13) - written.get(11);
             check(gap > 0 && gap < 40_000, which + "the pause is gone from the film (" + gap / 1000 + " ms between the pictures around it)");
         }
+        RecordingClock d = new RecordingClock();
+        d.start();
+        long p1 = System.nanoTime();
+        check(d.stamp(p1) == p1, "a picture keeps the time the screen gave it");
+        d.pause();
+        nap(20);
+        long p2 = System.nanoTime();
+        check(d.stamp(p2) == -1 && d.stamp(p2) == -1, "in a pause nothing is drawn, not even a picture drawn again");
+        nap(20);
+        d.resume();
+        long again = d.stamp(p2);
+        check(again > p2 && Math.abs(System.nanoTime() - again) < 20_000_000L && d.videoPtsUs(again / 1000) >= 0, "after it the screen as it is now is drawn for now");
+        long late = System.nanoTime();
+        check(d.stamp(p2 + 5) == -1 && d.stamp(late) == late, "one from the pause that arrives only now is not drawn; the next one is");
         System.out.println("RecordingClockTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

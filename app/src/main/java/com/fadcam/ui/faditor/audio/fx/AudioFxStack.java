@@ -124,6 +124,9 @@ public final class AudioFxStack {
     /** The clip's front moved: every card's keys keep their place on the sound (EQ-1b). */
     public void moveKeys(long byMs) { for (AudioFxCard c : cards) c.moveKeys(byMs); }
 
+    /** The clip's speed changed: every card's keys stay on their sound ({@link AudioFxCard#retimeKeys}). */
+    public void retimeKeys(double ratio) { for (AudioFxCard c : cards) c.retimeKeys(ratio); }
+
     /** Put another stack's keys onto the same cards here (a trim being dragged reads from where it began). */
     public void takeKeys(@NonNull AudioFxStack from) {
         for (int i = 0; i < cards.size(); i++) for (AudioFxCard f : from.cards) {

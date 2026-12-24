@@ -261,6 +261,7 @@ jobs:
             holds) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioHoldsTogetherTest ;;
             flick) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFlickTest ;;
             names) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioNamesTest ;;
+            keyframes) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyframesFilmTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             pictureshade) CLASSES=com.fadcam.ui.faditor.motion.emu.PictureShadeTest,com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             speedframe) CLASSES=com.fadcam.ui.faditor.motion.emu.SpeedFrameTimingTest ;;

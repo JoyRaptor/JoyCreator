@@ -88,7 +88,12 @@ public final class AdjustmentLayer implements com.fadcam.ui.faditor.motion.Motio
     public void setLayerId(@NonNull String v) { layerId = v; }
 
     public long getStartMs() { return startMs; }
-    public void setStartMs(long v) { startMs = Math.max(0L, v); }
+    /** Move it: everything it animates comes along. {@link #trimStartMs} leaves the keys where they are. */
+    public void setStartMs(long v) {
+        long before = startMs;
+        startMs = Math.max(0L, v);
+        KeyRide.by(transform, fx, compositing, this, startMs - before);
+    }
 
     /** Trim: a new start that leaves the sound cards' keys on their sound. {@link #setStartMs} moves them with the layer. */
     public void trimStartMs(long v) {

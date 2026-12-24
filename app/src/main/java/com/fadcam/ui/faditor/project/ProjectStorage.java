@@ -4328,7 +4328,7 @@ public class ProjectStorage {
                         long startMs = hasValue(oObj, "startMs") ? oObj.get("startMs").getAsLong() : 0;
                         long endMs = hasValue(oObj, "endMs")
                                 ? oObj.get("endMs").getAsLong() : Long.MAX_VALUE;
-                        o.setTimeRange(startMs, endMs);
+                        o.placeTimeRange(startMs, endMs);
                         // Entrance/exit animation. Guarded reads with the model's own defaults,
                         // so a project written before this existed loads as NONE/BLOCK/0/0 — the
                         // off state — rather than needing a migration.
@@ -4824,7 +4824,7 @@ public class ProjectStorage {
                             if (hasValue(sj, "flipV")) so.setFlipV(sj.get("flipV").getAsBoolean());
                             long sStart = hasValue(sj, "startMs") ? sj.get("startMs").getAsLong() : 0;
                             long sEnd = hasValue(sj, "endMs") ? sj.get("endMs").getAsLong() : Long.MAX_VALUE;
-                            so.setTimeRange(sStart, sEnd);
+                            so.placeTimeRange(sStart, sEnd);
                             if (sj.has("spaceLink") && sj.get("spaceLink").isJsonObject()) {
                                 so.setSpaceLink(com.fadcam.ui.faditor.model.SpaceLink.fromJson(
                                         sj.getAsJsonObject("spaceLink")));
@@ -5118,6 +5118,7 @@ public class ProjectStorage {
             // STU-7 step 3: the blur each object takes from an effect layer above it.
             com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
 
+            project.getTimeline().filmKeysAreInPlace();   // every clip and transition is read: as saved is right
             // STU-5 choice A: an older project moves onto the clock where clips overlap at a transition, its layers
             // keeping their place over the footage (once: the flag is saved). Undo snapshots come through here too.
             // Only a project saved before the choice (no clipsOverlapAtTransitions at all): one switched back to the

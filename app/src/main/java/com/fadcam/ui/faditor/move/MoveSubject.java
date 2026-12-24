@@ -207,9 +207,13 @@ public abstract class MoveSubject {
         }
 
         @NonNull @Override public Step moveTo(long start, long totalMs) {
-            final ItemOpsBind.PipState before = ItemOpsBind.state(c);
-            c.setOverlayStartMs(start);   // the drag's own move: the motion keys stay where they are
-            return states(ItemOpsBind.state(c), before);
+            final long s0 = c.getOverlayStartMs();
+            final Step step = new Step() {   // a move: every key comes along
+                @Override public void redo() { c.moveOverlayTo(start); }
+                @Override public void undo() { c.moveOverlayTo(s0); }
+            };
+            step.redo();
+            return step;
         }
 
         private Step states(ItemOpsBind.PipState after, ItemOpsBind.PipState before) {
@@ -308,10 +312,7 @@ public abstract class MoveSubject {
 
         /** A move carries the keys along, so the trim rule's shift is taken back. */
         private void ride(long start, long end) {
-            final long before = w.getStartMs();
-            w.setTimeRange(start, end);
-            final long by = w.getStartMs() - before;
-            if (by != 0 && !w.getKeyframes().isEmpty()) w.getKeyframes().shiftAll(by);
+            w.moveTimeRange(start, end);
         }
     }
 
@@ -333,7 +334,14 @@ public abstract class MoveSubject {
         @Override public boolean slides() { return false; }
 
         @NonNull @Override public Step stretch(long start, long end, long totalMs) {
-            return write(start, open() && end == endMs(totalMs) ? 0L : Math.max(1L, end - start));
+            final long s0 = a.getStartMs(), d0 = a.getDurationMs();
+            final long dur = open() && end == endMs(totalMs) ? 0L : Math.max(1L, end - start);
+            final Step step = new Step() {   // a trim: no key moves
+                @Override public void redo() { a.trimStartMs(start); a.setDurationMs(dur); }
+                @Override public void undo() { a.trimStartMs(s0); a.setDurationMs(d0); }
+            };
+            step.redo();
+            return step;
         }
 
         @NonNull @Override public Step moveTo(long start, long totalMs) { return write(start, a.getDurationMs()); }

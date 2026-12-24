@@ -101,7 +101,7 @@ final class Riders {
                 if (!id.equals(w.getId()) || w.getAttachedClipId() != null) continue;
                 // Free-standing: it stays free. moveStartMs would tie it to the clip it lands on, and to its sound.
                 long end = w.getEndMs();
-                w.setTimeRange(start, end == Long.MAX_VALUE ? end : start + Math.max(1L, end - w.getStartMs()));
+                w.moveTimeRange(start, end == Long.MAX_VALUE ? end : start + Math.max(1L, end - w.getStartMs()));
                 return;
             }
         }

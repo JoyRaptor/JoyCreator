@@ -32,6 +32,8 @@
     <string name="doc_studio_outline_reading">Reading the document…</string>
     <string name="doc_studio_outline_missing">This document cannot be read. It may have been moved or deleted from your folder.</string>
     <string name="doc_studio_outline_none">This document has no headings. Lines that start with # are headings.</string>
+    <string name="doc_studio_links">Links in this document</string>
+    <string name="doc_studio_link_tip">Open %1$s</string>
     <string name="doc_studio_outline_tip">Scroll to %1$s here</string>
     <string name="doc_studio_undo_file">Change document</string>
     <string name="doc_studio_undo_look">Document look</string>

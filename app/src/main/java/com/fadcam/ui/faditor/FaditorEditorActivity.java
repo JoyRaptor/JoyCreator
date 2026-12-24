@@ -5871,9 +5871,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 now.setImageClip(true);
                 now.setAudioMuted(true);
                 now.setDisplayName(was.getDisplayName());
-                undoManager.recordAction(new EditActions.ReplaceClipSourceAction(tl, at, was, now));
-                tl.removeClip(at);
-                tl.addClip(at, now);
+                java.util.Map<String, Long> anchors = beginStructuralEdit();   // the clip goes out and in again: its layers stay with it
+                try {
+                    undoManager.recordAction(new EditActions.ReplaceClipSourceAction(tl, at, was, now));
+                    tl.removeClip(at);
+                    tl.addClip(at, now);
+                } finally {
+                    endStructuralEdit(anchors, "drawingPaper");
+                }
                 refreshEditorAfterUndoRedo();
                 scheduleAutoSave();
             };
@@ -45991,6 +45996,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }).titled(R.string.doc_studio_pick).show(current);
             }
             @Override public void editWords(@NonNull String rel) { editDocumentWords(rel); }
+            @Override public void openLink(@NonNull String rel, @NonNull String link) {
+                startActivity(com.fadcam.ui.library.DocLinkActivity.intent(FaditorEditorActivity.this, rel, link));
+            }
             @NonNull @Override public com.fadcam.ui.faditor.doc.DocPages pages() {
                 if (docPages == null) docPages = new com.fadcam.ui.faditor.doc.DocPages(FaditorEditorActivity.this);
                 return docPages;

@@ -435,25 +435,25 @@ public final class DocDrawer {
         for (float x : cols) c.drawRect(x - t / 2f, row.y, x + t / 2f, row.y + row.h, fill);
     }
 
-    /** Bars left of a quote, carried across to the next line when it is quoted at least as deep (no break in the bar). */
+    /** Bars before a quote (right of a Hebrew one), carried across to the next line when it is quoted at least as deep (no break in the bar). */
     private static void quoteBars(Canvas c, DocLayout.Line line, @Nullable DocLayout.Line next, DocLook look, DocStyle st, float em, Paint fill) {
         fill.setColor(look.quoteBar);
         float w = Math.max(2f, em * 0.1f);
         for (int k = 0; k < line.quote; k++) {
-            float x = line.left + st.quoteIndent * k + st.quoteIndent * 0.2f;
+            float in = st.quoteIndent * k + st.quoteIndent * 0.2f, x = line.rtl ? line.right - in - w : line.left + in;
             float bottom = line.y + line.h;
-            if (next != null && next.quote > k) bottom = next.y;
+            if (next != null && next.quote > k && next.rtl == line.rtl) bottom = next.y;
             c.drawRect(x, line.y, x + w, bottom, fill);
         }
     }
 
-    /** A bullet or number right of the gutter's middle, or a task box drawn as a box (with a tick when done). */
+    /** A bullet or number beside the text (right of a Hebrew line), or a task box drawn as a box (with a tick when done). */
     private static void marker(Canvas c, DocLayout.Line line, DocLook look, AndroidTextMeasurer m, float em, Paint fill, RectF r) {
         TextMeasurer.Font f = line.runs.isEmpty() ? new TextMeasurer.Font(em, false, false, false) : line.runs.get(0).font;
         float y = baseline(line, m), asc = m.ascent(f), gap = em * 0.4f;
         boolean box = "☐".equals(line.marker), done = "☑".equals(line.marker);
         if (box || done) {
-            float s = asc * 0.82f, right = line.x - gap, cy = y - asc * 0.38f;
+            float s = asc * 0.82f, right = line.rtl ? line.end + gap + s : line.x - gap, cy = y - asc * 0.38f;
             r.set(right - s, cy - s / 2f, right, cy + s / 2f);
             fill.setColor(done ? look.checkboxOn : look.checkbox);
             if (done) {
@@ -471,7 +471,7 @@ public final class DocDrawer {
         p.setColor(look.muted);
         p.setUnderlineText(false);
         p.setStrikeThruText(false);
-        c.drawText(line.marker, line.x - gap - m.width(line.marker, f), y, p);
+        c.drawText(line.marker, line.rtl ? line.end + gap : line.x - gap - m.width(line.marker, f), y, p);
     }
 
     /** Draw a heading line's look picture: its em matched to the heading's size, centred on the line, kept on the page. */

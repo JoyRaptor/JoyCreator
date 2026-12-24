@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 311 points**
+**Total open: 312 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 43 |
-| JoyBrush | 73 |
+| JoyBrush | 74 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **311** |
+| **Total** | **312** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -85,10 +85,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tm | After Undo of a deleted clip, with the playhead 1 ms before a cut at a clip playing at 2x, the paused picture settles 4 frames (0.13 s) too early (emulator phone, `studio` cut and Undo walk, 23 of 24 pass) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (73)
+## JoyBrush (74)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| BRD-chips | On a 1080-wide phone a new animation board opens with its name cut off and its side buttons (export, frame number, lock) under the tool strip (emulator); Export still works through Joybot, Files | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1116,3 +1117,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 ACC-1, the app for someone who sees, hears or moves differently (orchestrator's ask): every room walked at the phone's biggest text with what a screen reader is told written down. Fixed the same day: words cut in Studio's tools, picking bar and filter, Capture's time, the lobby, Avatar's first cards, JoyBrush's menu and Paper sheet; Talk and Blink without a finger held down; the open stage and the chosen paper told; a paused film's sign; icon words silent; recent colours named. What is left opened as ACC-1a to ACC-1f: +15
 - 2026-12-23 FR1-f: the recorder's four settings pages are ours and show what will be saved (the owner's pick, "See it while you set it"). Mended on the way: an unchanging watermark was never in a camera film; a turned screen recording's stamp lay on its side: 4 -> 3 (-1)
 - 2026-12-23 W1-P014 F3: Two voices: even out by itself, a volume for each named person, names put on picked words (suite `voiceturns` 33/0; emulator `sounddesk` 12/0; Note 9 queue 1363: the phone itself listens, keeps it and exports an interview whose 11 dB quieter guest comes out as loud as the host). A paragraph break is one Undo now and moves no name: 2 to 1, the owner's try. Net -1
+- 2026-12-23 Teenager-evening walk (jb_teen, 256 MB emulator), two faults found and fixed the same day, each with a failing test or walk first: the frame strip pushed + out of reach after six frames, and a line inside an animation board stopped the whole drawing from exporting: 0. BRD-chips opened: +1

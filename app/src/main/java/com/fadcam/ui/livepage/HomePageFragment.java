@@ -46,7 +46,7 @@ import java.util.List;
 public final class HomePageFragment extends Fragment {
     private static final int[] PICTURES = {R.mipmap.ic_launcher, R.mipmap.ic_launcher_clock, R.mipmap.ic_launcher_weather,
             R.mipmap.ic_launcher_notes, R.mipmap.ic_launcher_calculator, R.mipmap.ic_launcher_black};
-    private static final int[] PICTURE_NAMES = {R.string.app_icon_default, R.string.app_icon_clock, R.string.app_icon_weather,
+    private static final int[] PICTURE_NAMES = {R.string.theme_joycreator, R.string.app_icon_clock, R.string.app_icon_weather,
             R.string.app_icon_notes, R.string.app_icon_calculator, R.string.app_icon_blank};
     private static final String[] DATES = {WidgetPreferences.DATE_FORMAT_DAY_MONTH_YEAR, WidgetPreferences.DATE_FORMAT_MONTH_DAY_YEAR,
             WidgetPreferences.DATE_FORMAT_DMY_NUMERIC, WidgetPreferences.DATE_FORMAT_MDY_NUMERIC,

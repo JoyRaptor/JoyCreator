@@ -22,7 +22,7 @@ Pictures: [before and after](../screens/access-20261223/before_after.png),
 
 | # | What | State |
 |---|---|---|
-| 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | fixed 12-23 (below); trims, keyframes, transitions and a layer's switches open, ACC-1g to j |
+| 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | fixed 12-23 (below); trims, transitions and a layer's switches 12-24; keyframes open, ACC-1h |
 | 2 | Studio's tool names cut at the biggest text; the picking bar and undo counts too | fixed |
 | 3 | Avatar: "Hold to talk" and "Hold to blink" needed a finger held down; the open stage was told by colour only | fixed; head pad, walking stick, take strip and the stage's pins too, 12-24 (below) |
 | 4 | Capture: the running time could not be read at big text; a paused film kept the recording dot | fixed |
@@ -65,5 +65,13 @@ Joybot's voice are all written on the screen too.
   by name, picked and moved in steps, each step one Undo (`StageReader`). A keyboard's arrows do the same on the pads and the strip.
   Shared part for the next pad: `com.fadcam.ui.a11y.PadSteps`. TitleScreen's light pad has the same four actions.
   Proof: `AvatarByReaderTest`, `LightPadByReaderTest` on the emulator.
+
+- **12-24, the rest of Studio's timeline** (ACC-1g, 1i, 1j, closed, a1c2321bee): each thing offers Start earlier, Start later, End
+  earlier, End later (half a second, or the set step), and the new start and length are said, or that it cannot go further. A film
+  clip goes as far as its footage, a layer up to its neighbour. A transition is a stop of its own between its two clips ("Transition,
+  cross dissolve, 0.6 seconds long, between film clips 1 and 2"): Change the kind, Longer, Shorter, Delete; a clip with none after it
+  offers to add one. Hide and Lock are each object's own, so a layer's heading sets them for all that is in it; Mute is the lane's.
+  Hidden, locked and muted are said on the things too. Each is one Undo. Proof: `StudioReaderTest` (motion-emu `reader`, run 51571746972; failed
+  without the change), [pictures](../screens/access-20261224/timeline_by_reader.png).
 
 **Not covered:** real TalkBack, a real phone (ACC-1f).

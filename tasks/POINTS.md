@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 300 points**
+**Total open: 297 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 35 |
 | Library/files/safety | 11 |
-| App-wide UI | 29 |
+| App-wide UI | 26 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 17 |
-| **Total** | **300** |
+| **Total** | **297** |
 
 **Owner (needs the owner): 157 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 143.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -263,7 +263,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (29)
+## App-wide UI (26)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -290,10 +290,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
 | DOC-1w | Documents, small things left by DOC-1v: a Hebrew list's bullets and a Hebrew quote's bar still stand on the left; links open only from Read in the Library, not from the JoyBrush board, Studio's drawer or the prompter; the screen reader does not name the links; a Note 9 look at the ticker | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
-| ACC-1g | Studio's timeline for a screen reader: trim an item's start and end (the rest landed 12-23) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1h | Studio's timeline for a screen reader: hear, reach and change keyframes | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1i | Studio's timeline for a screen reader: hear and set a transition between two clips | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1j | Studio's timeline for a screen reader: a layer's hide, lock and mute are said but cannot be changed there | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1c | Words still cut at the phone's biggest text: some Settings notes (Studio drawers' slider names fixed 12-23) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30, Sprite Lab's own bars 25 to 30, where there is no room without moving things; Studio's play row and Detect's menu done 12-23) | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
@@ -1150,3 +1147,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-paint: L6-b closed (-2), L6-c added (+1). Ribbon, Nib and Flat drew a whole square for every stamp and filled a small part of it; the empty pixels are now skipped. The app before and after in one run on the Note 9 (1450-jbpaint-l6b-ab, 120 px, four strokes each, slowest 5% of frames): Ribbon 180-613 to 34-67 ms, Nib 45-65 to 32-35, Flat 50-70 to 32-37 (three strokes before; one gave no report), Chalk 48-74 to 35-80, no clear change. 15 brushes drawn both ways on the phone, 0 tiles differ. Totals re-added by script
 - 2026-12-24 AUD-rec closed: films from our own recorders are in step from the first second to the last, through pauses and split files (Note 9; before: 45 to 60 ms early on the camera with half the clicks lost, 1.2 s late in later files, 0.2 s late and wandering on the screen; now steady, 35 to 65 ms with a microphone and within 8 ms from inside the phone), and Android's own reader no longer has a still screen's pictures end long before the sound: -2. AUD-old opened: offer to put old screen recordings right when they are brought into Studio: +3
 - 2026-12-24 W1-P006 closed: Joybot's narrative proposal on a sound clip, tried with real transcripts (two clips written down on the Note 9 by both of the phone's speech engines; one part dropped, the rest in a new order; queue 1374): the pieces lie as planned, and the exported films, written down again on the PC, have every word (42 of 42, 37 of 37): -1
+- 2026-12-24 ACC-1g, ACC-1i, ACC-1j closed (-3, a1c2321bee): by a screen reader an item's start and end are trimmed a step at a time, the transition at a cut is heard, added, changed and taken away, and a layer or one thing in it is hidden, locked or muted, one Undo each (`StudioReaderTest`, run 51571746972). ACC-1h keyframes: store-legal. Totals by script

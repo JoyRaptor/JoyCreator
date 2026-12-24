@@ -16,6 +16,7 @@ import jbout as j
 from jbout import back, changed, check, crashes, find, front, pixels, say, sh, shot, swipe, tap_xy
 
 plain_ui = j.ui
+ALL = ""                      # " --ez all true": every window, the one in front first (sheets and menus are windows of their own)
 
 
 def ui(tries=4):
@@ -24,7 +25,7 @@ def ui(tries=4):
         if n or j.PKG not in front():
             return n
     for _ in range(tries):
-        sh('am broadcast -n "%s/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml' % j.PKG, 40)
+        sh('am broadcast -n "%s/com.fadcam.debug.ViewTreeDumpReceiver" --es out v.xml%s' % (j.PKG, ALL), 40)
         x = j.adb("exec-out", "run-as", j.PKG, "cat", "files/viewtree/v.xml", raw=True)
         sh("run-as %s rm -f files/viewtree/v.xml" % j.PKG)
         try:
@@ -41,6 +42,8 @@ def ui(tries=4):
                     parents[-1].kids.append(n)
                 out.append(n)
                 walk(c, parents + [n])
+        if ALL:
+            root[:] = list(reversed(root))
         walk(root, [])
         if out:
             return out

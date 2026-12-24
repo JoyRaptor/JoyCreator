@@ -20,7 +20,7 @@ panels() {   # $1 = up | side
     shot "canvas_$s"; rotation_note "canvas_$s"
     joybot
     shot "joybot_panel_$s"; dump "joybot_panel_$s"
-    for g in "Pen:" "Tilt:" "Paint physics:" "Files:" "Layers:" "Screen:" "Look:"; do
+    for g in "Fingers and pen:" "Tilt:" "Paint physics:" "Files:" "Layers:" "Screen:" "Look:"; do
         tap_text "$g" >/dev/null 2>&1; settle 2
         name=$(echo "$g" | tr -d ': ' | tr 'A-Z' 'a-z')
         shot "group_${name}_$s"

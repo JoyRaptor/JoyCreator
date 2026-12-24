@@ -114,7 +114,7 @@ public class PageTabBarOverlay {
         this.state = state;
         this.windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
         this.dragTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-        this.minimizeButton = new MinimizableOverlayButton(context, "Pages");
+        this.minimizeButton = new MinimizableOverlayButton(context, context.getString(com.fadcam.R.string.remote_pages));
         this.minimizeButton.setOnButtonActionListener(new MinimizableOverlayButton.OnButtonActionListener() {
             @Override
             public void onExpandRequested() {

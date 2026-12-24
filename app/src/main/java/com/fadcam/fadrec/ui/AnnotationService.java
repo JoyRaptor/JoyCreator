@@ -988,7 +988,7 @@ public class AnnotationService extends Service {
         if (txtCurrentProjectName != null) {
             txtCurrentProjectName.setText(currentProjectName != null && !currentProjectName.isEmpty()
                     ? currentProjectName
-                    : "Untitled Project");
+                    : getString(R.string.untitled_project));
         }
 
         // Setup project manager listeners
@@ -1540,6 +1540,24 @@ public class AnnotationService extends Service {
         updateBoardSelection(btnBoardNone); // None board by default
     }
 
+    private static final int[] PEN_COLOURS = {0xFFF44336, 0xFF2196F3, 0xFF4CAF50, 0xFFFFEB3B, 0xFFFFFFFF, 0xFF000000};
+    private static final float[] PEN_WIDTHS = {4f, 8f, 16f, 32f};
+
+    /** The board, pen, colour and width of the page that is up: each drawing keeps its own. */
+    private void showToolsOfPage() {
+        AnnotationState s = annotationView == null ? null : annotationView.getState();
+        if (s == null || btnBoardNone == null) return;
+        updateToolSelection(!s.isEraserMode());
+        updateSelectToolHighlight(annotationView.isSelectionMode());
+        updateBoardSelection(annotationView.isBlackboardMode() ? btnBoardBlack : annotationView.isWhiteboardMode() ? btnBoardWhite : btnBoardNone);
+        View[] colours = {btnColorRed, btnColorBlue, btnColorGreen, btnColorYellow, btnColorWhite, btnColorBlack};
+        View colour = null;
+        for (int i = 0; i < colours.length; i++) if (PEN_COLOURS[i] == s.getCurrentColor()) colour = colours[i];
+        updateColorSelection(colour);
+        View[] widths = {btnWidthThin, btnWidthMedium, btnWidthThick, btnWidthExtraThick};
+        for (int i = 0; i < widths.length; i++) if (PEN_WIDTHS[i] == s.getCurrentStrokeWidth()) updateWidthSelection(widths[i]);
+    }
+
     private void toggleWebcamService(View source) {
         Intent webcamIntent = new Intent(this, FloatingWebcamService.class);
         if (FloatingWebcamService.isRunning) {
@@ -1875,6 +1893,7 @@ public class AnnotationService extends Service {
             private boolean isDragging = false;
             private static final int CLICK_THRESHOLD = 10; // pixels
             private float totalDragDistance = 0;
+            private int menuX, menuY;
 
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -1882,6 +1901,8 @@ public class AnnotationService extends Service {
                     case MotionEvent.ACTION_DOWN:
                         toolbarInitialX = arrowParams.x;
                         toolbarInitialY = arrowParams.y;
+                        menuX = menuParams.x;
+                        menuY = menuParams.y;
                         toolbarInitialTouchX = event.getRawX();
                         toolbarInitialTouchY = event.getRawY();
                         isDragging = false;
@@ -1907,10 +1928,17 @@ public class AnnotationService extends Service {
                             // During drag, maintain relative position (menu to the right for simplicity)
                             menuParams.x = arrowParams.x + dpToPx(24);
                             menuParams.y = arrowParams.y;
+                            if (v == toolbarView) {         // held by the menu itself: it stays under the finger
+                                menuParams.x = menuX - (int) deltaX;
+                                menuParams.y = menuY + (int) deltaY;
+                            }
                             windowManager.updateViewLayout(toolbarView, menuParams);
                         }
                         return true;
 
+                    case MotionEvent.ACTION_CANCEL:
+                        if (!isDragging) return true;
+                        // fall through
                     case MotionEvent.ACTION_UP:
                         if (isDragging) {
                             // Cancel any ongoing animations before snapping
@@ -3023,6 +3051,7 @@ public class AnnotationService extends Service {
                 }
             }
         }
+        showToolsOfPage();
         refreshFan();
     }
 
@@ -3103,7 +3132,7 @@ public class AnnotationService extends Service {
                 @Override
                 public void onPageAdded() {
                     int newPageNumber = state.getPages().size() + 1;
-                    String pageName = "Page " + newPageNumber;
+                    String pageName = AnnotationService.this.getString(R.string.annotation_page_name, newPageNumber);
                     FLog.d(TAG, "=== PAGE ADD STARTED ===");
                     FLog.d(TAG, "Current page count: " + state.getPages().size());
                     FLog.d(TAG, "New page name: " + pageName);
@@ -3165,10 +3194,10 @@ public class AnnotationService extends Service {
 
                     if (movedPage != null) {
                         JoyToast.makeText(AnnotationService.this,
-                                "↕️ Reordered: " + movedPage.getName(), Toast.LENGTH_SHORT).show();
+                                AnnotationService.this.getString(R.string.annotation_moved, movedPage.getName()), Toast.LENGTH_SHORT).show();
                     } else {
                         JoyToast.makeText(AnnotationService.this,
-                                "Pages reordered", Toast.LENGTH_SHORT).show();
+                                AnnotationService.this.getString(R.string.annotation_pages_moved), Toast.LENGTH_SHORT).show();
                     }
 
                     FLog.d(TAG, "Active page index is now: " + state.getActivePageIndex());
@@ -3225,7 +3254,7 @@ public class AnnotationService extends Service {
                             // CRITICAL: Must call notifyStateChangedWithRedraw() to regenerate bitmap
                             // invalidate() alone doesn't update the pre-rendered layer bitmap
                             annotationView.notifyStateChangedWithRedraw();
-                            String msg = visible ? "👁️ Visible" : "🚫 Hidden";
+                            String msg = AnnotationService.this.getString(visible ? R.string.annotation_layer_shown : R.string.annotation_layer_hidden);
                             JoyToast.makeText(AnnotationService.this, msg, Toast.LENGTH_SHORT).show();
                         }
                     }
@@ -3236,7 +3265,7 @@ public class AnnotationService extends Service {
                         if (layer != null) {
                             layer.setLocked(locked);
                             updatePageLayerInfo();
-                            String msg = locked ? "🔒 Locked" : "🔓 Unlocked";
+                            String msg = AnnotationService.this.getString(locked ? R.string.annotation_layer_now_locked : R.string.annotation_layer_unlocked);
                             JoyToast.makeText(AnnotationService.this, msg, Toast.LENGTH_SHORT).show();
                         }
                     }
@@ -3249,7 +3278,7 @@ public class AnnotationService extends Service {
                             // CRITICAL: Must call notifyStateChangedWithRedraw() to regenerate bitmap
                             // Pinned layers affect visibility when canvas is hidden
                             annotationView.notifyStateChangedWithRedraw();
-                            String msg = pinned ? "📌 Pinned (stays visible when canvas hidden)" : "📌 Unpinned";
+                            String msg = AnnotationService.this.getString(pinned ? R.string.annotation_layer_pinned : R.string.annotation_layer_unpinned);
                             JoyToast.makeText(AnnotationService.this, msg, Toast.LENGTH_SHORT).show();
                         }
                     }
@@ -3290,7 +3319,7 @@ public class AnnotationService extends Service {
                     @Override
                     public void onLayerAdded() {
                         int newLayerNumber = currentPage.getLayers().size() + 1;
-                        String layerName = "Layer " + newLayerNumber;
+                        String layerName = AnnotationService.this.getString(R.string.annotation_layer_name, newLayerNumber);
                         FLog.d(TAG, "=== LAYER ADD STARTED ===");
                         FLog.d(TAG, "Current layer count: " + currentPage.getLayers().size());
                         FLog.d(TAG, "New layer name: " + layerName);
@@ -3352,7 +3381,7 @@ public class AnnotationService extends Service {
                                 updatePageLayerInfo();
                                 layerPanelOverlay.refresh();
                                 JoyToast.done(AnnotationService.this,
-                                        "🗑️ Deleted: " + layerName + " (preserved for undo)", Toast.LENGTH_SHORT)
+                                        AnnotationService.this.getString(R.string.annotation_layer_deleted, layerName), Toast.LENGTH_SHORT)
                                         .show();
                                 FLog.d(TAG, "=== LAYER DELETE COMPLETED ===");
                             }
@@ -3381,7 +3410,7 @@ public class AnnotationService extends Service {
                             layerPanelOverlay.refresh();
 
                             JoyToast.makeText(AnnotationService.this,
-                                    "↕️ Reordered: " + fromLayer.getName(), Toast.LENGTH_SHORT).show();
+                                    AnnotationService.this.getString(R.string.annotation_moved, fromLayer.getName()), Toast.LENGTH_SHORT).show();
 
                             FLog.d(TAG, "Active layer index is now: " + currentPage.getActiveLayerIndex());
                             FLog.d(TAG, "=== LAYER REORDER COMPLETED ===");
@@ -3411,7 +3440,7 @@ public class AnnotationService extends Service {
                 updateUndoRedoButtons();
 
                 AnnotationPage page = state.getPages().get(nextIndex);
-                String message = "📄 " + page.getName() + " (" + (nextIndex + 1) + "/" + totalPages + ")";
+                String message = page.getName() + " (" + (nextIndex + 1) + "/" + totalPages + ")";
                 JoyToast.makeText(this, message, Toast.LENGTH_SHORT).show();
                 FLog.d(TAG, "Switched to page: " + page.getName() + " (" + (nextIndex + 1) + "/" + totalPages + ")");
             }
@@ -3434,9 +3463,7 @@ public class AnnotationService extends Service {
                         annotationView.redraw();
                         updatePageLayerInfo(); // Update the lock indicator
 
-                        String lockIcon = newLockState ? "🔒" : "🔓";
-                        String message = lockIcon + " " + currentLayer.getName() + " "
-                                + (newLockState ? "Locked" : "Unlocked");
+                        String message = getString(newLockState ? R.string.annotation_layer_now_locked : R.string.annotation_layer_unlocked);
                         JoyToast.makeText(this, message, Toast.LENGTH_SHORT).show();
                         FLog.d(TAG, "Layer " + currentLayer.getName() + " locked: " + newLockState);
                     }
@@ -3453,14 +3480,14 @@ public class AnnotationService extends Service {
             AnnotationState state = annotationView.getState();
             if (state != null) {
                 int newPageNumber = state.getPages().size() + 1;
-                String pageName = "Page " + newPageNumber;
+                String pageName = AnnotationService.this.getString(R.string.annotation_page_name, newPageNumber);
                 annotationView.addPage(pageName);
 
                 // Switch to the new page
                 annotationView.switchToPage(state.getPages().size() - 1);
                 updateUndoRedoButtons();
 
-                String message = "✨ Created: " + pageName;
+                String message = getString(R.string.annotation_page_created, pageName);
                 JoyToast.done(this, message, Toast.LENGTH_SHORT).show();
                 FLog.d(TAG, "Added new page: " + pageName);
             }
@@ -3477,11 +3504,11 @@ public class AnnotationService extends Service {
                 AnnotationPage currentPage = state.getActivePage();
                 if (currentPage != null) {
                     int newLayerNumber = currentPage.getLayers().size() + 1;
-                    String layerName = "Layer " + newLayerNumber;
+                    String layerName = AnnotationService.this.getString(R.string.annotation_layer_name, newLayerNumber);
                     annotationView.addLayer(layerName);
                     updatePageLayerInfo(); // Update the layer counter
 
-                    String message = "✨ Created: " + layerName;
+                    String message = getString(R.string.annotation_layer_created, layerName);
                     JoyToast.done(this, message, Toast.LENGTH_SHORT).show();
                     FLog.d(TAG, "Added new layer: " + layerName);
                 }
@@ -3493,9 +3520,9 @@ public class AnnotationService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    "Annotation Service",
+                    getString(R.string.annotation_channel),
                     NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Shows annotation controls are active");
+            channel.setDescription(getString(R.string.annotation_channel_about));
 
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) {
@@ -3529,21 +3556,20 @@ public class AnnotationService extends Service {
                 this, 2, terminateIntent,
                 android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
 
-        String annotationStatus = annotationEnabled ? " | ✏️ Enabled" : " | 📱 Disabled";
         String toggleLabel = overlayVisible
                 ? getString(R.string.annotation_notification_hide_menu)
                 : getString(R.string.annotation_notification_show_menu);
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("Joy Creator Annotation" + annotationStatus)
+                .setContentTitle(getString(annotationEnabled ? R.string.annotation_note_drawing : R.string.annotation_note_idle))
                 .setContentText(
-                        "Tap to open Joy Creator • Project: " + (currentProjectName != null ? currentProjectName : "None"))
+                        getString(R.string.annotation_note_project, currentProjectName != null ? currentProjectName : getString(R.string.untitled_project)))
                 .setSmallIcon(R.drawable.ic_draw_edit)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setOngoing(true)
                 .setContentIntent(openAppPendingIntent)
                 .addAction(R.drawable.ic_draw_edit, toggleLabel, togglePendingIntent)
-                .addAction(R.drawable.ic_close, "Terminate", terminatePendingIntent)
+                .addAction(R.drawable.ic_close, getString(R.string.btn_close), terminatePendingIntent)
                 .build();
     }
 

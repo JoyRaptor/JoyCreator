@@ -196,9 +196,9 @@ public class TextObject extends AnnotationObject {
 
             float padding = fontSize * 0.15f;
             android.graphics.RectF bgRect = new android.graphics.RectF(
-                    textBoundsLeft - padding,
+                    textBoundsLeft - textCenterOffset - padding,       // the words move by the same
                     -containerHeight / 2f - padding,
-                    textBoundsRight + padding,
+                    textBoundsRight - textCenterOffset + padding,
                     containerHeight / 2f + padding);
 
             float cornerRadius = fontSize * 0.2f;

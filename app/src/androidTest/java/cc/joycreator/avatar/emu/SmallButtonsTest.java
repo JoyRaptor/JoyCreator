@@ -2,7 +2,6 @@ package cc.joycreator.avatar.emu;
 
 import static org.junit.Assert.assertEquals;
 
-import android.app.Activity;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -73,8 +72,9 @@ public class SmallButtonsTest extends EdgeChecks {
         check((Boolean) get(a, "onionMode") != was, "a touch just beside Onion skin turns it " + (was ? "off" : "on"));
         View play = byDesc(root, d -> d.startsWith("Play the sequence"));
         touch(beside(root, play));
-        check(byDesc(root, d -> d.equals("Pause")) != null || !"Play the sequence".contentEquals(String.valueOf(play.getContentDescription()))
-                || playing(a), "a touch just beside Play plays");
+        check((Boolean) call(get(a, "preview"), "isPlaying"), "a touch just beside Play plays");
+        Emu.tap(play);
+        Emu.sleep(900);
         // The touch in the middle of a button is its own, whatever lies near it.
         View clips = byDesc(root, d -> d.startsWith("Clips"));
         Emu.tap(clips);
@@ -83,13 +83,6 @@ public class SmallButtonsTest extends EdgeChecks {
         shot("sprite_lab_clips");
         ui(() -> { a.finish(); return null; });
         Emu.sleep(1500);
-    }
-
-    private static boolean playing(Activity a) {
-        for (String n : new String[]{"playing", "labPlaying", "isPlaying"}) {
-            try { return (Boolean) get(a, n); } catch (Exception ignored) { }
-        }
-        return false;
     }
 
     private void bubble() throws Exception {

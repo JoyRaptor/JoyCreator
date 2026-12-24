@@ -21,10 +21,13 @@ import com.fadcam.vislab.gl.VisRenderer;
  * replays up to it, which fills the 64-row history and settles the beat tracking. So a frame
  * looks the same in preview and in export.
  *
+ * <p>It also keeps what it heard on its last steps ({@link SoundPast}), for the ticks a look runs between two frames
+ * and before a jump ({@link #reach}: after a jump the past is analysed too, once, and only for a look that asks).</p>
+ *
  * <p>Not thread-safe: one clock per item on the {@link OffscreenGl} thread, or under
  * {@link StudioEars}' lock.</p>
  */
-final class SoundClock implements VisRenderer.HitCounter {
+final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound {
 
     private static final int FFT = 2048;
     private static final double STEP = 1.0 / 60.0;
@@ -42,6 +45,8 @@ final class SoundClock implements VisRenderer.HitCounter {
     private final Features last = new Features();
     private boolean heard;   // a sound has been reported once (StudioEars' log)
     private double now;      // the moment last asked for
+    private final SoundPast past = new SoundPast();
+    private float rate = 1f; // song seconds per second of the film
 
     SoundClock(@NonNull Context context, @NonNull Uri uri) {
         this.app = context.getApplicationContext();
@@ -54,18 +59,49 @@ final class SoundClock implements VisRenderer.HitCounter {
         now = sourceSec;
         PcmSidecar.Handle h = handle();
         if (h == null) return last;
+        boolean jump = false;
         if (extractor == null || Double.isNaN(at) || sourceSec < at || sourceSec - at > AHEAD) {
             extractor = new FeatureExtractor(PcmSidecar.RATE, FFT);
             at = Math.max(0, sourceSec - PREROLL) - STEP;
+            past.clear();
+            jump = true;
         }
         Features f = null;
         while (at + STEP <= sourceSec + 1e-9) {
             at += STEP;
-            f = analyse(h, at);
+            f = analyse(h, extractor, at);
+            past.add(f);
         }
+        if (jump) past.settle(1);
         // The extractor reuses one Features object: copy once, after the last step.
         if (f != null) f.copyTo(last);
         return last;
+    }
+
+    void setRate(float songSecondsPerSecond) {
+        rate = songSecondsPerSecond > 0 ? songSecondsPerSecond : 1f;
+    }
+
+    @Override
+    public boolean reach(int ticks) {
+        PcmSidecar.Handle h = handle();
+        if (h == null || extractor == null) return false;
+        int need = Math.min(SoundPast.STEPS - 1, (int) Math.ceil(ticks * (double) rate));
+        if (past.settled() > need) return true;
+        // After a jump: hear the stretch before it, from 2.2 s earlier, on the same steps as the jump's own.
+        int lead = (int) Math.round(PREROLL / STEP);
+        int steps = (int) Math.min(need + lead, Math.max(0, Math.floor(at / STEP + 1e-6)));
+        FeatureExtractor ex = new FeatureExtractor(PcmSidecar.RATE, FFT);
+        past.clear();
+        for (int i = steps; i >= 0; i--) past.add(analyse(h, ex, at - i * STEP));
+        past.endAt(last.bassAcc, last.levelAcc);
+        past.settle(steps < need + lead ? SoundPast.STEPS : need + 1);   // from the song's start: silence before it
+        return true;
+    }
+
+    @Override
+    public void at(int ticksBack, @NonNull Features out) {
+        past.at((int) Math.round(ticksBack * (double) rate), out);
     }
 
     /** The source's sound can be read (until then {@link #at} is silence). */
@@ -98,7 +134,7 @@ final class SoundClock implements VisRenderer.HitCounter {
     }
 
     @NonNull
-    private Features analyse(@NonNull PcmSidecar.Handle h, double t) {
+    private Features analyse(@NonNull PcmSidecar.Handle h, @NonNull FeatureExtractor ex, double t) {
         int end = (int) Math.round(t * PcmSidecar.RATE);
         int start = end - FFT;
         for (int i = 0; i < FFT; i++) {
@@ -107,7 +143,7 @@ final class SoundClock implements VisRenderer.HitCounter {
             wave[i] = mono[i];   // the spectrum may window its input in place
         }
         float[] db = spectrum.analyze(mono);
-        return extractor.update(db, wave, null, STEP);
+        return ex.update(db, wave, null, STEP);
     }
 
     @Nullable

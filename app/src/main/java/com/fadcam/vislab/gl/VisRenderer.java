@@ -96,6 +96,19 @@ public final class VisRenderer {
         long kicks();
     }
 
+    /**
+     * What the look heard on earlier ticks of its clock (Studio: the song is a file). With it, the ticks between two
+     * frames and a jump's pre-roll hear their own moment. Without it (the room, live sound) they hear the frame's:
+     * a jump to a loud moment then sent every star off as if the last seconds had all been that loud (STU-1tp).
+     */
+    public interface TickSound {
+        /** Make the last {@code ticks} ticks known; false when they cannot be (no sound yet). */
+        boolean reach(int ticks);
+
+        /** The sound {@code ticksBack} ticks before this frame's, into {@code out}: its numbers, not its curves. */
+        void at(int ticksBack, @NonNull Features out);
+    }
+
     private final ShaderLib lib;
     private final VisTypes types;
 
@@ -134,6 +147,8 @@ public final class VisRenderer {
     private volatile ImageSource images;
     private volatile SpriteSource spriteSource;
     @Nullable private volatile HitCounter hitCounter;
+    @Nullable private volatile TickSound tickSound;
+    private final Features tickF = new Features();
     @Nullable private volatile float[] layerFollow;
     @Nullable private volatile String[] layerImages;
     private final SpriteLayers sprites = new SpriteLayers();
@@ -252,6 +267,11 @@ public final class VisRenderer {
         hitCounter = c;
     }
 
+    /** What the look heard on earlier ticks (Studio); null = every tick hears its frame's sound. */
+    public void setTickSound(@Nullable TickSound s) {
+        tickSound = s;
+    }
+
     /**
      * How strongly the look hears the music: 0 as if silent, 1 as it is, 2 twice as loud
      * (Studio's keyframable Reactivity on a visualizer; not part of the look). It scales what the
@@ -287,12 +307,7 @@ public final class VisRenderer {
         lastLevelAcc = f.levelAcc;
         h.bassAcc = heardBassAcc;
         h.levelAcc = heardLevelAcc;
-        h.bass = louder(f.bass, r); h.low = louder(f.low, r); h.mid = louder(f.mid, r);
-        h.high = louder(f.high, r); h.air = louder(f.air, r); h.level = louder(f.level, r);
-        h.voice = louder(f.voice, r); h.energy = louder(f.energy, r);
-        h.kick = louder(f.kick, r); h.snare = louder(f.snare, r); h.hat = louder(f.hat, r);
-        h.beat = louder(f.beat, r); h.punch = louder(f.punch, r);
-        if (r <= 0.001f) h.shockCount = 0;   // silence lands no kicks
+        louderNumbers(f, h, r);
         for (int i = 0; i < Features.NB; i++) {
             h.spec[i] = louder(f.spec[i], r);
             h.peak[i] = louder(f.peak[i], r);
@@ -307,6 +322,24 @@ public final class VisRenderer {
     }
 
     /** {@code v} scaled by {@code r}; louder never past 1 (or past {@code v}, if it already was). */
+    /** An earlier tick's numbers under the host Reactivity, as {@link #heard} makes the frame's. */
+    private void hearTick(@NonNull Features h) {
+        if (!heardScaled) return;
+        float r = hostReact;
+        h.bassAcc = heardBassAcc + (h.bassAcc - lastBassAcc) * r;
+        h.levelAcc = heardLevelAcc + (h.levelAcc - lastLevelAcc) * r;
+        louderNumbers(h, h, r);
+    }
+
+    private static void louderNumbers(@NonNull Features f, @NonNull Features h, float r) {
+        h.bass = louder(f.bass, r); h.low = louder(f.low, r); h.mid = louder(f.mid, r);
+        h.high = louder(f.high, r); h.air = louder(f.air, r); h.level = louder(f.level, r);
+        h.voice = louder(f.voice, r); h.energy = louder(f.energy, r);
+        h.kick = louder(f.kick, r); h.snare = louder(f.snare, r); h.hat = louder(f.hat, r);
+        h.beat = louder(f.beat, r); h.punch = louder(f.punch, r);
+        if (r <= 0.001f) h.shockCount = 0;   // silence lands no kicks
+    }
+
     private static float louder(float v, float r) {
         float s = v * r;
         return r > 1f ? Math.min(s, Math.max(v, 1f)) : s;
@@ -613,6 +646,7 @@ public final class VisRenderer {
         float lb = lookBright, lh = lookHue, ls = lookSize, lsp = lookSpeed;
         float[] follow = layerFollow;
         for (CompiledScene.Layer L : compiled.layers) {
+            L.mark();
             L.knobs.host(lb, lh, lsp, 1f);     // a type's own "size" is not the layer's size
             L.common.host(1f, 0f, lsp, ls);
             L.knobs.keyScale(com.fadcam.vislab.model.KeyKnobs.scales(L.type, keyKnobs));
@@ -636,6 +670,7 @@ public final class VisRenderer {
         KnobSet e = compiled.echo;
         int echoWindow = 0;
         if (e != null) {
+            e.mark();
             e.eval(signals);
             echoWindow = TickPlan.echoWindow(e.params[0]);
             if (echoA == null || echoA.w != w || echoA.h != h) {
@@ -675,12 +710,29 @@ public final class VisRenderer {
             clear(echoB);
             echoFresh = false;
         }
+        // Several ticks in this frame: each one hears its own moment, where the host knows it.
+        TickSound earlier = plan.ticks > 1 && preroll(echoWindow) > 1 ? tickSound : null;
+        if (earlier != null && !earlier.reach(plan.ticks - 1)) earlier = null;
+        if (earlier != null) {
+            for (CompiledScene.Layer L : compiled.layers) L.rewind();
+            if (e != null) e.rewind();
+        }
         boolean above = false;
         for (CompiledScene.Layer L : compiled.layers) if (!L.underEcho) above = true;
         for (int k = 0; k < plan.ticks; k++) {
             float punch = plan.last(k) ? f.punch : 0f;
             time = plan.secondsAt(k);
-            uploadAudio(f, LivingLayers.TICK, punch);
+            Features tf = f;
+            if (earlier != null) {
+                if (!plan.last(k)) {
+                    earlier.at(plan.ticks - 1 - k, tickF);
+                    hearTick(tickF);
+                    tf = tickF;
+                }
+                punch = tf.punch;
+                evalAll(tf, time);
+            }
+            uploadAudio(tf, LivingLayers.TICK, punch);
             for (CompiledScene.Layer L : compiled.layers) {
                 if (plan.step(k, livingWindow(L))) stepGuarded(L, punch);
             }
@@ -690,6 +742,7 @@ public final class VisRenderer {
             if (plan.ticks > PREROLL_FLUSH && (k + 1) % PREROLL_FLUSH == 0) GLES30.glFlush();
         }
         time = timeSec;
+        if (earlier != null) evalAll(f, time);
         logStepNs += System.nanoTime() - stepStart;
         long nowMs = SystemClock.uptimeMillis();
         if (nowMs - logAt >= 1000) {
@@ -780,6 +833,18 @@ public final class VisRenderer {
         if (stamp) for (CompiledScene.Layer L : compiled.layers) if (L.underEcho) drawGuarded(L, cur);
         echoA = cur;
         echoB = prev;
+    }
+
+    /** The look's clock on the tick being run. */
+    double stepSeconds() {
+        return time;
+    }
+
+    /** Every layer's knobs and the echo's, for the sound {@code f} at {@code t}. */
+    private void evalAll(@NonNull Features f, double t) {
+        signals.set(f, t);
+        for (CompiledScene.Layer L : compiled.layers) L.eval(signals);
+        if (compiled.echo != null) compiled.echo.eval(signals);
     }
 
     /** STU-8m: how many ticks before a jump a living layer must run to look as it does in play (TickPlan). */

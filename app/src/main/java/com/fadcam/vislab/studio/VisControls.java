@@ -20,6 +20,8 @@ public final class VisControls {
     @Nullable public final VisShow show;
     /** The look's own key knobs that differ from the look as made, by "type.knob", or null. */
     @Nullable public final java.util.Map<String, Float> keyKnobs;
+    /** Seconds of the song per second of the film (the clip's speed). */
+    public final float rate;
 
     /**
      * The visualizer fills the whole picture, upright: the look runs off its edges as it does in the room, instead of
@@ -44,12 +46,13 @@ public final class VisControls {
     public VisControls(float react, float bright, float hue, float size, float speed,
                        @Nullable float[] follow, @Nullable VisShow show,
                        @Nullable java.util.Map<String, Float> keyKnobs) {
-        this(react, bright, hue, size, speed, follow, show, keyKnobs, false);
+        this(react, bright, hue, size, speed, follow, show, keyKnobs, false, 1f);
     }
 
     private VisControls(float react, float bright, float hue, float size, float speed,
                         @Nullable float[] follow, @Nullable VisShow show,
-                        @Nullable java.util.Map<String, Float> keyKnobs, boolean fills) {
+                        @Nullable java.util.Map<String, Float> keyKnobs, boolean fills, float rate) {
+        this.rate = rate;
         this.fills = fills;
         this.keyKnobs = keyKnobs;
         this.react = react;
@@ -83,7 +86,7 @@ public final class VisControls {
         return new VisControls(c.react, c.bright, c.hue, c.size, c.speed,
                 VisFollow.at(o, timelineMs, frameAspect), VisShow.at(o, timelineMs), c.keyKnobs,
                 covers(o.animatedCenterX(timelineMs), o.animatedCenterY(timelineMs), o.animatedWidthFraction(timelineMs),
-                        o.animatedHeightFraction(timelineMs), o.animatedRotation(timelineMs)));
+                        o.animatedHeightFraction(timelineMs), o.animatedRotation(timelineMs)), o.getRuntimeSpeed());
     }
 
     /** True when a box (centre and size as parts of the picture) reaches all four edges of the picture, not turned. */
@@ -93,7 +96,7 @@ public final class VisControls {
     }
 
     boolean same(@Nullable VisControls o) {
-        return o != null && fills == o.fills && react == o.react && bright == o.bright && hue == o.hue
+        return o != null && fills == o.fills && rate == o.rate && react == o.react && bright == o.bright && hue == o.hue
                 && size == o.size && speed == o.speed && java.util.Arrays.equals(follow, o.follow)
                 && java.util.Objects.equals(keyKnobs, o.keyKnobs)
                 && java.util.Arrays.equals(show != null ? show.pairs : null, o.show != null ? o.show.pairs : null);

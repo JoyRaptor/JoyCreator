@@ -94,6 +94,23 @@ public final class CompiledScene {
             followBy = true;
         }
 
+        private double markSpun, markSpunAt;
+
+        /** Remember the running speeds and Spin, for {@link #rewind} ({@link KnobSet#mark}). */
+        public void mark() {
+            common.mark();
+            knobs.mark();
+            markSpun = spun;
+            markSpunAt = spunAt;
+        }
+
+        public void rewind() {
+            common.rewind();
+            knobs.rewind();
+            spun = markSpun;
+            spunAt = markSpunAt;
+        }
+
         public void eval(@Nullable Signals s) {
             common.eval(s);
             knobs.eval(s, react());

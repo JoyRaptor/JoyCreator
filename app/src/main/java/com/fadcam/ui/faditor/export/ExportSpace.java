@@ -61,6 +61,36 @@ final class ExportSpace {
         return false;
     }
 
+    /** The film's file could not be written: the engine says no more than that when the phone is full. */
+    static boolean writeFailed(Throwable e) {
+        for (int i = 0; e != null && i < 12; i++, e = e.getCause()) {
+            if (e.getClass().getName().endsWith("MuxerException") || "Muxer error".equals(e.getMessage())) return true;
+        }
+        return false;
+    }
+
+    private static final int HELD_BYTES = 2 * 1024 * 1024;
+
+    private static java.io.File heldFile(java.io.File filesDir) { return new java.io.File(filesDir, "faditor/export_room_held"); }
+
+    /** Keep a little room for the end of the export: on a full phone what happened could not be written down. */
+    static void hold(java.io.File filesDir) {
+        java.io.File f = heldFile(filesDir);
+        if (f.length() >= HELD_BYTES) return;
+        //noinspection ResultOfMethodCallIgnored
+        f.getParentFile().mkdirs();
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+            o.write(new byte[HELD_BYTES]);
+        } catch (java.io.IOException e) {
+            letGo(filesDir);
+        }
+    }
+
+    static void letGo(java.io.File filesDir) {
+        //noinspection ResultOfMethodCallIgnored
+        heldFile(filesDir).delete();
+    }
+
     /** An export stopped for want of room. */
     static final class NoRoom extends java.io.IOException {
         /** Bytes the rest of it needs. */

@@ -2568,7 +2568,10 @@ public class ExportManager {
     @NonNull
     private Exception told(@NonNull Throwable e, long neededBytes, boolean kept) {
         long free = freeBytes();
-        if (ExportSpace.NoRoom.in(e) == null && (ExportSpace.saysFull(e) || (free >= 0L && free < FULL_BYTES))) {
+        // A failed write drops its half file first, so by now a full phone can show some room again.
+        boolean full = ExportSpace.saysFull(e) || (free >= 0L
+                && free < (ExportSpace.writeFailed(e) ? FULL_AFTER_A_WRITE_BYTES : FULL_BYTES));
+        if (ExportSpace.NoRoom.in(e) == null && full) {
             trace("NO_ROOM " + (free >> 20) + " MB free (" + e + ")");
             return new ExportSpace.NoRoom(neededBytes, kept, e);
         }
@@ -2577,6 +2580,7 @@ public class ExportManager {
 
     /** With less than this left, a write that failed failed for want of room. */
     private static final long FULL_BYTES = 24L * 1024 * 1024;
+    private static final long FULL_AFTER_A_WRITE_BYTES = 300L * 1024 * 1024;
 
     /** Start whatever may start now; join when every part and the sound are in. */
     private void pumpChunks(@NonNull ChunkRun run) {

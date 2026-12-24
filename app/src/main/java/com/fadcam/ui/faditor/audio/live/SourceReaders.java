@@ -38,8 +38,8 @@ final class SourceReaders {
     private final List<Reader> readers = new ArrayList<>();   // the thread that hands out
     private volatile int count;
     private volatile boolean resting = true;
-    /** How long opening takes here, from asking to the first sound, in ms. */
-    private volatile float opensInMs = 80;
+    /** How long opening takes here, from asking to the first sound. */
+    private final OpeningTime opens = new OpeningTime();
     private int opened;
 
     /** @param open makes and releases readers; {@code read} hands the pieces out */
@@ -91,7 +91,10 @@ final class SourceReaders {
 
     int opened() { return opened; }
 
-    float opensInMs() { return opensInMs; }
+    float opensInMs() { return opens.plain(); }
+
+    /** What it takes to open {@code uri} at {@code atMs}, in ms. */
+    float opensInMs(@NonNull Uri uri, long atMs) { return opens.of(uri.toString(), atMs); }
 
     void give(@NonNull Uri uri, @NonNull SourceRun.Feed feed) { read.post(() -> giveNow(uri, feed)); }
 
@@ -192,7 +195,7 @@ final class SourceReaders {
         @Override public void sound(@NonNull ByteBuffer b, long us) {
             if (!heard) {
                 heard = true;
-                opensInMs += (SystemClock.elapsedRealtime() - askedAt - opensInMs) * 0.3f;
+                opens.took(uri.toString(), fromUs / 1000, SystemClock.elapsedRealtime() - askedAt);
             }
             int n = b.remaining();
             if (pcm.length < n) pcm = new byte[n];

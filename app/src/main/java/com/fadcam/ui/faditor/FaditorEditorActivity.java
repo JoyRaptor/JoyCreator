@@ -50980,7 +50980,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final boolean card = transitionIsCard && transitionPanelOpen;
         if (editorTimeline != null) editorTimeline.setSelectedTransitionIndex(-1);
         updateTransitionSelection();
-        if (card) closeTransitionCard(); else hideTransitionInspector();
+        if (card) {
+            closeTransitionCard();
+            lastLayerSelectionChangeAt = android.os.SystemClock.uptimeMillis();     // the next drawer is new: a second quick tap keeps it
+        } else hideTransitionInspector();
         return card;
     }
 

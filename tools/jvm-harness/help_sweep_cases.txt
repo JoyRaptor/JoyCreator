@@ -80,6 +80,7 @@ studio_effect_picker	where is the stained glass effect
 studio_effect_picker	is there a glitter effect
 studio_link_pin	how do i link to a pin
 studio_link_pin	make a hat follow a pin on my sprite
+studio_link_pin	how do i name a pin
 studio_link_pin	where is the link button
 fade_selected	how do i fade several objects
 fade_selected	where is fade selected

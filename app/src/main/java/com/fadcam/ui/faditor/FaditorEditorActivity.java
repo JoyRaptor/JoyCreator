@@ -5855,8 +5855,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (com.fadcam.ui.faditor.sprite.SpriteSheet sheet : project.getSpriteSheets()) {
             if (!shown.toString().equals(sheet.getSheetUri())) continue;
             swap = () -> {
-                final Runnable apply = () -> { sheet.setSheetUri(other.toString()); refreshSpritePreviewData(); };
-                final Runnable back = () -> { sheet.setSheetUri(shown.toString()); refreshSpritePreviewData(); };
+                final Runnable apply = () -> { sheet.setSheetUri(other.toString()); invalidateSpriteRenderer(sheet.getId()); refreshSpritePreviewData(); };
+                final Runnable back = () -> { sheet.setSheetUri(shown.toString()); invalidateSpriteRenderer(sheet.getId()); refreshSpritePreviewData(); };
                 apply.run();
                 recordDrawingPaper(onPaper, apply, back);
             };
@@ -5899,6 +5899,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void recordDrawingPaper(boolean wasOnPaper, @NonNull Runnable apply, @NonNull Runnable back) {
+        FLog.i(TAG, "drawing paper: " + (wasOnPaper ? "hidden" : "shown"));
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(wasOnPaper ? R.string.studio_drawing_hide_paper : R.string.studio_drawing_show_paper), apply, back));
         scheduleAutoSave();

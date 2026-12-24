@@ -154,7 +154,7 @@ class ArrivingBrushesTest {
             brush("Burnt", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(40)))), dual(sampledTip("speck"), "linearBurn", 25.0, 1)),
             brush("Tiny and dense", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(900)))), dual(computedTip(itemOf("Dmtr", longV(3))), "Mltp", 1.0, 16)),
             brush("Its picture is missing", itemOf("Brsh", computedTip(itemOf("Dmtr", longV(40)))), dual(sampledTip("gone"), "Mltp", 25.0, 1)),
-        ))), samp = sampSection(listOf(speck))), "p", Codec)
+        )), samp = sampSection(listOf(speck))), "p", Codec)
         assertEquals(emptyList(), lib.refused)
         for (b in lib.brushes) assertEquals(emptyList(), BrushValidate.validate(b.preset), b.preset.name)
 

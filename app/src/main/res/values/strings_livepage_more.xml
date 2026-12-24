@@ -227,4 +227,17 @@
     <string name="home_page_islamic_way">Islamic date as</string>
     <string name="home_page_dark">Dark behind it</string>
     <string name="home_page_mark">Joy Creator\'s mark</string>
+    <!-- Appearance -->
+    <item name="look_page" type="id" />
+    <item name="look_page_look" type="id" />
+    <item name="look_page_theme" type="id" />
+    <item name="look_page_icon" type="id" />
+    <item name="look_page_language" type="id" />
+    <string name="look_page_look">%1$s theme. On the home screen it is called %2$s.</string>
+    <string name="look_page_theme">Theme</string>
+    <string name="look_page_theme_hint">The colours of the lists, menus and settings. The studios keep their own.</string>
+    <string name="look_page_icon">On the home screen</string>
+    <string name="look_page_icon_hint">Joy Creator can pass for another app. The new icon takes its place in a moment, and may land on another spot.</string>
+    <string name="look_page_language">Language</string>
+    <string name="look_page_language_hint">What is not translated yet stays in English.</string>
 </resources>

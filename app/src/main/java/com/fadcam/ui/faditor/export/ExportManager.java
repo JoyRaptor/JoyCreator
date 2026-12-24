@@ -6579,7 +6579,6 @@ public class ExportManager {
                     continue;
                 }
                 List<AudioProcessor> aps = new ArrayList<>(it.effects.audioProcessors);
-                if (it.removeAudio) paceSilence(aps, it);
                 aps.addAll(surround ? surroundOutputChain() : stereoOutputChain());
                 items.add(it.buildUpon()
                         .setEffects(new Effects(aps, it.effects.videoEffects))
@@ -6592,22 +6591,6 @@ public class ExportManager {
                     .build());
         }
         return out;
-    }
-
-    /**
-     * A piece without sound of its own gets silence, and once it has any processor (the output chain is one) Media3 makes that
-     * silence as long as its SOURCE plays: the piece's speed has to be on it, as on a sound. Without it a slowed piece's
-     * silence ended early, the picture may not run ahead of the sound, the next piece waits for the picture, and the export
-     * stopped there for good; a sped-up piece's was too long, and all sound of the film after it came late (12-24).
-     */
-    private static void paceSilence(@NonNull List<AudioProcessor> aps, @NonNull EditedMediaItem it) {
-        for (Effect e : it.effects.videoEffects) {
-            if (!(e instanceof SpeedFromCutEffect)) continue;
-            MediaItem.ClippingConfiguration cut = it.mediaItem.clippingConfiguration;
-            long sourceMs = cut.endPositionMs == androidx.media3.common.C.TIME_END_OF_SOURCE ? 0 : cut.endPositionMs - cut.startPositionMs;
-            PieceSpan.addTo(aps, ((SpeedFromCutEffect) e).speed, 1f, sourceMs);
-            return;
-        }
     }
 
     @NonNull

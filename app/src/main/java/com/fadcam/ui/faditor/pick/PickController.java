@@ -243,7 +243,7 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
     }
 
     /** The one thing in a group that was tapped again: it is selected as if it stood alone, and moves alone. */
-    private void open(@NonNull String id) {
+    public void open(@NonNull String id) {
         for (ItemHit h : view.itemsByIds(java.util.Collections.singleton(id))) host.select(h.item);
     }
 
@@ -384,6 +384,27 @@ public final class PickController implements EditorTimelineView.MarqueeListener,
         dragging = true;
         host.dragging(true);
         placeBar();
+    }
+
+    /**
+     * One step for someone who does not drag (ACC-1a): these move as under a finger, locked ones staying behind. With a
+     * film clip among them they hop one clip; else they go {@code deltaMs}, and stop together at 0. One Undo.
+     * Null when there was no room.
+     */
+    @Nullable
+    public MoveStep step(@NonNull Set<String> ids, long deltaMs) {
+        Timeline tl = host.timeline();
+        if (tl == null || dragging) return null;
+        Set<String> free = new LinkedHashSet<>();
+        for (String id : ids) if (!host.locked(id)) free.add(id);
+        SetMove m = new SetMove(tl, free, null);
+        long by = m.movesFilm() ? m.nextHop(deltaMs < 0 ? -1 : 1) : deltaMs;
+        if (m.isEmpty() || by == 0L) return null;
+        host.dragging(true);
+        MoveStep done = m.commit(by);
+        host.dragging(false);
+        if (done != null) host.moved(done);
+        return done;
     }
 
     @Override

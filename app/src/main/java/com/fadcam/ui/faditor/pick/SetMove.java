@@ -101,6 +101,15 @@ public final class SetMove {
         return riders.isEmpty() ? 0L : Math.max(-riders.earliest(), deltaMs);
     }
 
+    /** The landing one clip earlier (-1) or later (+1) of a set with film clips in it; 0 when that way is the end. */
+    long nextHop(int way) {
+        long best = 0L;
+        for (Landing l : hops) {
+            if (l.hop == way) best = l.delta;
+        }
+        return best;
+    }
+
     /**
      * Where on the film as it is now the picked clips would go in: the edge they lead with, moved by the landing.
      * -1 when no film clip is picked, or when they would stay where they are.

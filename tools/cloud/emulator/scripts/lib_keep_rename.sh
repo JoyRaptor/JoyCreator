@@ -126,7 +126,7 @@ settle 5
 shot player_joybot
 # Joybot's suggestions are a row that slides; this one may be off its right end
 for i in 1 2 3 4 5 6 7 8; do
-    dump; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "=Save this frame" | grep -qv '^0$' && break
+    dump; [ -n "$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Save this frame")" ] && break   # tap: only one with a size; count sees those past the edge
     adb shell input swipe 900 1954 400 1954 500; settle 1
 done
 tap_text "=Save this frame" >/dev/null || { shot no_frame_chip; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40; }

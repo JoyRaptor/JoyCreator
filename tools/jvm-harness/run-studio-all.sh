@@ -108,6 +108,7 @@ STUDIO_SUITES="$STUDIO_SUITES endgrab" # STF-b: a flick that begins on an end lo
 STUDIO_SUITES="$STUDIO_SUITES linknames" # NAME-2: names on pins, links by name, a pin taken away (own line)
 STUDIO_SUITES="$STUDIO_SUITES pickmove" # UX-GRP: the picked set and the push tab move film clips, layers and sounds together; one Undo; no desync (own line)
 STUDIO_SUITES="$STUDIO_SUITES heldcopy" # 12-22: nothing on the screen waits for a copy into the folder; the folder's own tests (own line)
+STUDIO_SUITES="$STUDIO_SUITES clipkeys layersplit keyride" # keyframes stay on their footage through split, trim, speed and heal, and ride with what moves (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

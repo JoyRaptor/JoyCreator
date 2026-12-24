@@ -442,6 +442,26 @@ public final class MeshPoseTrack {
         for (Pose p : poses) p.timeMs += deltaMs;
     }
 
+    /** The object's speed changed: every pose from time 0 out by {@code ratio}, so it stays on the moment it was put on. */
+    public void scaleAll(double ratio) {
+        if (ratio == 1d || !(ratio > 0d)) return;
+        for (Pose p : poses) p.timeMs = Math.round(p.timeMs * ratio);
+    }
+
+    /** A split healed: this track's poses up to {@code cutMs}, then the other's from its own start on. */
+    public void joinAfter(MeshPoseTrack right, long cutMs) {
+        if (right == null || right.arity != arity || right.poses.isEmpty()) return;
+        poses.removeIf(p -> p.timeMs > cutMs);
+        boolean held = !poses.isEmpty() && poses.get(poses.size() - 1).timeMs == cutMs;
+        for (Pose p : right.poses) {
+            if (p.timeMs < 0 || (p.timeMs == 0 && held)) continue;
+            Pose q = p.copy();
+            q.timeMs += cutMs;
+            poses.add(q);
+        }
+        sort();
+    }
+
     // ══ RANGED TIME EDITS — sliding, stretching and retiming a performance ════════
     //
     // SPEC_20260915_PUPPET_UI §01 promised three gestures on a recorded bar: drag its body to

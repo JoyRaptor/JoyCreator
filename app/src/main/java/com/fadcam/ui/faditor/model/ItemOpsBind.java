@@ -47,6 +47,8 @@ public final class ItemOpsBind {
         final long fadeInMs, fadeOutMs;
         /** The sound cards as they were, for their keys (EQ-1b); null = no cards. */
         @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack fx;
+        /** For its bend, whose keys are counted from its own start too. */
+        ClipKeys all;
 
         PipState(@NonNull ItemOps.Window window, @NonNull ItemOps.Keys volume, @NonNull ItemOps.Keys opacity,
                  @NonNull ItemOps.Keys pan, long fadeInMs, long fadeOutMs) {
@@ -70,6 +72,7 @@ public final class ItemOpsBind {
         PipState s = new PipState(of(c), volumeKeys(c), opacityKeys(c), panKeys(c), c.getMasterFadeInMs(),
                 c.getMasterFadeOutMs());
         s.fx = cards(c);
+        s.all = ClipKeys.of(c);
         return s;
     }
 
@@ -80,6 +83,7 @@ public final class ItemOpsBind {
         setOpacityKeys(c, s.opacity);
         setPanKeys(c, s.pan);
         cardKeys(c, s.fx, 0);
+        s.all.moveBend(c, 1d, 0);
         c.setMasterFadeInMs(s.fadeInMs);
         c.setMasterFadeOutMs(s.fadeOutMs);
     }
@@ -95,6 +99,7 @@ public final class ItemOpsBind {
         setOpacityKeys(c, ItemOps.keysMoved(from.opacity, front));
         setPanKeys(c, ItemOps.keysMoved(from.pan, front));
         cardKeys(c, from.fx, front);
+        from.all.moveBend(c, 1d, front);
     }
 
     /**
@@ -119,6 +124,7 @@ public final class ItemOpsBind {
         setOpacityKeys(right, ItemOps.keysAfterCut(opacityKeys(right), leftLen));
         setPanKeys(right, ItemOps.keysAfterCut(panKeys(right), leftLen));
         cardKeys(right, cards(right), leftLen);
+        ClipKeys.of(right).moveBend(right, 1d, leftLen);
         c.setMasterFadeOutMs(0);
         right.setMasterFadeInMs(0);
         return right;
@@ -133,7 +139,7 @@ public final class ItemOpsBind {
     }
 
     @NonNull
-    private static ItemOps.Keys volumeKeys(@NonNull Clip c) {
+    static ItemOps.Keys volumeKeys(@NonNull Clip c) {
         List<? extends VolumeKeyframe> src = c.getVolumeKeyframes();
         long[] t = new long[src.size()];
         float[] v = new float[src.size()];
@@ -141,7 +147,7 @@ public final class ItemOpsBind {
         return new ItemOps.Keys(t, v);
     }
 
-    private static void setVolumeKeys(@NonNull Clip c, @NonNull ItemOps.Keys k) {
+    static void setVolumeKeys(@NonNull Clip c, @NonNull ItemOps.Keys k) {
         if (k.timeMs.length == 0 && !c.hasVolumeKeyframes()) return;
         List<Clip.VolumeKeyframe> out = new ArrayList<>(k.timeMs.length);
         for (int i = 0; i < k.timeMs.length; i++) out.add(new Clip.VolumeKeyframe(k.timeMs[i], k.value[i]));
@@ -149,7 +155,7 @@ public final class ItemOpsBind {
     }
 
     @NonNull
-    private static ItemOps.Keys opacityKeys(@NonNull Clip c) {
+    static ItemOps.Keys opacityKeys(@NonNull Clip c) {
         List<Clip.OpacityKeyframe> src = c.getOpacityKeyframes();
         long[] t = new long[src.size()];
         float[] v = new float[src.size()];
@@ -157,7 +163,7 @@ public final class ItemOpsBind {
         return new ItemOps.Keys(t, v);
     }
 
-    private static void setOpacityKeys(@NonNull Clip c, @NonNull ItemOps.Keys k) {
+    static void setOpacityKeys(@NonNull Clip c, @NonNull ItemOps.Keys k) {
         if (k.timeMs.length == 0 && !c.hasOpacityKeyframes()) return;
         List<Clip.OpacityKeyframe> out = new ArrayList<>(k.timeMs.length);
         for (int i = 0; i < k.timeMs.length; i++) out.add(new Clip.OpacityKeyframe(k.timeMs[i], k.value[i]));
@@ -165,7 +171,7 @@ public final class ItemOpsBind {
     }
 
     @NonNull
-    private static ItemOps.Keys panKeys(@NonNull AudioParams p) {
+    static ItemOps.Keys panKeys(@NonNull AudioParams p) {
         java.util.SortedMap<Long, Float> src = p.getPanKeys();
         long[] t = new long[src.size()];
         float[] v = new float[src.size()];
@@ -174,7 +180,7 @@ public final class ItemOpsBind {
         return new ItemOps.Keys(t, v);
     }
 
-    private static void setPanKeys(@NonNull AudioParams p, @NonNull ItemOps.Keys k) {
+    static void setPanKeys(@NonNull AudioParams p, @NonNull ItemOps.Keys k) {
         if (k.timeMs.length == 0 && !p.hasPanKeys()) return;
         java.util.TreeMap<Long, Float> out = new java.util.TreeMap<>();
         for (int i = 0; i < k.timeMs.length; i++) out.put(k.timeMs[i], k.value[i]);
@@ -183,16 +189,21 @@ public final class ItemOpsBind {
 
     /** A copy of the clip's sound cards when any has keys; null otherwise. */
     @Nullable
-    private static com.fadcam.ui.faditor.audio.fx.AudioFxStack cards(@NonNull AudioParams p) {
+    static com.fadcam.ui.faditor.audio.fx.AudioFxStack cards(@NonNull AudioParams p) {
         com.fadcam.ui.faditor.audio.fx.AudioFxStack s = p.getAudioFx();
         return s == null || !s.hasKeys() ? null : s.copy();
     }
 
     /** The cards' keys as they were in {@code from}, moved with the clip's front, so they keep their place on the sound. */
     private static void cardKeys(@NonNull AudioParams p, @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack from, long front) {
+        cardKeys(p, from, 1d, front);
+    }
+
+    static void cardKeys(@NonNull AudioParams p, @Nullable com.fadcam.ui.faditor.audio.fx.AudioFxStack from, double ratio, long front) {
         com.fadcam.ui.faditor.audio.fx.AudioFxStack s = p.getAudioFx();
         if (from == null || s == null) return;
         s.takeKeys(from);
+        s.retimeKeys(ratio);
         s.moveKeys(front);
     }
 
@@ -253,6 +264,30 @@ public final class ItemOpsBind {
         setKeys(a, ItemOps.keysAfterTrim(from.keys, from.window.lengthMs(), front, w.lengthMs()));
         setPanKeys(a, ItemOps.keysMoved(from.pan, front));
         cardKeys(a, from.fx, front);
+    }
+
+    /**
+     * The sound clip's speed has changed (it was {@code oldSpeed} when {@code from} was read): its volume, pan and card
+     * keys stay on the sound they were put on, and a curve that ended on the clip's end (a fade-out) still does.
+     */
+    public static void followSpeed(@NonNull AudioClip a, @NonNull SoundState from, float oldSpeed) {
+        final double ratio = SpeedSpan.ratio(oldSpeed, a.getSpeed());
+        ItemOps.Keys k = ItemOps.keysScaled(from.keys, ratio);
+        final int last = k.timeMs.length - 1;
+        if (last >= 0 && from.keys.timeMs[last] == SpeedSpan.editor(oldSpeed, a.getOutPointMs() - a.getInPointMs())) {
+            k = new ItemOps.Keys(k.timeMs.clone(), k.value);
+            k.timeMs[last] = a.getTrimmedDurationMs();
+        }
+        setKeys(a, k);
+        setPanKeys(a, ItemOps.keysScaled(from.pan, ratio));
+        cardKeys(a, from.fx, ratio, 0);
+    }
+
+    /** The keys alone, as they were read: Undo of a speed change. */
+    public static void restoreKeys(@NonNull AudioClip a, @NonNull SoundState s) {
+        setKeys(a, s.keys);
+        setPanKeys(a, s.pan);
+        cardKeys(a, s.fx, 0);
     }
 
     /**

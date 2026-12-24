@@ -4933,7 +4933,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Land it where the card was, not where the clip happened to sit on the spine.
                 for (Clip oc : project.getTimeline().getOverlayClips()) {
                     if (!oc.getId().equals(id)) continue;
-                    oc.setOverlayStartMs(Math.max(0L, atMs));
+                    oc.moveOverlayTo(Math.max(0L, atMs));
                     if (trimToMs >= 0) {
                         // TRIM TO FIT. The card was drawn narrowed to exactly this length and
                         // outlined in red with scissors, so the user chose this knowingly.
@@ -9024,6 +9024,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                     promoting.setLayerId(prevLayerId != null ? prevLayerId : M12_DEFAULT_LAYER_ID);
                     promoting.setOverlayStartMs(wasAt);
+                    promoting.placeKeysAt(wasAt);
                     promoting.setHiddenObject(prevHidden);
                     promoting.setLockedObject(prevLocked);
                     promoting.setOverlayAudioEnabled(prevAudio);
@@ -10313,7 +10314,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip clip = volumeClip();
         if (clip != null) {
             if (audioVolumeKeyframeMode && !clip.isOverlayClip()) {
-                long clipMs = editorTimeline.getPlayheadPositionMs();
+                int at = project.getTimeline().getClips().indexOf(clip);
+                long clipMs = editorTimeline.getPlayheadPositionMs() - (at < 0 ? 0L : project.getTimeline().getClipStartMs(at));
                 return clip.gainAtClipMs(clipMs);
             }
             return clip.getVolumeLevel();
@@ -11756,6 +11758,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         float oldSpeed = clip.getSpeedMultiplier();
         boolean oldPitch = clip.isPitchCompensationEnabled();
+        final com.fadcam.ui.faditor.model.ClipKeys keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
         SpeedSliderBottomSheet sheet = SpeedSliderBottomSheet.newInstance(
                 clip.getSpeedMultiplier(), clip.isPitchCompensationEnabled());
         sheet.setCallback(new SpeedSliderBottomSheet.Callback() {
@@ -11763,7 +11766,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onSpeedChanged(float speed) {
                 if (oldSpeed != speed) {
                     undoManager.recordAction(new EditActions.SpeedAction(
-                            clip, oldSpeed, speed));
+                            clip, oldSpeed, speed, keysBefore));
                 }
                 // A speed change IS a length change — getTrimmedDurationMs is raw/speed — so it
                 // moves every later clip's start, and until this bracket every object after the
@@ -11771,6 +11774,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // so there the bracket sees no delta and does nothing.
                 java.util.Map<String, Long> speedBefore = beginStructuralEdit();
                 clip.setSpeedMultiplier(speed);
+                keysBefore.follow(clip);   // every keyframe stays on the footage it was put on
                 endStructuralEdit(speedBefore, "speed");
                 // §3.5: for a selected PiP the model IS the target — the master player rate must
                 // NOT follow (adversarial review #2: it played the master at the PiP's speed).
@@ -11814,6 +11818,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void showSoundSpeedSlider(@NonNull AudioClip sound) {
         final float oldSpeed = sound.getSpeed();
+        final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState keysBefore = com.fadcam.ui.faditor.model.ItemOpsBind.state(sound);
         SpeedSliderBottomSheet sheet = SpeedSliderBottomSheet.newInstanceForSound(oldSpeed);
         sheet.setCallback(new SpeedSliderBottomSheet.Callback() {
             private boolean toldHeld;
@@ -11828,6 +11833,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             String.format(java.util.Locale.ROOT, "%.2fx", speed)), Toast.LENGTH_SHORT).show();
                 }
                 sound.setSpeed(speed);
+                com.fadcam.ui.faditor.model.ItemOpsBind.followSpeed(sound, keysBefore, oldSpeed);
                 editorTimeline.setAudioClips(project.getTimeline().getAudioClips());
                 scheduleAutoSave();
             }
@@ -11835,7 +11841,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onSpeedCommitted() {
                 if (sound.getSpeed() == oldSpeed) return;
-                undoManager.recordAction(new EditActions.AudioSpeedAction(sound, oldSpeed, sound.getSpeed()));
+                undoManager.recordAction(new EditActions.AudioSpeedAction(sound, oldSpeed, sound.getSpeed(), keysBefore));
                 prepareAudioPlayer();
             }
         });
@@ -23203,8 +23209,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         if (positionChanged || trackChange != null) {
                             String desc = trackChange != null ? trackChange.description : "Move PiP";
                             undoManager.recordAction(mergedAction(desc,
-                                    positionChanged ? () -> oc.setOverlayStartMs(afterStart) : null,
-                                    positionChanged ? () -> oc.setOverlayStartMs(beforeStart) : null,
+                                    positionChanged ? () -> oc.moveOverlayTo(afterStart) : null,
+                                    positionChanged ? () -> oc.moveOverlayTo(beforeStart) : null,
                                     trackChange));
                         }
                     } else {
@@ -23261,11 +23267,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                 : (kind == com.fadcam.ui.faditor.layers.LayerGestureController
                                         .GestureKind.MOVE ? getString(R.string.studio_opt_move_sprite) : getString(R.string.studio_opt_resize_sequence));
                         final com.fadcam.ui.faditor.sprite.SpriteSheet fSheet = sh;
+                        final boolean trim = isTrimKind(kind);   // a trim left the keys where they are; its Undo must too
                         undoManager.recordAction(mergedAction(desc,
                                 () -> {
                                     if (sheetChanged) s.setSheetId(afterSheetId);
                                     s.setContinuesUntilBlocked(false);
-                                    s.setTimeRange(afterStart, afterEnd);
+                                    if (trim) s.setTrimmedTimeRange(afterStart, afterEnd); else s.setTimeRange(afterStart, afterEnd);
                                     s.setSequenceStartFrame(afterStartFrame);
                                     if (fSheet != null && fpsChanged) fSheet.setFps(afterFps);
                                 },
@@ -23273,7 +23280,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     // Order matters: restore the range FIRST, then the intent.
                                     // Setting continues before the range would let the next
                                     // sync re-derive an end from the not-yet-restored one.
-                                    s.setTimeRange(beforeStart, beforeEnd);
+                                    if (trim) s.setTrimmedTimeRange(beforeStart, beforeEnd); else s.setTimeRange(beforeStart, beforeEnd);
                                     s.setSequenceStartFrame(beforeStartFrame);
                                     if (fSheet != null && fpsChanged) fSheet.setFps(beforeFps);
                                     s.setContinuesUntilBlocked(beforeContinues);
@@ -23706,6 +23713,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 } else if (item.getSprite() != null) {
                     kfShiftSpriteBefore = item.getSprite().snapshotTransform();
                 }
+                kfShiftSetBefore = kfShiftSetOf(item) == null ? null : kfShiftSetOf(item).copy();
             }
 
             @Override
@@ -23718,7 +23726,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     recordOverlayMenuUndo(item.getTextOverlay(), kfShiftOverlayBefore, getString(R.string.studio_tail_move_keyframe));
                 } else if (item.getSprite() != null && kfShiftSpriteBefore != null) {
                     recordSpriteMenuUndo(item.getSprite(), kfShiftSpriteBefore, getString(R.string.studio_tail_move_keyframe));
+                } else if (kfShiftSetOf(item) != null && kfShiftSetBefore != null) {
+                    recordKeySetDrag(kfShiftSetOf(item), kfShiftSetBefore);
                 }
+                kfShiftSetBefore = null;
                 kfShiftOverlayBefore = null;
                 kfShiftSpriteBefore = null;
                 kfShiftVolumeBefore = null;
@@ -23735,6 +23746,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem.TransformSnapshot kfShiftOverlayBefore;
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot kfShiftSpriteBefore;
     @Nullable private VolumeState kfShiftVolumeBefore;
+    @Nullable private com.fadcam.ui.faditor.keyframe.KeyframeSet kfShiftSetBefore;
+
+    /** The keys behind the diamonds of a picture-in-picture, an effect layer or a visualizer. */
+    @Nullable
+    private static com.fadcam.ui.faditor.keyframe.KeyframeSet kfShiftSetOf(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+        if (item.getTextOverlay() != null || item.getSprite() != null || item.getAudioClip() != null) return null;
+        if (item.getClip() != null) return item.getClip().getOverlayTransform();
+        if (item.getAdjustment() != null) return item.getAdjustment().getTransform();
+        return item.getWaveform() != null ? item.getWaveform().getKeyframes() : null;
+    }
+
+    /** One undo step for a diamond dragged on one of those; nothing when it ended where it began. */
+    private void recordKeySetDrag(@NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet live,
+                                  @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet before) {
+        final com.fadcam.ui.faditor.keyframe.KeyframeSet after = live.copy();
+        if (com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(after).equals(com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(before))) return;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tail_move_keyframe),
+                () -> { live.copyFrom(after); syncTimelineOverlays(); refreshOverlayPreview(); },
+                () -> { live.copyFrom(before); syncTimelineOverlays(); refreshOverlayPreview(); }));
+        refreshOverlayPreview();
+        scheduleAutoSave();
+    }
     /** Before-state of a volume key drag on a video clip's sound shelf. */
     @Nullable private VolumeState shelfVolumeKeyBefore;
 
@@ -35981,8 +36014,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : wf.getEndMs() - wf.getStartMs()),
                 ns -> {
                     long st = wf.getStartMs(), en = wf.getEndMs();
-                    wf.setTimeRange(ns, en == Long.MAX_VALUE ? Long.MAX_VALUE : ns + (en - st));
-                    if (ns != st && !wf.getKeyframes().isEmpty()) wf.getKeyframes().shiftAll(ns - st);
+                    wf.moveTimeRange(ns, en == Long.MAX_VALUE ? Long.MAX_VALUE : ns + (en - st));
                 },
                 getString(R.string.studio_label_move_visualizer_in_time), this::settleTimeline,
                 sheet::setScrubTimeMs), wf.getStartMs(), false, scrubIncrementOn, false);
@@ -36380,17 +36412,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!s.isArmed()) return;
         com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot before =
                 s.snapshotTransform();
-        for (String p : new String[]{
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.X,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.Y,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.SCALE,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION,
-                com.fadcam.ui.faditor.keyframe.KeyframeSet.OPACITY}) {
-            com.fadcam.ui.faditor.keyframe.KeyframeTrack tr = s.getKeyframes().get(p);
-            while (tr != null && !tr.keyframes.isEmpty()) {
-                s.getKeyframes().removeKey(p, tr.keyframes.get(0).timeMs);
-            }
-        }
+        java.util.List<String> all = new java.util.ArrayList<>();
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : s.getKeyframes().tracks()) all.add(tr.property);
+        for (String p : all) s.getKeyframes().removeProperty(p);
         recordSpriteMenuUndo(s, before, getString(R.string.studio_label_clear_all_keyframes));
         refreshSpriteAfterMenuWrite();
         if (objectMenuSheet != null && objectMenuSheet.isShowing()) {
@@ -37943,39 +37967,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         Toast.LENGTH_SHORT).show();
                 return true;
             }
+            // One place knows how (LayerSplit): the two halves play what the whole did, and Undo gives the whole back.
             final com.fadcam.ui.faditor.model.TextOverlayItem left = t;
+            final long total = timeline.getTotalDurationMs();
+            final com.fadcam.ui.faditor.model.LayerSplit.TextState whole = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             final com.fadcam.ui.faditor.model.TextOverlayItem right =
-                    t.copyWithNewId(java.util.UUID.randomUUID().toString());
-            final long beforeStart = start, beforeEnd = end;
-            left.setTimeRange(start, cut);
-            right.setTimeRange(cut, end);   // preserves Long.MAX open-ended via setTimeRange
-            // SAME LANE. copyWithNewId leaves the lane unset on purpose (a DUPLICATE overlaps its
-            // original), but split halves meet end to start and belong side by side. Without
-            // this the right half dropped to the default text lane, rows away from its left half.
-            right.setLayerId(left.getLayerId());
-            // Keyframes are stored item-LOCAL; the right half's start moved to `cut`, so rebase.
-            // The right half must CONTINUE the animation at the cut, not restart it: drop every
-            // pre-cut key and pin one at its new local 0 holding the track's value AT the cut
-            // (adversarial review #2 — a naive shift clamped pre-cut keys to 0 with their authored
-            // value, making the object snap at the seam).
-            rebaseOverlayKeyframes(right.getKeyframes(), left.getKeyframes(), cut - start);
-            // A host-anchored overlay's offset is relative to its host — slide it with the split.
-            if (right.getHostClipId() != null) {
-                right.setHostAnchor(right.getHostClipId(),
-                        right.getHostOffsetMs() + (cut - start));
-            }
+                    com.fadcam.ui.faditor.model.LayerSplit.cut(left, cut, total, java.util.UUID.randomUUID().toString());
+            if (right == null) return true;
+            final com.fadcam.ui.faditor.model.LayerSplit.TextState half = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             timeline.addTextOverlay(right);
             timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_text),
                     () -> {
-                        left.setTimeRange(start, cut);
+                        half.restore();
                         timeline.addTextOverlay(right);
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
                     () -> {
                         timeline.removeTextOverlay(right);
-                        left.setTimeRange(start, beforeEnd);
+                        whole.restore();
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     }));
@@ -37997,26 +38008,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 return true;
             }
             final com.fadcam.ui.faditor.sprite.SpriteOverlayItem left = s;
+            final com.fadcam.ui.faditor.model.LayerSplit.SpriteState whole = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             final com.fadcam.ui.faditor.sprite.SpriteOverlayItem right =
-                    s.copyWithNewId(java.util.UUID.randomUUID().toString());
-            final long beforeStart = start, beforeEnd = end;
-            left.setTimeRange(start, cut);
-            right.setTimeRange(cut, end);
-            right.carryOnFrom(cut - start);   // frames + recorded puppet motion carry on past the cut (STUDIO-01/02)
-            right.setLayerId(left.getLayerId());   // same lane as its left half (see the text split)
-            rebaseOverlayKeyframes(right.getKeyframes(), left.getKeyframes(), cut - start);
+                    com.fadcam.ui.faditor.model.LayerSplit.cut(left, cut, timeline.getTotalDurationMs(), java.util.UUID.randomUUID().toString());
+            if (right == null) return true;
+            final com.fadcam.ui.faditor.model.LayerSplit.SpriteState half = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
             timeline.addSpriteOverlay(right);
             timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_sprite),
                     () -> {
-                        left.setTimeRange(start, cut);
+                        half.restore();
                         timeline.addSpriteOverlay(right);
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
                     () -> {
                         timeline.removeSpriteOverlay(right);
-                        left.setTimeRange(start, beforeEnd);
+                        whole.restore();
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     }));
@@ -38068,28 +38076,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return true;
         }
         return false;
-    }
-
-    /**
-     * Re-base an overlay's keyframes after a split. The right half's track times were authored
-     * against the ORIGINAL start; its new start is {@code shift} later. A plain subtraction would
-     * clamp pre-cut keys to local 0 holding their AUTHORED value — making the object snap to a
-     * stale pose at the seam. Instead: drop every pre-cut key and pin ONE at local 0 holding the
-     * track's interpolated value AT the cut (from the left/original track), so the right half
-     * continues the animation exactly where the left half stops.
-     */
-    private static void rebaseOverlayKeyframes(
-            @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet rightKeys,
-            @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet leftKeys, long shift) {
-        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : rightKeys.tracks()) {
-            if (tr.keyframes.isEmpty()) continue;
-            com.fadcam.ui.faditor.keyframe.KeyframeTrack src = leftKeys.get(tr.property);
-            float fallback = tr.keyframes.get(0).value;
-            float valueAtCut = src != null ? src.valueAt(shift, fallback) : fallback;
-            tr.keyframes.removeIf(k -> k.timeMs <= shift);
-            tr.keyframes.add(0, new com.fadcam.ui.faditor.keyframe.Keyframe(0L, valueAtCut,
-                    com.fadcam.ui.faditor.keyframe.Easing.EASE_IN_OUT));
-        }
     }
 
     private boolean splitSelectedAdjustmentLayer() {
@@ -55994,6 +55980,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Clip c = new Clip(original); // copies all effects, fresh id
             c.setInPointMs(range[0]);
             c.setOutPointMs(range[1]);
+            com.fadcam.ui.faditor.model.ClipKeys.piece(original, c);
             keeps.add(c);
         }
 
@@ -59291,11 +59278,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             final long gap = beforeRightIn - beforeLeftOut;   // 0 exact, <0 overlap, >0 hole
             final java.util.List<com.fadcam.ui.faditor.model.Transition> transBefore =
                     t.snapshotTransitions();
+            final com.fadcam.ui.faditor.model.ClipKeys leftKeys = com.fadcam.ui.faditor.model.ClipKeys.of(left);
+            final long leftFadeOut = left.getMasterFadeOutMs();
 
             Runnable rejoin = () -> {
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_heal_split),
                         () -> {
                             left.setOutPointMs(leftSourceEnd);
+                            com.fadcam.ui.faditor.model.ClipKeys.join(left, right);
                             t.removeClip(rightIndex);
                             t.removeTransitionsForDeletedClip(rightIndex);
                             refreshAfterMarqueeBatchDelete();
@@ -59304,11 +59294,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         () -> {
                             t.addClip(rightIndex, right);
                             left.setOutPointMs(beforeLeftOut);
+                            leftKeys.restore(left);
+                            left.setMasterFadeOutMs(leftFadeOut);
                             t.restoreTransitions(transBefore);
                             refreshAfterMarqueeBatchDelete();
                             scheduleAutoSave();
                         }));
                 left.setOutPointMs(leftSourceEnd);
+                com.fadcam.ui.faditor.model.ClipKeys.join(left, right);
                 t.removeClip(rightIndex);
                 t.removeTransitionsForDeletedClip(rightIndex);
                 refreshAfterMarqueeBatchDelete();
@@ -59551,6 +59544,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         left.setOutPointMs(partnerSplit);
         final Clip right = new Clip(partner);  // fresh id, unlinked
         right.setInPointMs(partnerSplit);
+        com.fadcam.ui.faditor.model.ClipKeys.piece(partner, left);
+        com.fadcam.ui.faditor.model.ClipKeys.piece(partner, right);
         right.setOverlayStartMs(partner.getOverlayStartMs() + left.getEffectiveDurationMs());
 
         // Apply the overlay split + re-link now (master halves already on the timeline).
@@ -59654,7 +59649,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Timeline timeline = project != null ? project.getTimeline() : null;
         Clip partner = timeline != null ? timeline.findLinkedClip(clip) : null;
         if (partner == null) {
-            undoManager.recordAction(new EditActions.TrimAction(timeline, clip, oldIn, oldOut, newIn, newOut));
+            EditActions.TrimAction trim = new EditActions.TrimAction(timeline, clip, oldIn, oldOut, newIn, newOut);
+            undoManager.recordAction(trim);
+            trim.followKeys();
             return;
         }
         final long pOldIn = partner.getInPointMs(), pOldOut = partner.getOutPointMs();
@@ -59663,18 +59660,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 pOldIn, pOldOut, partner.getSpeedMultiplier(), partner.getSourceDurationMs());
         final long pNewIn = mirrored[0], pNewOut = mirrored[1];
         final Clip fClip = clip, fPartner = partner;
+        final com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(clip, oldIn, oldOut, clip.getSpeedMultiplier());
+        final com.fadcam.ui.faditor.model.ClipKeys partnerKeys = com.fadcam.ui.faditor.model.ClipKeys.of(partner);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_trim_linked_pair),
                 () -> { fClip.setInPointMs(newIn); fClip.setOutPointMs(newOut);
                         setTrimRange(fPartner, pNewIn, pNewOut);
+                        keys.follow(fClip); partnerKeys.follow(fPartner);
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate(); },
                 () -> { fClip.setInPointMs(oldIn); fClip.setOutPointMs(oldOut);
                         setTrimRange(fPartner, pOldIn, pOldOut);
+                        keys.restore(fClip); partnerKeys.restore(fPartner);
                         syncTimelineOverlays();
                         if (editorTimeline != null) editorTimeline.invalidate(); }));
         // Apply the partner change now (the master was already applied during the drag /
         // by the caller). recordAction stores but does NOT execute.
         setTrimRange(fPartner, pNewIn, pNewOut);
+        keys.follow(fClip);
+        partnerKeys.follow(fPartner);
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
     }

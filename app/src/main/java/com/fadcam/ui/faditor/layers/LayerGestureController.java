@@ -1411,8 +1411,6 @@ public final class LayerGestureController {
         // differently-neighbored tracks) → no legal shared delta; hold still.
         long delta = dMin > dMax ? 0L : Math.max(dMin, Math.min(dMax, reqDelta));
         boolean any = false;
-        boolean anyPreset = false;
-        for (KfMovingKey mk : kfShiftKeys) if (mk.presetOwned) anyPreset = true;
         for (KfMovingKey mk : kfShiftKeys) {
             long nt = mk.origTime + delta;
             if (nt != mk.curTime) {
@@ -1423,12 +1421,6 @@ public final class LayerGestureController {
                 mk.curTime = nt;
                 any = true;
             }
-        }
-        // If any moved key was preset-owned, convert the whole item (spec §3.2 timeline drag converts)
-        if (any && anyPreset && kfShiftItem != null && kfShiftItem.getTextOverlay() != null) {
-            com.fadcam.ui.faditor.model.TextOverlayItem o = kfShiftItem.getTextOverlay();
-            // Check if still has owned keys (they were just moved, so they still are owned). Clear them.
-            if (o.hasPresetOwnedKeys()) o.clearImagePresetOwnership();
         }
         if (any) {
             kfShiftMoved = true;
@@ -1448,6 +1440,10 @@ public final class LayerGestureController {
                     mk.curTime = mk.origTime;
                 }
             }
+        }
+        // A ready-made move whose key was dragged is the person's own from now on: every key stays, none is thrown away.
+        if (committed && kfShiftMoved && item != null && item.getTextOverlay() != null) {
+            for (KfMovingKey mk : kfShiftKeys) if (mk.presetOwned) { item.getTextOverlay().keepPresetKeysAsPlain(); break; }
         }
         kfShiftActive = false;
         kfShiftItem = null;
@@ -2358,7 +2354,7 @@ public final class LayerGestureController {
         } else if (item.getAudioClip() != null) {
             item.getAudioClip().setOffsetMs(newStartMs);
         } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
-            item.getClip().setOverlayStartMs(newStartMs);
+            item.getClip().moveOverlayTo(newStartMs);
         } else if (item.getAdjustment() != null) {
             item.getAdjustment().setStartMs(Math.max(0, newStartMs));
         }
@@ -2998,7 +2994,7 @@ public final class LayerGestureController {
         } else if (item.getAudioClip() != null) {
             item.getAudioClip().setOffsetMs(newStartMs);
         } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
-            item.getClip().setOverlayStartMs(newStartMs);
+            item.getClip().moveOverlayTo(newStartMs);
         } else if (item.getAdjustment() != null) {
             item.getAdjustment().setStartMs(Math.max(0, newStartMs));
         }
@@ -3022,7 +3018,7 @@ public final class LayerGestureController {
             } else if (item.getAudioClip() != null) {
                 item.getAudioClip().setOffsetMs(audioBeforeOffsetMs);
             } else if (item.getClip() != null && item.getClip().isOverlayClip()) {
-                item.getClip().setOverlayStartMs(clipBeforeStartMs);
+                item.getClip().moveOverlayTo(clipBeforeStartMs);
             } else if (item.getAdjustment() != null) {
                 item.getAdjustment().setStartMs(adjustBeforeStartMs);
             }

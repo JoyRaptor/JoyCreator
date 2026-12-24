@@ -80,6 +80,17 @@ class PaletteEditsTest {
         assertNull(PaletteEdits.rename(jf, rel, "  "))
     }
 
+    /** A set someone sends is brought in by Share: it lands where the colour wheel reads. */
+    @Test fun aSharedSetIsFiledWithTheColourSets() {
+        for (type in listOf("application/json", "application/octet-stream", null)) {
+            val home = com.fadcam.joyfolder.ShareInRoute.of("Autumn.palette.json", type)
+            assertEquals("PALETTE", home.name)
+            val dir = jf.prepareDir(com.fadcam.joyfolder.ShareInRoute.placementOf(home), null, null,
+                com.fadcam.joyfolder.ShareInRoute.kindOf(home))
+            assertEquals("Supplies/Palettes", dir)
+        }
+    }
+
     @Test fun deletingGoesToTrashAndUndoes() {
         val rel = PaletteEdits.create(jf, "Gone", listOf(red)).rel!!
         val deleted = PaletteEdits.delete(jf, rel)

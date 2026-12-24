@@ -124,14 +124,14 @@ final class FilmStage implements FilmLook.Host {
         words.setId(R.id.camera_page_words);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setGravity(Gravity.CENTER);
-        words.setPadding(dp(22), dp(16), dp(22), dp(16));
+        words.setPadding(dp(18), dp(12), dp(18), dp(14));
         GradientDrawable card = new GradientDrawable();
         card.setColor(0xF2111114);
         card.setCornerRadius(dp(18));
         words.setBackground(card);
         wordsIcon = new TextView(c);
         wordsIcon.setTypeface(SheetKit.icons(c));
-        wordsIcon.setTextSize(44);
+        wordsIcon.setTextSize(32);
         wordsIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         words.addView(wordsIcon, new LinearLayout.LayoutParams(-2, -2));
         wordsText = new TextView(c);
@@ -142,8 +142,8 @@ final class FilmStage implements FilmLook.Host {
         words.addView(wordsText, below(8));
         wordsDo = SheetKit.pillButton(c, c.getString(R.string.capture_ui_camera_allow), true, v -> host.onAllow());
         wordsDo.setId(R.id.camera_page_allow);
-        words.addView(wordsDo, below(14));
-        s.addView(words, at(-2, Gravity.CENTER, 24, stamp ? 0 : 44, 24, stamp ? 0 : 64));
+        words.addView(wordsDo, below(10));
+        s.addView(words, at(-2, Gravity.CENTER, 12, stamp ? 0 : 56, 12, stamp ? 0 : 72));
 
         LinearLayout row = new LinearLayout(c);
         foot = row;

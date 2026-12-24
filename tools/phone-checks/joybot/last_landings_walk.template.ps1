@@ -272,6 +272,12 @@ try {
     if ($ai -and -not $ai.HasExited) { Stop-Process -Id $ai.Id -Confirm:$false }
     Invoke-Phone adb reverse --remove tcp:18190 | Out-Null
     Close-App
+    # What the two tests put in the Joy Creator folder: their own TEST names only, one by one.
+    # (JoyBrush's New leaves one empty "Drawing NN" a walk; a drawing is not named TEST, so it is left and said.)
+    $left = (Invoke-Phone adb shell ls "/sdcard/Joy Creator") -split "`r?`n" | ForEach-Object { $_.Trim() } |
+        Where-Object { $_ -cmatch '^TEST (Zoo|Farm) Trip( \d+)?\.joyproject$|^TEST web card own file( \d+)?\.html$|^TEST_webcard( \d+)?\.mp4$' }
+    foreach ($f in $left) { Invoke-Phone shell-write "rm '/sdcard/Joy Creator/$f'" | Out-Null }
+    Add-Result "INFO tidied from the folder: $($left -join ', ')"
     foreach ($name in @($project, "TEST web card own")) { Open-Door "studio-cleanup-test" @("--es", "project", $name); Start-Sleep 4 }
     Close-App
     Invoke-Phone shell-write media volume --stream 3 --set 0 | Out-Null

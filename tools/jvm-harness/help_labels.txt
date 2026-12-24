@@ -806,17 +806,17 @@ avatar_mouth_still	What is this?	app/src/main/res/values/strings_avatar_room.xml
 avatar_mouth_still	Mouth	app/src/main/res/values/strings_avatar_room.xml	<string name="avatar_lane_mouth">Mouth<
 avatar_mouth_still	Lip sync to the voice	app/src/main/res/values/strings_avatar_studio.xml	<string name="ava_auto_lips_chip">Lip sync to the voice<
 title_cool	+ Pieces	app/src/main/res/values/strings_textlab.xml	<string name="textlab_tab_pieces">+ Pieces<
-title_cool	Send to Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_button">Send to Studio<
+title_cool	Use in Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_use_in_studio">Use in Studio<
 studio_words_on_video	Transcript	app/src/main/res/values/strings.xml	<string name="faditor_transcript">Transcript<
 studio_words_on_video	Captions	app/src/main/res/values/strings.xml	<string name="faditor_captions">Captions<
 studio_words_on_video	Text	app/src/main/res/values/strings.xml	name="faditor_tool_text">Text
 music_video	Start from a template	app/src/main/res/values/strings_templates.xml	<string name="template_source_row_title">Start from a template<
 music_video	Music visualiser	app/src/main/res/values/strings_templates.xml	<string name="template_music_visualiser_name">Music visualiser<
 music_video	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
-music_video	Send to Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_button">Send to Studio<
+music_video	Use in Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_use_in_studio">Use in Studio<
 vislab_export	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
-vislab_export	Send to Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_button">Send to Studio<
-vislab_export	Export now	app/src/main/res/values/strings.xml	<string name="faditor_export_confirm_action">Export now<
+vislab_export	Use in Studio	app/src/main/res/values/strings_room_send.xml	<string name="room_send_use_in_studio">Use in Studio<
+vislab_export	Share a video	app/src/main/res/values/strings_vislab.xml	<string name="vl_share_title">Share a video<
 vislab_song	A song	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_song">A song<
 vislab_song	Microphone	app/src/main/res/values/strings_vislab.xml	<string name="vl_room_src_mic">Microphone<
 make_gif	Make a GIF	app/src/main/java/com/fadcam/ui/player/edit/QuickEdits.java	picture(GIF, "Make a GIF"

@@ -495,6 +495,8 @@ both). The user's watcher can die silently while `build.log` keeps showing an ol
 | App is in landscape and coords are wrong | Force portrait: `adb shell settings put system user_rotation 0`. |
 | Can't get into the editor (stuck on Welcome Back) | Tap **New Project**, or `am force-stop` + `am start` fresh (§3). |
 | Tapped but nothing changed | Re-screenshot; your coordinate was off (layout shifts with content). Recompute from the fresh PNG. Confirm the front activity with §4b. |
+| Every tap lands nowhere, though `input` reports no error (Note 9, 12-23) | The phone's own status bar has stayed spread over the whole screen, unseen. `dumpsys input`: the `StatusBar` window's `touchableRegion` reaches the bottom. Free it: `cmd statusbar expand-notifications`, 2 s, `cmd statusbar collapse` (`Free-Touch` in `tools/phone-checks/joybot/last_landings_walk.template.ps1`). |
+| A check needs Joybot without the owner's AI account | Debug builds: `RoomDoorActivity --es ai_standin none` (no AI) or `http://127.0.0.1:<port>/v1` (`tools/cloud/emulator/pretend_ai.py` through `adb reverse`). It lasts until the app closes; the saved key is neither read nor sent. |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Signature/version mismatch — **STOP and ask JoyRaptor. Never uninstall** (it wipes every project, with no prompt and no recovery). |
 | Can't verify audio | You can't hear it — inspect `dumpsys audio` player states (§4d). |
 | Gradle errors with a network/loopback error when YOU run it | The sandbox blocks it; let the user's watcher build, or just `adb install` the last APK (§2b). |

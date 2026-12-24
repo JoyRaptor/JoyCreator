@@ -146,25 +146,25 @@ public final class JoybotLongDayTest {
     }
 
     @Test public void inTheLibraryHeWorksOnNoProjectYouCannotSee() throws Exception {
-        String id = changedByHim("Zoo Trip");
+        String id = changedByHim("TEST Zoo Trip");
         AIChatState.drainSteps(id);
         try (ActivityScenario<ChatAssistantActivity> s = open("LIBRARY", id)) {
             String said = type(s, "add a title to my video");
-            assertTrue("he asks whether it is that one: " + said, said.contains("Zoo Trip") && said.contains("Open it"));
+            assertTrue("he asks whether it is that one: " + said, said.contains("TEST Zoo Trip") && said.contains("Open it"));
             assertEquals("and touches nothing", "his", words(id));
         }
     }
 
     @Test public void theLobbyKnowsWhatTheLastProjectIsCalledNowAndWhetherItIsThere() throws Exception {
-        String id = changedByHim("Zoo Trip");
+        String id = changedByHim("TEST Zoo Trip");
         AIChatState.drainSteps(id);
         try (ActivityScenario<ChatAssistantActivity> s = open("LOBBY", id)) {
             FaditorProject p = storage.load(id);
-            p.setName("Farm Trip");
+            p.setName("TEST Farm Trip");
             assertTrue(storage.save(p));
             type(s, "tell me a joke");   // the day goes on
             String said = type(s, "add a title to my video");
-            assertTrue("by the name it has now: " + said, said.contains("Farm Trip") && !said.contains("Zoo Trip"));
+            assertTrue("by the name it has now: " + said, said.contains("TEST Farm Trip") && !said.contains("TEST Zoo Trip"));
             assertTrue(storage.delete(id));
             made.remove(id);
             said = type(s, "add captions to my video");

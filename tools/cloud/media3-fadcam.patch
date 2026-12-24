@@ -726,3 +726,199 @@ index 0d32e28..b02c056 100644
        sampleConsumerInputBuffer.setFlags(bufferInfo.flags);
        decoder.releaseOutputBuffer(/* render= */ false);
        hasPendingConsumerInput = true;
+diff --git a/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java b/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java
+index a701768..2b62bc0 100644
+--- a/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java
++++ b/libraries/muxer/src/main/java/androidx/media3/muxer/FragmentedMp4Writer.java
+@@ -30,6 +30,7 @@ import static androidx.media3.muxer.MuxerUtil.UNSIGNED_INT_MAX_VALUE;
+ import static java.lang.Math.max;
+ import static java.lang.Math.min;
+ 
++import androidx.annotation.Nullable;
+ import androidx.media3.common.C;
+ import androidx.media3.common.Format;
+ import androidx.media3.common.MimeTypes;
+@@ -167,27 +168,6 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+   }
+ 
+ 
+-  /**
+-   * Return the duration of all written samples so far of track in timebase units.
+-   *
+-   * @param track The track to calculate duration from.
+-   * @return The sum of duration from all written samples.
+-   */
+-  private long getTrackDuration(Track track) {
+-    List<Integer> durations = Boxes.convertPresentationTimestampsToDurationsVu(
+-        track.writtenSamples,
+-        track.videoUnitTimebase(),
+-        LAST_SAMPLE_DURATION_BEHAVIOR_SET_FROM_END_OF_STREAM_BUFFER_OR_DUPLICATE_PREVIOUS,
+-        track.endOfStreamTimestampUs
+-    );
+-    long duration  = 0;
+-
+-    for (int i = 0 ; i < durations.size() ; i ++) {
+-      duration += durations.get(i);
+-    }
+-
+-    return duration;
+-  }
+   public void writeSampleData(Track track, ByteBuffer byteBuffer, BufferInfo bufferInfo)
+       throws IOException {
+     if (Objects.equals(track.format.sampleMimeType, MimeTypes.VIDEO_AV1)
+@@ -200,7 +180,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+       headerCreated = true;
+     }
+     if (shouldFlushPendingSamples(track, bufferInfo)) {
+-      createFragment();
++      createFragment(track, bufferInfo.presentationTimeUs);
+     }
+     track.writeSampleData(byteBuffer, bufferInfo);
+     BufferInfo firstPendingSample = track.pendingSamplesBufferInfo.peekFirst();
+@@ -218,7 +198,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+ 
+   public void close() throws IOException {
+     try {
+-      createFragment();
++      createFragment(/* nextOf= */ null, C.TIME_UNSET);
+     } finally {
+     }
+   }
+@@ -325,22 +305,20 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+     }
+   }
+ 
+-  /**
+-   * Calculate the tracks duration including last frame duration.
+-   *
+-   * @param processedTrackInfos - ProcessedTrackInfos for this segment includes the first samples timestamp
+-   * @param tracks - After tracks been processed tracks should include all samples that will be written in this segment.
+-   * @return The duration in micro seconds.
+-   */
+-  private long getMaxTrackDurationUs(List<ProcessedTrackInfo> processedTrackInfos, List<Track> tracks) {
++  /** The longest track's part of a fragment, in microseconds. */
++  private static long getMaxTrackDurationUs(List<ProcessedTrackInfo> trackInfos, List<Track> tracks) {
+     long maxDuration = 0;
+-
+-    for (int i = 0 ; i < processedTrackInfos.size() ; i++) {
+-      maxDuration = max(maxDuration, ((getTrackDuration(tracks.get(i)) - processedTrackInfos.get(i).fragmentPts) * 1_000_000)/tracks.get(i).videoUnitTimebase());
++    for (ProcessedTrackInfo info : trackInfos) {
++      maxDuration = max(maxDuration, info.durationVu * 1_000_000 / tracks.get(info.trackId - 1).videoUnitTimebase());
+     }
+     return maxDuration;
+   }
+-  private void createFragment() throws IOException {
++
++  /**
++   * @param nextOf The track whose next sample is known already, or null.
++   * @param nextPresentationTimeUs When that sample is shown: the length of the one before it.
++   */
++  private void createFragment(@Nullable Track nextOf, long nextPresentationTimeUs) throws IOException {
+     /* Each fragment looks like:
+     moof
+         mfhd
+@@ -354,7 +332,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+            trun
+      mdat
+      */
+-    ImmutableList<ProcessedTrackInfo> trackInfos = processAllTracks();
++    ImmutableList<ProcessedTrackInfo> trackInfos = processAllTracks(nextOf, nextPresentationTimeUs);
+     ImmutableList<ByteBuffer> trafBoxes =
+         createTrafBoxes(trackInfos);
+     if (trafBoxes.isEmpty()) {
+@@ -417,24 +395,34 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+     return outputBuffer;
+   }
+ 
+-  private ImmutableList<ProcessedTrackInfo> processAllTracks() {
++  private ImmutableList<ProcessedTrackInfo> processAllTracks(@Nullable Track nextOf, long nextPresentationTimeUs) {
+     ImmutableList.Builder<ProcessedTrackInfo> trackInfos = new ImmutableList.Builder<>();
+     for (int i = 0; i < tracks.size(); i++) {
+       if (!tracks.get(i).pendingSamplesBufferInfo.isEmpty()) {
+-        trackInfos.add(processTrack(/* trackId= */ i + 1, tracks.get(i)));
++        trackInfos.add(processTrack(
++            /* trackId= */ i + 1, tracks.get(i), tracks.get(i) == nextOf ? nextPresentationTimeUs : C.TIME_UNSET));
+       }
+     }
+     return trackInfos.build();
+   }
+ 
+-  private ProcessedTrackInfo processTrack(int trackId, Track track) {
++  private ProcessedTrackInfo processTrack(int trackId, Track track, long nextPresentationTimeUs) {
+     checkState(track.pendingSamplesByteBuffer.size() == track.pendingSamplesBufferInfo.size());
+ 
+     ImmutableList.Builder<ByteBuffer> pendingSamplesByteBuffer = new ImmutableList.Builder<>();
+     ImmutableList.Builder<BufferInfo> pendingSamplesBufferInfoBuilder =
+         new ImmutableList.Builder<>();
+ 
+-    long fragmentStartPts = getTrackDuration(track);
++    // FadCam patch (AUD-rec, 2026-12-23): a fragment starts where its first sample is. It started at the lengths of all
++    // samples before it, the last of them guessed, so on a still screen pictures stood up to a second off; and a track
++    // that began later than the other one was moved back to 0.
++    long fragmentStartUs = Long.MAX_VALUE;
++    long lastSampleUs = Long.MIN_VALUE;
++    for (BufferInfo sample : track.pendingSamplesBufferInfo) {
++      fragmentStartUs = min(fragmentStartUs, sample.presentationTimeUs);
++      lastSampleUs = max(lastSampleUs, sample.presentationTimeUs);
++    }
++    long fragmentStartPts = max(0, fragmentStartUs * track.videoUnitTimebase() / 1_000_000);
+     track.writtenSamples.addAll(track.pendingSamplesBufferInfo);
+ 
+     if (doesSampleContainAnnexBNalUnits(track.format)) {
+@@ -465,7 +453,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+             pendingSamplesBufferInfo,
+             track.videoUnitTimebase(),
+             LAST_SAMPLE_DURATION_BEHAVIOR_SET_FROM_END_OF_STREAM_BUFFER_OR_DUPLICATE_PREVIOUS,
+-            track.endOfStreamTimestampUs);
++            nextPresentationTimeUs > lastSampleUs ? nextPresentationTimeUs : track.endOfStreamTimestampUs);
+ 
+     List<Integer> sampleCompositionTimeOffsets =
+         Boxes.calculateSampleCompositionTimeOffsets(
+@@ -485,6 +473,10 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+               pendingSamplesBufferInfo.get(i).flags,
+               hasBFrame ? sampleCompositionTimeOffsets.get(i) : 0));
+     }
++    long durationVu = 0;
++    for (int duration : sampleDurations) {
++      durationVu += duration;
++    }
+     return new ProcessedTrackInfo(
+         trackId,
+         track.format,
+@@ -492,7 +484,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+         hasBFrame,
+         pendingSamplesByteBuffer.build(),
+         pendingSamplesMetadata.build(),
+-        fragmentStartPts);
++        fragmentStartPts,
++        durationVu);
+   }
+ 
+   private static class ProcessedTrackInfo {
+@@ -503,6 +496,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+     public final ImmutableList<ByteBuffer> pendingSamplesByteBuffer;
+     public final ImmutableList<SampleMetadata> pendingSamplesMetadata;
+     public final long fragmentPts;
++    public final long durationVu;
+ 
+     public ProcessedTrackInfo(
+         int trackId,
+@@ -511,8 +505,8 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+         boolean hasBFrame,
+         ImmutableList<ByteBuffer> pendingSamplesByteBuffer,
+         ImmutableList<SampleMetadata> pendingSamplesMetadata,
+-        long fragmentPts
+-) {
++        long fragmentPts,
++        long durationVu) {
+       this.trackId = trackId;
+       this.trackFormat = trackFormat;
+       this.totalSamplesSize = totalSamplesSize;
+@@ -520,6 +514,7 @@ import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+       this.pendingSamplesByteBuffer = pendingSamplesByteBuffer;
+       this.pendingSamplesMetadata = pendingSamplesMetadata;
+       this.fragmentPts = fragmentPts;
++      this.durationVu = durationVu;
+     }
+   }
+ }

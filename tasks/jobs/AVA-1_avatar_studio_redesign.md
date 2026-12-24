@@ -1044,3 +1044,17 @@ From jb-tools' walk on a fresh install (`avfirst.py`), fixed the same night:
 - [x] The Note 9 took 6.9 s to show the Menu and 6.9 s for the first body picked: every Studio project was opened whole to look for old characters, and all the cards' pictures stood in front of the tap. Now only the characters' names are read from a project, and only when it changed; the pictures go one at a time.
 - [x] `AvatarBusyMenuTest`: a tap waits for 2 of 12 pictures (old code: all 12). `AvatarStartersTest` finds the starters in a full shelf.
 - [x] The new times on the Note 9 (queue entry 1381, build 0a6bdc559): from the tap to the Menu 7.1 s before, 0.3 s now; the first body on after 6.9 s before, 0.9 s now. `AvatarStartersTest` passes whole. The pictures still take about 1.4 s each and come one by one.
+
+## In a hurry (12-24)
+
+A character of 219 parts, six limbs copied, one that a mask, a stance and a carried drawing hung on removed, a drawing swapped for
+another size, Undo through all 14 steps and Redo back, saved and opened, a take recorded twice over, a scene closed in the middle of
+a pass and opened again, both sent to Studio and the film compared with the stage.
+
+- [x] What a hand holds was in the film but not on the stage until the character was opened again: the stage reads new pictures now.
+- [x] A removed part that a mask, stance, meeting or mirror still named made a file that never opened again: the names go with it, and
+      such files are repaired on opening.
+- [x] Undo after Change picture lost the old drawing (and the file would not open); a drawing of another size was not centred on the old one.
+- [x] A repainted file that arrives after the character was changed says so (read in the code, no test of its own).
+- [x] Takes twice over and a scene closed halfway: nothing lost, nothing to fix.
+- [ ] Seen on a phone.

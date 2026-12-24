@@ -185,3 +185,12 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 - Plain faults fixed: New asked for a video; the sheet lay still and nameless; no way to Studio; the found grid cut feet and arms (cells 75 x 86 instead of 128 x 128); Studio showed a sprite on a SQUARE film as one flat colour, because the live picture was worked out at the size of a 1 x 1 stand-in canvas (JoyBrush's square boards too).
 - Owner's picks 1C 2B 3A 4A (`tasks/screens/spritelab-first-20261223/picks.png`), built 12-23: only the open tab says its name; the lobby's box shows a drawing hopping, to try or to swap for yours. The workbench and Use in Studio stay where they were. `SpritePicksTest`, `LobbyPicksTest`.
 - Fixed later that day: however far it is dragged or shrunk, part of the sheet stays on screen, and a double tap shows it whole, on every tab. A tap while it plays stops on that frame and adds nothing; an empty cell is never added (Add all skips them too). SpriteLabEdgeTest groups 16 and 17, `run-sheethold.sh`.
+
+## Sprite Lab in a hurry (12-24)
+
+- [x] 200 cells of 205 pixels: the film showed them at 51 pixels, and a pixel of the next cell at the edge. Sharp and whole now, the
+      shared GIF too.
+- [x] GIFs of 700 x 40 (forty frames) and 1001 x 3 came in as one still picture; all frames now, with a grid of another shape.
+- [x] Sprites of 1001 x 3 and 1 x 200 made a film no encoder takes: at least 144 pixels a side now, black round the sprite.
+- [ ] Studio's preview of a very big sheet is softer than its film (it shows the small copy, to spare memory).
+- [ ] Seen on a phone.

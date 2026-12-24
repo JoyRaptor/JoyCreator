@@ -49,24 +49,30 @@ share_one() {
 # a room that closed again says why
 how_it_went() { adb logcat -d -b main,system,crash | grep -aE "FATAL|AndroidRuntime|DEBUG   |has died|Force finishing|START u0|Displayed|VisLab|TextLab" | tail -45 | cut -c1-240; }
 
+# room_open <activity>: the button opened that room
+room_open() {
+    local front; front=$(adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity")
+    case "$front" in *"$1"*) echo "PASS its button opens $1" ;; *) echo "FAIL its button opens $1: $front" ;; esac
+}
+
 echo "######## 1: a Joy Brush drawing"
 share_one "Dino walk.joybrush" application/octet-stream sharein_drawing
 echo "== top of the folder:"; adb shell "ls -p $F"
 tap_text "Open in JoyBrush" >/dev/null 2>&1; settle 8; shot sharein_drawing_opened
-adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
+room_open JoyBrushActivity
 
 echo "######## 2: a VisLab look"
 share_one "Neon sign.vis.json" application/json sharein_vislab
 echo "== Supplies/Looks:"; adb shell "ls $F/Supplies/Looks"
 tap_text "Open in MusicScape" >/dev/null 2>&1; settle 8; shot sharein_vislab_opened
 how_it_went
-adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
+room_open VisLabActivity
 
 echo "######## 3: a TextLab look"
 share_one "Pink tube.text.json" application/json sharein_textlab
 tap_text "Open in TitleScreen" >/dev/null 2>&1; settle 8; shot sharein_textlab_opened
 how_it_went
-adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
+room_open TextLabActivity
 
 echo "######## 4: a colour grade look (no room of its own)"
 share_one "Warm sunset.grade.json" application/octet-stream sharein_grade
@@ -91,5 +97,15 @@ echo "######## the Library lists the drawing and the looks"
 adb shell am force-stop "$PKG"; settle 2
 launch_app; settle 10
 tap_text "Open the library" >/dev/null 2>&1; settle 5; shot library_after; list library_after 40
+echo "######## asked for, Joybot opens a look and steps aside"
+W=/tmp/pretend; rm -rf "$W"; mkdir -p "$W"
+echo '[{"calls": [{"name": "open_library_item", "args": {"item": "Neon sign"}}]}, {"text": "There it is."}]' > "$W/turns.json"
+python3 "$HERE_LIB/pretend_ai.py" 18190 "$W/turns.json" "$W" > "$W/log.txt" 2>&1 & AI=$!
+adb reverse tcp:18190 tcp:18190 >/dev/null
+adb shell am force-stop "$PKG"; settle 2; adb logcat -c
+adb shell "am start -n $PKG/com.fadcam.ui.RoomDoorActivity --es room joybot-chat --es chat_room LOBBY --es ai_standin http://127.0.0.1:18190/v1 --es ask 'open the Neon sign look'" >/dev/null
+settle 25; shot joybot_opens_look; ls "$W"
+room_open VisLabActivity
+kill $AI 2>/dev/null; adb reverse --remove tcp:18190 >/dev/null 2>&1
 adb logcat -d -s AndroidRuntime:E | tail -20
 echo "script done"

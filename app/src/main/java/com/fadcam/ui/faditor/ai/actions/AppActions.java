@@ -101,13 +101,13 @@ public final class AppActions {
 
     /**
      * Opens the Library thing an action named, once (as tapping it in the Library would, or as a
-     * new Studio project). True when something was waiting. Main thread.
+     * new Studio project). {@code after} runs once it is open, never when nothing was. Main thread.
      */
-    public static boolean takePendingOpen(@NonNull android.app.Activity a) {
+    public static void takePendingOpen(@NonNull android.app.Activity a, @NonNull Runnable after) {
         com.fadcam.ui.library.LibraryItem it = pendingItem;
         boolean asNew = pendingAsNewProject;
         pendingItem = null;
-        if (it == null) return false;
+        if (it == null) return;
         if (asNew && it.uri != null) {
             // The Library's "new project from this video": the editor builds the project from the
             // file, exactly as when one is picked (NewProjectFlow.openEditor, new-project branch).
@@ -115,9 +115,10 @@ public final class AppActions {
             i.setData(android.net.Uri.parse(it.uri));
             i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
             a.startActivity(i);
-            return true;
+            after.run();
+            return;
         }
-        return com.fadcam.ui.library.LibraryOpen.open(a, it);
+        com.fadcam.ui.library.LibraryOpen.open(a, it, after);
     }
 
     /** True while an action's route is waiting for the chat (the request should end: the chat is leaving). */

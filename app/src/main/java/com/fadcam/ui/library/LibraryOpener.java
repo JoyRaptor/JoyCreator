@@ -49,6 +49,22 @@ public final class LibraryOpener {
 
     /** @return false when nothing opens it here, so the caller can show its details instead */
     public static boolean open(@NonNull Activity a, @NonNull LibraryItem it) {
+        return open(a, it, null);
+    }
+
+    /**
+     * For a screen that closes once the item is open (the share card, Joybot's chat): {@code after} runs when the room has
+     * been started, or the person told why not; never when this returns false. A look is read through first, so a screen that
+     * closed right after this call left nothing to open it (12-23).
+     */
+    public static boolean open(@NonNull Activity a, @NonNull LibraryItem it, @Nullable Runnable after) {
+        boolean[] later = {false};
+        boolean opened = open(a, it, after, later);
+        if (opened && after != null && !later[0]) after.run();
+        return opened;
+    }
+
+    private static boolean open(@NonNull Activity a, @NonNull LibraryItem it, @Nullable Runnable after, @NonNull boolean[] later) {
         try {
             if (it.trouble != null) {
                 JoyToast.warn(a, troubleWords(a, it), Toast.LENGTH_LONG).show();
@@ -60,7 +76,8 @@ public final class LibraryOpener {
                 return true;
             }
             if (isJsonWork(it)) {
-                openIfWhole(a, it);
+                later[0] = true;
+                openIfWhole(a, it, after);
                 return true;
             }
             return openNow(a, it);
@@ -80,7 +97,7 @@ public final class LibraryOpener {
      * LIB-MESS (12-23): a half-copied look or character opened its room on another one without a word (MusicScape on Sound
      * City, Avatar Studio on Topps). Read through first, off the main thread; one that is cut short says so and stays shut.
      */
-    private static void openIfWhole(@NonNull Activity a, @NonNull LibraryItem it) {
+    private static void openIfWhole(@NonNull Activity a, @NonNull LibraryItem it, @Nullable Runnable after) {
         final Context app = a.getApplicationContext();
         new Thread(() -> {
             boolean whole;
@@ -98,13 +115,14 @@ public final class LibraryOpener {
                 if (a.isFinishing()) return;
                 if (!ok) {
                     JoyToast.warn(a, R.string.library_trouble_unreadable, Toast.LENGTH_LONG).show();
-                    return;
+                } else {
+                    try {
+                        openNow(a, it);
+                    } catch (Exception e) {
+                        failed(a, it, e);
+                    }
                 }
-                try {
-                    openNow(a, it);
-                } catch (Exception e) {
-                    failed(a, it, e);
-                }
+                if (after != null) after.run();
             });
         }, "library-open").start();
     }

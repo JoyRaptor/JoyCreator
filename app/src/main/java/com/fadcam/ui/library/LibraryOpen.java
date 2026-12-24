@@ -12,8 +12,11 @@ import androidx.annotation.NonNull;
 public final class LibraryOpen {
     private LibraryOpen() { }
 
-    /** True when it opened; false when nothing opens it (the Library would show its menu instead). */
-    public static boolean open(@NonNull Activity a, @NonNull LibraryItem item) {
-        return LibraryOpener.open(a, item);
+    /**
+     * True when it opened; false when nothing opens it (the Library would show its menu instead). {@code after} runs once it
+     * is open: a screen that closes for it closes then, not sooner.
+     */
+    public static boolean open(@NonNull Activity a, @NonNull LibraryItem item, @NonNull Runnable after) {
+        return LibraryOpener.open(a, item, after);
     }
 }

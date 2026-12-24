@@ -567,8 +567,7 @@ public class ShareInActivity extends AppCompatActivity {
             if (item != null && room != null) {
                 openOffered = true;
                 addButton(room.isEmpty() ? "Open the document" : "Open in " + room, true, v -> {
-                    com.fadcam.ui.library.LibraryOpener.open(this, item);
-                    finish();
+                    if (!com.fadcam.ui.library.LibraryOpener.open(this, item, this::finish)) finish();
                 });
             }
         }

@@ -1967,9 +1967,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             }
             // open_library_item / new_project_from: open it as the Library would, then step aside.
             messagesContainer.postDelayed(() -> {
-                if (!gone() && com.fadcam.ui.faditor.ai.actions.AppActions.takePendingOpen(act)) {
-                    finish();
-                }
+                if (!gone()) com.fadcam.ui.faditor.ai.actions.AppActions.takePendingOpen(act, ChatPane.this::finish);
             }, 900L);
         }
 
@@ -4450,7 +4448,7 @@ public final class ChatPane extends android.content.ContextWrapper {
                 if (it == null) { goSoon(l.say, "library", "library"); return; }
                 addBotMessageIn(l.say, "spritelab");
                 messagesContainer.postDelayed(() -> {
-                    if (!gone() && com.fadcam.ui.library.LibraryGlance.open(act, it)) finish();
+                    if (!gone()) com.fadcam.ui.library.LibraryGlance.open(act, it, this::finish);
                 }, 700L);
                 return;
             }
@@ -4498,7 +4496,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         com.fadcam.ui.faditor.ai.joybot.CreateBubbles.buttons(chipsRow, b, "library", id -> {
             if ("library".equals(id)) { route("library"); return; }
             com.fadcam.ui.library.LibraryItem it = itemByKey(id);
-            if (it != null && com.fadcam.ui.library.LibraryGlance.open(act, it)) finish();
+            if (it != null) com.fadcam.ui.library.LibraryGlance.open(act, it, this::finish);
         });
         showRow();
     }

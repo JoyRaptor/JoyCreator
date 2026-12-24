@@ -125,6 +125,11 @@ public final class LibraryGlance {
         return LibraryOpener.open(activity, item);
     }
 
+    /** The same for a screen that closes then: {@code after} runs once it is open ({@link LibraryOpener#open(Activity, LibraryItem, Runnable)}). */
+    public static boolean open(@NonNull Activity activity, @NonNull LibraryItem item, @NonNull Runnable after) {
+        return LibraryOpener.open(activity, item, after);
+    }
+
     /** Play a recording or show a picture known only by its link, in the Library's own viewers (SHELL-02). */
     public static boolean openMedia(@NonNull Activity activity, @NonNull String link, boolean image,
                                     @Nullable String category, @Nullable String displayName) {

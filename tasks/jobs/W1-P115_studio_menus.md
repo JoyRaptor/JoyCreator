@@ -1,13 +1,13 @@
 # W1-P115: bring the early Studio menus up to the newer drawers
 
-**Milestone:** wave 1  ·  **State:** 🔨  ·  **Owner:** open  ·  **Checked:** 2026-12-23
+**Milestone:** wave 1  ·  **State:** ✅  ·  **Owner:** open  ·  **Checked:** 2026-12-23
 
 ## Why it matters (for the user)
 The bookmarks menu was the first of a kind; other early Studio menus still look and work like it.
 
 ## Done when
 - [x] Every Studio menu, sheet and drawer listed, pictured where it could be opened, worst first.
-- [ ] Those that can take newer parts with nothing moved: done and landed one at a time.
+- [x] Those that can take newer parts with nothing moved: done and landed one at a time.
 - [x] Those needing a new design: one picture of options, then stop for the owner.
 
 ## Where it stands: worst first (touches from the editor)
@@ -60,3 +60,5 @@ strip, Add image (the kit's sheet or glass parts already), and everything alread
 - **Next:** when it has run, open `results\1402-*` pictures, close only rows seen (W1-P115, STU-4b/5a/8w, VOX-3a/3d/3f, PRV-a, W1-P004, CAP-OVL, DR2-e, REC-phone, HYG5-a), one line each on POINTS. VOX estimate-vs-real numbers and pictures go to Studio Voice; ICON-b pictures to rooms-closeout; REC-phone outcome to jb-checks.
 - **Watch on the phone:** the sound effect picker shows controls through it (Studio Voice told).
 - Queue order: recorder takes 1400 and 1401, then this entry (1402).
+
+**Closed 12-24:** all menus pictured on the cloud emulator at the Note 9's size on today's code (`StudioMenusLooksTest`, pictures looked at). Found on the way and passed to Studio bugs, not part of this card: the "3 marks" pill draws over an open drawer.

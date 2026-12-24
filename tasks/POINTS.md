@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 296 points**
+**Total open: 294 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 36 |
+| Studio | 34 |
 | JoyBrush | 63 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,18 +35,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **296** |
+| **Total** | **294** |
 
 **Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 95.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (36)
+## Studio (34)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| W1-P115 | Studio: early menus brought up to the newer drawers, all landed. Left: the phone look. | 1 | [W1-P115](jobs/W1-P115_studio_menus.md) | open |
 | W1-P114 | Studio: the bookmarks menu is a Studio drawer and bookmarks dot the mini-map (built, emulator-proven 12-23). **Owner:** hold the time on the playhead, drop a few while it plays, tap a dot on the mini-map; say if it feels right. | 1 | [W1-P114](jobs/W1-P114_bookmark_drawer.md) | owner |
 | STU-1f | Owner listens to the ducked export of "Restore video test": does the music dip under the voice and come back | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1p | Owed after the rush: Note 9 look of STU-1n/1o (kill the export process mid-export: editor says it did not finish with Retry, the Library pill says "Export did not finish"; remove a transition and the total follows). **12-11:** STU-1o Note 9 1027 PASS (00:03 -> 00:04 on Remove, back on Undo); STU-1n Note 9 1032 PASS (export process ended mid-encode: 'The export stopped before it finished' + Retry). **Tablet queue 1036 (7cb151881): the Library pill reads 'Export did not finish. Tap to try again' after the export process ended** (03_lobby_pill.png). Done | 0 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | worker |
@@ -67,7 +66,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | UI-TOPBAR | Owner look: the top bar in the play row on the Note 9 held sideways (agents never turn the Note 9, orchestrator 12-11). Side drawers on a tablet proven 12-11 (emulator topbar_drawer, tablet33 both ways round + phone33 sideways: the drawer ends above the play row, all five controls outside it) | 1 | [UI-TOPBAR](jobs/UI-TOPBAR_studio_top_bar_in_play_row.md) | owner |
 | S12 | Owner tries the Studio transitions and VisLab's 16 effects in Studio, signs off or names bad ones | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1t | Studio document: its Scroll/Zoom/Aspect keys shown as diamonds on the timeline tape: **done 12-10** (draw, drag in time, one Undo; DocObjectTest 34/34, emulator doc_tape_keys 6/6 run 48710890630; the Note 9 look rides DOC-1k's) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
-| STU-8w | O-6 phone-queue look at the 12-13 fixes that landed with no phone proof: pause on sped-up clips, readouts on a new object, mask refresh, sound at 1.5x, insert at the playhead + undo, meters, greyscale muted tapes, volume keys on the tape, double tap, pinch zoom, playhead line. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) **Note 9 12-16 partial:** proven elsewhere this day: a mask added while paused redraws at once (1165, picture 19.8% changed within 1 s, then 0.0%), a sound clip at 1.5x ends sooner (1132), the playhead line and the level meter are drawn in every editor picture. Not shown by script: readouts on a new object, insert at the playhead and its undo, volume keys on the tape, pinch zoom (the phone tool has no two-finger gesture), a muted tape's grey look (1166: the mute tap did not land); a double tap on the tone tape opened a "Done" edit toolbar (1166 w04). Needs a hand-driven pass. **Owner's hands (12-16):** needs two-finger and hand-driven steps. | 2 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
+| STU-8w | **Only a double-tap on a sound tape is left** (it misses now and then on the emulator; Studio bugs told). Everything else on the list was seen working 12-24 on the cloud emulator: pause on a sped-up clip, readouts on a new object, insert at the playhead + undo, grey muted tapes, volume keys on the tape, pinch zoom (mask refresh, sound at 1.5x, meters and playhead line on the Note 9, 12-16) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | worker |
 | STU-8x | O-6 owner tries the same on his phone. [Review](studio/STUDIO_PATTERN_REVIEW_20261215.md) | 1 | [STU-8](jobs/STU-8_studio_pattern_fixes.md) | owner |
 | VOX-2d | Owner listens to Remove room echo on his own recordings (soft words right after loud ones can come out a little quieter) | 1 | [VOX-2](jobs/VOX-2_room_echo_removal.md) | owner |
 | VOX-1f | Owner bug 12-21 (Note 20): Remove noise and Do it all on a 54-minute screen recording failed after 15 minutes ("no valid file"): its sound track ends 19 s before the picture and the cache threw away any bake shorter than the clip. **Fixed 12-21**: the span is padded with silence to the clip's end, a short bake is kept and logged (never thrown away on length alone), the toast says what went wrong in plain words, the silent 4.8-minute AAC save step is now timed in the log. Proof: CleanAudioAlignTest 40/0 (16 s of sound baked as a 20 s clip: 16000 ms before, 20000 ms after), Studio suite 405/0 (cloud 50874986426). The cloud emulator cannot run the app's FFmpeg (SIGILL under ARM translation), so the device test VoiceCleanShortTrackTest is queued for any phone: 1243 (old build, should fail) and 1244 (fix). Left: those runs and the owner's retry on his own clip | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
@@ -1163,3 +1162,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Joybot hunt (no row, points unchanged): he no longer says "Done!" when nothing was done (polite questions, typing slips, rooms with nothing open, 22 languages), asks when a clip name fits two, does both of two orders, and his Undo leaves what the person changed between his steps (`HuntE2E` 255 checks)
 - 2026-12-24 FR1-f: the video player, lock and notification settings are ours and show what they do; our player now obeys sound off, plain line and screen may sleep. Points unchanged at 3: the remaining settings pages and the engine split are what they stand for
 - 2026-12-24 FR1-f split into honest rows (it stood at 3 for 136,797 FadCam lines of 701,826, 19.5%, by `tools/fadcam_share.py`, FREE-1's own counting; it gives the 10-28 audit's 160,576 exactly): FR1-engine 13, FR1-home 5, FR1-detect 5, FR1-classic 5, FR1-pages 3, FR1-rest 8; screen drawing keeps its own row (FLD-f, 5; 14,400 lines): +36. No new work: it was there and not counted
+- 2026-12-24 W1-P115 closed: every early Studio menu pictured on the cloud emulator at the Note 9's size, the armed caption keyframes drawer included (592effb27; the drawer by its own opener): -1
+- 2026-12-24 STU-8w 2 -> 1: timeline gestures and readouts seen on the emulator (592effb27, d30f5df9f); only the sometimes-missed double-tap is left: -1

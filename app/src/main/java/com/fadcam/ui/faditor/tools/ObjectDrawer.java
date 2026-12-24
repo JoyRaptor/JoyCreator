@@ -635,7 +635,7 @@ public final class ObjectDrawer extends LinearLayout {
         Kit.describe(grip, ctx.getString(com.fadcam.R.string.lane_a_drawer_grip));
         wireGrip(grip);
         addView(grip, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        tuck = new DrawerTuck(header, tabLine, contentHost, close, grip, pill);
+        tuck = new DrawerTuck(header, tabLine, contentHost, close, grip, moreHint, pill);
     }
 
     /** Drag up (or tap) on the grip dismisses. Tap is kept because a 4dp pill is a small drag

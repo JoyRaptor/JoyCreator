@@ -161,6 +161,7 @@ public final class SearchPalette {
         if (w != null) {
             w.setBackgroundDrawable(new ColorDrawable(0x00000000));
             w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            com.fadcam.ui.window.DarkBars.clear(w);
             // The lobby steps back behind the palette: its marquee words are big and bright, and through two
             // see-through layers alone they still read across the first rows (emulator run 48394779136). The
             // palette itself keeps the drawer fill; only what is behind it dims.

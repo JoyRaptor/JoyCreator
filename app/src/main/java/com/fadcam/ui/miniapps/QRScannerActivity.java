@@ -94,6 +94,7 @@ public class QRScannerActivity extends AppCompatActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_qr_scanner);
+        getWindow().setNavigationBarColor(com.fadcam.ui.faditor.Studio.GROUND);   // its theme names none
         ivTorch = findViewById(R.id.qr_torch);
         ImageView ivClose = findViewById(R.id.qr_close);
         scanParticles = findViewById(R.id.qr_scan_line);

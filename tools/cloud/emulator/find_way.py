@@ -167,24 +167,22 @@ def walk():
     time.sleep(8)
     palette("recordings", "Camera 2026", what="a recording, no lock", first=False)
     sh("am force-stop " + j.PKG)
-    sh("locksettings set-pin 1234")
+    pin = prefs.replace("app_prefs", "pin__preferences")       # the app lock's own PIN, not the phone's
+    sh("cp -p %s %s; echo '<map><string name=\"pin__saved_locked_password\">x</string></map>' > %s" % (prefs, pin, pin))
     sh("sed -i -e '/applock_enabled/d' -e '/applock_session_unlocked/d' -e 's#</map>#<boolean name=\"applock_enabled\" value=\"true\" /></map>#' " + prefs)
-    try:
-        lf.restart()
+    lf.restart()
+    lobby()
+    time.sleep(8)
+    for q, word in (("notes", "Piano notes"), ("recordings", "Camera 2026")):
         lobby()
-        time.sleep(8)
-        for q, word in (("notes", "Piano notes"), ("recordings", "Camera 2026")):
-            lobby()
-            n = find("Search everything", ui())
-            tap_xy(n.cx, n.cy)
-            time.sleep(3)
-            sh("input text " + q)
-            time.sleep(5)
-            nodes = ui()
-            shot("locked " + q)
-            check(bool(find("Search the Library for", nodes)) and not find(word, nodes), "locked: \"%s\" does not show %s before the lock is opened" % (q, word))
-    finally:
-        sh("locksettings clear --old 1234")
+        n = find("Search everything", ui())
+        tap_xy(n.cx, n.cy)
+        time.sleep(3)
+        sh("input text " + q)
+        time.sleep(5)
+        nodes = ui()
+        shot("locked " + q)
+        check(bool(find("Search the Library for", nodes)) and not find(word, nodes), "locked: \"%s\" does not show %s before the lock is opened" % (q, word))
     j.crashes("finding")
 
 

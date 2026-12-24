@@ -108,7 +108,7 @@ try {
         if ($have -ne (Get-FileHash -LiteralPath $p[1] -Algorithm SHA256).Hash.ToLower()) { Add-Result "FAIL GUARD: $($p[0]) on the phone is not the queued build; nothing run"; exit 0 }
     }
     Add-Result "PASS guard: the installed app and tests are $build"
-    Invoke-Phone shell-write cmd media_session volume --stream 3 --set 0 | Out-Null
+    Invoke-Phone shell-write media volume --stream 3 --set 0 | Out-Null
     $vol = Invoke-Phone adb shell "dumpsys audio | grep -A4 STREAM_MUSIC:"
     if ($vol -notmatch 'streamVolume:0') { Add-Result "FAIL setup: the phone is not silent; nothing run"; exit 0 }
     Invoke-Phone adb logcat -b crash -c | Out-Null
@@ -250,7 +250,7 @@ try {
     Close-App
     foreach ($name in @($project, "TEST web card own")) { Open-Door "studio-cleanup-test" @("--es", "project", $name); Start-Sleep 4 }
     Close-App
-    Invoke-Phone shell-write cmd media_session volume --stream 3 --set 0 | Out-Null
+    Invoke-Phone shell-write media volume --stream 3 --set 0 | Out-Null
     Invoke-Phone key KEYCODE_HOME | Out-Null
     }
 }

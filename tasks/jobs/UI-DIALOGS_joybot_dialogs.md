@@ -387,3 +387,15 @@ under the 11-14 ruling.
 - With the keyboard up, the lower-left corner is covered, so typing kinds ride on top of the text box.
 - The Note 9 driver dislikes big shaders. Split the haze into passes and measure it.
 - Don't touch the phones without the BOARD's say. Never launch with `monkey`. Never install while he is drawing.
+
+## 12-24 No pale strip under a card
+- On the Note 9 a near-white strip (242) showed at the very bottom under every kit card and under the lobby's search. A window that
+  fills the screen and does not say it looks after the phone's bars gets them painted by the phone, in the phone's colour. Android ignores
+  that setting in a pop-up's theme, so it has to be said in code.
+- `com.fadcam.ui.window.DarkBars`: `clear(window)` makes the bars clear, so the dimmed room behind carries on to the edge. Called by
+  `JoyDialog` and `SearchPalette`; `install` catches any see-through screen whose theme says nothing. **A new full-screen pop-up of your
+  own calls `DarkBars.clear` too.** The QR scanner names its own black.
+- Proof: emulator script `bars_rooms` (Android 10, given the Note 9's bar colour), the same card over 12 rooms, with the gesture line and
+  with three buttons: old code 242 under every card (run 51605795949), new code 0 to 4 (run 51605829971).
+  [Gesture line](../screens/dark-bars-20261224/rooms-line.png), [three buttons](../screens/dark-bars-20261224/rooms-three.png).
+- Not photographed: the QR scanner and the see-through screens. Owed: the Note 9 itself, queue entry 1500.

@@ -9504,7 +9504,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                     marqueeListener.onGroupMoveEnd(e.getActionMasked() == MotionEvent.ACTION_UP);
                 } else if (wasItemDrag && layerGestureController != null) {
                     layerGestureController.onRowBodyUp(
-                            e.getActionMasked() == MotionEvent.ACTION_UP);
+                            e.getActionMasked() == MotionEvent.ACTION_UP, e.getEventTime());
                 } else if (wasDrag || wasSwept) {
                     if (wasHeldBox && picked.isEmpty()) picked.setPicking(false);
                 } else if (e.getActionMasked() == MotionEvent.ACTION_UP && !batchFired) {
@@ -11005,7 +11005,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             // close the controller's pending gesture (records nothing — no move).
             longPressHandler.removeCallbacks(itemPickupRunnable);
             m7ItemPendingDown = false;
-            layerGestureController.onRowBodyUp(isUp);
+            layerGestureController.onRowBodyUp(isUp, lastTouchEventTimeMs);
             // §5.4 fluent creation: a fade-in dragged past its own clip's start asked for a
             // cross-fade. The controller detects it (it knows the fade geometry) but cannot
             // create it (no Timeline there); this view holds one, so it does the creating.
@@ -11062,7 +11062,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             String onto = dropJoin.end();
             java.util.Set<String> carried = dropCarry;
             boolean joins = onto != null && isUp && spineDrop < 0 && marqueeListener != null && !carried.isEmpty();
-            layerGestureController.onRowBodyUp(spineDrop >= 0 || joins ? false : isUp);
+            layerGestureController.onRowBodyUp(spineDrop >= 0 || joins ? false : isUp, lastTouchEventTimeMs);
             if (joins) {
                 picked.startWith(carried.iterator().next());
                 marqueeListener.onDroppedOn(onto);

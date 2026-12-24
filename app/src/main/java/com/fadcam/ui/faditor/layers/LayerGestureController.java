@@ -311,7 +311,7 @@ public final class LayerGestureController {
     @Nullable private String lastTapItemId;
     /** The current body touch landed on the item that was already selected (see onSelectedItemTapped). */
     private boolean downOnSelected;
-    /** {@code SystemClock.uptimeMillis()} of the last resolved TAP's UP (pairs with {@link #lastTapItemId}). */
+    /** Event time of the last resolved TAP's UP (pairs with {@link #lastTapItemId}). */
     private long lastTapUpMs;
     /**
      * Max ms between two taps' UPs to count as a double-tap. Measured UP-to-UP (a real
@@ -2697,7 +2697,14 @@ public final class LayerGestureController {
     @Nullable
     public com.fadcam.ui.faditor.model.AudioCrossfade getActiveCrossfade() { return activeXfade; }
 
-    public boolean onRowBodyUp(boolean committed) {
+    /** An interrupted touch: never a tap, so its time does not matter. */
+    public boolean onRowBodyUp(boolean committed) { return onRowBodyUp(committed, 0L); }
+
+    /**
+     * @param liftedAtMs when the finger left the glass (the event's own time). NOT when the app got round to it: the first
+     *     tap of a pair selects the object and rebuilds the tool row, and on a slow phone that work ate the pair's window.
+     */
+    public boolean onRowBodyUp(boolean committed, long liftedAtMs) {
         if (puppetTapeActive) return finishPuppetTape(committed);
         if (spriteKeyActive) return finishSpriteKey(committed);
         if (kfShiftActive) return finishKeyframeShift(committed);
@@ -2859,7 +2866,7 @@ public final class LayerGestureController {
             // scroll were ruled out. The first tap only SELECTS (done on DOWN). A SECOND
             // tap on the SAME item within the window is the express lane to that object's
             // type editor — reported via onItemDoubleTapped; the single tap fires nothing.
-            long now = android.os.SystemClock.uptimeMillis();
+            long now = liftedAtMs;
             if (callback.onItemTapped(item)) {
                 lastTapItemId = null;
             } else if (item.getId().equals(lastTapItemId) && now - lastTapUpMs <= DOUBLE_TAP_WINDOW_MS) {

@@ -1042,7 +1042,7 @@ public class TranscriptPanelView extends View {
                         int gp = paragraphAt(e.getY() + scrollY);
                         if (gp < 0) gp = downGutterParagraph;
                         if (gp >= 0) {
-                            long now = System.currentTimeMillis();
+                            long now = e.getEventTime();   // when the finger lifted, not when a busy app got to it
                             if (gp == lastGutterTapIndex && now - lastGutterTapTime <= DOUBLE_TAP_TIMEOUT_MS) {
                                 if (collapsedParagraphs.contains(gp)) collapsedParagraphs.remove(gp);
                                 else collapsedParagraphs.add(gp);
@@ -1100,7 +1100,7 @@ public class TranscriptPanelView extends View {
                     }
                     int idx = wordAt(e.getX(), e.getY() + scrollY);
                     if (idx >= 0 && transcript != null && listener != null) {
-                        long now = System.currentTimeMillis();
+                        long now = e.getEventTime();   // when the finger lifted, not when a busy app got to it
                         boolean outside = sound == null && isOutsideClipWindow(idx);
                         if (outside) {
                             // Another clip's word: this tap is NAVIGATION. The host re-homes

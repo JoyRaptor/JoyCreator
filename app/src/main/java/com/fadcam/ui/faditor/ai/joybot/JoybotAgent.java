@@ -2283,9 +2283,7 @@ public final class JoybotAgent {
             if (p == null || now == null) return cant;
             p.setName(now.getName());   // renamed since: the name is the person's
             String label = "Joybot: put back before " + shortOf(change.said);
-            AIChatState.liveWriteLabel = label;
-            AIChatState.liveWriteRequest = UUID.randomUUID().toString();
-            if (!st.save(p)) return cant;
+            if (!st.saveAs(p, label, UUID.randomUUID().toString())) return cant;   // a step back, not one of his changes
             AIChatState.signalModified(projectId, label);
             if (r != null) {
                 int at = r.changes.indexOf(change);
@@ -2312,7 +2310,7 @@ public final class JoybotAgent {
     @Nullable
     public static AIChatState.Step standingStep(@NonNull Context context, @NonNull String projectId) {
         AIChatState.Step s = AIChatState.peekStep(projectId);
-        return s != null && s.after != null && s.after.equals(fingerprint(liveSnapshot(context.getApplicationContext(), projectId))) ? s : null;
+        return s != null && !s.back && !s.gone && s.after != null && s.after.equals(fingerprint(liveSnapshot(context.getApplicationContext(), projectId))) ? s : null;
     }
 
     /**

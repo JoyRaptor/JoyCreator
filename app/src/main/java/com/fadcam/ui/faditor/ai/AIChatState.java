@@ -1,5 +1,7 @@
 package com.fadcam.ui.faditor.ai;
 
+import com.fadcam.ui.faditor.ai.joybot.his.UndoWords;
+
 /**
  * Shared state between the editor and the AI chat assistant.
  *
@@ -73,7 +75,12 @@ public class AIChatState {
     /** One Joybot request that changed the project. */
     public static final class Step {
         public final String projectId;
-        public final String label;
+        /** "Joybot's 14 cuts and the transcript" once he has changed something with a name; else the person's words. */
+        public volatile String label;
+        /** This step took a change of his back (his history): "undo that" is never about it. */
+        public final boolean back;
+        /** Its change was taken out of the project since, with newer work left standing. */
+        public volatile boolean gone;
         /** {@code ProjectStorage.toJson} of the project before this request. */
         public final String before;
         /**
@@ -86,8 +93,9 @@ public class AIChatState {
         /** When it was made, among everything he did ({@link #nextTurn}): "undo that" takes back the newest. */
         public final long turn = nextTurn();
 
-        Step(String projectId, String label, String before, String request) {
+        Step(String projectId, String label, String before, String request, boolean back) {
             this.projectId = projectId;
+            this.back = back;
             this.label = label;
             this.before = before;
             this.request = request == null ? "" : request;
@@ -108,8 +116,56 @@ public class AIChatState {
     }
 
     public static synchronized void pushStep(String projectId, String label, String before, String request) {
-        STEPS.add(new Step(projectId, label, before, request));
+        String named = named(partsOf(request));
+        STEPS.add(new Step(projectId, named == null ? label : named, before, request, false));
         UNDONE_TO_START.remove(projectId);
+    }
+
+    /** One of his changes taken out from under newer work: an undo step for the editor, nothing "undo that" would take. */
+    public static synchronized void pushTakenBack(String projectId, String label, String before) {
+        STEPS.add(new Step(projectId, label, before, "", true));
+        UNDONE_TO_START.remove(projectId);
+    }
+
+    /** What each request has done, for the words on its Undo ({@code his.UndoWords}); the newest hundred. */
+    private static final java.util.Map<String, java.util.List<UndoWords.Part>> DID =
+            new java.util.LinkedHashMap<String, java.util.List<UndoWords.Part>>() {
+        @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, java.util.List<UndoWords.Part>> e) { return size() > 100; }
+    };
+
+    /** This request has now done all of that: its step is named after it. */
+    public static synchronized void nameStep(String projectId, String request, java.util.List<UndoWords.Part> parts) {
+        if (request == null || request.isEmpty()) return;
+        DID.put(request, new java.util.ArrayList<>(parts));
+        String name = named(parts);
+        for (Step s : STEPS) if (name != null && s.request.equals(request) && s.projectId.equals(projectId)) s.label = name;
+    }
+
+    /** Null when what he did has no good words. */
+    private static String named(java.util.List<UndoWords.Part> parts) {
+        String n = UndoWords.whose(parts);
+        return "Joybot".equals(n) ? null : n;
+    }
+
+    /** What this request has done so far; empty when it is not known. */
+    public static synchronized java.util.List<UndoWords.Part> partsOf(String request) {
+        java.util.List<UndoWords.Part> l = request == null ? null : DID.get(request);
+        return l == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(l);
+    }
+
+    /** That request's change is no longer in the project. */
+    public static synchronized void markGone(String projectId, String request) {
+        if (request == null || request.isEmpty()) return;
+        for (Step s : STEPS) if (s.request.equals(request) && s.projectId.equals(projectId)) s.gone = true;
+    }
+
+    /** The newest change of his still there to take back: what "undo that" means. */
+    public static synchronized Step peekOwn(String projectId) {
+        for (int i = STEPS.size() - 1; i >= 0; i--) {
+            Step s = STEPS.get(i);
+            if (s.projectId.equals(projectId) && !s.back && !s.gone) return s;
+        }
+        return null;
     }
 
     /** The newest step for this project, removed; null when there is none. */

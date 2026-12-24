@@ -395,8 +395,8 @@ public final class HelpBook {
                             + "choose. Or tell me, \u201cpreview in step on\u201d.", "studio", null),
             new Topic("undo", "undo|go back|mistake|redo|history|undo a mistake|undo+mistake|go back a step|made a mistake",
                     "In the Studio, the Undo arrow is just left of the Play button; Redo is on its right. Hold Undo "
-                            + "to see the history and jump back several steps. Everything I do is one undo step, or just tell "
-                            + "me “undo that”.", "studio", null),
+                            + "to see the history and jump back several steps. My steps have my face on them; yours don't. "
+                            + "You can also tell me “undo that”.", "studio", null),
             new Topic("sprites", "sprite|spritelab|sprite sheet|walk cycle|character animation",
                     "Sprite Lab cuts a sprite sheet into named cells and animations. Open it from the lobby, or "
                             + "tap Sprites in the Studio's tool strip to place one on your video.", "spritelab", null, "sprites"),
@@ -1308,7 +1308,7 @@ public final class HelpBook {
             new Topic("director", "big job|whole video|do it all|plan first|step by step|director mode"
                     + "|show me a plan|several changes",
                     "For a big job I first show a short plan. Tap Go ahead and I do it, up to 40 steps. If it made "
-                            + "two or more changes, a Review card lists each one with Show me and Undo from here.",
+                            + "two or more changes, a Review card lists each one with Show me and Undo Joybot from here.",
                     null, null),
             new Topic("hands_free", "hands free|hands-free|voice only|without touching|talk to you|out loud|talk+joybot|speak to you",
                     "Hold the mic in this chat, say what you want and stop talking: it sends itself. I read my "
@@ -2371,9 +2371,11 @@ public final class HelpBook {
                             + "outline of the open project and any picture you attach go straight to the service you chose, "
                             + "and its own privacy rules apply. Your key is kept locked on your phone. We have no servers.",
                     null, null),
-            new Topic("joybot_undo", "undo what you|undo+joybot|undo+you did|take back what you|you broke|you did it wrong",
-                    "Tap Undo on the card under what I did, or just type “undo”. After a big job, the Review card "
-                            + "has Undo from here for each change.",
+            new Topic("joybot_undo", "undo what you|undo+joybot|undo+you did|take back what you|you broke|you did it wrong|your history"
+                            + "|joybot history|list+you changed|what+you changed|which edits are mine|which edits are yours",
+                    "The button on the card under what I did says what it takes back, like “Undo Joybot's title”. Your own "
+                            + "edits stay. Ask “what did you change?” for everything I changed in this project, each with its "
+                            + "own Undo. After a big job, the Review card has Undo Joybot from here for each change.",
                     null, null),
             new Topic("joybot_clear_chat", "delete the chat|delete+chat|clear the chat|clear+chat|new chat|start over+chat|chat history",
                     "There is no button for that yet. A project's chat lives with the project and goes when it does. "

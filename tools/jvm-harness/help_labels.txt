@@ -390,7 +390,7 @@ vislab_effects	Lens Color Split	studiokit/src/main/java/com/fadcam/ui/faditor/fx
 vislab_effects	Wet Floor	studiokit/src/main/java/com/fadcam/ui/faditor/fx/FxVisLabDefs.java	new FxEffectDef("wet_floor", "Wet Floor"
 director	Go ahead	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	primaryCardButton("Go ahead"
 director	Show me	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Show me"
-director	Undo from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo from here<
+director	Undo Joybot from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo Joybot from here<
 joybrush_import	Import…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	text = "Import…"
 joybrush_import	Stop	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/library/BrushImportFlow.kt	offer("Bringing the brushes in…", "Stop"
 joybrush_guides	Rulers and guides	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuHeading(box, "Rulers and guides"
@@ -833,8 +833,8 @@ drawings_to_sprite	Slice	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSh
 drawings_to_sprite	Detect	app/src/main/java/com/fadcam/ui/faditor/sprite/SpriteSheetEditorActivity.java	ichip("wand", "Detect"
 joybot_off	How Joybot arrives	app/src/main/java/com/fadcam/ui/lobby/arrival/ArrivalSettings.java	"How Joybot arrives 
 joybot_off	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
-joybot_undo	Undo from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo from here<
-joybot_undo	Undo	app/src/main/java/com/fadcam/ui/faditor/ai/ChatPane.java	cardButton(this, "Undo"
+joybot_undo	Undo Joybot from here	app/src/main/res/values/strings_button_words.xml	<string name="btn_undo_from_here">Undo Joybot from here<
+joybot_undo	Undo Joybot	app/src/main/java/com/fadcam/ui/faditor/ai/joybot/his/UndoNoun.java	"Undo Joybot's 
 joybot_clear_chat	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
 studio_pick_several	After	app/src/main/res/values/strings_studio_pick.xml	name="pick_name_after">After<
 studio_together	Together	app/src/main/res/values/strings_studio_pick.xml	name="pick_name_together">Together<

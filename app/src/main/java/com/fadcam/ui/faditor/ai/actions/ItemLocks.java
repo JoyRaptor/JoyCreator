@@ -38,7 +38,9 @@ public final class ItemLocks {
         if (EXEMPT.equals(tool)) return null;
         Iterator<String> keys = args.keys();
         while (keys.hasNext()) {
-            Object v = args.opt(keys.next());
+            String k = keys.next();
+            if (LinkActions.LEADER.equals(k)) continue;   // following a locked thing changes nothing on it
+            Object v = args.opt(k);
             if (v instanceof String) {
                 String r = lockedName(tl, (String) v);
                 if (r != null) return sentence(r);
@@ -55,7 +57,7 @@ public final class ItemLocks {
     }
 
     @NonNull
-    private static String sentence(@NonNull String what) {
+    static String sentence(@NonNull String what) {
         // The unlock action itself only goes ahead on the person's own yes (PersonSaid), so this can
         // say plainly what to do after it: "don't unlock it yourself" made a model refuse even after
         // the person said yes (Note 9, 2026-10-24).

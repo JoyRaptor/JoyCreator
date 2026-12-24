@@ -51,13 +51,13 @@ final class PlayerEditActions {
                         + " keep, export or save it: edits otherwise stay a recipe on the original and take no room."
                         + " Refused when it would leave the phone under 2 GB free. Undo moves the new file to Trash.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Save as new video")
-                .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().saveAsNew(t), MAX_SECONDS)));
+                .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().saveAsNew(t), MAX_SECONDS), "new video"));
 
         r.add(ActionSpec.of("player_revert", "Back to the original, with every quick edit off")
                 .help("Turns every quick edit on the open file off so the original plays (it was never changed). The edits"
                         + " are kept: Undo turns them all back on in one press.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Back to original")
-                .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().revert(t), 600)));
+                .build(), (c, a) -> PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().revert(t), 600), "change back to the original"));
 
         r.add(ActionSpec.of("player_edit_tidy", "Tidy older saved versions of this video")
                 .help("Answers the offer to tidy after several Save as new videos from one original. keep_original_and_final:"
@@ -68,7 +68,7 @@ final class PlayerEditActions {
                 .choice("choice", true, "What to keep", Arrays.asList("keep_original_and_final", "only_final", "dont_touch"))
                 .build(), (c, a) -> {
                     EditTrail.Choice ch = choice(a.str("choice"));
-                    return PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().tidy(ch, t), 120));
+                    return PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().tidy(ch, t), 120), "tidy-up");
                 });
     }
 
@@ -117,7 +117,7 @@ final class PlayerEditActions {
             }
             Map<String, Double> values = new HashMap<>();
             for (QuickEdit.Value v : e.values) if (a.has(v.arg) && a.num(v.arg) != null) values.put(v.arg, a.num(v.arg));
-            return PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().quickEdit(e, values, texts, t), MAX_SECONDS));
+            return PlayerActions.done(PlayerActions.waitFor(t -> PlayerActions.video().quickEdit(e, values, texts, t), MAX_SECONDS), "“" + e.label + "”");
         });
     }
 

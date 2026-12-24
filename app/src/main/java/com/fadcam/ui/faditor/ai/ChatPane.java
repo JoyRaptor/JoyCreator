@@ -47,6 +47,7 @@ import com.fadcam.ui.faditor.ai.joybot.Idea;
 import com.fadcam.ui.faditor.ai.joybot.IdeaEngine;
 import com.fadcam.ui.faditor.ai.joybot.IdeaMemory;
 import com.fadcam.ui.faditor.ai.joybot.JoybotChatViews;
+import com.fadcam.ui.faditor.links.LinkNames;
 import com.fadcam.ui.faditor.ai.joybot.JoybotJobs;
 import com.fadcam.ui.faditor.ai.joybot.JoybotPictures;
 import com.fadcam.ui.faditor.ai.joybot.ModelCatalog;
@@ -238,6 +239,8 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** The undo-history label for the request in flight, and whether it has parked its step. */
     private volatile String requestLabel = "Joybot";
     private volatile boolean requestStepPushed;
+    /** The request a card applied by hand is written down under. */
+    private volatile String requestToken = "";
     /** The card showing each live Joybot step, so "undo that" can retire the right one. */
     private final java.util.Map<AIChatState.Step, JoybotChatViews.Card> cardForStep =
             new java.util.IdentityHashMap<>();
@@ -1559,10 +1562,17 @@ public final class ChatPane extends android.content.ContextWrapper {
             handleOfflineQuery(text);
             return;
         }
+        // "What did you change?": his own history of this project, each change with its Undo.
+        if (projectId != null && com.fadcam.ui.faditor.ai.joybot.his.HisCards.asks(text)) {
+            showHistory();
+            return;
+        }
         // JBF-m5: "switch to present", "lock turning": JoyBrush does it itself, at once, with or without an AI.
         if (room == IdeaEngine.Room.JOYBRUSH && fingerOrder(text)) return;
         // "turn the safe zone off", "drawers more see-through": an Editor setting, changed at once with its Undo.
         if (room == IdeaEngine.Room.STUDIO && settingOrder(text)) return;
+        // "Make the hat follow Bob's left hand": found by name and done, or he asks which (NAME-2).
+        if (linkOrder(text)) return;
         boolean online = AiService.ready(this, apiKey);
         // A sentence that IS one of the buttons runs it directly (free, instant, offline). Online,
         // only an exact match does — anything with more to it deserves the model's reading.
@@ -1606,6 +1616,75 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
     }
 
+    // ── Linking by name, by words (NAME-2) ─────────────────────────
+
+    /** An order to link, unlink or name a pin; the things are found by name off the screen's thread. False: not about that. */
+    private boolean linkOrder(@NonNull String text) {
+        if (projectId == null || HelpBook.asksOnly(text)) return false;
+        com.fadcam.ui.faditor.ai.joybot.LinkTalk.Ask ask = com.fadcam.ui.faditor.ai.joybot.LinkTalk.read(text);
+        if (ask == null || !idleOrSay()) return false;
+        final String pid = projectId, sel = selectedId();
+        final boolean link = ask.what.equals("link");
+        setBusy(true);
+        aiExecutor.execute(() -> {
+            java.util.List<LinkNames.Entry> who = null, whom = null;
+            StringBuilder names = new StringBuilder();
+            try {
+                com.fadcam.ui.faditor.model.FaditorProject p = new com.fadcam.ui.faditor.project.ProjectStorage(this).load(pid);
+                if (p != null) {
+                    com.fadcam.ui.faditor.links.StudioLinks l = com.fadcam.ui.faditor.links.StudioLinks.of(this, p);
+                    who = l.find(com.fadcam.ui.faditor.ai.joybot.LinkTalk.picked(ask.thing) ? sel : ask.thing);
+                    if (link) whom = l.find(com.fadcam.ui.faditor.ai.joybot.LinkTalk.picked(ask.other) ? sel : ask.other);
+                    int n = 0;
+                    for (LinkNames.Entry e : l.list()) if (n++ < 8) names.append(n == 1 ? "" : ", ").append(e.label);
+                }
+            } catch (Exception e) {
+                com.fadcam.FLog.w(TAG, "couldn't look for what to link: " + e);
+            }
+            final java.util.List<LinkNames.Entry> a = who, b = whom;
+            runOnUiThread(() -> {
+                setBusy(false);
+                if (gone()) return;
+                if (a != null && !a.isEmpty() && (!link || b != null && !b.isEmpty())) {
+                    linkWhich(ask, a, b, text);
+                } else if (AiService.ready(this, apiKey)) {
+                    handleAiQuery(text);   // maybe it means something else: "make the music follow the beat"
+                } else {
+                    String missing = a == null || a.isEmpty() ? ask.thing : ask.other;
+                    addBotMessage(names.length() == 0 ? "There's nothing here to link yet. Add a picture, a title or a sprite first."
+                            : "I can't find anything called “" + missing + "” here. There is: " + names + ". Say it with one of those names.");
+                }
+            });
+        });
+        return true;
+    }
+
+    /** One of each: done. Several of a name: he asks which, a button for each. */
+    private void linkWhich(@NonNull com.fadcam.ui.faditor.ai.joybot.LinkTalk.Ask ask, @NonNull java.util.List<LinkNames.Entry> who,
+                           @Nullable java.util.List<LinkNames.Entry> whom, @NonNull String text) {
+        final boolean first = who.size() > 1;
+        if (first || whom != null && whom.size() > 1) {
+            java.util.List<LinkNames.Entry> some = first ? who : whom;
+            JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Which “" + (first ? ask.thing : ask.other) + "”?", null);
+            for (LinkNames.Entry e : some.subList(0, Math.min(8, some.size()))) {
+                java.util.List<LinkNames.Entry> it = java.util.Collections.singletonList(e);
+                card.buttons.addView(JoybotChatViews.cardButton(this, e.label, e.label + " (" + e.kind + ")", v -> {
+                    if (!idleOrSay()) return;
+                    messagesContainer.removeView(card.root);
+                    linkWhich(ask, first ? it : who, first ? whom : it, text);
+                }));
+            }
+            messagesContainer.addView(card.root);
+            scrollToBottom();
+            voice.speak("Which one?");
+            return;
+        }
+        String id = who.get(0).id;
+        Idea.Step step = whom != null ? Idea.Step.of("link_things", "thing", id, "follows", whom.get(0).id)
+                : ask.what.equals("name") ? Idea.Step.of("name_pin", "pin", id, "name", ask.other) : Idea.Step.of("unlink_thing", "thing", id);
+        runIdea(Idea.of("link_by_name", Idea.Kind.DIRECT, "Link").say(text).undo("Link").step(step).build(), false);
+    }
+
     // ── Editor settings, by words ───────────────────────────────────
 
     /** An order about one of the 13 Editor settings: done, with its Undo. False: not about that. */
@@ -1615,17 +1694,18 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (ask == null) return false;
         final SettingsOrder.Done done = SettingsOrder.apply(this, ask, projectId != null);
         final JoybotChatViews.Card card = JoybotChatViews.resultCard(this, done.said, null);
+        final String noun = settingNoun(ask.setting);
         if (done.undo != null) {
             final Runnable undo = () -> {
                 liveGone(card);
                 done.undo.run();
                 AIChatState.requestsFor(projectId);
                 AIChatState.openSetting = done.editor;
-                card.retire("Undone.");
+                card.retire(com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(noun));
                 if (done.editor != null && host.inRoom()) host.afterStep();
             };
             liveDid(card, undo);
-            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put the setting back the way it was", v -> undo.run()));
+            card.buttons.addView(JoybotChatViews.undoButton(this, com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(noun), v -> undo.run()));
         } else {
             card.root.removeView(card.buttons);
         }
@@ -1637,6 +1717,20 @@ public final class ChatPane extends android.content.ContextWrapper {
         if (done.undo == null) messagesContainer.postDelayed(() -> { if (!isFinishing()) handToRoom(); }, 900L);
         else if (host.inRoom()) host.afterStep();
         return true;
+    }
+
+    /** What his Undo calls it: "Undo Joybot's safe zone change". */
+    @NonNull
+    private static String settingNoun(@NonNull com.fadcam.ui.faditor.ai.joybot.StudioSettingsTalk.Setting s) {
+        switch (s) {
+            case SAFE_ZONE: return "safe zone change";
+            case TRANSCRIBE: return "transcribe setting";
+            case LAYERS_AFTER: return "layers setting";
+            case ORPHANS: return "deleted-clip setting";
+            case IN_STEP: return "preview in step change";
+            case SOUND_DELAY: return "sound delay change";
+            default: return "drawer change";
+        }
     }
 
     // ── Fingers and pen, in JoyBrush (JBF-m5) ──────────────────────
@@ -1661,9 +1755,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, a.said, null);
         if (a.changed) {
             final long id = a.undoId;
-            liveDid(card, () -> undoFingers(card, id));
-            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put your fingers and pen back the way they were",
-                    v -> undoFingers(card, id)));
+            final String noun = fingerNoun(a.said);
+            liveDid(card, () -> undoFingers(card, id, noun));
+            card.buttons.addView(JoybotChatViews.undoButton(this, com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(noun),
+                    v -> undoFingers(card, id, noun)));
         }
         for (cc.joycreator.joybrush.android.fingers.FingerAnswer.Choice c : a.choices) {
             card.buttons.addView(JoybotChatViews.cardButton(this, c.label, "Answers with this", v -> sayToFingers(c.words)));
@@ -1699,13 +1794,22 @@ public final class ChatPane extends android.content.ContextWrapper {
                 v -> openFingerSettings()));
     }
 
-    private void undoFingers(@NonNull JoybotChatViews.Card card, long id) {
+    /** "switch to Kids" when that is what he did, else "finger change". */
+    @NonNull
+    private static String fingerNoun(@NonNull String said) {
+        String mode = cc.joycreator.joybrush.android.JoybotHands.fingerMode();
+        return mode != null && said.startsWith(mode + " is on") ? "switch to " + mode : "finger change";
+    }
+
+    private void undoFingers(@NonNull JoybotChatViews.Card card, long id, @NonNull String noun) {
         liveGone(card);
         if (cc.joycreator.joybrush.android.JoybotHands.fingersUndo(id)) {
-            card.retire("Undone.");
-            addBotMessage("Undone. Your fingers and pen are back how they were.");
+            String gone = com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(noun);
+            card.retire(gone);
+            addBotMessage(gone + " Your fingers and pen are back how they were.");
         } else {
             card.retire("Changed since.");
+            card.buttons.setVisibility(View.GONE);
             addBotMessage("Your fingers or pen have been changed again since, so I left them alone.");
         }
     }
@@ -1989,6 +2093,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (f.reply == null) {
                 com.fadcam.ui.faditor.ai.actions.AppActions.takePendingTrick();   // stopped: no trick later
                 sayHowItStands(f);
+                nameAfterAll(f.step);
                 endHandsFree(); renderFinishedExtras(f); return true;
             }
             if (handsFree && f.ok) {
@@ -2001,6 +2106,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             doneTalking(f.ok, f.ok && HelpBook.saysItCant(f.reply));
             if (f.ok && f.step != null) com.fadcam.ui.lobby.JoybotDirector.noteUser(actor, "job-done");   // a bow a while after
             playPendingTrick();
+            nameAfterAll(f.step);
             renderFinishedExtras(f);
             addBeforeAfterPictures(f.step);
             if (f.held != null) showHeld(f.held, f.asked);
@@ -2342,6 +2448,11 @@ public final class ChatPane extends android.content.ContextWrapper {
             JoyToast.selectFirst(this, com.fadcam.R.string.chat_still_working, Toast.LENGTH_SHORT).show();
             return;
         }
+        if (HIS_CHANGES.key.equals(idea.key)) {
+            addUserMessage(idea.say);
+            showHistory();
+            return;
+        }
         if (MY_RECIPES.key.equals(idea.key)) {
             addUserMessage(idea.say);
             showRecipes();
@@ -2403,6 +2514,12 @@ public final class ChatPane extends android.content.ContextWrapper {
             .hint("Run or delete the recipes you have saved")
             .build();
 
+    /** The chip that opens his own history of this project; there once he has changed something in it. */
+    private static final Idea HIS_CHANGES = Idea.of("his_changes", Idea.Kind.TYPE, "Joybot's changes")
+            .say("What did you change here?")
+            .hint("Everything I changed in this project, each with its own Undo")
+            .build();
+
     /** Whether any recipe is saved (read on the worker by {@link #checkRecipes}). */
     private boolean haveRecipes;
     /** The ideas the chip row shows, before the My recipes chip is added. */
@@ -2411,11 +2528,13 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** The ideas, with My recipes just before Something else? when a recipe is saved. */
     @NonNull
     private List<Idea> withRecipesChip(@NonNull List<Idea> ideas) {
-        if (!haveRecipes) return ideas;
+        boolean his = projectId != null && com.fadcam.ui.faditor.ai.joybot.his.HisLog.any(this, projectId);
+        if (!haveRecipes && !his) return ideas;
         List<Idea> out = new ArrayList<>(ideas);
         int at = out.size();
         if (!out.isEmpty() && out.get(out.size() - 1).kind == Idea.Kind.TYPE) at = out.size() - 1;
-        out.add(at, MY_RECIPES);
+        if (haveRecipes) out.add(at, MY_RECIPES);
+        if (his) out.add(at, HIS_CHANGES);
         return out;
     }
 
@@ -2737,9 +2856,10 @@ public final class ChatPane extends android.content.ContextWrapper {
 
     private void addFingerUndoRow(long id) {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Changed: what your fingers and pen do", null);
-        liveDid(card, () -> undoFingers(card, id));
-        card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Put your fingers and pen back the way they were",
-                v -> undoFingers(card, id)));
+        final String noun = "finger change";
+        liveDid(card, () -> undoFingers(card, id, noun));
+        card.buttons.addView(JoybotChatViews.undoButton(this, com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(noun),
+                v -> undoFingers(card, id, noun)));
         addFingerButtons(card);
         messagesContainer.addView(card.root);
         scrollToBottom();
@@ -2865,8 +2985,8 @@ public final class ChatPane extends android.content.ContextWrapper {
                         v -> showMe(clip)));
             }
             if (pid != null && ch.canRevert()) {
-                row.addView(JoybotChatViews.cardButton(this, "Undo from here",
-                        "Put the project back the way it was before this change",
+                row.addView(JoybotChatViews.cardButton(this, getString(R.string.btn_undo_from_here),
+                        "Undo this change of Joybot's and the ones after it",
                         v -> confirmUndoFrom(pid, list, index, rows)));
             }
             card.root.addView(row);
@@ -3064,15 +3184,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, title, details);
         if (r.liveRequest != null) {
-            final String request = r.liveRequest;
-            liveDid(card, () -> undoLive(card, request));
-            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",
-                    "Put the project back the way it was before this", v -> undoLive(card, request)));
+            hisUndo(card, null, r.liveRequest);
         } else if (changed) {
-            final AIChatState.Step step = r.step;
-            card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",
-                    "Put the project back the way it was before this", v -> undoStep(card, step)));
-            cardForStep.put(step, card);
+            hisUndo(card, r.step, r.step.request);
+            cardForStep.put(r.step, card);
         }
         if (!idea.target.isEmpty() && isSpineClip(r, idea.target)) {
             card.buttons.addView(JoybotChatViews.cardButton(this, "Show me",
@@ -3233,13 +3348,14 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** A change to the open video, with its own Undo on the card (the row's Undo button is thirty buttons along). */
     private void addPlayerChange(@NonNull String said, @NonNull Runnable change) {
         JoybotChatViews.Card card = JoybotChatViews.resultCard(this, said, null);
-        card.buttons.addView(JoybotChatViews.cardButton(this, "Undo", "Take this change back", v -> {
+        final String words = com.fadcam.ui.player.PlayerHands.undoWords();
+        card.buttons.addView(JoybotChatViews.undoButton(this, words, v -> {
             if (!idleOrSay()) return;
             if (com.fadcam.ui.player.PlayerHands.newest() != change) {
                 JoyToast.selectFirst(this, com.fadcam.R.string.chat_undo_newer_first, Toast.LENGTH_SHORT).show();
                 return;
             }
-            card.retire("Undone.");
+            card.retire("Taken back.");
             runAppAction("player_undo", new org.json.JSONObject());
         }));
         messagesContainer.addView(card.root);
@@ -3249,29 +3365,94 @@ public final class ChatPane extends android.content.ContextWrapper {
         synchronized (messageLog) { messageLog.add(new String[]{"bot", said}); trimMessageLog(); }
     }
 
-    /** Undo the newest Joybot change. Older cards say so instead of undoing out of order. */
-    private void undoStep(@NonNull JoybotChatViews.Card card, @NonNull AIChatState.Step step) {
-        if (projectId == null) return;
-        if (AIChatState.peekStep(projectId) != step) {
-            JoyToast.selectFirst(this, com.fadcam.R.string.chat_undo_newer_first, Toast.LENGTH_SHORT).show();
+    // ── Joybot's Undo: it says what it takes back, and leaves the person's newer work (12-23) ──
+
+    /** The cards with an Undo of his change to this project still on them, for {@link #refreshUndos}. */
+    private final java.util.List<HisUndoCard> undoCards = new java.util.ArrayList<>();
+
+    private static final class HisUndoCard {
+        final JoybotChatViews.Card card;
+        final String request;
+        final TextView button;
+
+        HisUndoCard(JoybotChatViews.Card card, String request, TextView button) {
+            this.card = card;
+            this.request = request;
+            this.button = button;
+        }
+    }
+
+    /** What he did, in the middle of a sentence: "14 cuts and the transcript", or the person's words. */
+    @NonNull
+    private static String didWords(@NonNull AIChatState.Step step) {
+        String did = com.fadcam.ui.faditor.ai.joybot.his.UndoWords.said(AIChatState.partsOf(step.request));
+        return did.isEmpty() ? step.label.replaceFirst("^Joybot(: |'s )", "") : did;
+    }
+
+    @NonNull
+    private static String undoWords(@NonNull String request) {
+        return com.fadcam.ui.faditor.ai.joybot.his.UndoWords.full(AIChatState.partsOf(request));
+    }
+
+    /** Puts his Undo on a card, in the words of what this request did. {@code step} is null beside an open Studio. */
+    private void hisUndo(@NonNull JoybotChatViews.Card card, @Nullable AIChatState.Step step, @NonNull String request) {
+        TextView b = JoybotChatViews.undoButton(this, undoWords(request), v -> takeBack(card, step, request, false));
+        card.buttons.addView(b);
+        undoCards.add(new HisUndoCard(card, request, b));
+        if (step == null) liveDid(card, () -> takeBack(card, null, request, false));
+    }
+
+    /** The request is finished: its card says everything it did, not only the first part. */
+    private void nameAfterAll(@Nullable AIChatState.Step step) {
+        JoybotChatViews.Card card = step == null ? null : cardForStep.get(step);
+        if (card == null || step.gone) return;
+        for (HisUndoCard u : undoCards) {
+            if (u.card != card || !u.button.isEnabled()) continue;
+            String words = undoWords(step.request);
+            card.title.setText("Changed: " + didWords(step));
+            u.button.setText(words);
+            u.button.setContentDescription(words);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(u.button, words);
+        }
+    }
+
+    /**
+     * Takes one of his changes back: the whole step when nothing came after it, else his part from under the newer work
+     * ({@code his.HisUndo}), which first says what else it would touch unless {@code sure}.
+     */
+    private void takeBack(@NonNull JoybotChatViews.Card card, @Nullable AIChatState.Step step, @NonNull String request, boolean sure) {
+        if (projectId == null || !idleOrSay()) return;
+        final String pid = projectId;
+        final java.util.List<com.fadcam.ui.faditor.ai.joybot.his.UndoWords.Part> did = AIChatState.partsOf(request);
+        AIChatState.LiveEditor live = AIChatState.liveEditorFor(pid);
+        if (live != null && live.takeBack(request)) {
+            tookBack(card, step, request, did);
             return;
         }
-        if (busy) return;
         setBusy(true);
-        final String pid = projectId;
         aiExecutor.execute(() -> {
-            DirectRunner.Undone how = DirectRunner.takeBack(this, pid);
+            DirectRunner.Undone how = step != null && AIChatState.peekStep(pid) == step ? DirectRunner.takeBack(this, pid) : DirectRunner.Undone.MOVED_ON;
+            com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row = how == DirectRunner.Undone.MOVED_ON
+                    ? com.fadcam.ui.faditor.ai.joybot.his.HisBack.row(this, pid, request) : null;
+            boolean there = row != null && row.plan.state == com.fadcam.ui.faditor.ai.joybot.his.HisUndo.State.THERE;
+            boolean ask = there && !sure && !row.plan.heads.isEmpty();
+            if (there && !ask) how = com.fadcam.ui.faditor.ai.joybot.his.HisBack.takeBack(this, pid, request) ? DirectRunner.Undone.YES : DirectRunner.Undone.FAILED;
+            final DirectRunner.Undone end = how;
             runOnUiThread(() -> {
                 setBusy(false);
-                if (how == DirectRunner.Undone.YES) {
-                    card.retire("Undone.");
-                    cardForStep.remove(step);
-                    addBotMessage("Undone — it's back how it was.");
-                    rememberUndone(step.label);
-                } else if (how == DirectRunner.Undone.MOVED_ON) {
+                if (gone()) return;
+                if (ask) {
+                    askFirst(card, step, request, row);
+                } else if (end == DirectRunner.Undone.YES) {
+                    tookBack(card, step, request, did.isEmpty() && row != null ? row.entry.parts : did);
+                    return;
+                } else if (row != null) {
+                    noUndo(card, row);
+                    addBotMessage(row.plan.why.isEmpty() ? "That's already out of the project." : row.plan.why);
+                } else if (end == DirectRunner.Undone.MOVED_ON) {
                     addBotMessage("The project has changed since I did that, so I left it alone: going back would take the newer"
                             + " work along. The project's own Undo goes back one step at a time.");
-                } else if (how == DirectRunner.Undone.GONE) {
+                } else if (end == DirectRunner.Undone.GONE) {
                     card.retire("That project isn't there any more.");
                     addBotMessage("That project isn't there any more, so there's nothing to undo.");
                 } else {
@@ -3281,6 +3462,132 @@ public final class ChatPane extends android.content.ContextWrapper {
             });
         });
     }
+
+    private void tookBack(@NonNull JoybotChatViews.Card card, @Nullable AIChatState.Step step, @NonNull String request,
+                          @NonNull java.util.List<com.fadcam.ui.faditor.ai.joybot.his.UndoWords.Part> did) {
+        liveGone(card);
+        if (step != null) cardForStep.remove(step);
+        card.retire("Taken back.");
+        AIChatState.markGone(projectId, request);
+        addBotMessage(com.fadcam.ui.faditor.ai.joybot.his.UndoWords.gone(did));
+        rememberUndone(did.isEmpty() ? step == null ? "your last change" : step.label : com.fadcam.ui.faditor.ai.joybot.his.UndoWords.said(did));
+        refreshUndos();
+        if (historyShown != null) fillHistory(historyShown, 0, true);
+        refreshIdeas(false);
+    }
+
+    /** It would touch something newer: what would happen, then the same named button, or leave it. */
+    private void askFirst(@NonNull JoybotChatViews.Card card, @Nullable AIChatState.Step step, @NonNull String request,
+                          @NonNull com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row) {
+        String q = com.fadcam.ui.faditor.ai.joybot.his.HisCards.question(row);
+        JoybotChatViews.Card ask = JoybotChatViews.resultCard(this, q, null);
+        ask.buttons.addView(JoybotChatViews.undoButton(this, com.fadcam.ui.faditor.ai.joybot.his.UndoWords.full(row.entry.parts), v -> {
+            if (!idleOrSay()) return;
+            messagesContainer.removeView(ask.root);
+            takeBack(card, step, request, true);
+        }));
+        ask.buttons.addView(JoybotChatViews.cardButton(this, "Leave it", "Leave it as it is", v -> messagesContainer.removeView(ask.root)));
+        messagesContainer.addView(ask.root);
+        scrollToBottom();
+        if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotSay", q);
+        voice.speak(q);
+    }
+
+    /** His Undo goes from a card when it can't be done any more, and one line says why. */
+    private void noUndo(@NonNull JoybotChatViews.Card card, @NonNull com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row) {
+        liveGone(card);
+        for (java.util.Iterator<HisUndoCard> it = undoCards.iterator(); it.hasNext(); ) {
+            HisUndoCard u = it.next();
+            if (u.card != card) continue;
+            it.remove();
+            if (row.plan.state == com.fadcam.ui.faditor.ai.joybot.his.HisUndo.State.BACK) {
+                card.retire("Taken back.");
+                continue;
+            }
+            card.buttons.removeView(u.button);
+            TextView why = new TextView(this);
+            why.setText(row.plan.why);
+            why.setTextSize(12);
+            why.setTextColor(Studio.INK_DIM);
+            why.setPadding(0, dp(6), 0, 0);
+            card.root.addView(why);
+        }
+    }
+
+    /** Coming back to the chat, and after an Undo: every card's Undo still true, or gone with its reason. */
+    private void refreshUndos() {
+        for (java.util.Iterator<HisUndoCard> it = undoCards.iterator(); it.hasNext(); ) if (!it.next().button.isEnabled()) it.remove();
+        if (projectId == null || undoCards.isEmpty()) return;
+        final String pid = projectId;
+        final java.util.List<HisUndoCard> now = new java.util.ArrayList<>(undoCards.subList(Math.max(0, undoCards.size() - 6), undoCards.size()));
+        aiExecutor.execute(() -> {
+            for (HisUndoCard u : now) {
+                com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row = com.fadcam.ui.faditor.ai.joybot.his.HisBack.row(this, pid, u.request);
+                if (row == null || row.plan.state == com.fadcam.ui.faditor.ai.joybot.his.HisUndo.State.THERE) continue;
+                runOnUiThread(() -> { if (!gone() && pid.equals(projectId) && u.button.isEnabled()) noUndo(u.card, row); });
+            }
+        });
+    }
+
+    // ── What he changed here: his own history ──────────────────────
+
+    private void showHistory() {
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "What I changed here", null);
+        card.root.removeView(card.buttons);
+        fillHistory(card, 0, false);
+    }
+
+    /** {@code skip} rows are on the card already; {@code again}: they are read afresh after an Undo. */
+    private void fillHistory(@NonNull JoybotChatViews.Card card, int skip, boolean again) {
+        if (projectId == null) return;
+        final String pid = projectId;
+        aiExecutor.execute(() -> {
+            int page = com.fadcam.ui.faditor.ai.joybot.his.HisCards.PAGE;
+            final java.util.List<com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row> rows =
+                    com.fadcam.ui.faditor.ai.joybot.his.HisBack.rows(this, pid, skip, page + 1);
+            runOnUiThread(() -> {
+                if (gone()) return;
+                if (rows == null || rows.isEmpty() && skip == 0) {
+                    if (!again) addBotMessage(rows == null ? "I couldn't read this project just now. Try again."
+                            : "I haven't changed anything in this project yet. When I do, it's listed here, each change with its own Undo.");
+                    return;
+                }
+                historyShown = card;
+                if (skip == 0) while (card.root.getChildCount() > 1) card.root.removeViewAt(1);
+                com.fadcam.ui.faditor.ai.joybot.his.HisCards.history(this, card, rows.subList(0, Math.min(page, rows.size())), rows.size() > page,
+                        new com.fadcam.ui.faditor.ai.joybot.his.HisCards.Host() {
+                            @Override public void undo(@NonNull com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row) {
+                                undoFromHistory(card, row, false);
+                            }
+
+                            @Override public void older() { fillHistory(card, skip + page, false); }
+                        });
+                if (card.root.getParent() == null) {
+                    messagesContainer.addView(card.root);
+                    messageViews.add(card.root);
+                    addTickerTick(false);
+                    if (com.fadcam.BuildConfig.DEBUG) android.util.Log.i("JoybotSay", "history " + rows.size());
+                    scrollToBottom();
+                }
+            });
+        });
+    }
+
+    private void undoFromHistory(@NonNull JoybotChatViews.Card list, @NonNull com.fadcam.ui.faditor.ai.joybot.his.HisBack.Row row, boolean sure) {
+        if (projectId == null || !idleOrSay()) return;
+        AIChatState.Step top = AIChatState.peekStep(projectId);
+        JoybotChatViews.Card own = null;
+        for (HisUndoCard u : undoCards) if (u.request.equals(row.entry.id)) own = u.card;
+        // The card it came with, or one nobody sees: what he says is the same either way.
+        if (own == null) own = JoybotChatViews.resultCard(this, "", null);
+        AIChatState.nameStep(projectId, row.entry.id, row.entry.parts);   // after a restart only the history knows the words
+        historyShown = list;
+        takeBack(own, top != null && top.request.equals(row.entry.id) ? top : null, row.entry.id, sure);
+    }
+
+    /** The history card to read afresh once an Undo is done. */
+    @Nullable private JoybotChatViews.Card historyShown;
+
 
     /** What he did in this chat that is no step parked for the project (a setting, fingers, a change beside an open Studio). */
     private static final class Live {
@@ -3309,25 +3616,8 @@ public final class ChatPane extends android.content.ContextWrapper {
         } catch (Exception ignored) { }
     }
 
-    /** Undo for a change the Studio beside this chat took as its own step: one press of the Studio's Undo, or nothing. */
-    private void undoLive(@NonNull JoybotChatViews.Card card, @NonNull String request) {
-        if (!idleOrSay()) return;
-        AIChatState.LiveEditor live = AIChatState.liveEditorFor(projectId);
-        if (live != null && live.takeBack(request)) {
-            liveGone(card);
-            String what = String.valueOf(card.title.getText());
-            card.retire("Undone.");
-            addBotMessage("Undone — it's back how it was.");
-            rememberUndone(what);
-            refreshIdeas(false);
-        } else {
-            addBotMessage(live == null ? "I can only take that back beside the open project. Its own Undo button still can."
-                    : "You've changed something since, so I left it alone. The project's own Undo goes back one step at a time.");
-        }
-    }
-
     private void undoByWords() {
-        AIChatState.Step step = projectId == null ? null : AIChatState.peekStep(projectId);
+        AIChatState.Step step = projectId == null ? null : AIChatState.peekOwn(projectId);
         Live live = lives.peekLast();
         if (live != null && (step == null || live.turn > step.turn)) { live.undo.run(); return; }
         if (step == null) {
@@ -3347,11 +3637,10 @@ public final class ChatPane extends android.content.ContextWrapper {
         }
         JoybotChatViews.Card card = cardForStep.get(step);
         if (card == null) {
-            card = JoybotChatViews.resultCard(this, step.label.replaceFirst("^Joybot: ", ""), null);
-            card.root.removeView(card.buttons);
+            card = JoybotChatViews.resultCard(this, didWords(step), null);
             messagesContainer.addView(card.root);
         }
-        undoStep(card, step);
+        takeBack(card, step, step.request, false);
     }
 
     /** Go to the clip in the editor. From the lobby, open the editor first. */
@@ -4850,12 +5139,15 @@ public final class ChatPane extends android.content.ContextWrapper {
     @NonNull
     private String runToolRecorded(@NonNull String toolName, @NonNull JSONObject args) {
         String before = snapshotJson();
+        if (!requestStepPushed) requestToken = java.util.UUID.randomUUID().toString();
+        AIChatState.liveWriteLabel = requestLabel;   // its own request, or it would be put down to the one before it
+        AIChatState.liveWriteRequest = requestToken;
         String result = createExecutor().executeTool(toolName, args);
         if (before != null && !requestStepPushed) {
             String after = snapshotJson();
             if (after != null && !after.equals(before)) {
                 requestStepPushed = true;
-                AIChatState.pushStep(projectId, requestLabel, before);
+                AIChatState.pushStep(projectId, requestLabel, before, requestToken);
                 final AIChatState.Step step = AIChatState.peekStep(projectId);
                 runOnUiThread(() -> addUndoRow(step));
             }
@@ -4866,12 +5158,10 @@ public final class ChatPane extends android.content.ContextWrapper {
     /** A slim Undo for a request the model carried out. */
     private void addUndoRow(@Nullable AIChatState.Step step) {
         if (step == null) return;
-        JoybotChatViews.Card card = JoybotChatViews.resultCard(this,
-                "Changed: " + step.label.replaceFirst("^Joybot: ", ""), null);
+        JoybotChatViews.Card card = JoybotChatViews.resultCard(this, "Changed: " + didWords(step), null);
         card.title.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         card.title.setTextColor(com.fadcam.ui.faditor.Studio.INK_FAINT);
-        card.buttons.addView(JoybotChatViews.cardButton(this, "Undo",
-                "Put the project back the way it was before this request", v -> undoStep(card, step)));
+        hisUndo(card, step, step.request);
         cardForStep.put(step, card);
         messagesContainer.addView(card.root);
         scrollToBottom();
@@ -4898,6 +5188,7 @@ public final class ChatPane extends android.content.ContextWrapper {
             if (actor != null) actor.setMood(JoybotView.Mood.IDLE);
             refreshIdeas(false);
         }
+        refreshUndos();   // the person may have worked on what a card offers to take back
     }
 
     /** A request to the model is under way for this chat (set by askAgent, cleared when it finishes). */

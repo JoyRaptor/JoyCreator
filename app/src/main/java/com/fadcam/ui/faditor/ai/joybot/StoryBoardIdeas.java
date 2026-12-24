@@ -28,7 +28,7 @@ public final class StoryBoardIdeas {
         out.add(direct("storyboard_explain", "What is this?", "What is a Story Board?", "How the board works", 50));
         out.add(direct("storyboard_delete", "Delete board", "Delete this board",
                 "Asks first; the files on it stay", 40));
-        out.add(direct("storyboard_undo", "Undo", "Undo that", "Takes back the last change to the board", 30));
+        out.add(direct("storyboard_undo", "Undo last board change", "Undo that", "Takes back the last change to the board", 30));
     }
 
     private static Idea direct(String tool, String label, String say, String hint, int priority) {

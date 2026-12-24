@@ -1517,7 +1517,7 @@
     <string name="faditor_asset_error">Couldn\'t add that file</string>
     <string name="faditor_split_success">Segment split into two</string>
     <!-- Undo-history label for the AI assistant's work when it did not describe itself. -->
-    <string name="faditor_undo_ai_edits">AI edits</string>
+    <string name="faditor_undo_ai_edits">Changes from another room</string>
     <string name="faditor_split_error">Cannot split here — too close to edge</string>
     <string name="faditor_heal_success">Gap healed non-destructively</string>
     <string name="faditor_heal_error">Can\'t heal here — too close to the edge</string>

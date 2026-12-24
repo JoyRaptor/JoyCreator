@@ -74,7 +74,7 @@ public final class ToolRouter {
         w("looks", "looks?|colou?r grade|grade|lut|filter|blend|chroma|green ?screen|key out|mask|warm\\w*|cool\\w*|"
                 + "bright\\w*|contrast|saturat\\w*|vintage|cinematic|bigger|smaller|position|corner");
         w("organise", "layers?|order|in front|behind|bring .* front|send .* back|duplicate|copy of|lock|hide|"
-                + "unhide|markers?|bookmark|link|group");
+                + "unhide|markers?|bookmark|link\\w*|unlink|follow\\w*|attach\\w*|stick to|detach|pins?|group");
         w("sprites", "sprites?|sprite sheet|sheet|cells?|frames?|walk cycle|character|expressions?|mouths?|visemes?|lip.?sync");
         w("avatar", "avatar|puppet|rig");
         w("story", "story|narrative|structure|best (part|bits|moments)|highlights?|b-?roll|chapters?");

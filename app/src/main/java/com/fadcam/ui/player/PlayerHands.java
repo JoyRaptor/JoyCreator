@@ -121,6 +121,8 @@ public final class PlayerHands {
     @Nullable private static Video open;
     /** Joybot's changes to the open video, newest last: one undo each (owner: one press, one step). */
     private static final java.util.ArrayDeque<Runnable> undos = new java.util.ArrayDeque<>();
+    /** What each of Joybot's was ("speed change"); the person's own taps on the strip have none. */
+    private static final java.util.WeakHashMap<Runnable, String> nouns = new java.util.WeakHashMap<>();
 
     private PlayerHands() {}
 
@@ -132,7 +134,20 @@ public final class PlayerHands {
         undos.clear();                       // each video's undos are its own
     }
 
-    /** One change Joybot made, to take back later. */
+    /** One change Joybot made, to take back later: {@code noun} is what his Undo calls it. */
+    public static void remember(@NonNull Runnable undo, @NonNull String noun) {
+        nouns.put(undo, noun);
+        remember(undo);
+    }
+
+    /** What the newest change's Undo is called: "Undo Joybot's speed change", or plain "Undo" for the person's own. */
+    @NonNull
+    public static String undoWords() {
+        String n = undos.isEmpty() ? null : nouns.get(undos.peekLast());
+        return n == null ? "Undo" : com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(n);
+    }
+
+    /** One change to take back later. */
     public static void remember(@NonNull Runnable undo) {
         undos.addLast(undo);
         while (undos.size() > 20) undos.removeFirst();
@@ -147,8 +162,9 @@ public final class PlayerHands {
     public static String undo() {
         Runnable u = undos.pollLast();
         if (u == null) return null;
+        String n = nouns.get(u);
         u.run();
-        return "Undone.";
+        return n == null ? "Undone." : com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(n);
     }
 
     /** The player in front, or null when none is open. */

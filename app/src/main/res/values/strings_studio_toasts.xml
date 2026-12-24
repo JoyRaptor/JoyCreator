@@ -7,7 +7,7 @@
     <string name="studio_toast_not_a_ttf_otf_font_file">Not a .ttf/.otf font file</string>
     <string name="studio_toast_import_failed">Import failed</string>
     <string name="studio_toast_could_not_read_that_file">Couldn\'t read that file</string>
-    <string name="studio_toast_ai_edits_applied">AI edits applied</string>
+    <string name="studio_toast_ai_edits_applied">Joybot\'s changes are in</string>
     <string name="studio_toast_changes_were_saved_reopen_the_project">Changes were saved — reopen the project to see them</string>
     <string name="studio_toast_ai_edits_saved_reopen_project_to">AI edits saved — reopen project to see them</string>
     <string name="studio_toast_copying_files">Copying files…</string>

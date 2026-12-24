@@ -111,7 +111,8 @@ public final class CrashCardTest {
         View b = wait(no, 20000);
         check(b != null, where + ": it asks");
         if (b == null) { shot(where + "-nothing"); done(); return; }
-        touch(b, 0.5f);   // the moment it can be read
+        atRest(b);
+        touch(b, 0.5f);   // the moment it has slid in
         answered(where + ": Not now", false);
         again(where + ": Not now", at, cls);
 
@@ -399,6 +400,18 @@ public final class CrashCardTest {
             at.set(l[0], l[1], l[0] + v.getWidth(), l[1] + v.getHeight());
         });
         touch(at.left + at.width() * along, at.centerY());
+    }
+
+    /** Waits until it stands still: a tap aimed at where a sliding button was lands beside it. */
+    private static void atRest(View v) {
+        int[] l = new int[2], was = {-1, -1};
+        for (int i = 0; i < 40; i++) {
+            MotionEmu.ins().runOnMainSync(() -> v.getLocationOnScreen(l));
+            if (l[0] == was[0] && l[1] == was[1]) return;
+            was[0] = l[0];
+            was[1] = l[1];
+            SystemClock.sleep(80);
+        }
     }
 
     private static void touch(float x, float y) {

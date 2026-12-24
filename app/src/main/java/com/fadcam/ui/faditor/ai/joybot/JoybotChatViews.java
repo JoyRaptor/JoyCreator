@@ -172,7 +172,7 @@ public final class JoybotChatViews {
             card.addView(d);
         }
 
-        LinearLayout row = new LinearLayout(c);
+        LinearLayout row = new FlowRow(c, dp(c, 6));
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setPadding(0, dp(c, 10), 0, 0);
         card.addView(row);
@@ -273,6 +273,22 @@ public final class JoybotChatViews {
         TooltipCompat.setTooltipText(b, hint);
         b.setContentDescription(text + ". " + hint);
         b.setOnClickListener(onClick);
+        return b;
+    }
+
+    /**
+     * Joybot's Undo, in the words of the very change it takes back ("Undo Joybot's 14 cuts and the transcript"): as long as
+     * they need, on more lines before a letter is lost. The hover label says the same.
+     */
+    @NonNull
+    public static TextView undoButton(@NonNull Context c, @NonNull String words, @NonNull View.OnClickListener onClick) {
+        TextView b = cardButton(c, words, words, onClick);
+        b.setSingleLine(false);
+        b.setMaxLines(Integer.MAX_VALUE);
+        b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        b.setPadding(dp(c, 14), dp(c, 6), dp(c, 14), dp(c, 6));
+        b.getLayoutParams().height = ViewGroup.LayoutParams.WRAP_CONTENT;
+        b.setContentDescription(words);
         return b;
     }
 

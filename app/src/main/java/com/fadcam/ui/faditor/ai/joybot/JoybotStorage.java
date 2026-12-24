@@ -9,6 +9,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.ai.AIChatState;
+import com.fadcam.ui.faditor.ai.joybot.his.HisLog;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
@@ -35,8 +36,11 @@ public class JoybotStorage extends ProjectStorage {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final long WAIT_MS = 5000;
 
+    private final Context app;
+
     public JoybotStorage(@NonNull Context context) {
         super(context);
+        app = context.getApplicationContext();
     }
 
     @Nullable
@@ -83,7 +87,18 @@ public class JoybotStorage extends ProjectStorage {
      */
     @Override
     public boolean save(@NonNull FaditorProject project) {
-        return saveAs(project, AIChatState.liveWriteLabel, AIChatState.liveWriteRequest);
+        final String request = AIChatState.liveWriteRequest, asked = AIChatState.liveWriteLabel, id = project.getId();
+        // His own history (12-23): what this save changes, against the project as it is this moment.
+        FaditorProject before = request.isEmpty() ? null : load(id);
+        FaditorProject after = before == null ? null : fromJson(toJson(project), id);   // as it will read back
+        HisLog.Saving his = after == null ? null : HisLog.saving(app, id, request, asked, toJson(before), toJson(after));
+        String name = his == null ? asked : his.label();
+        boolean ok = saveAs(project, "Joybot".equals(name) && !asked.isEmpty() ? asked : name, request);
+        if (ok && his != null) {
+            his.keep();
+            AIChatState.nameStep(id, request, his.parts());
+        }
+        return ok;
     }
 
     /**

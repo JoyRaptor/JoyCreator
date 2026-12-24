@@ -36,12 +36,12 @@ final class PlayerActions {
         r.add(ActionSpec.of("player_share", "Share the video")
                 .help("Opens the share sheet for the video that is playing, to send it to an app or a person.")
                 .wing("APP", FAMILY).effect(Effect.READ).where("the video player › Joybot › Share")
-                .build(), (c, a) -> done(onMain(() -> video().share())));
+                .build(), (c, a) -> done(onMain(() -> video().share()), "share"));
 
         r.add(ActionSpec.of("player_edit_in_studio", "Edit the video in Studio")
                 .help("Starts a new Studio project with the video that is playing as its clip, and opens it.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player › Joybot › Edit in Studio")
-                .build(), (c, a) -> done(onMain(() -> video().editInStudio())));
+                .build(), (c, a) -> done(onMain(() -> video().editInStudio()), "new project"));
 
         r.add(ActionSpec.of("player_rename", "Rename what is playing")
                 .help("Asks for a new name on the player, for a recording, export or sound in the Joy Creator folder;"
@@ -66,7 +66,7 @@ final class PlayerActions {
         r.add(ActionSpec.of("player_show_in_library", "Show what is playing in the Library")
                 .help("Closes the player and opens the Library scrolled to it, lit for a moment, so you can see where it lives.")
                 .wing("APP", FAMILY).effect(Effect.READ).where("the player › Joybot › Show in Library")
-                .build(), (c, a) -> done(onMain(() -> video().showInLibrary())));
+                .build(), (c, a) -> done(onMain(() -> video().showInLibrary()), "look in the Library"));
 
         r.add(ActionSpec.of("player_save_frame", "Save the frame on screen")
                 .help("Saves the exact frame at the playhead, full size, as a PNG (or JPG) beside the video in the Library,"
@@ -76,7 +76,7 @@ final class PlayerActions {
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Picture kind = "jpg".equalsIgnoreCase(a.str("as"))
                             ? com.fadcam.ui.library.VideoKeep.Picture.JPG : com.fadcam.ui.library.VideoKeep.Picture.PNG;
-                    return done(waitFor(t -> video().saveFrame(kind, t), 20));
+                    return done(waitFor(t -> video().saveFrame(kind, t), 20), "saved frame");
                 });
 
         r.add(ActionSpec.of("player_save_sound", "Save the video's sound as its own file")
@@ -88,7 +88,7 @@ final class PlayerActions {
                 .build(), (c, a) -> {
                     com.fadcam.ui.library.VideoKeep.Sound kind = "mp3".equalsIgnoreCase(a.str("as"))
                             ? com.fadcam.ui.library.VideoKeep.Sound.MP3 : com.fadcam.ui.library.VideoKeep.Sound.M4A;
-                    return done(waitFor(t -> video().saveSound(kind, t), 300));
+                    return done(waitFor(t -> video().saveSound(kind, t), 300), "saved sound");
                 });
 
         r.add(ActionSpec.of("player_info", "Show the video's details")
@@ -122,7 +122,7 @@ final class PlayerActions {
                         PlayerHands.Video v = video();
                         boolean to = "toggle".equals(on) ? !v.playsWithScreenOff() : !"off".equals(on);
                         return v.keepPlayingWithScreenOff(to);
-                    }));
+                    }), "screen-off change");
                 });
 
         r.add(ActionSpec.of("player_sleep_timer", "Set the sleep timer")
@@ -131,7 +131,7 @@ final class PlayerActions {
                 .number("minutes", true, "Minutes, 0 for off", 0.0, 600.0)
                 .build(), (c, a) -> {
                     int m = (int) Math.round(a.num("minutes"));
-                    return done(onMain(() -> video().sleepTimer(m)));
+                    return done(onMain(() -> video().sleepTimer(m)), "sleep timer");
                 });
 
         r.add(ActionSpec.of("player_speed", "Set the playing speed")
@@ -140,7 +140,7 @@ final class PlayerActions {
                 .number("speed", true, "0.25 to 4", 0.25, 4.0)
                 .build(), (c, a) -> {
                     float s = (float) (double) a.num("speed");
-                    return done(onMain(() -> video().setSpeed(s)));
+                    return done(onMain(() -> video().setSpeed(s)), "speed change");
                 });
 
         r.add(ActionSpec.of("player_undo", "Undo the last player change")
@@ -184,9 +184,9 @@ final class PlayerActions {
     private static String lower(String s) { return s == null ? "toggle" : s.trim().toLowerCase(Locale.ROOT); }
 
     @NonNull
-    static ActionResult done(@NonNull PlayerHands.Result r) {
+    static ActionResult done(@NonNull PlayerHands.Result r, @NonNull String noun) {
         if (r.undo == null) return ActionResult.unchanged(r.said);
-        PlayerHands.remember(r.undo);
+        PlayerHands.remember(r.undo, noun);
         return ActionResult.changed(r.said, new ArrayList<>());
     }
 

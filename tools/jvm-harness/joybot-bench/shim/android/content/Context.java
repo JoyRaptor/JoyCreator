@@ -50,6 +50,35 @@ public class Context {
         return prefs.computeIfAbsent(name, n -> new MemPrefs());
     }
 
+    /** The app's own English words, by the number R has for them (res/values beside the assets). */
+    public String getString(int id, Object... args) {
+        String s = getString(id);
+        return args.length == 0 ? s : String.format(java.util.Locale.US, s, args);
+    }
+
+    public String getString(int id) {
+        if (words == null) {
+            Map<Integer, String> all = new java.util.HashMap<>();
+            Map<String, String> byName = new java.util.HashMap<>();
+            File[] xml = new File(assets.getParentFile(), "res/values").listFiles();
+            try {
+                for (File f : xml == null ? new File[0] : xml) {
+                    java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?s)<string name=\"(\\w+)\"[^>]*>(.*?)</string>")
+                            .matcher(new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8"));
+                    while (m.find()) byName.put(m.group(1), m.group(2).replace("\\'", "'").replace("\\\"", "\"").replace("\\n", "\n").replace("&amp;", "&"));
+                }
+                for (java.lang.reflect.Field f : Class.forName("com.fadcam.R$string").getFields()) if (byName.containsKey(f.getName())) all.put(f.getInt(null), byName.get(f.getName()));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+            words = all;
+        }
+        String s = words.get(id);
+        return s == null ? "string " + id : s;
+    }
+
+    private Map<Integer, String> words;
+
     public ComponentName startService(Intent service) { return null; }
     public ComponentName startForegroundService(Intent service) { return null; }
     public boolean stopService(Intent service) { return true; }

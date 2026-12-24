@@ -229,7 +229,7 @@ public final class DirectRunner {
         FaditorProject restored = storage.fromJson(s.before);
         if (restored != null) restored.setName(now.getName());
         boolean saved = restored != null && (storage instanceof JoybotStorage
-                ? ((JoybotStorage) storage).saveAs(restored, "Undo " + s.label, "")
+                ? ((JoybotStorage) storage).saveAs(restored, s.label + ", taken back", "")
                 : storage.save(restored));
         // Markers live beside project.json: without the editor on screen, put them back too (BOT1-d).
         if (saved && !(storage instanceof JoybotStorage)) ChatMarks.restore(storage.projectDir(projectId), s.before);

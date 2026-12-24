@@ -109,7 +109,7 @@ public class UndoManager {
 
         /** Human-readable description (e.g. "Rotated 90°"). */
         @NonNull
-        final String description;
+        String description;
 
         /** Project JSON snapshot captured BEFORE this action was applied. */
         @Nullable
@@ -985,6 +985,14 @@ public class UndoManager {
                 + " (undo=" + undoStack.size() + ", redo=0)");
         notifyListener();
         return true;
+    }
+
+    /** Joybot's step on top has grown ("Joybot's transcript" is now "Joybot's 14 cuts and the transcript"): its name follows. */
+    public void renameTopAi(@NonNull String description) {
+        HistoryEntry top = undoStack.peek();
+        if (top == null || !top.aiOrigin || top.description.equals(description)) return;
+        top.description = description;
+        notifyListener();
     }
 
     /** Completes a before-state the editor alone can supply (see {@link #completeTopAiBefore}). */

@@ -66,6 +66,7 @@ public final class StudioActions {
         add(r, "captions", CaptionActions::register);
         add(r, "transform", TransformActions::register);
         add(r, "organise", OrganiseActions::register);
+        add(r, "links", LinkActions::register);
         add(r, "slides", SlideActions::register);
         add(r, "looks", LooksActions::register);
         add(r, "inspect", InspectActions::register);
@@ -125,7 +126,9 @@ public final class StudioActions {
                 // write the sidecar first then. A file save writes it only once the save has succeeded.
                 boolean live = JoybotStorage.isLive(projectId);
                 if (marksChanged && live) BookmarkStore.save(dir, proj.getBookmarksMs());
-                boolean saved = storage.save(proj);
+                com.fadcam.ui.faditor.ai.joybot.his.HisLog.marks(marksBefore, proj.getBookmarksMs());
+                boolean saved;
+                try { saved = storage.save(proj); } finally { com.fadcam.ui.faditor.ai.joybot.his.HisLog.done(); }
                 if (!saved) {
                     // Not saved = not done: never report it as a change (audit 2026-10-18 J6).
                     TOUCHED.set(new ArrayList<>());

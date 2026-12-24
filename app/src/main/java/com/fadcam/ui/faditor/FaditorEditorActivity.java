@@ -3613,7 +3613,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                     FLog.i(TAG, "AI reload: undo checkpoint recorded=" + aiStepRecorded);
                     swapInProject(reloaded, aiStepRecorded);
-                    JoyToast.done(this, aiSignal ? R.string.studio_toast_ai_edits_applied
+                    if (!jbAllUndone) JoyToast.done(this, !jbSteps.isEmpty() ? R.string.studio_toast_ai_edits_applied
                             : R.string.studio_toast_changed_elsewhere, Toast.LENGTH_SHORT).show();
                 } else {
                     // The signal was consumed above, so refusing here means the change on disk
@@ -3856,6 +3856,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             stopTransportForHistoryStep();   // as Undo does: the refresh after a change runs on a paused editor
             boolean sameRequest = request.equals(jbLiveRequest) && undoManager.getUndoCount() == jbLiveUndoCount;
             if (!sameRequest) undoManager.recordAiCheckpoint(label);
+            else undoManager.renameTopAi(label);
             // The step this write lands in (new, or the request's own) is on top either way.
             swapInProject(next, true);
             saveProjectNow();
@@ -19749,12 +19750,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 (int) (32 * dp), android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
         row.addView(numberView, numLp);
 
+        // Joybot's own steps carry his face and read violet; the person's stay the neutral near-white (owner, 12-23: "what
+        // I'm doing that are mine versus his"). Another room's work brought in is a snapshot step too, but the person's.
+        boolean joybot = aiOrigin && description.startsWith("Joybot");
+        if (joybot) {
+            android.widget.ImageView face = new android.widget.ImageView(this);
+            face.setImageResource(R.drawable.joybot_smile);
+            face.setContentDescription("Joybot");
+            android.widget.LinearLayout.LayoutParams faceLp = new android.widget.LinearLayout.LayoutParams((int) (22 * dp), (int) (22 * dp));
+            row.addView(face, faceLp);
+        }
         TextView descView = new TextView(this);
         descView.setText(description);
         descView.setTextSize(13);
-        // AI steps read violet; the user's own steps stay the neutral near-white.
-        descView.setTextColor(aiOrigin ? Studio.GUIDE : Studio.INK_DIM);
-        descView.setMaxLines(1);
+        descView.setTextColor(joybot ? Studio.GUIDE : Studio.INK_DIM);
+        descView.setMaxLines(joybot ? 3 : 1);
         descView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         android.widget.LinearLayout.LayoutParams descLp = new android.widget.LinearLayout.LayoutParams(
                 0, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f);

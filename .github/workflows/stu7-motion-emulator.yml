@@ -247,6 +247,7 @@ jobs:
             doors) CLASSES=com.fadcam.joyfolder.studio.OtherAppsDoorsTest ;;
             longday) CLASSES=com.fadcam.ui.faditor.motion.emu.JoybotLongDayTest ;;
             crashcard) CLASSES=com.fadcam.ui.faditor.motion.emu.CrashCardTest ;;
+            undonames) CLASSES=com.fadcam.ui.faditor.motion.emu.JoybotUndoNamesTest ;;
             webcards) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioWebCardsTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;

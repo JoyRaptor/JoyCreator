@@ -28,6 +28,6 @@
     <string name="btn_stay_here">Stay here</string>
     <string name="btn_stop_and_exit">Stop and exit</string>
     <string name="btn_take_me_to_bake">Take me to Bake</string>
-    <string name="btn_undo_from_here">Undo from here</string>
+    <string name="btn_undo_from_here">Undo Joybot from here</string>
     <string name="btn_write_the_json">Save the file</string>
 </resources>

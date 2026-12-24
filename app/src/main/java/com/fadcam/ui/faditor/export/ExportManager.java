@@ -2454,10 +2454,7 @@ public class ExportManager {
 
     /** Free bytes where exports are written (the smaller of the app's two places), or -1 when unknown. */
     private long freeBytes() {
-        long free = context.getFilesDir().getUsableSpace();
-        File ext = context.getExternalFilesDir(null);
-        if (ext != null && ext.getUsableSpace() > 0L) free = Math.min(free, ext.getUsableSpace());
-        return free > 0L ? free : -1L;
+        return ExportSpace.freeIn(context.getFilesDir(), context.getExternalFilesDir(null));
     }
 
     /** What this project's film writes per second at its own size, rate and quality. */

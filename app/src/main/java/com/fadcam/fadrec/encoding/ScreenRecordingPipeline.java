@@ -897,6 +897,7 @@ public class ScreenRecordingPipeline {
             startAudioRecordingLoop();
             startAudioEncodingLoop();
         }
+        if (glInitialized) glRenderHandler.postDelayed(stillScreen, STILL_MS);
         
         // FLog.d(TAG, "Screen recording started");
     }
@@ -906,6 +907,29 @@ public class ScreenRecordingPipeline {
      * to the screen's shape at the file's own pixels and laid sideways into the file. Needs the GL renderer (the direct
      * path cannot turn a picture); without it the old behaviour stays.
      */
+    private static final long STILL_MS = 1000L;
+
+    /**
+     * A still screen gives no pictures. It is drawn again after a second without one, or the film has pieces with nothing to see:
+     * Android's own player takes such a piece for the end of the film, and the last picture says nothing of how long it stood.
+     */
+    private final Runnable stillScreen = new Runnable() {
+        @Override public void run() {
+            GLWatermarkRenderer r = glWatermarkRenderer;
+            if (isStopped || !isRecording || r == null) return;
+            long still = recordingClock.sinceDrawnMs();
+            if (still >= STILL_MS && !recordingClock.isPaused()) {
+                try {
+                    r.renderFrame(true);
+                } catch (RuntimeException e) {
+                    FLog.w(TAG, "The still screen could not be drawn again", e);
+                }
+                still = 0;
+            }
+            glRenderHandler.postDelayed(this, Math.max(100, STILL_MS - still));
+        }
+    };
+
     private void startFollowingTurns() {
         if (!glInitialized || glRenderHandler == null || glWatermarkRenderer == null) {
             FLog.w(TAG, "Turned screen: no GL renderer, a turned screen will be fitted as before");

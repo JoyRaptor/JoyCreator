@@ -119,8 +119,6 @@ public abstract class BaseTransparentEditorActivity extends AppCompatActivity {
             
             // Apply padding to root view to prevent content from going under bars
             v.setPadding(left, top, right, 0);
-            // This window is drawn edge to edge, so Android does not shrink it for the keyboard: the editor has to move itself.
-            onKeyboard(insets.isVisible(WindowInsetsCompat.Type.ime()) ? insets.getInsets(WindowInsetsCompat.Type.ime()).bottom : 0);
             
             // Consume insets to prevent further propagation
             return WindowInsetsCompat.CONSUMED;
@@ -149,9 +147,6 @@ public abstract class BaseTransparentEditorActivity extends AppCompatActivity {
         FLog.d("BaseTransparentEditor", "Window configured for proper inset handling");
     }
     
-    /** The keyboard covers so many pixels at the bottom of this screen now; 0 when it is away. */
-    protected void onKeyboard(int height) { }
-
     /**
      * Get the layout resource ID for this editor.
      * Must be implemented by subclasses.

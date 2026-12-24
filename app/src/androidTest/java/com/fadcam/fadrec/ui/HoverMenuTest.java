@@ -278,7 +278,7 @@ public class HoverMenuTest extends HoverCase {
         until("the time runs", 5000, () -> !rig.words(C.TIMER).equals(first));
         rig.shot("10_menu_recording");
         rig.closeMenu();
-        assertTrue("LOST: the tab is red during a take", warm(t, false) > 10);
+        assertTrue("LOST: the tab is red during a take", glows(t, false));
         rig.shot("11_tab_recording");
         rig.openMenu();
         say("PAUSED");
@@ -288,7 +288,7 @@ public class HoverMenuTest extends HoverCase {
         assertEquals("LOST: the time stands still while paused", held, rig.words(C.TIMER));
         rig.shot("12_menu_paused");
         rig.closeMenu();
-        assertTrue("LOST: the tab is orange while paused", warm(t, true) > 10);
+        assertTrue("LOST: the tab is orange while paused", glows(t, true));
         rig.shot("13_tab_paused");
         rig.press(C.COMPACT);
         until("the bar", 4000, () -> rig.shown(C.BAR));
@@ -476,6 +476,12 @@ public class HoverMenuTest extends HoverCase {
             }
         }
         return h;
+    }
+
+    /** The tab shows it. The fan's swells for 2.8 s and is dark for half of that: five pictures can all miss the bright part. */
+    static boolean glows(Rect r, boolean paused) {
+        for (int i = 0; i < 4; i++) if (warm(r, paused) > 10) return true;
+        return false;
     }
 
     /** Pixels of the tab in the take's red or the pause's orange. */

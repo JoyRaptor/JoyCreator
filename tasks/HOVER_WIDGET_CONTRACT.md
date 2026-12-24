@@ -40,6 +40,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **M4** Three sections that fold: Quick access (open at first), Project, Drawing tools (both folded at first).
 - **M5** The compact bar can be dragged by its body, and the tab goes along.
 - **M6** Every icon has a hover label or its word under it.
+- **M7** The full menu can be dragged by any part of it, a row too, and the tab goes along (12-24). Too tall for the screen, it scrolls up and down and drags sideways.
 
 ## The compact bar
 
@@ -88,6 +89,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **O10** Snap guides: lines appear at the middle and the safe edges and pull gently; a switch turns them off.
 - **O11** Undo takes back an added or deleted text, an added shape, a move, a size and a turn, one step each; redo puts them back, also after the widget was closed.
 - **O12** The handles catch a fingertip: a finger 20 dp beside one still takes hold of it.
+- **O13** The background of words is behind them, set left, middle or right (12-24).
 
 ## Layers
 
@@ -119,6 +121,7 @@ rebuild may add, and may do a thing in fewer touches; the old widget stays selec
 - **J4** New project from the list. The old one stays.
 - **J5** Delete one, after a question. Delete all, after a question, then a fresh one starts.
 - **J6** Projects from FadCam's old folder still open.
+- **J7** Open another drawing or page and the menu shows its own board, pen, colour and width (12-24).
 
 ## The webcam bubble
 
@@ -179,14 +182,14 @@ A rebuild fixes these. Nothing here is changed before the tests above exist. 1 t
 2. (mended) Adding a shape could not be undone; neither could moving, sizing or turning a thing, or deleting words.
 3. (mended) After the text editor closed, the drawing layer caught touches even if drawing was off.
 4. (mended) A tap could pick a thing that was undone and was no longer there to see.
-5. The board and tool buttons do not follow when another project is opened.
+5. (mended) The board and tool buttons do not follow when another project is opened.
 6. (mended) The handles are drawn 16 pixels big and could be caught only right on them; now a fingertip near one catches it.
-7. Many of its messages are English only.
+7. (mended) Many of its messages are English only.
 8. (mended) With the tab on the left edge, a tap on it did not close the menu: the menu's invisible margin lies over the tab.
 9. (mended) With the tab in the middle, the open menu covered the tab completely, so there was nothing to close it with.
-10. The full menu cannot be dragged by its body; only the compact bar can.
+10. (mended) The full menu could not be dragged by its body; only the compact bar can.
 11. (mended) The Snap guides switch said Off at first while the guides were on, so the first tap did nothing you could see.
-12. Words aligned left or right with a background: the background sits beside the words, not behind them.
+12. (mended) Words aligned left or right with a background: the background sits beside the words, not behind them.
 13. (mended) A shape picked with Select did not move when you dragged it, though words did. Holding a finger on the shape while drawing does move it.
 14. (mended) At its smallest size the webcam bubble cut off its own Close button.
 15. (mended) A visualiser box narrower than about nine tenths of the screen cut off its own buttons: Close goes first, then full screen and the phone's sound.

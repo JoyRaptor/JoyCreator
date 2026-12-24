@@ -127,7 +127,7 @@ public class LayerPanelOverlay {
         this.page = page;
         this.windowManager = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
         this.dragTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-        this.minimizeButton = new MinimizableOverlayButton(context, "Layers");
+        this.minimizeButton = new MinimizableOverlayButton(context, context.getString(com.fadcam.R.string.remote_layers));
         this.minimizeButton.setOnButtonActionListener(new MinimizableOverlayButton.OnButtonActionListener() {
             @Override
             public void onExpandRequested() {

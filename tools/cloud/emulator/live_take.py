@@ -68,6 +68,15 @@ def takes():
     return [(int(a), int(b)) for a, b in re.findall(r"Puppet take (\d+)\.\.(\d+)ms", sh("logcat -d"))]
 
 
+def closing(lifted):
+    """Seconds from the finger lifting to the take's end in the app, and the stalls the app told of on the way."""
+    log = sh("logcat -d -v epoch")
+    ends = [float(m) for m in re.findall(r"^\s*(\d+\.\d+).*Puppet take", log, re.M)]
+    slow = [(round(float(t) - lifted, 2), int(n)) for t, n in re.findall(r"^\s*(\d+\.\d+).*Skipped (\d+) frames", log, re.M)]
+    say("INFO", "stalls (seconds from the finger lifting, frames): %s" % slow)
+    return ends[-1] - lifted if ends else 99
+
+
 def ways(keys, lo, hi):
     """How far each number of the pose travels between two times."""
     poses = [at(keys, t) for t in range(lo, hi + 1, 33)]
@@ -100,11 +109,13 @@ def run():
     # the first take
     sh("logcat -c")
     took = sweep(one, True)
+    lifted = float(sh("date +%s.%3N").strip())
     time.sleep(1)
     still = not playing()
     shot("after_take_one")
     first, said = keys_of(), takes()
-    check(still and bool(said) and said[0][1] < 7000, "letting go stops the film the take started, before its end")
+    late = closing(lifted)
+    check(still and late < 1.5, "letting go ends the take and stops the film it started (%.2f s after)" % late)
     say("INFO", "a drag of %.1f s; takes %s; %d keys at %s" % (took, said, len(first), [k[0] for k in first]))
     if not check(len(said) == 1 and said[0][1] - said[0][0] > 500 and len(first) > 3, "playing the pin live makes one take with keys"):
         return

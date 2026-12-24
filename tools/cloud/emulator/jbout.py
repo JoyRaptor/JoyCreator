@@ -850,8 +850,8 @@ def sent_png(what):
         tap_xy(low.cx, low.cy)
     time.sleep(20)
     step("sent " + what, expect_jb=False)
-    new = [f.strip() for f in sh("run-as %s find . -path '*jb-board-export*' -name '*.png' -newer jbo_sent_mark" % PKG).split("\n")
-           if f.strip().endswith(".png") and "jbpaper" not in f]
+    new = [f.strip() for f in sh("run-as %s find files/faditor/projects -name 'picture-*.png' -newer jbo_sent_mark" % PKG).split("\n")
+           if f.strip().endswith(".png")]
     say("INFO", "[%s] pictures written: %s" % (what, new[:6]))
     got = adb("exec-out", "run-as", PKG, "cat", "'%s'" % new[-1], raw=True) if new else None
     if got and got[:4] != b"\x89PNG":
@@ -1009,6 +1009,7 @@ def walk_collage():
             same = ea[:3] == eb[:3] and off == 0
         check(same, "the exported picture is the same before and after reopening")
 
+    check(reopen(), "opens again for the last pull")   # a fresh screen: the export's sheet is out of the way
     distort(int(w * .05), -int(h * .04), "killed")    # killed with a fresh pull still open
     held = pixels()
     key("KEYCODE_HOME")

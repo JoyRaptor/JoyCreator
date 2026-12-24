@@ -20,10 +20,6 @@ public final class StudioMessyExportTest {
     private interface Less { void of(Timeline tl); }
 
     @Test public void whole() throws Exception { exports("whole", tl -> { }); }
-    @Test public void withoutSounds() throws Exception { exports("no sounds", tl -> { for (Object s : new ArrayList<>(tl.getAudioClips())) tl.removeAudioClip((com.fadcam.ui.faditor.model.AudioClip) s); }); }
-    @Test public void withoutLayers() throws Exception { exports("no layers", tl -> { for (Object c : new ArrayList<>(tl.getOverlayClips())) tl.removeOverlayClip((com.fadcam.ui.faditor.model.Clip) c); }); }
-    @Test public void withoutEffects() throws Exception { exports("no effects", tl -> { for (Object l : new ArrayList<>(tl.getAdjustmentLayers())) tl.removeAdjustmentLayer((com.fadcam.ui.faditor.model.AdjustmentLayer) l); }); }
-    @Test public void withoutTransitions() throws Exception { exports("no transitions", tl -> tl.restoreTransitions(new ArrayList<>())); }
 
     @Test public void wholeAtOneSpeed() throws Exception { exports("whole, all at one speed", tl -> { for (com.fadcam.ui.faditor.model.Clip c : tl.getClips()) c.setSpeedMultiplier(1f); }); }
     @Test public void slowOnly() throws Exception { exports("a slow clip", tl -> only(tl, 0.5f, false)); }

@@ -216,7 +216,10 @@ public final class StudioTransitionTapTest {
         AtomicInteger draws = new AtomicInteger();
         android.view.ViewTreeObserver.OnDrawListener l = draws::incrementAndGet;
         onMain(() -> a.getWindow().getDecorView().getViewTreeObserver().addOnDrawListener(l));
+        long cpu = android.os.Process.getElapsedCpuTime();
         Thread.sleep(5000);
+        cpu = android.os.Process.getElapsedCpuTime() - cpu;
+        MotionEmu.log("INFO  left alone for 5 s: " + cpu + " ms of processor, " + draws.get() + " frames drawn");
         onMain(() -> a.getWindow().getDecorView().getViewTreeObserver().removeOnDrawListener(l));
         check("no card moves in a closed bar", moving[0] == 0, moving[0] + " of " + moving[1]);
         check("an editor left alone draws next to nothing", draws.get() < 25, draws.get() + " frames in 5 s");

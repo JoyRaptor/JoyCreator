@@ -16303,8 +16303,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             // SPEC_20260829_AUDIO_SYNC_TRUTH §3.4: playhead DRAWN offset by output latency so spike crosses at speaker time.
             setPlayheadPositionMsWithLatency(timelineMs);
-            // displayTimeMs for caption/overlay clocks is clip-local
+            // displayTimeMs for caption/overlay clocks is clip-local: local to the clip UNDER THE PLAYHEAD. In the tick
+            // the player runs past a cut before its window changes (up to 48 ms), its position is still the clip's before:
+            // counted from the next clip's start, everything timed to the film was drawn at the wrong moment for that tick,
+            // and a live take got keys seconds ahead (4 s clips: 4019 read as 8019, emulator run 51552342158).
             displayTimeMs = playerManager.getCurrentPosition();
+            if (Math.abs(getAbsolutePlayheadMs(displayTimeMs) - timelineMs) > 1) {
+                displayTimeMs = segmentRelativeForAbsolute(timelineMs);
+            }
             // Ensure the edit is honoured: if the engine reports past the window's
             // trimmed duration (clipping failure), the timelineMs above will have already
             // advanced the segment; if it somehow stays past outPoint within the same

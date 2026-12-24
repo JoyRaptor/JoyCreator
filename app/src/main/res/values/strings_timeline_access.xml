@@ -20,6 +20,9 @@
     <item name="tla_previous_cut" type="id" />
     <item name="tla_next_mark" type="id" />
     <item name="tla_previous_mark" type="id" />
+    <item name="tla_key_here" type="id" />
+    <item name="tla_key_louder" type="id" />
+    <item name="tla_key_quieter" type="id" />
 
     <string name="tla_playhead">Playhead</string>
     <string name="tla_film_heading">Film, %1$s</string>
@@ -49,7 +52,35 @@
     <string name="tla_stitched">Goes with the film clip above it</string>
     <string name="tla_follows">Follows %1$s</string>
 
+    <!-- keyframes: said after the thing they belong to -->
+    <plurals name="tla_keys">
+        <item quantity="one">%1$d keyframe</item>
+        <item quantity="other">%1$d keyframes</item>
+    </plurals>
+    <!-- "Keyframe 2 of 3, position and size. At 3.5 seconds" -->
+    <string name="tla_key">Keyframe %1$d of %2$d, %3$s. At %4$s</string>
+    <string name="tla_key_volume">Volume %1$d percent</string>
+    <string name="tla_key_position">position</string>
+    <string name="tla_key_size">size</string>
+    <string name="tla_key_rotation">rotation</string>
+    <string name="tla_key_opacity">opacity</string>
+    <string name="tla_key_volume_name">volume</string>
+    <string name="tla_key_scroll">scroll</string>
+    <string name="tla_key_zoom">zoom</string>
+    <string name="tla_key_outline">outline</string>
+    <string name="tla_key_glow">glow</string>
+    <string name="tla_key_shadow">shadow</string>
+    <string name="tla_key_look">look</string>
+
     <string name="tla_do_pick">pick</string>
+    <string name="tla_do_key_go">go to it</string>
+    <string name="tla_do_key_here">Bring to the playhead</string>
+    <string name="tla_do_key_louder">Louder</string>
+    <string name="tla_do_key_quieter">Quieter</string>
+    <!-- the diamond beside a slider -->
+    <string name="tla_do_key_curve">How it eases</string>
+    <string name="tla_on_key">On a keyframe</string>
+    <string name="tla_no_key">No keyframe here</string>
     <string name="tla_do_earlier">Earlier</string>
     <string name="tla_do_later">Later</string>
     <string name="tla_do_front_earlier">Start earlier</string>

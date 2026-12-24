@@ -236,7 +236,7 @@ public final class LayerRowRenderer {
 
     /** Bucket tolerance for consolidating property key times into ONE row diamond — matches
      *  the drawer's on-key tolerance so an X and a Y key from the same gesture read as one. */
-    static final long KF_CONSOLIDATE_TOLERANCE_MS = 66L;
+    static final long KF_CONSOLIDATE_TOLERANCE_MS = RowKeys.TOGETHER_MS;
 
     // ── B3 solo + B4 meters: session state the HOST drives, the renderer only READS ────
     /**

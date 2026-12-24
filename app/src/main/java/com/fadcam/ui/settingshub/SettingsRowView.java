@@ -59,7 +59,7 @@ final class SettingsRowView extends LinearLayout {
         col.addView(title, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         line = SettingsViews.line(c, 12f, Studio.INK_FAINT, false, Type.REGULAR);
         line.setSingleLine(false);
-        line.setMaxLines(2);
+        line.setMaxLines(getResources().getConfiguration().fontScale > 1.1f ? Integer.MAX_VALUE : 2);   // big letters: every word (ACC-1c)
         line.setEllipsize(TextUtils.TruncateAt.END);
         line.setLineSpacing(0, 1.15f);
         LayoutParams lLp = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);

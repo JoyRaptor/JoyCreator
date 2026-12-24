@@ -10376,7 +10376,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final VolumeState after = new VolumeState(before.owner);
         if (after.same(before)) return;
         applyVolumeState(after);
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tail_move_keyframe),
+        undoManager.recordAction(new EditActions.LambdaAction(getString(kfShiftName()),
                 () -> applyVolumeState(after), () -> applyVolumeState(before)));
     }
 
@@ -21097,6 +21097,47 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 deleteSelectedSegment();
             }
 
+            @Override public long stepMs() { return scrubIncrementOn ? scrubIncrementStepMs : 0L; }
+
+            /** A clip's keys are kept whole ({@link com.fadcam.ui.faditor.model.ClipKeys}); a row's go the way a dragged diamond goes. */
+            @Override public boolean keys(@NonNull com.fadcam.ui.faditor.layers.TimedItem item, boolean deletes, @NonNull Runnable change) {
+                if (pickLocked(item.getId())) return false;
+                Clip c = item.getClip();
+                if (c == null) {
+                    kfShiftDeletes = deletes;
+                    com.fadcam.ui.faditor.layers.LayerGestureController.Callback row = layerGestureCallback();
+                    row.onItemKeyframeShiftBegin(item);
+                    boolean readyMade = item.getTextOverlay() != null && item.getTextOverlay().hasPresetOwnedKeys();
+                    String was = readyMade ? com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(item.getTextOverlay().getKeyframes()).toString() : null;
+                    change.run();
+                    if (readyMade && !was.equals(com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(item.getTextOverlay().getKeyframes()).toString())) {
+                        item.getTextOverlay().keepPresetKeysAsPlain();      // changed by hand, it is the person's own
+                    }
+                    row.onItemKeyframeShiftCommitted(item);
+                    kfShiftDeletes = false;
+                    return true;
+                }
+                final com.fadcam.ui.faditor.model.ClipKeys before = com.fadcam.ui.faditor.model.ClipKeys.of(c);
+                final String was = keysNow(item);
+                change.run();
+                if (was.equals(keysNow(item))) return true;
+                final com.fadcam.ui.faditor.model.ClipKeys after = com.fadcam.ui.faditor.model.ClipKeys.of(c);
+                undoManager.recordAction(new EditActions.LambdaAction(getString(deletes ? R.string.studio_label_delete_keyframe
+                        : R.string.studio_tail_move_keyframe), () -> after.restore(c), () -> before.restore(c)));
+                clipMembershipChanged = false;
+                refreshEditorAfterUndoRedo();
+                scheduleAutoSave();
+                return true;
+            }
+
+            @NonNull private String keysNow(@NonNull com.fadcam.ui.faditor.layers.TimedItem item) {
+                StringBuilder b = new StringBuilder();
+                for (com.fadcam.ui.faditor.layers.KeyMoments.Moment m : com.fadcam.ui.faditor.layers.KeyMoments.of(item, 0L, Long.MAX_VALUE / 4)) {
+                    b.append(m.timeMs()).append(m.what()).append(m.volume()).append(' ');
+                }
+                return b.toString();
+            }
+
             @Nullable @Override public String follows(@NonNull String id) {
                 com.fadcam.ui.faditor.model.LinkFollower me = followerById(id);
                 com.fadcam.ui.faditor.model.SpaceLink link = me == null ? null : me.getSpaceLink();
@@ -23902,9 +23943,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (item.getAudioClip() != null && kfShiftVolumeBefore != null) {
                     recordVolumeKeyDrag(kfShiftVolumeBefore);
                 } else if (item.getTextOverlay() != null && kfShiftOverlayBefore != null) {
-                    recordOverlayMenuUndo(item.getTextOverlay(), kfShiftOverlayBefore, getString(R.string.studio_tail_move_keyframe));
+                    recordOverlayMenuUndo(item.getTextOverlay(), kfShiftOverlayBefore, getString(kfShiftName()));
                 } else if (item.getSprite() != null && kfShiftSpriteBefore != null) {
-                    recordSpriteMenuUndo(item.getSprite(), kfShiftSpriteBefore, getString(R.string.studio_tail_move_keyframe));
+                    recordSpriteMenuUndo(item.getSprite(), kfShiftSpriteBefore, getString(kfShiftName()));
                 } else if (kfShiftSetOf(item) != null && kfShiftSetBefore != null) {
                     recordKeySetDrag(kfShiftSetOf(item), kfShiftSetBefore);
                 }
@@ -23925,6 +23966,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable private com.fadcam.ui.faditor.model.TextOverlayItem.TransformSnapshot kfShiftOverlayBefore;
     @Nullable private com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot kfShiftSpriteBefore;
     @Nullable private VolumeState kfShiftVolumeBefore;
+    /** The screen reader is deleting a keyframe, not moving one: what Undo calls the step. */
+    private boolean kfShiftDeletes;
+    private int kfShiftName() { return kfShiftDeletes ? R.string.studio_label_delete_keyframe : R.string.studio_tail_move_keyframe; }
     @Nullable private com.fadcam.ui.faditor.keyframe.KeyframeSet kfShiftSetBefore;
 
     /** The keys behind the diamonds of a picture-in-picture, an effect layer or a visualizer. */
@@ -23941,7 +23985,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                   @NonNull com.fadcam.ui.faditor.keyframe.KeyframeSet before) {
         final com.fadcam.ui.faditor.keyframe.KeyframeSet after = live.copy();
         if (com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(after).equals(com.fadcam.ui.faditor.keyframe.KeyframeCodec.toJson(before))) return;
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_tail_move_keyframe),
+        undoManager.recordAction(new EditActions.LambdaAction(getString(kfShiftName()),
                 () -> { live.copyFrom(after); syncTimelineOverlays(); refreshOverlayPreview(); },
                 () -> { live.copyFrom(before); syncTimelineOverlays(); refreshOverlayPreview(); }));
         refreshOverlayPreview();

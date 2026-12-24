@@ -942,6 +942,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 () -> labSection, this::showSection, () -> scrubHeld || clipDragFrom >= 0);
         benchScroll.setVerticalScrollBarEnabled(false);
         benchBody = new LinearLayout(this);
+        com.fadcam.ui.TouchDelegates.growAll(benchBody, 48);
         benchBody.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (9 * d);
         benchBody.setPadding(pad, (int) (6 * d), pad, (int) (6 * d));
@@ -1092,6 +1093,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         top.addView(saveBtn);
         syncSaveBtn();
         space(top, d, 5);
+        com.fadcam.ui.TouchDelegates.growAll(top, 48);
         return top;
     }
 
@@ -1477,6 +1479,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         row.addView(diffBtn);
 
         space(row, d, 4);
+        com.fadcam.ui.TouchDelegates.growAll(row, 48);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(row);

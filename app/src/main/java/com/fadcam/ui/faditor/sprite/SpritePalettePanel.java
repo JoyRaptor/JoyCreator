@@ -204,6 +204,7 @@ public class SpritePalettePanel extends FrameLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.BOTTOM;
         addView(panel, lp);
+        com.fadcam.ui.TouchDelegates.growAll(panel, 48);   // small buttons, room round them (ACC-1d)
 
         // Grab handle: drag up/down past half a detent = snap between detents.
         FrameLayout grip = new FrameLayout(ctx);

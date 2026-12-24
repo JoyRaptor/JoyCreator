@@ -539,6 +539,8 @@ public class ShareInActivity extends AppCompatActivity {
                         + " already have, or not a drawing JoyBrush can read.\n");
             } else if (s.home == ShareInRoute.Home.LOOK && openLookIn(s) == null) {
                 sb.append("   A look: find it in your Library under Supplies.\n");
+            } else if (s.home == ShareInRoute.Home.PALETTE) {
+                sb.append("   A colour set: it shows under the colour wheel in JoyBrush.\n");
             }
             String line = sb.toString().trim();
             if (line.indexOf('\n') < 0) lines.add(line);

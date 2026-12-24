@@ -685,8 +685,8 @@ def walk_palette():
     def panel():
         tap("tap to pick, or drag", wait=3)
 
-    def heading(name):
-        n = find("%s: rename or delete" % name, ui())
+    def heading():
+        n = find(": rename or delete this set", ui())   # (the emulator's keyboard may double a letter of a name)
         if n:
             tap_xy(n.cx, n.cy)
             time.sleep(2)
@@ -710,14 +710,15 @@ def walk_palette():
     c = chips("My colours")
     if c:
         swipe(c[0].cx, c[0].cy, c[0].cx, c[0].cy, 900)
-        time.sleep(2)
-    check(len(chips("My colours")) == 1, "a held chip is taken out (%d chips)" % len(chips("My colours")))
-    step("colour taken out", look=True)
-    check(tap("Undo", None, True, 3), "and offers Undo")
+    n = ui()                                             # the banner does not wait: its Undo is taken from the same look
+    undone = tap("Undo", n, True, 3)
+    left = len([x_ for x_ in n if x_.desc.startswith("Use this colour from My colours")])
+    check(left == 1, "a held chip is taken out (%d chips)" % left)
+    check(undone, "and offers Undo")
     if not find("Make a colour set", ui()):
         panel()
     check(len(chips("My colours")) == 2, "Undo puts it back (%d chips)" % len(chips("My colours")))
-    check(heading("My colours"), "the set's name opens its choices")
+    check(heading(), "the set's name opens its choices")
     step("set choices", look=True)
     check(tap("Rename", None, True), "Rename is there")
     sh("input text Dusk")
@@ -728,13 +729,12 @@ def walk_palette():
         panel()
     check(len(chips("Dusk")) == 2, "renamed to Dusk with both colours (%d)" % len(chips("Dusk")))
     step("renamed", look=True)
-    heading("Dusk")
-    check(tap("Delete set", None, True, 3), "Delete set is there")
-    if not find("Make a colour set", ui()):
-        panel()
-    check(not chips("Dusk"), "the set is gone")
-    step("deleted", look=True)
-    check(tap("Undo", None, True, 3), "and offers Undo")
+    heading()
+    check(tap("Delete set", None, True, 1), "Delete set is there")
+    n = ui()
+    undone = tap("Undo", n, True, 3)
+    check(not [x_ for x_ in n if x_.desc.startswith("Use this colour from Dusk")], "the set is gone")
+    check(undone, "and offers Undo")
     if not find("Make a colour set", ui()):
         panel()
     check(len(chips("Dusk")) == 2, "Undo brings the set back (%d)" % len(chips("Dusk")))
@@ -775,14 +775,18 @@ def walk_palette():
     pick_brush("Ink")
     swipe(int(w * .25), y, int(w * .85), y, 900)
     time.sleep(3)
-    n = layer_menu()
+
+    def options():                                       # of the layer in hand, the one just painted
+        open_layers()
+        return menu_tap("tap again for its options")
+    check(options(), "the layer's options open")
     check(menu_tap("Layer opacity", 1.5), "the layer's opacity slider is there, and a tap halves it")
     step("half layer", look=True)
     tap("Done: close the layer options")
     if find("Add a layer above", ui()):
         tap("Layers", None, True)
     eyedrop_at(int(w * .6), y, dens, "a see-through layer")
-    n = layer_menu()
+    check(options(), "the options open again")
     if check(menu_tap("Blend: "), "the layer's blend list opens"):
         check(menu_tap("Blend mode Multiply"), "Multiply is there")
     step("multiply", look=True)

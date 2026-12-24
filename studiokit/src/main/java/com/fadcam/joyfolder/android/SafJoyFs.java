@@ -83,15 +83,35 @@ public final class SafJoyFs implements JoyFs {
         if (rel == null) rel = "";
         String cached = idByPath.get(rel);
         if (cached != null) return cached;
-        String parentId = idOf(Placement.parentOf(rel));
-        if (parentId == null) return null;
+        List<Row> kids = children(Placement.parentOf(rel));
+        if (kids == null) return null;
         String name = Placement.nameOf(rel);
         String id = null;
-        for (Row r : query(parentId)) {   // the whole listing is kept: asked for 2,000 files one by one it was made 2,000 times
+        for (Row r : kids) {   // the whole listing is kept: asked for 2,000 files one by one it was made 2,000 times
             idByPath.put(Placement.join(Placement.parentOf(rel), r.name), r.id);
             if (r.name.equals(name)) id = r.id;
         }
         return id;
+    }
+
+    /**
+     * What is in a folder, or null when there is no such folder. A remembered address outlives its folder: deleted in a file
+     * manager while the app was open, "Trip" gave no answer from then on, and nothing could be put back or saved there until
+     * the app was closed (12-24). It is looked for again from above; one that is there and does not answer is still an error.
+     */
+    private synchronized List<Row> children(String relDir) throws IOException {
+        String id = idOf(relDir);
+        if (id == null) return null;
+        try {
+            return query(id);
+        } catch (IOException e) {
+            if (relDir == null || relDir.isEmpty()) throw e;
+            forget(relDir);
+            String again = idOf(relDir);
+            if (again == null) return null;
+            if (again.equals(id)) throw e;
+            return query(again);
+        }
     }
 
     private synchronized void forget(String rel) {
@@ -133,9 +153,9 @@ public final class SafJoyFs implements JoyFs {
     @Override
     public List<Entry> list(String relDir) throws IOException {
         List<Entry> out = new ArrayList<>();
-        String id = idOf(relDir);
-        if (id == null) return out;
-        for (Row r : query(id)) {
+        List<Row> kids = children(relDir);
+        if (kids == null) return out;
+        for (Row r : kids) {
             synchronized (this) {
                 idByPath.put(Placement.join(relDir, r.name), r.id);
             }
@@ -147,10 +167,10 @@ public final class SafJoyFs implements JoyFs {
     @Override
     public Entry stat(String rel) throws IOException {
         if (rel == null || rel.isEmpty()) return new Entry("", true, 0, 0);
-        String parentId = idOf(Placement.parentOf(rel));
-        if (parentId == null) return null;
+        List<Row> kids = children(Placement.parentOf(rel));
+        if (kids == null) return null;
         String name = Placement.nameOf(rel);
-        for (Row r : query(parentId)) {
+        for (Row r : kids) {
             if (r.name.equals(name)) {
                 synchronized (this) {
                     idByPath.put(rel, r.id);
@@ -325,7 +345,7 @@ public final class SafJoyFs implements JoyFs {
     /** LIB-HUNT: by document address, with one question about the one file instead of a listing of the folder before and after each step. */
     @Override
     public boolean moveAs(String rel, String newParentRel, String newName) throws IOException {
-        mkdirs(newParentRel);
+        if (idOf(newParentRel) == null) mkdirs(newParentRel);
         String was = Placement.nameOf(rel);
         Uri uri = documentUri(rel);
         if (uri == null) return false;
@@ -373,13 +393,19 @@ public final class SafJoyFs implements JoyFs {
     private String nameNow(Uri uri) {
         try (Cursor c = resolver.query(uri, new String[]{Document.COLUMN_DISPLAY_NAME}, null, null, null)) {
             return c != null && c.moveToFirst() ? c.getString(0) : null;
+        } catch (IllegalArgumentException gone) {   // how some phones say that there is no such file
+            return null;
         }
     }
 
     @Override
     public void mkdirs(String relDir) throws IOException {
         if (relDir == null || relDir.isEmpty()) return;
-        if (idOf(relDir) != null) return;
+        String known = idOf(relDir);
+        if (known != null) {
+            if (nameNow(DocumentsContract.buildDocumentUriUsingTree(tree, known)) != null) return;
+            forget(relDir);   // deleted by another app since; made again below
+        }
         String parent = Placement.parentOf(relDir);
         mkdirs(parent);
         // "clips" made again on a PC is this phone's "Clips": asked for a second one, Android makes "Clips (1)" (12-24).

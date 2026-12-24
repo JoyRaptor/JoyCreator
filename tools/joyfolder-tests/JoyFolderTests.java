@@ -1302,7 +1302,7 @@ public final class JoyFolderTests {
         check(!SpaceErrors.plainHere(new IOException("ENOSPC")).contains("share"), "nothing was shared");
         eq("your Joy Creator folder can't be reached right now", SpaceErrors.plainHere(new SecurityException("Permission Denial")));
         eq("\u201Ca.jpg\u201D wasn't saved: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg"), "why"));
-        eq("2 weren't saved: a.jpg, b.jpg. The first one: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg", "b.jpg"), "why"));
+        eq("2 weren't saved: a.jpg, b.jpg. Why: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg", "b.jpg"), "why"));
         // a refused read says so in plain words, never the system's "has no access to content://..." (12-09)
         String refused = SpaceErrors.plain(new SecurityException("com.fadcam.beta has no access to content://media/external/images/media/1"));
         check(refused.startsWith("the app it came from didn't let Joy Creator read it"), "refused read in plain words: " + refused);

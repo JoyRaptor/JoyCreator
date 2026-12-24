@@ -65,6 +65,35 @@ final class PlayerVideo implements PlayerHands.Video {
     @Override public float speed() { return a.speed; }
     @Override public boolean playsWithScreenOff() { return prefs.isBackgroundPlaybackEnabled(); }
 
+    @Override public boolean paused() { ExoPlayer p = a.player(); return p == null || !p.getPlayWhenReady(); }
+
+    @NonNull @Override public PlayerHands.Result play(boolean on) {
+        if (a.player() == null) return new PlayerHands.Result(a.getString(R.string.player_cannot_play), null);
+        boolean ended = a.player().getPlaybackState() == androidx.media3.common.Player.STATE_ENDED;
+        if (paused() != on && !(on && ended)) return new PlayerHands.Result(a.getString(on ? R.string.player_hands_playing_already : R.string.player_hands_paused_already), null);
+        if (on || a.player().isPlaying()) a.togglePlay();
+        else a.player().pause();
+        return new PlayerHands.Result(a.getString(on ? R.string.player_hands_playing : R.string.player_hands_paused), null);
+    }
+
+    @NonNull @Override public PlayerHands.Result seek(long ms) {
+        if (a.player() == null) return new PlayerHands.Result(a.getString(R.string.player_cannot_play), null);
+        final long was = positionMs(), dur = a.duration();
+        final long to = dur > 0 ? Math.max(0L, Math.min(ms, dur)) : Math.max(0L, ms);
+        PlayerHolder.getInstance().seekToPosition(to);
+        return new PlayerHands.Result(a.getString(R.string.player_hands_at, clock(to)), () -> PlayerHolder.getInstance().seekToPosition(was));
+    }
+
+    @NonNull @Override public PlayerHands.Result soundOn() {
+        if (!a.silent()) return new PlayerHands.Result(a.getString(R.string.player_hands_sound_already), null);
+        a.soundOn();
+        return new PlayerHands.Result(a.getString(R.string.player_hands_sound), null);
+    }
+
+    private static String clock(long ms) {
+        return String.format(java.util.Locale.ROOT, "%d:%02d", ms / 60_000L, ms / 1000L % 60L);
+    }
+
     @Override public int sleepMinutesLeft() {
         if (sleepAtMs <= 0L) return 0;
         return (int) Math.max(1L, (sleepAtMs - System.currentTimeMillis() + 59_999L) / 60_000L);

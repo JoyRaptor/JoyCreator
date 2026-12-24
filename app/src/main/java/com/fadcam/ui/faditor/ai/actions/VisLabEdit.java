@@ -84,7 +84,15 @@ public final class VisLabEdit {
             new Knob("opacity", "Opacity", 0, 1, 1, Collections.<String>emptyList(), false, true),
             new Knob("add", "Light blend", 0, 1, 1, Collections.<String>emptyList(), false, true),
             new Knob("res", "Detail", 0.25, 1, 1, Collections.<String>emptyList(), false, true),
-            new Knob("echo", "Under the echo", 0, 1, 1, Collections.<String>emptyList(), true, true)));
+            new Knob("echo", "Under the echo", 0, 1, 1, Collections.<String>emptyList(), true, true),
+            // types.json "layer": the panel's rows for every layer. A type's own knob of the same name comes first.
+            new Knob("react", "Reactivity", 0, 2, 1, Collections.<String>emptyList(), false, true),
+            new Knob("soft", "Softness", 0, 1, 0, Collections.<String>emptyList(), false, true),
+            new Knob("x", "Move across", -2, 2, 0, Collections.<String>emptyList(), false, true),
+            new Knob("y", "Move up", -2, 2, 0, Collections.<String>emptyList(), false, true),
+            new Knob("size", "Size", 0.1, 4, 1, Collections.<String>emptyList(), false, true),
+            new Knob("turn", "Turn", -180, 180, 0, Collections.<String>emptyList(), false, true),
+            new Knob("spin", "Spin", -0.5, 0.5, 0, Collections.<String>emptyList(), false, true)));
     private static final Knob ECHO_ON =
             new Knob("on", "On", 0, 1, 1, Collections.<String>emptyList(), true, true);
 
@@ -362,7 +370,9 @@ public final class VisLabEdit {
         List<String> refs = new ArrayList<>();
         for (int i = 0; i < layers(look).size(); i++) refs.add(String.valueOf(i + 1));
         refs.add("finish");
-        refs.add("echo");
+        // Echo only when the look has it on: "spin = 0.2" must not switch Echo on by the way.
+        JsonObject eco = obj(look, "echo");
+        if (eco != null && on(eco)) refs.add("echo");
         Target hit = null;
         Knob hitKnob = null;
         List<String> where = new ArrayList<>();

@@ -73,6 +73,12 @@ public final class AvatarRoom {
         return onUi(a -> a.joybotStack(what, how));
     }
 
+    /** One press of the room's Undo or Redo (the scene's, with a scene open): what it took back, or null when there was nothing. */
+    @Nullable
+    public static String undo(boolean again) throws Refused {
+        return onUi(a -> a.joybotUndo(again));
+    }
+
     public static void save() throws Refused {
         final CountDownLatch saved = new CountDownLatch(1);
         final AtomicReference<String> where = new AtomicReference<>();

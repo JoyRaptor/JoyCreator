@@ -970,6 +970,16 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
         if (s != null) restore(s);
     }
 
+    /** Joybot's "undo that": the room's own Undo (or Redo) once; what it took back, or null when there was nothing. */
+    @Nullable
+    String undoFromJoybot(boolean again) {
+        if (look == null || !(again ? undo.canRedo() : undo.canUndo())) return null;
+        String what = again ? undo.redoWhat() : undo.undoWhat();
+        if (again) doRedo();
+        else doUndo();
+        return what == null ? "" : what;
+    }
+
     private void restore(TlUndo.Step s) {
         try {
             JSONObject l = new JSONObject(s.look);
@@ -1885,6 +1895,10 @@ public final class TextLabActivity extends Activity implements TlKnobPanel.Host 
 
     void setWordsFromJoybot(@NonNull String w) {
         beginChange(getString(R.string.textlab_words));
+        if (look.has(TlInk.KEY)) {   // a drawing stands in for the letters: without this the new words never showed
+            look.remove(TlInk.KEY);
+            stage.run(r -> r.setInk(null));
+        }
         words = w;
         wordsBox.setText(w);
         stage.run(r -> r.setText(w.isEmpty() ? " " : w));

@@ -56,6 +56,14 @@ public final class PlayerHands {
          */
         @NonNull Result askToTrash();
         @NonNull Result keepPlayingWithScreenOff(boolean on);
+        /** False when it plays (or can't); true when it is paused. */
+        boolean paused();
+        /** Its Play and Pause button, pressed only when it isn't already so. */
+        @NonNull Result play(boolean on);
+        /** The playhead to this moment (kept inside the video); the undo puts it back. */
+        @NonNull Result seek(long ms);
+        /** The player's own silence, off again. */
+        @NonNull Result soundOn();
         /** 0 clears it. */
         @NonNull Result sleepTimer(int minutes);
         @NonNull Result setSpeed(float speed);
@@ -164,7 +172,7 @@ public final class PlayerHands {
         if (u == null) return null;
         String n = nouns.get(u);
         u.run();
-        return n == null ? "Undone." : com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(n);
+        return n == null ? "Took back the last edit made on the player's own strip." : com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(n);
     }
 
     /** The player in front, or null when none is open. */

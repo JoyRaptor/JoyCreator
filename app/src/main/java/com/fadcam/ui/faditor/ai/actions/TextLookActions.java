@@ -248,8 +248,12 @@ final class TextLookActions {
     /** A TextLab look on the shelf (built in, then the person's folder) by name: exact first, then the only one containing it. */
     @NonNull
     static cc.joycreator.textlab.TextLookShelf.Item shelfLook(@NonNull StudioCtx ctx, @NonNull String want) throws ActionError {
-        List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TlLookFiles.merged(
-                cc.joycreator.textlab.TextLookShelf.builtIn(ctx.app), cc.joycreator.textlab.TextLookShelf.inFolder(ctx.app));
+        return shelfLook(cc.joycreator.textlab.TlLookFiles.merged(
+                cc.joycreator.textlab.TextLookShelf.builtIn(ctx.app), cc.joycreator.textlab.TextLookShelf.inFolder(ctx.app)), want);
+    }
+
+    @NonNull
+    static cc.joycreator.textlab.TextLookShelf.Item shelfLook(@NonNull List<cc.joycreator.textlab.TextLookShelf.Item> shelf, @NonNull String want) throws ActionError {
         for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) if (it.name.equalsIgnoreCase(want)) return it;
         List<String> names = new ArrayList<>();
         cc.joycreator.textlab.TextLookShelf.Item hit = null;

@@ -18,6 +18,8 @@ visualizers. JoyBrush (a94933ad7): drawings, describe, layers, frames, brush and
 SpriteLab: grid, names, animations, sequences.
 
 ## What is left (rough order: owner value first)
+- **The whole list, 12-24:** every room's own buttons against his tools, what was built that day and what is left with points:
+      [REACH_PER_ROOM_20261224](../joybot/REACH_PER_ROOM_20261224.md).
 - [~] **Naming clips and layers** ("Cat 1", "Cat 2"): designed ([NAMING_DESIGN](../joybot/NAMING_DESIGN_20261014.md)).
       **Work items 1 and 3 built 11-04** (project lead authorised): optional additive `name` on `Clip`, `TextOverlayItem`
       (text and image layers), `SpriteOverlayItem`, `WaveformOverlayInstance`; saved/loaded by `ProjectStorage` (omitted

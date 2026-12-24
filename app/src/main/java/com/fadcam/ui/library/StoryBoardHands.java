@@ -13,6 +13,8 @@ public final class StoryBoardHands {
 
     /** The open board and everything Joybot can do to it. Each returns the words for the chat. */
     public interface Board {
+        /** False when there is no board yet: nothing can be changed. */
+        boolean hasBoard();
         @NonNull String name();
         int boardCount();
         int cardCount();
@@ -26,6 +28,8 @@ public final class StoryBoardHands {
         @NonNull String addNote(@NonNull String words);
         /** Opens a new note's editor on the board. */
         @NonNull String askNote();
+        /** Cards moved, taken off, noted or tagged by lines ({@link com.fadcam.joyfolder.StoryBoardLines}): one undo step. */
+        @NonNull java.util.List<String> cards(@NonNull java.util.List<String> lines) throws com.fadcam.joyfolder.StoryBoardLines.Refused;
         @NonNull String switchTo(@NonNull String name);
         /** Asks the person on the board first (Delete is always confirmed). */
         @NonNull String askToDelete();

@@ -340,7 +340,7 @@ public final class DocDrawer {
             DocLayout.Line next = li + 1 < lines.size() ? lines.get(li + 1) : null;
             int level = page.headingLevel(line);
             if (pics != null && level > 0 && !line.runs.isEmpty() && drawPicture(c, look, pics, line, level, pic, r)) continue;
-            if (line.quote > 0 && line.y < bottom) quoteBars(c, line, next, look, st, em, fill);   // a bar runs on past its line, into the gap
+            if (line.quote + line.outside > 0 && line.y < bottom) quoteBars(c, line, next, look, st, em, fill);   // a bar runs on past its line, into the gap
             if (line.y >= bottom || line.y + line.h <= top) continue;
             if (line.kind == DocLayout.LineKind.RULE) {
                 fill.setColor(look.rule);
@@ -442,7 +442,13 @@ public final class DocDrawer {
         for (int k = 0; k < line.quote; k++) {
             float in = st.quoteIndent * k + st.quoteIndent * 0.2f, x = line.rtl ? line.barRight - in - w : line.barLeft + in;
             float bottom = line.y + line.h;
-            if (next != null && next.quote > k && next.rtl == line.rtl) bottom = next.y;
+            if (next != null && (next.box == line.box ? next.quote : line.box > 0 ? 0 : next.outside) > k && next.rtl == line.rtl) bottom = next.y;
+            c.drawRect(x, line.y, x + w, bottom, fill);
+        }
+        for (int k = 0; k < line.outside; k++) {                                    // beside a callout's box, down to what follows it in the quote
+            float in = st.quoteIndent * k + st.quoteIndent * 0.2f, x = line.outRtl ? line.outRight - in - w : line.outLeft + in;
+            float bottom = line.y + line.h;
+            if (next != null && (next.box > 0 ? next.outside : next.quote) > k) bottom = next.y;
             c.drawRect(x, line.y, x + w, bottom, fill);
         }
     }

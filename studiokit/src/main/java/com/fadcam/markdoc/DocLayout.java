@@ -65,6 +65,10 @@ public final class DocLayout {
         public float left, right;
         /** The edges a quote's bars stand at: the block's own, before the quote moved its words in. */
         public float barLeft, barRight;
+        /** A callout inside quotes: how many bars run beside its box, and the page's edges they stand at. */
+        public int outside;
+        public float outLeft, outRight;
+        public boolean outRtl;
         /** Inside a callout: its type and box number; whether this is its title. */
         public String callout;
         public int box;
@@ -117,10 +121,15 @@ public final class DocLayout {
         float edge = blocks.isEmpty() ? 0 : st.margin * 0.75f;                          // room above the first line and below the last
         float y = edge;
         float pageLeft = st.margin, pageRight = Math.max(st.margin + 1, width - st.margin);
+        boolean boxRtl = false;
         for (int bi = 0; bi < blocks.size(); bi++) {
             Block b = blocks.get(bi);
             boolean boxed = b.box > 0;
-            float left = pageLeft + (boxed ? st.codePad * 1.4f : 0), right = Math.max(left + 1, pageRight - (boxed ? st.codePad : 0));
+            int outside = b.outside > 0 ? quoteDepth(b.outside, pageRight - pageLeft, st) : 0;
+            if (boxed && (bi == 0 || blocks.get(bi - 1).box != b.box)) boxRtl = startsRtl(b.spans);
+            float out0 = Math.min(st.quoteIndent * outside, (pageRight - pageLeft) / 2f);
+            float left = pageLeft + (boxRtl ? 0 : out0) + (boxed ? st.codePad * 1.4f : 0);
+            float right = Math.max(left + 1, pageRight - (boxRtl ? out0 : 0) - (boxed ? st.codePad : 0));
             float barLeft = left, barRight = right;
             int within = 0;
             if (b.within > 0) {                                                                  // a list, a table, a title in a quote
@@ -220,6 +229,10 @@ public final class DocLayout {
                 l.barLeft = barLeft;
                 l.barRight = barRight;
                 if (within > 0) l.quote = within;
+                l.outside = outside;
+                l.outLeft = pageLeft;
+                l.outRight = pageRight;
+                l.outRtl = boxRtl;
                 l.callout = b.callout;
                 l.box = b.box;
                 l.calloutTitle = b.calloutTitle;

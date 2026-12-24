@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 313 points**
+**Total open: 312 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 36 |
+| FadCam freedom | 35 |
 | Library/files/safety | 14 |
 | App-wide UI | 36 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 20 |
-| **Total** | **313** |
+| **Total** | **312** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 158.
@@ -210,12 +210,12 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (36)
+## FadCam freedom (35)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
-| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; full-screen camera and two cameras at once landed 12-23; left: recorder settings pages (three looks drawn, owner's pick), engine split) | 4 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; full-screen camera and two cameras at once landed 12-23; recorder settings pages landed 12-23; left: engine split, a phone that runs both cameras) | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes and asking once, what is left: a real phone (a dead microphone, asking once, the battery cost of Stay ready), film that stalls later in a take, the voice recorder's own microphone, a test of the two-camera recorder's no-film stop | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
@@ -1114,3 +1114,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STF-b closed (a213555208): flicks never trim, at five speeds, by finger and pen, with ends 50 ms apart (`StudioFlickTest`; the old code failed every flick; Note 9: 328 of 328 (queue 1443)). -2. Found and fixed on the way: a transition's end sprang back when let go; a tap that wavered on an end trimmed it. The rule for a new clip walked in hand-sized steps, 16 of 16
 - 2026-12-23 jb-tools BRA-1 found and closed, no row: brushes from Photoshop, Procreate and Krita draw what their files ask and say what stayed behind; Find, sets on Imported, Import… in sight (ac40b79af1; four suites green (core 3462, androidkit 1718, jb-android 1102, Studio 428), emulator walks 13/13 and 13/13, Note 9: four sets, the same set again, 500 brushes in 84 s; [before and after](screens/arriving-brushes-20261223/before_after.jpg)). New rows BRA-b (1, owner), BRA-c (3): +4
 - 2026-12-23 ACC-1, the app for someone who sees, hears or moves differently (orchestrator's ask): every room walked at the phone's biggest text with what a screen reader is told written down. Fixed the same day: words cut in Studio's tools, picking bar and filter, Capture's time, the lobby, Avatar's first cards, JoyBrush's menu and Paper sheet; Talk and Blink without a finger held down; the open stage and the chosen paper told; a paused film's sign; icon words silent; recent colours named. What is left opened as ACC-1a to ACC-1f: +15
+- 2026-12-23 FR1-f: the recorder's four settings pages are ours and show what will be saved (the owner's pick, "See it while you set it"). Mended on the way: an unchanging watermark was never in a camera film; a turned screen recording's stamp lay on its side: 4 -> 3 (-1)

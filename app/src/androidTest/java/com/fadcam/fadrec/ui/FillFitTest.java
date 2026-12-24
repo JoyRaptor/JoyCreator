@@ -124,7 +124,7 @@ public class FillFitTest extends HoverCase {
         rig.press(C.PAUSE);
         until("going on", 8000, () -> !"PAUSED".equals(prefs.getScreenRecordingState()));
         sleep(6000);
-        CameraRoomCase.turn("lock 1");
+        sideways();
         sleep(7000);
         List<File> films = stop();
         File f = films.get(0);
@@ -268,6 +268,17 @@ public class FillFitTest extends HoverCase {
             return null;
         });
         sleep(1000);
+    }
+
+    /** The home screen underneath refuses to turn; a window over it that asks to lie on its side is obeyed. */
+    private void sideways() {
+        main(() -> {
+            WindowManager.LayoutParams p = (WindowManager.LayoutParams) sheet.getLayoutParams();
+            p.screenOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+            ((WindowManager) rig.app.getSystemService(Context.WINDOW_SERVICE)).updateViewLayout(sheet, p);
+            return null;
+        });
+        until("the screen lies on its side", 10_000, () -> screen()[0] > screen()[1]);
     }
 
     private void lift() {

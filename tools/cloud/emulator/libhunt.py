@@ -47,7 +47,7 @@ def photo(path, i):
 
 def batch_trash():
     j.tap("Choose several", wait=2)
-    j.tap("Choose all", wait=3)
+    j.tap("Select all", wait=3)
     shot("all chosen")
     sh("logcat -c")
     j.tap("Trash", exact=True, wait=1.5)
@@ -120,6 +120,8 @@ def push(local):
     sh("rm -rf %s; mkdir -p %s" % (S, S))
     j.adb("push", local + "/.", S + "/", timeout=300)
     sh("chmod -R a+rwX " + S)
+    for p in ("READ", "WRITE"):     # the walk's start took the leave to read other folders away
+        sh("pm grant %s android.permission.%s_EXTERNAL_STORAGE" % (j.PKG, p))
 
 
 def walk_ten():

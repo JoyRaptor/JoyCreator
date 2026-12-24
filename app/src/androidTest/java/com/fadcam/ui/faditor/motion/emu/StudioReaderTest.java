@@ -11,6 +11,7 @@ import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
 
 import static org.junit.Assert.assertTrue;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.UiAutomation;
 import android.graphics.Bitmap;
 import android.net.Uri;
@@ -63,6 +64,9 @@ public final class StudioReaderTest {
     private static UiAutomation ui() { return MotionEmu.ins().getUiAutomation(); }
 
     @Before public void listen() {
+        AccessibilityServiceInfo i = ui().getServiceInfo();
+        i.flags |= AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;       // else the timeline cannot be found by its id
+        ui().setServiceInfo(i);
         ui().setOnAccessibilityEventListener(e -> {
             if (e.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT) said.add(String.valueOf(e.getText()));
         });
@@ -153,7 +157,7 @@ public final class StudioReaderTest {
         ask("Playhead", "Previous cut");
         check("no cut before the first is said", said("No more that way"), "" + said);
         AccessibilityNodeInfo n = thing("Playhead");
-        n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+        if (n != null) n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
         Thread.sleep(900);
         check("a swipe up is one second", playheadMs() == 1000, "" + playheadMs());
     }

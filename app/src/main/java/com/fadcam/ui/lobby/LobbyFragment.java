@@ -502,6 +502,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         reloadAsync();
         loadGlance();
         syncDrawingsOnce();
+        RoomsReady.soon(requireContext().getApplicationContext());
         requireActivity().getSupportFragmentManager().addOnBackStackChangedListener(overlayWatch);
         syncHeroMotion();
         heroRest.watch(requireContext(), () -> {

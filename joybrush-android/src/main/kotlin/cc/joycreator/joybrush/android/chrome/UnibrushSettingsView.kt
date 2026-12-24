@@ -36,6 +36,8 @@ class UnibrushSettingsView(
     private val chooseAssets: ((UnibrushAssetRequest, (List<String>?) -> Unit) -> Unit)? = null,
     private val editProfilePoints: ((TipProfileSpec, (TipProfileSpec?) -> Unit) -> Unit)? = null,
     private val onChooseSecondaryColour: (() -> Unit)? = null,
+    /** PRV-a: the bytes of a picture this brush is made of, by its path (null: names only). */
+    private val assetPng: ((String) -> ByteArray?)? = null,
     /** BRUSH-UI section K.3: draws a slider's end picture, as for the paint brushes (null: words only). */
     endPicture: ((BrushPreset, Int, Int, cc.joycreator.joybrush.core.brush.TestStroke.Part, Float?, (android.graphics.Bitmap) -> Unit) -> (() -> Unit))? = null,
     /** §L: the live stage's Clear (wipe what was drawn there), when the stage is the live one paint brushes use. */
@@ -521,6 +523,39 @@ class UnibrushSettingsView(
             if (!closed && ticket == assetRequest && result != null) structural { p -> accept(p, result.toList()) }
         } } } catch (e: Exception) { showError(e.message ?: "The images could not be loaded") }
     }
+    /** PRV-a: the pictures behind [read] as the brush prints them, in their order; drawn again when they or their reading change. */
+    private fun tipPictures(name: String, read: (BrushPreset) -> TipSources?) {
+        val png = assetPng ?: return
+        val first = read(model) ?: return
+        val side = kit.dpi(44f)
+        val line = LinearLayout(context).apply { orientation = HORIZONTAL }
+        val views = first.paths.mapIndexed { i, path ->
+            TipPictureView(context, (kit.p.sunk and 0xFFFFFF) or (0x8C shl 24), whole = true).also {
+                kit.label(it, "$name ${if (first.paths.size > 1) "${i + 1} of ${first.paths.size}" else ""}".trim() + ": " + path.substringAfterLast('/'))
+                line.addView(it, LayoutParams(side, side).apply { marginEnd = kit.dpi(4f) })
+            }
+        }
+        body.addView(HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false; addView(line) },
+            LayoutParams(MATCH, WRAP).apply { topMargin = kit.dpi(4f); bottomMargin = kit.dpi(4f) })
+        var shown: TipSources? = null
+        val refresh = refresh@{
+            val now = read(model) ?: return@refresh
+            if (now == shown || now.paths.size != views.size) return@refresh
+            shown = now
+            val ink = kit.p.drawerInk
+            val bytes = now.paths.map { try { png(it) } catch (_: Exception) { null } }
+            kotlin.concurrent.thread(name = "tip pictures", isDaemon = true) {
+                for ((i, b) in bytes.withIndex()) {
+                    val made = b?.let { TipPictures.print(it, side, ink, now.coverage, now.invert) } ?: continue
+                    views[i].post { if (!closed && shown == now) views[i].picture = made }
+                }
+            }
+            Unit
+        }
+        refreshers += refresh; refresh()
+    }
+    private data class TipSources(val paths: List<String>, val coverage: SampleCoverage, val invert: Boolean)
+
     private fun sampledControls() {
         section("Sample images")
         body.addView(chip("Choose PNGs", "Choose one to sixteen ordered PNG tip images") { request(UnibrushAssetSlot.sampledTips, model.tip.sampled?.images ?: emptyList()) { p, paths ->
@@ -528,7 +563,8 @@ class UnibrushSettingsView(
             p.copy(tip = p.tip.copy(source = "image", image = paths.first(), sampled = (p.tip.sampled ?: SampledTipSpec(paths)).copy(images = paths)))
         } })
         val sampled = model.tip.sampled ?: return
-        info("${sampled.images.size} images: ${sampled.images.joinToString { it.substringAfterLast('/') }}")
+        tipPictures("Tip picture") { p -> p.tip.sampled?.let { TipSources(it.images, it.coverage, it.invert) } }
+        if (assetPng == null) info("${sampled.images.size} images: ${sampled.images.joinToString { it.substringAfterLast('/') }}")
         body.addView(chip("Use procedural tip", "Remove sampled selection and return to the procedural tip") { structural { p -> p.copy(tip = p.tip.copy(source = "procedural", image = null, sampled = null)) } })
         choices("Image selection", SamplePick.entries, { readable(it.name) }, { model.tip.sampled!!.pick }) { pick -> edit(true) { p -> p.copy(tip = p.tip.copy(sampled = p.tip.sampled!!.copy(pick = pick))) } }
         choices("Image coverage", SampleCoverage.entries, { it.name }, { model.tip.sampled!!.coverage }) { coverage -> edit(true) { p -> p.copy(tip = p.tip.copy(sampled = p.tip.sampled!!.copy(coverage = coverage))) } }
@@ -561,6 +597,7 @@ class UnibrushSettingsView(
             number("Secondary rounding", 0f, 1f, { it.tip.dual!!.shape!!.roundness }, { p, v -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(shape = p.tip.dual!!.shape!!.copy(roundness = v)))) }, format = ::percent)
             number("Secondary thinness", -1f, 1f, { it.tip.dual!!.shape!!.aspect ?: 0f }, { p, v -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(shape = p.tip.dual!!.shape!!.copy(aspect = v)))) })
         } else {
+            tipPictures("Second tip's picture") { p -> p.tip.dual?.image?.let { TipSources(listOf(it.image), it.coverage, it.invert) } }
             choices("Secondary image coverage", SampleCoverage.entries, { it.name }, { model.tip.dual!!.image!!.coverage }) { v -> edit(true) { p -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(image = p.tip.dual!!.image!!.copy(coverage = v)))) } }
             toggle("Invert secondary image", { model.tip.dual!!.image!!.invert }) { v -> edit(true) { p -> p.copy(tip = p.tip.copy(dual = p.tip.dual!!.copy(image = p.tip.dual!!.image!!.copy(invert = v)))) } }
         }
@@ -587,6 +624,16 @@ class UnibrushSettingsView(
                     if (paths.size != 1) throw BrushException("Tip texture needs exactly one PNG")
                     put(p, get(p).copy(source = "image", image = paths.single()))
                 }
+            }
+            val grain = get(model).image?.takeIf { it.isNotBlank() }
+            cc.joycreator.joybrush.androidkit.brush.PackagedBrushGrains.choices().firstOrNull { it.fileName == grain }?.let { g ->
+                val row = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL }
+                val side = kit.dpi(44f)
+                row.addView(TipPictureView(context, (kit.p.sunk and 0xFFFFFF) or (0x8C shl 24), whole = false).apply {
+                    picture = TipPictures.grain(g.fileName, side); kit.label(this, "This tip's texture: ${g.label}")
+                }, LayoutParams(side, side).apply { marginEnd = kit.dpi(8f) })
+                row.addView(label(g.label))
+                body.addView(row, LayoutParams(MATCH, WRAP).apply { topMargin = kit.dpi(4f); bottomMargin = kit.dpi(4f) })
             }
             number("Texture scale", .05f, 64f, { get(it).scale }, { p, v -> put(p, get(p).copy(scale = v)) }, logarithmic = true)
         } else info("The document paper supplies the stroke texture image and scale.")

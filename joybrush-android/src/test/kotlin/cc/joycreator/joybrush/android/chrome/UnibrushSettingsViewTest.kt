@@ -42,6 +42,28 @@ class UnibrushSettingsViewTest {
         }
     }
 
+    /** PRV-a: a brush made of pictures shows them, printed as it reads them: dark is ink, and Invert turns it round. */
+    @Test fun aBrushOfPicturesShowsThem() {
+        val bitmap = android.graphics.Bitmap.createBitmap(intArrayOf(-0x1000000, -1, -1, -1), 2, 2, android.graphics.Bitmap.Config.ARGB_8888)
+        val png = java.io.ByteArrayOutputStream().also { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val base = UnibrushModes.presets().first()
+        val recipe = BrushRecipeEdits.withRequiredVersion(base.copy(tip = base.tip.copy(source = "image", image = "a.png",
+            sampled = SampledTipSpec(listOf("a.png", "b.png"), coverage = SampleCoverage.luminance))))
+        val asked = java.util.Collections.synchronizedList(ArrayList<String>())
+        val view = UnibrushSettingsView(ChromeKit(context), recipe, StabilizerPreference(), View(context),
+            { _, _ -> }, {}, {}, {}, { _, _ -> }, assetPng = { asked += it; png })
+        val shown = descendants(view).filterIsInstance<TipPictureView>()
+        assertEquals(listOf("Tip picture 1 of 2: a.png", "Tip picture 2 of 2: b.png"), shown.map { it.contentDescription.toString() })
+        assertEquals(listOf("a.png", "b.png"), asked.take(2))
+        val ink = 0xFF112233.toInt()
+        val print = TipPictures.print(png, 40, ink, SampleCoverage.luminance)!!
+        assertEquals(ink, print.getPixel(0, 0)); assertEquals(0, print.getPixel(1, 0) ushr 24)
+        val turned = TipPictures.print(png, 40, ink, SampleCoverage.luminance, invert = true)!!
+        assertEquals(0, turned.getPixel(0, 0) ushr 24); assertEquals(ink, turned.getPixel(1, 0))
+        assertNull(TipPictures.print(byteArrayOf(1, 2, 3), 40, ink))
+        for (g in cc.joycreator.joybrush.androidkit.brush.PackagedBrushGrains.choices()) assertNotNull(g.label, TipPictures.grain(g.fileName, 40))
+    }
+
     /** BRUSH-UI section K.1: the shared top bar, no tabs, and every group button has somewhere to go. */
     @Test fun oneListUnderTheSharedTopBar() {
         val view = sheet()

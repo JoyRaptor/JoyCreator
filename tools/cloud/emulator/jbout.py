@@ -698,6 +698,7 @@ def walk_palette():
     tap("1 of 2")
     panel()
     check(menu_tap("Make a colour set"), "a new set can be made")
+    say("INFO", "words after making it: " + note_words())
     check(len(chips("My colours")) == 1, "it holds the colour in hand (%d chips)" % len(chips("My colours")))
     step("set made", look=True)
     back()
@@ -743,8 +744,10 @@ def walk_palette():
     # brought in by Share
     open("/tmp/Sunset.palette.json", "w").write('{"name":"Sunset","colours":["#FF7A00","#C2185B","#4A148C"]}')
     push("/tmp/Sunset.palette.json", "Sunset.palette.json")
+    # from a public place, as another app's file would be (the app's own folder is refused from outside: OutsideDoor)
+    sh("cp %s/Sunset.palette.json /sdcard/Download/Sunset.palette.json" % FILES)
     sh("am start -n %s/com.fadcam.joyfolder.studio.ShareInActivity -a android.intent.action.SEND -t application/json "
-       "--eu android.intent.extra.STREAM file://%s/Sunset.palette.json" % (PKG, FILES))
+       "--eu android.intent.extra.STREAM file:///sdcard/Download/Sunset.palette.json" % PKG)
     time.sleep(6)
     n = step("shared set arrives", look=True, expect_jb=False)
     check(bool(find("colour set", n)), "a shared set is taken in and said to be a colour set")
@@ -773,12 +776,7 @@ def walk_palette():
     swipe(int(w * .25), y, int(w * .85), y, 900)
     time.sleep(3)
     n = layer_menu()
-    bar = [x_ for x_ in n if x_.desc.startswith("Opacity") or x_.text == "Opacity"]
-    sliders = [x_ for x_ in n if x_.cls == "SeekBar"]
-    if check(bool(sliders), "the layer's opacity slider is there (%d, %d labels)" % (len(sliders), len(bar))):
-        b = sliders[0].b
-        tap_xy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
-        time.sleep(1.5)
+    check(menu_tap("Layer opacity", 1.5), "the layer's opacity slider is there, and a tap halves it")
     step("half layer", look=True)
     tap("Done: close the layer options")
     if find("Add a layer above", ui()):
@@ -789,7 +787,6 @@ def walk_palette():
         check(menu_tap("Blend mode Multiply"), "Multiply is there")
     step("multiply", look=True)
     tap("Done: close the layer options")
-    back()
     if find("Add a layer above", ui()):
         tap("Layers", None, True)
     step("under multiply", look=True)

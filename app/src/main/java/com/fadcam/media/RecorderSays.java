@@ -11,7 +11,10 @@ import com.fadcam.ui.dialogkit.JoyToast;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** What a recorder tells the person while it records or as it ends: the same words from every recorder. */
+/**
+ * What a recorder tells the person while it records or as it ends: the same words from every recorder. A warning also stays
+ * as a silent notice with its time: during a lecture nobody looks at the phone.
+ */
 public final class RecorderSays {
     /** Tests only: what was said, oldest first. */
     public static final List<Integer> saidForTest = new CopyOnWriteArrayList<>();
@@ -26,6 +29,7 @@ public final class RecorderSays {
         Context app = c.getApplicationContext();
         FLog.i("RecorderSays", app.getResources().getResourceEntryName(words));
         if (saidForTest.size() < 50) saidForTest.add(words);
+        if (warn) notice(app, words);
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             try {
                 (warn ? JoyToast.warn(app, words, JoyToast.LENGTH_LONG) : JoyToast.makeText(app, words, JoyToast.LENGTH_LONG)).show();
@@ -33,6 +37,38 @@ public final class RecorderSays {
                 FLog.w("RecorderSays", "could not be shown", e);
             }
         });
+    }
+
+    private static final String CHANNEL = "recorder_says";
+
+    private static void notice(Context app, int words) {
+        try {
+            android.app.NotificationManager m = (android.app.NotificationManager) app.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (m == null) return;
+            // Somebody who gave the recorder's notification other words does not want this one to say "recording".
+            com.fadcam.SharedPreferencesManager p = com.fadcam.SharedPreferencesManager.getInstance(app);
+            if (!com.fadcam.SharedPreferencesManager.NOTIFICATION_PRESET_DEFAULT.equals(p.getNotificationPreset())) return;
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                android.app.NotificationChannel c = new android.app.NotificationChannel(CHANNEL,
+                        app.getString(R.string.recorder_says_channel), android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                c.setSound(null, null);         // it would be in the recording
+                c.enableVibration(false);
+                m.createNotificationChannel(c);
+            }
+            String said = app.getString(words);
+            android.content.Intent open = new android.content.Intent(app, com.fadcam.MainActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            m.notify(CHANNEL, words, new androidx.core.app.NotificationCompat.Builder(app, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification_icon)
+                    .setContentTitle(app.getString(R.string.recorder_says_title))
+                    .setContentText(said)
+                    .setStyle(new androidx.core.app.NotificationCompat.BigTextStyle().bigText(said))
+                    .setSilent(true).setShowWhen(true).setAutoCancel(true)
+                    .setContentIntent(android.app.PendingIntent.getActivity(app, 0, open, android.app.PendingIntent.FLAG_IMMUTABLE))
+                    .build());
+        } catch (RuntimeException e) {
+            FLog.w("RecorderSays", "no notice", e);
+        }
     }
 
     /** The microphone's own words. */

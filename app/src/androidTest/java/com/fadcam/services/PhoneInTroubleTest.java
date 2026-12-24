@@ -39,6 +39,20 @@ public class PhoneInTroubleTest {
 
     @Test public void screenPhoneFillsUp() throws Exception { full(false); }
 
+    /** The phone is switched off: the file is finished first. */
+    @Test public void switchedOff() throws Exception {
+        t.go(true, true);
+        t.filming();
+        SystemClock.sleep(8000);
+        Object care = TakeTrouble.field(TakeTrouble.service(RecordingService.class), "phoneCare");
+        android.content.BroadcastReceiver ears = (android.content.BroadcastReceiver) TakeTrouble.field(care, "ears");
+        t.rig.ins.runOnMainSync(() -> ears.onReceive(t.rig.app, new android.content.Intent(android.content.Intent.ACTION_SHUTDOWN)));
+        assertTrue("it is still recording", t.until(8, () -> !t.rig.prefs.isRecordingInProgress()));
+        SystemClock.sleep(5000);
+        List<TakeTrouble.Piece> all = t.kept();
+        assertTrue("LOST: " + all, all.size() == 1 && all.get(0).length() > 7);
+    }
+
     private void low(boolean camera) throws Exception {
         t.rig.shell("dumpsys battery unplug");
         t.rig.shell("dumpsys battery set level 40");

@@ -162,3 +162,36 @@ part. Its export puts an 8 ms fade at cut seams (`sound/SoftJoin`, `JoinFadeProc
 the same numbers, when both are on joy-creator (ours to wire).
 For E1: `AudioFxCard.equals` must take in both ends of the stretch, because `StretchCut.joined` makes two pieces one clip again only
 when their cards are equal. H2's Send goes in `SoundDesk`'s row beside Tidy (one `small(row, ...)` line; theirs or ours to add).
+
+## AUD-rec: our own recorders in step (2026-12-23 and 24)
+
+**The fault.** Films from the camera, the screen and both together carried their sound at the time it was *read*, not heard, each
+track of a file began at a 0 of its own, and the film writer moved a still screen's pictures by up to 1.5 s. On the Note 9 before:
+camera 45 to 60 ms early with up to half the clicks missing (a full encoder lost the block), later files of a split take 1.2 to
+1.3 s late, the screen 0.1 to 0.2 s late and wandering.
+
+**How it works now.**
+- `HeardClock`: when a sample was heard, from Android's own stamps (`AudioRecord.getTimestamp`); a stamp that jumps is not believed.
+- `TakeClock`: the take's one clock and its pauses. `RecordingClock` (screen) is built on it; `stamp()` keeps a pause's pictures out
+  before they are drawn.
+- `SoundFeed`: one way into the encoder for all three recorders. It cuts a block at the sample a pause begins at, fills a real hole
+  with silence (players run over a hole, and all that follows is early), and waits for a full encoder instead of losing sound.
+- `TakeZero`: one 0 per file, its first picture; a file that goes on where another ended drops nothing; a second film follows the first.
+  Waiting is limited (3 s without a picture, 4 s in all, 16 MB): a take is never lost for it.
+- `TakeFile` (screen): sound queues while a new file is opened.
+- The camera's microphone stays open in a pause on Android 10 and later; a stopped one loses count of its samples.
+- A still screen is drawn again each second, and `media3-fadcam.patch` (FragmentedMp4Writer) keeps every sample's own time and closes no
+  piece without a picture for ten seconds: Android 11's reader takes such a piece for the end of the film.
+- `LiveCutter`: a live picture begins where the film does.
+
+**Measure it.** `RecorderProofActivity` (debug builds) flashes and clicks by the phone's own clock while a recorder films it;
+`tools/cloud/emulator/recorder_sync.py measure film log latency` reads the take back. Its extras: pause, split, busy screen, the phone's
+own sound, nothing to draw on (`bare`), the old Orientation choice (`turned`). A microphone take needs the volume at 2 of 15.
+PC suites: `run-taketimes.sh`, `run-fragmenttimes.sh` (MEDIA3_PATCHED), `run-livepieces.sh`.
+
+**What stays.** A steady 30 to 60 ms late on microphone takes is most likely the phone's own microphone and speaker: with the phone's
+sound recorded from inside, the same film is right within 8 ms.
+
+**Films already made** play as they always did. Their pictures' true times can be worked out again exactly (the last picture of each
+piece stands in the next piece's start; checked on 16 of 16 flashes in four takes); how late their sound is can not. So: on bringing
+one into Studio, offer to put the pictures right on a copy, say what it does, never do it silently, and point to nudging the sound.

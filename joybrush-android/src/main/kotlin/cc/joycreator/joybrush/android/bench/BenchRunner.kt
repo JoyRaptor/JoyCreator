@@ -239,6 +239,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val stampSkip: Boolean = true,
                /** `jb_stamp_check`: each stamp stroke is drawn once more the other way at its lift and the tiles compared. */
                val stampCheck: Boolean = false,
+               /** `jb_frame_log`: every frame of each stroke is logged, a line each (FrameStats.frameLines). */
+               val frameLog: Boolean = false,
                /** `jb_wc_break_reopen` (debug builds only, like every bench extra): `wcReopenProbe` drops the line records from the reopened file on purpose; the probe must then FAIL (break-test rule). */
                val wcBreakReopen: Boolean = false,
                /** Debug-only resolved nominal stamp size; null retains the actual recipe. */
@@ -1610,6 +1612,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                         else ui.postDelayed({ if (!terminal) guarded {
                             canvas.finishFrameStats { summary -> if (!terminal) {
                                 terminal = true; ui.removeCallbacks(timeout); refusals.close()
+                                if (spec.frameLog) canvas.frameStats.frameLines().forEach { Log.i(TAG, "frame ${preset.id} $run $it") }
                                 report(preset, case, run, samples.size, summary, refusals = refusals.snapshot())
                                 ui.postDelayed({ next() }, spec.settleMs)
                             } }
@@ -1977,6 +1980,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 wcFinishCheck = intent.getBooleanExtra("jb_wc_finish_check", false),
                 stampSkip = intent.getBooleanExtra("jb_stamp_skip", true),
                 stampCheck = intent.getBooleanExtra("jb_stamp_check", false),
+                frameLog = intent.getBooleanExtra("jb_frame_log", false),
                 wcBreakReopen = intent.getBooleanExtra("jb_wc_break_reopen", false),
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,

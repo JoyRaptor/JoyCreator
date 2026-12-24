@@ -7950,6 +7950,7 @@ class GlPaintEngine(
         val newest = requireNotNull(tileDabs.uniformsFrom)
         bindStrokeTarget()
         val buckets = tileDabs.take()
+        cc.joycreator.joybrush.androidkit.gl.media.MediaPhases.timer?.invoke("tile dabs (count)", buckets.values.sumOf { it.size }.toDouble())
         if (stampCheck && newest.color == null) stampRuns.add(buckets to newest)
         drawDabBuckets(buckets, newest)
         tileCheckpoints.mark { "stroke pass ${++strokePass}: ${buckets.size} tiles drawn, ${buckets.values.sumOf { it.size }} tile dabs, ${strokeTiles.size} stroke tiles" }

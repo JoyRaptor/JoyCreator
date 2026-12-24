@@ -2617,6 +2617,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tv.setMaxLines(1);
         tv.setSingleLine(true);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.shrinkWhenCut(tv, 6f);   // the biggest text size read "Det..." and "Re..."
         cell.addView(tv);
 
         cell.setContentDescription(label + ". " + hover);

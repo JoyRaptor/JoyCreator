@@ -656,6 +656,7 @@ public final class PerformPanel extends LinearLayout {
     /** A chip that acts while a finger is on it (Blink, Puff): lit while held, as the pilot's. */
     private TextView holdChip(Context c, String text, String hover, Hold h) {
         TextView t = chip(c, text, hover, null);
+        holdByTap(t, h, on -> paintChip(t, on));
         t.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
@@ -1018,7 +1019,42 @@ public final class PerformPanel extends LinearLayout {
         });
         TooltipCompat.setTooltipText(t, hover);
         t.setContentDescription(hover);
+        holdByTap(t, h, on -> paintHold(t, on));
         return t;
+    }
+
+    private interface Lit {
+        void lit(boolean on);
+    }
+
+    /** A screen reader taps, it cannot hold: its tap holds the button down, and the next one lets go. A finger is unchanged. */
+    private void holdByTap(TextView t, Hold h, Lit look) {
+        androidx.core.view.ViewCompat.setAccessibilityDelegate(t, new androidx.core.view.AccessibilityDelegateCompat() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View v, androidx.core.view.accessibility.AccessibilityNodeInfoCompat i) {
+                super.onInitializeAccessibilityNodeInfo(v, i);
+                i.setClassName(android.widget.ToggleButton.class.getName());
+                i.setCheckable(true);
+                i.setChecked(activeHolds.contains(h));
+                i.setClickable(true);
+                i.addAction(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK);
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View v, int action, android.os.Bundle args) {
+                if (action != androidx.core.view.accessibility.AccessibilityNodeInfoCompat.ACTION_CLICK) return super.performAccessibilityAction(v, action, args);
+                boolean hold = !activeHolds.contains(h);
+                look.lit(hold);
+                if (hold) {
+                    activeHolds.add(h);
+                    h.down();
+                } else if (activeHolds.remove(h)) {
+                    h.up();
+                }
+                v.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+                return true;
+            }
+        });
     }
 
     private void paintHold(TextView t, boolean on) {

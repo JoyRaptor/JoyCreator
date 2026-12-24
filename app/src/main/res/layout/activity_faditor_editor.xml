@@ -931,7 +931,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="0"
-                        android:textSize="8sp"
+                        android:textSize="8dp"
                         android:textColor="@color/s_ink_faint"
                         android:alpha="0.3" />
                 </LinearLayout>
@@ -979,7 +979,7 @@
                         android:gravity="center"
                         android:includeFontPadding="false"
                         android:text="0"
-                        android:textSize="8sp"
+                        android:textSize="8dp"
                         android:textColor="@color/s_ink_faint"
                         android:alpha="0.3" />
                 </LinearLayout>

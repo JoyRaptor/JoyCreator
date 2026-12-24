@@ -76,6 +76,7 @@ final class PickBar extends LinearLayout {
         t.setGravity(Gravity.CENTER_HORIZONTAL);
         t.setMaxLines(1);
         t.setEllipsize(TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.shrinkWhenCut(t, 5.5f);
         t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         cell.addView(t);
         names.add(t);
@@ -96,6 +97,7 @@ final class PickBar extends LinearLayout {
             ViewGroup.LayoutParams lp = cell.getLayoutParams();
             lp.width = SheetKit.dp(getContext(), on ? 60 : 44);
             lp.height = SheetKit.dp(getContext(), on ? 56 : 44);
+            if (on) lp.height += Math.round(Math.max(0f, t.getTextSize() - SheetKit.dp(getContext(), 11)) * 1.4f);   // bigger words, a taller bar
             cell.setLayoutParams(lp);
         }
     }

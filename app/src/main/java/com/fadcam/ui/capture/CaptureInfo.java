@@ -23,13 +23,14 @@ final class CaptureInfo {
 
     private final TextView[] icons = new TextView[3];
     private final TextView[] words = new TextView[3];
-    private final int ink, dim, live;
+    private final int ink, dim, live, careful;
 
     CaptureInfo(@NonNull LinearLayout row) {
         Context c = row.getContext();
         ink = ContextCompat.getColor(c, R.color.s_ink);
         dim = ContextCompat.getColor(c, R.color.s_ink_dim);
         live = ContextCompat.getColor(c, R.color.s_live);
+        careful = ContextCompat.getColor(c, R.color.s_careful);
         int[] names = {R.string.capture_ui_fact_camera, R.string.capture_ui_fact_left, R.string.capture_ui_fact_elapsed};
         String[] glyphs = {"photo_camera", "hourglass_top", "timer"};
         Typeface icon = ResourcesCompat.getFont(c, R.font.materialicons);
@@ -79,14 +80,14 @@ final class CaptureInfo {
         }
     }
 
-    /** {@code recording}: the elapsed card counts in magenta with a record dot. */
-    void show(@NonNull String camera, @NonNull String left, @NonNull String elapsed, boolean recording) {
+    /** {@code recording}: the elapsed card counts in magenta with a record dot; {@code paused}: in the paused button's yellow, with the pause sign. */
+    void show(@NonNull String camera, @NonNull String left, @NonNull String elapsed, boolean recording, boolean paused) {
         set(0, camera);
         set(1, left);
         set(2, elapsed);
-        icons[2].setText(recording ? "fiber_manual_record" : "timer");
-        icons[2].setTextColor(recording ? live : dim);
-        words[2].setTextColor(recording ? live : ink);
+        icons[2].setText(paused ? "pause" : recording ? "fiber_manual_record" : "timer");
+        icons[2].setTextColor(paused ? careful : recording ? live : dim);
+        words[2].setTextColor(paused ? careful : recording ? live : ink);
     }
 
     private void set(int i, @NonNull String w) {

@@ -80,6 +80,7 @@ final class LibraryDock {
         body.setBackgroundColor(Studio.GROUND);
         body.setPadding(0, 0, 0, LibraryViews.dp(c, 10));
         body.setClickable(true);   // taps between controls must not fall through to a card
+        body.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);   // it takes taps but is no button
         dock.addView(body);
 
         chips = new LibraryChipsView(c, l::onKind);

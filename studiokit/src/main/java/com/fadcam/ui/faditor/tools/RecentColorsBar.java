@@ -11,6 +11,7 @@ import android.view.View;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 
 import com.fadcam.ui.faditor.Studio;
 
@@ -49,6 +50,7 @@ public final class RecentColorsBar extends View {
     @Nullable private OnPick onPick;
 
     private final ColorRecents.Listener listener = this::reload;
+    private final RecentColorsAccess parts;
 
     public RecentColorsBar(@NonNull Context context) {
         super(context);
@@ -57,6 +59,8 @@ public final class RecentColorsBar extends View {
         ring.setStrokeWidth(density);
         ring.setColor(Studio.INK);
         setContentDescription("Recent colours");
+        parts = new RecentColorsAccess(this);
+        ViewCompat.setAccessibilityDelegate(this, parts);
         reload();
     }
 
@@ -78,6 +82,7 @@ public final class RecentColorsBar extends View {
 
     private void reload() {
         colours = ColorRecents.get(getContext());
+        parts.invalidateRoot();
         requestLayout();
         invalidate();
     }
@@ -141,8 +146,34 @@ public final class RecentColorsBar extends View {
         }
     }
 
+    // ── for a screen reader (RecentColorsAccess) ──
+
+    int count() { return colours.size(); }
+
+    @ColorInt int colourAt(int i) { return colours.get(i) | 0xFF000000; }
+
+    boolean isCurrent(int i) { return haveCurrent && (colours.get(i) & 0xFFFFFF) == (current & 0xFFFFFF); }
+
+    /** Colour {@code i}'s part of the bar, its whole hit area. */
+    void partAt(int i, @NonNull android.graphics.Rect out) {
+        int n = colours.size(), slot = n - 1 - i;
+        float seg = lengthPx(n) / n;
+        int from = Math.round(slot * seg), to = Math.round((slot + 1) * seg);
+        if (vertical) out.set(0, from, Math.max(1, getWidth()), to);
+        else out.set(from, 0, to, Math.max(1, getHeight()));
+    }
+
+    void pick(int i) {
+        if (i >= 0 && i < colours.size() && onPick != null) onPick.onPick(colourAt(i));
+    }
+
+    @Override
+    public boolean dispatchHoverEvent(@NonNull MotionEvent e) {
+        return parts.dispatchHoverEvent(e) || super.dispatchHoverEvent(e);
+    }
+
     /** Which history index sits under a touch, or -1. */
-    private int indexAt(float x, float y) {
+    int indexAt(float x, float y) {
         int n = colours.size();
         if (n == 0) return -1;
         float len = lengthPx(n);

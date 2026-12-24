@@ -258,3 +258,25 @@ Limits, on purpose or left:
 - When other things match too, the Library only tells how many are in Trash on its count line; the lobby's search has the row to touch.
 
 **12-24 DR2-d closed (front door + files):** walk `dr2d_fold_open` runs the cover check at the opened Fold's own size (1812x2176, density 420): the stat line starts right of CREATOR, and a project holding only a picture fills the hero with that picture (51567423934, looked at). It is an emulator at that size; the Fold itself was not used.
+
+## 12-24 FIRST10-a closed: the Note 9 comparison (front door + files)
+Queue `1453-startclock-both`: old and new in one entry, debug builds, 956 projects. Time until the lobby answers a touch:
+
+| | old | new |
+|---|---|---|
+| closed | 5.3 s | 3.55 s |
+| just installed | 4.17 s | 4.03 s |
+| after a restart | 5.27 s | 3.68 s |
+| short of memory | 5.42 s | 3.55 s |
+| still there | 0.41 s | 0.35 s |
+
+About 1.75 s of the new 3.6 s passes before any of our code runs.
+
+- [x] The recorder started with the app: every open and close was told to `RecordingService`, which Android then started (about 0.13 s, and GPS
+  if places are saved). It is told only while it runs. Walk `capture_quiet_open`: 8 of 8 (51590100454); the old app fails (51578935977).
+- [x] A room's first opening is mostly one stretch of the main thread. In Studio 0.49 s of 1.9 s was Android reading the room's code.
+  `RoomsReady` reads it in the background once the lobby has been quiet for 2.5 s. Walk `rooms_first`, five cold starts each: Studio 1.55 -> 1.08 s,
+  JoyBrush 1.47 -> 1.18 s, Avatar 1.48 -> 1.44 s (51597362640 old, 51597353430 new). Not run on phones Android calls low-memory.
+- [x] Capture, Screen: Record tapped twice quickly opened Android's question twice, 4 times in 8. Once now, 8 of 8. Walk `capture_screen_twice`
+  (51590100454; the old app fails, 51587473409).
+- Queued to confirm on the Note 9: `1462-front-rooms-ab`. The rest of a room's opening is its own screen being built; that belongs to the rooms.

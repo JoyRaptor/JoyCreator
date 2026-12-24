@@ -288,3 +288,20 @@ Seen and left: "Another copy" can't be opened as a project of its own; a half-co
   app used to keep them. Opening the Library brings each into the folder (`<folder>/`, `Supplies/Looks/<name>.caption.json`, `.joycreator/scene-drops/`).
   The app is then wiped, as an uninstall does: each is still in the folder, once, and the caption style is back in the app.
 - Still the owner's to say: whether old FadCam recordings made before a folder was chosen come forward by themselves at the next start.
+
+## 12-24 FILE-c: what our tests left on the Note 9 (front door + files)
+Read from the phone with nothing changed (`1454-filec-list4`). Every file and name is in the orchestrator notes, `note9-test-leftovers-20261224.md`.
+
+| What | Size | What happens, and why |
+|---|---|---|
+| 494 project names that our own tests and scripts give (530 projects) | in the app | To the app's Trash, back for 30 days. 15 gone; the rest queued (`1990-filec-clean-a` to `-h`). Projects are matched by exact name, and 429 others are watched to stay |
+| 141 other projects called TEST | in the app | Stay: no script of ours gives those names (126 names), or a check still queued uses them (3) |
+| 273 "Bench brush" files | | Stay, by the orchestrator's word |
+| Joy Creator (first test) | 103 MB | Owner's yes: a copy of the folder from 13 October with test names in it |
+| Project Restore video test | 115 MB | Owner's yes: made by hand, and it holds photos |
+| Camera 2026-10-13 23.51.mp4, twice | 33 MB | Owner's yes: a camera take, nothing says a script made it |
+| 793 loose files at the top of the storage (z1.png is one) | 1.7 GB | Owner's yes: screenshots, screen dumps and short films, most surely ours, but no script names most of them |
+| JoyCreatorPlayTest, Movies/sync | 108 MB | Owner's yes: test films by their names |
+| Test clips in Download | 52 MB | Stay: Download is the owner's |
+
+- [x] Listed. - [ ] The queued passes run (the Note 9 must be unlocked). - [ ] The owner's yes or no to the rest.

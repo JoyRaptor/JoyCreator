@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 273 points**
+**Total open: 272 points**
 
 | Wing | Points |
 |---|---|
@@ -28,17 +28,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
-| Lobby/first-run | 19 |
+| Lobby/first-run | 18 |
 | FadCam freedom | 31 |
 | Library/files/safety | 11 |
 | App-wide UI | 23 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 12 |
-| **Total** | **273** |
+| **Total** | **272** |
 
 **Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 109.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 108.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -186,7 +186,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
-## Lobby/first-run (19)
+## Lobby/first-run (18)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -196,7 +196,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-d | Device rest: Fold grey hero box seen gone on the Fold itself (a picture-only project in the lobby). **Cover width done 12-11:** the wordmark reserve never took effect (set mid-layout, dropped); fixed (posted), emulator `dr2d_cover_width` at 904x2316/352 (411dp) 5/0, fail-first 4 FAIL with no reserve; the cover cannot be checked on the test Fold (never folded) **Done 12-24:** at the opened Fold's own size (1812x2176, cloud emulator `dr2d_fold_open` 51567423934) a picture-only project fills the hero with its picture and the stat line stays right of the name; an emulator at that size, not the Fold itself | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-e | Nav spec rest: AI and transcribe live-strip pills seen running; palette and fan on a real phone (touch, hover labels, Frost); wide (tablet) lobby. **12-11 Frost half proven on the API 33 emulator (`phone33`, Frost turned ON; default is OFF):** the lobby behind the fan goes from sharp to blurred (Laplacian variance 298 -> 0.7) and behind the palette likewise (run 48757382090 vs 48755586675; shots in tasks/screens/dr2e-frost-20261211). **Wide lobby seen 12-11 on the tablet emulator (new `tablet33` profile, 2560x1800, API 33; runs 48758715084 Frost ON, 48758736547 OFF, 48758757976 API 29):** the fan opens and arcs correctly at width and Frost blurs the whole lobby behind it; the palette ran edge to edge across the full 2560 px; centred 640 dp column since 12-11 (TAB-e). **12-22 Note 9:** the AI pill shows and ends, a swipe opens the palette, holding Bits fans out and a slide opens Torch. Left: "Reading the words" caught on a phone (the test clip was read in 2 s; its "Finished" was seen), typing in the palette there, and the owner's S Pen hover look **12-24:** typing in the palette seen (`find_way` 51547934201). "Reading the words" needs a real phone (the emulator runs no speech model): a clip of a few minutes, with Owed phone checks; the hover look stays the owner's | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
-| FIRST10-a | The first ten seconds on the Note 9: old against new in one run (queued: `1453-startclock-both`, `1459-startclock-both2`), and each room and back; fix what is slow there | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | front door |
+| FIRST10-a | The first ten seconds on the Note 9: old against new in one run (queued: `1453-startclock-both`, `1459-startclock-both2`), and each room and back; fix what is slow there **Done 12-24:** old against new on the Note 9 (`1453-startclock-both`, debug builds, 956 projects): the lobby answers 3.55 s after a closed app is opened instead of 5.3, 3.68 instead of 5.27 after a restart, and about half of what is left passes before our code runs. Fixed on the way: opening the app started the recorder (and GPS, if places are saved); the biggest rooms' code is now read while the lobby is quiet (Studio's first opening 1.55 -> 1.08 s, middle of five on the cloud emulator, 51597362640 / 51597353430; the same on the Note 9 is queued as `1462-front-rooms-ab`, to confirm). | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | front door |
 | FIND-a | Owner picks whether projects get a colour to be sorted and found by (there is none today; nothing built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | LF-a | Owner picks what the front page shows before anything is made: an example in every room, six big doors, or Joybot asking ([three pictures](screens/lobby-first-five-20261223/empty_lobby_options.png); none is built) | 1 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | owner |
 | DR3-a | S5: the intro text | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -244,7 +244,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
 | BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | BAK-c | Two phones on one synced folder: built and walked on the emulator 12-23 (BAK-2). Left: once with two real phones and a real sync app | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
-| FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
+| FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) **12-24:** everything our tests left is listed with a reason for each (card). 494 project names our own scripts give are on their way to the app's Trash, back for 30 days: 15 done, the rest queued on the Note 9 (`1990-filec-clean-a` to `-h`), which waits for the owner to unlock it. The rest can't be proven ours and waits for the owner's yes. | 1 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | PACK-a | Owner's first try of Joy packs | 1 | [PACK-1](jobs/PACK-1_joypacks.md) | owner |
 | HYG3-a | Lane rulings on what is left. 12-17 pass (inventory first, nothing unique lost; list in the HYG-3 card): 20 landed, clean worktrees idle 45 h+ removed (92 to 71, branches kept), 551 landed local branches deleted (1,192 to 641; names and SHAs kept in the orchestrator notes), 6 idle local-only STU-8 branches pushed to `backup/`. Left for their lanes: 61 landed branches git keeps because their remote copy moved on, 7 worktrees with a change (5 are only a missing `FadCam.wiki` gitlink), 5 pushed-unmerged and 6 backed-up STU-8 worktrees (likely landed another way), 4 on D: git will not read (safe.directory), 12 locked, 6 BOARD-named **Done 12-24:** 6 more finished helper copies and 47 landed branches removed (names and SHAs in the orchestrator notes, `hyg3a-deleted-branches-20261224.txt`). What is left is in use, held for a queued check, or git's own refusal; listed in the HYG-3 card, with the hourly disk-care taking finished copies from now on | 0 | [HYG-3](jobs/HYG-3_cleanup.md) | worker |
 | HYG5-a | Whole-product STATE pass against the code. **12-10:** code pass done (84 old yellow/red rows: 62 hold, 6 corrected), sweep of features since 10-01 done (5 rows added). Left: the 16 rows code cannot settle (HYG-5 card) need a phone look. **12-11:** drawer toggles proven by an emulator test (fail-first); rotated-picture puppet pins (queue 358) and the job-99 batches (split per feature in STATE; queues 356, 357, 359) go by script; the owner looks are listed on the card | 1 | [HYG-5](jobs/HYG-5_state_sync.md) | worker |
@@ -1114,6 +1114,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 capture-edges: Joybot's last landings walked silently on the Note 9 (queue 1360 r4, all passed), and too much shared at once (orchestrator's ask, opened and closed the same day): a huge or swelling .joy asks first, one with no room is refused whole, over 500 files get one question, 200 photos none. Found on the way and fixed: "Open in MusicScape / TitleScreen" on a shared look closed the card and opened nothing: 0
 - 2026-12-23 ACC-1c/d, Studio and Detect: slider names whole at the biggest text; bigger touch areas in the play row and on Detect's menu, look unchanged; a tap beside Undo no longer switches gap delete on: -2
 - 2026-12-23 front door: the first ten seconds landed (no flat wait, the lobby opens on your own work, nothing jumps); FIRST10-a added for the Note 9 comparison: +1
+- 2026-12-24 front door: FIRST10-a closed (Note 9: the lobby answers in 3.55 s instead of 5.3; Studio's first opening a third faster on the emulator; the recorder no longer starts with the app): -1. Record tapped twice in Capture, Screen asked Android's question twice, half the time; fixed the same day. FILE-c listed, clean-up queued: 0
 - 2026-12-24 DR2-d closed (front door + files): the lobby's hero shows a picture-only project's picture at the opened Fold's size (`dr2d_fold_open` 51567423934): -1. DR2-e: typing in the palette seen; what is left needs a phone and the owner: 0
 - 2026-12-24 front door + files: FILE-b closed (-1; TextLab exports, caption styles and Avatar scenes seen coming into the folder and outliving a wiped app, `fileb_roots` 14/14), HYG3-a closed (-1; 6 helper copies, 47 landed branches), HYG5-b closed (-1; `hyg5b_rest` 6/6 on 51561717611, `OutsideWorldTest` 16/16 on 93928f9b9, `run-slideoffline` 128/0, `run-bakepop` and `run-puppet` green)
 - 2026-12-24 DR3-n closed (front door + files): the folder screen no longer says "Done. 0 projects are in your folder." beside "1 project is kept here."; the number is said once: -1

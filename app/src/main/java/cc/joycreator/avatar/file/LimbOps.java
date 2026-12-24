@@ -33,8 +33,13 @@ public final class LimbOps {
         return pick != null && pick.optString("hand", "").startsWith("F");
     }
 
-    /** The three pins' names: Hip, Knee, Foot or Shoulder, Elbow, Hand. */
+    /** The three pins' names: Hip, Knee, Foot or Shoulder, Elbow, Hand, or the ones somebody gave them ({@link PinName}). */
     public static String[] pinNames(JSONObject set) {
+        return PinName.limb(set, bodyNames(set));
+    }
+
+    /** The body's own words for the three pins. */
+    static String[] bodyNames(JSONObject set) {
         return isLeg(set) ? new String[]{"Hip", "Knee", "Foot"} : new String[]{"Shoulder", "Elbow", "Hand"};
     }
 

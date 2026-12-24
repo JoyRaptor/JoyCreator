@@ -11,6 +11,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   app/src/main/java/cc/joycreator/avatar/file/Js.java \
   app/src/main/java/cc/joycreator/avatar/file/CharacterFile.java \
+  app/src/main/java/cc/joycreator/avatar/file/PinName.java \
   app/src/main/java/cc/joycreator/avatar/file/LimbOps.java \
   tools/jvm-harness/LimbOpsTest.java || exit 1
 java -Djava.awt.headless=true -cp "$OUT" LimbOpsTest

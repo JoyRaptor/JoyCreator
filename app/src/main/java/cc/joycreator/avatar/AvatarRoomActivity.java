@@ -1771,6 +1771,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     @Override
+    public void askNameOrNone(String title, String initial, java.util.function.Consumer<String> then) {
+        promptText(title, initial, true, then);
+    }
+
+    @Override
     public void reshape(boolean on) {
         if (on && inHand != null) {
             CharacterDoc.Node n = character.find(inHand);
@@ -2256,6 +2261,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     }
 
     private void promptText(String title, String initial, java.util.function.Consumer<String> then) {
+        promptText(title, initial, false, then);
+    }
+
+    /** {@code noneOk}: an empty answer is an answer (it takes the name away). */
+    private void promptText(String title, String initial, boolean noneOk, java.util.function.Consumer<String> then) {
         final android.widget.EditText box = new android.widget.EditText(this);
         box.setText(initial);
         box.setSelectAllOnFocus(true);
@@ -2264,7 +2274,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 .setView(box)
                 .setPositiveButton(android.R.string.ok, (dl, w) -> {
                     String v = box.getText().toString().trim();
-                    if (!v.isEmpty()) then.accept(v);
+                    if (noneOk ? !v.equals(initial) : !v.isEmpty()) then.accept(v);
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

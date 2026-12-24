@@ -39,6 +39,9 @@ final class ShapeSections {
         /** Ask for a name. */
         void askName(String title, String initial, java.util.function.Consumer<String> then);
 
+        /** The same, where an empty answer is one too: no name. */
+        void askNameOrNone(String title, String initial, java.util.function.Consumer<String> then);
+
         void again();
     }
 
@@ -103,6 +106,7 @@ final class ShapeSections {
             }));
             col.addView(MotionSections.scroll(c, tools));
             col.addView(MotionSections.note(c, c.getString(R.string.avatar_shape_posing_note), dp));
+            PinNameChips.reshape(c, col, n, cc.joycreator.avatar.file.Reshape.SHAPE + sid, host, dp);
         }
         LinearLayout more = new LinearLayout(c);
         more.addView(MotionSections.chip(c, c.getString(R.string.avatar_shape_add), false, c.getString(R.string.avatar_hover_shape_add), dp,

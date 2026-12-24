@@ -154,6 +154,9 @@ public final class PartsView extends ScrollView {
         }
 
         /** Ask for a name (a shape's, a button's). */
+        default void askNameOrNone(String title, String initial, java.util.function.Consumer<String> then) {
+        }
+
         default void askName(String title, String initial, java.util.function.Consumer<String> then) {
         }
 
@@ -268,6 +271,10 @@ public final class PartsView extends ScrollView {
 
         public void askName(String title, String initial, java.util.function.Consumer<String> then) {
             host.askName(title, initial, then);
+        }
+
+        public void askNameOrNone(String title, String initial, java.util.function.Consumer<String> then) {
+            host.askNameOrNone(title, initial, then);
         }
 
         public void again() {
@@ -603,6 +610,7 @@ public final class PartsView extends ScrollView {
         final boolean limbSet = LimbSections.applies(node);
         if (limbSet && host.motion() instanceof LimbSections.Host)
             LimbSections.setUp(getContext(), column, doc, node, trying, (LimbSections.Host) host.motion(), more, dp);
+        if (limbSet) PinNameChips.limb(getContext(), column, node, shapeHost, dp);
         ArrangeSections.looks(getContext(), column, doc, node, trying, more, dp);
         if ("viseme".equals(node.pickBy) && host.motion() != null) {                  // a mouth with one drawing per sound
             final String[] sounds = {"Neutral", "Aa", "Ee", "Oh", "W-Oo", "M", "F", "L", "S", "D", "R", "Uh", "Smile", "Surprised"};
@@ -743,6 +751,7 @@ public final class PartsView extends ScrollView {
         if (on) {
             boolean any = node.json.optJSONObject("mesh") != null && node.json.optJSONObject("mesh").optJSONArray("pins") != null && node.json.optJSONObject("mesh").optJSONArray("pins").length() > 0;
             column.addView(body(c.getString(any ? R.string.avatar_reshape_hint_have : R.string.avatar_reshape_hint_none)));
+            PinNameChips.reshape(c, column, node, poseId, shapeHost, dp);
         }
     }
 

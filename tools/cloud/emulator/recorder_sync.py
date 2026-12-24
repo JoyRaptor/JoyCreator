@@ -52,13 +52,20 @@ def file_clicks(path):
     """Every click in the file: where the file says its samples are, not where they would be if it had no gaps."""
     fr = json.loads(run("ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "frame=pts_time,nb_samples:stream=sample_rate,start_time", "-of", "json", path))
     if not fr.get("streams"):
-        return np.array([]), []
+        return np.array([]), np.array([]), []
     rate = int(fr["streams"][0]["sample_rate"])
     x = np.frombuffer(run("ffmpeg", "-v", "error", "-i", path, "-map", "0:a:0", "-ac", "1", "-c:a", "pcm_f32le", "-f", "f32le", "-"), "<f4").astype(float)
     pts = np.array([float(f["pts_time"]) for f in fr["frames"]])
     n = np.array([int(f["nb_samples"]) for f in fr["frames"]])
     begin = np.concatenate([[0], np.cumsum(n)[:-1]])
     jumps = (pts[1:] - pts[:-1] - n[:-1] / rate) * 1000
+    # as a player plays it: straight on from the first stamp, and by the stamps again only where they are 0.2 s off
+    play, now = np.zeros(len(pts)), pts[0]
+    for k in range(len(pts)):
+        if abs(pts[k] - now) > 0.2:
+            now = pts[k]
+        play[k] = now
+        now += n[k] / rate
     c = chirp()
     c = np.interp(np.arange(0, len(c), SR / rate), np.arange(len(c)), c)
     m = 1 << int(np.ceil(np.log2(len(x) + len(c))))
@@ -74,8 +81,9 @@ def file_clicks(path):
             continue
         taken[max(0, i - rate // 3):i + rate // 3] = True
         k = np.searchsorted(begin, i, "right") - 1
-        out.append((pts[k] + (i - begin[k]) / rate) * 1000)
-    return np.array(sorted(out)), jumps
+        out.append(((pts[k] + (i - begin[k]) / rate) * 1000, (play[k] + (i - begin[k]) / rate) * 1000))
+    out = np.array(sorted(out)).reshape(-1, 2)
+    return out[:, 0], np.sort(out[:, 1]), jumps
 
 
 def file_flashes(path):
@@ -136,7 +144,7 @@ def say(name, v):
 
 def measure(path, log, latency=None):
     true_click, true_flash, shown = read_log(log, latency)
-    clicks, jumps = file_clicks(path)
+    clicks, played, jumps = file_clicks(path)
     c = match(clicks, true_click)
     print(f"{path}: {int((~np.isnan(c)).sum())} of {len(true_click)} clicks found; {shown} shown frames known")
     if len(jumps):
@@ -150,7 +158,9 @@ def measure(path, log, latency=None):
     print(f"  {int((~np.isnan(f)).sum())} flashes found, a picture every {gap:.0f}")
     say("sound against the phone's clock", (c - true_click) - np.nanmedian(c - true_click))
     say("picture against the phone's clock", (f - true_flash) - np.nanmedian(f - true_flash))
-    return say("SOUND AGAINST PICTURE, + late", (c - f) - (true_click - true_flash))
+    p = match(played, true_click)
+    say("the same, by the sound's stamps alone", (c - f) - (true_click - true_flash))
+    return say("SOUND AGAINST PICTURE AS PLAYED, + late", (p - f) - (true_click - true_flash))
 
 
 def selftest(d):

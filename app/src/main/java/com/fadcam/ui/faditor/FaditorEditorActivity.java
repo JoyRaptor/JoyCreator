@@ -22569,7 +22569,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** "Black clip added (0:05)", or when it is not the last one, where it went and the way to the end. */
     private void sayStillAdded(@NonNull String plainWords) {
-        int at = justAdded().indexAfter(project.getTimeline()) - 1;
+        int at = justAdded().indexAfter(project.getTimeline(), lastPlayheadAbsoluteMs) - 1;
         if (at >= 0 && at + 1 < com.fadcam.ui.faditor.model.SpineTail.realClipCount(project.getTimeline())) toastInsertedWhere(at, 1);
         else JoyToast.done(this, plainWords, Toast.LENGTH_SHORT).show();
     }
@@ -33176,7 +33176,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // isVisibleAt) while the picture rendered at the true time, and every armed write
                 // keyed at the wrong timeline moment.
                 () -> overlayClockMs(lastPlayheadAbsoluteMs),
-                this::refreshTextAfterHandleWrite), roles);
+                this::refreshTextAfterHandleWrite, () -> bendGoes(o)), roles);
         // An IMAGE keeps the full vocabulary: it has a corner-pin renderer in BOTH surfaces, so
         // Tilt, Free and the fold all draw. Cleared explicitly because the view is reused across
         // selections and a spine clip may have set it.
@@ -33216,7 +33216,30 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         for (String tr : com.fadcam.ui.faditor.model.CornerPin.tracks()) {
             ks.removeProperty(tr);
         }
+        o.setMesh(null);   // titles bend too: the bend goes with the rest, as a picture's does
         refreshTextAfterHandleWrite();
+    }
+
+    /** What followed the points of a bend that "Reset" is taking away, let go where it stood: part of that one Undo step. */
+    @Nullable private com.fadcam.ui.faditor.links.ObjectLinks.Change resetLinks;
+
+    /** Before a reset takes {@code o}'s hand bend: its followers stay where they are. A puppet keeps its pins, and them. */
+    private void bendGoes(@NonNull com.fadcam.ui.faditor.model.LinkPose o) {
+        resetLinks = project == null || !com.fadcam.ui.faditor.links.PinNames.isBend(o) ? null
+                : com.fadcam.ui.faditor.links.ObjectLinks.pinGoes(project.getTimeline(), o.getId(), -1,
+                        Math.max(0, overlayClockMs(lastPlayheadAbsoluteMs)));
+    }
+
+    /** {@code action}, with the links the reset let go when there were any. */
+    @NonNull
+    private com.fadcam.ui.faditor.undo.EditAction withResetLinks(@NonNull com.fadcam.ui.faditor.undo.EditAction action) {
+        final com.fadcam.ui.faditor.links.ObjectLinks.Change links = resetLinks;
+        resetLinks = null;
+        if (links == null) return action;
+        afterLinkChange();
+        return new EditActions.LambdaAction(action.getDescription(),
+                () -> { action.execute(); links.redo.run(); afterLinkChange(); },
+                () -> { action.undo(); links.undo.run(); afterLinkChange(); });
     }
 
     /**
@@ -33286,7 +33309,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // hosts — 0.02 here and in PiP, 0.01 for images. Collapsing them to one constant
                 // would have silently changed somebody's minimum by 2x.
                 0.02f,
-                () -> resetTextGeometry(o),
+                () -> { bendGoes(o); resetTextGeometry(o); },
                 // THE CORNER PIN (2026-09-24). Text got the bend but was handed a null pin, so a
                 // freed corner could only rescale the box (JoyRaptor: "it doesn't do any sort of
                 // angling or warping of the text"). Same channel the sprite uses: read the pin
@@ -33389,7 +33412,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Matches the sprite model's own floor (setSizeFraction clamps at 0.01), so the
                 // handle cannot author a size the model would silently clamp behind it.
                 0.01f,
-                () -> resetSpriteGeometry(sp),
+                () -> { bendGoes(sp); resetSpriteGeometry(sp); },
                 // SPEC Z slice 1: the pin channel, supplied because BOTH renderers now draw a
                 // pinned sprite — SpriteOverlayView and CompositeExportOverlay, from the one
                 // cornerPinMatrix. The gate opens here and nowhere else.
@@ -36282,11 +36305,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.sprite.SpriteOverlayItem.TransformSnapshot after =
                 s.snapshotTransform();
         if (before.matches(after)) return;
-        undoManager.recordAction(new EditActions.LambdaAction(description,
+        undoManager.recordAction(withResetLinks(new EditActions.LambdaAction(description,
                 () -> { s.restoreTransform(after);
                         if (spriteOverlayView != null) spriteOverlayView.invalidate(); },
                 () -> { s.restoreTransform(before);
-                        if (spriteOverlayView != null) spriteOverlayView.invalidate(); }));
+                        if (spriteOverlayView != null) spriteOverlayView.invalidate(); })));
         scheduleAutoSave();
     }
 
@@ -40493,7 +40516,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.model.TextOverlayItem.TransformSnapshot after =
                 o.snapshotTransform();
         if (after.matches(before)) return;
-        undoManager.recordAction(new EditActions.OverlayTransformAction(o, before, after, description));
+        undoManager.recordAction(withResetLinks(new EditActions.OverlayTransformAction(o, before, after, description)));
         scheduleAutoSave();
     }
 
@@ -42491,8 +42514,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (puppetHelper != null) puppetHelper.say("Select a pin first, then drop on another");
             return;
         }
+        // A picture bent by hand becomes a puppet with its second pin, and the bend goes: Undo brings it back, and what
+        // followed one of its points stays where it is instead of jumping to a pin of the same number.
+        final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec bend = rig.pinCount() + 1
+                >= com.fadcam.ui.faditor.puppet.PuppetMeshBuilder.MIN_PINS && it.getMesh() != null && !(it.getMesh().topology()
+                instanceof com.fadcam.ui.faditor.transform.mesh.PuppetTopology) ? it.getMesh().copy() : null;
         final int made = rig.addPin(type, (x - r.left) / r.width(), (y - r.top) / r.height());
         if (made < 0) return;
+        final com.fadcam.ui.faditor.links.ObjectLinks.Change links = bend == null ? null : pinLinksGo(it, -1);
         puppetSelectedPin = made;
         adoptPuppetRigIfRigged(it);
         // REDO HAS TO PUT IT BACK. An empty redo means undo-then-redo silently loses the pin —
@@ -42503,10 +42532,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         withoutPin.removePin(made);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_pin),
                 () -> { it.setPuppet(withPin.copy()); rebuildPuppetMesh(it, -1);
+                        if (links != null) { links.redo.run(); afterLinkChange(); }
                         repaintPuppetPicture(); },
                 () -> { it.setPuppet(withoutPin.copy()); rebuildPuppetMesh(it, made);
+                        if (bend != null) it.setMesh(bend.copy());
+                        if (links != null) { links.undo.run(); afterLinkChange(); }
                         repaintPuppetPicture(); }));
         rebuildPuppetMesh(it, -1);
+        if (links != null) afterLinkChange();
         repaintPuppetPicture();
         if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
     }
@@ -57011,7 +57044,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             // Determine insert index from playhead position
             long playheadMs = editorTimeline.getPlayheadPositionMs();
-            final int afterLast = justAdded().indexAfter(project.getTimeline());   // right after the clip just added: nothing is cut
+            final int afterLast = justAdded().indexAfter(project.getTimeline(), playheadMs);   // right after the clip just added: nothing is cut
             int insertIndex = afterLast >= 0 ? afterLast : computeInsertIndexAtTimelineMs(playheadMs);
 
             // If playhead is mid-clip, split first. The split and the insert are ONE user
@@ -57172,7 +57205,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
-    /** Where the next clip goes (model/JustAdded): after the one just added, until the person moves the playhead. */
+    /** Where the next clip goes (model/JustAdded): after the one just added, until the playhead goes elsewhere. */
     @NonNull
     private com.fadcam.ui.faditor.model.JustAdded justAdded() {
         return com.fadcam.ui.faditor.model.JustAdded.of(project == null ? "" : project.getId());
@@ -57186,10 +57219,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         try { editorTimeline.seekToTimelineMs(ms); } finally { editorSeeking = false; }
     }
 
-    /** The person pressed play: the playhead moves from here on. */
+    /** The person pressed play, most likely to look at what they just added: that keeps its place while they stay on it. */
     private void playTapped(long nowMs) {
         playIntent.playTapped(nowMs);
-        justAdded().playheadMoved();
+        if (project != null) justAdded().played(project.getTimeline(), Math.max(0, lastPlayheadAbsoluteMs));
     }
 
     /** An existing film starts by the playhead, a new project after what it was made with. A rebuilt screen keeps its spot. */

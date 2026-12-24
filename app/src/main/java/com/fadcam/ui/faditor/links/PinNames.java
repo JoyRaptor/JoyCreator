@@ -26,6 +26,9 @@ public final class PinNames {
         return 0;
     }
 
+    /** Are its pins the points of a bend made by hand, which a reset takes away, and not a puppet's? */
+    public static boolean isBend(@Nullable LinkPose owner) { return count(owner) > 0 && rig(owner) == null; }
+
     /** The pin's name, or null while it has none ("pin 3"). */
     @Nullable
     public static String of(@Nullable LinkPose owner, int pin) {

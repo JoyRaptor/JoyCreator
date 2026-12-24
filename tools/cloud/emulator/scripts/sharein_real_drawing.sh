@@ -4,7 +4,7 @@
 # Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
 F=/sdcard/Documents/JoyCreatorTest
-S=/sdcard/Android/data/$PKG/files/share_test
+S=/sdcard/Download/share_test
 resumed() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"; }
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 12

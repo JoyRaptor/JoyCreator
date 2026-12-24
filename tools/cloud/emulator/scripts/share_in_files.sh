@@ -6,7 +6,7 @@
 # Sourced by run.sh.
 . "$HERE_LIB/lib_app.sh"
 F=/sdcard/Documents/JoyCreatorTest
-S=/sdcard/Android/data/$PKG/files/share_test
+S=/sdcard/Download/share_test
 list() { dump "$1"; echo "-- $1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-30}; }
 
 # the files another app would share

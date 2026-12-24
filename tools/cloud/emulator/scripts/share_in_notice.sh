@@ -5,7 +5,7 @@
 # asks nothing. Results: $OUT/result.txt.
 . "$HERE_LIB/lib_app.sh"
 say() { echo "$1" | tee -a "$OUT/result.txt"; }
-S=/sdcard/Android/data/$PKG/files/share_test
+S=/sdcard/Download/share_test
 has() { python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
 prefs() { adb shell "run-as $PKG cat shared_prefs/joybot_ai_apps.xml" 2>/dev/null | tr -d '\r'; }
 

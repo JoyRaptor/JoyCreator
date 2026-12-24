@@ -8,6 +8,7 @@ import android.media.MediaFormat;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.arthenica.ffmpegkit.FFmpegKit;
@@ -39,11 +40,11 @@ public final class EncoderDelay {
      * What is known already, without measuring: a recorder that is about to begin has no time for that. Android's own encoder
      * is the same on every phone; another one is known once an export measured it; else 0.
      */
-    public static int known(@NonNull Context app, @NonNull String encoder, int rate, int channels) {
+    public static int known(@Nullable Context app, @NonNull String encoder, int rate, int channels) {
         if (encoder.contains(".android.aac") || encoder.contains(".google.aac")) return 2048;
         String key = encoder + "|" + rate + "|" + channels + "|" + Build.VERSION.INCREMENTAL;
         Integer had = KNOWN.get(key);
-        return had != null ? had : Math.max(0, app.getSharedPreferences("encoder_delay", Context.MODE_PRIVATE).getInt(key, 0));
+        return had != null ? had : app == null ? 0 : Math.max(0, app.getSharedPreferences("encoder_delay", Context.MODE_PRIVATE).getInt(key, 0));
     }
 
     @WorkerThread

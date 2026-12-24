@@ -1111,7 +1111,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private void addNav(@NonNull LinearLayout parent, @NonNull String id,
                         @NonNull String icon, int colour, int name) {
-        TextView b = segBtn(icon);                       // (its hover label names it and says what it is for)
+        TextView b = segBtn(icon);
+        androidx.appcompat.widget.TooltipCompat.setTooltipText(b, hintFor(icon));
         b.setTag(colour);
         b.setTextSize(12f);
         b.setSingleLine(true);

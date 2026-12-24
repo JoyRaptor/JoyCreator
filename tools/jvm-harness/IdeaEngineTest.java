@@ -1663,6 +1663,11 @@ public class IdeaEngineTest {
             for (String s : new String[]{"can you tell me what a transition is?", "how do I add captions?", "is the title red now?", "make the title red"})
                 check("not a polite order: " + s, !com.fadcam.ui.faditor.ai.joybot.HelpBook.politeOrder(s), "");
             check("an order with slips: mkae teh title", com.fadcam.ui.faditor.ai.joybot.HelpBook.ordersChange("mkae teh title say Hello"), "");
+            for (String s : new String[]{"turn the safe zone off and delete the second clip", "cut the ums, then add captions", "can you hide the second drawer and mute the music?"})
+                check("two orders: " + s, com.fadcam.ui.faditor.ai.joybot.HelpBook.twoOrders(s) != null, "");
+            for (String s : new String[]{"make the title red and bigger", "how do I cut the ums and add captions?", "turn the safe zone off", "make the hat follow Bob and Tom", "cut and paste"})
+                check("one order: " + s, com.fadcam.ui.faditor.ai.joybot.HelpBook.twoOrders(s) == null, "");
+            eq("the second half, as typed", "delete the clip Beach", com.fadcam.ui.faditor.ai.joybot.HelpBook.twoOrders("turn the safe zone off and delete the clip Beach")[1]);
             check("done in German", com.fadcam.ui.faditor.ai.joybot.HonestTongue.claims("Fertig! Der Titel ist jetzt rot."), "");
             check("a German no", com.fadcam.ui.faditor.ai.joybot.HonestTongue.admits("Das kann ich leider nicht machen."), "");
             check("English is not one of its languages", !com.fadcam.ui.faditor.ai.joybot.HonestTongue.claims("Done! The title is red now."), "");

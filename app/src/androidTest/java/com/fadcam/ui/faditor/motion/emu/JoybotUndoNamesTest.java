@@ -257,6 +257,24 @@ public final class JoybotUndoNamesTest {
         done();
     }
 
+    /** A setting and a job in one sentence: both are done, each with its own Undo. */
+    @Test public void twoOrdersInOneBreath() throws Exception {
+        String pid = project();
+        com.fadcam.SharedPreferencesManager prefs = com.fadcam.SharedPreferencesManager.getInstance(app);
+        boolean zone = prefs.isFaditorSafeZoneOverlayEnabled();
+        prefs.setFaditorSafeZoneOverlayEnabled(true);
+        try (ActivityScenario<ChatAssistantActivity> s = open(pid)) {
+            String said = type(s, "turn the safe zone off and make the hat follow Bob");
+            Thread.sleep(2500);
+            check("the setting is done", !prefs.isFaditorSafeZoneOverlayEnabled(), said);
+            check("and the other half too", title(pid, "Hat").getSpaceLink() != null, all(s));
+            check("each has its Undo", count(s, "Undo Joybot's link “Hat follows Bob”") == 1 && count(s, "Undo Joybot's safe zone change") == 1, all(s));
+            shot("two-orders");
+        } finally {
+            prefs.setFaditorSafeZoneOverlayEnabled(zone);
+        }
+    }
+
     /** The person works in the open Studio between two steps of one request: his Undo takes both, never half, and not theirs. */
     @Test public void workedBetweenHisStepsInTheStudio() throws Exception {
         String pid = project();

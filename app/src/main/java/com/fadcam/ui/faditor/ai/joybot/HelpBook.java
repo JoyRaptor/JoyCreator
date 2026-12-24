@@ -2539,9 +2539,31 @@ public final class HelpBook {
     /** {@link #wantsChange} with slips of the thumb put right: "mkae teh title say Hello". */
     public static boolean ordersChange(@NonNull String text) { return wantsChange(text) || wantsChange(HelpWords.mend(text)); }
 
+    private static final String ASKED = "^((hey|hi|ok|okay|so|and|joybot)[ ,]+)*(can|could|will|would) (you|u|ya) (please |pls )?";
+    private static final java.util.regex.Pattern TWO = java.util.regex.Pattern.compile("(?i)(?:[,;.] *|\\s)(?:(?:and|then|also|&) +)+|[,;.] +");
+    private static final String VERB = "(please |pls |also )?(turn|make|cut|add|remove|delete|put|set|mute|unmute|hide|show|switch|lock|unlock|trim|split"
+            + "|fade|move|rename|name|crop|zoom|speed|slow|transcribe|export|save|change|create|stop|open)\\b.*";
+
+    /**
+     * Two orders in one sentence, each as it was typed: "turn the safe zone off and delete the second clip". Null for one
+     * order, however long ("make the title red and bigger").
+     */
+    @androidx.annotation.Nullable
+    public static String[] twoOrders(@NonNull String text) {
+        if (asksOnly(text)) return null;
+        java.util.regex.Matcher m = TWO.matcher(text);
+        while (m.find()) {
+            String one = text.substring(0, m.start()).trim(), two = text.substring(m.end()).trim();
+            if (one.indexOf(' ') > 0 && two.indexOf(' ') > 0 && plain(one).replaceFirst(ASKED, "").matches(VERB) && plain(two).matches(VERB)) {
+                return new String[]{one, two};
+            }
+        }
+        return null;
+    }
+
     /** An order asked as a question: "can you make the title bigger?". "Can you tell me what a fade is?" is not one. */
     public static boolean politeOrder(@NonNull String text) {
-        String t = plain(text), order = t.replaceFirst("^((hey|hi|ok|okay|so|and|joybot)[ ,]+)*(can|could|will|would) (you|u|ya) (please |pls )?", "");
+        String t = plain(text), order = t.replaceFirst(ASKED, "");
         return !order.equals(t) && wantsChange(order.replaceFirst("[ ?!.]+$", ""));
     }
 

@@ -1567,6 +1567,15 @@ public final class ChatPane extends android.content.ContextWrapper {
             showHistory();
             return;
         }
+        // Two orders in one breath: the setting (or fingers) half is done here, the other half goes on as if asked alone.
+        // It used to be dropped without a word (12-24).
+        String[] two = HelpBook.twoOrders(text);
+        for (int i = 0; two != null && i < 2; i++) {
+            if (room == IdeaEngine.Room.JOYBRUSH ? fingerOrder(two[i]) : room == IdeaEngine.Room.STUDIO && settingOrder(two[i])) {
+                answer(two[1 - i]);
+                return;
+            }
+        }
         // JBF-m5: "switch to present", "lock turning": JoyBrush does it itself, at once, with or without an AI.
         if (room == IdeaEngine.Room.JOYBRUSH && fingerOrder(text)) return;
         // "turn the safe zone off", "drawers more see-through": an Editor setting, changed at once with its Undo.
@@ -1590,6 +1599,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         Idea match = matchIdea(text, !online && !asking);
         if (match != null) {
             runIdea(match, false);
+            if (two != null && !online) addBotMessage("That's one of the two things you asked. Without an AI I do them one at a time, so ask me for the other one when this is done.");
             return;
         }
         if (asking && !online) {

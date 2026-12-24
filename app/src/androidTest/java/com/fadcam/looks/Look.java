@@ -198,9 +198,13 @@ final class Look {
     // ── touching (through the input system, as a finger) ────────────────
 
     static void touch(long downAt, int action, float x, float y) {
+        send(downAt, action, x, y, true);
+    }
+
+    private static void send(long downAt, int action, float x, float y, boolean wait) {
         MotionEvent e = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, x, y, 0);
         e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        ins().getUiAutomation().injectInputEvent(e, true);
+        ins().getUiAutomation().injectInputEvent(e, wait);
         e.recycle();
     }
 
@@ -238,9 +242,14 @@ final class Look {
 
     /** Two taps whose lifts are about 150 ms apart. */
     static void doubleTapAt(float x, float y) {
-        tapAt(x, y);
-        sleep(80);
-        tapAt(x, y);
+        // Sent without waiting for the app: waiting puts the second lift as late as the first tap's handling, which no finger does.
+        for (int i = 0; i < 2; i++) {
+            long t = SystemClock.uptimeMillis();
+            send(t, MotionEvent.ACTION_DOWN, x, y, false);
+            sleep(50);
+            send(t, MotionEvent.ACTION_UP, x, y, false);
+            sleep(80);
+        }
     }
 
     static void swipe(float x0, float y0, float x1, float y1, long ms) {

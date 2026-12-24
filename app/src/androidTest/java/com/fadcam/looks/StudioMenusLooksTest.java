@@ -177,6 +177,13 @@ public final class StudioMenusLooksTest {
             main(() -> drawer[0] = Look.first(v -> byId(a, "caption_keyframe_drawer") == v));
             look.shot("caption-drawer");
             if (drawer[0] == null) throw new AssertionError("the caption keyframes drawer did not open");
+            // Armed: the previous / next / delete tiles only show once there is a keyframe to work on.
+            View[] arm = new View[1];
+            main(() -> arm[0] = byId(a, "caption_kf_arm"));
+            look.tap(arm[0]);
+            sleep(2000);
+            look.shot("caption-drawer-armed");
+            look.tree("caption-drawer-armed");
         });
     }
 

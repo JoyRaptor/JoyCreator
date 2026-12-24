@@ -305,10 +305,10 @@ class UnibrushStampPassTest {
         val stroke=pass.lookFor(TipShape(dual=mask),GrainMath.StrokeGrain(GrainMath.GrainUniforms.OFF,GrainMath.GrainUniforms.OFF),
             null,null,null,null,null,dualBinding=DualMaskBinding(mask,41))
         fun at(x:Float)=cc.joycreator.joybrush.core.brush.DualAt(x,-x,20f,.25f)
-        val dabs=listOf(Dab(1f,2f,3f,dual=mask,dualAt=at(0f),fadeAmount=.5f),Dab(9f,2f,3f,dual=mask,dualAt=at(8f)))
+        val dabs=listOf(Dab(1f,2f,3f,dual=mask,dualAt=at(2f),fadeAmount=.5f),Dab(9f,2f,3f,dual=mask,dualAt=at(8f)))
         val packed=pass.packForDraw(dabs,stroke)
         assertEquals(42,packed.limit()) // 2*(17+2+2)
-        assertEquals(listOf(0f,0f,8f,-8f),(38 until 42).map { packed.get(it) })
+        assertEquals(listOf(2f,-2f,8f,-8f),(38 until 42).map { packed.get(it) })
         pass.setStrokeUniforms(gl,gl::loc,stroke,dabs.last(),256,1f)
         assertEquals(listOf(1f/20f,.25f),gl.pairs["u_dualStill"])
         pass.setStrokeUniforms(gl,gl::loc,look(pass),Dab(1f,2f,3f),256,1f)

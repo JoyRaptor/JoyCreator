@@ -242,13 +242,14 @@ class StampPassUniformsParityTest {
                 val dabs = dabsOf(rnd)
                 legacy.addDabsUniforms(old, 256, dabs)
                 pass.setStrokeUniforms(new, new::loc, look, dabs[dabs.size - 1], 256, 1f)
-                assertEquals(old.snapshot(), new.snapshot(exclude = setOf("u_scale", "u_tightTip", "u_tipProfile", "u_tipProfileB", "u_stampBaseColor", "u_sampleEnabled", "u_sampleMasks", "u_dualMode", "u_dualMask", "u_dualInvPeriod")), "stroke $stroke: uniforms and pictures")
+                assertEquals(old.snapshot(), new.snapshot(exclude = setOf("u_scale", "u_tightTip", "u_tipProfile", "u_tipProfileB", "u_stampBaseColor", "u_sampleEnabled", "u_sampleMasks", "u_dualMode", "u_dualMask", "u_dualInvPeriod", "u_dualStill")), "stroke $stroke: uniforms and pictures")
                 assertEquals("1f ${1f.toRawBits()}", new.values["u_scale"], "the live path draws at scale 1")
                 assertEquals("1i 1", new.values["u_tightTip"], "a stamp skips its empty pixels")
                 assertEquals("1i 0", new.values["u_tipProfile"], "legacy strokes reset the profile mode")
                 assertEquals("1i 0", new.values["u_tipProfileB"], "legacy strokes reset the second profile mode")
                 assertEquals("1i 0", new.values["u_sampleEnabled"], "legacy strokes reset image sampling")
                 assertEquals("1i 0", new.values["u_dualMode"], "legacy strokes reset dual coverage")
+                assertEquals("2f ${0f.toRawBits()} ${1f.toRawBits()}", new.values["u_dualStill"], "legacy strokes reset a second tip that lies still")
                 assertEquals(grains.placeholder,new.units[4])
                 assertEquals(grains.placeholder, new.units[3], "the disabled image sampler never borrows a render target")
                 assertEquals(floats(legacy.fillInstances(dabs)), floats(pass.pack(dabs, look)), "stroke $stroke: instance floats")
@@ -268,6 +269,6 @@ class StampPassUniformsParityTest {
         control.addDabsUniforms(c1, 256, dabs)
         pass.setStrokeUniforms(c2, c2::loc, pass.lookFor(tip, grain, null, null, null, RectPx(1, 2, 3, 4), null), dabs[0], 256, 1f)
         assertEquals("1i 0", c2.values["u_tipProfile"], "the legacy control resets the profile mode")
-        assertNotEquals(c1.snapshot(), c2.snapshot(exclude = setOf("u_scale", "u_tightTip", "u_tipProfile", "u_tipProfileB", "u_stampBaseColor", "u_sampleEnabled", "u_sampleMasks", "u_dualMode", "u_dualMask", "u_dualInvPeriod")), "the comparison sees a changed uniform")
+        assertNotEquals(c1.snapshot(), c2.snapshot(exclude = setOf("u_scale", "u_tightTip", "u_tipProfile", "u_tipProfileB", "u_stampBaseColor", "u_sampleEnabled", "u_sampleMasks", "u_dualMode", "u_dualMask", "u_dualInvPeriod", "u_dualStill")), "the comparison sees a changed uniform")
     }
 }

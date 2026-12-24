@@ -203,6 +203,22 @@ public class LivePagesTest extends CameraRoomCase {
         leavePage(R.id.stamp_page);
     }
 
+    /** Joybot's button opens his chat on the page it stands on. */
+    @Test public void f_joybot() {
+        calm(true);
+        room();
+        show(new SoundPageFragment(), R.id.sound_page_level);
+        tap(byId(R.id.livepage_joybot));
+        String asks = rig.app.getString(R.string.livepage_joybot_starter, rig.app.getString(R.string.sound_page_title)).trim();
+        android.app.UiAutomation ui = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        until("his chat, ready to ask about the sound", 15_000, () -> {
+            android.view.accessibility.AccessibilityNodeInfo top = ui.getRootInActiveWindow();
+            return top != null && !top.findAccessibilityNodeInfosByText(asks).isEmpty();
+        });
+        sleep(2500);
+        rig.shot("joybot_chat");
+    }
+
     private static Bitmap picture() {
         return main(() -> ((TextureView) byId(R.id.camera_page_picture)).getBitmap());
     }

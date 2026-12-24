@@ -3669,6 +3669,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             for (String[] r : com.fadcam.ui.faditor.ai.AIChatState.takePictureReplaces(project.getId())) {
                 replacePictureFromJoyBrush(r[0], Uri.parse(r[1]));
             }
+            // A drawing from JoyBrush, after it has landed: offer its other version, see-through or on its paper.
+            for (String[] r : com.fadcam.ui.faditor.ai.AIChatState.takePaperChoices(project.getId())) {
+                offerDrawingPaper(Uri.parse(r[0]), Uri.parse(r[1]), !r[2].isEmpty());
+            }
         }
 
         // Joybot glows when he has an idea for this project that hasn't been seen yet.
@@ -5837,6 +5841,67 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         scheduleAutoSave();
         selectAndRevealNewObject(picture.getId());
         JoyToast.done(this, R.string.studio_picture_paint_back, Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * The drawing just sent from JoyBrush is on its paper or see-through (StudioPaper.onPaper chose); one tap on the
+     * note puts the other in its place, one undo step. {@code shown} is what was put in: a layer's picture (copied into
+     * the project on the way, so found by its content), the picture that is the project, or a sprite's sheet.
+     */
+    private void offerDrawingPaper(@NonNull Uri shown, @NonNull Uri other, boolean onPaper) {
+        if (project == null) return;
+        final Timeline tl = project.getTimeline();
+        Runnable swap = null;
+        for (com.fadcam.ui.faditor.sprite.SpriteSheet sheet : project.getSpriteSheets()) {
+            if (!shown.toString().equals(sheet.getSheetUri())) continue;
+            swap = () -> {
+                final Runnable apply = () -> { sheet.setSheetUri(other.toString()); refreshSpritePreviewData(); };
+                final Runnable back = () -> { sheet.setSheetUri(shown.toString()); refreshSpritePreviewData(); };
+                apply.run();
+                recordDrawingPaper(onPaper, apply, back);
+            };
+        }
+        for (int i = 0; swap == null && i < tl.getClipCount(); i++) {
+            final Clip was = tl.getClip(i);
+            if (!shown.equals(was.getSourceUri())) continue;
+            final int at = i;
+            swap = () -> {
+                if (at >= tl.getClipCount() || tl.getClip(at) != was) return;
+                Clip now = new Clip(other, was.getTrimmedDurationMs());
+                now.setImageClip(true);
+                now.setAudioMuted(true);
+                now.setDisplayName(was.getDisplayName());
+                undoManager.recordAction(new EditActions.ReplaceClipSourceAction(tl, at, was, now));
+                tl.removeClip(at);
+                tl.addClip(at, now);
+                refreshEditorAfterUndoRedo();
+                scheduleAutoSave();
+            };
+        }
+        if (swap == null) {
+            String id = samePictureLayer(shown);
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
+                if (!o.getId().equals(id)) continue;
+                swap = () -> {
+                    final String was = o.getImageUri();
+                    final String now = importInsertedAsset(other, com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE, null).toString();
+                    final Runnable apply = () -> { resolvableCache.clear(); o.setImageUri(now); refreshAfterOverlayLayerChange(); };
+                    final Runnable back = () -> { resolvableCache.clear(); o.setImageUri(was); refreshAfterOverlayLayerChange(); };
+                    apply.run();
+                    recordDrawingPaper(onPaper, apply, back);
+                };
+            }
+        }
+        if (swap == null) return;
+        JoyToast.makeText(this, onPaper ? R.string.studio_drawing_on_paper : R.string.studio_drawing_see_through, Toast.LENGTH_LONG)
+                .kind(com.fadcam.ui.dialogkit.JoyBanner.Kind.COLOUR)
+                .action(getString(onPaper ? R.string.studio_drawing_hide_paper : R.string.studio_drawing_show_paper), swap).show();
+    }
+
+    private void recordDrawingPaper(boolean wasOnPaper, @NonNull Runnable apply, @NonNull Runnable back) {
+        undoManager.recordAction(new EditActions.LambdaAction(
+                getString(wasOnPaper ? R.string.studio_drawing_hide_paper : R.string.studio_drawing_show_paper), apply, back));
+        scheduleAutoSave();
     }
 
     /**

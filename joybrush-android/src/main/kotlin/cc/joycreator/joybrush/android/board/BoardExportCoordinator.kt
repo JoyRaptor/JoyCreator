@@ -57,16 +57,22 @@ class BoardExportCoordinator(private val activity: Activity,
             setPadding(paddingLeft, 0, dp(12), 0)   // the words ran into the backing's right edge
         }
         cc.joycreator.joybrush.android.chrome.ChromeKit(activity).surface(paper,12f)
-        // The box follows where the export goes until the person ticks it themselves (SendPaper).
-        var paperTouched = false
-        paper.setOnClickListener { paperTouched = true }
+        // For Studio the paper goes by where the drawing lands until the person taps the box (StudioPaper.onPaper).
+        val own = activity.getSharedPreferences(cc.joycreator.joybrush.android.CHROME_PREFS, Activity.MODE_PRIVATE)
+        val pickKey = cc.joycreator.joybrush.android.PREF_STUDIO_PAPER_PICK + doc.id
+        val forFile = paper.isChecked
+        var fileChoice: Boolean? = null
         fun followPaper() {
-            if(paperTouched) return
-            paper.isChecked = cc.joycreator.joybrush.core.chrome.SendPaper.ticked(format == Export.Format.STUDIO,
-                doc.paper.includeInExport, doc.paper.screenTransparent,
-                activity.getSharedPreferences(cc.joycreator.joybrush.android.CHROME_PREFS, Activity.MODE_PRIVATE)
-                    .getBoolean(cc.joycreator.joybrush.android.PREF_EXPORT_WITH_PAPER, true),
-                activity.intent?.hasExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT) == true)
+            if(doc.paper.screenTransparent) return
+            val studio = format == Export.Format.STUDIO
+            val pick = own.getString(pickKey, null)
+            paper.isChecked = if(studio) pick == "on" else fileChoice ?: forFile
+            paper.text = if(studio && pick == null) "Paper: automatic" else "Include paper"
+        }
+        paper.setOnClickListener {
+            if(format == Export.Format.STUDIO) own.edit().putString(pickKey, if(paper.isChecked) "on" else "off").apply()
+            else fileChoice = paper.isChecked
+            followPaper()
         }
         val container = FrameLayout(activity)
         container.addView(paper, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,dp(36),Gravity.TOP).apply { leftMargin = dp(14) })

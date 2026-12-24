@@ -24,24 +24,11 @@ public class LongTakeTest {
 
     @Before public void ready() { t = new TakeTrouble(); }
 
-    @After public void back() {
-        com.fadcam.media.FileLine.slowOpenForTest = 0;
-        if (t != null) t.back();
-    }
+    @After public void back() { if (t != null) t.back(); }
 
-    /** The storage takes three seconds to give each next file: the picture does not stand still for it. */
-    @Test public void cameraOnASlowCard() throws Exception { slowCard(true, 90); }
+    @Test public void cameraInManyFiles() throws Exception { many(t, true, 200, 3); }
 
-    @Test public void screenOnASlowCard() throws Exception { slowCard(false, 60); }
-
-    private void slowCard(boolean camera, int seconds) throws Exception {
-        com.fadcam.media.FileLine.slowOpenForTest = 3000;
-        for (TakeTrouble.Piece p : many(camera, seconds, 2)) assertTrue("the picture stood still in " + p, p.pictureHole < 2);
-    }
-
-    @Test public void cameraInManyFiles() throws Exception { many(true, 200, 3); }
-
-    @Test public void screenInManyFiles() throws Exception { many(false, 100, 3); }
+    @Test public void screenInManyFiles() throws Exception { many(t, false, 100, 3); }
 
     /** The chosen folder goes away (a card pulled out) before the second file: the first stays whole and the take goes on. */
     @Test public void theFolderGoesAway() throws Exception {
@@ -86,7 +73,8 @@ public class LongTakeTest {
         assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_new_file"));
     }
 
-    private List<TakeTrouble.Piece> many(boolean camera, int seconds, int files) throws Exception {
+    /** Films so long and stops; every file of it, each with picture and sound and nothing lost. */
+    static List<TakeTrouble.Piece> many(TakeTrouble t, boolean camera, int seconds, int files) throws Exception {
         t.pieces(camera ? 3 : 1);
         t.go(camera, true);
         t.filming();

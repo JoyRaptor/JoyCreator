@@ -1316,15 +1316,17 @@ public final class MotionOrderParityTest {
         // counted); a steady tone, because the stars' speed and streaks follow the music.
         File black = new File(app.getCacheDir(), "motion-emu-lyric-black.png");
         File song = new File(app.getCacheDir(), "motion-emu-lyric-tone.wav");
-        solid(black, Color.BLACK, 320, 180);   // 16:9, the shape the preview grab expects
+        // 16:9, the shape the preview grab expects, and the size of a real film: a 320 x 180 one is too small for the
+        // stars' thin streaks, so it had none where the preview had them (12-24, Note 9 1449b and the emulator).
+        solid(black, Color.BLACK, 1280, 720);
         tone(song, 6);
         File dir = MotionEmu.dir(name);
         FaditorProject p = lyricProject(black, song, true);
         long[] rest = new long[1];
         Bitmap preview = within(name + ": preview", () -> previewAfter(app, p, steps, rest));
         long at = ms >= 0 ? ms : rest[0];
-        Bitmap export = small(within(name + ": export", () -> MotionFootageTransitionTest.render(app, p, at)));
-        Bitmap bare = small(within(name + ": export without the look",
+        Bitmap export = halved(within(name + ": export", () -> MotionFootageTransitionTest.render(app, p, at)));
+        Bitmap bare = halved(within(name + ": export without the look",
                 () -> MotionFootageTransitionTest.render(app, lyricProject(black, song, false), at)));
         MotionEmu.save(preview, new File(dir, "preview.png"));
         MotionEmu.save(export, new File(dir, "export.png"));
@@ -1334,11 +1336,33 @@ public final class MotionOrderParityTest {
         double pixels = MotionFootageTransitionTest.differs(quarter(preview), quarter(export));
         String line = name + " at " + at + " ms (playhead " + rest[0] + "): the look changes " + pct(inExport)
                 + "% of the export and " + pct(inPreview) + "% of the paused preview; preview vs export "
-                + pct(pixels) + "% at quarter size (fault " + MotionEmu.fault() + ")";
+                + pct(pixels) + "% at quarter size; streaks around the words " + pct(streaks(export)) + "% of the export, "
+                + pct(streaks(preview)) + "% of the preview (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(line);
+        assertTrue("a lyric look: the export has its streaks, about as many as the preview: " + line, streaks(export) > 0.003
+                && streaks(export) < 2.5 * streaks(preview) && streaks(preview) < 2.5 * streaks(export));
         assertTrue("a lyric look: the export shows it: " + line, inExport > 0.03);
         assertTrue("a lyric look: the paused preview shows it as strongly as the export: " + line,
                 Math.abs(inPreview - inExport) <= Math.max(0.03, 0.35 * inExport));
+    }
+
+    /** The share of coloured points away from the words in the middle: the stars' streaks (the dust is grey). */
+    private static double streaks(Bitmap b) {
+        int hit = 0, of = 0;
+        for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
+            if (Math.abs(x / (double) b.getWidth() - 0.5) < 0.22 && Math.abs(y / (double) b.getHeight() - 0.5) < 0.22) continue;
+            int c = b.getPixel(x, y), hi = Math.max(Color.red(c), Math.max(Color.green(c), Color.blue(c)));
+            of++;
+            if (hi - Math.min(Color.red(c), Math.min(Color.green(c), Color.blue(c))) > 24) hit++;
+        }
+        return hit / (double) of;
+    }
+
+    /** {@link #small}, by halves first: a 1280 px frame taken straight down to 320 skips every other line, and thin streaks with it. */
+    private static Bitmap halved(Bitmap b) {
+        Bitmap at = b.copy(Bitmap.Config.ARGB_8888, false);
+        while (at.getWidth() >= 2 * CW) at = Bitmap.createScaledBitmap(at, at.getWidth() / 2, at.getHeight() / 2, true);
+        return small(at);
     }
 
     /** Saves {@code p}, opens it in the real editor, runs {@code steps}; the preview once it holds still. */
@@ -1356,7 +1380,7 @@ public final class MotionOrderParityTest {
             Bitmap last = null, preview = null;
             for (int i = 0; i < 8 && preview == null; i++) {
                 Thread.sleep(1500);
-                Bitmap now = small(previewOnScreen(ed.get()));
+                Bitmap now = halved(previewOnScreen(ed.get()));
                 if (last != null && MotionFootageTransitionTest.differs(now, last) < 0.002) preview = now;
                 last = now;
             }

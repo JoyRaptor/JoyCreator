@@ -604,8 +604,13 @@ def walk_colour():
         # the finger eyedropper, dragged off the swatch: it samples above the fingertip
         sw = find("tap to pick, or drag", ui())
         if check(bool(sw), "[%s] the colour swatch is there" % want):
-            swipe(sw.cx, sw.cy, x, y + int(76 * dens), 900)
+            # A real finger samples above its tip; this emulator's swipe may count as no finger, and samples under it.
+            swipe(sw.cx, sw.cy, x, y, 900)
             time.sleep(2)
+            if recents()[:1] != [want]:
+                sw = find("tap to pick, or drag", ui())
+                swipe(sw.cx, sw.cy, x, y + int(76 * dens), 900)
+                time.sleep(2)
             check(recents()[:1] == [want], "[%s] the eyedropper takes it back as %s" % (want, recents()[:1]))
         menu_row("Export…", files_menu())
         if not (menu_row("Export  ›") or menu_row("Choose a format  ›")):
@@ -617,7 +622,10 @@ def walk_colour():
             tap_xy(low.cx, low.cy)
             time.sleep(4)
         step("export picker " + want, expect_jb=False)
-        tap("Save", ui(), True, 5)      # the system picker's button
+        for _ in range(20):             # the system picker starts slowly the first time
+            if tap("Save", ui(), True, 8):
+                break
+            time.sleep(2)
         if not in_jb():
             back()
         new = [f for f in sh("find /sdcard -newer /sdcard/jbo_mark -type f -name '*.png' 2>/dev/null").split("\n") if f.startswith("/")]

@@ -14,7 +14,7 @@ they can be renamed and Joybot can see them and I can wire things".
 - [x] Titles: they already took a name of their own in the drawer; it now shows in Link too, and a title is found by its words as well.
 - [ ] Avatar: name the picked pin, one Undo, shown wherever the pin is offered (NAME-2b).
 - [ ] Joybot wires by voice or words (joybot-closeout builds it on the call above).
-- [ ] The walk on the Note 9 (queue 1444).
+- [x] The walk on the Note 9: 18 of 18, pictures looked at (queue 1444, build dfef5d093, the same link code before it was joined with main).
 
 ## Where it stands
 Studio landed b68ecd0238. `StudioNamesTest` (motion-emu `names`) 18 of 18 with pictures looked at, upright and on its side:

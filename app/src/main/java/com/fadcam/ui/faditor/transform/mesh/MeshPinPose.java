@@ -22,8 +22,15 @@ public final class MeshPinPose {
 
     /** How many pins this picture has (0 = no bend or puppet yet). */
     public static int pinCount(TextOverlayItem o) {
+        if (!o.hasMesh()) return o.getPuppet() == null ? 0 : o.getPuppet().pinCount();
         MeshWarpSpec m = o.getMesh();
-        return m == null || m.topology() == null || !o.hasMesh() ? 0 : m.topology().handleCount();
+        return m == null || m.topology() == null ? 0 : m.topology().handleCount();
+    }
+
+    /** Are this picture's pins its puppet's (also while it stands at rest), and not the points of a hand bend? */
+    public static boolean pinsAreThePuppets(TextOverlayItem o) {
+        return o.getPuppet() != null && o.getPuppet().pinCount() > 0
+                && (!o.hasMesh() || o.getMesh().topology() instanceof PuppetTopology);
     }
 
     /**
@@ -50,10 +57,17 @@ public final class MeshPinPose {
      */
     public static boolean pin(TextOverlayItem o, int pin, long t, float frameAspect,
                               float imageAspect, float[] out) {
-        if (!o.hasMesh()) return false;
+        if (!o.hasMesh() && (pin < 0 || pin >= pinCount(o))) return false;
         float a = frameAspect > 0.01f ? frameAspect : 1f;
         float ia = imageAspect > 0.01f ? imageAspect : 1f;
         float size = o.animatedSizeFraction(t);
+        if (!o.hasMesh()) {      // a puppet nobody has bent yet: its pins are where they were put
+            com.fadcam.ui.faditor.puppet.PuppetPin p = o.getPuppet().pin(pin);
+            pinToFrame(p.restX, p.restY, o.animatedCenterX(t), o.animatedCenterY(t),
+                    size * ia * o.animatedScaleX(t) / a, size * o.animatedScaleY(t),
+                    o.mirrorSignX(), o.mirrorSignY(), o.animatedRotation(t), a, out);
+            return true;
+        }
         return pin(o.getMesh(), pin, o.meshLocalTime(t), o.animatedCenterX(t), o.animatedCenterY(t),
                 size * ia * o.animatedScaleX(t) / a, size * o.animatedScaleY(t),
                 o.mirrorSignX(), o.mirrorSignY(), o.animatedRotation(t), a, out);

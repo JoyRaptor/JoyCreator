@@ -88,6 +88,8 @@ public final class MeshWarpSpec {
     /** Per-handle depth, and its keyframes. Absent means a flat picture. */
     public static final String KEY_HANDLE_Z = "hz";
     public static final String KEY_HANDLE_Z_KEYS = "hzk";
+    /** NAME-2: the names of its points, {"4": "nose"}; absent while none has one. */
+    public static final String KEY_HANDLE_NAMES = "hn";
 
     private MeshTopology topology;
     private float[] handles;
@@ -100,6 +102,8 @@ public final class MeshWarpSpec {
     private float[] handleZ;
     /** Keyframed per-handle depth, arity == handleCount. */
     private MeshPoseTrack handleZTrack;
+    /** NAME-2: what the person calls a point of this bend ("nose"), by its number; null while none has a name. */
+    private java.util.TreeMap<Integer, String> handleNames;
     private MeshDeformer probe;      // lazily made, only to answer isIdentity
 
     public MeshWarpSpec(MeshTopology topology) {
@@ -121,6 +125,18 @@ public final class MeshWarpSpec {
     public int arity() { return topology == null ? 0 : topology.handleArity(); }
 
     public MeshPoseTrack track() { return track; }
+
+    /** What a point of this bend is called, or null. */
+    public String handleName(int handle) { return handleNames == null ? null : handleNames.get(handle); }
+
+    /** Name a point; null or blank takes the name off. */
+    public void setHandleName(int handle, String name) {
+        String n = name == null ? "" : name.trim();
+        if (handleNames == null) handleNames = new java.util.TreeMap<>();
+        if (n.isEmpty()) handleNames.remove(handle);
+        else handleNames.put(handle, n);
+        if (handleNames.isEmpty()) handleNames = null;
+    }
 
     // ── draw order ──────────────────────────────────────────────────────────────────────────
 
@@ -358,6 +374,7 @@ public final class MeshWarpSpec {
         handles = newHandles;
         probe = null;
         int handleN = to.handleCount();
+        if (handleN != oldHandles) handleNames = null;      // they named points that are no longer there
         if (handleZ != null && handleZ.length != handleN) {
             // A depth per pin follows the pin, so it is remapped by the same rule as the pose:
             // kept where the pins line up, dropped where they do not.
@@ -410,6 +427,7 @@ public final class MeshWarpSpec {
         s.groupZTrack = groupZTrack == null ? null : groupZTrack.copy();
         s.handleZ = handleZ == null ? null : handleZ.clone();
         s.handleZTrack = handleZTrack == null ? null : handleZTrack.copy();
+        s.handleNames = handleNames == null ? null : new java.util.TreeMap<>(handleNames);
         return s;
     }
 
@@ -483,6 +501,13 @@ public final class MeshWarpSpec {
                 keys.add(k);
             }
             o.add(KEY_HANDLE_Z_KEYS, keys);
+        }
+        if (handleNames != null) {
+            JsonObject names = new JsonObject();
+            for (java.util.Map.Entry<Integer, String> e : handleNames.entrySet()) {
+                names.addProperty(String.valueOf(e.getKey()), e.getValue());
+            }
+            o.add(KEY_HANDLE_NAMES, names);
         }
         return o;
     }
@@ -583,6 +608,16 @@ public final class MeshWarpSpec {
                     }
                 }
                 if (!ht.isEmpty()) s.handleZTrack = ht;
+            }
+            if (o.has(KEY_HANDLE_NAMES) && o.get(KEY_HANDLE_NAMES).isJsonObject()) {
+                for (java.util.Map.Entry<String, JsonElement> e : o.getAsJsonObject(KEY_HANDLE_NAMES).entrySet()) {
+                    try {
+                        int point = Integer.parseInt(e.getKey());
+                        if (point >= 0 && point < handles) s.setHandleName(point, e.getValue().getAsString());
+                    } catch (RuntimeException ignored) {
+                        // one bad name does not cost the others
+                    }
+                }
             }
             return s;
         } catch (RuntimeException e) {

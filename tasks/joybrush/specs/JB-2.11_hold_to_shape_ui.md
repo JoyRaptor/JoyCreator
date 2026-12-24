@@ -10,6 +10,9 @@
 | **Estimated size** | ~200 lines of core + ~230 lines of tests |
 | **Command** | `./gradlew -p joybrush :core:jvmTest` — 0 failures. (`commonTest` is compiled into the JVM test compilation, so this command runs this suite.) |
 
+> **Built 12-23 (JB-2.11b), and it differs from this spec:** 0.8 s, not 0.5; the ink itself settles into the shape (`ShapeSettle`; `ShapePerfecter` is gone), no preview over
+> the rough stroke; dragging sizes AND turns; the rough stroke is a step of its own that Undo gives back. The code's own comments are the source.
+
 ## Goal
 
 OWNER_CONSTRAINTS: *"**Shape auto-detect:** hold to turn a rough circle/triangle/rectangle/arc into a

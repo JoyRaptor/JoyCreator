@@ -53,10 +53,10 @@ drag that changes a value or walks through history. Those two are ours.
 - [x] JBF-m3 (3): Kids: several strokes at once, one Undo
 - [x] Second round (12-23, no row): more ways to ask (`FingerWords`, `FingerVocabulary`: it answers only when it knows every word), the side button
       held selects or nudges, Last tool (`core/chrome/LastTool`), sloppy taps, how to leave Kids, a shorter page
-- [ ] JB-2.11b (3): hold at the end of a stroke to tidy it into a shape. The shape finder and the hold are built and tested
-      (`core/shape/HoldToShape`, `ShapePerfecter`) but nothing on the canvas uses them. Needs: the pen's points and a clock fed to it, the tidy
-      shape shown before the pen lifts, the rough stroke taken back and the shape laid with the same brush as one Undo (wet watercolour and oil
-      cannot simply be taken back), a hold time of its own in the mode, a check with a real pen. Not shown anywhere until it works
+- [x] JB-2.11b (3, jb-lines, 12-23): hold still for 0.8 s at the end of a stroke and it settles into a line, circle, oval, box, triangle, arc or
+      curve; still down, the pen sizes and turns it. The stroke is finished as drawn (one step), taken back beside it (`GlPaintEngine.takeBackNewest`,
+      also for wet watercolour), and the shape is drawn with the same brush (second step). `shapeHoldMs` in the mode (300-2000, 0 = off; none in Kids);
+      Joybot knows it. Proof: cloud emulator 12-23 (run 51506139111): lines, paint, a mirror and one brush of every kind, wet watercolour and oil too, each two steps, both Undos and both Redos the same picture again; a written o, a slow line, Kids and switched off leave the stroke alone. Not yet run on a phone (Note 9 queue 1456), not owner-tried
 - [ ] JBF-m4 (3): the settings screen in Joybot's place, after the owner's look at the page
 - [x] JBF-m5 (2): asked of Joybot, with no AI: `ChatPane.fingerOrder`, `FingerTalk` (what may be an order), the `joybrush_fingers` tool, help `joybrush_fingers`; emulator walk `joybot_fingers`. Present is not offered at a recording: it would ask every time
 

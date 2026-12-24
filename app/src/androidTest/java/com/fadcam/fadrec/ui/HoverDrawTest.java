@@ -201,6 +201,29 @@ public class HoverDrawTest extends HoverCase {
         return out;
     }
 
+    /** The keyboard lay over the size slider and half of every colour (12-24). */
+    @Test @Covers({"O1", "O2"}) public void textWithTheKeyboard() {
+        rig.drawingOn();
+        rig.floorAside(true);
+        write("Joy 123");
+        tap(byId(R.id.editText));
+        until("the keyboard comes up", 10_000, () -> HoverRig.keyboard(byId(R.id.editText)) > 0);
+        rig.shot("33_text_keyboard");
+        for (int id : new int[]{R.id.btnDone, R.id.scrollContainer, R.id.colorPickerLayout, R.id.fontSizeSlider}) {
+            until("LOST: under the keyboard: " + rig.app.getResources().getResourceEntryName(id), 4000,
+                    () -> HoverRig.aboveKeyboard(byId(id)));
+        }
+        SeekBar size = (SeekBar) byId(R.id.fontSizeSlider);
+        float small = ((EditText) byId(R.id.editText)).getTextSize();
+        android.graphics.Rect s = HoverRig.settled(size);
+        tapAt(s.left + s.width() * 0.85f, s.centerY());
+        assertTrue("LOST: the size slider with the keyboard up", ((EditText) byId(R.id.editText)).getTextSize() > small);
+        assertEquals("the tap typed a letter", "Joy 123", ((EditText) byId(R.id.editText)).getText().toString());
+        rig.shot("34_text_keyboard_bigger");
+        tap(byId(R.id.btnDone));
+        until("the words land on the screen", 6000, () -> only(TextObject.class) != null);
+    }
+
     @Test @Covers({"O1", "O2", "O3", "O6"}) public void text() {
         rig.drawingOn();
         rig.floorAside(true);
@@ -220,7 +243,7 @@ public class HoverDrawTest extends HoverCase {
         until("LOST: a background behind the words", 3000, () -> byId(R.id.btnBackground).isSelected());
         SeekBar size = (SeekBar) byId(R.id.fontSizeSlider);
         float small = ((EditText) byId(R.id.editText)).getTextSize();
-        android.graphics.Rect s = HoverRig.place(size);
+        android.graphics.Rect s = HoverRig.settled(size);
         tapAt(s.left + s.width() * 0.85f, s.centerY());
         assertTrue("LOST: the size slider", ((EditText) byId(R.id.editText)).getTextSize() > small);
         rig.shot("30_text_editor");

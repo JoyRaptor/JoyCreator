@@ -341,6 +341,25 @@ final class HoverRig {
         });
     }
 
+    /** What the keyboard covers at the bottom, 0 while it is away. */
+    static int keyboard(View v) {
+        return main(() -> {
+            androidx.core.view.WindowInsetsCompat w = androidx.core.view.ViewCompat.getRootWindowInsets(v);
+            return w == null || !w.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) ? 0
+                    : w.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+        });
+    }
+
+    /** All of it can be seen and nothing of it is under the keyboard. */
+    static boolean aboveKeyboard(View v) {
+        int end = main(() -> {
+            int[] at = new int[2];
+            v.getRootView().getLocationOnScreen(at);
+            return at[1] + v.getRootView().getHeight();
+        });
+        return whole(v) && place(v).bottom <= end - keyboard(v);
+    }
+
     /** A box you type in: with the keyboard up, the line being typed and its button are all there. */
     static void typable(String where, View line, View button) {
         until(where + ": the keyboard comes up", 8000, () -> main(() -> {
@@ -455,7 +474,7 @@ final class HoverRig {
     }
 
     /** Where it is once it has stopped moving: the keyboard slides a box up while a test reaches for its button. */
-    private static Rect settled(View v) {
+    static Rect settled(View v) {
         Rect was = place(v);
         for (int same = 0, i = 0; same < 3 && i < 40; i++) {
             sleep(150);

@@ -378,6 +378,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        com.fadcam.ui.lobby.LobbyMemory.warm(this);     // read while this screen is built; also when Android brings it back by itself
         // P094: a chosen theme pack paints through the layout inflater, which must be set before AppCompat's.
         com.fadcam.ui.theme.ThemePackRuntime.installIfChosen(this);
         super.onCreate(savedInstanceState);
@@ -745,7 +746,17 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
 
         // Add dynamic shortcut for torch
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-            createDynamicShortcuts();
+            // Asking Android takes its time and nobody is waiting for it: once the lobby has settled, off the main thread.
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                new Thread(() -> {
+                    try {
+                        createDynamicShortcuts();
+                    } catch (RuntimeException e) {
+                        FLog.w("MainActivity", "the icon's shortcuts were not set", e);
+                    }
+                }, "shortcuts").start();
+            }, 3000);
         }
 
         // The initial bar colors and transparency are now handled by switchFragment(0, false) 
@@ -1633,11 +1644,6 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         String savedLanguageCode = sharedPreferencesManager.sharedPreferences.getString(Constants.LANGUAGE_KEY,
                 Locale.getDefault().getLanguage());
         applyLanguage(savedLanguageCode);
-
-        // Create shortcuts if needed (Android 7.1+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-            createDynamicShortcuts();
-        }
 
         // Handle any pending intents
         Intent intent = getIntent();

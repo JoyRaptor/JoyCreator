@@ -1166,6 +1166,12 @@ public class ProjectStorage {
         return new File(dir, PROJECT_FILE).exists() || new File(dir, PROJECT_FILE + ".bak").exists();   // load opens either
     }
 
+    /** {@link #exists} without making a whole storage first: the lobby asks it for each card it remembers, as the app starts. */
+    public static boolean isOn(@NonNull Context context, @NonNull String projectId) {
+        File dir = new File(new File(context.getFilesDir(), PROJECTS_DIR), projectId);
+        return new File(dir, PROJECT_FILE).exists() || new File(dir, PROJECT_FILE + ".bak").exists();
+    }
+
     // ── Serialization helpers (for snapshot capture) ─────────────────
 
     /**

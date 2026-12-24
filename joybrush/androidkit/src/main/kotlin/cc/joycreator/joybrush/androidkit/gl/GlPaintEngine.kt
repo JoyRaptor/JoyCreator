@@ -8102,8 +8102,19 @@ class GlPaintEngine(
                     if (benchFailCommitTile) { benchFailCommitTile = false; throw GraphicsMemoryException("bench: no graphics memory for the commit's layer tile") }
                     val after = newLayerTile()
                     pending.add(UndoLog.TileChange(layer.id,key,before,after,celId))
-                    initializeTile(after,before,layer.isMask)
+                    // L6-c: a tile the stroke's draw below covers whole is not filled from the old one first: that was two
+                    // more passes a tile in the lift's frame, and never seen. An old tile that cannot be read still is, so
+                    // the copy refuses it in words as before.
+                    val whole = ownedSlices.any { it.rect.w == size && it.rect.h == size } && (before == null || tileReadable(before))
+                    if (!whole) initializeTile(after, before, layer.isMask)
                     GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER,fbo); attach(after)
+                    if (whole) {
+                        // Refused in the same words as ever when the new tile has no memory; cleared in the draw's own pass.
+                        if (GLES30.glCheckFramebufferStatus(GLES30.GL_FRAMEBUFFER) != GLES30.GL_FRAMEBUFFER_COMPLETE) initializeTile(after, null, layer.isMask)
+                        GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
+                        val bg = if (layer.isMask) 1f else 0f
+                        GLES30.glClearColor(bg, bg, bg, bg); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+                    }
                     GLES30.glViewport(0,0,size,size)
                     GLES30.glEnable(GLES30.GL_SCISSOR_TEST)
                     val ox=(Tiles.tx(key)*size).toFloat(); val oy=(Tiles.ty(key)*size).toFloat()
@@ -8117,6 +8128,7 @@ class GlPaintEngine(
                     GLES30.glDisable(GLES30.GL_SCISSOR_TEST)
                 }
             } }
+            cc.joycreator.joybrush.androidkit.gl.media.MediaPhases.timer?.invoke("commit tiles (count)", pending.size.toDouble())
             tileCheckpoints.mark { "stroke commit: ${pending.size} tiles after $strokePass passes" }
             // The items are made, then applied all-or-nothing, BEFORE any tile is installed (H5): a throw here leaves the
             // layer and its lines exactly as they were. Installing the tiles below cannot fail.

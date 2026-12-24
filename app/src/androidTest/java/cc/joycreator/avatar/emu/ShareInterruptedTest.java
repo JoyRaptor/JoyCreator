@@ -78,7 +78,7 @@ public class ShareInterruptedTest extends EdgeChecks {
             RoomPicks.still(a);
             check(song.delete(), "song gone: deleted while it plays");
             begin();
-            check(Emu.find("can’t be read any more", 10_000) != null || Emu.find("can't be read any more", 1000) != null, "song gone: he says the song cannot be read");
+            check(Emu.find("“Gone song” can't be read any more", 10_000) != null, "song gone: he says the song cannot be read");
             check(Emu.find("=Pick a song", 3000) != null, "song gone: and offers another");
             shot("song-gone");
             Emu.clickText("=Cancel", 5000);

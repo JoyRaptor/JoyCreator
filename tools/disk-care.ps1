@@ -3,7 +3,7 @@
 #   .\tools\disk-care.ps1            DRY RUN (the default): lists every file it would remove and why, and what it keeps and why.
 #   .\tools\disk-care.ps1 -Apply     removes them, and logs what was freed.
 #
-# It removes four kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
+# It removes five kinds of thing, each only when every condition holds. Anything else, and anything in doubt, stays:
 #   BUILD     an app build (.apk with its .idsig/.sha256, a fetched joycreator-* folder, an emulator/build zip) under C:\Temp or a
 #             session's scratchpad: over 24 h old, its commit is in git, and no waiting, held, staged or running queue entry names it.
 #             A copy in phone-queue\apk whose check has finished (its entry lies in done or failed) goes after 3 h: 0.4 GB for each check.
@@ -13,6 +13,9 @@
 #   CLOUD     a fetched build (over 3 days old) or emulator run (over 7 days: it can be the only proof) directly in build\cloud of a
 #             project copy, otherwise as BUILD. Stays when a file in tasks\ names it, by folder or by run number, in any copy or on
 #             joy-creator. Without -CloudLive it only lists.
+#   SCRATCH   what a finished session left in its scratch folder: app builds, downloads already unpacked beside themselves, and the pictures
+#             and films of fetched emulator runs that no file in tasks\ names. Only when the session is archived in the app and has been silent for 7 days, it
+#             worked in this project, and nothing in the folder changed for 7 days. Which folder is whose is read from the sessions' own records.
 #   RESULT    big raw files (video, pcm, traces) in phone-queue\results over 7 days old. Text and pictures stay.
 # Never: sound files, links, git checkouts inside C:\Temp, folders named owner/backup/rescue/note20/genesis, Downloads, other projects.
 # KEEP LIST: disk-care-keep.txt in the queue folder. One name per line (# starts a remark); anything whose path holds that name stays.
@@ -26,6 +29,8 @@ param(
     [string]$Scratch = (Join-Path $env:LOCALAPPDATA 'Temp\claude'),
     [string]$Repo = 'C:\+Projects\JoyCreator',
     [string]$Queue = 'C:\Temp\phone-queue',
+    [string]$App = (Join-Path $env:APPDATA 'Claude\claude-code-sessions'),
+    [string]$Talks = (Join-Path $env:USERPROFILE '.claude\projects'),
     [string]$Report = '',
     [double]$WarnGB = 100,
     [double]$FreeGB = -1          # tests only: pretend this much is free
@@ -390,6 +395,115 @@ function Find-Worktrees($queueText) {
     }
 }
 
+# ---- 2b: what finished sessions left in their scratch folders ----
+$PICS = '.png', '.jpg', '.jpeg', '.webp', '.mp4', '.rgba'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$script:owners = $null; $script:sessions = $null
+function Read-Owners {
+    # Scratch folder -> the records of every session that was given it, as each session's record says itself near its start.
+    $o = @{}
+    foreach ($f in (Get-ChildItem -LiteralPath $Talks -Directory -Force | ForEach-Object { Get-ChildItem -LiteralPath $_.FullName -File -Force -Filter '*.jsonl' })) {
+        $s = [IO.File]::Open($f.FullName, 'Open', 'Read', 'ReadWrite,Delete')
+        try { $b = New-Object byte[] ([math]::Min(4MB, $s.Length)); $n = 0; while ($n -lt $b.Length -and ($k = $s.Read($b, $n, $b.Length - $n)) -gt 0) { $n += $k } } finally { $s.Dispose() }
+        foreach ($m in [regex]::Matches([Text.Encoding]::UTF8.GetString($b, 0, $n), '"scratchpadDirectory":"[^"]*?claude\\\\s\\\\(\d{12})\\\\scratchpad"')) {
+            $id = $m.Groups[1].Value; if (-not $o.ContainsKey($id)) { $o[$id] = @{} }; $o[$id][$f.BaseName] = 1
+        }
+    }
+    $o
+}
+function Read-Sessions {
+    $o = @{}
+    foreach ($f in (Get-ChildItem -LiteralPath $App -Recurse -File -Force -Filter 'local_*.json')) {
+        $j = [IO.File]::ReadAllText($f.FullName) | ConvertFrom-Json
+        if ($j.cliSessionId) { $o[$j.cliSessionId] = $j }
+    }
+    $o
+}
+function Test-Ended([string]$id) {
+    # '' when every session that was given this scratch folder is over, else why the folder stays.
+    try {
+        if ($null -eq $script:owners) { $script:owners = Read-Owners }
+        if ($null -eq $script:sessions) { $script:sessions = Read-Sessions }
+    } catch { [void]$script:errors.Add("the sessions' records could not be read: $($_.Exception.Message)"); $script:owners = $null; return 'the sessions'' records could not be read' }
+    if (-not $script:owners.ContainsKey($id)) { return 'no session says it is its own' }
+    foreach ($c in $script:owners[$id].Keys) {
+        $j = $script:sessions[$c]
+        if ($null -eq $j) { return 'the app does not know its session' }
+        if (-not $j.cwd -or -not ($j.cwd -eq $Repo -or (Test-Inside $j.cwd $Repo))) { return 'another project''s' }
+        if ($j.isArchived -ne $true) { return 'its session is still open' }
+        if (-not $j.lastActivityAt -or $now.AddDays(-7) -lt [DateTimeOffset]::FromUnixTimeMilliseconds([long]$j.lastActivityAt).LocalDateTime) { return 'its session worked under 7 days ago' }
+    }
+    ''
+}
+function Test-Unpacked([IO.FileInfo]$zip) {   # everything in it lies beside it, as long as it says; an app build may be gone already
+    try { $z = [IO.Compression.ZipFile]::OpenRead($zip.FullName) } catch { return $false }
+    try {
+        $n = 0
+        foreach ($e in $z.Entries) {
+            if ($e.FullName -match '[\\/]$') { continue }
+            $x = [IO.Path]::GetExtension($e.FullName).ToLowerInvariant()
+            if ($x -in $SOUND) { return $false }
+            $n++
+            if ($x -eq '.apk') { continue }
+            $i = New-Object IO.FileInfo (Join-Path $zip.DirectoryName $e.FullName.Replace('/', '\'))
+            if (-not $i.Exists -or $i.Length -ne $e.Length) { return $false }
+        }
+        $n -gt 0
+    } catch { $false } finally { $z.Dispose() }
+}
+function Get-Leftovers([string]$pad) {
+    # What may go from one scratch folder, and whether anything in it is under 7 days old.
+    $r = [pscustomobject]@{ Files = (New-Object System.Collections.ArrayList); New = $false; Unread = $false }
+    $limit = $now.AddDays(-7)
+    $stack = New-Object System.Collections.Stack; $stack.Push(@((New-Object IO.DirectoryInfo $pad), $false))
+    while ($stack.Count) {
+        $d, $run = $stack.Pop()
+        try { $subs = $d.GetDirectories(); $fs = $d.GetFiles() } catch { $r.Unread = $true; continue }
+        foreach ($f in $fs) { if ($f.LastWriteTime -ge $limit -or $f.CreationTime -ge $limit) { $r.New = $true; return $r } }
+        if ($fs.Name -contains '.git' -or $subs.Name -contains '.git') { continue }   # a project copy: git's business
+        if (-not $run -and $fs.Name -contains 'logcat.txt' -and ($fs.Name -contains 'instrument.txt' -or $fs.Name -contains 'RESULT.txt')) { $run = -not (Get-DocHit $d.FullName) }
+        foreach ($f in $fs) {
+            $x = $f.Extension.ToLowerInvariant()
+            if ($x -ne '.apk' -and $x -ne '.zip' -and -not ($run -and $x -in $PICS)) { continue }
+            if ((Test-Link $f) -or $f.FullName.Substring($pad.Length) -match "(?i)$KEEPNAME" -or (Get-KeepHit $f.FullName)) { continue }
+            if ($x -eq '.apk') { foreach ($u in (Get-Unit $d $f)) { [void]$r.Files.Add($u) } }
+            elseif ($x -ne '.zip' -or (Test-Unpacked $f)) { [void]$r.Files.Add($f) }
+        }
+        foreach ($s in $subs) { if (-not (Test-Link $s)) { $stack.Push(@($s, $run)) } }
+    }
+    $r
+}
+function Test-Scratch([string]$pad, $left, $queueText, $running) {
+    # '' when the leftovers of this folder may go, else why they stay.
+    $id = Split-Path (Split-Path $pad) -Leaf
+    if ($left.New) { return 'something in it changed under 7 days ago' }
+    if ($left.Unread) { return 'part of it could not be read' }
+    if ($null -eq $queueText) { return 'the phone queue could not be read' }
+    if ($queueText.Contains($id)) { return 'a queue entry names it' }
+    if ($null -eq $running) { return 'the running programs could not be listed' }
+    if ($running.Contains("\$id")) { return 'a running program is using it' }
+    Test-Ended $id
+}
+function Find-Scratch($queueText) {
+    $base = Join-Path $Scratch 's'
+    if (-not [IO.Directory]::Exists($base)) { return }
+    $running = Get-Running
+    foreach ($d in (Get-ChildItem -LiteralPath $base -Directory -Force | Where-Object { $_.Name -match '^\d{12}$' -and -not (Test-Link $_) })) {
+        $pad = Join-Path $d.FullName 'scratchpad'
+        if (-not [IO.Directory]::Exists($pad) -or (Test-Link (Get-Item -LiteralPath $pad -Force))) { continue }
+        $left = Get-Leftovers $pad
+        if (-not $left.Files.Count -and -not $left.New) { continue }
+        $why = Test-Scratch $pad $left $queueText $running
+        if ($why) { if (-not $left.New) { Add-Keep 'SCRATCH' $pad $why ([long]($left.Files | Measure-Object Length -Sum).Sum) }; continue }
+        # planned as a build already? then it goes as that; and what goes here is not also listed as kept
+        $had = @{}; foreach ($p in $script:plan) { foreach ($f in $p.Files) { $had[$f] = 1 } }
+        $files = @($left.Files | Where-Object { -not $had.ContainsKey($_.FullName) })
+        if (-not $files.Count) { continue }
+        foreach ($k in @($script:kept | Where-Object { $_.Kind -eq 'BUILD' -and $files.FullName -contains $_.Path })) { $script:kept.Remove($k) }
+        Add-Plan 'SCRATCH' $pad $files 'builds, unpacked downloads and emulator pictures of an archived session, silent for over 7 days' $Scratch ''
+    }
+}
+
 # ---- 3: old raw results ----
 function Find-Results($queueText) {
     $base = Join-Path $Queue 'results'
@@ -445,6 +559,16 @@ function Remove-Planned($p) {
     $q = Read-Queue
     if ($null -eq $q) { throw 'the phone queue could not be read' }
     $k = Get-KeepHit $p.Path; if ($k) { throw "changed since the plan: $k" }
+    if ($p.Kind -eq 'SCRATCH') {
+        $script:now = Get-Date; $script:sessions = $null   # opened again meanwhile? the app's records are read anew
+        $left = Get-Leftovers $p.Path
+        $why = Test-Scratch $p.Path $left $q (Get-Running)
+        if ($why) { throw "changed since the plan: $why" }
+        $still = @($left.Files | ForEach-Object { $_.FullName })
+        foreach ($f in $p.Files) { if ($still -notcontains $f) { throw "changed since the plan: $f" }; $h = [IO.File]::Open($f, 'Open', 'Read', 'None'); $h.Dispose() }
+        foreach ($f in $p.Files) { Remove-OneFile $f $p.Root }
+        return $p.Bytes   # the folders and all else stay
+    }
     if ($p.Kind -in 'BUILD', 'CLOUD') {
         $files = if ([IO.Directory]::Exists($p.Path)) { @(Get-ChildItem -LiteralPath $p.Path -Recurse -File -Force) } else { @($p.Files | ForEach-Object { Get-Item -LiteralPath $_ -Force }) }
         if (@($files | Where-Object { $p.Files -notcontains $_.FullName }).Count) { throw 'changed since the plan: a new file in it' }
@@ -476,6 +600,7 @@ try {
     if (-not (Test-Inside $Scratch $Temp)) { Find-Builds $Scratch $true $q }
     Find-Cloud $q
     Find-Worktrees $q
+    Find-Scratch $q
     Find-Results $q
 
     $out = New-Object System.Collections.ArrayList

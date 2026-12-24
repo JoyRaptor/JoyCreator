@@ -18,6 +18,8 @@ function Git { & git.exe @args 2>$null | Out-Null }
 # ---- a project with a server ----
 $repo = Join-Path $base 'project'; $srv = Join-Path $base 'server.git'; $temp = Join-Path $base 'Temp'; $queue = Join-Path $temp 'phone-queue'
 $scratch = Join-Path $base 'claude'; $pad = Join-Path $scratch 's\111\scratchpad'
+$appdir = Join-Path $base 'app\claude-code-sessions'; $talks = Join-Path $base 'talks'
+New-Item -ItemType Directory -Force $appdir, "$talks\p" | Out-Null
 foreach ($d in 'pending', 'pending-any', 'held', 'running', 'staging', 'results', 'apk') { New-Item -ItemType Directory -Force (Join-Path $queue $d) | Out-Null }
 New-Item -ItemType Directory -Force $pad | Out-Null
 [IO.File]::WriteAllText("$queue\disk-care-keep.txt", "# names to keep`r`nfilms-judged   # why`r`n")
@@ -31,7 +33,7 @@ $sha = (& git.exe -C $repo rev-parse HEAD).Trim(); $s9 = $sha.Substring(0, 9)
 if ($s9 -notmatch '[a-f]' -or $s9 -notmatch '\d') { $s9 = $sha.Substring(0, 20) }
 
 function Run([switch]$Apply, [switch]$Cloud, [double]$Free = 500, [string]$Q = $queue) {
-    $a = @{ Temp = $temp; Scratch = $scratch; Repo = $repo; Queue = $Q; FreeGB = $Free }
+    $a = @{ Temp = $temp; Scratch = $scratch; Repo = $repo; Queue = $Q; FreeGB = $Free; App = $appdir; Talks = $talks }
     if ($Apply) { $a.Apply = $true }; if ($Cloud) { $a.CloudLive = $true }
     @(& $tool @a | ForEach-Object { "$_" })
 }
@@ -297,15 +299,67 @@ try {
     Check 'two at once: the second does nothing' ((Run -Apply) -match 'another run')
     $h.Dispose()
 
+    # ---- what finished sessions left ----
+    function Session([string]$id, [bool]$ended = $true, [double]$days = 9, [string]$cwd = "$repo\.claude\worktrees\x", [double]$quiet = 200, [string]$more = '') {
+        $p = "$scratch\s\$id\scratchpad"
+        [IO.File]::WriteAllText("$talks\p\c$id$more.jsonl", "{`"a`":1}`n{`"scratchpadDirectory`":`"C:\\X~1\\claude\\s\\$id\\scratchpad`"}`n")
+        [IO.File]::WriteAllText("$appdir\local_$id$more.json", (@{ cliSessionId = "c$id$more"; cwd = $cwd; isArchived = $ended; lastActivityAt = [DateTimeOffset]::Now.AddDays(-$days).ToUnixTimeMilliseconds() } | ConvertTo-Json))
+        Put "$p\apk\after.apk" $quiet | Out-Null
+        $p
+    }
+    $e = Session '100000000001'
+    $run = "$e\art-55500011122"
+    foreach ($n in 'logcat.txt', 'instrument.txt', 'pictures\one.png', 'pictures\film.mp4', 'pictures\voice.wav', 'apk\app.apk') { Put "$run\$n" 200 | Out-Null }
+    $cited = "$e\art-55500033344"; foreach ($n in 'logcat.txt', 'RESULT.txt', 'one.png', 'app.apk') { Put "$cited\$n" 200 | Out-Null }
+    Put "$repo\tasks\s.md" 48 0 'proof: run 55500033344' | Out-Null
+    foreach ($n in 'drawing.png', 'clip.mp4', 'notes.txt', 'voice.m4a', 'genesis\old.apk', 'co\.git', 'co\b.apk') { Put "$e\$n" 200 | Out-Null }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    foreach ($z in 'same', 'other', 'song') {
+        Put "$base\z\$z\a.txt" 200 0 'text' | Out-Null; if ($z -eq 'song') { Put "$base\z\$z\t.wav" 200 | Out-Null }
+        New-Item -ItemType Directory -Force "$e\$z" | Out-Null
+        [IO.Compression.ZipFile]::CreateFromDirectory("$base\z\$z", "$e\$z\a.zip"); Age "$e\$z\a.zip" 200
+        Put "$e\$z\a.txt" 200 0 $(if ($z -eq 'other') { 'changed since' } else { 'text' }) | Out-Null; if ($z -eq 'song') { Put "$e\$z\t.wav" 200 | Out-Null }
+    }
+    $s = [ordered]@{
+        'its session is still open'                 = (Session '100000000002' $false)
+        'its session worked under 7 days ago'       = (Session '100000000003' $true 5)
+        "another project's"                         = (Session '100000000004' $true 9 'C:\Other\Genesis')
+        'no session says it is its own'             = (Session '100000000006')
+        'the app does not know its session'         = (Session '100000000007')
+        'a queue entry names it'                    = (Session '100000000008')
+    }
+    $young = Session '100000000005' $true 9 "$repo\.claude\worktrees\x" 50
+    [IO.File]::Delete("$talks\p\c100000000006.jsonl"); [IO.File]::Delete("$appdir\local_100000000007.json")
+    Put "$queue\pending\8-s.ps1" 1 0 'uses claude\s\100000000008\scratchpad\apk\after.apk' | Out-Null
+    $two = Session '100000000009'; $null = Session '100000000009' $false 9 "$repo\x" 200 'fork'
+    $busy = Session '100000000010'
+    $o = Run
+    $f = @($o | Where-Object { $_ -like "*file  $e\*" } | ForEach-Object { $_.Substring($_.IndexOf($e) + $e.Length + 1) } | Sort-Object)
+    $want = @('apk\after.apk', 'art-55500011122\apk\app.apk', 'art-55500011122\pictures\film.mp4', 'art-55500011122\pictures\one.png', 'art-55500033344\app.apk', 'same\a.zip' | Sort-Object)
+    Check 'a finished session: builds, unpacked downloads and emulator pictures go, nothing else' ((Goes $o $e) -and ($f -join '|') -eq ($want -join '|')) ($f -join '|')
+    foreach ($w in $s.Keys) { Check "scratch stays: $w" (Stays $o $s[$w] $w) (Line $o $s[$w]) }
+    Check 'scratch shared with a session still open stays' (Stays $o $two 'still open') (Line $o $two)
+    Check 'scratch touched under 7 days ago stays' (-not (Goes $o $young))
+    $hold = [IO.File]::Open("$busy\apk\after.apk", 'Open', 'Read', 'Read')
+    $all = @(Get-ChildItem -LiteralPath "$scratch\s" -Recurse -File -Force | ForEach-Object { $_.FullName })
+    $o = Run -Apply
+    $hold.Dispose()
+    $gone = @($all | Where-Object { -not (Test-Path -LiteralPath $_) })
+    Check 'removed: just those; what is in use stays' (($gone.Count -eq $want.Count) -and -not @($gone | Where-Object { -not $_.StartsWith("$e\") -or $want -notcontains $_.Substring($e.Length + 1) }).Count) ($gone -join '|')
+    $o = @(& $tool -Temp $temp -Scratch $scratch -Repo $repo -Queue $queue -FreeGB 500 -App "$base\nowhere" -Talks $talks)
+    Check 'the app''s records out of reach: every scratch folder stays' (Stays $o $busy 'could not be read') (Line $o $busy)
+
     # ---- things that change between the plan and the removal ----
     $src = [IO.File]::ReadAllText($tool)
     $hook = "    foreach (`$p in (`$script:plan | Sort-Object"
     Check 'the place for the in-between test is found' ($src.Contains($hook))
     $late = Join-Path $base 'late.ps1'
+    $l3 = Session '100000000011'
     $l1 = Put "$temp\late-$s9.apk"; $l2 = Copy-Project 'agent-late'
-    [IO.File]::WriteAllText($late, $src.Replace($hook, "    [IO.File]::WriteAllText('$queue\pending\7-late.ps1', 'late-$s9.apk'); [IO.File]::WriteAllText('$l2\typed.txt', 'just now')`r`n$hook"))
-    $o = @(& $late -Temp $temp -Scratch $scratch -Repo $repo -Queue $queue -FreeGB 500 -Apply)
+    [IO.File]::WriteAllText($late, $src.Replace($hook, "    [IO.File]::WriteAllText('$queue\pending\7-late.ps1', 'late-$s9.apk'); [IO.File]::WriteAllText('$l2\typed.txt', 'just now'); [IO.File]::Delete('$appdir\local_100000000011.json')`r`n$hook"))
+    $o = @(& $late -Temp $temp -Scratch $scratch -Repo $repo -Queue $queue -FreeGB 500 -App $appdir -Talks $talks -Apply)
     Check 'queued after the plan: the build stays' (Test-Path $l1)
+    Check 'its session changed after the plan: the scratch folder stays' (Test-Path "$l3\apk\after.apk")
     Check 'worked on after the plan: the copy stays' (Test-Path "$l2\typed.txt")
 } finally {
     if ($proc) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }

@@ -18,6 +18,7 @@
 #             worked in this project, and nothing in the folder changed for 7 days. Which folder is whose is read from the sessions' own records.
 #   RESULT    big raw files (video, pcm, traces) in phone-queue\results over 7 days old. Text and pictures stay.
 # Never: sound files, links, git checkouts inside C:\Temp, folders named owner/backup/rescue/note20/genesis, Downloads, other projects.
+# It also SAYS (and removes nothing) when the same app build is stored more than once in phone-queue\apk and the project copies' build\cloud.
 # KEEP LIST: disk-care-keep.txt in the queue folder. One name per line (# starts a remark); anything whose path holds that name stays.
 #   Anyone may add to it. Without that file, or if it cannot be read, nothing at all is removed.
 # If the queue or git cannot be read, it removes nothing of the kind that depends on it.
@@ -524,6 +525,33 @@ function Find-Results($queueText) {
     }
 }
 
+# ---- builds stored twice: only said ----
+Add-Type -TypeDefinition @"
+using System; using System.IO; using System.Runtime.InteropServices; using Microsoft.Win32.SafeHandles;
+public static class FileId {
+  [StructLayout(LayoutKind.Sequential, Pack = 4)] struct Info { public uint a; public long c, r, w; public uint vol, sh, sl, links, ih, il; }
+  [DllImport("kernel32.dll", SetLastError = true)] static extern bool GetFileInformationByHandle(SafeFileHandle h, out Info i);
+  static Info Get(string p) { using (var f = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { Info i; if (!GetFileInformationByHandle(f.SafeFileHandle, out i)) throw new IOException("no identity: " + p); return i; } }
+  public static string Of(string p) { var i = Get(p); return i.vol + ":" + i.ih + ":" + i.il; }
+  public static uint Names(string p) { return Get(p).links; }
+}
+"@
+function Find-Twice {
+    $where = @(Join-Path $Queue 'apk') + @(@($Repo) + @(Get-ChildItem -LiteralPath (Join-Path $Repo '.claude\worktrees') -Directory -Force -ErrorAction SilentlyContinue | Where-Object { -not (Test-Link $_) } | ForEach-Object { $_.FullName }) | ForEach-Object { Join-Path $_ 'build\cloud' })
+    $all = foreach ($w in $where) { if ([IO.Directory]::Exists($w)) { Get-ChildItem -LiteralPath $w -Recurse -File -Force -Filter '*.apk' -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge $BIG -and -not (Test-Link $_) } } }
+    foreach ($g in ($all | Group-Object Length | Where-Object { $_.Count -gt 1 })) {
+        $seen = @{}   # one row for each file on the disk; a second name for the same file costs nothing
+        foreach ($f in $g.Group) {
+            try { $id = [FileId]::Of($f.FullName) } catch { continue }   # being written just now: next hour
+            if (-not $seen.ContainsKey($id)) { $seen[$id] = $f }
+        }
+        if ($seen.Count -lt 2) { continue }
+        foreach ($h in ($seen.Values | ForEach-Object { try { [pscustomobject]@{ Hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; Path = $_.FullName; Length = $_.Length } } catch { } } | Group-Object Hash | Where-Object { $_.Count -gt 1 })) {
+            [pscustomobject]@{ Bytes = [long]($h.Group[0].Length * ($h.Count - 1)); Paths = @($h.Group | ForEach-Object { $_.Path } | Sort-Object) }
+        }
+    }
+}
+
 # ---- removing ----
 function Remove-OneFile([string]$path, [string]$root) {
     if ([string]::IsNullOrWhiteSpace($path) -or [string]::IsNullOrWhiteSpace($root)) { throw 'an empty path' }
@@ -620,6 +648,7 @@ try {
         elseif ($p.Kind -eq 'WORKTREE') { [void]$out.Add("                 $($p.Files.Count) files, by git worktree remove") }
     }
     foreach ($k in ($script:kept | Sort-Object Kind, @{ Expression = 'Bytes'; Descending = $true })) { [void]$out.Add(('KEEP          {0,-8}  {1,9}  {2}  <- {3}' -f $k.Kind, (GB $k.Bytes), $k.Path, $k.Why)) }
+    foreach ($t in @(Find-Twice)) { [void]$out.Add(('TWICE         BUILD     {0,9}  the same app is stored {1} times: {2}' -f (GB $t.Bytes), $t.Paths.Count, ($t.Paths -join '  =  '))) }
     $after = Get-Free
     foreach ($g in ($script:plan | Group-Object Kind)) { [void]$out.Add(('TOTAL  {0,-8}  {1} items, {2}' -f $g.Name, $g.Count, (GB ($g.Group | Measure-Object Bytes -Sum).Sum))) }
     $sum = if ($Apply) { "freed $(GB $freed) in $n items" + $(if ($failed) { ", $failed left" } else { '' }) } else { "would free $(GB ([double]($script:plan | Measure-Object Bytes -Sum).Sum)) in $($script:plan.Count) items" }

@@ -349,6 +349,18 @@ try {
     $o = @(& $tool -Temp $temp -Scratch $scratch -Repo $repo -Queue $queue -FreeGB 500 -App "$base\nowhere" -Talks $talks)
     Check 'the app''s records out of reach: every scratch folder stays' (Stays $o $busy 'could not be read') (Line $o $busy)
 
+    # ---- the same build stored twice ----
+    New-Item -ItemType Directory -Force "$queue\apk\tw1", "$queue\apk\tw2", "$queue\apk\tw3" | Out-Null
+    $bytes = New-Object byte[] 6000000; $bytes[7] = 1
+    [IO.File]::WriteAllBytes("$queue\apk\tw1\a.apk", $bytes); New-Item -ItemType HardLink -Path "$queue\apk\tw2\a.apk" -Target "$queue\apk\tw1\a.apk" | Out-Null
+    $other = New-Object byte[] 6000000; $other[7] = 2; [IO.File]::WriteAllBytes("$queue\apk\tw3\a.apk", $other)
+    $o = Run
+    Check 'two names for one file, and another build of the same size: nothing said' (-not @($o | Where-Object { $_ -like 'TWICE*' }).Count) (@($o | Where-Object { $_ -like 'TWICE*' }) -join '|')
+    [IO.File]::WriteAllBytes("$queue\apk\tw3\b.apk", $bytes)
+    $o = Run -Apply
+    $tw = @($o | Where-Object { $_ -like 'TWICE*' })
+    Check 'the same build stored twice is said once, and both stay' ($tw.Count -eq 1 -and $tw[0] -like '*2 times*tw3\b.apk*' -and (Test-Path "$queue\apk\tw1\a.apk") -and (Test-Path "$queue\apk\tw3\b.apk")) ($tw -join '|')
+
     # ---- things that change between the plan and the removal ----
     $src = [IO.File]::ReadAllText($tool)
     $hook = "    foreach (`$p in (`$script:plan | Sort-Object"

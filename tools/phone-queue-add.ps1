@@ -79,13 +79,27 @@ if ($problems.Count -gt 0) {
 $apkHome = if ($env:JOY_PHONE_QUEUE_APK) { $env:JOY_PHONE_QUEUE_APK } else { "C:\Temp\phone-queue\apk" }
 $entryName = ($Name -replace '\.ps1$', '')
 $out = $text
+# A build the queue already holds is not stored again (12-24: 22 entries, 0.4 GB each): the new name is a second name (a hard link) for
+# the same file. Each entry keeps its own path, and the space comes free when the last name goes.
+function Find-SameBuild([string]$full, [string]$hash) {
+    $size = (Get-Item -LiteralPath $full).Length
+    if ([IO.Path]::GetPathRoot($full) -ne [IO.Path]::GetPathRoot($apkHome) -or -not (Test-Path -LiteralPath $apkHome)) { return $null }
+    foreach ($f in (Get-ChildItem -LiteralPath $apkHome -Recurse -File -Force -Filter '*.apk')) {
+        if ($f.Length -ne $size -or $f.FullName -eq $full) { continue }
+        try { if ((Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256).Hash.ToLower() -eq $hash) { return $f.FullName } } catch { }   # not readable just now: then it is copied
+    }
+    $null
+}
 foreach ($a in $Apk) {
     $full = (Resolve-Path -LiteralPath $a).Path
     if ($full.StartsWith($apkHome, [StringComparison]::OrdinalIgnoreCase)) { continue }   # already a stable copy
     $dir = Join-Path $apkHome $entryName
     New-Item -ItemType Directory -Force $dir | Out-Null
     $copy = Join-Path $dir (Split-Path $full -Leaf)
-    Copy-Item -LiteralPath $full -Destination $copy -Force
+    $same = Find-SameBuild $full ((Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLower())
+    if (Test-Path -LiteralPath $copy) { Remove-Item -LiteralPath $copy -Force }   # never written over in place: that would change every name it has
+    if ($same) { try { New-Item -ItemType HardLink -Path $copy -Target $same -ErrorAction Stop | Out-Null } catch { $same = $null } }
+    if (-not $same) { Copy-Item -LiteralPath $full -Destination $copy -Force }
     # D: corrupted files (12-10): the copy must hash the same as the source, and a .apk must open as a zip with its manifest.
     $h1 = (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash.ToLower(); $h2 = (Get-FileHash -LiteralPath $copy -Algorithm SHA256).Hash.ToLower()
     if ($h1 -ne $h2) { Remove-Item -LiteralPath $copy -Force; Write-Host "QUEUE REFUSED, nothing was queued: the copy of $full does not match the original (bad disk?)" -ForegroundColor Red; exit 1 }
@@ -96,7 +110,7 @@ foreach ($a in $Apk) {
     }
     $h1 | Out-File -LiteralPath "$copy.sha256" -Encoding ascii   # the runner checks this again right before the entry installs it
     $out = $out.Replace($full, $copy)
-    Write-Host "copied $([math]::Round((Get-Item $copy).Length / 1MB, 1)) MB to $copy"
+    Write-Host "$(if ($same) { "already stored as $same, linked without using space:" } else { 'copied' }) $([math]::Round((Get-Item $copy).Length / 1MB, 1)) MB to $copy"
 }
 Set-Content -LiteralPath $target -Value $out -Encoding UTF8
 # Tidy: stable APK copies of entries that are no longer queued and older than two days.

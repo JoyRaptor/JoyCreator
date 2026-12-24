@@ -24,6 +24,12 @@ public final class FilmTurn {
         return filmWide || cameraWide ? (hold - screen + 360) % 360 : 0;
     }
 
+    /** The width over the height of the camera's whole picture, held level as this film has it. */
+    public static float level(float cameraRatio, boolean cameraWide, float filmRatio, int hold) {
+        boolean wide = cameraWide != (turn(cameraWide, filmRatio > 1f, hold) % 180 == 90);
+        return wide ? cameraRatio : 1f / cameraRatio;
+    }
+
     /**
      * {across, down}: how much of the camera's picture, held level, is in the film (1 is all of it).
      *
@@ -33,9 +39,7 @@ public final class FilmTurn {
      * @param hold        how the phone is turned: 0, 90 (its top to the left), 180 or 270 (its top to the right)
      */
     public static float[] keeps(float cameraRatio, boolean cameraWide, float filmRatio, int hold) {
-        int r = turn(cameraWide, filmRatio > 1f, hold);
-        boolean wide = cameraWide != (r % 180 == 90);
-        float level = wide ? cameraRatio : 1f / cameraRatio;
+        float level = level(cameraRatio, cameraWide, filmRatio, hold);
         return filmRatio > level ? new float[]{1f, level / filmRatio} : new float[]{filmRatio / level, 1f};
     }
 
@@ -45,7 +49,12 @@ public final class FilmTurn {
      * @param asOthersSee the picture is a front camera's, not mirrored: its left is the phone's right
      */
     public static float[] matrix(float cameraRatio, boolean cameraWide, float filmRatio, int hold, boolean asOthersSee) {
-        float[] k = keeps(cameraRatio, cameraWide, filmRatio, hold);
+        return matrix(cameraRatio, cameraWide, filmRatio, hold, asOthersSee, false);
+    }
+
+    /** @param all the camera's whole picture, held as this film has it, and not only the part that is filmed */
+    public static float[] matrix(float cameraRatio, boolean cameraWide, float filmRatio, int hold, boolean asOthersSee, boolean all) {
+        float[] k = all ? new float[]{1f, 1f} : keeps(cameraRatio, cameraWide, filmRatio, hold);
         int r = turn(cameraWide, filmRatio > 1f, hold);
         if (asOthersSee) r = (360 - r) % 360;
         // The middle part, about the centre; then the turn, about the centre.

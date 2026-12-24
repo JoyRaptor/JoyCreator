@@ -138,7 +138,7 @@ final class FilmLook implements CaptureCamera.Listener {
             if (two) second.size(BothPreview.secondSize(c, prefs));
             both.start(big.surface, two ? second.surface : null);
         } else {
-            camera.startPreview(c, big.surface, big.w, big.h, senses);
+            camera.startPreview(c, big.surface, big.w, big.h, senses, !senses);
         }
         set(State.OPENING);
         main.removeCallbacks(tooLong);

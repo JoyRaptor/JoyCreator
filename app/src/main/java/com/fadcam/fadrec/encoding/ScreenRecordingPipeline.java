@@ -111,6 +111,10 @@ public class ScreenRecordingPipeline {
     private DisplayManager.DisplayListener turnListener;
     private final com.fadcam.fadrec.TurnedScreen.Tally turnTally = new com.fadcam.fadrec.TurnedScreen.Tally();
     private Boolean screenSideways;   // null until the first look
+    /** The film is filled: what does not fit in its shape is cut off. */
+    private final boolean fill;
+    /** What the screen is captured at; null until the first look. */
+    @Nullable private volatile int[] captured;
 
     // MediaProjection components
     private MediaProjection mediaProjection;
@@ -270,6 +274,7 @@ public class ScreenRecordingPipeline {
         private int screenWidth;
         private int screenHeight;
         private int screenDensity;
+        private boolean fill;
         private int videoFramerate = Constants.DEFAULT_SCREEN_RECORDING_FPS;
         private int videoBitrate;
         private boolean enableAudio = false;
@@ -304,6 +309,12 @@ public class ScreenRecordingPipeline {
             return this;
         }
         
+        /** Fill a film of another shape than the screen, cutting off what does not fit; else all of the screen, black around it. */
+        public Builder setFill(boolean fill) {
+            this.fill = fill;
+            return this;
+        }
+
         public Builder setVideoConfig(int framerate, int bitrate) {
             this.videoFramerate = framerate;
             this.videoBitrate = bitrate;
@@ -392,6 +403,7 @@ public class ScreenRecordingPipeline {
         // FLog.d(TAG, "Encoder dimensions: " + this.screenWidth + "x" + this.screenHeight);
         
         this.screenDensity = builder.screenDensity;
+        this.fill = builder.fill;
         this.videoFramerate = builder.videoFramerate;
         this.videoBitrate = builder.videoBitrate;
         this.enableAudio = builder.enableAudio;
@@ -665,6 +677,8 @@ public class ScreenRecordingPipeline {
 
                 glWatermarkRenderer.setStamps(recordingClock::stamp);
                 glWatermarkRenderer.initializeEGL();
+                DisplayManager dm = (DisplayManager) context.getSystemService(Context.DISPLAY_SERVICE);
+                if (dm != null) followScreenShape(dm);      // so that the very first picture is laid in right
 
                 // The surface returned here is backed by GLWatermarkRenderer's internal
                 // SurfaceTexture (cameraSurfaceTexture). VirtualDisplay will write compressed
@@ -965,26 +979,27 @@ public class ScreenRecordingPipeline {
 
     /** On the GL thread: match the capture to the screen's current shape. */
     private void followScreenShape(DisplayManager dm) {
-        if (isStopped || glWatermarkRenderer == null || virtualDisplay == null) return;
+        if (isStopped || glWatermarkRenderer == null) return;
         android.view.Display d = dm.getDisplay(android.view.Display.DEFAULT_DISPLAY);
         if (d == null) return;
         android.util.DisplayMetrics m = new android.util.DisplayMetrics();
         d.getRealMetrics(m);
         boolean sideways = com.fadcam.fadrec.TurnedScreen.sideways(screenWidth, screenHeight, m.widthPixels, m.heightPixels);
-        if (screenSideways != null && screenSideways == sideways) return;
-        boolean first = screenSideways == null;
+        int[] cap = com.fadcam.fadrec.TurnedScreen.captureSize(screenWidth, screenHeight, m.widthPixels, m.heightPixels, fill);
+        // A phone that unfolds has another shape without being turned.
+        if (screenSideways != null && screenSideways == sideways && java.util.Arrays.equals(cap, captured)) return;
         screenSideways = sideways;
+        captured = cap;
         turnTally.at(System.currentTimeMillis(), sideways);
-        if (first && !sideways) return;   // started upright in an upright file: nothing to change
-        int[] cap = com.fadcam.fadrec.TurnedScreen.captureSize(screenWidth, screenHeight, m.widthPixels, m.heightPixels);
         glWatermarkRenderer.setScreenTurned(sideways, cap[0], cap[1]);
         try {
-            virtualDisplay.resize(cap[0], cap[1], screenDensity);
+            if (virtualDisplay != null) virtualDisplay.resize(cap[0], cap[1], screenDensity);
         } catch (Exception e) {
             FLog.w(TAG, "Turned screen: could not resize the capture", e);
         }
         FLog.i(TAG, "Turned screen: screen " + m.widthPixels + "x" + m.heightPixels + " in a " + screenWidth + "x"
-                + screenHeight + " file: " + (sideways ? "captured at " + cap[0] + "x" + cap[1] + ", laid sideways" : "upright"));
+                + screenHeight + " file: " + "captured at " + cap[0] + "x" + cap[1]
+                + (sideways ? ", laid sideways" : ", upright") + (fill ? ", filled" : ""));
     }
 
     private void stopFollowingTurns() {
@@ -1038,22 +1053,24 @@ public class ScreenRecordingPipeline {
                 ? glScreenInputSurface
                 : encoderInputSurface;
 
+        int[] cap = glInitialized ? captured : null;
+        int across = cap != null ? cap[0] : screenWidth, down = cap != null ? cap[1] : screenHeight;
         if (virtualDisplay != null) {
-            virtualDisplay.resize(screenWidth, screenHeight, screenDensity);
+            virtualDisplay.resize(across, down, screenDensity);
             virtualDisplay.setSurface(targetSurface);
             return;
         }
         virtualDisplay = mediaProjection.createVirtualDisplay(
                 "ScreenRecording",
-                screenWidth,
-                screenHeight,
+                across,
+                down,
                 screenDensity,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
                 targetSurface,
                 null,
                 null);
 
-        FLog.d(TAG, "VirtualDisplay created: " + screenWidth + "x" + screenHeight
+        FLog.d(TAG, "VirtualDisplay created: " + across + "x" + down
                 + " (GL=" + glInitialized + ")");
     }
 

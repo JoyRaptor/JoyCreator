@@ -28,6 +28,42 @@ public final class TurnedScreen {
     }
 
     /**
+     * The size the screen is captured at. {@code fill}: big enough, in the screen's own shape, to cover the whole film, so
+     * that nothing black is left where the shapes differ; what hangs over is cut off evenly by {@link #filmTurn}.
+     * Shapes a few pixels apart (a film's sides come in whole blocks) count as the same: nothing is cut for those.
+     */
+    public static int[] captureSize(int fileW, int fileH, int screenW, int screenH, boolean fill) {
+        int[] film = captureSize(fileW, fileH, screenW, screenH);
+        if (!fill || screenW <= 0 || screenH <= 0) return film;
+        double wide = film[0] / (double) screenW, high = film[1] / (double) screenH, fit = Math.min(wide, high);
+        if (film[0] - screenW * fit <= 16 && film[1] - screenH * fit <= 16) return film;
+        double k = Math.max(wide, high);
+        return new int[] {Math.max(film[0], even(screenW * k)), Math.max(film[1], even(screenH * k))};
+    }
+
+    private static int even(double side) {
+        return (int) Math.ceil((side - 0.001) / 2) * 2;
+    }
+
+    /**
+     * From a place in the film to the place in the captured picture seen there: the middle part that fills the film, laid
+     * sideways when the screen is turned. Null when the film is the captured picture as it is.
+     */
+    public static float[] filmTurn(int fileW, int fileH, int[] captured, boolean sideways) {
+        float across = fileW / (float) (sideways ? captured[1] : captured[0]);
+        float down = fileH / (float) (sideways ? captured[0] : captured[1]);
+        if (!sideways && across >= 1f && down >= 1f) return null;
+        float[] m = sideways ? texTurn() : new float[] {1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 1f};
+        float atX = (1f - across) / 2f, atY = (1f - down) / 2f;      // the film's corner within the whole picture
+        for (int i = 0; i < 2; i++) {
+            m[12 + i] += m[i] * atX + m[4 + i] * atY;
+            m[i] *= across;
+            m[4 + i] *= down;
+        }
+        return m;
+    }
+
+    /**
      * The picture-coordinate turn that lays a captured screen sideways into the file: the picture turned a quarter
      * anticlockwise, so a player honouring {@link #SAVED_TURN} shows it upright. Maps (u, v) to (v, 1 - u); a 4x4
      * column-major matrix, applied before the capture's own transform (like a mirror flip).

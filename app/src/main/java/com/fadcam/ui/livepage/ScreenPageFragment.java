@@ -50,7 +50,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.TreeSet;
 
-/** "Screen recorder": this phone's own screen as a recording will show it, with its shape, black bars and stamp. */
+/** "Screen recorder": this phone's own screen as a recording will show it, with its shape, what is cut off or stays black, and its stamp. */
 public class ScreenPageFragment extends BaseFragment {
 
     private static final String TAG = "ScreenPage";
@@ -62,6 +62,7 @@ public class ScreenPageFragment extends BaseFragment {
     private LivePage page;
     private NewFileChoice newFile;
     private ScreenLookView look;
+    @Nullable private Bitmap shot;
     private TextView size, left, said;
     private long free = -1L;
     @Nullable private String wanted;
@@ -136,7 +137,10 @@ public class ScreenPageFragment extends BaseFragment {
         Bitmap b = Bitmap.createBitmap(Math.max(1, whole.getWidth() / 2), Math.max(1, whole.getHeight() / 2), Bitmap.Config.ARGB_8888);
         try {
             PixelCopy.request(a.getWindow(), b, how -> {
-                if (how == PixelCopy.SUCCESS) look.shot(b);
+                if (how != PixelCopy.SUCCESS) return;
+                shot = b;
+                look.shot(b);
+                changed();      // the small pictures of Fill and Fit show it too
             }, main);
         } catch (IllegalArgumentException e) {
             FLog.w(TAG, "no picture of the screen: " + e);
@@ -186,15 +190,24 @@ public class ScreenPageFragment extends BaseFragment {
         int[] f = film();
         Point d = screen();
         look.film(f[0], f[1], d.x, d.y);
+        look.fill(prefs.isScreenFilmFill());
         look.stamp(ScreenStamp.words(requireContext(), prefs));
         long all = bits() + (Constants.AUDIO_SOURCE_NONE.equals(prefs.getScreenRecordingAudioSource()) ? 0L : 192_000L);
         size.setText(getString(R.string.camera_page_size, Math.max(1L, Math.round(all * 60d / 8d / 1_000_000d))));
         left.setText(getString(R.string.camera_page_left, CaptureRule.leftLabel(CaptureRule.secondsLeft(free, all))));
         float is = f[0] / (float) f[1], shows = d.x / (float) d.y;
+        boolean sides = prefs.isScreenFilmFill() ? is < shows : is > shows;     // the edges that are cut, or where it is black
         String numbers = getString(R.string.screen_page_numbers, f[0], f[1]);
         said.setText(prefs.isScreenRecordingInProgress() ? getString(R.string.screen_page_take)
                 : Math.abs(is / shows - 1f) < 0.02f ? numbers
-                : numbers + " · " + getString(is > shows ? R.string.screen_page_bars_sides : R.string.screen_page_bars_ends));
+                : numbers + " · " + (prefs.isScreenFilmFill()
+                        ? getString(sides ? R.string.screen_page_cut_sides : R.string.screen_page_cut_ends, stays(is / shows))
+                        : getString(sides ? R.string.screen_page_bars_sides : R.string.screen_page_bars_ends)));
+    }
+
+    /** How much of the screen a filled film keeps, in whole per cent. */
+    private static int stays(float shapes) {
+        return Math.round(100f * Math.min(shapes, 1f / shapes));
     }
 
     private void changed() {
@@ -306,8 +319,21 @@ public class ScreenPageFragment extends BaseFragment {
             paint();
         });
         float mine = now.getWidth() / (float) now.getHeight(), screen = whole().getWidth() / (float) whole().getHeight();
-        b.say(getString(now.equals(whole()) ? R.string.screen_page_whole_hint
-                : Math.abs(mine / screen - 1f) < 0.02f ? R.string.screen_page_part_hint : R.string.screen_page_other_hint));
+        if (now.equals(whole()) || Math.abs(mine / screen - 1f) < 0.02f) {
+            b.say(getString(now.equals(whole()) ? R.string.screen_page_whole_hint : R.string.screen_page_part_hint));
+            return;
+        }
+        b.put(new FillFitCards(b.context(), prefs.isScreenFilmFill(), small -> {
+            int[] f = film();
+            Point d = screen();
+            small.film(f[0], f[1], d.x, d.y);
+            small.shot(shot);
+        }, fill -> {
+            prefs.setScreenFilmFill(fill);
+            changed();
+        }));
+        b.say(prefs.isScreenFilmFill() ? getString(R.string.screen_page_other_cut, stays(mine / screen))
+                : getString(R.string.screen_page_other_hint));
     }
 
     private void rate(Body b) {

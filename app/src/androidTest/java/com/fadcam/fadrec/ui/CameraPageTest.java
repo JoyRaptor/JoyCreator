@@ -79,6 +79,24 @@ public class CameraPageTest extends CameraRoomCase {
         until("the room has its picture again", 20_000, CameraRoomCase::live);
     }
 
+    /** Every shape that cuts shows what it cuts: the same film in the middle, and more of the room around it. */
+    @Test public void a_whatIsCutIsSeen() {
+        calm(true);
+        room();
+        page();
+        open(R.id.camera_page_shape);
+        for (String shape : words()) {
+            chip(shape);
+            sleep(1500);
+            until(shape + " is live", 25_000, () -> live(R.id.camera_page_picture) && !shown(byId(R.id.camera_page_words)));
+            sleep(2000);
+            rig.shot("page_cut_" + shape.replace(':', '_').replace(' ', '_'));
+            boolean cut = saysCut();
+            assertEquals(shape + ": the cut parts are seen", cut, shown(byId(R.id.camera_page_veil)));
+        }
+        chip("9:16");
+    }
+
     @Test public void b_whatIsShownIsSaved() throws Exception {
         calm(true);
         room();
@@ -219,6 +237,15 @@ public class CameraPageTest extends CameraRoomCase {
         assertTrue(wrong.toString(), wrong.isEmpty());
     }
 
+    private static boolean saysCut() {
+        return main(() -> {
+            java.util.ArrayList<View> found = new java.util.ArrayList<>();
+            byId(R.id.camera_page).findViewsWithText(found, "The faded parts are cut off", View.FIND_VIEWS_WITH_TEXT);
+            for (View v : found) if (v.isShown()) return true;
+            return false;
+        });
+    }
+
     // ── by touch ────────────────────────────────────────────────────────────
 
     private void show() {
@@ -332,7 +359,14 @@ public class CameraPageTest extends CameraRoomCase {
     }
 
     private static Bitmap picture(int id) {
-        return main(() -> ((TextureView) byId(id)).getBitmap());
+        return main(() -> {
+            View v = byId(id);
+            Bitmap all = ((TextureView) v).getBitmap();
+            View film = byId(R.id.camera_page_film);
+            if (id != R.id.camera_page_picture || film.getWidth() >= v.getWidth() && film.getHeight() >= v.getHeight()) return all;
+            // The picture shows all the camera sees; the film is the middle of it.
+            return Bitmap.createBitmap(all, film.getLeft() - v.getLeft(), film.getTop() - v.getTop(), film.getWidth(), film.getHeight());
+        });
     }
 
     private static boolean live(int id) {

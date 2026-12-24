@@ -88,18 +88,15 @@ Joybot's voice are all written on the screen too.
 
 **Not covered:** real TalkBack, a real phone (ACC-1f, needs the owner's yes).
 
-## After the restart (12-24, 10:55): store icon and banner (SH2-g), two store pictures, small-phone hunt
+## The smallest phone at the biggest text (12-24)
 
-Branch `claude/store-2` (worktree relaxed-benz-cf2bcd, local branch `store-2`), based on joy-creator a514b90aea. Nothing of it is landed.
+Text at 2.0 and the largest display size together: 320 x 569 dp. Every room's main screen and its most used cards, by
+`tools/cloud/emulator/scripts/small_*.sh`; read with `python tools/cloud/emulator/access_faults.py <folder> cut reach`.
 
-- **Landed before this:** store pictures 4aa36aa485, accessibility 11819a0de2.
-- **Done, on the branch:** three banner drafts and two icon drafts (`tasks/show/store-drafts/banner_*`, `icon_*`, made by
-  `tools/show/compose_store_art.py`); store picture 3 with narrow chat bubbles clear of the fox (`tools/show/pop_studio_wip.py`, reads
-  `build/parts/store/`); the app icon on Android 7 is whole again (only the top half of a clapperboard showed; not built or tried yet).
-- **Half done:** banner b still shows the "SCENE / Empty" strip under Topps, and picture 2 "No take yet": both wait for the new pictures of
-  Topps with a real take. The walk of every room at the biggest text and largest display size (320 x 569 dp) is running; nothing read yet.
-- **Cloud runs to read:** 51617188030 (`StoreAvatarTest`, `StoreWideAvatarTest`, pictures `avatar_8_recording_*`, `avatar_9_take`,
-  `avatar_9_playing_*`); 51616780734 (twelve `small_*` scripts, phone33). For the second, per folder:
-  `python tools/cloud/emulator/access_faults.py <folder> cut reach small`, then look at the pictures.
-- **Next:** picture 2, tablet 2 and banner b from the first run; README words, alt texts, STATE and POINTS (SH2-g's last point is the owner's
-  choice); then mend what the walk finds, failing test first; build; land.
+- **Was off the edge, now on it:** Capture's Joybot and Audio, the sound recorder's Record and Undo, the close button of Studio's
+  drawers (their tabs take a second line when even a short name would not fit), Edit and Joybot in MusicScape and TitleScreen, "More
+  colours" and Import in JoyBrush, Library's Choose several, the lobby's bottom row with Setup. Studio's small floating picture steps
+  below an open drawer.
+- **Words that broke or ran together:** Avatar's first cards, tabs, menu and name; Story Board's title; Settings' row names.
+- **How:** `WordFit` (`bigWhileKeeping`, `wholeWords`, `capAt`), `LobbyTight`. With the usual text nothing changes.
+- **Found on the way:** opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`).

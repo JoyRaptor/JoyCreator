@@ -1,6 +1,6 @@
 # Pen buttons: side button and remote button (W1-P030, W1-P031), 2026-12-09
 
-Status: built, unit-tested in the cloud, NOT tried with a pen. Needs a pen on the Note 9.
+Status: built; checked with the events Android sends, cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236), 12-24 (`PenButtonBench`, bench case `penbuttons`). Left: the owner's own pen.
 
 ## What it does for the artist
 
@@ -27,10 +27,14 @@ Open Joybot's menu, group **Pen**, section **Pen buttons**. Five rows; tap a row
 - Wiring and the settings rows: `JoyBrushActivity.kt`; `BoardRuntimeController.togglePlaySelected` / `toggleOnionSelected`.
 - Tests: `PenTrickMapperTest`, `KnifeFlipTest` (core).
 
-## Owed (needs the pen, after the rush)
+## Checked 12-24 (jb-lines)
 
-1. Hover the S Pen over a palette knife, press the side button: note says "Knife: scraping" and the next stroke digs; press again, "laying paint".
-2. Set the double-press row to swap colour: two quick presses swap colours, one press waits a moment then flips the knife.
-3. Press the button mid-stroke: the stroke is not affected.
-4. Remote: find which keycode the Note 9's remote sends (Pen diagnostics) and confirm it is one of the four handled; if not, add it to `PenTrickMapper.REMOTE_KEYS`.
-5. Hold the remote with Play set: an animation clip plays; hold again stops it.
+- `tools/cloud/emulator/scripts/jb_pen_buttons.sh`: the side button flips the knife and back; held, or the pen leaving with it down, is not a press; two quick presses
+  swap the colour and one still flips; mid-stroke it does nothing; drawing with it held selects; the four remote keys undo; held plays; everything off does nothing.
+- Presses are timed by when Android says they happened, so a busy screen never turns a hold into a press (`PenTrickAdapterTest`).
+- A headset's play button sends the same keys as a remote and undid the last stroke: it is told apart by its name (`PenTrickMapper.isHeadset`).
+
+## Owed (the owner's own pen)
+
+1. Hover the pen over the page with a palette knife in hand and click the pen's side button: does the knife switch between laying paint and scraping, and does it feel handy?
+2. Draw a line, hold the pen away from the phone and click its button: does the line go away (Undo)? Swipes and circles in the air are not built: they need Samsung's own pen kit. If nothing happens, Pen diagnostics shows which key the pen sent; add it to `PenTrickMapper.REMOTE_KEYS`.

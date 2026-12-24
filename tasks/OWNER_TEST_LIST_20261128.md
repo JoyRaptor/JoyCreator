@@ -32,6 +32,13 @@ Everything below is in this build. Tick what works, and note what feels wrong. Y
   (removing it in the same step is next week).
 - [ ] **Brush editor:** the pen monitor, the A/B shapes and the live test area, with your pen.
 
+## JoyBrush with your own pen (added 12-24; only you can do these)
+Everything the app does with the pen's events is checked by script; these four need the real pen and your eyes.
+- [ ] Hover the pen over the page with a palette knife in hand and click the pen's side button: does the knife switch between laying paint and scraping, and does it feel handy? (W1-P030)
+- [ ] Draw a line, hold the pen away from the phone and click its button: does the line go away (Undo)? Swipes and circles in the air are not built: they need Samsung's own pen kit. (W1-P031)
+- [ ] Joybot's menu, Fingers and pen, tick Quick sketch. On your Note 20: hold Joy Creator's icon and choose Quick sketch; does a small page open, and is it in JoyBrush afterwards? The pen tap on a locked screen needs Android 14, and the Note 20 stops at 13: on a pen device with Android 14, make Joy Creator the notes app, lock it and tap it with the pen; does the page open? (W1-P032)
+- [ ] Draw and shade with the pencil brush and the pen, light and hard, upright and on its side: does it look and feel like a pencil? (L10a)
+
 ## Avatar Studio (still being built this week)
 - [ ] **Perform** shows only the character; the chip rows are faded and the text is Studio-sized.
 - [ ] **Scenes:** walk a character across a scene; Send to Studio arrives as separate layers.

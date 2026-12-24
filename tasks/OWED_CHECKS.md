@@ -56,7 +56,7 @@ its check passes (subtract in POINTS, `tasks/AGENT_START.md` rules).
 | W1-P013a | 2 | needs the owner's judgment | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; |
 | W1-P004 | 1 | needs the owner's judgment | Note 9 check owed (feel). |
 | W1-P006 | 1 | needs a real person on camera or a real recording | a real-transcript try owed. |
-| W1-P030 | 2 | pen hardware | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; |
-| W1-P031 | 3 | pen hardware | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 built, cloud-green, pen check owed (12-09; |
-| W1-P032 | 3 | pen hardware | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |
+| W1-P030 | 2 | the owner's own pen | Hover the pen over the page with a palette knife in hand and click the pen's side button: does the knife switch between laying paint and scraping, and does it feel handy? |
+| W1-P031 | 3 | the owner's own pen | Draw a line, hold the pen away from the phone and click its button: does the line go away (Undo)? Swipes and circles in the air are not built: they need Samsung's own pen kit. |
+| W1-P032 | 3 | the owner's own pen | Joybot's menu, Fingers and pen, tick Quick sketch. On your Note 20: hold Joy Creator's icon and choose Quick sketch; does a small page open, and is it in JoyBrush afterwards? The pen tap on a locked screen needs Android 14, and the Note 20 stops at 13: on a pen device with Android 14, make Joy Creator the notes app, lock it and tap it with the pen; does the page open? |
 | W1-P048 | 1 | needs a real voice | phone check owed: a real voice tried. |

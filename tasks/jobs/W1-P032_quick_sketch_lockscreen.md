@@ -1,6 +1,6 @@
 # W1-P032 JoyBrush: Quick sketch from the lock screen
 
-State 2026-12-09: built, cloud-green (see the roadmap/POINTS row), lock-screen pen check owed after the rush.
+State 2026-12-24: built; checked over a real lock screen, cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236). Left: the owner's pen tap on a locked phone, which needs Android 14 (the notes role; the Note 20 stops at 13).
 
 ## What the person gets
 A row in JoyBrush's More menu, Pen group: "Quick sketch from the lock screen" (off by default, tick when on).
@@ -23,9 +23,12 @@ lock screen. The phone stays locked, and only the drawing is reachable. It is sa
   shortcut is a dynamic one).
 
 ## What was left / not proven
-- Nothing was tried on a phone. Owed: on the Note 20, Joy Creator set as Notes app, switch the row on, lock, tap with the
-  pen: does the board open over the lock screen, can a stroke be drawn, does Back/screen-off save it, is the phone still
-  locked afterwards, and are Library/export unreachable?
+- Android lets another app answer the lock screen's note request only from version 14 (`ROLE_NOTES` and `ACTION_CREATE_NOTE` are API 34).
+  On older phones, the Note 20 and Note 9 among them, only the icon's Quick sketch shortcut starts it.
+- Checked 12-24 (`tools/cloud/emulator/scripts/jb_lock_sketch.sh`): over a PIN lock the board opens, a stroke draws, Back and the screen turning off
+  both keep the drawing, Home and the menus lead nowhere past the lock, and the phone is still locked after each. The menu has no Files tile and no way
+  into Joybot's chat (it holds earlier talk).
+- Owed: Joybot's menu, Fingers and pen, tick Quick sketch. On your Note 20: hold Joy Creator's icon and choose Quick sketch; does a small page open, and is it in JoyBrush afterwards? The pen tap on a locked screen needs Android 14, and the Note 20 stops at 13: on a pen device with Android 14, make Joy Creator the notes app, lock it and tap it with the pen; does the page open?
 - Samsung's own "Screen off memo" cannot be hooked; this works only through the Notes role and the shortcut.
 - Buttons in the editor that start other screens are not greyed while locked; they show "Unlock your phone to do that".
 - A first-time person who has not chosen the Joy Creator folder gets no sketch (the door closes quietly).

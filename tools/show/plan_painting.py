@@ -12,7 +12,6 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, sobel
 
-W = 1080
 #        brush, stroke width px, grid step, how far off before it is painted over, longest stroke in widths, pressure
 SETS = {
     "oil": [("Oil flat", 92, .62, 0, 5, 70), ("Oil flat", 46, .8, 26, 6, 66), ("Filbert", 24, .9, 30, 7, 66),
@@ -22,7 +21,7 @@ SETS = {
 }
 
 
-FOCUS = (540, 1470, 330, 330)      # the fox: middle and half size; finished further than the rest, the grass below it less
+# FOCUS is the fox: middle and half size; finished further than the rest, the grass below it less. A lying picture is a tablet's.
 
 
 def wet(c):
@@ -36,6 +35,7 @@ def wet(c):
 def main(src, out, preview=None, kind="oil"):
     random.seed(3)
     pic = Image.open(src).convert("RGB")
+    W, FOCUS, GRASS = (1920, (580, 620, 420, 380), 900) if pic.width > pic.height else (1080, (540, 1470, 330, 330), 1620)
     H = round(W * pic.height / pic.width)
     ref = np.asarray(pic.resize((W, H), Image.LANCZOS)).astype(np.float32)
     sim = Image.new("RGB", (W, H), (255, 255, 255))
@@ -53,7 +53,7 @@ def main(src, out, preview=None, kind="oil"):
         if width < 40:
             yy, xx = np.mgrid[0:H, 0:W]
             fox = ((xx - FOCUS[0]) / FOCUS[2]) ** 2 + ((yy - FOCUS[1]) / FOCUS[3]) ** 2 < 1
-            err *= np.where(fox, 1.7, np.where(yy > 1620, .62, .85))
+            err *= np.where(fox, 1.7, np.where(yy > GRASS, .62, .85))
         g = max(4, int(width * step))
         spots = []
         for y in range(0, H, g):
@@ -94,7 +94,7 @@ def main(src, out, preview=None, kind="oil"):
                 pts.reverse()
             c = np.clip(col + random.uniform(-7, 7), 0, 255).astype(int)
             load = np.clip(wet(c), 0, 255).astype(int) if kind == "oil" else c
-            head = "B %s|%d|%02x%02x%02x" % (brush, width, *load)
+            head = "B %s|%d|%02x%02x%02x" % (brush, round(width * 1080 / W), *load)
             if head != last:
                 lines.append(head)
                 last = head

@@ -46,7 +46,7 @@ abstract class StoreScreens extends EdgeChecks {
 
     private void take(String name) throws Exception {
         bar();
-        Emu.sleep(1200);
+        Emu.sleep(2500);
         shot(name);
     }
 
@@ -61,20 +61,19 @@ abstract class StoreScreens extends EdgeChecks {
         Emu.sleep(5000);
         take("avatar_0_rest");
         int w = root.getWidth(), h = root.getHeight();
-        step("poses", () -> {
-            // where his hand and head are on the stage, as parts of the screen; each pull is held while the picture is taken
-            held("avatar_1_hand_up", w * .29f, h * .395f, w * .16f, h * .24f);
-            held("avatar_2_head", w * .33f, h * .22f, w * .42f, h * .16f);
-            held("avatar_3_hand_other", w * .47f, h * .40f, w * .66f, h * .27f);
+        boolean wide = w > h;
+        step("close", () -> {
+            noHelp(a);
             Object in = get(a, "inputs");
-            ui(() -> { call(in, "head", .55, -.35); call(in, "talk", true); return null; });
-            for (int i = 0; i < 3; i++) { Emu.sleep(420); take("avatar_4_talk_" + i); }
-            held("avatar_5_talk_and_wave", w * .29f, h * .395f, w * .15f, h * .22f);
-            ui(() -> { call(in, "talk", false); return null; });
-            cc.joycreator.avatar.perform.Walker k = (cc.joycreator.avatar.perform.Walker) get(a, "walker");
-            ui(() -> { k.grab(0, 0); k.tx = 60; return null; });
-            for (int i = 0; i < 4; i++) { Emu.sleep(260); shot("avatar_6_walk_" + i); }
-            ui(() -> { k.release(); return null; });
+            if (!wide) {
+                pinch(w * .5f, h * .36f, w * .07f, w * .145f);
+                Emu.sleep(1500);
+                take("avatar_1_close");
+                held("avatar_2_wave", w * .33f, h * .43f, w * .17f, h * .26f);
+            }
+            ui(() -> { call(in, "head", -.5, -.3); call(in, "talk", true); return null; });
+            for (int i = 0; i < 4; i++) { Emu.sleep(380); shot("avatar_3_talk_" + i); }
+            ui(() -> { call(in, "talk", false); call(in, "head", 0d, 0d); return null; });
         });
         step("scene", () -> {
             Emu.tap(desc(root, "The director"));
@@ -87,25 +86,96 @@ abstract class StoreScreens extends EdgeChecks {
             Emu.sleep(3000);
             tap(root, "Arrange");
             Emu.sleep(1200);
-            File sky = new File(a.getCacheDir(), "sunset.jpg");
-            try (InputStream i = Emu.ins().getContext().getAssets().open("store/sunset.jpg"); FileOutputStream o = new FileOutputStream(sky)) {
-                byte[] b = new byte[65536];
-                for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+            Object room = get(a, "sceneRoom");
+            File sky = file(a, "sunset.jpg");
+            ui(() -> { call(room, "picturesChosen", "back", java.util.Collections.singletonList(Uri.fromFile(sky))); return null; });
+            Emu.sleep(4000);
+            cc.joycreator.avatar.scene.Scene sc = (cc.joycreator.avatar.scene.Scene) ui(() -> call(room, "scene"));
+            String[] who = {null};
+            for (int i = 0; i < sc.items().length(); i++) {
+                org.json.JSONObject it = sc.items().getJSONObject(i);
+                android.util.Log.i(Emu.TAG, "scene item " + it.toString().replaceAll("data:[^\"]{40,}", "...").substring(0, Math.min(300, it.toString().length())));
+                if (it.optString("name").startsWith("Topps")) who[0] = it.optString("id");
             }
-            Object scene = get(a, "sceneRoom");
-            ui(() -> { call(scene, "picturesChosen", "back", java.util.Collections.singletonList(Uri.fromFile(sky))); return null; });
-            Emu.sleep(4000);
-            take("avatar_7_backdrop");
-            tap(root, "+ Character");
-            Emu.sleep(2000);
-            Emu.tapText("Topps", 15_000);
-            Emu.sleep(4000);
-            take("avatar_8_topps_in");
-            tap(root, "Perform");
+            if (who[0] == null) { tap(root, "+ Character"); Emu.sleep(2000); Emu.tapText("Topps", 15_000); Emu.sleep(4000); who[0] = String.valueOf(ui(() -> call(room, "selected"))); }
+            ui(() -> {
+                if (!wide) sc.shape("1:1");
+                sc.item(who[0]).put("s", 2.3).put("x", wide ? -140 : -60);
+                call(room, "select", who[0]);
+                call(room, "edited");
+                return null;
+            });
             Emu.sleep(3000);
-            take("avatar_9_perform");
+            take("avatar_5_arrange");
+            tap(root, "Perform");
+            Emu.sleep(1500);
+            View chair = desc(root, "The director");
+            if (chair != null) Emu.tap(chair);              // its card put away: the scene has the room
+            Emu.sleep(2500);
+            noHelp(a);
+            take("avatar_6_scene");
+            android.util.Log.i(Emu.TAG, "tips " + tips(room));
+            Object in = get(a, "inputs");
+            ui(() -> { call(in, "head", .5, -.3); call(in, "talk", true); return null; });
+            for (int i = 0; i < 4; i++) { Emu.sleep(380); shot("avatar_7_scene_talk_" + i); }
+            ui(() -> { call(in, "talk", false); return null; });
         });
         rest(a);
+    }
+
+    /** The line of help over the stage, put away for the picture. */
+    private void noHelp(AvatarRoomActivity a) throws Exception {
+        ui(() -> { ((View) get(a, "hintPill")).setAlpha(0f); return null; });
+    }
+
+    private static String tips(Object room) throws Exception {
+        StringBuilder b = new StringBuilder();
+        Object m = call(room, "handTips");
+        if (m != null) for (java.util.Map.Entry<?, ?> e : ((java.util.Map<?, ?>) m).entrySet()) b.append(e.getKey()).append('=').append(java.util.Arrays.toString((double[]) e.getValue())).append(' ');
+        return b.toString();
+    }
+
+    private static File file(Context c, String name) throws Exception {
+        File f = new File(c.getCacheDir(), name);
+        try (InputStream i = Emu.ins().getContext().getAssets().open("store/" + name); FileOutputStream o = new FileOutputStream(f)) {
+            byte[] b = new byte[65536];
+            for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+        }
+        return f;
+    }
+
+    /** Two fingers apart round a point, from half-gap {@code g0} to {@code g1}. */
+    private static void pinch(float x, float y, float g0, float g1) {
+        long t = SystemClock.uptimeMillis();
+        for (int i = -2; i <= 26; i++) {
+            float g = g0 + (g1 - g0) * Math.max(0, Math.min(24, i)) / 24f;
+            int act = i == -2 ? MotionEvent.ACTION_DOWN : i == -1 ? MotionEvent.ACTION_POINTER_DOWN | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT
+                    : i == 25 ? MotionEvent.ACTION_POINTER_UP | 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT : i == 26 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE;
+            int n = i == -2 || i == 26 ? 1 : 2;
+            MotionEvent.PointerProperties[] pp = new MotionEvent.PointerProperties[n];
+            MotionEvent.PointerCoords[] pc = new MotionEvent.PointerCoords[n];
+            for (int k = 0; k < n; k++) {
+                pp[k] = new MotionEvent.PointerProperties();
+                pp[k].id = k;
+                pp[k].toolType = MotionEvent.TOOL_TYPE_FINGER;
+                pc[k] = new MotionEvent.PointerCoords();
+                pc[k].x = x + (k == 0 ? -g : g);
+                pc[k].y = y - (k == 0 ? g : -g) * 1.6f;
+                pc[k].pressure = 1;
+                pc[k].size = 1;
+            }
+            MotionEvent e = MotionEvent.obtain(t, SystemClock.uptimeMillis(), act, n, pp, pc, 0, 0, 1, 1, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0);
+            Emu.ins().getUiAutomation().injectInputEvent(e, true);
+            e.recycle();
+            Emu.sleep(18);
+        }
+    }
+
+    /** A tablet lying down, 1920 x 1080: Play wants its pictures 16 by 9. */
+    void tablet() {
+        Emu.shell("wm size 1920x1080");
+        Emu.shell("wm density 200");
+        Emu.sleep(6000);
     }
 
     /** The stages stop before the room closes, as when it is left (AvatarSceneWalkTest, 12-11). */
@@ -134,7 +204,7 @@ abstract class StoreScreens extends EdgeChecks {
     void titles() throws Exception {
         app.getSharedPreferences("textlab", Context.MODE_PRIVATE).edit().putBoolean("simple", true).commit();
         rests = false;                              // the little pictures of the looks are the point here: they are waited for
-        for (String look : Emu.arg("titles", "blaze,gold-crown").split(",")) step(look, () -> {
+        for (String look : Emu.arg("titles", "gold-crown,blaze").split(",")) step(look, () -> {
             TextLabActivity a = open(TextLabActivity.class, new Intent().putExtra("lookId", look).putExtra("words", WORDS));
             for (int i = 1; i <= Integer.parseInt(Emu.arg("waits", "5")); i++) {
                 Emu.sleep(60_000);
@@ -148,14 +218,64 @@ abstract class StoreScreens extends EdgeChecks {
     // ---- a song --------------------------------------------------------------------------------------
 
     void music() throws Exception {
-        for (String look : Emu.arg("songs", "sound-city,disco-ocean,outrun").split(",")) step(look, () -> {
+        for (String look : Emu.arg("songs", "disco-ocean,sound-city").split(",")) step(look, () -> {
             VisLabActivity v = open(VisLabActivity.class, new Intent().putExtra("vislab_look", look));
-            for (int i = 1; i <= 3; i++) {
-                Emu.sleep(25_000);
+            for (int i = 1; i <= 4; i++) {
+                Emu.sleep(35_000);
                 take("music_" + look + "_" + i);
             }
             RoomPicks.still(v);
             ui(() -> { v.finish(); return null; });
+            Emu.sleep(3000);
+        });
+    }
+
+    // ---- the camera ----------------------------------------------------------------------------------
+
+    /**
+     * The cloud's camera only films a cartoon house, so our own picture (store/table.jpg: the painting on a painter's table) stands
+     * where the camera's picture does; every button and the running take are the app's own.
+     */
+    void camera() throws Exception {
+        com.fadcam.SharedPreferencesManager.getInstance(app).sharedPreferences.edit()
+                .putBoolean(com.fadcam.Constants.FIRST_INSTALL_CHECKED_KEY, true).putBoolean(com.fadcam.Constants.COMPLETED_ONBOARDING_KEY, true).commit();
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        com.fadcam.MainActivity a = open(com.fadcam.MainActivity.class, new Intent().putExtra("navigate_to_tab", 0));
+        androidx.fragment.app.Fragment[] f = {null};
+        until(40_000, () -> {
+            for (androidx.fragment.app.Fragment x : a.getSupportFragmentManager().getFragments())
+                if (x.getClass().getSimpleName().equals("CaptureFragment") && x.getView() != null) f[0] = x;
+            return f[0] != null;
+        });
+        Emu.sleep(6000);
+        take("camera_0_room");
+        step("stand-in", () -> ui(() -> {
+            View live = f[0].requireView().findViewById(com.fadcam.R.id.capture_texture);
+            android.view.ViewGroup in = (android.view.ViewGroup) live.getParent();
+            android.widget.ImageView i = new android.widget.ImageView(a);
+            i.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            try (InputStream s = Emu.ins().getContext().getAssets().open("store/table.jpg")) {
+                i.setImageBitmap(android.graphics.BitmapFactory.decodeStream(s));
+            }
+            in.addView(i, in.indexOfChild(live) + 1, live.getLayoutParams());
+            return null;
+        }));
+        take("camera_1_room");
+        step("full", () -> {
+            ui(() -> call(f[0], "goFull", false));
+            Emu.sleep(7000);
+            ui(() -> call(get(f[0], "full"), "poke"));
+            bar();
+            shot("camera_2_full");
+            ui(() -> f[0].requireView().findViewById(com.fadcam.R.id.capture_record).performClick());
+            for (int i = 0; i < 4; i++) {
+                Emu.sleep(5000);
+                bar();
+                ui(() -> call(get(f[0], "full"), "poke"));
+                Emu.sleep(500);
+                shot("camera_3_filming_" + i);
+            }
+            ui(() -> f[0].requireView().findViewById(com.fadcam.R.id.capture_record).performClick());
             Emu.sleep(3000);
         });
     }

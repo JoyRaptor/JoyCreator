@@ -78,13 +78,8 @@ public class StoreFanTest {
         try { rig.press(C.THICK); } catch (AssertionError ignored) { }      // thicker if it is there to press
         rig.closeMenu();
         float w = rig.w / 1080f, h = rig.h / 2280f;
-        // round his head, an arrow to it, WOW
-        double[][] ring = new double[46][];
-        for (int i = 0; i < ring.length; i++) {
-            double a = -2.0 + 6.75 * i / (ring.length - 1), r = 1 + .06 * i / ring.length;
-            ring[i] = new double[]{520 + 232 * r * Math.cos(a), 1130 + 236 * r * Math.sin(a)};
-        }
-        line(w, h, ring);
+        // a crown, an arrow to it, WOW
+        line(w, h, new double[][]{{372, 925}, {350, 800}, {422, 868}, {470, 768}, {526, 862}, {600, 790}, {592, 918}, {480, 940}, {372, 925}});
         line(w, h, new double[][]{{165, 560}, {150, 640}, {165, 730}, {210, 820}, {280, 890}});
         line(w, h, new double[][]{{196, 900}, {240, 899}, {288, 896}, {286, 850}, {280, 800}});
         line(w, h, new double[][]{{90, 330}, {118, 420}, {140, 480}, {165, 415}, {182, 370}, {204, 425}, {228, 478}, {250, 410}, {272, 325}});
@@ -94,11 +89,21 @@ public class StoreFanTest {
         line(w, h, new double[][]{{462, 325}, {490, 415}, {512, 475}, {537, 410}, {554, 365}, {576, 420}, {600, 473}, {622, 405}, {644, 318}});
         take("2_marks");
         rig.openMenu();
+        going();
         take("3_drawing_fan");
         rig.press(C.ANNOTATE);                      // drawing put away: the marks stay, the small ring is back
         sleep(1500);
         rig.openMenu();
+        going();
         take("4_recording_fan");
+    }
+
+    /** The take runs: a touch meant for something else had paused it (12-24). */
+    private void going() {
+        if (!"PAUSED".equals(com.fadcam.SharedPreferencesManager.getInstance(rig.app).getScreenRecordingState())) return;
+        rig.press(C.PAUSE);
+        sleep(2500);
+        rig.openMenu();
     }
 
     /** One finger, drawn as a hand would: many small moves along the points. */

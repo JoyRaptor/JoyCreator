@@ -114,6 +114,9 @@ public class FadCamApplication extends Application implements LifecycleObserver 
      * case that this message could help, so it is simply not sent.
      */
     private void tell(Intent intent) {
+        // Only a recorder that is up has a preview to let go of or take back. Starting one just to tell it cost the opening
+        // 0.13 s on the Note 9 and, with the place kept in films, set the phone's GPS going in every room (FIRST10-a).
+        if (!com.fadcam.utils.ServiceUtils.isServiceRunning(this, com.fadcam.services.RecordingService.class)) return;
         try {
             startService(intent);
         } catch (IllegalStateException | SecurityException refused) {

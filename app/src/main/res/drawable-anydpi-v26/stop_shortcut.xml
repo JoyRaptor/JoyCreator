@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by tools/art/home_buttons.py. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt">
+    <background>
+        <aapt:attr name="android:drawable">
+            <shape android:shape="rectangle">
+                <gradient android:angle="315" android:startColor="#FF4B4B" android:endColor="#FF1F6B" />
+            </shape>
+        </aapt:attr>
+    </background>
+    <foreground android:drawable="@drawable/stop_shortcut_mark" />
+</adaptive-icon>

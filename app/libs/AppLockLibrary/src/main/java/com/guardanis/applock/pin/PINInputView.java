@@ -106,6 +106,17 @@ public class PINInputView extends LinearLayout implements TextWatcher {
     public void ensureKeyboardVisible() {
         editText.requestFocus();
 
+        // Asked before its window is in front, Android drops the request: a slow phone then showed the dots and no keys.
+        if (isAttachedToWindow() && !hasWindowFocus()) {
+            postDelayed(new Runnable() {
+                public void run() {
+                    ensureKeyboardVisible();
+                }
+            }, 150);
+
+            return;
+        }
+
         ((InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE))
                 .showSoftInput(editText, 0);
     }

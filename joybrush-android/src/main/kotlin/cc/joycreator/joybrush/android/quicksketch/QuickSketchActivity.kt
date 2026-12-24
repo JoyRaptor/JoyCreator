@@ -37,5 +37,6 @@ class QuickSketchActivity : Activity() {
         val preset = JoyBrushLaunch.Preset(board = "image", aspect = QuickSketchPolicy.BOARD_ASPECT, name = name)
         return JoyBrushLaunch.put(DrawingLibrary.openIntent(context, file), preset.usable())
             .putExtra(QuickSketchPolicy.EXTRA_LOCKED, locked)
+            .also { if (locked) it.setClass(context, LockedJoyBrushActivity::class.java) }
     }
 }

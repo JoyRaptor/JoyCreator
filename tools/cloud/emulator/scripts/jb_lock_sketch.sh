@@ -30,12 +30,18 @@ note | tee "$OUT/off_before.txt"; sleep 3
 grep -qi "error\|does not exist\|exception" "$OUT/off_before.txt"; ok $? "switched off (as shipped), the request finds nothing"
 bench quickSketchOn
 adb shell cmd package resolve-activity --brief -a android.intent.action.CREATE_NOTE "$PKG" | tee "$OUT/resolve.txt"
+adb shell wm dismiss-keyguard; sleep 2
+note; sleep 12; shot unlocked_sketch
+tap_text "Joybot"; sleep 3; dump unlocked; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/unlocked_list.txt"
+grep -qi "Files:" "$OUT/unlocked_list.txt" && grep -qi "Ask Joybot" "$OUT/unlocked_list.txt"; ok $? "on an unlocked phone it is the whole editor"
+adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 5; adb shell input keyevent 3; sleep 2
+adb shell am force-stop "$PKG"   # the first tap of the day finds the app not running: the slowest start there is
 adb shell locksettings set-pin 1234
 lock; shot locked
 locked; ok $? "the phone is locked with a PIN"
 
 BEFORE=$(sketches); adb logcat -c
-note; sleep 9; shot sketch_open; dump sketch_open
+note; sleep 14; shot sketch_open; dump sketch_open
 top; top | grep -q JoyBrushActivity; ok $? "the board opens over the lock screen"
 keyguard && locked; ok $? "the phone is still locked under it"
 draw; shot sketch_drawn
@@ -72,14 +78,6 @@ adb logcat -d > "$OUT/logcat_all.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/logcat_all.txt"; ok $? "no crash"
 
 adb shell locksettings clear --old 1234
-for i in 1 2 3 4 5 6; do   # clearing the PIN leaves the lock screen up: the phone is unlocked only once it is gone
-  keyguard || break
-  adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2; keyguard && { adb shell input swipe 540 1700 540 400 250; sleep 3; }
-done
-! keyguard; ok $? "the phone is unlocked"
-note; sleep 9; shot unlocked_sketch
-tap_text "Joybot"; sleep 3; dump unlocked; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/unlocked_list.txt"
-grep -qi "Files" "$OUT/unlocked_list.txt"; ok $? "on an unlocked phone it is the whole editor"
 bench quickSketchOff
 note > "$OUT/off_after.txt"; sleep 2; grep -qi "error\|does not exist\|exception" "$OUT/off_after.txt"; ok $? "switched off again, the request finds nothing"
 echo "lock sketch TOTAL failed=$FAILED"

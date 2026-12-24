@@ -326,7 +326,7 @@ private val workingSaves = WorkingSaveBarrier()
  * written on the UI or GL thread. And a file that cannot be shown in full is refused out loud
  * rather than opened in part.
  */
-class JoyBrushActivity : Activity() {
+open class JoyBrushActivity : Activity() {
 
     private lateinit var canvas: JbCanvasView
     /** A real stroke since the last pause (BOT5-d: leaving after drawing reports [JoyBrushEvents.drew]). */
@@ -914,7 +914,7 @@ class JoyBrushActivity : Activity() {
     }
 
     /** W1-P032: a Quick sketch made over the lock screen: drawing only, and it ends with the screen. */
-    private val lockedSketch: Boolean by lazy { intent?.getBooleanExtra(cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.EXTRA_LOCKED, false) == true }
+    private val lockedSketch: Boolean by lazy { this is cc.joycreator.joybrush.android.quicksketch.LockedJoyBrushActivity || intent?.getBooleanExtra(cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.EXTRA_LOCKED, false) == true }
 
     private fun refuseWhileLocked(): Boolean {
         if (cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy.mayStartAnotherScreen(lockedSketch)) return false

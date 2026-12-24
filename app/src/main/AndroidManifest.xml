@@ -183,6 +183,14 @@
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:exported="false" />
+        <!-- JoyBrush for that sketch, drawing only: Android must know it may show over the lock screen before it has started. -->
+        <activity android:name="cc.joycreator.joybrush.android.quicksketch.LockedJoyBrushActivity"
+            android:theme="@style/Theme.FadCam.FaditorEditor"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale|keyboard|keyboardHidden|navigation|locale|layoutDirection"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:excludeFromRecents="true"
+            android:exported="false" />
         <activity-alias android:name="cc.joycreator.joybrush.android.quicksketch.QuickSketchNote"
             android:targetActivity="cc.joycreator.joybrush.android.quicksketch.QuickSketchActivity"
             android:enabled="false"

@@ -149,6 +149,7 @@ public final class SoundDrawerRoomTest {
         Look.tapAt(Look.placeNow(strip).centerX(), Look.placeNow(strip).centerY());
         Look.sleep(1200);
         shot(name + "_6_first_tab");
+        if (Look.placeNow(grip).bottom > b.bottom + 1) wrong.append("MORE is cut by the edge; ");
         int[] tab = new int[1];
         Look.main(() -> tab[0] = drawer().activeTabIndex());
         if (tab[0] != 0) wrong.append("a tap on the first tab did not open it; ");

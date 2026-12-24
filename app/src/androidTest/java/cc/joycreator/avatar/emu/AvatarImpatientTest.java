@@ -102,7 +102,8 @@ public class AvatarImpatientTest extends ImpatientChecks {
         String yellow = byName("impatient", limb("armR"));
         // copies until there are sixty parts and more, one after another, as fast as the button goes
         String[] last = {null};
-        for (int i = 0; i < 12 && parts(doc().getJSONObject("root")) < 70; i++) {
+        int had = parts(doc().getJSONObject("root"));
+        for (int i = 0; i < 6; i++) {
             final String of = i % 2 == 0 ? limb("legR") : limb("armL");
             ui(() -> {
                 a.limbEdit("Copy a limb", of, (x, s) -> last[0] = LimbOps.copy(x, of, r));
@@ -110,7 +111,7 @@ public class AvatarImpatientTest extends ImpatientChecks {
             });
         }
         int many = parts(doc().getJSONObject("root"));
-        check(many >= 60, "a character of " + many + " parts");
+        check(many >= had + 6 && many >= 60 && last[0] != null, "a character of " + many + " parts (" + had + " before six limbs were copied)");
         // things hung on the last copy: a mask on the head, a stance, a drawing it carries
         final String copy = last[0], head = byRole(doc().getJSONObject("root"), "head").getString("id");
         String[] stance = {null};
@@ -187,7 +188,7 @@ public class AvatarImpatientTest extends ImpatientChecks {
         });
         float[] pad = Emu.centreOf("Drag to turn the head", 5000);
         if (pad == null) throw new AssertionError("no head pad");
-        Emu.drag(pad[0], pad[1], pad[0] + pad[2] * x, pad[1] + pad[3] * y, 300, 2500);
+        Emu.drag(pad[0], pad[1], pad[0] + pad[2] * x, pad[1] + pad[3] * y, 300, 4000);
         ui(() -> {
             a.toggleRecord();
             return null;
@@ -198,11 +199,11 @@ public class AvatarImpatientTest extends ImpatientChecks {
     private void twice() throws Throwable {
         ui(() -> call(a, "selectStage", 3));
         Emu.sleep(2500);
-        record(.35f, 0);
+        record(.09f, .1f);
         Take one = take();
         check(one != null && one.n > 0, "the first pass: " + (one == null ? 0 : one.n) + " frames");
         String first = one == null ? "" : one.toJson(null).toString();
-        record(-.35f, 0);
+        record(-.09f, -.1f);
         Take two = take();
         check(two != null && one != null && !first.equals(two.toJson(null).toString()), "the second pass over it: " + (two == null ? 0 : two.n) + " frames");
         String second = two == null ? "" : two.toJson(null).toString();
@@ -222,7 +223,7 @@ public class AvatarImpatientTest extends ImpatientChecks {
 
     private void stageAndFilm() throws Throwable {
         Take t = take();
-        double sec = t.seconds() * .5;
+        double sec = Math.max(.5, t.seconds() - 1.3);                              // (the pad is still held there, and the head has come to rest)
         ui(() -> {
             ((Inputs) get(a, "inputs")).recorder.scrubTo(sec);
             return null;

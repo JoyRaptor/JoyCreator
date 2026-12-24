@@ -1339,9 +1339,9 @@ public final class MotionOrderParityTest {
                 Bitmap b = null;
                 int h = w * 9 / 16;
                 for (int i = route == 0 ? 0 : 40; i >= 0; i--) {
-                    long ms = Math.max(0, at - i * 33L);
-                    b = v.renderBlocking("why-" + w + "-" + route, json, Uri.fromFile(song), o.mapToSourceMs(ms), ms, w, h,
-                            com.fadcam.vislab.studio.VisControls.at(o, ms, 16f / 9), words, null);
+                    long then = Math.max(0, at - i * 33L);
+                    b = v.renderBlocking("why-" + w + "-" + route, json, Uri.fromFile(song), o.mapToSourceMs(then), then, w, h,
+                            com.fadcam.vislab.studio.VisControls.at(o, then, 16f / 9), words, null);
                 }
                 MotionEmu.save(b, new File(dir, "why-" + w + (route == 0 ? "-jump" : "-played") + ".png"));
             }

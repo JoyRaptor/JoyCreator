@@ -297,11 +297,11 @@ Read from the phone with nothing changed (`1454-filec-list4`). Every file and na
 | 494 project names that our own tests and scripts give (530 projects) | in the app | To the app's Trash, back for 30 days. 15 gone; the rest queued (`1990-filec-clean-a` to `-h`). Projects are matched by exact name, and 429 others are watched to stay |
 | 141 other projects called TEST | in the app | Stay: no script of ours gives those names (126 names), or a check still queued uses them (3) |
 | 273 "Bench brush" files | | Stay, by the orchestrator's word |
-| Joy Creator (first test) | 103 MB | Owner's yes: a copy of the folder from 13 October with test names in it |
-| Project Restore video test | 115 MB | Owner's yes: made by hand, and it holds photos |
-| Camera 2026-10-13 23.51.mp4, twice | 33 MB | Owner's yes: a camera take, nothing says a script made it |
-| 793 loose files at the top of the storage (z1.png is one) | 1.7 GB | Owner's yes: screenshots, screen dumps and short films, most surely ours, but no script names most of them |
-| JoyCreatorPlayTest, Movies/sync | 108 MB | Owner's yes: test films by their names |
+| Joy Creator (first test) | 103 MB | Left on purpose: a copy of the folder from 13 October with test names in it |
+| Project Restore video test | 115 MB | Left on purpose: made by hand, and it holds photos |
+| Camera 2026-10-13 23.51.mp4, twice | 33 MB | Left on purpose: a camera take, nothing says a script made it |
+| 793 loose files at the top of the storage (z1.png is one) | 1.7 GB | Left on purpose: screenshots, screen dumps and short films, most surely ours, but no script names most of them |
+| JoyCreatorPlayTest, Movies/sync | 108 MB | Left on purpose: test films by their names |
 | Test clips in Download | 52 MB | Stay: Download is the owner's |
 
-- [x] Listed. - [ ] The queued passes run (the Note 9 must be unlocked). - [ ] The owner's yes or no to the rest.
+- [x] Listed. - [ ] The queued passes run (running since the Note 9 was unlocked, 12-24 09:34). - [x] The rest is left on purpose (orchestrator, 12-24): the phone is not short of room.

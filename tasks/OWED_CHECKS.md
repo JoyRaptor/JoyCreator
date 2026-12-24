@@ -55,7 +55,6 @@ its check passes (subtract in POINTS, `tasks/AGENT_START.md` rules).
 | OWN-24 | 3 | owner decision, audit or live model: not a screenshot check | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) owner |
 | W1-P013a | 2 | needs the owner's judgment | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; |
 | W1-P004 | 1 | needs the owner's judgment | Note 9 check owed (feel). |
-| W1-P006 | 1 | needs a real person on camera or a real recording | a real-transcript try owed. |
 | W1-P030 | 2 | pen hardware | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; |
 | W1-P031 | 3 | pen hardware | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 built, cloud-green, pen check owed (12-09; |
 | W1-P032 | 3 | pen hardware | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P032 built, cloud-green, lock-screen pen check owed ([card](jobs/W1-P032_quick_sketch_lockscreen.md)) |

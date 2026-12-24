@@ -167,11 +167,14 @@ public class FillFitTest extends HoverCase {
         float film = turned ? b.getHeight() / (float) b.getWidth() : b.getWidth() / (float) b.getHeight();
         float across = Math.min(1f, film * s[1] / s[0]), down = Math.min(1f, s[0] / (film * s[1]));
         StringBuilder wrong = new StringBuilder();
+        int icons = 0;
         for (float u : new float[]{0.04f, 0.3f, 0.5f, 0.7f, 0.96f}) {
             for (float v : new float[]{0.04f, 0.3f, 0.5f, 0.7f, 0.96f}) {
                 float x = 0.5f + (u - 0.5f) * across, y = 0.5f + (v - 0.5f) * down;
                 float fx = turned ? v : u, fy = turned ? 1f - u : v;
                 int c = b.getPixel(Math.round(fx * (b.getWidth() - 1)), Math.round(fy * (b.getHeight() - 1)));
+                // The status bar's little icons are pure white, which the laid-out colours never are: two may be met.
+                if (Color.red(c) > 250 && Color.green(c) > 250 && Color.blue(c) > 250 && ++icons <= 2) continue;
                 if (!near(c, x, y)) {
                     wrong.append(String.format(java.util.Locale.US, " %.2f,%.2f shows %.2f,%.2f, not %.2f,%.2f;", u, v, from(Color.red(c)), from(Color.green(c)), x, y));
                 }

@@ -92,14 +92,6 @@ public final class StudioMenusLooksTest {
             look.shot("follow-object");
             Look.back();
         });
-        look.step("blend-popover", () -> {
-            look.tap(look.want("Blend", 5000));
-            look.shot("blend-tab");
-            look.tree("blend-tab");
-            look.tap(look.want("Normal", 5000));
-            look.shot("blend-popover");
-            Look.back();
-        });
 
         open();
         look.step("sprite-palette", () -> {

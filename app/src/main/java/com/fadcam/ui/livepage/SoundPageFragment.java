@@ -2,16 +2,13 @@ package com.fadcam.ui.livepage;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.media.audiofx.NoiseSuppressor;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -59,7 +56,7 @@ public class SoundPageFragment extends BaseFragment implements MicListener.Host 
 
     private final ActivityResultLauncher<String> ask = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) openAppSettings();
+                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) LivePage.appSettings(requireContext());
                 sync();
             });
 
@@ -328,14 +325,6 @@ public class SoundPageFragment extends BaseFragment implements MicListener.Host 
     private static String named(AudioDeviceInfo d, String kind) {
         CharSequence n = d.getProductName();
         return n == null || n.length() == 0 || n.toString().equals(android.os.Build.MODEL) ? kind : n.toString();
-    }
-
-    private void openAppSettings() {
-        Context c = getContext();
-        if (c == null) return;
-        try {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.getPackageName(), null)));
-        } catch (Exception ignored) { }
     }
 
     private int dp(float v) {

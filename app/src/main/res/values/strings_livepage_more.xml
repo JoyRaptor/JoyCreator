@@ -115,4 +115,72 @@
     <string name="notice_page_other_hint">Shown while you film with the camera, in place of the plain words.</string>
     <string name="notice_page_stop">Stop button</string>
     <string name="notice_page_android">Android\'s settings for it</string>
+    <!-- Motion Lab and Smart Detection -->
+    <item name="motion_page" type="id" />
+    <item name="motion_page_seen" type="id" />
+    <item name="motion_page_said" type="id" />
+    <item name="motion_page_meter" type="id" />
+    <item name="motion_page_on" type="id" />
+    <item name="motion_page_easy" type="id" />
+    <item name="motion_page_after" type="id" />
+    <item name="motion_page_looks" type="id" />
+    <item name="motion_page_wait" type="id" />
+    <item name="motion_page_light" type="id" />
+    <item name="motion_page_numbers" type="id" />
+    <item name="motion_page_copy" type="id" />
+    <item name="detect_page" type="id" />
+    <item name="detect_page_list" type="id" />
+    <item name="detect_page_pictures" type="id" />
+    <item name="detect_page_which" type="id" />
+    <item name="detect_page_names" type="id" />
+    <item name="detect_page_motion" type="id" />
+    <item name="detect_page_open" type="id" />
+    <string name="motion_page_on">Film only when something moves</string>
+    <string name="motion_page_on_hint">You start the take; it waits, films while something moves, and waits again.</string>
+    <string name="motion_page_on_fast">Not at %1$d pictures a second: choose 30 under Camera and video.</string>
+    <string name="motion_page_on_both">With one camera only. You have chosen two.</string>
+    <string name="motion_page_easy">How easily</string>
+    <string name="motion_page_easy_what">How easily it starts, %1$d of 100</string>
+    <string name="motion_page_easy_hint">The mark on the bar is where filming starts. Move your hand before the camera and set it so that it passes the mark and the empty room does not.</string>
+    <string name="motion_page_after">Films on</string>
+    <string name="motion_page_after_hint">How long it films on after everything stands still, so an ending is not cut off.</string>
+    <string name="motion_page_looks">Looks a second</string>
+    <string name="motion_page_looks_hint">More looks start sooner and use more battery. 6 is right for most rooms.</string>
+    <string name="motion_page_wait">Wait before it starts</string>
+    <string name="motion_page_wait_none">None</string>
+    <string name="motion_page_wait_hint">It must move this long first. Longer means fewer false starts; shorter misses less.</string>
+    <string name="motion_page_light">Light while it films</string>
+    <string name="motion_page_light_hint">The phone\'s light goes on when something moves and off when it waits.</string>
+    <string name="motion_page_numbers">Numbers</string>
+    <string name="motion_page_numbers_hint">What it measures, live</string>
+    <string name="motion_page_numbers_say">Movement %1$.2f, starts at %2$.2f, stops under %3$.2f\nArea %4$.1f%%, strong %5$.1f%%, change %6$.1f%%, most %7$.0f%%\nSees: %8$s</string>
+    <string name="motion_page_numbers_none">Nothing measured yet.</string>
+    <string name="motion_page_nobody">nothing it knows</string>
+    <string name="motion_page_copy">Copy the numbers</string>
+    <string name="motion_page_copied">Numbers copied</string>
+    <string name="motion_page_seconds">%1$s s</string>
+    <string name="motion_page_still">Nothing moves: it waits</string>
+    <string name="motion_page_moves">Something moves…</string>
+    <string name="motion_page_films">It films now</string>
+    <string name="motion_page_films_on">Still: films on %1$d s</string>
+    <string name="motion_page_shakes">The whole picture moves: does not count</string>
+    <string name="motion_page_starting">Getting ready to look…</string>
+    <string name="detect_page_nobody">Nothing it knows in the picture</string>
+    <string name="detect_page_sees">Sees: %1$s</string>
+    <string name="detect_page_cannot">This phone cannot tell people and things apart</string>
+    <string name="detect_page_motion">Film only when something moves</string>
+    <string name="detect_page_motion_hint">It looks for people and things only in such a take.</string>
+    <string name="detect_page_list">Remember what it sees</string>
+    <string name="detect_page_list_hint">Who or what was there and when, so you can go to that moment later.</string>
+    <string name="detect_page_pictures">With pictures</string>
+    <string name="detect_page_pictures_hint">Keeps a small picture of each. Without them nothing is written down.</string>
+    <string name="detect_page_which">Which</string>
+    <string name="detect_page_which_both">People and things</string>
+    <string name="detect_page_which_people">People</string>
+    <string name="detect_page_which_things">Things and animals</string>
+    <string name="detect_page_which_hint">Only these are remembered. Fewer kinds take less room.</string>
+    <string name="detect_page_needs">Tick \"Remember what it sees\" first.</string>
+    <string name="detect_page_names">Names on the live picture</string>
+    <string name="detect_page_names_hint">While you film. They are never in the film itself.</string>
+    <string name="detect_page_open">See what it found</string>
 </resources>

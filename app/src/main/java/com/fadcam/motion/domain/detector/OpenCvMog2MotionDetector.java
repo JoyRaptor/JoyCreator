@@ -1,6 +1,5 @@
 package com.fadcam.motion.domain.detector;
 
-import android.media.Image;
 
 import org.opencv.android.OpenCVLoader;
 import org.opencv.core.CvType;
@@ -56,21 +55,7 @@ public class OpenCvMog2MotionDetector implements MotionDetector, MotionDebugInfo
     }
 
     @Override
-    public float detectScore(Image image) {
-        if (image == null || image.getPlanes() == null || image.getPlanes().length == 0) {
-            return 0f;
-        }
-        Image.Plane yPlane = image.getPlanes()[0];
-        ByteBuffer yBuffer = yPlane.getBuffer();
-        if (yBuffer == null || !yBuffer.hasRemaining()) {
-            return 0f;
-        }
-
-        int width = image.getWidth();
-        int height = image.getHeight();
-        int rowStride = yPlane.getRowStride();
-        int pixelStride = yPlane.getPixelStride();
-
+    public float detectScore(ByteBuffer yBuffer, int width, int height, int rowStride, int pixelStride) {
         sampleLuma(yBuffer, width, height, rowStride, pixelStride, current);
 
         if (previous == null || previous.length != current.length) {

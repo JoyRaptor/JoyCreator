@@ -2,11 +2,8 @@ package com.fadcam.ui.capture;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -59,7 +56,7 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
 
     private final ActivityResultLauncher<String> cameraAsk = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
-                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) openAppSettings();
+                if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) LivePage.appSettings(requireContext());
                 if (stage != null) stage.changed();
             });
     private final ActivityResultLauncher<String> placeAsk = registerForActivityResult(
@@ -347,13 +344,5 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
 
     private static String times(float z) {
         return z == Math.round(z) ? Math.round(z) + "×" : String.format(Locale.getDefault(), "%.1f×", z);
-    }
-
-    private void openAppSettings() {
-        Context c = getContext();
-        if (c == null) return;
-        try {
-            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", c.getPackageName(), null)));
-        } catch (Exception ignored) { }
     }
 }

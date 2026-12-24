@@ -8,6 +8,7 @@ import cc.joycreator.joybrush.core.brush.BrushValidate
 import cc.joycreator.joybrush.core.brush.ColorMode
 import cc.joycreator.joybrush.core.brush.DabInputs
 import cc.joycreator.joybrush.core.brush.Dynamics
+import cc.joycreator.joybrush.core.brush.ImageMask
 import cc.joycreator.joybrush.core.brush.SampleCoverage
 import cc.joycreator.joybrush.core.brush.TipAngleSource
 import java.awt.image.BufferedImage
@@ -243,7 +244,11 @@ class ArrivingBrushesTest {
         val one = krita.one("Leaf inside")
         val tip = assertNotNull(one.preset.tip.sampled)
         assertEquals(60f, one.preset.size.base, "120 px at half its size, never the size curve's 1")
-        assertEquals(SampleCoverage.luminance to true, tip.coverage to tip.invert, "ink on white: dark paints")
+        // Ink on white: the leaf paints and the paper round it does not (the first try painted the paper; seen on the shelf).
+        val im = ImageIO.read(ByteArrayInputStream(one.assets.values.single()))
+        val mask = ImageMask.fromArgb(im.width, im.height, im.getRGB(0, 0, im.width, im.height, null, 0, im.width), tip.coverage, tip.invert)
+        assertEquals(255, mask.bytes()[im.width * 20 + 60].toInt() and 255, "on the leaf")
+        assertEquals(0, mask.bytes()[0].toInt() and 255, "the corner")
         assertEquals(1, one.assets.size)
         assertEquals(emptyList(), lost(one.preset))
     }
@@ -287,7 +292,7 @@ class ArrivingBrushesTest {
     // ---- what the person is told ----------------------------------------------------------------------------------
 
     @Test fun theSentenceNamesWhatMostOfThemLost() {
-        assertEquals(" 2 of them will paint a little differently, without wet edges, its second tip.",
+        assertEquals(" 2 of them will paint a little differently: no wet edges, no second tip.",
             ImportNotes.summary(photoshop.brushes.map { it.preset }))
         assertEquals("", ImportNotes.summary(listOf(photoshop.get("Calligraphy 45"))))
         val p = ImportNotes.tagged(photoshop.get("Watercolor wash"), "Inks", 2, 7)

@@ -14,10 +14,10 @@ class ArrivingSetsTest {
     private fun bring(name: String) = BrushFileImport.run(name, file(name))
 
     @Test fun aSetSaysHowManyCameAndWhatStayedBehind() {
-        assertEquals("Added 10 brushes from \"Photoshop set\". 2 of them will paint a little differently, without wet edges, its second tip.",
+        assertEquals("Added 10 brushes from \"Photoshop set\". 2 of them will paint a little differently: no wet edges, no second tip.",
             bring("Photoshop set.abr").sentence)
         assertEquals("Added 2 brushes from \"Photoshop old\".", bring("Photoshop old.abr").sentence)
-        assertTrue(bring("Procreate set.brushset").sentence.startsWith("Added 7 brushes from \"Procreate set\". 2 of them will paint a little differently, without its grain"))
+        assertTrue(bring("Procreate set.brushset").sentence.startsWith("Added 7 brushes from \"Procreate set\". 2 of them will paint a little differently: no grain."))
         assertTrue(bring("Krita set.bundle").sentence.startsWith("Added 11 brushes from \"Krita set\"."))
     }
 
@@ -31,7 +31,7 @@ class ArrivingSetsTest {
     /** A download that stopped half way says so in plain words, never a crash, and never brings in half a brush. */
     @Test fun aCutOffFileIsSaidPlainly() {
         val r = bring("Broken set.abr")
-        assertTrue(r.sentence.isNotBlank() && "Exception" !in r.sentence, r.sentence)
+        assertEquals("None of the brushes in \"Broken set\" could come across. Nothing was added. The file may be damaged or only half downloaded.", r.sentence)
         for (name in listOf("Photoshop set.abr", "Photoshop old.abr", "Procreate set.brushset", "Krita set.bundle", "All sets.zip")) {
             val whole = file(name)
             for (part in 1..9) {

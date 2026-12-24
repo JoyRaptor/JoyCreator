@@ -57,7 +57,14 @@ object ImportNotes {
             changed == brushes.size -> "They"
             else -> "$changed of them"
         }
-        return " $who will paint a little differently, without ${most.joinToString(", ")}."
+        return " $who will paint a little differently: ${most.joinToString(", ") { short(it) }}."
+    }
+
+    /** "its second tip" as the sentence counts it: "no second tip"; "how strongly it smudges" stays as it is. */
+    private fun short(lost: String): String {
+        val words = lost.substringBefore(" (")
+        if (listOf("how ", "what ", "the way ").any { words.startsWith(it) }) return words
+        return "no " + words.removePrefix("its own ").removePrefix("its ").removePrefix("the ").removePrefix("a ")
     }
 
     /** For a brush's own settings: "From Photoshop, Inks. Not carried over: wet edges, its second tip." Empty for ours. */

@@ -18,13 +18,10 @@ import com.fadcam.ui.AppearanceSettingsFragment;
 import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
-import com.fadcam.ui.NotificationSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.PrefsBackupBottomSheetFragment;
-import com.fadcam.ui.SecuritySettingsFragment;
 import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.StorageSettingsFragment;
-import com.fadcam.ui.VideoPlayerSettingsFragment;
 
 /**
  * WHERE EACH ROW GOES. Every classic row opens exactly what the classic Settings tab opened (the
@@ -66,7 +63,7 @@ final class SettingsDestinations {
                 com.fadcam.ui.faditor.FaditorSettingsBottomSheet.newInstance()
                         .show(host.getParentFragmentManager(), "faditorSettings");
                 break;
-            case VIDEO_PLAYER:       over(a, new VideoPlayerSettingsFragment()); break;
+            case VIDEO_PLAYER:       over(a, new com.fadcam.ui.livepage.PlayPageFragment()); break;
             // Joybot's chat with its settings open: the same dialog as its gear (lead, DOOR-1 10-28).
             case AI_JOYBOT:
                 a.startActivity(new android.content.Intent(a, com.fadcam.ui.faditor.ai.ChatAssistantActivity.class)
@@ -85,8 +82,8 @@ final class SettingsDestinations {
             case LOCATION_EMBED:     over(a, new com.fadcam.ui.LocationPrivacySettingsFragment()); break;
             // ── appearance, notifications, security ──
             case APPEARANCE:         over(a, new AppearanceSettingsFragment()); break;
-            case NOTIFICATIONS:      over(a, new NotificationSettingsFragment()); break;
-            case SECURITY:           over(a, new SecuritySettingsFragment()); break;
+            case NOTIFICATIONS:      over(a, new com.fadcam.ui.livepage.NoticePageFragment()); break;
+            case SECURITY:           over(a, new com.fadcam.ui.livepage.LockPageFragment()); break;
             // ── shortcuts and tools ──
             case SHORTCUTS:          over(a, new ShortcutsSettingsFragment()); break;
             case TORCH:              OverlayNavUtil.show(a, com.fadcam.ui.miniapps.TorchToolFragment.newInstance(), "torch_tool"); break;

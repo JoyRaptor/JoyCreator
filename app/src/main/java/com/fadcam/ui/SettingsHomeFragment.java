@@ -366,15 +366,15 @@ public class SettingsHomeFragment extends Fragment {
     private void setupRowHandlers(View root) {
         bindRow(root, R.id.group_appearance, () -> openSubFragment(new AppearanceSettingsFragment()));
         bindRow(root, R.id.group_video_quick, () -> openSubFragment(new com.fadcam.ui.capture.CameraPageFragment()));
-        bindRow(root, R.id.group_video_player_settings, () -> openSubFragment(new VideoPlayerSettingsFragment()));
+        bindRow(root, R.id.group_video_player_settings, () -> openSubFragment(new com.fadcam.ui.livepage.PlayPageFragment()));
         bindRow(root, R.id.group_audio_quick, () -> openSubFragment(new com.fadcam.ui.livepage.SoundPageFragment()));
         bindRow(root, R.id.group_screen_recording, () -> openSubFragment(new com.fadcam.ui.livepage.ScreenPageFragment()));
         bindRow(root, R.id.group_storage, () -> openSubFragment(new StorageSettingsFragment()));
-        bindRow(root, R.id.group_security, () -> openSubFragment(new SecuritySettingsFragment()));
+        bindRow(root, R.id.group_security, () -> openSubFragment(new com.fadcam.ui.livepage.LockPageFragment()));
         bindRow(root, R.id.group_motion_lab, () -> openSubFragment(new MotionLabSettingsFragment()));
         bindRow(root, R.id.group_digital_forensics, () -> openSubFragment(new DigitalForensicsSettingsFragment()));
         bindRow(root, R.id.group_widgets, () -> openSubFragment(new ShortcutsSettingsFragment()));
-        bindRow(root, R.id.group_notifications, () -> openSubFragment(new NotificationSettingsFragment()));
+        bindRow(root, R.id.group_notifications, () -> openSubFragment(new com.fadcam.ui.livepage.NoticePageFragment()));
         bindRow(root, R.id.group_prefs_backup, () -> {
             new PrefsBackupBottomSheetFragment().show(
                 getParentFragmentManager(), "prefs_backup");

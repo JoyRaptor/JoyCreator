@@ -71,3 +71,19 @@ drag that changes a value or walks through history. Those two are ours.
 - A finger's stroke older than eight seconds ends when the next finger lands, so a hand that never leaves the glass still saves.
 - Emulator walks: `jbfinger` and `jbfinger_kids` (`tools/cloud/emulator/jbfinger.py`). The emulator's picture of the buttons can
   stand still while the page goes on (seen 12-22 too, `jbout.py walk_frozen`): trust the checks, not a missing banner.
+
+## After the restart (jb-paint, 2026-12-24 10:55): L6-c and JB-2.11c
+Branch `claude/jb-paint-l6c`, code at `d9559cfff9`. Nothing of either is on joy-creator yet; both rows stay open.
+- **Written:** L6-c, `gl/StampWarm.kt`: a stamp brush paints a few dabs on a spare tile when it is picked, so its first stroke does not pay
+  for the first use (Note 9 queue 1440, Chalk 120 px: 58 then 81 ms). JB-2.11c, `gl/media/MediaRestore.kt`: a pencil or oil stroke taken
+  back reads only the tiles it reached (all, about 40, before; still all with water about). Neither gain is proven on the phone.
+- **Green:** cloud `jb-androidkit` 1730 tests, 0 failed (run 51616812499).
+- **To read:** cloud `jb-android`, run 51617965362 (its first try stopped on a Gradle set-up error, no test ran).
+- **Queued on the Note 9:** `jbpaint-l6c-ab` (first strokes, old and new), `jbpaint-shape-ab` (held shapes: `all` = old, `changed` = new;
+  `check` must say 0 differ, `none_check` is its control and must differ), `jbpaint-undo-probe` (undo and redo exact). They hold the
+  build of `d692269ac8`: the same paint, plus one timing mark since removed.
+- **Next:** read the three results (`fr.py <results folder>` reads the frame lines). Land each fix only if its run is good: rebase, tests,
+  push, then POINTS, STATE, ROADMAP and this card. If a held shape is still slow, draw it lighter while the pen drags.
+- **Open in L6-c:** every stroke's lift also has one slow frame (Chalk 46 to 68 ms in `commit`). The new marks `commit.tiles`, `commit.line`
+  and `commit.install` in `jbpaint-l6c-ab` say which part; not fixed.
+- Scripts: `jb-paint-l6c-20261224/` in the shared side-session notes folder.

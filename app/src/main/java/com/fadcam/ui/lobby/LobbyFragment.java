@@ -309,6 +309,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         com.fadcam.ui.WordFit.capAt(heroNew, 1.2f);
         com.fadcam.ui.WordFit.capAt(heroAction, 1.2f);
         com.fadcam.ui.WordFit.bigWhenItFits(heroName, 14f);
+        com.fadcam.ui.WordFit.bigWhenItFits(heroSub, 9f);          // "Or try the demo project" is a door
         Type.display((TextView) heroNew, Type.SEMIBOLD);
         heroNew.setBackground(strokePill(Studio.alpha(Studio.INK, 0x33), dp(999)));
         Motion.press(heroNew);
@@ -2728,7 +2729,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                               String label, String hover, Runnable onTap) {
         if (key != null && com.fadcam.launch.LaunchGate.hidden(requireContext(), key)) return;
         LinearLayout cell = new LinearLayout(requireContext());
-        cell.setOrientation(LinearLayout.HORIZONTAL);
+        // Bigger text: the word goes under its icon and has the whole cell ("De...", "Re..." beside it).
+        final boolean under = !wideLobby && getResources().getConfiguration().fontScale > 1.3f;
+        cell.setOrientation(under ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         cell.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -2743,17 +2746,17 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         ic.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ic.setTextColor(DIMMEST);
         ic.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        ic.setPadding(0, 0, dp(5), 0);
+        com.fadcam.ui.WordFit.capAt(ic, 1.3f);
+        ic.setPadding(0, 0, under ? 0 : dp(5), 0);
         if (art != 0) {
             // The art is centred over the whole view, so the gap to the word moves from padding to a margin.
             ic.setPadding(0, 0, 0, 0);
             LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            ilp.setMarginEnd(dp(5));
+            ilp.setMarginEnd(under ? 0 : dp(5));
             ic.setLayoutParams(ilp);
             com.fadcam.ui.faditor.util.GlyphArt.show(ic, art, glyph);
         }
-        com.fadcam.ui.WordFit.capAt(ic, 1.15f);   // twice as large it left its word three letters
         cell.addView(ic);
 
         TextView tv = new TextView(requireContext());
@@ -2767,7 +2770,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tv.setMaxLines(1);
         tv.setSingleLine(true);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        com.fadcam.ui.WordFit.shrinkWhenCut(tv, Math.min(6f, 8.5f / Math.max(1f, getResources().getConfiguration().fontScale)));   // the biggest text size read "Det..." and "Re..."
+        com.fadcam.ui.WordFit.capAt(tv, 1.3f);         // the five the same size
+        com.fadcam.ui.WordFit.shrinkWhenCut(tv, 6f);   // the biggest text size read "Det..." and "Re..."
         cell.addView(tv);
 
         cell.setContentDescription(label + ". " + hover);

@@ -104,7 +104,8 @@ def to_lobby(p, look=False):
                 break
         else:
             up = not up         # a page taller than the screen has its button below: up first, then on to the next page
-            swipe(*((540, 1400, 540, 500, 400) if up else (900, 1200, 150, 1200, 300)))
+            w, h = j.size()     # (a room walked at half size has a screen of 540 x 960)
+            swipe(*[int(v) for v in ((w * .5, h * .7, w * .5, h * .25, 400) if up else (w * .85, h * .6, w * .15, h * .6, 300))])
             p.count("swipe")
             time.sleep(3)
     time.sleep(3)

@@ -28,9 +28,17 @@
     android:background="@color/s_ground"
     android:layoutDirection="ltr">
 
-    <LinearLayout
+    <!-- Scrolls only when the words are taller than the screen: at the biggest text on a small phone "Start creating"
+         was pushed off the bottom with no way to it. A page that fits is filled exactly, as before. -->
+    <ScrollView
+        android:id="@+id/welcome_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:scrollbars="none">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <!-- ── THE SLIDESHOW ───────────────────────────────────────────────────
@@ -50,7 +58,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:minHeight="240dp">
+            android:minHeight="84dp">
 
             <View
                 android:id="@+id/welcome_slide_a"
@@ -196,6 +204,7 @@
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
+    </ScrollView>
 
     <!-- Setup progress, out of the way, adding a highlight and nothing else. -->
     <View

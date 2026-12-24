@@ -18,6 +18,9 @@ import androidx.annotation.NonNull;
  */
 public final class SlantRow extends ViewGroup {
 
+    /** What a stack of buttons must leave for the rest of the card. */
+    private static final int LEFT_ABOVE_DP = 72;
+
     private final float d;
     private boolean centred;
     private int startInset;
@@ -59,6 +62,18 @@ public final class SlantRow extends ViewGroup {
             textSize(12f);
             total = measureRow(pill);
             if (total > room) stacked = n > 1;
+            // The biggest text on a small phone with the keyboard up: a stack left no height at all for the box being typed
+            // in. The words then go to the size they are drawn at with the usual text, side by side.
+            float scale = getResources().getConfiguration().fontScale;
+            int whole = n * h() + (n - 1) * Math.round(DialogGeometry.GAP * d);
+            if (stacked && scale > 1f && MeasureSpec.getMode(hSpec) != MeasureSpec.UNSPECIFIED
+                    && MeasureSpec.getSize(hSpec) - whole < LEFT_ABOVE_DP * d) {
+                for (float dp = 14f; stacked && dp >= 11f; dp--) {
+                    textSize(dp / scale);
+                    stacked = measureRow(pill) > room;
+                }
+                if (stacked) textSize(12f);
+            }
         }
         int hp = h();
         if (stacked) {

@@ -111,6 +111,8 @@ public final class OnboardingWelcomeFragment extends Fragment {
         // steps down to one line; every page that fits keeps it as drawn (edge hunt 12-22).
         TextView name = v.findViewById(R.id.welcome_wordmark);
         View stage = v.findViewById(R.id.welcome_stage);
+        // Room for the status bar over the name on the page that scrolls.
+        if (getResources().getConfiguration().fontScale > 1.3f) stage.setMinimumHeight(Math.round(116 * getResources().getDisplayMetrics().density));
         View joybot = v.findViewById(R.id.welcome_bot);
         stage.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
             // The words are pulled up over the stage; with no room above them Joybot stood on the name, so he sits this one out.
@@ -122,7 +124,7 @@ public final class OnboardingWelcomeFragment extends Fragment {
             float room = ((View) name.getParent()).getWidth() - ((View) name.getParent()).getPaddingLeft()
                     - ((View) name.getParent()).getPaddingRight();
             float wide = name.getPaint().measureText(name.getText().toString()) + 2f;
-            if (stage.getHeight() >= -((ViewGroup.MarginLayoutParams) ((View) name.getParent()).getLayoutParams()).topMargin
+            if (stage.getHeight() > stage.getMinimumHeight()
                     || room <= 0 || wide <= room) return;
             float size = name.getTextSize() * room / wide;
             name.post(() -> name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size));

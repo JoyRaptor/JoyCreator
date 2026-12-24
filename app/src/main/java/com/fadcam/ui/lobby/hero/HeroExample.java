@@ -250,11 +250,15 @@ public final class HeroExample extends FrameLayout {
         super.onMeasure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
     }
 
-    /** In a short box (a small phone, a phone on its side) the headline lay over the letters: the film moves up, its middle towards the free part. */
+    /** How far the film stands above its place, so that what is in its middle clears the headline (a short box, large text). */
+    private float up, shadeUp;
+
+    /** The middle quarter of the film (a title's letters) stays above the headline, as far as half the covered part allows. */
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
-        float up = kind == Kind.SPRITES ? 0 : Math.max(0, Math.min((reach + words.getHeight()) / 2f, (280 * d - getHeight()) / 2f));
+        float film = Math.max(getHeight(), getWidth() * 9f / 16f);
+        up = kind == Kind.SPRITES ? 0 : Math.max(0, Math.min((reach + words.getHeight()) / 2f, getHeight() / 2f + film * 0.13f - words.getTop()));
         for (int i = 0; i < getChildCount(); i++) {
             View v = getChildAt(i);
             if (v != card && v != words) v.setTranslationY(-up);
@@ -275,12 +279,14 @@ public final class HeroExample extends FrameLayout {
     protected boolean drawChild(@NonNull Canvas c, @NonNull View child, long time) {
         if (child == words && kind != Kind.SPRITES) {
             int top = words.getTop() - Math.round(46 * d), bottom = getHeight();
-            if (top != shadeTop || bottom != shadeBottom) {
+            if (top != shadeTop || bottom != shadeBottom || up != shadeUp) {
                 shadeTop = top;
                 shadeBottom = bottom;
+                shadeUp = up;
                 int dark = Studio.alpha(Studio.GROUND, HeroDemo.BAND_ALPHA), none = Studio.alpha(Studio.GROUND, 0);
-                shade.setShader(new LinearGradient(0, top, 0, bottom, new int[]{none, dark, dark, Studio.alpha(Studio.GROUND, 0xD9)},
-                        new float[]{0f, Math.min(1f, 46 * d / Math.max(1, bottom - top)), 0.6f, 1f}, Shader.TileMode.CLAMP));
+                shade.setShader(new LinearGradient(0, top, 0, bottom, new int[]{none, dark, dark, up > 0 ? Studio.GROUND : Studio.alpha(Studio.GROUND, 0xD9)},
+                        // (moved up, the film ends before the box does: it is all dark by there)
+                        new float[]{0f, Math.min(0.6f, 46 * d / Math.max(1, bottom - top)), 0.6f, up > 0 ? Math.max(0.61f, Math.min(1f, (bottom - up - top) / Math.max(1, bottom - top))) : 1f}, Shader.TileMode.CLAMP));
             }
             c.drawRect(0, top, getWidth(), bottom, shade);
         }

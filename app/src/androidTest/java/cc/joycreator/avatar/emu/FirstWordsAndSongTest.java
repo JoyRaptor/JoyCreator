@@ -71,6 +71,8 @@ public class FirstWordsAndSongTest extends EdgeChecks {
 
         step("words", () -> {
             TextLabActivity a = open(TextLabActivity.class, new Intent());
+            // (the cloud emulator draws the picture in software and the system closed the app over it; the words are what is asked here)
+            if (emulator()) ui(() -> call(get(a, "stage"), "setHeld", true));
             until(60_000, () -> {
                 try {
                     return ui(() -> get(a, "look") != null && get(a, "editing") != null);

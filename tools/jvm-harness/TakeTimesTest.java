@@ -141,6 +141,26 @@ public final class TakeTimesTest {
         check(Math.abs(silent - 4800) < 100, "what the microphone threw away at a pause is silence (" + silent * 1000 / 48000 + " ms)");
         check(off < 1000, "so every sample stands where its count says, for a player that runs straight on (" + off + " us)");
         check(Math.abs(sum - (409_600 + 4800 - 1440)) < 100, "and what was heard in the pause is left out (" + sum + ")");
+        // a microphone that goes on listening through three pauses: not a sample too many or too few, wherever a block is cut
+        e = new Encoder();
+        f = new SoundFeed(e, 48000, 1, c = new TakeClock());
+        c.start(S);
+        long rested = 0;
+        for (int k = 0; k < 3; k++) {
+            long from = S + (k + 1) * 3 * S + k * 7_130_000, until = from + S + k * 11_770_000;
+            c.pause(from);
+            c.resume(until);
+            rested += until - from;
+        }
+        long heard = 12 * 48000 / 2048 * 2048;
+        for (int i = 0; i < heard; i += 2048) f.feed(hum(2048), 4096, S + i * S / 48000, () -> true);
+        off = sum = silent = 0;
+        for (long[] p : e.pieces) {
+            if (p[2] == 0) silent += p[1];
+            off = Math.max(off, Math.abs(p[0] - sum * 1_000_000 / 48000));
+            sum += p[1];
+        }
+        check(off < 100 && silent == 0 && Math.abs(sum - (heard - rested * 48 / 1_000_000)) < 6, "a block that a pause begins in is cut at the sample (" + off + " us off, " + sum + ")");
         e = new Encoder();
         f = new SoundFeed(e, 48000, 1, c = new TakeClock());
         c.start(S);

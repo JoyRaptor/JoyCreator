@@ -1887,6 +1887,9 @@ public class GLRecordingPipeline {
             // Now invoke the callback. The old muxer is fully stopped, so the callback
             // may safely close the old PFD and open a fresh one without any concurrent-open
             // conflict on Samsung (or any other SAF provider).
+            // Without the old one: opening it again when there is no next file would wipe what it holds.
+            currentOutputFilePath = null;
+            currentOutputFd = null;
             if (segmentCallback != null) {
                 FLog.d(TAG, "Calling segment callback for next segment");
                 segmentCallback.onSegmentRollover(segmentNumber);
@@ -3140,6 +3143,19 @@ public class GLRecordingPipeline {
         }
     }
 
+    private void blackFrame() {
+        GLWatermarkRenderer r = glRenderer;
+        Surface into = encoderInputSurface;
+        if (!isRecording || released || r == null || into == null || !into.isValid()) return;
+        try {
+            drainAudioEncoder();
+            r.renderBlackFrame();
+            drainEncoder();
+        } catch (Exception e) {
+            FLog.w(TAG, "No black picture in the camera's place", e);
+        }
+    }
+
     /**
      * Renders a black frame to keep the recording going when camera is unavailable.
      * This ensures the recording pipeline stays active even when camera input is
@@ -3156,22 +3172,9 @@ public class GLRecordingPipeline {
             return;
         }
 
-        // Only use the existing renderer, don't try to recreate it
-        if (glRenderer != null && encoderInputSurface != null && encoderInputSurface.isValid()) {
-            try {
-                FLog.d(TAG, "Rendering black frame to maintain recording pipeline");
-                glRenderer.renderBlackFrame();
-                try {
-                    drainEncoder();
-                } catch (Exception e) {
-                    FLog.d(TAG, "Error draining encoder after black frame - continuing");
-                }
-            } catch (Exception e) {
-                FLog.d(TAG, "Could not render black frame - this is expected during camera disconnection");
-            }
-        } else {
-            FLog.d(TAG, "Cannot render black frame - renderer or surface is null/invalid");
-        }
+        // On the drawing thread: it holds the drawing context, and only it may write pictures to the file.
+        Handler h = handler;
+        if (h != null) h.post(this::blackFrame);
     }
 
     /**

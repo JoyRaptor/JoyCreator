@@ -1470,6 +1470,18 @@ public class ScreenRecordingPipeline {
         }
     }
 
+    private void stayInThisFile(@Nullable String path, @Nullable FileDescriptor fd) {
+        currentOutputFilePath = path;
+        currentOutputFd = fd;
+        segmentNumber--;
+        segmentBytesWritten = 0L;
+    }
+
+    /** True when a screen on which nothing moves still gives pictures: then none at all is a fault. */
+    public boolean drawsStillScreens() {
+        return glInitialized;
+    }
+
     private void rollOver() {
         try {
             FLog.i(TAG, "Auto-splitting: segment size limit reached, rolling over to next segment");
@@ -1484,11 +1496,15 @@ public class ScreenRecordingPipeline {
             final String finishingPath = currentOutputFilePath;
             final FileDescriptor finishingFd = currentOutputFd;
 
-            // Request the next segment file/descriptor from callback
+            // Request the next segment file/descriptor from callback. Not with the old one still set: opened again it would
+            // be wiped. With no next file the take goes on in this one, and asks again after as much film.
             segmentNumber++;
+            currentOutputFilePath = null;
+            currentOutputFd = null;
             if (segmentCallback != null) {
                 segmentCallback.onSegmentRollover(segmentNumber);
             } else {
+                stayInThisFile(finishingPath, finishingFd);
                 FLog.e(TAG, "Segment callback is null, cannot continue rollover");
                 rolloverInProgress = false;
                 return;
@@ -1497,6 +1513,7 @@ public class ScreenRecordingPipeline {
             // Check if callback set the new output
             if (currentOutputFilePath == null && currentOutputFd == null) {
                 FLog.e(TAG, "Segment callback did not set new output path or descriptor");
+                stayInThisFile(finishingPath, finishingFd);
                 rolloverInProgress = false;
                 return;
             }
@@ -1509,12 +1526,14 @@ public class ScreenRecordingPipeline {
                     if (parentDir != null && !parentDir.exists()) {
                         if (!parentDir.mkdirs()) {
                             FLog.e(TAG, "Failed to create segment directory: " + parentDir.getAbsolutePath());
+                            stayInThisFile(finishingPath, finishingFd);
                             rolloverInProgress = false;
                             return;
                         }
                     }
                 } catch (Exception e) {
                     FLog.e(TAG, "Invalid segment path: " + currentOutputFilePath, e);
+                    stayInThisFile(finishingPath, finishingFd);
                     rolloverInProgress = false;
                     return;
                 }

@@ -56,7 +56,7 @@ strip, Add image (the kit's sheet or glass parts already), and everything alread
 
 ## After the restart (12-24, 10:50; menus / owed-looks lane)
 - **Nothing half done in code.** Tests, the Sprite Lab zoom fix and the HYG5-a records are on joy-creator (`ca8832b88f`). Branch `claude/studio-note9-look`.
-- **To read:** Note 9 entry `1472-studiomenus-owedlooks-note9` (was 1495), still pending; build 859523911, its APKs in `C:\Temp\phone-queue\apk\1495-studiomenus-owedlooks-note9\` (the script points there). Emulator runs are all read (51593389447, and c834c5e14 all pass).
+- **To read:** Note 9 entry `1472-studiomenus-owedlooks-note9` (was 1495), still pending; build 859523911, its APKs in `C:\Temp\phone-queue\apk\1472-studiomenus-owedlooks-note9\` (the script points there). Emulator runs are all read (51593389447, and c834c5e14 all pass).
 - **Next:** when it has run, open `results\1472-*` pictures, close only rows seen (W1-P115, STU-4b/5a/8w, VOX-3a/3d/3f, PRV-a, W1-P004, CAP-OVL, DR2-e, REC-phone, HYG5-a), one line each on POINTS. VOX estimate-vs-real numbers and pictures go to Studio Voice; ICON-b pictures to rooms-closeout; REC-phone outcome to jb-checks.
 - **Watch on the phone:** the sound effect picker shows controls through it (Studio Voice told).
 - The recorder session was asked to rename 1470/1471 to 1400/1401; if it has, rename 1472 to follow them.

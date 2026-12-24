@@ -61,6 +61,13 @@ public class ExportSafetyTest {
                 ExportSpace.stillNeeded(300_000L, hour, hour - 300_000L, 3300 * 500_000L, k4, true) < nearly / 5);
         check("a full phone is seen through the wrapping", ExportSpace.saysFull(new RuntimeException("Muxer error",
                 new java.io.IOException("write failed: ENOSPC (No space left on device)"))));
+        check("a write that failed is known as one", ExportSpace.writeFailed(new RuntimeException("Part 3 of 3", new RuntimeException("Muxer error")))
+                && !ExportSpace.writeFailed(new RuntimeException("Codec exception")));
+        java.io.File held = java.nio.file.Files.createTempDirectory("held").toFile(), hf = new java.io.File(held, "faditor/export_room_held");
+        ExportSpace.hold(held);
+        check("a little room is held back for the end", hf.length() == 2 * 1024 * 1024);
+        ExportSpace.letGo(held);
+        check("and given back", !hf.exists());
         check("another trouble is not", !ExportSpace.saysFull(new RuntimeException("Muxer error", new java.io.IOException("EIO"))));
         check("what stopped is found again", ExportSpace.NoRoom.in(new Exception("Part 3 of 12",
                 new ExportSpace.NoRoom(5, true, null))).neededBytes == 5);

@@ -64,7 +64,7 @@ public class FillFitTest extends HoverCase {
     @After public void tidy() {
         if (rig == null || prefs == null) return;
         lift();
-        shell("wm user-rotation lock 0");
+        turn("lock 0");
         prefs.sharedPreferences.edit().remove("screen_film_fill").remove(Constants.PREF_SCREEN_RECORDING_RESOLUTION)
                 .putBoolean(SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED, false).commit();
         prefs.setScreenRecordingBitrate(0);
@@ -124,7 +124,7 @@ public class FillFitTest extends HoverCase {
         rig.press(C.PAUSE);
         until("going on", 8000, () -> !"PAUSED".equals(prefs.getScreenRecordingState()));
         sleep(6000);
-        shell("wm user-rotation lock 1");
+        turn("lock 1");
         sleep(7000);
         List<File> films = stop();
         File f = films.get(0);

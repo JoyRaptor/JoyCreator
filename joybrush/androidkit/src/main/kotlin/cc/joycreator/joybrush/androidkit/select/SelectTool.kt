@@ -141,7 +141,8 @@ class SelectTool(
 
     val state = SelectionState(items = object : SelectionState.Items {
         override fun locked(id: LineAddress) = lineById(id)?.locked ?: false
-        override fun group(id: LineAddress) = lineById(id)?.groupId
+        override fun group(id: LineAddress) = LineGroups.outer(lineById(id)?.groupId)
+        override fun groupMates() = lines.map { it.address }
     })
 
     /** The selection the box works on, or null. */
@@ -277,6 +278,7 @@ class SelectTool(
     // ── the box (driven by the box host) ──
 
     private var quad0: FloatArray? = null
+    private val movedLines = MovedLines()
 
     /** A box gesture starts: one snapshot of what it moves. */
     fun beginBox() {
@@ -315,9 +317,7 @@ class SelectTool(
         val ok = when (state.current) {
             is SelectionState.Lines -> {
                 val weight = if (keepWeights) LineTransform.Weight.KEEP else LineTransform.Weight.SCALE
-                val after = startRecords.map { entry ->
-                    LineTransform.apply(entry.record, h, weight)?.let { AddressedStroke(entry.address, it) }
-                }
+                val after = startRecords.map { movedLines.move(it, h, weight, host.selectionEpoch) }
                 if (after.any { it == null }) {
                     host.toast("This move is too large to make.")
                     false
@@ -389,7 +389,7 @@ class SelectTool(
             startRecords = emptyList(); bendSource = emptyList()
         } else {
             startRecords = selectedRecords()
-            val gap = 2f * density / view.zoom
+            val gap = LineDensify.gapFor(startRecords.map { it.record }, 2f * density / view.zoom)
             bendSource = startRecords.map { it.copy(record = LineDensify.densify(it.record, gap)) }
         }
         bendNet.fill(0.0)
@@ -497,9 +497,10 @@ class SelectTool(
 
     fun lockSelection(locked: Boolean): Boolean = editRecords { it.copy(locked = locked) }
 
+    /** The selected lines into the new group [groupId] (groups they are in stay, inside it); null = out of their outermost group. */
     fun groupSelection(groupId: String?): Boolean {
         if (groupId != null && groupId.isBlank()) return false
-        return editRecords { it.copy(groupId = groupId) }
+        return editRecords { it.copy(groupId = if (groupId == null) LineGroups.unwrap(it.groupId) else LineGroups.wrap(groupId, it.groupId)) }
     }
 
     /** No Fill control is offered when the engine refused this lift. */
@@ -587,20 +588,18 @@ class SelectTool(
         val o = maxOf(1f, Math.round(16f * density / view.zoom).toFloat())   // whole pixels, so the copy's edges are the original's
         val picked = selectedRecords()
         // As Paste does: a copied group is a group of its own, or picking the copy later picks the original with it.
-        val groups = picked.mapNotNull { it.record.groupId }.distinct().associateWith { "group-" + newId() }
+        val groups = LineGroups.forCopies(picked.mapNotNull { it.record.groupId }) { "group-" + newId() }
+        val by = Homography.translate(o.toDouble(), o.toDouble())
         val copies = picked.map { entry ->
             val r = entry.record
-            val record = r.copy(id = newId(), seq = 0L, groupId = r.groupId?.let { groups.getValue(it) },
-                samples = r.samples.map { it.copy(x = it.x + o, y = it.y + o) })
+            // Moved as the box moves a line, so a watercolour line's wash goes with the copy too.
+            val beside = LineTransform.apply(r, by, LineTransform.Weight.KEEP) ?: return false
+            val record = beside.copy(id = newId(), seq = 0L, groupId = r.groupId?.let { groups.getValue(it) })
             AddressedStroke(entry.address.copy(recordId = record.id), record)
         }
         if (!host.addLines(copies)) return false
-        lines = visibleLines()
-        releaseLift()
-        state.clear()
-        copies.forEach { state.choose(it.address, adding = true, at = null, lines = geometries(lines)) }
-        if (state.current == null && copies.isNotEmpty()) state.choose(copies[0].address, adding = false, at = null, lines = geometries(lines))
-        onSelectionChanged()
+        // Exactly the copies. Choosing them one by one took a copied pair in with its first line and out again with its second.
+        selectAddresses(copies.map { it.address })
         return s.ids.isNotEmpty()
     }
 
@@ -678,6 +677,7 @@ class SelectTool(
 
     /** Select every pickable line on the active layer. */
     fun selectAllLines(): Boolean {
+        host.activeLinesRefusal()?.let { host.toast(it); return false }
         lines = visibleLines()
         val selected = activeLines().filter { state.pickLocked || !it.locked }.map { it.address }
         return selectAddresses(selected)
@@ -859,7 +859,7 @@ class SelectTool(
                 val index = if (!adding && s?.ids?.size == 1) order.indexOf(s.ids.first()) else 0
                 val at = s?.pick ?: SelectionState.Pick(dx.toDouble(), dy.toDouble())
                 onSelectionChanged(countContext(order, index, at), order)
-            }
+            } else if (state.current == null) host.activeLinesRefusal()?.let { host.toast(it) }   // a dead tap says why
         }
 
         override fun lassoMoved(drag: FloatArray) {
@@ -942,8 +942,9 @@ class SelectTool(
             SelectRouter.Phase.END -> {
                 ringAt = null
                 beforeNudge = emptyList()
-                val gap = 2f * density / view.zoom
-                commitLines(bent(dx, dy).mapIndexed { i, entry ->
+                val after = bent(dx, dy)
+                val gap = LineDensify.gapFor(after.filterIndexed { i, entry -> entry != startRecords[i] }.map { it.record }, 2f * density / view.zoom)
+                commitLines(after.mapIndexed { i, entry ->
                     if (entry == startRecords[i]) entry
                     else entry.copy(record = LineDensify.densify(entry.record, gap))
                 })
@@ -980,6 +981,8 @@ class SelectTool(
         weightRecords = null
         startRecords = emptyList()
         quad0 = null
+        // Undo while a bend dot was held: letting go of it wrote the lines it began on over the undo.
+        bendQuad = null; bendSource = emptyList(); bendNet.fill(0.0)
         bendGrab = null; tipGrab = null; ringAt = null
         releaseLift()
         when (val s = state.current) {
@@ -1095,7 +1098,8 @@ class SelectTool(
 
     // Raw centreline geometry cannot describe a clipped/placed source's visible pixels.
     private fun visibleLines(): List<SelectionHost.Line> = host.visibleLines().filter { it.record.capturedPhysicalSource == null }
-    private fun activeLines(): List<SelectionHost.Line> = host.activeLines().filter { it.record.capturedPhysicalSource == null }
+    /** None on a locked or hidden layer: a line nobody can see was picked by a tap, and nothing in the row worked on it. */
+    private fun activeLines(): List<SelectionHost.Line> = if (host.activeLinesRefusal() != null) emptyList() else host.activeLines().filter { it.record.capturedPhysicalSource == null }
 
     private fun selectionSourcesAvailable(ids: Set<LineAddress>): Boolean {
         val current = host.visibleLines().filter { it.record.capturedPhysicalSource == null }.map { it.address }.toSet()

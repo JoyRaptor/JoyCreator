@@ -45,6 +45,9 @@ interface SelectionHost {
     /** The active layer's current cel's lines, in drawing order (seq). Empty until 5.20a/5.20d land. */
     fun activeLines(): List<Line>
 
+    /** Why the active layer's lines can't be selected now (it is locked or hidden), in words; null = they can. */
+    fun activeLinesRefusal(): String? = null
+
     /** The plane a newly pasted line belongs to, including when it is currently empty. */
     fun activeLinePlane(): LinePlane? = activeLines().firstOrNull()?.address?.let { LinePlane(it.layerId, it.celId) }
 

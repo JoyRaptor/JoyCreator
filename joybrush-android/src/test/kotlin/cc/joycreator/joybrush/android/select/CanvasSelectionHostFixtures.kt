@@ -104,6 +104,9 @@ internal class FakeCanvas : HostCanvas {
             val from = activePaintLayer; activePaintLayer = to; picked?.invoke(from, to)
         }, refused)
     override fun layerName(id: String): String? = "Layer $id"
+    /** Why the layer in the hand gives no lines (locked, hidden); null = it does. */
+    var linesRefusal: String? = null
+    override fun activeLinesRefusal() = linesRefusal
     override fun selectLayer(id: String) { activePaintLayer = id; layersSelected += id }
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: cc.joycreator.joybrush.core.select.Homography,
                             refused: (String) -> Unit) = cc.joycreator.joybrush.androidkit.select.PaintLift.paste(paint, activePaintLayer, clip, h, refused)

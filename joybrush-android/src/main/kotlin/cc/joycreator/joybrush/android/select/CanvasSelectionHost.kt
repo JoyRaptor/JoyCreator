@@ -59,6 +59,8 @@ interface HostCanvas {
      */
     fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
                   refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
+    /** Why the active layer's lines can't be selected (locked, hidden), in words; null = they can. */
+    fun activeLinesRefusal(): String? = null
     /** EVD-m: a layer's name as the Layers column shows it (null: no such layer). */
     fun layerName(id: String): String? = null
     /** EVD-m: [id] into the hand (the screen ends a selection then, as any layer switch does). */
@@ -86,6 +88,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     // Not memoised here on purpose: the canvas owns what "the current planes" are (frames, layers, visibility), and a copy
     // kept on this side would go stale the day it changes how it works them out.
     override fun activeLinePlanes(): List<LinePlane> = canvas.activeLinePlanes()
+    override fun activeLinesRefusal(): String? = canvas.activeLinesRefusal()
     override fun setPaintClip(mask: SelectionMask?) { canvas.paintClip = mask }
     override fun setDimRest(alpha: Float) = canvas.setDimRest(alpha)
     override fun linePlaneAt(docX: Float, docY: Float): LinePlane? {
@@ -269,6 +272,7 @@ class CanvasSelectionHost(
 
     private fun planeOf(a: LineAddress) = LinePlane(a.layerId, a.celId)
 
+    override fun activeLinesRefusal(): String? = canvas.activeLinesRefusal()
     override fun activeLinePlane(): LinePlane? = canvas.activeLinePlanes().firstOrNull()
     override fun linePlaneAt(docX: Float, docY: Float): LinePlane? = canvas.linePlaneAt(docX, docY)
 

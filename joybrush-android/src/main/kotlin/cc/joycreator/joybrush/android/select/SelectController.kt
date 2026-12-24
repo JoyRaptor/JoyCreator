@@ -200,7 +200,7 @@ class SelectController(
 
     /** Cancel an unfinished preview before Undo/Redo, retaining the selected line identities. */
     fun beforeHistoryChange() {
-        tool.cancel(); tool.cancelBox()
+        tool.cancel(); tool.cancelBox(); tool.cancelBend()
         // G9: Undo or Redo puts paint back where it was; a floating paint selection would then show the wrong place (D19).
         if (tool.selection is SelectionState.Pixels) { tool.end(); refresh() }
     }
@@ -559,8 +559,7 @@ class SelectController(
             item(JbIcon.LOCK, if (locked) "Unlock" else "Lock", if (locked) "Let these lines be selected and edited" else "Keep these lines from being selected") {
                 tool.lockSelection(!locked); refresh()
             }
-            val group = selected.map { it.record.groupId }.distinct().singleOrNull()
-            val oneGroup = group != null && selected.all { it.record.groupId == group }
+            val oneGroup = selected.map { cc.joycreator.joybrush.core.select.LineGroups.outer(it.record.groupId) }.distinct().singleOrNull() != null
             item(null, if (oneGroup) "Ungroup" else "Group", if (oneGroup) "Let these lines move separately" else "Move and select these lines together") {
                 val id = if (oneGroup) null else CanvasSelectionHost.randomId("group")
                 tool.groupSelection(id); refresh()

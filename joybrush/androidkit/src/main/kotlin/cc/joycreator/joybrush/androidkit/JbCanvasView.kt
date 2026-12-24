@@ -1078,6 +1078,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** Every visible, unlocked layer's planes, bottom to top (the All layers chip). A locked layer's lines still show. */
     fun visibleLinePlanes(): List<LinePlane> = stackUi.layers.filter { it.visible && !layerLocked(it.id) }.flatMap { linePlanesOf(it.id) }
 
+    /** Why the active layer's lines can't be selected, in words; null = they can. */
+    fun activeLinesRefusal(): String? = when {
+        layerLocked(activeLayer) -> lockedSentence(activeLayer)
+        !stackUi.active.visible -> "\"${stackUi.active.name}\" is hidden. Show it to select its lines."
+        else -> null
+    }
+
     /** Is [id] locked in the drawing (v1.2 H9: Select neither picks nor changes its lines)? */
     private fun layerLocked(id: String): Boolean = stackUi[id]?.locked == true
 

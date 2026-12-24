@@ -25,6 +25,8 @@ class SelectionState(
     interface Items {
         fun locked(id: LineAddress): Boolean = false
         fun group(id: LineAddress): String? = null
+        /** Every line a group may bring with it (a group can reach across layers); null = the lines given with the pick. */
+        fun groupMates(): Collection<LineAddress>? = null
 
         companion object {
             val NONE: Items = object : Items {}
@@ -36,12 +38,12 @@ class SelectionState(
 
     private fun pickable(lines: List<SelectionLine>): List<SelectionLine> = if (pickLocked) lines else lines.filter { !items.locked(it.address) }
 
-    /** [ids] with every member of their groups among [scope]. */
+    /** [ids] with every member of their groups, on whatever layer the picker can see ([Items.groupMates]), else among [scope]. */
     private fun withGroups(ids: Collection<LineAddress>, scope: List<SelectionLine>): Set<LineAddress> {
         val groups = ids.mapNotNull { items.group(it) }.toSet()
         if (groups.isEmpty()) return ids.toSet()
         val out = ids.toMutableSet()
-        for (l in scope) if ((pickLocked || !items.locked(l.address)) && items.group(l.address) in groups) out.add(l.address)
+        for (l in items.groupMates() ?: scope.map { it.address }) if ((pickLocked || !items.locked(l)) && items.group(l) in groups) out.add(l)
         return out
     }
 

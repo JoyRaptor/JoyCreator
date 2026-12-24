@@ -58,7 +58,7 @@ object LineSelectionClipboard {
         require(newIds.all { it.isNotBlank() } && newIds.toSet().size == newIds.size)
         require(newIds.none { id -> entries.any { it.record.id == id } })
         require(dx.isFinite() && dy.isFinite())
-        val groups = entries.mapNotNull { it.record.groupId }.distinct().associateWith { newGroupId() }
+        val groups = cc.joycreator.joybrush.core.select.LineGroups.forCopies(entries.mapNotNull { it.record.groupId }, newGroupId)
         return entries.indices.map { i ->
             val copiedRecord = entries[i].record
             val moved = if (dx == 0f && dy == 0f) copiedRecord else requireNotNull(

@@ -18,6 +18,22 @@ import kotlin.math.hypot
  */
 object LineDensify {
 
+    /** About the most samples one change adds in all. */
+    const val MOST_ADDED = 250_000
+
+    /**
+     * The gap to fill [lines] to: [wanted], or a wider one when so many lines are changed at once (hundreds, zoomed far in)
+     * that filling them all to [wanted] would take more memory than a phone has.
+     */
+    fun gapFor(lines: Collection<StrokeRecord>, wanted: Float): Float {
+        var length = 0.0
+        for (r in lines) for (i in 1 until r.samples.size) {
+            val d = hypot(r.samples[i].x - r.samples[i - 1].x, r.samples[i].y - r.samples[i - 1].y)
+            if (d.isFinite()) length += d
+        }
+        return maxOf(wanted, (length / MOST_ADDED).toFloat())
+    }
+
     /** At most this many samples are added inside one gap (a guard against a wild drag). */
     const val MAX_PER_GAP = 64
 

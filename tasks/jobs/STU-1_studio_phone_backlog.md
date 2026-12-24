@@ -299,4 +299,4 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
   - **Lyric looks:** particles are numbered by their absolute tick, every tick of a jump hears the song at its own moment (`SoundPast`), and a look drawn before the sound copy was ready is drawn again (`StudioVis.soundReady`). Emulator `lyricseek`.
   - **Marks stepper:** hides while a drawer lies where it is (`marksChipCoversADrawer`), emulator `markschip`; its arrows ask for the text form (U+FE0E), as do the Push transition's tile and Sprite Lab's play.
   - **Double-tap on a sound tape:** 61 traced pairs, 40 of them the step that missed once (`StudioSoundLooksTest`), all opened. The test's lifts were 157 to 222 ms apart, not the 130 it asks for, so a longer stall of the emulator past 320 ms is the likely reason for the one miss; not proven, no fault found in the app.
-  - Next: read Note 9 1449d (then close STU-1tp), 1503, 1490 to 1492 (then close STU-1tq).
+  - Next: read Note 9 1449d (then close STU-1tp), 1505, 1490 to 1492 (then close STU-1tq).

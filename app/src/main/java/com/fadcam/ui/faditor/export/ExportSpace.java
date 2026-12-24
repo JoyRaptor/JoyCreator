@@ -61,6 +61,16 @@ final class ExportSpace {
         return false;
     }
 
+    /** Free bytes in the smaller of the places, or -1 when none can be read. A place with none left is full, not unknown. */
+    static long freeIn(java.io.File... places) {
+        long free = -1L;
+        for (java.io.File p : places) {
+            if (p == null || p.getTotalSpace() <= 0L) continue;
+            free = free < 0L ? p.getUsableSpace() : Math.min(free, p.getUsableSpace());
+        }
+        return free;
+    }
+
     /** The film's file could not be written: the engine says no more than that when the phone is full. */
     static boolean writeFailed(Throwable e) {
         for (int i = 0; e != null && i < 12; i++, e = e.getCause()) {

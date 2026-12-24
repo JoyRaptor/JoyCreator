@@ -80,19 +80,20 @@ if [ "$ONLY" = fills ]; then
 echo "=== the phone fills up halfway"
 forget; long_film TEST-fills; start_export TEST-fills; wait_parts 1; before=$(stamps)
 FREE=$(adb shell df /data | tail -1 | awk '{print $4}')
-adb shell "fallocate -l $(( (FREE - 3000) * 1024 )) /data/local/tmp/TEST_fill"; adb shell df /data | tail -1
+# filled as the app's own user: shell may also use the last bit Android keeps back from apps
+in_app "fallocate -l $(( (FREE - 12000) * 1024 )) files/TEST_fill"; adb shell df /data | tail -1
 wait_end 100; adb shell cmd statusbar expand-notifications; sleep 2; shot fills_notice; adb shell cmd statusbar collapse; notes | tee "$OUT/fills_notes.txt"
 grep -qiE "room|space" "$OUT/fills_notes.txt" && r=1 || r=0; yes_no "full: the notice says the phone ran out of room" $r
 grep -qiE "Part [0-9]|Muxer|Exception|codec" "$OUT/fills_notes.txt" && r=0 || r=1; yes_no "full: no engine words in the notice" $r
-adb shell rm -f /data/local/tmp/TEST_fill; settle 2
+in_app "rm -f files/TEST_fill"; settle 2
 # room for the parts still to make and the film, but not for the whole export again
 open_studio TEST-fills; settle 6; see fills_back
 has "Retry" && r=1 || r=0; yes_no "full: the editor offers Retry" $r
-FREE=$(adb shell df /data | tail -1 | awk '{print $4}'); adb shell "fallocate -l $(( (FREE - 700000) * 1024 )) /data/local/tmp/TEST_fill"; adb shell df /data | tail -1
+FREE=$(adb shell df /data | tail -1 | awk '{print $4}'); in_app "fallocate -l $(( (FREE - 700000) * 1024 )) files/TEST_fill"; adb shell df /data | tail -1
 adb logcat -d > "$OUT/logcat_full.txt"; adb logcat -c; in_app "rm -f shared_prefs/faditor_export.xml"; tap_text "Retry" >/dev/null 2>&1; settle 8; see fills_again; key 3
 wait_end 300; made && r=1 || r=0; yes_no "full: with 700 MB freed every part is made and joined" $r
 first=$(echo "$before" | head -1); [ -n "$first" ] && stamps | grep -qF "$first" && r=1 || r=0; yes_no "full: the part already made is kept" $r
-adb shell rm -f /data/local/tmp/TEST_fill; calm full
+in_app "rm -f files/TEST_fill"; calm full
 
 fi
 if [ "$ONLY" = busy ]; then

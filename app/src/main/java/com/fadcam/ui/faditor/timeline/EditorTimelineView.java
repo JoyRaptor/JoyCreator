@@ -861,6 +861,7 @@ public class EditorTimelineView extends View {
         }
         requestLayout();
         invalidate();
+        access.changed();
     }
 
     /**
@@ -2533,6 +2534,7 @@ public class EditorTimelineView extends View {
         // by the time anyone double-taps a drawer open the tape is (being) built, instead of
         // starting a minutes-long analysis at first open (JoyRaptor 2026-07-16, 45-min lecture).
         primeBackgroundTapeAnalysis();
+        access.changed();
     }
 
     /**
@@ -9165,6 +9167,66 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     public void clearMarqueeSelection() { picked.tap(null); }
+
+    // ── for someone who has the screen read out (ACC-1a): all of it is in TimelineAccess ──
+    private final TimelineAccess access = new TimelineAccess(this, new TimelineAccess.Place() {
+        @Nullable @Override public Timeline timeline() { return liveTimeline; }
+        @NonNull @Override public List<com.fadcam.ui.faditor.layers.Track> layers() { return layerTracks; }
+        @NonNull @Override public List<com.fadcam.ui.faditor.layers.Track> sounds() { return audioLayerTracks; }
+        @NonNull @Override public String name(@NonNull String id) {
+            return marqueeListener == null ? "" : marqueeListener.nameOf(id);
+        }
+        @Override public boolean isPicked(@NonNull String id) {
+            if (picked.isPicking()) return picked.contains(id);
+            String item = layerGestureController == null ? null : layerGestureController.getSelectedItemId();
+            if (item != null) return item.equals(id);
+            return liveTimeline != null && selectedIndex >= 0 && selectedIndex < liveTimeline.getClipCount()
+                    && id.equals(liveTimeline.getClip(selectedIndex).getId());
+        }
+        @Nullable @Override public RectF bar(@NonNull String id) {
+            RectF r = barOf(id);
+            if (r == null) return null;
+            RectF out = new RectF(r);
+            out.offset(-scrollOffsetPx, 0f);
+            return out;
+        }
+        @NonNull @Override public RectF strip(int which) {
+            float film = masterTopPx(), sound = audioBandTopPx(), w = getWidth();
+            return which == TimelineAccess.RULER ? new RectF(0f, minimapHeightPx, w, rulerHeightPx)
+                    : which == TimelineAccess.LAYERS ? new RectF(0f, rulerHeightPx, w, film)
+                    : which == TimelineAccess.FILM ? new RectF(0f, film, w, sound) : new RectF(0f, sound, w, getHeight());
+        }
+        @Nullable @Override public String at(float x, float y) {
+            String film = pickableFilmAt(x, y);
+            return film != null ? film : layerRowRenderer.itemAt(x + scrollOffsetPx, y, getM6RowsTopPx(), drawnSpanMs(),
+                    EditorTimelineView.this::timeToX, java.util.Collections.emptySet());
+        }
+        @Override public long playheadMs() { return playheadPositionMs; }
+        @Override public long endMs() { return getTimelineEndMs(); }
+        @Override public void seek(long ms) { seekToTimelineMs(ms); }
+        @Override public void show(@NonNull String id, long startMs) {
+            followScrubTimeMs(startMs);
+            revealLayerRowForItem(id);
+        }
+        @NonNull @Override public List<Long> marks() { return bookmarksMs; }
+    });
+
+    @NonNull public TimelineAccess access() { return access; }
+
+    @Override
+    protected boolean dispatchHoverEvent(@NonNull MotionEvent event) {
+        return access.dispatchHoverEvent(event) || super.dispatchHoverEvent(event);
+    }
+
+    /** A film clip chosen as a finger's tap chooses it (see the end of onTouchEvent), and let go of by a second one. */
+    public void tapFilmClip(int index) {
+        if (index < 0 || index >= segments.size()) return;
+        boolean letGo = index == selectedIndex && !layerItemSelected();
+        if (layerItemSelected()) layerGestureController.clearSelection();
+        selectedIndex = letGo ? -1 : index;
+        invalidate();
+        if (listener != null) listener.onSegmentSelected(selectedIndex);
+    }
 
     // ── the ties between things kept together (UX-GRP D1) ──
     private final com.fadcam.ui.faditor.pick.Ties ties =

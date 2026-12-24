@@ -142,7 +142,7 @@ public final class LinkListSheet {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(SheetKit.dp(c, SheetKit.ROW_MIN_H_DP));
         row.setPadding(SheetKit.dp(c, 8), SheetKit.dp(c, 5), SheetKit.dp(c, 8), SheetKit.dp(c, 5));
-        row.setBackground(now ? SheetKit.litBackground(c) : SheetKit.rowBackground(c));
+        row.setBackground(SheetKit.rowBackground(c));      // what it follows now is lit by its words, as in every sheet
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(SheetKit.dp(c, SheetKit.ROW_INSET_DP + indent), SheetKit.dp(c, 1), SheetKit.dp(c, SheetKit.ROW_INSET_DP),
@@ -169,7 +169,7 @@ public final class LinkListSheet {
             u.setTextSize(SheetKit.DESC_SP);
             u.setSingleLine(true);
             u.setEllipsize(TextUtils.TruncateAt.END);
-            u.setTextColor(Studio.INK_FAINT);
+            u.setTextColor(now ? Studio.ARMED : Studio.INK_FAINT);
             Type.body(u, Type.REGULAR);
             words.addView(u);
         }

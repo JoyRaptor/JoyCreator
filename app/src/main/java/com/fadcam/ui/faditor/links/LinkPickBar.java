@@ -43,13 +43,14 @@ public final class LinkPickBar extends LinearLayout {
 
     /**
      * Along the top of the picture, in the editor's own frame: the picture may be zoomed, and this must not be. It goes
-     * along when the picture gets another place or size (the phone turned, a drawer opened).
+     * along when the picture gets another place or size (the phone turned, a drawer opened). A picture too small to hold it,
+     * as with the phone on its side, leaves it to stand over {@code tools}: there it covers nothing that can be followed.
      */
-    public void showOver(@NonNull FrameLayout editor, @NonNull View picture) {
+    public void showOver(@NonNull FrameLayout editor, @NonNull View picture, @NonNull View tools) {
         setElevation(SheetKit.dp(getContext(), 13));
         editor.addView(this, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
-        place(editor, picture);
-        View.OnLayoutChangeListener moved = (v, l, t, r, b, ol, ot, or, ob) -> post(() -> place(editor, picture));
+        place(editor, picture, tools);
+        View.OnLayoutChangeListener moved = (v, l, t, r, b, ol, ot, or, ob) -> post(() -> place(editor, picture, tools));
         picture.addOnLayoutChangeListener(moved);
         addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@NonNull View v) { }
@@ -57,15 +58,23 @@ public final class LinkPickBar extends LinearLayout {
         });
     }
 
-    private void place(FrameLayout editor, View picture) {
+    private void place(FrameLayout editor, View picture, View tools) {
         if (getParent() != editor || !(picture.getParent() instanceof View)) return;
         int[] in = new int[2], at = new int[2];
         editor.getLocationInWindow(in);
-        ((View) picture.getParent()).getLocationInWindow(at);
-        int side = SheetKit.dp(getContext(), 8);
-        int w = Math.min(picture.getWidth() - 2 * side, SheetKit.dp(getContext(), 400));
-        int left = at[0] - in[0] + picture.getLeft() + (picture.getWidth() - w) / 2;
-        int top = Math.max(0, at[1] - in[1] + picture.getTop()) + side;
+        int side = SheetKit.dp(getContext(), 8), most = SheetKit.dp(getContext(), 400), w, left, top;
+        if (picture.getWidth() >= SheetKit.dp(getContext(), 280)) {
+            ((View) picture.getParent()).getLocationInWindow(at);
+            w = Math.min(picture.getWidth() - 2 * side, most);
+            left = at[0] - in[0] + picture.getLeft() + (picture.getWidth() - w) / 2;
+            top = Math.max(0, at[1] - in[1] + picture.getTop()) + side;
+        } else {
+            tools.getLocationInWindow(at);
+            w = Math.min(tools.getWidth() - 2 * side, most);
+            left = at[0] - in[0] + (tools.getWidth() - w) / 2;
+            measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED);
+            top = at[1] - in[1] + (tools.getHeight() - getMeasuredHeight()) / 2;
+        }
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
         if (lp.width == w && lp.leftMargin == left && lp.topMargin == top) return;
         lp.width = w;

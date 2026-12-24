@@ -99,6 +99,29 @@ def photoshop():
     ], [("leaf", 200, 100, leaf(200, 100))])
 
 
+def second(tip, mode, spacing, count=1, thrown=0):
+    """Photoshop's Dual Brush: a second tip that breaks up the first."""
+    return ("dualBrush", ps.objc("dualBrush", [
+        ps.item("useDualBrush", yes(True)), ps.item("Flip", yes(False)), ps.item("Brsh", tip), ps.item("BlnM", enum("BlnM", mode)),
+        ps.item("useScatter", yes(thrown > 0)), ps.item("Spcn", pct(spacing)), ps.item("Cnt ", ps.long_v(count)),
+        ps.item("bothAxes", yes(True)), ps.item("countDynamics", dyn()), ps.item("scatterDynamics", dyn(0, jitter=thrown))]))
+
+
+def photoshop_second():
+    """BRA-c: each main tip alone, then with a second tip, so an eye can see what the second one does. For the walks; the app's own test files do without it."""
+    import random
+    rnd = random.Random(7)
+    grit = bytes(255 if rnd.random() < .45 else 0 for _ in range(48 * 48))
+    return abr([
+        ps_brush("A round, alone", round_tip(60, spacing=5)),
+        ps_brush("A round, grit darkens", round_tip(60, spacing=5), second(picture_tip("grit", 40, spacing=60), "Drkn", 60)),
+        ps_brush("A round, leaves multiply", round_tip(60, spacing=5), second(picture_tip("leaf", 30, spacing=90), "Mltp", 90, 2, thrown=80)),
+        ps_brush("A round, small rounds burn", round_tip(60, spacing=5), second(round_tip(12), "linearBurn", 130)),
+        ps_brush("B leaf, alone", picture_tip("leaf", 70, spacing=30)),
+        ps_brush("B leaf, grit darkens", picture_tip("leaf", 70, spacing=30), second(picture_tip("grit", 40, spacing=60), "Drkn", 60)),
+    ], [("leaf", 200, 100, leaf(200, 100)), ("grit", 48, 48, grit)])
+
+
 def photoshop_old():
     """Version 2, as Photoshop 6 wrote it: no descriptors, a record per brush."""
     def name(s): return ps.u32(len(s) + 1) + ps.u16s(s + "\0")
@@ -207,6 +230,7 @@ def main(out):
     put("Photoshop set (1).abr", whole)
     put("Broken set.abr", whole[:len(whole) * 2 // 3])
     put("Photoshop old.abr", photoshop_old())
+    put("Second tips.abr", photoshop_second())
     pc.write_zip(os.path.join(out, "Procreate set.brushset"), procreate())
     pc.write_zip(os.path.join(out, "Krita set.bundle"), krita())
     inside = [("sets/", b""), ("sets/__MACOSX/._Photoshop set.abr", b"\0")]

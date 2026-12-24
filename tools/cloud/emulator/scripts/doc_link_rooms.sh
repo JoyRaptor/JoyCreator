@@ -52,7 +52,7 @@ want "the note shows" "zzOther.md"
 key 4; settle 4; shot board_back
 want "Back returns to the drawing" "Tools"
 adb logcat -c
-tap_text "document options" >/dev/null 2>&1 || tap_text "Document" >/dev/null 2>&1; settle 3; shot board_menu; dump board_menu
+tap_text "The document: its look" >/dev/null 2>&1; settle 3; shot board_menu; dump board_menu
 if tap_text "Links on this page" >/dev/null 2>&1; then
     settle 2; shot board_links; tap_text "Not written yet" >/dev/null 2>&1; settle 5; shot board_missing
     want "a note that is not there is offered over the drawing" "No note called"

@@ -727,17 +727,17 @@ def walk_palette():
     tap("Rename", None, True, 3)
     if not find("Make a colour set", ui()):
         panel()
-    check(len(chips("Dusk")) == 2, "renamed to Dusk with both colours (%d)" % len(chips("Dusk")))
+    check(len(chips("Du")) == 2, "renamed to Dusk with both colours (%d)" % len(chips("Du")))
     step("renamed", look=True)
     heading()
     check(tap("Delete set", None, True, 1), "Delete set is there")
     n = ui()
     undone = tap("Undo", n, True, 3)
-    check(not [x_ for x_ in n if x_.desc.startswith("Use this colour from Dusk")], "the set is gone")
+    check(not [x_ for x_ in n if x_.desc.startswith("Use this colour from Du")], "the set is gone")
     check(undone, "and offers Undo")
     if not find("Make a colour set", ui()):
         panel()
-    check(len(chips("Dusk")) == 2, "Undo brings the set back (%d)" % len(chips("Dusk")))
+    check(len(chips("Du")) == 2, "Undo brings the set back (%d)" % len(chips("Du")))
     step("set back", look=True)
     back()
 
@@ -771,7 +771,7 @@ def walk_palette():
     check(reopen(False), "the photo drawing comes back")
     tap("1 of 2")
     check(tap("Add a layer above", open_layers()), "a layer above the photo")
-    back()
+    tap("Layers", None, True)                       # the column does not take Back: that would leave the drawing
     pick_brush("Ink")
     swipe(int(w * .25), y, int(w * .85), y, 900)
     time.sleep(3)

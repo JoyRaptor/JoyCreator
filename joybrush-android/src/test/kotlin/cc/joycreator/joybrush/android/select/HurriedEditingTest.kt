@@ -67,6 +67,12 @@ class HurriedEditingTest {
                 list + edit.records.filter { it.address.on(plane) }.map { it.record.copy(seq = ++top) }
             }
             is LineEdit.Delete -> list.filter { plane.address(it.id) !in edit.ids }
+            is LineEdit.Split -> {
+                val shorter = edit.after.associate { it.address to it.record }
+                val left = list.filter { plane.address(it.id) !in edit.removed }.map { r -> shorter[plane.address(r.id)]?.copy(seq = r.seq) ?: r }
+                val plan = cc.joycreator.joybrush.androidkit.lines.LineCutPlan.plan(left, emptyList(), edit.cuts.filter { it.address.on(plane) })
+                (left.map { r -> plan.first[r.id] ?: plan.moves[r.seq]?.let { r.copy(seq = it) } ?: r } + plan.extra).sortedBy { it.seq }
+            }
             else -> error("not used here")
         }
 
@@ -193,6 +199,71 @@ class HurriedEditingTest {
         assertEquals(130, d.undo.size)
         while (d.undo.isNotEmpty()) d.undo()
         assertEquals("undone all the way", before, d.planes)
+    }
+
+    /** The tip of a flat nib turns with its line: twice by 30 degrees is 60, not the first turn counted again (12-24). */
+    @Test fun aLineTurnedTwiceHasItsTipTurnedTwiceAndNoMore() {
+        val d = Drawing(page())
+        d.select("a")
+        assertTrue(d.turn(30.0)); assertTrue(d.turn(30.0))
+        assertEquals(60.0, Math.toDegrees(d.line("a").laneFrame!!.rotation), 0.01)
+        assertTrue(d.turn(-60.0))
+        assertEquals("and back is as it was", 0.0, d.line("a").laneFrame?.rotation ?: 0.0, 1e-4)
+        assertTrue(d.tool.flip(true)); d.settle(); assertTrue(d.tool.flip(true)); d.settle()
+        assertFalse("flipped and flipped back", d.line("a").laneFrame?.flipAcross ?: false)
+    }
+
+    @Test fun tenLayersSomeHiddenOrLockedInOneSelection() {
+        val layers = List(10) { LinePlane("layer$it", null) }
+        val d = Drawing(layers.withIndex().associate { (n, p) -> p to List(3) { lineRecord("l$n-$it", it + 1L, x0 = 20f + n * 30f, y = 20f + it * 40f) } })
+        val before = d.planes
+        val unseen = setOf(layers[2], layers[5], layers[7])   // two hidden, one locked: the canvas offers none of them
+        d.rig.canvas.active = listOf(layers[0]); d.rig.canvas.visible = layers - unseen
+        assertTrue(d.tool.selectAddresses(d.all()))
+        assertEquals(21, d.selected().size)
+        d.group("all")
+        assertTrue(d.scale(0.001f)); assertTrue(d.scale(1000f))
+        for (p in layers - unseen) for (r in before.getValue(p)) same(r, d.planes.getValue(p).single { it.id == r.id }, 0.05f, "x0.001 then x1000")
+        assertTrue(d.tool.recolour(0xFF00AA00.toInt())); d.settle()
+        d.duplicate()
+        assertEquals("the copies, each on its own layer", (layers - unseen).map { it.layerId }.toSet(), d.selected().map { it.layerId }.toSet())
+        assertEquals(21, d.selected().size)
+        // One more layer is hidden with the copies in the hand: its three let go, and Delete leaves them.
+        d.rig.canvas.visible = layers - unseen - layers[3]
+        SelectionSync.afterLinesChanged(d.tool, d.rig.host)
+        assertEquals(18, d.selected().size)
+        assertTrue(d.tool.deleteSelection()); d.settle()
+        assertEquals("the hidden copies are still there", 6, d.planes.getValue(layers[3]).size)
+        for (p in unseen) assertEquals("nothing touched ${p.layerId}", before.getValue(p), d.planes.getValue(p))
+        assertEquals("group, two sizes, colour, duplicate, delete: one step each", 6, d.undo.size)
+        while (d.undo.isNotEmpty()) d.undo()
+        assertEquals(before, d.planes)
+    }
+
+    @Test fun aLineOfThousandsOfPointsCutInAHundredPlacesIsOneStepAndComesBackWhole() {
+        val long = lineRecord("long", 1).let { r -> r.copy(samples = List(6000) { i ->
+            r.samples[0].copy(x = 20f + i * 0.5f, y = 100f + 30f * sin(i / 20f), timeMs = 1000.0 + i) }) }
+        val d = Drawing(mapOf(planeP to listOf(long, lineRecord("over", 2, y = 100f))))
+        val before = d.planes
+        val eraser = cc.joycreator.joybrush.androidkit.select.StrokeEraserTool(host = { d.rig.host }, inHand = { true }, radiusDoc = { 3f },
+            next = { null }, fingersErase = { true }, say = { d.rig.ui.notes += it }, mode = { cc.joycreator.joybrush.core.vector.InkEraseMode.PARTIAL })
+        fun ev(a: Int, x: Float) = MotionEvent.obtain(0L, 0L, a, x, 100f, 0)
+        eraser.down(ev(MotionEvent.ACTION_DOWN, 60f), 0, ViewTransform())
+        for (x in 80..3000 step 40) eraser.event(ev(MotionEvent.ACTION_MOVE, x.toFloat()), ViewTransform())
+        eraser.event(ev(MotionEvent.ACTION_UP, 3000f), ViewTransform())
+        d.settle()
+        assertEquals("one press, one step", 1, d.undo.size)
+        val pieces = d.planes.getValue(planeP).filter { it.id != "over" }
+        assertTrue("${pieces.size} pieces", pieces.size in 90..100)
+        assertEquals("every piece is a line of its own", pieces.size, pieces.map { it.id }.toSet().size)
+        assertEquals("the line above them stays above them", "over", d.planes.getValue(planeP).maxByOrNull { it.seq }!!.id)
+        // All the pieces taken together: kept as one, made tiny and back, moved.
+        assertTrue(d.tool.selectAddresses(pieces.map { planeP.address(it.id) }))
+        d.group("one again")
+        assertTrue(d.scale(0.01f)); assertTrue(d.scale(100f)); assertTrue(d.box { x, y -> x + 12f to y })
+        for (r in pieces) same(r.copy(samples = r.samples.map { it.copy(x = it.x + 12f) }), d.line(r.id), 0.1f, "pieces")
+        while (d.undo.isNotEmpty()) d.undo()
+        assertEquals("whole again", before, d.planes)
     }
 
     @Test fun aGroupInsideAGroupComesBackWhenTheOuterOneIsUndone() {

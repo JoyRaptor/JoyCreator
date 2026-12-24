@@ -29,6 +29,15 @@ class PaintLayerPickTest {
         assertEquals(emptyList(), PaintLayerPick.candidates(LayerStack(listOf(LayerState("a", "a", visible = false)), "a")))
     }
 
+    /** 12-24: a layer clipped to a hidden one shows nothing either, in the hand or not. */
+    @Test
+    fun aLayerClippedToAHiddenOneIsLeftOut() {
+        val layers = listOf(LayerState("base", "Shape", visible = false), LayerState("over", "Shading", clip = true), LayerState("top", "Top"))
+        assertEquals(listOf("top"), PaintLayerPick.candidates(LayerStack(layers, "top")))
+        assertEquals(listOf("top"), PaintLayerPick.candidates(LayerStack(layers, "over")))
+        assertEquals(listOf("over", "top", "base"), PaintLayerPick.candidates(LayerStack(layers.map { it.copy(visible = true) }, "over")))
+    }
+
     @Test
     fun oneLayerIsJustThatLayer() {
         assertEquals(listOf("layer-1"), PaintLayerPick.candidates(LayerStack.single()))

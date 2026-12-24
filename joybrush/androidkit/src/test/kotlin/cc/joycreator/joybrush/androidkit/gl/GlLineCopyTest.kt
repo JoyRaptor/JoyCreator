@@ -93,7 +93,8 @@ class GlLineCopyTest {
         assertFalse(e.undo.canUndo)
     }
 
-    @Test fun frameCopiesAndTheirSharedOutsideDomainBothRefuse() {
+    /** A stroke over a frame's edge is kept twice, inside and outside, in one group: copied, it is one line (12-24). */
+    @Test fun linesInAFrameAreCopiedAndAStrokeOverItsEdgeOnce() {
         for (copyBoth in listOf(false, true)) {
             val e = engine("layer")
             val base = JbDocument(id = "drawing", name = "Test", boards = listOf(
@@ -105,10 +106,12 @@ class GlLineCopyTest {
             val plan = RegionDocumentOps.paintPlans(doc, emptyMap()).getValue("layer")
             val shared = LinePlane("layer", plan.shared.celId)
             val frame = LinePlane("layer", plan.frames.single().celId)
-            put(e, shared, record("shared-copy", 1).copy(groupId = "whole-recipe"))
-            if (copyBoth) put(e, frame, record("frame-copy", 1).copy(groupId = "whole-recipe"))
-            val result = assertIs<LineCopyResult.Refused>(e.prepareLineCopy(request(e), Long.MAX_VALUE))
-            assertTrue(result.message.contains("animation regions"))
+            put(e, frame, record("frame-copy", 1).copy(groupId = "whole-recipe"))
+            if (copyBoth) put(e, shared, record("shared-copy", 4).copy(groupId = "whole-recipe"))
+            put(e, frame, record("other", 2)) // the same marks, drawn as a line of its own: a line of its own in the copy too
+            val copied = assertIs<LineCopyResult.Ready>(e.prepareLineCopy(request(e), Long.MAX_VALUE)).payload.entries
+            assertEquals(1, copied.count { it.record.groupId == "whole-recipe" })
+            assertEquals(1, copied.count { it.record.id == "other" })
             assertFalse(e.undo.canUndo)
         }
     }
@@ -126,7 +129,8 @@ class GlLineCopyTest {
         assertFalse(e.undo.canUndo)
     }
 
-    @Test fun hiddenClippedAndMaskedLayerOwnersRefuseWithoutHistory() {
+    /** Duplicate copies the lines of a clipped or masked layer, and so does Copy (12-24); what cannot be seen is refused. */
+    @Test fun clippedAndMaskedLayersAreCopiedAndHiddenOnesRefuse() {
         for (kind in listOf("hidden", "clip", "mask")) {
             val e = engine("layer"); put(e, LinePlane("layer", null), record("a", 1))
             val layers = GlPaintEngine::class.java.getDeclaredField("localLayers").also { it.isAccessible = true }
@@ -142,7 +146,8 @@ class GlLineCopyTest {
                     layer.javaClass.getDeclaredField("mask").also { it.isAccessible = true }.set(layer, mask)
                 }
             }
-            assertIs<LineCopyResult.Refused>(e.prepareLineCopy(request(e), Long.MAX_VALUE))
+            val result = e.prepareLineCopy(request(e), Long.MAX_VALUE)
+            if (kind == "hidden") assertIs<LineCopyResult.Refused>(result) else assertIs<LineCopyResult.Ready>(result)
             assertFalse(e.undo.canUndo)
         }
     }

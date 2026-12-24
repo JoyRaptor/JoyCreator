@@ -27,9 +27,10 @@ internal fun testBrush(id: String, name: String = "Ink", engine: String = "stamp
 internal val frozenInk = testBrush("lb-1")
 
 /** Obtain the same engine-issued metadata payload as production Copy; never forge an unbounded UI Boolean. */
-internal fun canonicalCopyPayload(records: List<StrokeRecord>, brushes: Map<String, BrushPreset> = mapOf("lb-1" to frozenInk)): LineCopyPayload {
+internal fun canonicalCopyPayload(records: List<StrokeRecord>, brushes: Map<String, BrushPreset> = mapOf("lb-1" to frozenInk),
+                                  pictures: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap()): LineCopyPayload {
     val engine = GlPaintEngine()
-    seedCanonicalLines(engine, mapOf(planeP to records), brushes)
+    seedCanonicalLines(engine, mapOf(planeP to records), brushes, pictures)
     val snapshot = engine.lineSnapshot()
     val request = checkNotNull(LineCopyRequest.capture(snapshot, records.map { AddressedStroke(planeP.address(it.id), it) }, Long.MAX_VALUE))
     val result = engine.prepareLineCopy(request, Long.MAX_VALUE)
@@ -38,10 +39,11 @@ internal fun canonicalCopyPayload(records: List<StrokeRecord>, brushes: Map<Stri
 }
 
 internal fun seedCanonicalLines(engine: GlPaintEngine, planes: Map<LinePlane, List<StrokeRecord>>,
-                                brushes: Map<String, BrushPreset> = mapOf("lb-1" to frozenInk)) {
+                                brushes: Map<String, BrushPreset> = mapOf("lb-1" to frozenInk),
+                                pictures: Map<String, cc.joycreator.joybrush.core.brush.FrozenBrushPngs> = emptyMap()) {
     planes.keys.map { it.layerId }.distinct().forEach { if (it !in engine.layerIds()) engine.addLayer(it) }
     val native = GlPaintEngine::class.java.getDeclaredField("nativeLines").also { it.isAccessible = true }.get(engine)
-    native.javaClass.getDeclaredMethod("addBrushes", Map::class.java, Map::class.java).also { it.isAccessible = true }.invoke(native, brushes, emptyMap<String, Any>())
+    native.javaClass.getDeclaredMethod("addBrushes", Map::class.java, Map::class.java).also { it.isAccessible = true }.invoke(native, brushes, pictures)
     val put = native.javaClass.getDeclaredMethod("put", LinePlane::class.java, String::class.java,
         StrokeRecord::class.java, Set::class.java).also { it.isAccessible = true }
     planes.forEach { (plane, records) -> records.forEach { put.invoke(native, plane, it.id, it, emptySet<Long>()) } }

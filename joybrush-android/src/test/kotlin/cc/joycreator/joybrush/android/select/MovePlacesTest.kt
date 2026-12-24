@@ -8,11 +8,20 @@ import cc.joycreator.joybrush.android.chrome.JbIcon
 import cc.joycreator.joybrush.android.chrome.Popovers
 import cc.joycreator.joybrush.androidkit.JbCanvasView
 import cc.joycreator.joybrush.androidkit.lines.LineEdit
+import cc.joycreator.joybrush.androidkit.select.PaintClip
 import cc.joycreator.joybrush.androidkit.select.SelectionHost
+import cc.joycreator.joybrush.core.brush.FrozenBrushPngs
+import cc.joycreator.joybrush.core.brush.SampledTipSpec
+import cc.joycreator.joybrush.core.layers.LayerStack
+import cc.joycreator.joybrush.core.layers.LayerState
+import cc.joycreator.joybrush.core.select.Homography
 import cc.joycreator.joybrush.core.select.SelectionState
+import cc.joycreator.joybrush.core.text.TextRecipe
 import cc.joycreator.joybrush.core.shape.Pt
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -32,6 +41,9 @@ import org.robolectric.annotation.GraphicsMode
 class MovePlacesTest {
     private val red = 0xFFFF0000.toInt()
     private val views = ArrayList<JbCanvasView>()
+    /** Text pasted as a layer of its own, when [takesWords]. */
+    private val placed = ArrayList<PaintClip>()
+    private var takesWords = false
     private lateinit var rig: Rig
     private lateinit var select: SelectController
     private val paint get() = rig.canvas.paint
@@ -55,6 +67,7 @@ class MovePlacesTest {
             override fun paintMakesLines() = false
             override fun setPaintMakesLines(on: Boolean) {}
             override fun hasRestingThumbForCount() = false
+            override fun placeWords(clip: PaintClip): Boolean { if (takesWords) placed += clip; return takesWords }
         })
         select.attach()
         root.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
@@ -167,6 +180,80 @@ class MovePlacesTest {
         assertEquals("one step on, by whole pixels", 116.25f to 116.5f, added(1))
         select.pasteCopiedLines()
         assertEquals(132.25f to 132.5f, added(2))
+    }
+
+    /** The first drawing is closed and another opened: words go where they were copied, not two steps on from copies that are not here. */
+    @Test fun copiedWordsPastedInAnotherDrawingAreWhereTheyWereCopied() {
+        val words = TextRecipe("Joy", font = "sans-serif", argb = red, letterPx = 20.0, w = 10, h = 10).at(Homography.translate(100.0, 100.0))
+        paint.rect(100, 100, 10, 10, red); paint.text = words
+        loop(90.0, 130.0); copy(cut = false)
+        takesWords = true
+        select.pastePaint()
+        assertEquals("beside the words they were copied from", Homography.translate(116.0, 116.0).m.toList(), placed.last().words!!.place)
+        rig.canvas.epoch++; paint.tiles.clear(); paint.text = null
+        select.pastePaint()
+        assertEquals("where they were copied", words.place, placed.last().words!!.place)
+        select.pastePaint()
+        assertEquals("the second one here beside the first", Homography.translate(116.0, 116.0).m.toList(), placed.last().words!!.place)
+    }
+
+    /** Two canvases (the first drawing's screen closed, the next one's opened) are never taken for the same drawing. */
+    @Test fun everyDrawingOpenedIsAnother() {
+        val next = JbCanvasView(RuntimeEnvironment.getApplication()).also { views += it }
+        assertNotEquals(views.first().lineEditEpoch, next.lineEditEpoch)
+    }
+
+    @Test fun linesPastedOnALayerNobodySeesSayWhyAndDoNothing() {
+        assertTrue(LineSelectionClipboard.accept(canonicalCopyPayload(listOf(lineRecord("a", 1)))))
+        rig.canvas.linesRefusal = "\"Sky\" is hidden."
+        select.pasteCopiedLines()
+        assertTrue("nothing was added", rig.canvas.submitted.isEmpty())
+        assertTrue(toast(), toast().contains("\"Sky\" is hidden.") && !toast().contains("could not be pasted"))
+    }
+
+    /** A layer clipped to a hidden one shows nothing, so its lines are not picked, moved or deleted unseen. */
+    @Test fun linesClippedToAHiddenLayerAreNotPicked() {
+        val canvas = views.first()
+        val stack = JbCanvasView::class.java.getDeclaredField("stackUi").also { it.isAccessible = true }
+        fun seen(base: Boolean): Set<String> {
+            stack.set(canvas, LayerStack(listOf(LayerState("base", "Shape", visible = base), LayerState("over", "Shading", clip = true)), "over"))
+            return canvas.visibleLinePlanes().map { it.layerId }.toSet()
+        }
+        assertEquals(setOf("base", "over"), seen(base = true)); assertEquals(null, canvas.activeLinesRefusal())
+        assertEquals(emptySet<String>(), seen(base = false))
+        assertTrue("${canvas.activeLinesRefusal()}", canvas.activeLinesRefusal().orEmpty().let { "Shading" in it && "Shape" in it })
+    }
+
+    private val names = listOf("tips/one.png")
+    private val picture = frozenInk.copy(id = "lb-p", tip = frozenInk.tip.copy(sampled = SampledTipSpec(names)))
+    private fun pictures(): FrozenBrushPngs {
+        val png = java.io.ByteArrayOutputStream().also { out ->
+            android.graphics.Bitmap.createBitmap(2, 2, android.graphics.Bitmap.Config.ARGB_8888).also { it.eraseColor(Color.WHITE) }
+                .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out) }.toByteArray()
+        return FrozenBrushPngs.snapshot(mapOf(names[0] to png))
+    }
+    private fun canDrawPictures() {
+        val mask = cc.joycreator.joybrush.core.brush.ImageMask.fromR8(2, 2, byteArrayOf(-1, -1, -1, -1))
+        rig.canvas.tips = cc.joycreator.joybrush.core.brush.StampTipResources(cc.joycreator.joybrush.core.brush.SampledTipSet(names, listOf(mask)))
+    }
+
+    /** A line of a brush that stamps a picture, beside an ordinary one: both go into the other drawing, picture and all. */
+    @Test fun linesOfAPictureBrushArePastedWithTheirPicture() {
+        val pngs = pictures(); canDrawPictures()
+        assertTrue(LineSelectionClipboard.accept(canonicalCopyPayload(listOf(lineRecord("p", 1, x0 = 100f, y = 100f, brushId = "lb-p")),
+            mapOf("lb-p" to picture), mapOf("lb-p" to pngs))))
+        select.pasteCopiedLines()
+        assertEquals("pasted: ${toast()}", 1, rig.canvas.submitted.size)
+        val add = rig.canvas.submitted.single().first as LineEdit.Add
+        assertEquals("lb-new", add.records.single().record.brushId)
+        assertTrue("the picture came along", add.assets.getValue("lb-new").sameBytes(pngs))
+    }
+
+    /** A drawing that already holds a picture brush still takes a line of an ordinary one. */
+    @Test fun anOrdinaryBrushComesIntoADrawingThatHoldsAPictureBrush() {
+        rig.canvas.snapshot = cc.joycreator.joybrush.androidkit.lines.LineSnapshot(2L, mapOf(planeP to listOf(lineRecord("p", 1, brushId = "lb-p"))),
+            mapOf("lb-p" to picture), brushAssets = mapOf("lb-p" to pictures()))
+        assertNotNull(toast(), rig.host.importBrush(testBrush("library-ink", name = "Other ink")))
     }
 
     /** The note on screen now. */

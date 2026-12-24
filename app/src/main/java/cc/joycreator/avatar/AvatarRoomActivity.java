@@ -1457,6 +1457,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
     }
 
+    /** The size a look's drawing takes up in the character (the file's "fine" entry, else its own pixels), or null. */
+    private static double[] roomOf(org.json.JSONObject doc, String lookId) {
+        org.json.JSONObject look = cc.joycreator.avatar.file.PartOps.find(doc.optJSONObject("root"), lookId), art = look == null ? null : cc.joycreator.avatar.file.PartOps.pictureOf(look);
+        String img = art == null ? null : art.optString("img");
+        org.json.JSONObject fine = doc.optJSONObject("fine");
+        org.json.JSONArray wh = fine == null || img == null ? null : fine.optJSONArray(img);
+        return wh != null && wh.optDouble(0) > 0 && wh.optDouble(1) > 0 ? new double[]{wh.optDouble(0), wh.optDouble(1)} : pictureSize(doc, img);
+    }
+
     /** The pixel size of a picture kept in the file as a data URL, or null (a path, or not readable). */
     private static double[] pictureSize(org.json.JSONObject doc, String img) {
         org.json.JSONObject pics = doc.optJSONObject("pictures");
@@ -1518,7 +1527,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 }
                 if (look) {
                     edit.apply(getString(R.string.avatar_step_change_picture), d -> {
-                        if (!cc.joycreator.avatar.file.PartOps.changePicture(d.json, setId, fw, fh, dataUrl, new java.util.Random()))
+                        if (!cc.joycreator.avatar.file.PartOps.changePicture(d.json, setId, fw, fh, dataUrl, roomOf(d.json, setId), new java.util.Random()))
                             throw new org.json.JSONException("no picture in this look");
                     });
                     afterLimbEdit();

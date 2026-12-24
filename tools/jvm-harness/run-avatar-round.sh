@@ -9,7 +9,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
-  app/src/main/java/cc/joycreator/avatar/file/PartOps.java \
+  app/src/main/java/cc/joycreator/avatar/file/PartOps.java app/src/main/java/cc/joycreator/avatar/file/StarterOps.java \
   app/src/main/java/cc/joycreator/avatar/file/RoundShape.java \
   tools/jvm-harness/RoundShapeTest.java || exit 1
 java -Djava.awt.headless=true -cp "$OUT" RoundShapeTest

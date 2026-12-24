@@ -119,11 +119,11 @@ public class PartOpsTest {
         ok(art != null && "art".equals(art.getString("type")), "a look has a picture");
         String oldImg = art.getString("img");
         double ox = art.optDouble("x"), oy = art.optDouble("y"), ow = art.optDouble("w", 0), oh = art.optDouble("h", 0);
-        ok(PartOps.changePicture(doc, k1.getString("id"), 10, 20, "data:image/png;base64,AAA", new Random(1)), "change picture");
+        ok(PartOps.changePicture(doc, k1.getString("id"), 10, 20, "data:image/png;base64,AAA", null, new Random(1)), "change picture");
         ok(!art.getString("img").equals(oldImg) && doc.getJSONObject("pictures").getString(art.getString("img")).equals("data:image/png;base64,AAA"), "the new picture is in the file");
         ok(art.getString("id") != null && art.has("x"), "its place is kept");
         if (ow > 0) ok(Math.abs((art.optDouble("x") + 5) - (ox + ow / 2)) <= 1 && Math.abs((art.optDouble("y") + 10) - (oy + oh / 2)) <= 1, "centred on the old picture");
-        ok(!PartOps.changePicture(doc, "nope", 1, 1, "x", new Random(1)), "no such look");
+        ok(!PartOps.changePicture(doc, "nope", 1, 1, "x", null, new Random(1)), "no such look");
 
         // row 23: Mirror
         JSONObject folder = new JSONObject().put("id", "f").put("type", "group");

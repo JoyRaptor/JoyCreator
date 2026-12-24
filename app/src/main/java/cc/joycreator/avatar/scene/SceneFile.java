@@ -1,5 +1,6 @@
 package cc.joycreator.avatar.scene;
 
+import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.file.CharacterFile;
 import cc.joycreator.avatar.file.FormatCheck;
 import cc.joycreator.avatar.perform.Take;
@@ -85,6 +86,7 @@ public final class SceneFile {
                 JSONObject c = chars.optJSONObject(k);
                 if (c != null) {
                     p.characters.put(k, c);
+                    CharacterDoc.letGo(c);
                     if (!FormatCheck.check(c).isEmpty()) p.unreadable.add(k);      // kept as it is; the room leaves it out of the picture
                 }
             }

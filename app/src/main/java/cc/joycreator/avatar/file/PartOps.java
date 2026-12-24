@@ -214,27 +214,27 @@ public final class PartOps {
 
     /**
      * Put a different picture in this look; its place, button and settings are kept. The new picture is centred on the old one
-     * (same middle), and the old picture is dropped from the file when nothing else uses it.
+     * (same middle). The old picture stays while the room is
+     * open, so Undo can go back to it, and is left out at save ({@link StarterOps#dropUnusedTurns}).
+     *
+     * @param was the size the old picture takes up (width, height), or null when it cannot be read
      */
-    public static boolean changePicture(JSONObject doc, String lookId, int w, int h, String dataUrl, java.util.Random rnd) throws JSONException {
+    public static boolean changePicture(JSONObject doc, String lookId, int w, int h, String dataUrl, double[] was, java.util.Random rnd) throws JSONException {
         JSONObject root = doc.getJSONObject("root"), look = find(root, lookId), art = look == null ? null : pictureOf(look);
         if (art == null) return false;
         JSONObject pics = doc.optJSONObject("pictures");
         if (pics == null) doc.put("pictures", pics = new JSONObject());
-        String old = art.optString("img");
-        double ow = art.optDouble("w", w), oh = art.optDouble("h", h);
+        double ow = art.optDouble("w", was == null ? w : was[0]), oh = art.optDouble("h", was == null ? h : was[1]);
         double cx = art.optDouble("x", 0) + ow / 2, cy = art.optDouble("y", 0) + oh / 2;
+        JSONArray spare = doc.optJSONArray(StarterOps.SPARE);
+        if (spare == null) doc.put(StarterOps.SPARE, spare = new JSONArray());
+        spare.put(art.optString("img"));                               // (left out at save when nothing uses it)
         String img;
         do img = "i" + Integer.toString(rnd.nextInt(Integer.MAX_VALUE), 36); while (pics.has(img));
         pics.put(img, dataUrl);
         art.put("img", img).put("x", Math.round(cx - w / 2.0)).put("y", Math.round(cy - h / 2.0));
         if (art.has("w")) art.put("w", w);
         if (art.has("h")) art.put("h", h);
-        boolean used = false;
-        List<JSONObject[]> all = new ArrayList<>();
-        walk(root, null, all);
-        for (JSONObject[] p : all) if (old.equals(p[0].optString("img"))) used = true;
-        if (!used) pics.remove(old);
         return true;
     }
 

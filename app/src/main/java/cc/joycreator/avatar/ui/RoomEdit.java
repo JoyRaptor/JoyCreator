@@ -72,6 +72,7 @@ public final class RoomEdit {
         String before = tree();
         try {
             change.run(doc);
+            CharacterDoc.letGo(doc.json);                          // (a part taken away: nothing may go on naming it, or the file is refused)
             doc = doc.reread();
         } catch (JSONException | RuntimeException e) {
             Log.w(TAG, "step refused: " + name, e);

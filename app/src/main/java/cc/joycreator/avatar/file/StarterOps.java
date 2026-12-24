@@ -33,7 +33,8 @@ public final class StarterOps {
     /** The walk's record in the file: {"body": id, "face": id, "hair": id, "colour": id, "spare": [picture ids only an Undo needs]}. */
     public static final String STARTER = "starter";
     private static final String PICTURES = "pictures";
-    private static final String HUE_MARK = "_h", DYE_MARK = "_d", FINE = "fine", SPARE = "spare";
+    private static final String HUE_MARK = "_h", DYE_MARK = "_d", FINE = "fine";
+    static final String SPARE = "spare";
     /** On a drawing of hair, a beard or a brow: the colour it was painted in ("#2c1b28"). Its line is that colour toward {@link #INK}. */
     public static final String HAIR = "hair";
     /** The plum every starter's line leans to (art/starters/st-kit.js ST.INK). */
@@ -194,8 +195,10 @@ public final class StarterOps {
         JSONObject walk = doc.optJSONObject(STARTER);
         JSONArray spare = walk == null ? null : walk.optJSONArray(SPARE);
         if (walk != null) walk.remove(SPARE);
-        for (int i = 0; spare != null && i < spare.length(); i++) {
-            String id = spare.optString(i);
+        JSONArray swapped = doc.optJSONArray(SPARE);                    // (drawings changed for another: PartOps.changePicture)
+        doc.remove(SPARE);
+        for (JSONArray list : new JSONArray[]{spare, swapped}) for (int i = 0; list != null && i < list.length(); i++) {
+            String id = list.optString(i);
             if (pictures.has(id) && !turned.contains(id)) turned.add(id);
         }
         if (turned.isEmpty()) return 0;

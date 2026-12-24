@@ -15,6 +15,11 @@ public final class CharacterOpen {
     public static CharacterDoc read(String text) {
         try {
             CharacterDoc doc = CharacterDoc.parse(text);
+            int gone = CharacterDoc.letGo(doc.json);                // (saved before 12-24, after a part that others hung on was taken away)
+            if (gone > 0) {
+                android.util.Log.i("AvatarRoom", "let go of " + gone + " that named a part that is gone");
+                doc = doc.reread();
+            }
             List<FormatCheck.Problem> bad = FormatCheck.check(doc.json);
             if (!bad.isEmpty()) {
                 android.util.Log.w("AvatarRoom", "character refused: " + bad.get(0));

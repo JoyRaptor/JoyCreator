@@ -27,11 +27,7 @@ import com.fadcam.ui.faditor.SheetKit;
 public final class LinkTool {
 
     /** What a link will carry. Remembered per phone: the owner's "remembers the last settings". */
-    public static final class Props {
-        public boolean position = true, scale = true, rotation = true, opacity = false;
-        /** Moves with it on the timeline too (a one-way time link). */
-        public boolean time = true;
-    }
+    public static final class Props extends com.fadcam.ui.faditor.links.LinkProps { }
 
     public interface Host {
         /** The link button's lit state changed: repaint it and the "can link here" marks. */

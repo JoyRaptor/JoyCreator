@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NAME-2: links by name, the list of names, names on pins. -->
+<resources>
+    <string name="links_kind_picture">Picture</string>
+    <string name="links_kind_title">Title</string>
+    <string name="links_kind_sprite">Sprite</string>
+    <string name="links_kind_visualizer">Visualiser</string>
+    <!-- An object's name, then the name of one of its pins. -->
+    <string name="links_pin_of">%1$s, %2$s</string>
+    <!-- The second of two things with one name. -->
+    <string name="links_numbered">%1$s (%2$d)</string>
+    <string name="links_undo_follows">%1$s follows %2$s</string>
+    <string name="links_undo_let_go">%1$s let go of %2$s</string>
+    <string name="links_undo_free">%1$s follows nothing now</string>
+    <string name="links_follows_nothing">%1$s doesn\'t follow anything</string>
+    <string name="links_pick_bar">What should %1$s follow? Tap it, or pick a name</string>
+    <string name="links_pick_bar_list">Names</string>
+    <string name="links_pick_bar_list_desc">Pick what it follows from a list of names</string>
+    <string name="links_pick_bar_stop_desc">Never mind, link nothing</string>
+    <string name="links_list_title">What should %1$s follow?</string>
+    <string name="links_list_hint">Pins are the points on a picture you can hold on to, like a hand.</string>
+    <string name="links_list_empty">There is nothing else to follow yet. Add a picture, a title or a sprite first.</string>
+    <string name="links_list_now">It follows this now</string>
+    <string name="links_list_loop">Can\'t: it follows %1$s already</string>
+    <string name="links_list_when">%1$s to %2$s</string>
+    <string name="links_list_pins_show">Show its pins</string>
+    <string name="links_list_pins_hide">Hide its pins</string>
+    <plurals name="links_list_pins">
+        <item quantity="one">%1$d pin</item>
+        <item quantity="other">%1$d pins</item>
+    </plurals>
+    <string name="links_from_list">Pick a name</string>
+    <string name="links_rename_pin">Name this pin</string>
+    <string name="links_rename_pin_hint">Left hand, nose, tail\u2026</string>
+    <string name="links_rename_pin_undo">Name a pin</string>
+</resources>

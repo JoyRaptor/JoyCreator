@@ -16,6 +16,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.RangeInfoCom
 import androidx.customview.widget.ExploreByTouchHelper;
 
 import com.fadcam.R;
+import com.fadcam.ui.faditor.layers.KeyMoments;
 import com.fadcam.ui.faditor.layers.LinkGroup;
 import com.fadcam.ui.faditor.layers.TimedItem;
 import com.fadcam.ui.faditor.layers.Track;
@@ -56,6 +57,13 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         void move(@NonNull String id, int direction, @NonNull Moved said);
         void split(@NonNull String id);
         void delete(@NonNull String id);
+        /**
+         * A change to its keyframes: one Undo, the picture, the sound and the save are the editor's.
+         * False = it is locked and nothing was done.
+         */
+        boolean keys(@NonNull TimedItem item, boolean deletes, @NonNull Runnable change);
+        /** The person's own step in time, or 0 when none is set. */
+        long stepMs();
         /** What it follows, by name, or null. */
         @Nullable String follows(@NonNull String id);
     }
@@ -78,6 +86,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         long playheadMs();
         long endMs();
         void seek(long ms);
+        /** Where a time is across the view; it may be out of sight. */
+        float x(long ms);
         void show(@NonNull String id, long startMs);
         @NonNull List<Long> marks();
     }
@@ -85,15 +95,19 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     static final int RULER = 0, FILM = 1, LAYERS = 2, SOUNDS = 3;
     private static final String PLAYHEAD = "playhead", FILM_HEADING = "film", LANE = "lane:";
     private static final long SEEK_STEP_MS = 1000L;
+    /** Half the width of a keyframe under a finger, as on the row. */
+    private static final float KEY_HALF_DP = 12f;
 
     /** One stop for the reader: the playhead, a heading, a film clip, or an item in a lane. */
     private static final class Stop {
-        final String key;
+        final String id;
         final int strip;
         @Nullable Track track;
         @Nullable TimedItem item;
         int number, of;
-        Stop(String key, int strip) { this.key = key; this.strip = strip; }
+        /** The number of a keyframe of {@link #item} (from 0), or -1 for the thing itself. */
+        int key = -1;
+        Stop(String id, int strip) { this.id = id; this.strip = strip; }
     }
 
     private final EditorTimelineView view;
@@ -142,7 +156,7 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         if (n > 0) {
             Stop h = new Stop(FILM_HEADING, FILM);
             h.of = n;
-            out.put(h.key, h);
+            out.put(h.id, h);
         }
         for (int i = 0; i < n; i++) {
             Clip c = tl.getClip(i);
@@ -150,30 +164,54 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             s.item = TimedItem.ofClip(c, tl.getClipStartMs(i));
             s.number = i + 1;
             s.of = n;
-            out.put(s.key, s);
+            out.put(s.id, s);
+            keyStops(out, s);
         }
         lanes(out, place.layers(), LAYERS);
         lanes(out, place.sounds(), SOUNDS);
         return out;
     }
 
-    private static void lanes(@NonNull Map<String, Stop> out, @NonNull List<Track> tracks, int strip) {
+    private void lanes(@NonNull Map<String, Stop> out, @NonNull List<Track> tracks, int strip) {
         int number = 0;
         for (Track t : tracks) {
             Stop h = new Stop(LANE + t.getId(), strip);
             h.track = t;
             h.number = ++number;
             h.of = tracks.size();
-            out.put(h.key, h);
+            out.put(h.id, h);
             List<TimedItem> items = new ArrayList<>(t.getItems());
             Collections.sort(items, (a, b) -> Long.compare(a.getTimelineStartMs(), b.getTimelineStartMs()));
             for (TimedItem it : items) {
                 Stop s = new Stop(it.getId(), strip);
                 s.track = t;
                 s.item = it;
-                out.put(s.key, s);
+                out.put(s.id, s);
+                keyStops(out, s);
             }
         }
+    }
+
+    /** The picked thing's keyframes come right after it; with every thing's, a long film would be mostly keyframes. */
+    private void keyStops(@NonNull Map<String, Stop> out, @NonNull Stop owner) {
+        if (!place.isPicked(owner.id)) return;
+        int n = moments(owner).size();
+        for (int i = 0; i < n; i++) {
+            Stop s = new Stop(owner.id + "/key" + i, owner.strip);
+            s.track = owner.track;
+            s.item = owner.item;
+            s.key = i;
+            out.put(s.id, s);
+        }
+    }
+
+    @NonNull
+    private List<KeyMoments.Moment> moments(@NonNull Stop s) { return TimelineKeyAccess.of(s.item, startMs(s), lengthMs(s)); }
+
+    @Nullable
+    private KeyMoments.Moment moment(@NonNull Stop s) {
+        List<KeyMoments.Moment> all = moments(s);
+        return s.key < 0 || s.key >= all.size() ? null : all.get(s.key);
     }
 
     private int numberOf(@NonNull String key) {
@@ -195,12 +233,28 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     @Override
     protected int getVirtualViewAt(float x, float y) {
         String id = place.at(x, y);
-        if (id != null && stops().containsKey(id)) return numberOf(id);
+        if (id != null && stops().containsKey(id)) return numberOf(keyAt(id, x));
         return place.strip(RULER).contains(x, y) && stops().containsKey(PLAYHEAD) ? numberOf(PLAYHEAD) : INVALID_ID;
+    }
+
+    /** The keyframe of this thing under a finger that feels its way over the timeline, or the thing. */
+    @NonNull
+    private String keyAt(@NonNull String id, float x) {
+        String best = id;
+        float near = KEY_HALF_DP * view.getResources().getDisplayMetrics().density;
+        for (Stop s : stops().values()) {
+            if (s.key < 0 || !s.item.getId().equals(id)) continue;
+            KeyMoments.Moment m = moment(s);
+            if (m == null || Math.abs(place.x(m.timeMs()) - x) > near) continue;
+            near = Math.abs(place.x(m.timeMs()) - x);
+            best = s.id;
+        }
+        return best;
     }
 
     @Override
     protected void getVisibleVirtualViews(@NonNull List<Integer> ids) {
+        stops = null;                                           // a pick or a new keyframe does not feed the timeline
         for (String key : stops().keySet()) ids.add(numberOf(key));
     }
 
@@ -216,14 +270,16 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             node.setContentDescription("");
             return;
         }
-        if (s.key.equals(PLAYHEAD)) {
+        if (s.id.equals(PLAYHEAD)) {
             playhead(node);
         } else if (s.item == null) {
             node.setHeading(true);
             node.setContentDescription(heading(s));
+        } else if (s.key >= 0) {
+            key(s, node);
         } else {
             node.setContentDescription(words(s));
-            node.setSelected(place.isPicked(s.key));
+            node.setSelected(place.isPicked(s.id));
             node.setClassName(android.widget.Button.class.getName());
             node.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, text(R.string.tla_do_pick)));
             if (host == null || host.busy() || s.item.getCaptionSpan() != null) return;    // captions belong to their clip
@@ -232,6 +288,25 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             if (playheadInside(s)) node.addAction(action(R.id.tla_split, R.string.tla_do_split));
             node.addAction(action(R.id.tla_delete, R.string.tla_do_delete));
         }
+    }
+
+    private void key(@NonNull Stop s, @NonNull AccessibilityNodeInfoCompat node) {
+        List<KeyMoments.Moment> all = moments(s);
+        KeyMoments.Moment m = s.key < all.size() ? all.get(s.key) : null;
+        node.setContentDescription(m == null ? ""
+                : TimelineKeyAccess.words(view.getResources(), m, s.key + 1, all.size(), time(m.timeMs())));
+        if (m == null) return;
+        node.setClassName(android.widget.Button.class.getName());
+        node.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, text(R.string.tla_do_key_go)));
+        if (host == null || host.busy() || s.item.isPayloadLocked() || s.track != null && s.track.isLocked()) return;
+        node.addAction(action(R.id.tla_earlier, R.string.tla_do_earlier));
+        node.addAction(action(R.id.tla_later, R.string.tla_do_later));
+        node.addAction(action(R.id.tla_key_here, R.string.tla_do_key_here));
+        if (m.volume() >= 0f) {
+            node.addAction(action(R.id.tla_key_louder, R.string.tla_do_key_louder));
+            node.addAction(action(R.id.tla_key_quieter, R.string.tla_do_key_quieter));
+        }
+        node.addAction(action(R.id.tla_delete, R.string.tla_do_delete));
     }
 
     private void playhead(@NonNull AccessibilityNodeInfoCompat node) {
@@ -287,7 +362,7 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     private String words(@NonNull Stop s) {
         StringBuilder b = new StringBuilder();
         TimedItem it = s.item;
-        String name = it.getCaptionSpan() != null ? text(R.string.tla_captions) : place.name(s.key);
+        String name = it.getCaptionSpan() != null ? text(R.string.tla_captions) : place.name(s.id);
         if (s.strip != FILM) {
             b.append(name);
         } else if (FilmState.isGap(it.getClip())) {
@@ -297,13 +372,15 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             if (!name.isEmpty() && !name.equalsIgnoreCase(text(R.string.move_name_clip))) b.append(", ").append(name);
         }
         add(b, text(R.string.tla_when, time(startMs(s)), time(lengthMs(s))));
+        int keys = moments(s).size();
+        if (keys > 0) add(b, count(R.plurals.tla_keys, keys));
         if (it.isPayloadLocked()) add(b, text(R.string.tla_locked));
-        int others = others(s.key);
+        int others = others(s.id);
         if (others > 0) add(b, count(R.plurals.tla_together, others));
         Timeline tl = place.timeline();
         if (it.getAudioClip() != null && tl != null && !it.getAudioClip().isFreeOfFilm()
                 && Stitches.canTie(tl, it.getAudioClip())) add(b, text(R.string.tla_stitched));
-        String follows = host == null ? null : host.follows(s.key);
+        String follows = host == null ? null : host.follows(s.id);
         if (follows != null) add(b, text(R.string.tla_follows, follows));
         return b.toString();
     }
@@ -354,7 +431,13 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             seen.set(0, 0, Math.max(4, view.getWidth()), Math.max(4, view.getHeight()));
         }
         if (s == null) return new Rect(seen.left, seen.top, seen.left + 1, seen.top + 1);
-        RectF bar = s.item == null ? null : place.bar(s.key);
+        RectF bar = s.item == null ? null : place.bar(s.item.getId());
+        KeyMoments.Moment m = s.key < 0 ? null : moment(s);
+        if (m != null && bar != null) {
+            float half = KEY_HALF_DP * view.getResources().getDisplayMetrics().density, x = place.x(m.timeMs());
+            bar.left = x - half;
+            bar.right = x + half;
+        }
         RectF r = new RectF(bar != null ? bar : place.strip(s.strip));
         if (s.item == null && s.track != null && !s.track.getItems().isEmpty()) {
             RectF first = place.bar(s.track.getItems().get(0).getId());         // the heading is as high as its own lane
@@ -377,7 +460,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         view.post(() -> {
             Stop s = stop(number);
             if (s == null || s.item == null) return;
-            place.show(s.key, startMs(s));
+            KeyMoments.Moment m = s.key < 0 ? null : moment(s);
+            place.show(s.item.getId(), m == null ? startMs(s) : m.timeMs());
             invalidateVirtualView(number);
         });
     }
@@ -388,9 +472,10 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     protected boolean onPerformActionForVirtualView(int number, int action, @Nullable Bundle arguments) {
         Stop s = stop(number);
         if (s == null) return false;
-        if (s.key.equals(PLAYHEAD)) return movePlayhead(number, action);
+        if (s.id.equals(PLAYHEAD)) return movePlayhead(number, action);
         if (s.item == null || host == null || host.busy()) return false;
-        String id = s.key;
+        if (s.key >= 0) return actOnKey(number, s, action);
+        String id = s.id;
         if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
             host.pick(id);
             boolean on = place.isPicked(id);
@@ -420,6 +505,25 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         return true;
     }
 
+    private boolean actOnKey(int number, @NonNull Stop s, int action) {
+        KeyMoments.Moment m = moment(s);
+        if (m == null) return false;
+        if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
+            place.seek(m.timeMs());
+            invalidateVirtualView(number);
+            say(time(m.timeMs()));
+            return true;
+        }
+        String[] said = {null};
+        if (!host.keys(s.item, action == R.id.tla_delete, () -> said[0] = TimelineKeyAccess.act(view.getResources(), action,
+                m, place.playheadMs(), host.stepMs(), this::time))) return false;
+        if (said[0] == null) return false;
+        if (action != R.id.tla_delete) place.show(s.item.getId(), m.timeMs());
+        say(said[0]);
+        invalidateRoot();
+        return true;
+    }
+
     private void said(@NonNull String id, int way, long moved, int others, int along) {
         stops = null;
         Stop s = stops().get(id);
@@ -444,10 +548,10 @@ public final class TimelineAccess extends ExploreByTouchHelper {
     private void stayOnFirstHalf(int number, @NonNull String was, int strip, long fromMs) {
         if (stops().containsKey(was)) return;
         for (Stop s : stops().values()) {
-            if (s.item == null || s.strip != strip || startMs(s) != fromMs || numbers.containsKey(s.key)) continue;
+            if (s.item == null || s.strip != strip || startMs(s) != fromMs || numbers.containsKey(s.id)) continue;
             numbers.remove(was);
-            numbers.put(s.key, number);
-            keys.put(number, s.key);
+            numbers.put(s.id, number);
+            keys.put(number, s.id);
             return;
         }
     }

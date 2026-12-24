@@ -942,6 +942,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 () -> labSection, this::showSection, () -> scrubHeld || clipDragFrom >= 0);
         benchScroll.setVerticalScrollBarEnabled(false);
         benchBody = new LinearLayout(this);
+        com.fadcam.ui.TouchDelegates.growAll(benchBody, 48);
         benchBody.setOrientation(LinearLayout.VERTICAL);
         int pad = (int) (9 * d);
         benchBody.setPadding(pad, (int) (6 * d), pad, (int) (6 * d));
@@ -2431,7 +2432,6 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private View buildOnionBar(float d, int width) {
         // No header on this row: the label would cost as much as the content.
         FlowLayout bar = new FlowLayout(this);
-        com.fadcam.ui.TouchDelegates.growAll(bar, 48);
         bar.setPadding(0, (int) (4 * d), 0, 0);
         onionToggle = ichip("onion");
         onionToggle.setOnClickListener(v -> {

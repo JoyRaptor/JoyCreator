@@ -18,6 +18,9 @@ import java.util.List;
  */
 public final class RowKeys {
 
+    /** Keys this close together are one diamond. */
+    public static final long TOGETHER_MS = 66L;
+
     private RowKeys() {}
 
     /** {@code own}: the row's key set ({@code LayerRowRenderer.keyframeSetOf}); {@code text}: the row's text overlay. */

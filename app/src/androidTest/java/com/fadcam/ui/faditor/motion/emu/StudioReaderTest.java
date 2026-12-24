@@ -82,6 +82,7 @@ public final class StudioReaderTest {
             reads();
             playhead();
             picks();
+            keyframes();
             movesAndSplits();
             shot("end");
         }
@@ -175,6 +176,116 @@ public final class StudioReaderTest {
         check("one of a group picks the group", selected("ONE") && selected("voice") && said("Together with 1 other. Picked"), "" + said);
         shot("group-picked");
         check("picking changes nothing", undos() == steps, "" + (undos() - steps));
+    }
+
+    /** ACC-1h: a title's, a sound's and a film clip's keyframes, heard, come to and changed. */
+    private void keyframes() throws Exception {
+        onMain(() -> {
+            com.fadcam.ui.faditor.keyframe.KeyframeSet k = title("THREE").getKeyframes();
+            com.fadcam.ui.faditor.keyframe.Easing e = com.fadcam.ui.faditor.keyframe.Easing.LINEAR;
+            k.getOrCreate("x").put(0, .2f, e);
+            k.getOrCreate("x").put(600, .8f, e);
+            k.getOrCreate("scale").put(600, 1.5f, e);
+            clip(a, "voice").setVolumeKeyframes(Arrays.asList(new AudioClip.VolumeKeyframe(0, 1f), new AudioClip.VolumeKeyframe(1000, .5f)));
+            Clip beach = timeline(a).getClip(1);
+            beach.setOpacityKeyframes(Arrays.asList(new Clip.OpacityKeyframe(0, 0f), new Clip.OpacityKeyframe(1000, 1f)));
+            beach.getOrCreateSpineTransform().getOrCreate("rotation").put(2000, 20f, e);
+            t.invalidate();
+        });
+        String start = keys();
+        int steps = undos();
+        check("a thing says how many keyframes it has", has(words(), "THREE. Starts at 4 seconds, 1 second long. 2 keyframes"), "" + words());
+        check("only a picked thing's are stops of their own", !has(words(), "Keyframe 1 of 2, position"), "" + words());
+        press("THREE");
+        List<String> all = words();
+        for (String s : all) if (s.contains("eyframe")) MotionEmu.log("SAYS  " + s);
+        check("then each comes right after it, by what it holds and when",
+                at(all, "Keyframe 1 of 2, position. At 4 seconds") == at(all, "THREE") + 1
+                && at(all, "Keyframe 2 of 2, position and size. At 4.6 seconds") == at(all, "THREE") + 2, "" + all);
+        shot("title-keyframes");
+        press("Keyframe 2 of 2");
+        check("a press goes to it", playheadMs() == 4600 && said("4.6 seconds"), playheadMs() + " " + said);
+
+        said.clear();
+        ask("Keyframe 2 of 2", "Earlier");
+        check("a step earlier is a tenth of a second, for all it holds", keys().contains("THREE x0,500 scale500"), keys());
+        check("and its time is said", said("Moved to 4.5 seconds"), "" + said);
+        one("moving a title's keyframe", start, steps, this::keys);
+
+        said.clear();
+        ask("Keyframe 1 of 2", "Earlier");
+        check("the first cannot leave its title", said("No room to go earlier") && undos() == steps && keys().equals(start), said + " " + keys());
+
+        seek(4300);
+        ask("Keyframe 2 of 2", "Bring to the playhead");
+        check("brought to the playhead", keys().contains("THREE x0,300 scale300"), keys());
+        one("bringing it there", start, steps, this::keys);
+
+        said.clear();
+        ask("Keyframe 2 of 2", "Delete");
+        check("deleted, and said", keys().contains("THREE x0 ") && said("Deleted"), keys() + said);
+        one("deleting a title's keyframe", start, steps, this::keys);
+
+        press("Film clip 2 of 3");
+        check("a film clip's too", has(words(), "Keyframe 1 of 3, opacity. At 3 seconds") && has(words(), "Keyframe 3 of 3, rotation. At 5 seconds"), "" + words());
+        ask("Keyframe 2 of 3", "Later");
+        check("moved with the clip's own clock", keys().contains("film 0,1100 rotation2000"), keys());
+        one("moving a clip's keyframe", start, steps, this::keys);
+        ask("Keyframe 3 of 3", "Delete");
+        check("its turn is gone", keys().contains("film 0,1000 ;"), keys());
+        one("deleting a clip's keyframe", start, steps, this::keys);
+        shot("clip-keyframes");
+
+        press("voice");
+        said.clear();
+        check("a sound's volume is heard", has(words(), "Keyframe 2 of 2, volume. At 1.5 seconds. Volume 50 percent"), "" + words());
+        ask("Keyframe 2 of 2", "Louder");
+        check("louder by a tenth", keys().contains("voice 0=100,1000=60") && said("Volume 60 percent"), keys() + said);
+        one("a louder keyframe", start, steps, this::keys);
+        ask("Keyframe 2 of 2", "Later");
+        check("a sound's keyframe moves", keys().contains("voice 0=100,1100=50"), keys());
+        one("moving a sound's keyframe", start, steps, this::keys);
+
+        onMain(() -> {                                              // as it was, for what follows
+            for (String n : new String[]{"x", "scale"}) title("THREE").getKeyframes().removeProperty(n);
+            clip(a, "voice").setVolumeKeyframes(new ArrayList<>());
+            timeline(a).getClip(1).setOpacityKeyframes(new ArrayList<>());
+            timeline(a).getClip(1).setSpineTransform(null);
+            t.invalidate();
+        });
+    }
+
+    private TextOverlayItem title(String text) {
+        for (TextOverlayItem o : timeline(a).getTextOverlays()) if (text.equals(o.getText())) return o;
+        throw new AssertionError("no " + text);
+    }
+
+    /** Every keyframe there is, as kept in the project. */
+    private String keys() {
+        StringBuilder b = new StringBuilder();
+        onMain(() -> {
+            b.append("THREE ");
+            tracks(b, title("THREE").getKeyframes());
+            b.append("; film ");
+            List<String> at = new ArrayList<>();
+            for (Clip.OpacityKeyframe k : timeline(a).getClip(1).getOpacityKeyframes()) at.add("" + k.timeMs);
+            b.append(String.join(",", at)).append(' ');
+            tracks(b, timeline(a).getClip(1).getSpineTransform());
+            b.append("; voice ");
+            at.clear();
+            for (AudioClip.VolumeKeyframe k : clip(a, "voice").getVolumeKeyframes()) at.add(k.timeMs + "=" + Math.round(k.volume * 100));
+            b.append(String.join(",", at));
+        });
+        return b.toString();
+    }
+
+    private static void tracks(StringBuilder b, com.fadcam.ui.faditor.keyframe.KeyframeSet set) {
+        if (set == null) return;
+        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack k : set.tracks()) {
+            List<String> at = new ArrayList<>();
+            for (com.fadcam.ui.faditor.keyframe.Keyframe f : k.keyframes) at.add("" + f.timeMs);
+            if (!at.isEmpty()) b.append(k.property).append(String.join(",", at)).append(' ');
+        }
     }
 
     private void movesAndSplits() throws Exception {
@@ -351,13 +462,15 @@ public final class StudioReaderTest {
 
     // ── what is so ───────────────────────────────────────────────────────────────────────────────────────────────
 
-    private void one(String what, String start, int steps) throws Exception {
+    private void one(String what, String start, int steps) throws Exception { one(what, start, steps, this::state); }
+
+    private void one(String what, String start, int steps, java.util.function.Supplier<String> now) throws Exception {
         check(what + " is one step", undos() == steps + 1, (undos() - steps) + " steps");
         for (int i = 0; i < 4 && undos() > steps; i++) {
             onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
             Thread.sleep(1500);
         }
-        check("Undo takes back " + what, start.equals(state()), state() + " was " + start);
+        check("Undo takes back " + what, start.equals(now.get()), now.get() + " was " + start);
     }
 
     private int undos() { return ((UndoManager) field(a, "undoManager")).getUndoCount(); }

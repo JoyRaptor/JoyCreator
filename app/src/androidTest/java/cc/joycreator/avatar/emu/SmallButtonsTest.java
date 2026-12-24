@@ -100,10 +100,11 @@ public class SmallButtonsTest extends EdgeChecks {
     private void bubble() throws Exception {
         ChatAssistantActivity a = open(ChatAssistantActivity.class, new Intent().putExtra(ChatAssistantActivity.EXTRA_ROOM, "LIBRARY"));
         Emu.sleep(2500);
-        ui(() -> { say(a, "addUserMessage", "TEST yours"); say(a, "addBotMessage", "TEST his"); return null; });
+        Object chat = get(a, "pane");
+        ui(() -> { say(chat, "addUserMessage", "TEST yours"); say(chat, "addBotMessage", "TEST his"); return null; });
         Emu.sleep(2500);
         shot("joybot");
-        View list = (View) get(a, "messagesContainer");
+        View list = (View) get(chat, "messagesContainer");
         float dp = app.getResources().getDisplayMetrics().density;
         for (String word : new String[]{"TEST yours", "TEST his"}) {
             ViewGroup holder = (ViewGroup) find(list, v -> v instanceof ViewGroup && ((ViewGroup) v).getChildCount() > 1

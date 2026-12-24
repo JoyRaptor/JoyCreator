@@ -25,12 +25,14 @@ public final class MomentRepair {
 
     /** The end of a picture's name while it is being written. */
     static final String PART = ".part";
-    /** Longer ago than this, and no recording is busy with it. */
-    private static final long LIVE_MS = 12_000;
+    /** A picture is written in far less than this. */
+    private static final long WRITING_MS = 12_000;
 
     public static void run(Context c) {
         ForensicsDatabase db = ForensicsDatabase.getInstance(c);
-        db.aiEventDao().closeLeftOpen(System.currentTimeMillis() - LIVE_MS);
+        for (String uid : db.aiEventDao().openUids()) {
+            if (!DigitalForensicsEventRecorder.FOLLOWED.contains(uid)) db.aiEventDao().close(uid);
+        }
         File ext = c.getExternalFilesDir(null);
         if (ext == null) return;
         Set<String> listed = new HashSet<>(db.aiEventSnapshotDao().getAllUids());
@@ -45,7 +47,7 @@ public final class MomentRepair {
 
     private static boolean listAgain(ForensicsDatabase db, File f, Set<String> listed) {
         if (f.getName().endsWith(PART)) {
-            if (System.currentTimeMillis() - f.lastModified() > LIVE_MS) f.delete();
+            if (System.currentTimeMillis() - f.lastModified() > WRITING_MS) f.delete();
             return false;
         }
         MomentRules.PictureName n = MomentRules.PictureName.read(f.getName());

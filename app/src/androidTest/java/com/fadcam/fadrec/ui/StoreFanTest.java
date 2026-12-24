@@ -40,7 +40,7 @@ public class StoreFanTest {
         shell("settings put global sysui_demo_allowed 1");
         shell("cmd overlay enable com.android.internal.systemui.navbar.gestural");
         sleep(4000);
-        FanLook.prefs(rig.app).edit().putBoolean(FanLook.FAN, true).commit();
+        FanLook.prefs(rig.app).edit().putBoolean(FanLook.FAN, true).commit(); com.fadcam.SharedPreferencesManager.getInstance(rig.app).setMenuAutoPauseEnabled(false);  // his switch: the take runs on while the fan is open
         rig.fan = true;
         shell("input keyevent 3");
         rig.layFloor();

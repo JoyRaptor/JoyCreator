@@ -100,7 +100,7 @@ abstract class StoreScreens extends EdgeChecks {
             if (who[0] == null) { tap(root, "+ Character"); Emu.sleep(2000); Emu.tapText("Topps", 15_000); Emu.sleep(4000); who[0] = String.valueOf(ui(() -> call(room, "selected"))); }
             ui(() -> {
                 if (!wide) sc.shape("1:1");
-                sc.item(who[0]).put("s", 2.3).put("x", wide ? -140 : -60);
+                sc.item(who[0]).put("s", 1.85).put("x", wide ? 640 : 800).put("y", 1035);   // the stage is 1920 x 1080, the square frame its middle
                 call(room, "select", who[0]);
                 call(room, "edited");
                 return null;
@@ -204,9 +204,9 @@ abstract class StoreScreens extends EdgeChecks {
     void titles() throws Exception {
         app.getSharedPreferences("textlab", Context.MODE_PRIVATE).edit().putBoolean("simple", true).commit();
         rests = false;                              // the little pictures of the looks are the point here: they are waited for
-        for (String look : Emu.arg("titles", "gold-crown,blaze").split(",")) step(look, () -> {
+        for (String look : Emu.arg("titles", "blaze").split(",")) step(look, () -> {
             TextLabActivity a = open(TextLabActivity.class, new Intent().putExtra("lookId", look).putExtra("words", WORDS));
-            for (int i = 1; i <= Integer.parseInt(Emu.arg("waits", "5")); i++) {
+            for (int i = 1; i <= Integer.parseInt(Emu.arg("waits", "11")); i++) {
                 Emu.sleep(60_000);
                 take("title_" + look + "_" + i);
             }

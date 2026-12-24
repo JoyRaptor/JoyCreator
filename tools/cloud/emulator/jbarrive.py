@@ -1,4 +1,4 @@
-"""JBR-1: someone arrives in JoyBrush with their brushes from Photoshop, Procreate and Krita.
+"""BRA-1: someone arrives in JoyBrush with their brushes from Photoshop, Procreate and Krita.
 
   python3 jbarrive.py <walk> [<walk> ...]    walks: sets, twice, broken, find, big
 
@@ -97,7 +97,7 @@ def walk_sets():
         check(s.startswith("Added"), "%s comes in: %s" % (name, s))
         shot("said " + name)
         n = ui()
-        if find("Imported brushes", n):
+        if find("Find a brush", n):
             say("INFO", "%s: the drawer opened by itself on what came in" % name)
         else:
             say("INFO", "%s: nothing shows where they are" % name)
@@ -120,7 +120,7 @@ def walk_broken():
     check(bool(s) and "Exception" not in s, "a file cut off half way: " + s)
     step("broken file", look=True)
     s = bring("All sets.zip")
-    check(s.startswith("Added 28"), "a zip of three sets: " + s)
+    check(s.startswith("Added 28") or "already" in s, "a zip of three sets (all there already when `sets` ran before): " + s)
     step("zip of sets", look=True)
     down("zip")
 
@@ -136,7 +136,8 @@ def walk_find():
         return
     tap_xy(field.cx, field.cy)
     time.sleep(3)
-    step("find open", look=True)
+    n = step("find open", look=True)
+    check(not find("tap again for the smudge", n), "the tool strip does not show through the drawer")
     sh("input text leaf")
     time.sleep(6)
     n = step("find leaf", look=True)

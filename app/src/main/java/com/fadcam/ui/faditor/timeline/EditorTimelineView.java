@@ -11186,8 +11186,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             longPressHandler.removeCallbacks(longPressRunnable);
             cancelMasterHeaderLongPress();
             clearTrimEdgePreview();
-            tapTransition(downTransition);
-            if (listener != null) listener.onPlayheadDragFinished();
+            tapTransition(downTransition);  // the playhead has not moved: saying it had would select the clip under it
             getParent().requestDisallowInterceptTouchEvent(false);
             return true;
         }

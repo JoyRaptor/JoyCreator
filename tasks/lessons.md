@@ -1496,3 +1496,6 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
 - **2026-12-24 (stu-hunt, awkward sound):** (1) `-ac 1` is not harmless: sides that run against each other cancel to silence, with no error
   anywhere. Check what a mixdown leaves, not just that it ran. (2) A filter chain that is fine at normal loudness can blow up on sound over full
   scale (FFmpeg's `deesser`). Try every chain with far too loud sound. (3) A test helper named `wait(long)` does not compile: Object has it.
+- **2026-12-24 (stu-hunt, progress bars):** fixed shares for the steps of a long job are a guess that no phone matches: keep what each
+  step really cost (work per second of sound), learn from every run, and take both the estimate and the bar from it.
+- **2026-12-24 (stu-hunt, drawers):** `getMinimumWidth()` is not what `TextView.setMinWidth` sets (it was 0): measure the view.

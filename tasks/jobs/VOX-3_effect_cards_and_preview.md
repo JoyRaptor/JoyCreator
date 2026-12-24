@@ -17,6 +17,8 @@ switch before and after, and only then run the whole clip, with the card showing
       "After noise removal" that switches with the sound. Never a greyed second one. If two-up reads better on the
       Note 9, it becomes a setting (unsure calls become settings).
 - [x] **VOX-3d time:** before Apply on a long clip, say how long the full run will take, from the preview's own speed.
+      **12-24, wrong on the Note 9 and put right:** saving is a third of the work and the bar gave it 8 %; the estimate stretched the
+      preview's start-up time too. `audio/StepCosts` now keeps what each step costs on this phone, per second of sound.
 - [x] **VOX-3e Do it all:** the do-everything chain gets the same preview.
 - [ ] Dialog kit and design language followed (glass card, greys fade and colour guides, hover labels on every button).
 - [ ] STATE.md row updated (voice clean-up entry), phone-queue look on the Note 9, owner try.

@@ -25,6 +25,22 @@ function Add-Check([bool]$good, [string]$what, [string]$why = "") {
 function Invoke-Phone { & $ph @args 2>&1 | Out-String }
 function Save-Shot([string]$n) { Invoke-Phone shot (Join-Path $Out "$n.png") | Out-Null }
 
+# The phone's own status bar sometimes stays spread over the whole screen, unseen, and swallows every tap (12-23).
+function Test-BarStuck {
+    $bar = ((Invoke-Phone adb shell dumpsys input) -split "`r?`n") | Where-Object { $_ -match "name='Window\{\w+ u0 StatusBar\}'" } | Select-Object -First 1
+    if ("$bar" -match 'touchableRegion=\[0,0\]\[\d+,(\d+)\]') { return ([int]$Matches[1] -gt 800) }
+    return $false
+}
+function Free-Touch {
+    for ($r = 0; $r -lt 4; $r++) {
+        if (-not (Test-BarStuck)) { return $true }
+        Add-Result "INFO the phone's status bar lies over the whole screen and takes every tap: drawn down and up again"
+        Invoke-Phone shell-write cmd statusbar expand-notifications | Out-Null; Start-Sleep 2
+        Invoke-Phone shell-write cmd statusbar collapse | Out-Null; Start-Sleep 3
+    }
+    return (-not (Test-BarStuck))
+}
+
 # -- his words, from the log and from the screen --
 function Clear-Heard { Invoke-Phone adb logcat -b main -c | Out-Null; Start-Sleep -Milliseconds 700 }
 function Get-Heard { return (Invoke-Phone adb logcat -d -s JoybotSay:I JoybotHelp:I JoybotDone:I) }
@@ -113,6 +129,9 @@ try {
     if ($vol -notmatch 'streamVolume:0') { Add-Result "FAIL setup: the phone is not silent; nothing run"; exit 0 }
     Invoke-Phone adb logcat -b crash -c | Out-Null
 
+    Invoke-Phone key KEYCODE_HOME | Out-Null; Start-Sleep 2
+    if (-not (Free-Touch)) { Add-Result "FAIL setup: the phone's status bar takes every tap; nothing run"; exit 0 }
+
     # A crash report still waiting from another check stands in front of everything: kept with the results, then put away.
     $old = Invoke-Phone adb shell run-as $pkg cat files/crash/pending.txt
     if ($old -match 'crash report') {
@@ -165,7 +184,12 @@ try {
         $again = Wait-Screen 'Drawers are now \d+% see-through' 20
         Add-Check ($again -and $again.Text -eq $card.Text) "settings: the Undo had put it back" "$($again.Text)"
         Tap-Button "Undo" | Out-Null
-        Start-Sleep 2
+        if (-not (Wait-Screen '^Undone')) {
+            # never left changed: "more" is ten more, so what the phone had is ten less than the first card said
+            $had = [int]([regex]::Match($card.Text, '(\d+)%').Groups[1].Value) - 10
+            Send-Words "make the drawers $had% see through" "STUDIO" $here
+            Add-Result "INFO settings: put back by asking: $((Wait-Screen 'Drawers are now \d+% see-through' 25).Text)"
+        }
     }
 
     # -- 3. the app closed in the middle of a job --

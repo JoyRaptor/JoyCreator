@@ -203,6 +203,8 @@ public final class StudioWebCardsTest {
     /** The card in the preview is ready, whole and with its picture, after it was loaded again. */
     private static void fits(FaditorEditorActivity a) throws Exception {
         String said = ask(a);
+        // a busy phone takes longer to draw the page again; a card that stays hidden still fails
+        for (int i = 0; i < 20 && "\"unseen\"".equals(said); i++) { Thread.sleep(500); said = ask(a); }
         MotionEmu.log("preview: stage % of the view and picture width " + said);
         assertEquals("the card fits the preview, with its picture", "\"100 64\"", said);
     }

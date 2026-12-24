@@ -48,7 +48,7 @@ seed_picture_project() {
     settle 3
     tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
     settle 4
-    tap_text "Blank audio project" >/dev/null 2>&1 || { shot seed_no_blank; return 1; }
+    tap_text "Record, or bring in a sound" >/dev/null 2>&1 || { shot seed_no_blank; return 1; }
     settle 10
     # the picker is needed from here on (it was switched off only to skip the first-run folder step)
     adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true; adb shell pm enable com.google.android.documentsui >/dev/null 2>&1 || true

@@ -72,7 +72,7 @@ adb shell am force-stop "$PKG"
 through_intro
 settle 3
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 10
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 10
 tap_text "Untitled" >/dev/null 2>&1; settle 4
 shot studio_rename_closed
 adb shell input tap 450 1780; settle 5; note_kbd studio_rename_project

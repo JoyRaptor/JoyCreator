@@ -15,7 +15,7 @@ make_test_png /tmp/joy_small.png; adb push /tmp/joy_small.png "$F/Images/Small p
 adb shell "dd if=/dev/urandom of='$F/Images/Big picture.png' bs=1024 count=4096" >/dev/null 2>&1
 adb shell "dd if=/dev/urandom of='$F/Images/Middle picture.png' bs=1024 count=600" >/dev/null 2>&1
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 14
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 14
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9
 tap_text "Open the library" >/dev/null 2>&1; settle 8
 shot library_newest

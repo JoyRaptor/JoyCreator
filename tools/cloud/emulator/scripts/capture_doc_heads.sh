@@ -11,7 +11,7 @@ adb push "$HERE_LIB/doc_talk.md" "$F/$N.md" >/dev/null
 adb shell am force-stop "$PKG"; launch_app; settle 9
 tap_text "Studio" >/dev/null 2>&1; settle 4
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 10
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 10
 tap_text "=Add" >/dev/null 2>&1; settle 3
 tap_text "=Document" >/dev/null 2>&1 || tap_text "Document" >/dev/null 2>&1; settle 6
 tap_text "$N" >/dev/null 2>&1; settle 25; shot drawer

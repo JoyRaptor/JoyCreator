@@ -3,7 +3,7 @@
 through_intro
 settle 3
 tap_text "Start one" >/dev/null 2>&1; settle 5
-tap_text "Blank audio project" >/dev/null 2>&1; settle 10
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 10
 shot project
 dump project
 python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40

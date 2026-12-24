@@ -30,7 +30,7 @@ inside > "$OUT/folder_0.txt"; cat "$OUT/folder_0.txt"
 adb shell am force-stop "$PKG"; settle 2; launch_app; settle 10
 for g in "Got it" "Not now" "Skip" "Close" "Maybe later"; do tap_text "=$g" >/dev/null 2>&1 && settle 2; done
 tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 14
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 14
 shot project_made
 adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q FaditorEditorActivity \
     && say "PASS the Studio editor opened on a new project" || say "FAIL the Studio editor did not open (project_made)"

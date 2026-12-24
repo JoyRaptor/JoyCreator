@@ -71,7 +71,7 @@ case "$w" in */.*) seen "TEST kill" && say "PASS it is listed in Recently delete
 
 # 4 ---------------------------------------------------------------------------
 adb shell am force-stop "$PKG"; launch_app; settle 9
-tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 3; tap_text "Blank audio project" >/dev/null 2>&1; settle 12; key 4; settle 6
+tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 3; tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 12; key 4; settle 6
 before=$(adb shell "run-as $PKG ls files/faditor/projects" | tr -d '\r' | wc -l)
 adb shell mv "$F" "${F}_away"; settle 2
 overlay library 8; shot folder_gone_library; listing folder_gone_library

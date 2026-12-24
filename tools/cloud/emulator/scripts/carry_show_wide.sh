@@ -52,7 +52,7 @@ adb shell am force-stop "$PKG"; settle 3; launch_app; settle 10
 for label in "Start creating" "Got it"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 no_anr
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 14; shot project_exists
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 14; shot project_exists
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9
 no_anr
 # new_board: Joybot > Create something > Drawing or painting > Square (an image board with Export this board)

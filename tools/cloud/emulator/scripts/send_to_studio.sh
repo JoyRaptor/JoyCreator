@@ -8,7 +8,7 @@ settle 3
 choose_folder || echo "choose_folder stopped early"
 # an existing project
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 14; shot project_exists
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 14; shot project_exists
 # a board
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9
 tap_text "Joybot" >/dev/null 2>&1 || tap 1020 105; settle 4

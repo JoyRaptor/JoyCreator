@@ -48,7 +48,7 @@ adb push /tmp/sound_only.wav /sdcard/Download/sound_only.wav >/dev/null
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
 settle 4
-if tap_text "Blank audio project" >/dev/null 2>&1; then
+if tap_text "Record, or bring in a sound" >/dev/null 2>&1; then
     settle 10
     tap_text "=Add" >/dev/null 2>&1; settle 3
     tap_text "Music or sound" >/dev/null 2>&1; settle 5

@@ -22,7 +22,7 @@ adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1 || tr
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 10
 for label in "Start creating" "Got it"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 14
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 14
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 10
 shot lobby
 dump lobby

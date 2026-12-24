@@ -46,7 +46,7 @@ lobby() { adb shell am force-stop "$PKG"; settle 2; launch_app; settle 10; dismi
 # Studio, the user's way: the lobby's Start one > Blank audio project
 lobby
 tap_text "=Start one" >/dev/null 2>&1 || tap_text "=New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1
+tap_text "Record, or bring in a sound" >/dev/null 2>&1
 wing studio
 adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -q FaditorEditorActivity \
     && say "PASS studio: the editor is the screen in front" || say "FAIL studio: the editor did not open"

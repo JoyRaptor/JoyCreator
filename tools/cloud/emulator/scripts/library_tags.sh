@@ -21,7 +21,7 @@ adb shell "echo '{\"name\":\"Teal orange\"}' > '$F/Supplies/Packs/Film titles/Lo
 # a project to tag
 make_test_png /tmp/joy_test_pic.png; adb push /tmp/joy_test_pic.png /sdcard/Download/joy_test_pic.png >/dev/null
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1; settle 4
-tap_text "Blank audio project" >/dev/null 2>&1; settle 14
+tap_text "Record, or bring in a sound" >/dev/null 2>&1; settle 14
 shot project_made
 adb shell am force-stop "$PKG"; settle 3; launch_app; settle 9
 tap_text "Open the library" >/dev/null 2>&1; settle 6

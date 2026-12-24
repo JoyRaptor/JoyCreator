@@ -108,7 +108,7 @@ has "Start one" || has "=New" || { launch_app; settle 8; }
 snap lobby
 tap_text "Start one" >/dev/null 2>&1 || tap_text "New" >/dev/null 2>&1
 settle 4
-tap_text "Blank audio project" >/dev/null 2>&1 || { snap seed_no_blank; echo "no Blank audio project"; }
+tap_text "Record, or bring in a sound" >/dev/null 2>&1 || { snap seed_no_blank; echo "no Blank audio project"; }
 settle 10
 for k in 1 2; do tap_text "Got it" >/dev/null 2>&1; settle 1; done
 snap blank_project

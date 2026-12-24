@@ -66,6 +66,13 @@ public class DrawerPlaceTest {
         eq("placing, half a tablet (under 840): phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, false, 736, 500, 60, 300));
         eq("placing, phone: phone drawer", Place.DROP, DrawerPlace.choosePlacing(A, true, 548, 300, 0, 100));
         eq("placing, Always beside: beside", Place.DESK, DrawerPlace.choosePlacing(B, false, 736, 500, 60, 300));
+        // A phone on its side, the picture in its small window (829 dp wide, the window 540 to 820): the drawer stands beside it
+        eq("small window, room beside it: beside", Place.DESK, DrawerPlace.chooseBesideWindow(A, false, 829, 829, 360, 540, 820, Place.DROP));
+        eq("small window on the left", Place.DESK, DrawerPlace.chooseBesideWindow(A, false, 829, 829, 360, 10, 290, Place.DROP));
+        eq("small window, his column switch on", Place.COLUMN, DrawerPlace.chooseBesideWindow(A, true, 829, 829, 360, 540, 820, Place.DROP));
+        eq("small window in the middle, no room either side: as before", Place.DROP, DrawerPlace.chooseBesideWindow(A, false, 829, 829, 360, 280, 560, Place.DROP));
+        eq("small window, Always drop down: respected", Place.DROP, DrawerPlace.chooseBesideWindow(D, false, 829, 829, 360, 540, 820, Place.DROP));
+        eq("small window, a phone upright: as before", Place.DROP, DrawerPlace.chooseBesideWindow(A, false, 411, 411, 360, 100, 400, Place.DROP));
 
 
         // The picture floating in its small window: a drawer opened on top of it (a phone held sideways, 12-23).

@@ -88,6 +88,62 @@ public final class StudioTwoTapsTest {
         }
     }
 
+    /**
+     * Pairs on a sound that is picked already, over and over, the app busy for a while after the first press, the first
+     * lift or the second press (12-24: one pair in a few opened nothing). Every pair opens the drawer.
+     */
+    @Test public void everyPairOpensTheDrawer() throws Exception {
+        FaditorProject p = new FaditorProject("TEST-twotaps-many");
+        File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_twotaps.png");
+        Bitmap b = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888);
+        b.eraseColor(0xFF28963C);
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        Clip c = new Clip(Uri.fromFile(f), 3_600_000);
+        c.setImageClip(true);
+        c.setInPointMs(0);
+        c.setOutPointMs(6000);
+        p.getTimeline().addClip(c);
+        AudioClip s = sound("song", "s", 0, 5000, true);
+        p.getTimeline().addAudioClip(s, false);
+        StringBuilder missed = new StringBuilder();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            a = activity(sc);
+            Thread.sleep(5000);
+            t = (EditorTimelineView) field(a, "editorTimeline");
+            onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 2500L));
+            onMain(() -> t.selectLayerItemById(s.getId()));
+            Thread.sleep(1500);
+            int[][] busy = {{-1, 0}, {0, 300}, {0, 600}, {1, 300}, {1, 600}, {2, 300}, {2, 600}};
+            for (int round = 0; round < 3; round++) for (int[] when : busy) {
+                assertFalse("closed before the pair", showing());
+                float[] at = middle(s.getId());
+                String what = "round " + round + ", " + (when[0] < 0 ? "not busy" : "busy " + when[1] + " ms after "
+                        + new String[]{"the first press", "the first lift", "the second press"}[when[0]]);
+                android.util.Log.d("TWOTAPS", "pair: " + what);
+                for (int i = 0; i < 4; i++) {
+                    long now = SystemClock.uptimeMillis();
+                    if (i % 2 == 0) downAt = now;
+                    put(downAt, now, i % 2 == 0 ? MotionEvent.ACTION_DOWN : MotionEvent.ACTION_UP, at, i == when[0]);
+                    if (i == when[0]) {
+                        long ms = when[1];
+                        new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> SystemClock.sleep(ms));
+                    }
+                    Thread.sleep(i % 2 == 0 ? 50 : 80);
+                }
+                Thread.sleep(2000);
+                boolean open = showing();
+                MotionEmu.log("two-taps many, " + what + ": drawer " + (open ? "open" : "closed"));
+                if (!open) missed.append("; ").append(what);
+                onMain(() -> { if (open) ((ObjectDrawer) field(a, "objectDrawer")).hide(); t.picked().setPicking(false); });
+                Thread.sleep(800);
+            }
+            StudioSoundOnlyTest.shot(p, "many");
+        }
+        assertTrue("every pair opens the drawer; missed" + missed, missed.length() == 0);
+    }
+
+    private long downAt;
+
     private boolean showing() {
         boolean[] is = new boolean[1];
         onMain(() -> {

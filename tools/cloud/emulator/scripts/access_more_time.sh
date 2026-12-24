@@ -5,7 +5,7 @@
 through_intro; settle 2
 bar_after() { # bar_after <seconds> <picture>: is the bar still there?
     adb shell am force-stop "$PKG"; sleep 1
-    adb shell am start -W -n "$PKG/com.fadcam.ui.dialogkit.DialogBenchActivity" --es open undo >/dev/null
+    adb shell am start -W -n "$PKG/com.fadcam.ui.dialogkit.DialogBenchActivity" --es kind undo >/dev/null
     sleep "$1"
     adb shell am broadcast -n "$PKG/com.fadcam.debug.ViewTreeDumpReceiver" --es out t.xml --ez all true >/dev/null
     adb exec-out run-as "$PKG" cat files/viewtree/t.xml > /tmp/t.xml

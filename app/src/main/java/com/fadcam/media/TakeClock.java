@@ -47,6 +47,12 @@ public final class TakeClock {
         return restingSince >= 0 && moment >= restingSince ? Long.MAX_VALUE : moment;
     }
 
+    /** How long after a pause began this moment is, in milliseconds; 0 = it is in the film. */
+    public synchronized long into(long moment) {
+        for (long[] r : rests) if (moment >= r[0] && moment < r[1]) return (moment - r[0]) / 1_000_000 + 1;
+        return restingSince >= 0 && moment >= restingSince ? (moment - restingSince) / 1_000_000 + 1 : 0;
+    }
+
     /** Not in a pause; what was before the take counts as its beginning. */
     public synchronized boolean in(long moment) { return moment < start || nextIn(moment) == moment; }
 

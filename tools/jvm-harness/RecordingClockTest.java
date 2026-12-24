@@ -21,9 +21,9 @@ public final class RecordingClockTest {
             c.start();
             RecordingClock.Stream s = film == 0 ? null : c.newStream();
             List<Long> written = new ArrayList<>(), waiting = new ArrayList<>();
-            long begin = System.nanoTime(), lastBefore = 0, inPause = 0, resumed = 0;
+            long begin = System.nanoTime(), lastBefore = 0, inPause = 0, onItsWay = 0, last = 0;
             for (int i = 0; i < 24; i++) {
-                if (i == 12) { c.pause(); nap(150); inPause = System.nanoTime() / 1000; waiting.add(inPause); nap(150); c.resume(); resumed = System.nanoTime(); nap(5); }
+                if (i == 12) { c.pause(); nap(30); onItsWay = System.nanoTime() / 1000; waiting.add(onItsWay); nap(270); inPause = System.nanoTime() / 1000; waiting.add(inPause); nap(150); c.resume(); nap(5); }
                 long p = System.nanoTime() / 1000;
                 if (i == 11) lastBefore = p;
                 waiting.add(p);
@@ -33,11 +33,13 @@ public final class RecordingClockTest {
                     long p0 = waiting.remove(0);
                     if (p0 == inPause) check(at < 0, which + "a picture from the pause is no part of the film");
                     else written.add(at);
+                    if (p0 == onItsWay) check(at > last && at - last < 60_000, which + "one the encoder had taken already when the pause began is the last before it");
+                    if (at >= 0) last = at;
                     if (p0 == lastBefore) check(Math.abs(at - (lastBefore - begin / 1000)) < 3000, which + "one from just before the pause keeps its place, though it arrives after it (" + at + ")");
                 }
             }
-            check(forward(written) && written.size() == 24, which + "no picture stands before the one before it (" + written.size() + ")");
-            long gap = written.get(12) - written.get(11);
+            check(forward(written) && written.size() == 25, which + "no picture stands before the one before it (" + written.size() + ")");
+            long gap = written.get(13) - written.get(11);
             check(gap > 0 && gap < 40_000, which + "the pause is gone from the film (" + gap / 1000 + " ms between the pictures around it)");
         }
         System.out.println("RecordingClockTest: " + pass + " passed, " + fail + " failed");

@@ -12,6 +12,6 @@ java -cp "$OUT" com.fadcam.media.TakeTimesTest || exit 1
 CLOCK="${CLOCK:-app/src/main/java/com/fadcam/fadrec/encoding/RecordingClock.java}"
 mkdir -p "$OUT/clock"
 javac -nowarn -encoding UTF-8 -d "$OUT/clock" -cp "$OUT" \
-  $(find tools/jvm-harness/stubs-taketimes -name '*.java') "$CLOCK" tools/jvm-harness/RecordingClockTest.java 2>&1 | grep -v "^Note" ; [ -f "$OUT/clock/com/fadcam/fadrec/encoding/RecordingClockTest.class" ] || exit 1
+  tools/jvm-harness/stubs/com/fadcam/FLog.java $(find tools/jvm-harness/stubs-taketimes -name '*.java') "$CLOCK" tools/jvm-harness/RecordingClockTest.java 2>&1 | grep -v "^Note" ; [ -f "$OUT/clock/com/fadcam/fadrec/encoding/RecordingClockTest.class" ] || exit 1
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*) SEP=";";; esac
 java -cp "$OUT/clock$SEP$OUT" com.fadcam.fadrec.encoding.RecordingClockTest || exit 1

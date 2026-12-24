@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 316 points**
+**Total open: 314 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
-| App-wide UI | 37 |
+| App-wide UI | 35 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **316** |
+| **Total** | **314** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 161.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 159.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -264,7 +264,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (37)
+## App-wide UI (35)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -294,8 +294,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | ACC-1a | Studio's timeline has no name and no clip on it can be found or picked by a screen reader (one drawn picture): name the clips, layers and playhead, and let them be picked | 5 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1b | Avatar: the head pad, the take strip and the stage work only by finger; TitleScreen's light pad too | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1c | Words still cut at the phone's biggest text: Studio drawers' slider names (Pos X, Scale, Level) and some Settings notes | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Studio's transport row 29 dp, Detect's menu 24, Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30) | 3 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1c | Words still cut at the phone's biggest text: some Settings notes (Studio drawers' slider names fixed 12-23) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
+| ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30; Studio's play row and Detect's menu done 12-23) | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not looked at yet: the labs' own screens and the later first-run pages, sound told in writing, and real TalkBack on a real phone | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 
@@ -1129,3 +1129,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 NAME-2 new ask (owner: names for objects, wiring by name): +3. Studio's half landed the same day (b68ecd0238): -2. Avatar's half is NAME-2b. Found and fixed on the way: a pin taken off a puppet handed its followers to the pin beside it; a puppet nobody had bent yet offered no pins at all; Timing did nothing when a pin was followed
 - 2026-12-23 outgoing broadcasts, no row (Joybot closeout's list, orchestrator's ask): 49 messages about recordings, files and names went to every app on the phone; they now stay inside ours, and `tools/check_open_doors.py` fails on a new one. No points moved.
 - 2026-12-23 capture-edges: Joybot's last landings walked silently on the Note 9 (queue 1360 r4, all passed), and too much shared at once (orchestrator's ask, opened and closed the same day): a huge or swelling .joy asks first, one with no room is refused whole, over 500 files get one question, 200 photos none. Found on the way and fixed: "Open in MusicScape / TitleScreen" on a shared look closed the card and opened nothing: 0
+- 2026-12-23 ACC-1c/d, Studio and Detect: slider names whole at the biggest text; bigger touch areas in the play row and on Detect's menu, look unchanged; a tap beside Undo no longer switches gap delete on: -2

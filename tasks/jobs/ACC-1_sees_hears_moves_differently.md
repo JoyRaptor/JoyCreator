@@ -29,8 +29,8 @@ Pictures: [before and after](../screens/access-20261223/before_after.png),
 | 5 | Words cut at the biggest text: lobby's Detect and Remote, Avatar's first cards, the filter's names, JoyBrush's menu tiles and Paper sheet | fixed |
 | 6 | Icon words read aloud ("expand_more"); a nameless button behind the Library's chips | fixed |
 | 7 | JoyBrush: recent colours were one nameless bar; the chosen paper was told by a ring only | fixed |
-| 8 | More words cut at the biggest text: Studio drawers' slider names ("Pos X", "Level"), some Settings notes | open, ACC-1c |
-| 9 | Small buttons: Studio's transport row 29 dp, Detect's menu 24 dp, Joybot's copy and report 23 dp, JoyBrush's brush stars 27 dp and paper flags 24 dp, the sprite drawer 30 dp (Google asks 48) | open, ACC-1d: a bigger touch area round the same drawing |
+| 8 | More words cut at the biggest text: Studio drawers' slider names ("Pos X", "Level"), some Settings notes | Studio's slider names fixed 12-23 ([before and after](../screens/access-20261223/studio_sliders_before_after.png)); Settings notes open, ACC-1c |
+| 9 | Small buttons: Studio's transport row 29 dp, Detect's menu 24 dp, Joybot's copy and report 23 dp, JoyBrush's brush stars 27 dp and paper flags 24 dp, the sprite drawer 30 dp (Google asks 48) | Studio's play row and Detect's menu fixed 12-23 (48 dp tall; the row's buttons sit too close to be 48 dp wide; walk `access_targets`, emulator only); the rest open, ACC-1d |
 | 10 | The faintest greys are 2 to 1 against black (Google asks 4.5) | owner's pick, ACC-1e |
 
 **Colour-blind:** recording and paused differ by sign as well as colour (after fix 4); chosen, warnings and delete

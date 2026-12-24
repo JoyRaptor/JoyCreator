@@ -19,6 +19,9 @@ public interface AiEventSnapshotDao {
     @Query("DELETE FROM ai_event_snapshot WHERE snapshot_uid = :snapshotUid")
     void deleteBySnapshotUid(String snapshotUid);
 
+    @Query("DELETE FROM ai_event_snapshot WHERE snapshot_uid IN (:snapshotUids)")
+    void deleteBySnapshotUids(List<String> snapshotUids);
+
     @Query("SELECT COUNT(*) FROM ai_event_snapshot")
     long countAllSnapshots();
 

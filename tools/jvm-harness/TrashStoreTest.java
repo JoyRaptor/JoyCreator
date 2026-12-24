@@ -221,8 +221,40 @@ public class TrashStoreTest {
         s.list.renameTo(new File(s.list.getPath() + ".bak"));               // killed between "old list to .bak" and ".tmp into place"
         check("killed between the two renames: the backup holds the whole list", s.load().size() == 4);
 
+        System.out.println("hundreds in one go");
+        manyAtOnce();
+
         System.out.println(fail == 0 ? "TrashStoreTest: all " + pass + " passed" : "TrashStoreTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);
+    }
+
+    static void manyAtOnce() throws IOException {
+        File root = fresh("many"), from = new File(root, "pic tures");
+        from.mkdirs();
+        TrashStore s = new TrashStore(new File(root, "Trash"), new File(root, "list.json"));
+        List<File> all = new ArrayList<>();
+        for (int i = 0; i < 700; i++) {
+            File f = new File(from, "m_" + i + "_p.jpg");
+            write(f, "picture " + i);
+            all.add(f);
+        }
+        all.add(new File(from, "not there.jpg"));
+        long t = System.nanoTime();
+        List<File> went = s.moveInAll(all, "ForensicsEvidence", 5000L);
+        System.out.println("  700 in " + (System.nanoTime() - t) / 1_000_000 + " ms");
+        check("all that were there went, and are listed", went.size() == 700 && s.load().size() == 700 && !all.get(0).exists());
+        check("each listed file is in the Trash", s.load().stream().noneMatch(s::isGone));
+        check("a second go on nothing changes nothing", s.moveInAll(all, "ForensicsEvidence", 6000L).isEmpty() && s.load().size() == 700);
+        check("put back where they were", s.restoreCounted(s.load(), TrashStore.whereItWas(root)).back == 700 && all.get(699).isFile() && s.load().isEmpty());
+        check("one the Trash cannot take stays, and is not listed", refused(root, all.get(1)));
+    }
+
+    /** The list cannot be written: nothing is moved. */
+    static boolean refused(File root, File one) throws IOException {
+        File notAFolder = new File(root, "plain");
+        write(notAFolder, "x");
+        TrashStore s = new TrashStore(new File(root, "Trash"), new File(notAFolder, "list.json"));
+        return s.moveInAll(java.util.Collections.singletonList(one), "ForensicsEvidence", 1L).isEmpty() && one.isFile();
     }
 
     /** A folder holding c.mp4 and c (1..3).mp4. */

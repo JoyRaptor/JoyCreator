@@ -89,8 +89,8 @@ final class SettingsDestinations {
             case TORCH:              OverlayNavUtil.show(a, com.fadcam.ui.miniapps.TorchToolFragment.newInstance(), "torch_tool"); break;
             case QR_SCANNER:         a.startActivity(new Intent(a, com.fadcam.ui.miniapps.QRScannerActivity.class)); break;
             // ── labs ──
-            case MOTION_LAB:         over(a, new MotionLabSettingsFragment()); break;
-            case SMART_DETECTION:    over(a, new DigitalForensicsSettingsFragment()); break;
+            case MOTION_LAB:         over(a, new com.fadcam.ui.capture.MotionPageFragment()); break;
+            case SMART_DETECTION:    over(a, new com.fadcam.ui.capture.DetectPageFragment()); break;
             case REMOTE:             handOver(a, TAB_REMOTE); break;
             // ── about and help ──
             case WHATS_NEW:          a.startActivity(new Intent(a, cc.joycreator.updates.WhatsNewScreen.class)); break;

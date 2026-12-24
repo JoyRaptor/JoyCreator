@@ -104,6 +104,7 @@ final class PageTouch {
         out.stop();
         out.release();
         in.release();
+        android.util.Log.i("PageTouch", film.getName() + ": " + kinds);
         if (mislabelled > 0) android.util.Log.w("PageTouch", film.getName() + ": " + mislabelled + " pictures said to be whole that are not, or the reverse");
         // As it was recorded, in case its picture turns out broken: green() says where it is kept.
         asRecorded = new File(to.getParentFile(), "as_recorded.mp4");

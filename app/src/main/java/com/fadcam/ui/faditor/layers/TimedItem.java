@@ -235,6 +235,37 @@ public class TimedItem {
         return false;
     }
 
+    public void setPayloadLocked(boolean locked) {
+        if (textOverlay != null) textOverlay.setLocked(locked);
+        else if (sprite != null) sprite.setLocked(locked);
+        else if (waveform != null) waveform.setLocked(locked);
+        else if (adjustment != null) adjustment.setLocked(locked);
+        else if (audioClip != null) audioClip.setLocked(locked);
+        else if (clip != null) clip.setLockedObject(locked);
+    }
+
+    /** Whether it can be hidden at all: a sound is not seen, captions and the film's clips have no eye of their own. */
+    public boolean canHidePayload() {
+        return textOverlay != null || sprite != null || waveform != null || adjustment != null
+                || (clip != null && clip.isOverlayClip());
+    }
+
+    public boolean isPayloadHidden() {
+        if (textOverlay != null) return textOverlay.isHidden();
+        if (sprite != null) return sprite.isHidden();
+        if (waveform != null) return waveform.isHidden();
+        if (adjustment != null) return adjustment.isHidden();
+        return clip != null && clip.isOverlayClip() && clip.isHiddenObject();
+    }
+
+    public void setPayloadHidden(boolean hidden) {
+        if (textOverlay != null) textOverlay.setHidden(hidden);
+        else if (sprite != null) sprite.setHidden(hidden);
+        else if (waveform != null) waveform.setHidden(hidden);
+        else if (adjustment != null) adjustment.setHidden(hidden);
+        else if (clip != null && clip.isOverlayClip()) clip.setHiddenObject(hidden);
+    }
+
     @Nullable
     public KeyframeSet getTransform() { return transform; }
 

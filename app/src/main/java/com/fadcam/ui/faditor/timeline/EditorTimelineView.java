@@ -2606,6 +2606,7 @@ public class EditorTimelineView extends View {
             clampScroll();
             requestLayout();
         }
+        access.changed();
         invalidate();
     }
 
@@ -12179,7 +12180,6 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (transitionDragIndex < 0 || transitionDragIndex >= transitions.size()) {
             return transitionDragStartDurationMs;
         }
-        Transition t = transitions.get(transitionDragIndex);
         float pxPerMs = dpPerSecondPx / 1000f;
         // Directional: dragging the handle OUTWARD (away from the seam) grows the transition, INWARD
         // shrinks it. The old abs() meant any drag grew it and you could never shrink — felt like a
@@ -12189,17 +12189,21 @@ if (sd.clip.hasVolumeKeyframes()) {
                 : (x - transitionDragStartX);
         long halfDuration = (long) (signedDelta / pxPerMs);
         long newDuration = transitionDragStartDurationMs + halfDuration * 2L;
-        // The transition after clip i joins clips i and i+1. This read clips i-1 and i for every seam but the first, so
-        // a later transition was limited by the wrong pair. Trimmed lengths, as the export limits it (loops excluded).
-        int left = Math.max(0, Math.min(t.clipIndex, segments.size() - 1));
-        int right = Math.min(left + 1, segments.size() - 1);
-        long leftDur = segments.get(left).clip.getTrimmedDurationMs();
-        long rightDur = segments.get(right).clip.getTrimmedDurationMs();
-        long maxSpan = Math.max(50, Math.min(leftDur, rightDur));
+        long maxSpan = longestTransitionMs(transitionDragIndex);
         long modelClamped = Math.max(50, Math.min(10_000, newDuration));
         lastTransitionDragMaxSpanMs = maxSpan;
         lastTransitionDragWasSpanClamped = modelClamped > maxSpan;
         return Math.min(maxSpan, modelClamped);
+    }
+
+    /** How long a transition can be: the shorter of the two clips it joins. */
+    public long longestTransitionMs(int transitionIndex) {
+        // The transition after clip i joins clips i and i+1. This read clips i-1 and i for every seam but the first, so
+        // a later transition was limited by the wrong pair. Trimmed lengths, as the export limits it (loops excluded).
+        int left = Math.max(0, Math.min(transitions.get(transitionIndex).clipIndex, segments.size() - 1));
+        int right = Math.min(left + 1, segments.size() - 1);
+        return Math.max(50, Math.min(segments.get(left).clip.getTrimmedDurationMs(),
+                segments.get(right).clip.getTrimmedDurationMs()));
     }
 
     /** Whether the most recent {@link #transitionDurationFromDragX} call was limited by the

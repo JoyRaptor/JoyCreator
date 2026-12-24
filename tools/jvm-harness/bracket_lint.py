@@ -26,8 +26,6 @@ ALLOWED = {
     "relinkSameFileNow": "only called from relinkSameFile, inside its bracket",
     "gapDeleteSelectedSegment": "gap-mode delete: the clip becomes a black spacer of the same length; nothing moves",
     "syncTrailingBlankForOverhang": "the automatic black padding after the last clip; no layer lies after it",
-    "addDualStreamLinkedPair": "the forward path adds no spine clip; the clip-list calls are its undo/redo, run inside "
-                               "performUndo / performRedo's bracket",
     "splitLinkedPartnerAndRecord": "a split keeps every clip start; called from splitAtPlayhead",
     "healAtPlayhead": "joins two halves of one split; contiguous halves keep every start (a near-contiguous heal "
                       "changes the length by at most HEAL_NEAR_MS: a follow-up, not bracketed yet)",

@@ -478,3 +478,17 @@ in Library, Capture, JoyBrush and Studio. Script `capture_doc_walk.sh`; pictures
   when nothing had changed (`DocReadView.setText`).
 - **Checks:** PrompterTest 255, DocLinkTests 40, MarkdocTest 87; `capture_prompter` 44/0, `library_doc` all; four cloud suites 0 failed.
 - **Left (DOC-1w):** Hebrew bullets and quote bars on the left; links in the other rooms and for the screen reader; a phone look.
+
+## After the restart, 12-24 (jb-tools)
+
+- **Done and on joy-creator:** the code of DOC-1w (Hebrew bullets and quote bars on the right; links followed from the JoyBrush
+  board and Studio; links named for the screen reader). BRA-c and PRV-a are landed and closed (code 16d2803574, records 82c8e82072);
+  suites on the merged code: core and androidkit in run 51613494733, jb-android in run 51615230767 (that suite's first try never
+  started a test: a build-cache fault on the runner).
+- **Half done:** the Note 9 look. Queue entry `1465-jbtools-brushrun-note9` is waiting with `apk\jbtools-brushrun3.apk`. It brings
+  in the second-tips set, draws, holds a brush for its settings, then shows the Hebrew page in Read and on the ticker.
+- **Next:** read `C:\Temp\phone-queue\results\1465-jbtools-brushrun-note9\result.txt` and look at its pictures. If they are right, close
+  DOC-1w (2 points: POINTS row and log line, this card, the documents row in STATE) and add the Note 9 to BRA-c's STATE line. Then
+  delete that APK.
+- **Left as they are, on purpose:** the prompter does not follow links; a Hebrew callout's bar stays where it was.
+- No unlanded code, no cloud run to read. Branch `claude/brd-small` equals joy-creator.

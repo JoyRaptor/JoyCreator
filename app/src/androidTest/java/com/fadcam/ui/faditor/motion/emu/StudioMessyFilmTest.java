@@ -110,7 +110,7 @@ public final class StudioMessyFilmTest {
             end = state();
         }
         Map<String, String> left = saved(p.getId());
-        try (ActivityScenario<FaditorEditorActivity> sc = open(p.getId())) {
+        try (ActivityScenario<FaditorEditorActivity> sc = openAgain(p.getId())) {
             here(sc);
             settle(4000);
             same("opened again", left, state());
@@ -145,14 +145,16 @@ public final class StudioMessyFilmTest {
         MotionEmu.log("ACT   " + name + " " + what + ": " + made + " steps, " + changed.size() + " values");
         if (made == 0 && !changed.isEmpty()) wrong(what + ": changed without an Undo " + few(changed));
         if (made > 1) wrong(what + ": " + made + " steps for one act");
-        sound(what);
+        whole(what);
         if (made > 0) {
             burst("performUndo", made);
             settle(300);
             same(what + ", undone", before, state());
+            picture(what + ", undone");
             burst("performRedo", made);
             settle(300);
             same(what + ", redone", after, state());
+            picture(what + ", redone");
         }
     }
 
@@ -256,7 +258,7 @@ public final class StudioMessyFilmTest {
     }
 
     /** What must be so whatever was done: lanes without overlaps, nothing pointing at what is gone, a save that opens as itself. */
-    private void sound(String what) {
+    private void whole(String what) {
         List<String> bad = new ArrayList<>();
         onMain(() -> {
             Timeline tl = timeline(a);
@@ -306,6 +308,22 @@ public final class StudioMessyFilmTest {
         });
         again = flat(json[0]);
         same(what + ", saved and opened", now, again);
+    }
+
+    /** The preview shows the piece under the playhead, and the timeline and the editor mean the same moment. */
+    private void picture(String what) {
+        String[] bad = {null};
+        onMain(() -> {
+            Timeline tl = timeline(a);
+            long head = t.getPlayheadPositionMs(), mind = (Long) field(a, "lastPlayheadAbsoluteMs");
+            if (Math.abs(head - mind) > 60) bad[0] = "the timeline is at " + head + ", the preview at " + mind;
+            int at = cc.joycreator.angles.AngleStrip.indexAt(tl, mind);
+            if (at < 0 || Math.abs(mind - tl.getClipStartMs(at)) < 40) return;
+            Clip c = tl.getClip(at);
+            boolean still = ((android.view.View) field(a, "imagePreview")).getVisibility() == android.view.View.VISIBLE;
+            if (still != c.isImageClip()) bad[0] = "at " + mind + " a " + (still ? "picture" : "film") + " shows over " + who(c.getId());
+        });
+        if (bad[0] != null) wrong(what + ": " + bad[0]);
     }
 
     // ── the state, as saved ──────────────────────────────────────────────
@@ -396,7 +414,7 @@ public final class StudioMessyFilmTest {
         t = (EditorTimelineView) field(a, "editorTimeline");
     }
 
-    static ActivityScenario<FaditorEditorActivity> open(String id) {
+    static ActivityScenario<FaditorEditorActivity> openAgain(String id) {
         return ActivityScenario.launch(new android.content.Intent(MotionEmu.ins().getTargetContext(), FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id));
     }
@@ -502,7 +520,7 @@ public final class StudioMessyFilmTest {
         File shot = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_messy.mp4");
         if (!shot.isFile()) MotionFootageTransitionTest.film(shot, 640, 360, 180, true);
         for (int i = 0; i < 8; i++) {
-            Clip c = i % 4 == 1 ? new Clip(Uri.fromFile(shot), 6000) : picture(i);
+            Clip c = i % 4 == 1 ? new Clip(Uri.fromFile(shot), 6000) : still(i);
             c.setInPointMs(i % 4 == 1 ? 500 : 0);
             c.setOutPointMs(i % 4 == 1 ? 4500 : 2500 + 300 * i);
             if (i == 1) c.setSpeedMultiplier(2f);
@@ -539,7 +557,7 @@ public final class StudioMessyFilmTest {
 
         String upper = tl.createLayerTrack(TrackKind.LAYER, "Layer");
         for (int i = 0; i < 2; i++) {
-            Clip c = i == 0 ? new Clip(Uri.fromFile(shot), 6000) : picture(8);
+            Clip c = i == 0 ? new Clip(Uri.fromFile(shot), 6000) : still(8);
             c.setInPointMs(0);
             c.setOutPointMs(3000);
             if (i == 0) c.setSpeedMultiplier(0.5f);
@@ -563,7 +581,7 @@ public final class StudioMessyFilmTest {
         return p;
     }
 
-    private static Clip picture(int i) throws Exception {
+    private static Clip still(int i) throws Exception {
         File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_messy_" + i + ".png");
         Bitmap b = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
         b.eraseColor(0xFF000000 | (0x3355AA * (i + 1) & 0xFFFFFF));

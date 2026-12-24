@@ -19,6 +19,13 @@ class PenTrickMapperTest {
 
     private fun PenTrickMapper.press(): PenTrick? { assertNull(onSideButton(true, false)); return onSideButton(false, false) }
 
+    /** Pausing the music is not an Undo: a headset's button sends the same keys as the remote. */
+    @Test fun aHeadsetIsNotTheRemote() {
+        for (n in listOf("Headset Jack", "sm6150-idp Headset Jack", "Galaxy Buds (AVRCP)", "WH-1000XM4 (AVRCP)", "USB-C Earphone", "h2w button headset"))
+            assertTrue(PenTrickMapper.isHeadset(n), n)
+        for (n in listOf(null, "", "Virtual", "sec_e-pen", "S Pen", "gpio_keys", "Galaxy Note9 S Pen")) assertFalse(PenTrickMapper.isHeadset(n), "$n")
+    }
+
     @Test fun defaultsAreSelectKnifeFlipAndUndo() {
         assertEquals(PenTrick.SELECT, settings.of(PenSlot.SIDE_HELD))
         assertEquals(PenTrick.KNIFE_FLIP, settings.of(PenSlot.SIDE_PRESS))

@@ -139,6 +139,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
     private val approachExit = mutableMapOf<String, Long>()
     val selectedBounds: RectPx? get() = doc?.boards?.firstOrNull { it.id == session.selectedBoardId }?.rect
     val selectedBoardId: String? get() = session.selectedBoardId
+    val playing: Boolean get() = playingBoard != null || allClips != null
+    val onionShown: Boolean get() = session.selectedBoardId in onionBoards
 
     init {
         parent.clipChildren = false

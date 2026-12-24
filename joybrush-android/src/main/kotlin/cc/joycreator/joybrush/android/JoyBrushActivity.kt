@@ -1280,7 +1280,7 @@ class JoyBrushActivity : Activity() {
             benchMode = true
             finishStartup(false)
             cc.joycreator.joybrush.android.bench.SelectPaintBench.bringIn = ::benchBringIn
-            activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController, wordsScreen = wordsScreen) { finish() }.also { it.start() }
+            activeBench = cc.joycreator.joybrush.android.bench.BenchRunner(canvas, bench, boardController, wordsScreen = wordsScreen, penScreen = penScreen) { finish() }.also { it.start() }
             return
         }
         // Where the person left off, if they left off anywhere.
@@ -5340,6 +5340,26 @@ class JoyBrushActivity : Activity() {
         override val text by lazy { textTool() }
         override val outFolder get() = File(cacheDir, "words-bench")
         override fun export(contents: JbContents, svg: Boolean, paper: Boolean) = exportBytes(contents, PngTarget(contents.doc.id, null, null, paper, svg = svg))
+    }
+
+    /** PenButtonBench (W1-P030, W1-P031): in bench mode the finger and pen settings are never written; brushes and colours are put back. */
+    private val penScreen = object : cc.joycreator.joybrush.android.bench.PenButtonBench.Screen {
+        private val colours get() = getSharedPreferences("faditor_color_picker", MODE_PRIVATE)
+        override var slots get() = penTricksNow()
+            set(v) { fingerModes.change { it.copy(penButtons = v.encode()) } }
+        override fun keep(): () -> Unit {
+            val savedTools = prefs.getString(PREF_TOOLS, null); val savedTuning = prefs.getString(PREF_TUNING, null); val recents = colours.getString("recents", null)
+            return {
+                prefs.edit().putString(PREF_TOOLS, savedTools).putString(PREF_TUNING, savedTuning).apply()
+                colours.edit().putString("recents", recents).apply()
+            }
+        }
+        override fun brushes() = tunedBrushes()
+        override fun take(b: BrushPreset) { tools = tools.pick(b); applyTool() }
+        override fun recentColours(newestFirst: List<Int>) = newestFirst.reversed().forEach { ColorRecents.push(this@JoyBrushActivity, it) }
+        override fun selectBoard(id: String) { boardController?.select(id) }
+        override val playing get() = boardController?.playing == true
+        override val onion get() = boardController?.onionShown == true
     }
 
     private fun benchBringIn(bitmaps: List<android.graphics.Bitmap>) {

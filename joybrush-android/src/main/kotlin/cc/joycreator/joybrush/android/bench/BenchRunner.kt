@@ -31,6 +31,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private val life: ((String) -> Unit)? = null,
     /** The `words` case needs the screen's own Text button, Select and export. */
     private val wordsScreen: WordsBench.Screen? = null,
+    private val penScreen: PenButtonBench.Screen? = null,
     private val finished: () -> Unit) {
     // The atlas switch is process-wide: a run that changed it puts it back, so the app after a bench draws as shipped.
     private val atlasBefore = canvas.mediaAtlasEnabled
@@ -263,6 +264,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var handBench: HandBench? = null
     private var restBench: RestBench? = null
     private var shapeHoldBench: ShapeHoldBench? = null
+    private var penButtonBench: PenButtonBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -273,7 +275,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); restBench?.abort(); shapeHoldBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); restBench?.abort(); shapeHoldBench?.abort(); penButtonBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -413,6 +415,17 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             return
         }
         if ("shape" in spec.cases || "shapefilm" in spec.cases) { shapeHoldBench = ShapeHoldBench(canvas, "shapefilm" in spec.cases, onDone).also { it.start() }; return }
+        if ("penbuttons" in spec.cases) {
+            val screen = penScreen
+            if (screen == null) { Log.i(TAG, "penbuttons TOTAL failed=no screen"); onDone(); return }
+            penButtonBench = PenButtonBench(canvas, screen, onDone).also { it.start() }
+            return
+        }
+        // W1-P032's switch, for a script that cannot tap (the Note 9 queue): the same call the menu row makes.
+        if ("quickSketchOn" in spec.cases || "quickSketchOff" in spec.cases) {
+            val set = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.set(canvas.context, "quickSketchOn" in spec.cases)
+            Log.i(TAG, "quickSketch switch set=$set on=${cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(canvas.context)}"); onDone(); return
+        }
         if ("rest" in spec.cases) { restBench = RestBench(canvas, onDone).also { it.start() }; return }
         if ("hand" in spec.cases || "manyLines" in spec.cases) {
             val screen = wordsScreen

@@ -62,7 +62,7 @@ class PenTrickAdapter(
 
     /** A key event from the screen. True when it was the remote button and a trick is assigned to it, so the system leaves it alone. */
     fun onKey(ev: KeyEvent): Boolean {
-        if (!mapper.handles(ev.keyCode)) return false
+        if (!mapper.handles(ev.keyCode) || PenTrickMapper.isHeadset(ev.device?.name)) return false
         val assigned = REMOTE_SLOTS.any { tricks().of(it) != PenTrick.NONE }
         if (!assigned) return false
         val down = ev.action == KeyEvent.ACTION_DOWN

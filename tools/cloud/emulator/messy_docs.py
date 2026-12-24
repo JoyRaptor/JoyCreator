@@ -46,6 +46,16 @@ See [Mercury](https://en.wikipedia.org/wiki/Mercury_(planet)) and **never closed
 
 A line with ![](gone.png) inside it.
 
+> ### Quoted
+> - a list
+>
+> | in | a quote |
+> |---|---|
+> | 1 | 2 |
+>
+> > [!tip] And a callout
+> > in there too
+
 >>>>>>>>>>>>>>>> quoted far too deep, and still easy to read on a phone
 
 The last words of the page.

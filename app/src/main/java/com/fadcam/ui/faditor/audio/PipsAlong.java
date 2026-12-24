@@ -59,6 +59,7 @@ public final class PipsAlong {
             a.setLayerId("pip:" + c.getLayerId());   // never a sound's lane; the pieces of one stay on one lane
             a.setLocked(c.isLockedObject());
             a.getTranscripts().addAll(c.getTranscripts());
+            a.setActiveTranscriptIndex(c.getActiveTranscriptIndex());   // without it, it would count as having no words
             p.mine.put(a, c);
         }
         return p;

@@ -1890,7 +1890,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         for (LobbyNote.Project x : n.projects) p.add(new ProjectStorage.ProjectSummary(x.id, x.name, x.created, x.modified, x.video, x.cover));
         List<cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing> d = new ArrayList<>();
         for (LobbyNote.Drawing x : n.drawings) {
-            d.add(new cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing(x.file, x.name, x.modified, x.thumb, null));
+            d.add(cc.joycreator.joybrush.android.library.DrawingLibrary.noted(x.file, x.name, x.modified, x.thumb));
         }
         List<Recent> cards = new ArrayList<>(), parts = new ArrayList<>();
         for (LobbyNote.Card c : n.cards) {

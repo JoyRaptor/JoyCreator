@@ -75,4 +75,11 @@ public interface AiEventDao {
 
     @Query("UPDATE ai_event SET media_missing = :missing WHERE media_uid = :mediaUid")
     void updateMediaMissingByMediaUid(String mediaUid, boolean missing);
+
+    @Query("SELECT * FROM ai_event WHERE event_uid = :eventUid LIMIT 1")
+    AiEventEntity findByUid(String eventUid);
+
+    /** Moments the app was killed in the middle of. */
+    @Query("UPDATE ai_event SET status = 'CLOSED' WHERE status = 'OPEN' AND last_seen_epoch_ms < :beforeEpochMs")
+    int closeLeftOpen(long beforeEpochMs);
 }

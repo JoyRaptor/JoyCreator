@@ -63,6 +63,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class ForensicsGalleryFragment extends Fragment {
+    /** Far more than anyone keeps; 3000 hid the older moments. */
+    private static final int MAX_ROWS = 50_000;
     private static final String ARG_EMBEDDED = "arg_embedded";
     private static final String SORT_PICKER_RESULT = "forensics_gallery_sort_picker";
     private static final String GRID_PICKER_RESULT = "forensics_gallery_grid_picker";
@@ -811,16 +813,27 @@ public class ForensicsGalleryFragment extends Fragment {
         isLoading = true;
         final android.content.Context context = requireContext().getApplicationContext();
         ensureExecutor().execute(() -> {
-            List<ForensicsSnapshotWithMedia> rows = ForensicsDatabase.getInstance(context)
-                    .aiEventSnapshotDao()
-                    .getGallerySnapshots(null, 0f, null, 0L, 3000);
-            rows = dedupeRowsByStableId(rows);
-            final List<ForensicsSnapshotWithMedia> finalRows = rows;
-            reconcileMediaState(rows);
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
+            List<ForensicsSnapshotWithMedia> read;
+            try {
+                com.fadcam.forensics.service.MomentRepair.run(context);
+                read = dedupeRowsByStableId(ForensicsDatabase.getInstance(context)
+                        .aiEventSnapshotDao()
+                        .getGallerySnapshots(null, 0f, null, 0L, MAX_ROWS));
+                read.removeIf(r -> pictureGone(r.imageUri));      // moved out with "Save & move", or in Trash
+                reconcileMediaState(context, read);
+            } catch (RuntimeException e) {                        // a full phone: what is on screen stays
+                com.fadcam.FLog.w("ForensicsGallery", "Detect's moments could not be read now", e);
+                read = null;
+            }
+            final List<ForensicsSnapshotWithMedia> finalRows = read;
+            uiHandler.post(() -> {
+                if (!isAdded() || getView() == null || finalRows == null) {
+                    isLoading = false;
+                    if (swipeRefresh != null) swipeRefresh.setRefreshing(false);
+                    return;
+                }
                 allRows.clear();
-                if (finalRows != null) allRows.addAll(finalRows);
+                allRows.addAll(finalRows);
                 isLoading = false;
                 dataLoaded = true;
                 applyFiltersAndRender();
@@ -969,45 +982,18 @@ public class ForensicsGalleryFragment extends Fragment {
     }
 
     private void executeDeleteSelectedEvidence() {
-        List<ForensicsSnapshotWithMedia> selectedRows = adapter.getSelectedRows();
+        List<ForensicsSnapshotWithMedia> selectedRows = new ArrayList<>(adapter.getSelectedRows());
         if (selectedRows.isEmpty() || !isAdded()) return;
         final android.content.Context context = requireContext().getApplicationContext();
-        executor.execute(() -> {
-            int movedCount = 0;
-            int deletedRows = 0;
-            ForensicsDatabase db = ForensicsDatabase.getInstance(context);
-            for (ForensicsSnapshotWithMedia row : selectedRows) {
-                if (row.imageUri == null || row.imageUri.isEmpty()) continue;
-                String displayName = "evidence_" + row.timelineMs + ".jpg";
-                try {
-                    Uri uri = Uri.parse(row.imageUri);
-                    String candidate = uri.getLastPathSegment();
-                    if (candidate != null && !candidate.isEmpty()) displayName = candidate;
-                } catch (Exception ignored) {}
-                boolean moved = TrashManager.moveToTrash(
-                        context,
-                        Uri.parse(row.imageUri),
-                        displayName,
-                        false,
-                        com.fadcam.Constants.TRASH_SUBDIR_FORENSICS_EVIDENCE
-                );
-                if (moved) {
-                    movedCount++;
-                    if (row.snapshotUid != null && !row.snapshotUid.isEmpty()) {
-                        db.aiEventSnapshotDao().deleteBySnapshotUid(row.snapshotUid);
-                        deletedRows++;
-                    }
-                }
-            }
-            int finalMoved = movedCount;
-            int finalDeleted = deletedRows;
-            if (!isAdded()) return;
-            requireActivity().runOnUiThread(() -> {
+        new Thread(() -> {                      // its own thread: leaving the screen must not stop it halfway
+            final int done = MomentDelete.toTrash(context, selectedRows);
+            uiHandler.post(() -> {
+                if (!isAdded() || getView() == null) return;
                 adapter.clearSelection();
-                loadData();
-                JoyToast.done(requireContext(), getString(R.string.forensics_gallery_deleted_toast, finalMoved, finalDeleted), Toast.LENGTH_SHORT).show();
+                loadData(true);
+                JoyToast.done(requireContext(), getString(R.string.forensics_gallery_deleted_toast, done, done), Toast.LENGTH_SHORT).show();
             });
-        });
+        }, "DetectDelete").start();
     }
 
     private void showSortMenu(View anchor) {
@@ -1099,16 +1085,25 @@ public class ForensicsGalleryFragment extends Fragment {
         }
     }
 
-    private void reconcileMediaState(@Nullable List<ForensicsSnapshotWithMedia> rows) {
-        if (rows == null || rows.isEmpty() || !isAdded()) return;
-        ForensicsDatabase db = ForensicsDatabase.getInstance(requireContext());
+    /** Which films are still there: looked up once a film, written only when that changed. */
+    private static void reconcileMediaState(@NonNull android.content.Context context, @NonNull List<ForensicsSnapshotWithMedia> rows) {
+        ForensicsDatabase db = ForensicsDatabase.getInstance(context);
+        Map<String, Boolean> gone = new HashMap<>();
+        java.util.Set<String> written = new java.util.HashSet<>();
         for (ForensicsSnapshotWithMedia row : rows) {
-            boolean missing = isMediaMissing(row.mediaUri);
-            row.mediaMissing = missing;
-            if (row.mediaUid != null && !row.mediaUid.isEmpty()) {
-                try { db.aiEventDao().updateMediaMissingByMediaUid(row.mediaUid, missing); } catch (Exception ignored) {}
+            boolean missing = gone.computeIfAbsent(ForensicsGalleryAdapter.safe(row.mediaUri),
+                    u -> com.fadcam.forensics.service.FilmFiles.gone(context, u));
+            if (missing != row.mediaMissing && row.mediaUid != null && written.add(row.mediaUid)) {
+                db.aiEventDao().updateMediaMissingByMediaUid(row.mediaUid, missing);
             }
+            row.mediaMissing = missing;
         }
+    }
+
+    private static boolean pictureGone(@Nullable String imageUri) {
+        if (imageUri == null || !imageUri.startsWith("file:")) return false;
+        String path = Uri.parse(imageUri).getPath();
+        return path != null && !new java.io.File(path).exists();
     }
 
     @NonNull
@@ -1127,20 +1122,6 @@ public class ForensicsGalleryFragment extends Fragment {
             unique.put(id, row);
         }
         return new ArrayList<>(unique.values());
-    }
-
-    private boolean isMediaMissing(@Nullable String mediaUri) {
-        if (mediaUri == null || mediaUri.isEmpty()) return true;
-        try {
-            Uri uri = Uri.parse(mediaUri);
-            if ("file".equalsIgnoreCase(uri.getScheme())) {
-                String path = uri.getPath();
-                return path == null || !(new java.io.File(path).exists());
-            }
-            return false;
-        } catch (Exception e) {
-            return true;
-        }
     }
 
     private void applyChipIcon(@Nullable Chip chip, int drawableRes) {

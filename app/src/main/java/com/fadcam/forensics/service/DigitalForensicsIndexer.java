@@ -13,6 +13,7 @@ import com.fadcam.forensics.data.local.entity.MediaAssetEntity;
 import com.fadcam.forensics.domain.fingerprint.ForensicsMetadataUtils;
 import com.fadcam.ui.VideoItem;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -104,39 +105,16 @@ public class DigitalForensicsIndexer {
         mediaAssetDao.insertIgnore(fresh);
     }
 
+    /** The film this one was before it was renamed or moved, if it was. */
     private MediaAssetEntity findProbableMatch(VideoItem item, long durationMs) {
-        long sizeTolerance = 1_500_000L;
-        long durationToleranceMs = 2_500L;
-        long minSize = Math.max(0L, item.size - sizeTolerance);
-        long maxSize = item.size + sizeTolerance;
-        long minDuration = Math.max(0L, durationMs - durationToleranceMs);
-        long maxDuration = durationMs + durationToleranceMs;
-        List<MediaAssetEntity> candidates = mediaAssetDao.findProbableCandidates(minSize, maxSize, minDuration, maxDuration);
-        MediaAssetEntity best = null;
-        float bestScore = 0f;
-        for (MediaAssetEntity candidate : candidates) {
-            float sizeScore = ratioScore(item.size, candidate.sizeBytes);
-            float durationScore = ratioScore(durationMs, candidate.durationMs);
-            float nameScore = displayNameScore(item.displayName, candidate.displayName);
-            float score = (sizeScore * 0.45f) + (durationScore * 0.45f) + (nameScore * 0.10f);
-            if (score > bestScore) {
-                bestScore = score;
-                best = candidate;
-            }
+        List<MediaAssetEntity> candidates = mediaAssetDao.findProbableCandidates(item.size, item.size, durationMs - 100L, durationMs + 100L);
+        List<MomentRules.Film> known = new ArrayList<>();
+        for (MediaAssetEntity m : candidates) {
+            known.add(new MomentRules.Film(m.mediaUid, m.sizeBytes, m.durationMs, !FilmFiles.gone(appContext, m.currentUri)));
         }
-        return bestScore >= 0.92f ? best : null;
-    }
-
-    private float ratioScore(long a, long b) {
-        if (a <= 0L || b <= 0L) return 0f;
-        long min = Math.min(a, b);
-        long max = Math.max(a, b);
-        return min / (float) max;
-    }
-
-    private float displayNameScore(String current, String candidate) {
-        if (current == null || candidate == null) return 0f;
-        return current.equalsIgnoreCase(candidate) ? 1f : 0f;
+        String id = MomentRules.renamed(known, item.size, durationMs);
+        if (id != null) for (MediaAssetEntity m : candidates) if (id.equals(m.mediaUid)) return m;
+        return null;
     }
 
     private void logLink(String mediaUid, String action, float score, long now) {

@@ -68,4 +68,7 @@ public interface AiEventSnapshotDao {
             "LEFT JOIN ai_event e ON e.event_uid = s.event_uid " +
             "WHERE s.snapshot_uid IN (:uids)")
     List<ForensicsSnapshotWithMedia> getSnapshotsByUid(List<String> uids);
+
+    @Query("SELECT snapshot_uid FROM ai_event_snapshot")
+    List<String> getAllUids();
 }

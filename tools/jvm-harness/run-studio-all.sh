@@ -27,6 +27,7 @@ STUDIO_SUITES="$STUDIO_SUITES speedmaths-lint" # STU-8e speed maths through Prev
 STUDIO_SUITES="$STUDIO_SUITES soundspeed" # STU-8p a sound clip's own speed (own line)
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
+STUDIO_SUITES="$STUDIO_SUITES detectmoments" # Detect used hard (own line)
 STUDIO_SUITES="$STUDIO_SUITES remotefeed" # Remote shows the camera only (12-23)
 STUDIO_SUITES="$STUDIO_SUITES versions" # P084 earlier versions kept in the folder (own line)
 STUDIO_SUITES="$STUDIO_SUITES ideas" # P002 lecture mode card + Joybot's suggestion tree (IdeaEngineTest; own line)

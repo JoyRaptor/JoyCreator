@@ -268,9 +268,11 @@ public class TrashManager {
         if (to == null) return nothingBack();
         if (!to.isDirectory() && !to.mkdirs() && destination == RestoreDestination.INTERNAL_STORAGE) return nothingBack();
         boolean scan = destination == RestoreDestination.DOWNLOADS_FOLDER;
-        return s.restoreCounted(itemsToRestore, TrashStore.intoFolder(to, f -> {
+        TrashStore.Sink folder = TrashStore.intoFolder(to, f -> {
             if (scan) Utils.scanFileWithMediaStore(context, f.getAbsolutePath());   // so it shows in gallery apps
-        }));
+        });
+        TrashStore.Sink back = TrashStore.whereItWas(to);                            // Detect's pictures go back into Detect
+        return s.restoreCounted(itemsToRestore, (it, f) -> (!scan && it.isForensicsEvidence() ? back : folder).take(it, f));
     }
 
     /** Downloads/Joy Creator/ (was Downloads/FadCam/, SHELL-44) or the app's recordings folder. */

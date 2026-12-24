@@ -4,14 +4,13 @@ param([string]$Out)
 # by asking, the app closed in the middle of a job, a web card of the person's own, and the long day in short form.
 # The person's AI key is neither read nor sent: the door's ai_standin gives Joybot no AI, or a pretend one on this PC.
 # Screens are read with the app's own debug dump (he never stands still). TEST projects only. Queue it with its two APKs:
-# tools\phone-queue-add.ps1 -Script <a copy with @TREE@, @DIR@ and @SHA@ filled in> -Name NN-joybot-landings-note9 -Device note9 -Apk <app>, <test>
+# tools\phone-queue-add.ps1 -Script <a copy with @TREE@, @DIR@ (where the APKs are) and @SHA@ filled in> -Name NN-joybot-landings-note9 -Device note9 -Apk <app>, <test>
 $tree = "@TREE@"
-$dir = "@DIR@"
 $build = "@SHA@"
 $ErrorActionPreference = "Continue"
 $ph = Join-Path $tree "tools\phone.ps1"
-$apk = Join-Path $dir "app-default-arm64-v8a-debug.apk"
-$tapk = Join-Path $dir "app-default-debug-androidTest.apk"
+$apk = "@DIR@\app-default-arm64-v8a-debug.apk"
+$tapk = "@DIR@\app-default-debug-androidTest.apk"
 $python = (Get-Command python).Source
 $pkg = "com.fadcam.beta"
 $runner = "com.fadcam.beta.test/androidx.test.runner.AndroidJUnitRunner"
@@ -27,7 +26,7 @@ function Invoke-Phone { & $ph @args 2>&1 | Out-String }
 function Save-Shot([string]$n) { Invoke-Phone shot (Join-Path $Out "$n.png") | Out-Null }
 
 # -- his words, from the log and from the screen --
-function Clear-Heard { Invoke-Phone adb logcat -c | Out-Null; Start-Sleep -Milliseconds 700 }
+function Clear-Heard { Invoke-Phone adb logcat -b main -c | Out-Null; Start-Sleep -Milliseconds 700 }
 function Get-Heard { return (Invoke-Phone adb logcat -d -s JoybotSay:I JoybotHelp:I JoybotDone:I) }
 function Wait-Heard([string]$rx, [int]$secs = 20) {
     $until = (Get-Date).AddSeconds($secs)
@@ -70,6 +69,9 @@ function Wait-Screen([string]$rx, [int]$secs = 20) {
 function Tap-Button([string]$name, [int]$secs = 12) {
     $hit = Wait-Screen ("^" + [regex]::Escape($name) + "$") $secs
     if (-not $hit) { return $false }
+    Start-Sleep 1   # what is still sliding or scrolling has come to rest
+    $hit = Wait-Screen ("^" + [regex]::Escape($name) + "$") $secs
+    if (-not $hit) { return $false }
     Invoke-Phone tap $hit.X $hit.Y | Out-Null
     return $true
 }
@@ -110,6 +112,22 @@ try {
     $vol = Invoke-Phone adb shell "dumpsys audio | grep -A4 STREAM_MUSIC:"
     if ($vol -notmatch 'streamVolume:0') { Add-Result "FAIL setup: the phone is not silent; nothing run"; exit 0 }
     Invoke-Phone adb logcat -b crash -c | Out-Null
+
+    # A crash report still waiting from another check stands in front of everything: kept with the results, then put away.
+    $old = Invoke-Phone adb shell run-as $pkg cat files/crash/pending.txt
+    if ($old -match 'crash report') {
+        Set-Content (Join-Path $Out "crash-before-this-walk.txt") $old
+        Open-Door "joybot-chat" @("--es", "chat_room", "LOBBY", "--es", "ai_standin", "none")
+        $gone = $false
+        for ($r = 0; $r -lt 4 -and -not $gone; $r++) {
+            Start-Sleep 4   # it slides in: a tap on the way misses
+            Tap-Button "Not now" | Out-Null
+            Start-Sleep 2
+            $gone = (Invoke-Phone adb shell run-as $pkg ls files/crash) -notmatch 'pending'
+        }
+        Add-Result "INFO an older crash report was waiting (crash-before-this-walk.txt); put away: $gone"
+        Close-App
+    }
 
     Clear-Heard
     Open-Door "studio" @("--es", "seed_test", $project)

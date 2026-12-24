@@ -787,7 +787,15 @@ class JoyBrushActivity : Activity() {
             launch(intent, REQUEST_BOARD_EXPORT)
         }, { why -> toast(why) },
         frost={ drawing,target -> boardBackdrop?.draw(drawing,target) },
-        refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) }) }
+        refreshBackdrop={ changed -> boardBackdrop?.refresh(changed) },
+        covering={ parts ->
+            exportSheet = parts
+            underExportSheet.covered(parts)
+            (boardOverlay as? cc.joycreator.joybrush.android.board.BoardUnderChrome)?.look()
+        }) }
+    /** BRD-sheet: the open export sheet's parts; the tools and the board's own bars are not drawn under them. */
+    private var exportSheet: List<View> = emptyList()
+    private val underExportSheet = cc.joycreator.joybrush.android.board.UnderSheet { listOf(strip, column) }
 
     private var loadingDrawing = true
     private var replacingDrawing = false
@@ -1087,7 +1095,7 @@ class JoyBrushActivity : Activity() {
         }
         overPage.addView(symmetryWidget, FrameLayout.LayoutParams(WRAP, WRAP, Gravity.TOP or Gravity.START))
         symmetryWidget.topClearance = { if (::topBar.isInitialized && topBar.visibility == View.VISIBLE && topBar.alpha > 0f) topBar.bottom else 0 }
-        boardOverlay = cc.joycreator.joybrush.android.board.BoardUnderChrome(this) { listOf(strip, column) }
+        boardOverlay = cc.joycreator.joybrush.android.board.BoardUnderChrome(this) { listOf(strip, column) + exportSheet }
             .apply { onMoved = { post { boardController?.refreshTransform() } } }
         overPage.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {

@@ -29,7 +29,9 @@ class BoardExportCoordinator(private val activity: Activity,
     private val choose: (BoardExportRequest, String, String) -> Unit,
     private val refusal: (String) -> Unit,
     private val frost: (android.graphics.Canvas,android.view.View) -> Unit = { _,_ -> },
-    private val refreshBackdrop: (() -> Unit) -> Unit = {}) {
+    private val refreshBackdrop: (() -> Unit) -> Unit = {},
+    /** The sheet's parts each time they are placed, and none once it has closed (BRD-sheet). */
+    private val covering: (List<android.view.View>) -> Unit = {}) {
     private var dialog: Dialog? = null
     private val panels=BoardPanels(activity)
 
@@ -165,11 +167,16 @@ class BoardExportCoordinator(private val activity: Activity,
             setContentView(container,ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,dp(272)))
             window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setOnDismissListener { panels.close(); sheet.stopInteractions() }
+            setOnDismissListener { closed ->
+                panels.close(); sheet.stopInteractions()
+                // A sheet opened again straight away has its own say.
+                if(dialog == null || dialog === closed) covering(emptyList())
+            }
             show()
             window?.setGravity(Gravity.BOTTOM)
             window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT)
         }
+        container.viewTreeObserver.addOnGlobalLayoutListener { if(container.isShown) covering(listOf(sheet,paper)) }
         container.post { refresh() }
     }
 

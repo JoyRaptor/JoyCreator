@@ -12,7 +12,8 @@ import android.widget.FrameLayout
 /**
  * JBW-6: where the boards' own icons and bars live, over the drawing and under the tool strip and the layer column.
  * Those two are see-through glass, so a board's icon lying under one showed between its tools and read as one of them,
- * though a tap there went to the strip. Nothing of a board is drawn where [covers] stand.
+ * though a tap there went to the strip. The export sheet is the same glass in a window of its own, so what it covers is
+ * left out too (BRD-sheet), and places are measured on the screen. Nothing of a board is drawn where [covers] stand.
  */
 @SuppressLint("ViewConstructor")
 class BoardUnderChrome(context: Context, private val covers: () -> List<View>) : FrameLayout(context) {
@@ -25,9 +26,9 @@ class BoardUnderChrome(context: Context, private val covers: () -> List<View>) :
 
     /** Reads where the covers stand now; draws again when they moved, came or went. */
     fun look() {
-        val me = IntArray(2).also { getLocationInWindow(it) }
+        val me = IntArray(2).also { getLocationOnScreen(it) }
         val now = covers().filter { it.isShown && it.alpha > 0f && it.width > 0 }.map { v ->
-            val at = IntArray(2).also { v.getLocationInWindow(it) }
+            val at = IntArray(2).also { v.getLocationOnScreen(it) }
             Rect(at[0] - me[0], at[1] - me[1], at[0] - me[0] + v.width, at[1] - me[1] + v.height)
         }
         if (now != holes) { holes = now; invalidate(); onMoved?.invoke() }

@@ -65,6 +65,29 @@ class BoardExportCoordinatorTest {
             tap(sheet,"export-go"); assertNotNull(chosen)
         } finally { coordinator.dismiss() }
     }
+    /** BRD-sheet: the glass sheet shows no tool strip and no board bar through it, and both are back when it closes. */
+    @Test fun whatTheSheetCoversIsNotDrawnUntilItCloses() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val strip = View(activity); val top = View(activity)
+        val page = android.widget.FrameLayout(activity)
+        page.addView(strip, android.widget.FrameLayout.LayoutParams(60,700,android.view.Gravity.BOTTOM))
+        page.addView(top, android.widget.FrameLayout.LayoutParams(60,40,android.view.Gravity.TOP))
+        var parts = emptyList<View>()
+        val boards = BoardUnderChrome(activity) { parts }
+        page.addView(boards, android.widget.FrameLayout.LayoutParams(-1,-1))
+        activity.setContentView(page); settle()
+        val under = UnderSheet { listOf(strip,top) }
+        val coordinator = BoardExportCoordinator(activity,{ _,_,_ -> },{ fail(it) },covering = { parts = it; under.covered(it); boards.look() })
+        val doc = BoardDocumentOps.createAnimation(base(),"Walk",RectPx(0,0,1,1),::ids).doc
+        coordinator.show(doc,doc.boards.last().id); settle()
+        assertEquals("the strip shows through the sheet",View.INVISIBLE,strip.visibility)
+        assertTrue("the board's bars show through the sheet",boards.holes.any { it.height() >= 200 })
+        coordinator.show(doc,doc.boards.last().id); settle()
+        assertEquals("opened again",View.INVISIBLE,strip.visibility)
+        coordinator.dismiss(); settle()
+        assertEquals(View.VISIBLE,strip.visibility)
+        assertTrue(boards.holes.isEmpty())
+    }
     @Test fun animationFrameExportsCapturedCurrentFrameAsPng() {
         val first = BoardDocumentOps.createAnimation(base(),"Walk",RectPx(0,0,1,1),::ids).doc
         val doc = RegionDocumentOps.addFrame(first,first.boards.last().id,NewFrame.BLANK,::ids).doc

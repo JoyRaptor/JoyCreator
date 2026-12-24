@@ -65,9 +65,9 @@ public class BothCamerasTest extends CameraRoomCase {
         press(R.id.capture_full_leave);
         until("the room", 5000, () -> shown(byId(R.id.capture_top)));
 
-        Rect b = place(byId(R.id.capture_both_box));
+        Rect b = atRest();
         drag(b.exactCenterX(), b.exactCenterY(), b.exactCenterX(), b.exactCenterY(), 900);
-        until("holding it opens its settings", 6000, () -> shown(byId(R.id.row_pip_position)));
+        until("holding it opens its settings; held " + b + ", now " + place(byId(R.id.capture_both_box)), 6000, () -> shown(byId(R.id.row_pip_position)));
         sleep(800);
         rig.shot("both_5_settings");
         shell("input keyevent 4");
@@ -158,5 +158,17 @@ public class BothCamerasTest extends CameraRoomCase {
         drag(gx, gy, x, y - (b.exactCenterY() - gy));
         sleep(1000);
         hold(true);
+    }
+
+    /** Where the small picture is once it has stopped moving: the room is laid out again after full screen. */
+    private static Rect atRest() {
+        Rect was = place(byId(R.id.capture_both_box));
+        for (int same = 0, i = 0; same < 5 && i < 50; i++) {
+            sleep(200);
+            Rect now = place(byId(R.id.capture_both_box));
+            same = now.equals(was) ? same + 1 : 0;
+            was = now;
+        }
+        return was;
     }
 }

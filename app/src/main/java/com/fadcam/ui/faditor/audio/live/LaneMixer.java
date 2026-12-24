@@ -16,7 +16,7 @@ import java.util.Map;
  */
 public final class LaneMixer {
     public static final int RATE = 48_000;
-    /** How far ahead a piece is opened. */
+    /** How far ahead a piece is opened; one that takes long to open, as much earlier as that ({@link #reach}). */
     static final int AHEAD = RATE * 3 / 2;
     /** A lane may read two pieces at once when the next would be late, as long as there are not more than this altogether. */
     static final int AT_ONCE = 8;
@@ -63,7 +63,7 @@ public final class LaneMixer {
     public void seek(long frame) {
         for (Open o : new ArrayList<>(open.values())) {
             long want = Math.max(0, frame - o.piece.start);
-            if (want < o.next || frame >= o.piece.end() || o.piece.start > frame + AHEAD) close(o);
+            if (want < o.next || frame >= o.piece.end() || o.piece.start > frame + reach(null, o.piece)) close(o);
         }
         at = frame;
         look(false);
@@ -113,6 +113,9 @@ public final class LaneMixer {
         for (Open o : new ArrayList<>(open.values())) if (o.piece.end() <= at) close(o);
     }
 
+    /** How long before it is heard {@code p} is opened: a third of a second more than it takes. */
+    private long reach(LanePiece before, LanePiece p) { return Math.max(AHEAD, opener.takes(before, p) + RATE / 3L); }
+
     public void close() { for (Open o : new ArrayList<>(open.values())) close(o); }
 
     private void close(Open o) {
@@ -135,7 +138,7 @@ public final class LaneMixer {
             LanePiece before = null, reads = null;
             for (LanePiece p : voice) {
                 if (p.end() <= at) { before = p; continue; }
-                if (p.start > at + AHEAD) break;
+                if (p.start > at + reach(before, p)) break;
                 int takes = playing ? opener.takes(before, p) : 0;
                 if (!open.containsKey(p) && p.end() < at + takes) { before = p; continue; }   // over before it could be heard
                 // the lane's reader is still busy: a second one only if this has to be opened anew and would be late otherwise

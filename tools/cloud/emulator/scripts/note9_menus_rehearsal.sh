@@ -48,7 +48,7 @@ film = dict(first, id="TEST-film", sourceUri="project://TEST_film.mp4", imageCli
 def words(*w): return [{"t": x, "s": i * 700, "e": i * 700 + 650} for i, x in enumerate(w)]
 film["transcripts"] = [{"id": "tv1", "label": "TEST first listen", "engine": "whisper", "words": words("this", "is", "a", "test")},
                        {"id": "tv2", "label": "TEST second listen", "engine": "whisper", "words": words("this", "was", "the", "test")}]
-t["clips"] = [film, first]
+t["clips"] = [film, first]; t["textOverlays"] = []   # the title lay over the caption and took its taps
 json.dump(d, open(out, "w", encoding="utf-8"))
 PY
 echo '{"schemaVersion":1,"points":[{"id":"a","name":"Start","timeMs":0,"color":1},{"id":"b","name":"Good take","timeMs":2000,"color":0}],"regions":[],"activeRegionId":null,"loopEnabled":false}' > /tmp/marks.json

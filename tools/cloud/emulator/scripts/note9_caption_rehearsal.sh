@@ -48,7 +48,7 @@ film = dict(first, id="TEST-film", sourceUri="project://TEST_film.mp4", imageCli
 def words(*w): return [{"t": x, "s": i * 700, "e": i * 700 + 650} for i, x in enumerate(w)]
 film["transcripts"] = [{"id": "tv1", "label": "TEST first listen", "engine": "whisper", "words": words("this", "is", "a", "test")},
                        {"id": "tv2", "label": "TEST second listen", "engine": "whisper", "words": words("this", "was", "the", "test")}]
-t["clips"] = [film, first]
+t["clips"] = [film, first]; t["textOverlays"] = []   # the title lay over the caption and took its taps
 json.dump(d, open(out, "w", encoding="utf-8"))
 PY
 echo '{"schemaVersion":1,"points":[{"id":"a","name":"Start","timeMs":0,"color":1},{"id":"b","name":"Good take","timeMs":2000,"color":0}],"regions":[],"activeRegionId":null,"loopEnabled":false}' > /tmp/marks.json
@@ -62,7 +62,7 @@ fresh() { local i; adb shell am force-stop "$PKG"; settle 2
     for i in 1 2 3 4; do [ -n "$(at editor_timeline_view)" ] && break; settle 5; done
     local xy; xy=$(at "=Got it"); [ -n "$xy" ] && { adb shell input tap $xy; settle 2; }; }
 
-fresh; look studio
+fresh; settle 15; look studio
 # two quick taps on the caption in the picture: its style bar and the caption keyframes drawer
 adb shell "input tap 690 1085 & sleep 0.12; input tap 690 1085"; settle 12; look caption_drawer
 if [ -n "$(at caption_kf_prev)" ]; then res "PASS caption keyframes drawer"

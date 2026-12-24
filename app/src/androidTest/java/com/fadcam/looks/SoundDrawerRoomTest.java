@@ -126,6 +126,7 @@ public final class SoundDrawerRoomTest {
         Look.main(() -> x2[0] = Look.firstIn(drawer(), v -> v.isShown() && Look.app().getString(R.string.universal_close).contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())));
         Rect corner = x2[0] == null ? null : Look.placeNow(x2[0]);
         if (corner == null || corner.top > b.top + 4 * d || corner.right < b.right - 6 * d) wrong.append("the close button is not in the top corner; ");
+        else if (Rect.intersects(corner, Look.placeNow((View) Look.get(drawer(), "iconRow")))) wrong.append("the close button lies on the name line's buttons; ");
         Look.swipe(x, b.bottom - 40 * d, x, b.bottom - 110 * d, 600);
         Look.sleep(1200);
         shot(name + "_4_scrolled");

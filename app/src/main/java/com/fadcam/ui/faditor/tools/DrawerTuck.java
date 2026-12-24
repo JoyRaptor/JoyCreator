@@ -27,7 +27,7 @@ final class DrawerTuck {
     private final LinearLayout grip;
     private final View more;
     private final View pill;
-    private final int gripPad, gripLeast, namePad, tabPad, closeWide;
+    private final int gripPad, gripLeast, namePad, tabPad;
     private int height;
     private boolean on;
 
@@ -37,7 +37,6 @@ final class DrawerTuck {
         this.nameLine = nameLine;
         namePad = nameLine.getPaddingEnd();
         tabPad = tabLine.getPaddingEnd();
-        closeWide = close.getMinimumWidth();
         this.tabLine = tabLine;
         this.body = body;
         this.close = close;
@@ -98,6 +97,9 @@ final class DrawerTuck {
         }
         close.setLayoutParams(lp);
         close.setTranslationZ(tuck ? 2f : 0f);
+        int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        close.measure(any, any);
+        int closeWide = close.getMeasuredWidth();
         nameLine.setPaddingRelative(nameLine.getPaddingStart(), 0, namePad + (tuck ? closeWide : 0), 0);
         tabLine.setPaddingRelative(tabLine.getPaddingStart(), 0, tabPad + (tuck ? closeWide : 0), 0);
     }

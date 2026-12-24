@@ -4417,7 +4417,7 @@ public final class LayerRowRenderer {
     private String labelFor(@NonNull TimedItem item) {
         if (item.getTextOverlay() != null) {
             com.fadcam.ui.faditor.model.TextOverlayItem o = item.getTextOverlay();
-            if (o.isProxy()) return "◎ " + o.getText();   // ◎ marks a proxy's tape
+            if (o.isProxy()) return "◎ " + com.fadcam.ui.faditor.model.ItemLabel.of(o.getName(), o.getText());   // ◎ marks a proxy's tape
             // The person's own name wins ("Cat 2"); without one, the text or "IMG" as before.
             return com.fadcam.ui.faditor.model.ItemLabel.of(o.getName(), o.isImage() ? "IMG" : o.getText());
         }

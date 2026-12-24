@@ -29,8 +29,10 @@
         <item quantity="one">%1$d pin</item>
         <item quantity="other">%1$d pins</item>
     </plurals>
-    <string name="links_from_list">Pick a name</string>
     <string name="links_rename_pin">Name this pin</string>
     <string name="links_rename_pin_hint">Left hand, nose, tail\u2026</string>
+    <!-- "Bob, Pin 3 is now left hand": what Undo calls it. -->
+    <string name="links_undo_named">%1$s is now %2$s</string>
+    <string name="links_no_such_pin">That pin is not there any more</string>
     <string name="links_rename_pin_undo">Name a pin</string>
 </resources>

@@ -120,6 +120,19 @@ public class LinkNamesTest {
         check(!String.valueOf(dino.getMesh().toJson()).contains("\"hn\""), "a bend with no names is saved as it always was");
         PinNames.set(dino, 4, "tail");
 
+        ObjectLinks.Change named = PinNames.rename(bob, 2, "waving");
+        is(PinNames.of(bob, 2), "waving", "renamed");
+        bob.setPuppet(bob.getPuppet().copy());                    // (as another Undo step leaves it)
+        named.undo.run();
+        check("R.Hand".equals(PinNames.of(bob, 2)) && !bob.getPuppet().pin(2).nameIsMine, "Undo puts the name back, and that nobody chose it");
+        named.redo.run();
+        is(PinNames.of(bob, 2), "waving", "Redo");
+        named.undo.run();
+        check(PinNames.rename(bob, 2, "R.Hand") == null, "the same name is no change");
+        ObjectLinks.Change bendNamed = PinNames.rename(dino, 4, "nose");
+        bendNamed.undo.run();
+        is(PinNames.of(dino, 4), "tail", "a bend's name goes back too");
+
         // ── the list ──
         LinkNames n = new LinkNames(tl, WORDS);
         StringBuilder all = new StringBuilder();

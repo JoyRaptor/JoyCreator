@@ -14537,6 +14537,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                 // Picking several things: Back lets go of them all.
                 if (pickController != null && pickController.back()) return;
+                // Link is waiting for what to follow: Back means never mind.
+                if (linkTool != null && linkTool.isArmed()) { linkTool.disarm(); return; }
                 if (soundDesk != null && soundDesk.back()) return;
 
                 // If in crop mode, back = cancel crop
@@ -41747,10 +41749,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec hadMesh =
                 o.getMesh() == null ? null : o.getMesh().copy();
 
+        final com.fadcam.ui.faditor.links.ObjectLinks.Change links = pinLinksGo(o, -1);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_start_over),
-                () -> { o.setPuppet(null); o.setMesh(null); puppetAfterReset(); },
+                () -> { o.setPuppet(null); o.setMesh(null);
+                        if (links != null) { links.redo.run(); afterLinkChange(); }
+                        puppetAfterReset(); },
                 () -> { o.setPuppet(hadRig == null ? null : hadRig.copy());
                         o.setMesh(hadMesh == null ? null : hadMesh.copy());
+                        if (links != null) { links.undo.run(); afterLinkChange(); }
                         puppetAfterReset(); }));
 
         o.setPuppet(null);
@@ -41758,6 +41764,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // bent by a rig that no longer exists, with nothing on screen to un-bend it — which is
         // the exact opposite of what somebody pressing "start over" is asking for.
         o.setMesh(null);
+        if (links != null) afterLinkChange();
         puppetAfterReset();
         scheduleAutoSave();
     }
@@ -42510,6 +42517,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.puppet.PuppetRig before = rig.copy();
         final com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec meshBefore =
                 it.getMesh() == null ? null : it.getMesh().copy();
+        // What follows this pin is let go where it stands; what follows a later one keeps that same pin.
+        final com.fadcam.ui.faditor.links.ObjectLinks.Change links = pinLinksGo(it, index);
         rig.removePin(index);
         if (puppetSelectedPin >= rig.pinCount()) puppetSelectedPin = rig.pinCount() - 1;
         rebuildPuppetMesh(it, index);
@@ -42521,14 +42530,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 () -> {
                     it.setPuppet(after.copy());
                     it.setMesh(meshAfter == null ? null : meshAfter.copy());
+                    if (links != null) { links.redo.run(); afterLinkChange(); }
                     repaintPuppetPicture();
                 },
                 () -> {
                     it.setPuppet(before.copy());
                     it.setMesh(meshBefore == null ? null : meshBefore.copy());
+                    if (links != null) { links.undo.run(); afterLinkChange(); }
                     repaintPuppetPicture();
                 }));
+        if (links != null) afterLinkChange();
         if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
+    }
+
+    /** The links to this picture's pin {@code index} (or to all of them, -1), before it goes; null when there are none. */
+    @Nullable
+    private com.fadcam.ui.faditor.links.ObjectLinks.Change pinLinksGo(
+            @NonNull com.fadcam.ui.faditor.puppet.PuppetSubject it, int index) {
+        com.fadcam.ui.faditor.model.TextOverlayItem pic = com.fadcam.ui.faditor.puppet.PuppetSubjects.pictureOf(it);
+        return pic == null || project == null ? null : com.fadcam.ui.faditor.links.ObjectLinks.pinGoes(
+                project.getTimeline(), pic.getId(), index, Math.max(0, lastPlayheadAbsoluteMs));
     }
 
     /** The pose a bend gesture started from — the ONE snapshot it will undo to. */
@@ -43308,16 +43329,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<com.fadcam.ui.faditor.tools.KnobFollow.Source> out = new java.util.ArrayList<>();
         if (project == null) return out;
         Timeline tl = project.getTimeline();
+        final com.fadcam.ui.faditor.links.StudioLinks names = studioLinks();
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : tl.getTextOverlays()) {
             if (o.getId().equals(excludeId) || o.isGeneratedSlide()) continue;
-            String name = o.isImage() ? getString(R.string.studio_object_menu_image_title)
-                    : (o.getText().length() > 18 ? o.getText().substring(0, 18) + "…" : o.getText());
-            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(name, o.getStartMs(), o.getEndMs(),
+            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(names.label(o), o.getStartMs(), o.getEndMs(),
                     o::animatedCenterX, o::animatedCenterY, o::animatedSizeFraction, o::animatedRotation));
         }
         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
             if (s.getId().equals(excludeId)) continue;
-            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(linkName(s), s.getStartMs(), s.getEndMs(),
+            out.add(new com.fadcam.ui.faditor.tools.KnobFollow.Source(names.label(s), s.getStartMs(), s.getEndMs(),
                     s::animatedCenterX, s::animatedCenterY, s::animatedSizeFraction, s::animatedRotation));
         }
         return out;
@@ -44769,6 +44789,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         linkTool = new com.fadcam.ui.faditor.tools.LinkTool(armed -> {
             paintLinkButton();
             refreshLinkTethers();
+            hideLinkPickBar();
+            // A beat later, so a double-tap (settings) does not flash it.
+            if (armed) btnLinkTool.postDelayed(this::showLinkPickBar, LINK_DOUBLE_TAP_MS);
         });
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(btnLinkTool,
                 getString(R.string.link_button_desc));
@@ -44812,37 +44835,106 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         linkTool.toggle(sel);
-        // Say what to do next, a beat later, so a double-tap (settings) does not flash it.
-        btnLinkTool.postDelayed(() -> {
-            if (linkTool != null && linkTool.isArmed()) {
-                JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
+    }
+
+    // ── what to follow, by name (NAME-2) ──
+
+    @Nullable private com.fadcam.ui.faditor.links.LinkPickBar linkPickBar;
+
+    /** Everything that can follow or be followed, by name, as the project stands now. */
+    @NonNull
+    private com.fadcam.ui.faditor.links.StudioLinks studioLinks() {
+        tellLinksWhereWeAre();
+        return com.fadcam.ui.faditor.links.StudioLinks.of(this, project);
+    }
+
+    private void tellLinksWhereWeAre() {
+        android.graphics.RectF cr = computeCanvasRect();
+        com.fadcam.ui.faditor.links.StudioLinks.editorIs(project,
+                cr.height() > 1f ? cr.width() / cr.height() : 0f, Math.max(0, lastPlayheadAbsoluteMs));
+    }
+
+    private void showLinkPickBar() {
+        hideLinkPickBar();
+        com.fadcam.ui.faditor.model.LinkFollower child =
+                linkTool == null || !linkTool.isArmed() ? null : followerById(linkTool.armedSource());
+        View editorRoot = findViewById(R.id.editor_root);
+        if (child == null || playerContainer == null || editorRoot == null
+                || !(editorRoot.getParent() instanceof FrameLayout)) return;
+        linkPickBar = new com.fadcam.ui.faditor.links.LinkPickBar(this, linkName(child), this::showLinkList,
+                () -> { if (linkTool != null) linkTool.disarm(); });
+        linkPickBar.showOver((FrameLayout) editorRoot.getParent(), playerContainer);
+    }
+
+    private void hideLinkPickBar() {
+        if (linkPickBar != null && linkPickBar.getParent() instanceof ViewGroup) {
+            ((ViewGroup) linkPickBar.getParent()).removeView(linkPickBar);
+        }
+        linkPickBar = null;
+    }
+
+    /** What the armed object should follow, picked from the list of names. */
+    private void showLinkList() {
+        final com.fadcam.ui.faditor.model.LinkFollower child = linkTool == null || project == null ? null
+                : followerById(linkTool.armedSource());
+        if (child == null) return;
+        final Long switchAt = linkTool.switchAt();
+        com.fadcam.ui.faditor.model.SpaceLink l = child.getSpaceLink();
+        com.fadcam.ui.faditor.model.LinkPose now = l == null ? null
+                : l.activeParent(switchAt != null ? switchAt : Math.max(0, lastPlayheadAbsoluteMs));
+        com.fadcam.ui.faditor.links.LinkListSheet.show(this, child.getId(), linkName(child),
+                now == null ? null : now.getId(), new com.fadcam.ui.faditor.links.LinkListSheet.Host() {
+            @NonNull @Override public com.fadcam.ui.faditor.links.StudioLinks links() { return studioLinks(); }
+            @Override public void picture(@NonNull com.fadcam.ui.faditor.model.LinkPose object,
+                                          @NonNull java.util.function.Consumer<android.graphics.Bitmap> then) {
+                com.fadcam.ui.faditor.links.LinkPictures.of(FaditorEditorActivity.this, project, object, then);
             }
-        }, LINK_DOUBLE_TAP_MS);
+            @Override public void thumb(@NonNull android.graphics.Canvas canvas,
+                                        @NonNull com.fadcam.ui.faditor.model.LinkPose object, float w, float h) {
+                com.fadcam.ui.faditor.layers.TimedItem item = com.fadcam.ui.faditor.links.LinkPictures.timed(object);
+                if (item != null) editorTimeline.getLayerRowRenderer().drawThumb(canvas, item, w, h);
+            }
+            @Nullable @Override public CharSequence refusal(@NonNull com.fadcam.ui.faditor.links.LinkNames.Entry e) {
+                return linkWouldCycle(child, e.pose) ? getString(R.string.links_list_loop, linkName(child)) : null;
+            }
+            @NonNull @Override public String clock(long ms) { return formatMsShort(ms); }
+            @Override public void namePin(@NonNull com.fadcam.ui.faditor.links.LinkNames.Entry pin, @Nullable String name) {
+                com.fadcam.ui.faditor.links.StudioLinks.Done done = studioLinks().namePin(pin.id, name);
+                if (done.change == null) return;
+                recordChange(done.undo, done.change, () -> {
+                    refreshAfterRename();
+                    if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.refreshCurrentTab();
+                });
+            }
+            @Override public void picked(@NonNull com.fadcam.ui.faditor.links.LinkNames.Entry e) {
+                if (linkTool != null) linkTool.disarm();
+                com.fadcam.ui.faditor.model.LinkPose parent = project.getTimeline().linkPoseById(e.id);
+                if (parent != null) followPicked(child, parent, switchAt);
+            }
+        });
+    }
+
+    /** The last question, what it copies; or, for a handoff, none. */
+    private void followPicked(@NonNull com.fadcam.ui.faditor.model.LinkFollower child,
+                              @NonNull com.fadcam.ui.faditor.model.LinkPose target, @Nullable Long switchAt) {
+        if (switchAt != null) { putParentSwitch(child, switchAt, target.getId()); return; }
+        com.fadcam.ui.faditor.tools.LinkTool.showDetails(this, linkName(child), linkName(target),
+                props -> applyLink(child, target, props));
+    }
+
+    /** One Undo step for a change that has been made; {@code after} repaints now, and after each Undo and Redo. */
+    private void recordChange(@NonNull String label, @NonNull com.fadcam.ui.faditor.links.ObjectLinks.Change change,
+                              @NonNull Runnable after) {
+        after.run();
+        undoManager.recordAction(new EditActions.LambdaAction(label,
+                () -> { change.redo.run(); after.run(); },
+                () -> { change.undo.run(); after.run(); }));
     }
 
     /** What an object is called in a link sentence. */
     @NonNull
     private String linkName(@NonNull com.fadcam.ui.faditor.model.LinkPose p) {
-        if (p instanceof com.fadcam.ui.faditor.model.MeshPinLink) {
-            com.fadcam.ui.faditor.model.MeshPinLink mp = (com.fadcam.ui.faditor.model.MeshPinLink) p;
-            return getString(R.string.link_pin_named, linkName(mp.owner()), mp.pin() + 1);
-        }
-        if (p instanceof com.fadcam.ui.faditor.model.TextOverlayItem) {
-            com.fadcam.ui.faditor.model.TextOverlayItem o =
-                    (com.fadcam.ui.faditor.model.TextOverlayItem) p;
-            if (o.isImage()) return getString(R.string.faditor_tool_sticker);
-            String t = o.getText() == null ? "" : o.getText().trim().replace('\n', ' ');
-            return t.length() > 18 ? t.substring(0, 18) + "…" : t;
-        }
-        if (p instanceof com.fadcam.ui.faditor.model.WaveformOverlayInstance) {
-            return getString(R.string.drawer_title_visualizer);
-        }
-        if (p instanceof com.fadcam.ui.faditor.sprite.SpriteOverlayItem) {
-            com.fadcam.ui.faditor.sprite.SpriteSheet sh = project == null ? null : project.spriteSheetById(
-                    ((com.fadcam.ui.faditor.sprite.SpriteOverlayItem) p).getSheetId());
-            if (sh != null && sh.getName() != null && !sh.getName().isEmpty()) return sh.getName();
-        }
-        return getString(R.string.sprite_editor_default_name);
+        return studioLinks().label(p);
     }
 
     private void handleLinkPick(@NonNull String targetId) {
@@ -44867,11 +44959,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         // A bent or puppeted picture can be followed as a whole or by one of its pins.
-        chooseFollowTarget(parent, target -> {
-            if (switchAt != null) { putParentSwitch(child, switchAt, target.getId()); return; }
-            com.fadcam.ui.faditor.tools.LinkTool.showDetails(this, linkName(child), linkName(target),
-                    props -> applyLink(child, target, props));
-        });
+        chooseFollowTarget(parent, target -> followPicked(child, target, switchAt));
     }
 
     /**
@@ -44894,16 +44982,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (n <= 0 || (pic != null && !pic.isImage())) { then.accept(parent); return; }
         // A map of where each pin sits (rest position, picture's unit square) so "Pin 4" can be
         // told from "Pin 5" by looking, not guessing.
-        final com.fadcam.ui.faditor.transform.mesh.MeshTopology topo =
-                (pic != null ? pic.getMesh() : spr.getMesh()).topology();
-        final float[] restX = new float[n], restY = new float[n];
-        for (int i = 0; i < n; i++) { restX[i] = topo.handleRestX(i); restY[i] = topo.handleRestY(i); }
+        final float[] restX = new float[n], restY = new float[n], at = new float[2];
+        final String[] pinNames = new String[n];
+        for (int i = 0; i < n; i++) {
+            if (com.fadcam.ui.faditor.links.PinNames.rest(parent, i, at)) { restX[i] = at[0]; restY[i] = at[1]; }
+            pinNames[i] = com.fadcam.ui.faditor.links.PinNames.of(parent, i);
+        }
         float cellAspect = spr != null ? spr.getCellAspect() : pic.getImageAspect();
         if (pic != null && cellAspect < 0.01f) {
             float[] wh0 = getImageWHForPreset(pic);
             cellAspect = wh0[1] > 0f ? wh0[0] / wh0[1] : 1f;
         }
-        com.fadcam.ui.faditor.tools.PinPickerDialog.show(this, restX, restY, cellAspect,
+        com.fadcam.ui.faditor.tools.PinPickerDialog.show(this, restX, restY, pinNames, cellAspect,
                 pinPicked -> {
                     final int which = pinPicked + 1;   // 0 = the picture itself, as before
                     if (which == 0) { then.accept(parent); return; }
@@ -44992,37 +45082,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void applyLink(@NonNull com.fadcam.ui.faditor.model.LinkFollower child,
                            @NonNull com.fadcam.ui.faditor.model.LinkPose parent,
                            @NonNull com.fadcam.ui.faditor.tools.LinkTool.Props props) {
-        final long t = Math.max(0, lastPlayheadAbsoluteMs);
-        final Object beforePose = child.snapshotPose();
-        final com.fadcam.ui.faditor.model.SpaceLink beforeLink = child.getSpaceLink();
-        final com.fadcam.ui.faditor.layers.LinkGroup beforeTime = timeLinkOf(child.getId());
-        bakeLink(child, t);   // re-linking: keep where it is before following something new
-        android.graphics.RectF cr = computeCanvasRect();
-        float aspect = cr.height() > 1f ? cr.width() / cr.height() : 1f;
-        final com.fadcam.ui.faditor.model.SpaceLink link =
-                com.fadcam.ui.faditor.model.SpaceLink.capture(parent, t, aspect);
-        link.position = props.position;
-        link.scale = props.scale;
-        link.rotation = props.rotation;
-        link.opacity = props.opacity;
-        // A re-link keeps its later handoffs (keyed parent switches); they re-solve seamlessly.
-        if (beforeLink != null) {
-            for (com.fadcam.ui.faditor.model.SpaceLink.Switch sw : beforeLink.switches) {
-                if (sw.atMs > t) link.putSwitch(sw.atMs, sw.parentId);
-            }
+        com.fadcam.ui.faditor.links.StudioLinks.Done done = studioLinks().link(child.getId(), parent.getId(), props,
+                Math.max(0, lastPlayheadAbsoluteMs));
+        if (done.change == null) {
+            JoyToast.warn(this, done.said, Toast.LENGTH_SHORT).show();
+            return;
         }
-        child.setSpaceLink(link);
-        project.getTimeline().resolveSpaceLinks();
-        final Object afterPose = child.snapshotPose();
-        if (beforeTime != null) project.getTimeline().removeLinkGroup(beforeTime.id);
-        final com.fadcam.ui.faditor.layers.LinkGroup afterTime =
-                props.time ? makeTimeLink(child.getId(), parent.getId()) : null;
-        afterLinkChange();
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.link_undo),
-                () -> { child.restorePose(afterPose); child.setSpaceLink(link);
-                        swapTimeLink(beforeTime, afterTime); afterLinkChange(); },
-                () -> { child.restorePose(beforePose); child.setSpaceLink(beforeLink);
-                        swapTimeLink(afterTime, beforeTime); afterLinkChange(); }));
+        recordChange(done.undo, done.change, this::afterLinkChange);
         JoyToast.done(this, getString(R.string.link_done, linkName(child), linkName(parent)),
                 Toast.LENGTH_SHORT).show();
     }
@@ -45153,32 +45219,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Unlink several at once, each staying where it is. ONE undo step for the lot. */
     private void unlinkAllKeepingPlace(
             @NonNull java.util.List<? extends com.fadcam.ui.faditor.model.LinkFollower> list) {
-        final int n = list.size();
-        final java.util.List<com.fadcam.ui.faditor.model.LinkFollower> cs = new java.util.ArrayList<>(list);
-        final Object[] before = new Object[n], after = new Object[n];
-        final com.fadcam.ui.faditor.model.SpaceLink[] links = new com.fadcam.ui.faditor.model.SpaceLink[n];
-        final com.fadcam.ui.faditor.layers.LinkGroup[] times = new com.fadcam.ui.faditor.layers.LinkGroup[n];
-        long t = Math.max(0, lastPlayheadAbsoluteMs);
-        boolean any = false;
-        for (int i = 0; i < n; i++) {
-            com.fadcam.ui.faditor.model.LinkFollower c = cs.get(i);
-            before[i] = c.snapshotPose();
-            links[i] = c.getSpaceLink();
-            times[i] = timeLinkOf(c.getId());
-            any |= links[i] != null || times[i] != null;
-            bakeLink(c, t);
-            if (times[i] != null) project.getTimeline().removeLinkGroup(times[i].id);
-            after[i] = c.snapshotPose();
+        if (project == null || list.isEmpty()) return;
+        String label = getString(R.string.unlink_undo);
+        com.fadcam.ui.faditor.links.ObjectLinks.Change change;
+        if (list.size() == 1) {
+            com.fadcam.ui.faditor.links.StudioLinks.Done done = studioLinks().unlink(list.get(0).getId());
+            change = done.change;
+            if (done.undo != null) label = done.undo;
+        } else {
+            change = com.fadcam.ui.faditor.links.ObjectLinks.unlink(project.getTimeline(), list,
+                    Math.max(0, lastPlayheadAbsoluteMs));
         }
-        if (!any) return;
-        afterLinkChange();
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.unlink_undo),
-                () -> { for (int i = 0; i < n; i++) { cs.get(i).restorePose(after[i]);
-                            cs.get(i).setSpaceLink(null); swapTimeLink(times[i], null); }
-                        afterLinkChange(); },
-                () -> { for (int i = 0; i < n; i++) { cs.get(i).restorePose(before[i]);
-                            cs.get(i).setSpaceLink(links[i]); swapTimeLink(null, times[i]); }
-                        afterLinkChange(); }));
+        if (change != null) recordChange(label, change, this::afterLinkChange);
     }
 
     /**
@@ -45187,38 +45239,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * {@code t}. So the object stays where it is (owner's answer to §11 Q2).
      */
     private void bakeLink(@NonNull com.fadcam.ui.faditor.model.LinkFollower o, long t) {
-        com.fadcam.ui.faditor.model.SpaceLink l = o.getSpaceLink();
-        if (l == null) return;
-        if (!l.active()) { o.setSpaceLink(null); return; }
-        long start = Math.max(0, o.getStartMs());
-        java.util.Map<com.fadcam.ui.faditor.keyframe.Keyframe, Float> next = new java.util.HashMap<>();
-        for (com.fadcam.ui.faditor.keyframe.KeyframeTrack tr : o.getKeyframes().tracks()) {
-            for (com.fadcam.ui.faditor.keyframe.Keyframe k : tr.keyframes) {
-                long tk = start + k.timeMs;
-                if (com.fadcam.ui.faditor.keyframe.KeyframeSet.X.equals(tr.property)) {
-                    next.put(k, o.animatedCenterX(tk));
-                } else if (com.fadcam.ui.faditor.keyframe.KeyframeSet.Y.equals(tr.property)) {
-                    next.put(k, o.animatedCenterY(tk));
-                } else if (com.fadcam.ui.faditor.keyframe.KeyframeSet.SCALE.equals(tr.property)
-                        || "viz_w".equals(tr.property) || "viz_h".equals(tr.property)) {
-                    next.put(k, l.sizeToWorld(k.value, tk));
-                } else if (com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION.equals(tr.property)) {
-                    next.put(k, l.rotToWorld(k.value, tk));
-                }
-            }
-        }
-        float wx = o.animatedCenterX(t), wy = o.animatedCenterY(t);
-        float size = l.sizeToWorld(o.getSizeFraction(), t);
-        float rot = l.rotToWorld(o.getRotationDeg(), t);
-        float op = l.opacityToWorld(o.getOpacity(), t);
-        for (java.util.Map.Entry<com.fadcam.ui.faditor.keyframe.Keyframe, Float> e : next.entrySet()) {
-            e.getKey().value = e.getValue();
-        }
-        o.setCenter(wx, wy);
-        o.setSizeFraction(size);
-        o.setRotationDeg(rot);
-        o.setOpacity(op);
-        o.setSpaceLink(null);
+        com.fadcam.ui.faditor.links.ObjectLinks.bake(o, t);
     }
 
     private void afterLinkChange() {
@@ -45267,61 +45288,37 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The follows-in-time group this object rides in, or null. */
     @Nullable
     private com.fadcam.ui.faditor.layers.LinkGroup timeLinkOf(@NonNull String childId) {
-        if (project == null) return null;
-        for (com.fadcam.ui.faditor.layers.LinkGroup g : project.getTimeline().getLinkGroups()) {
-            if (g.isPreset()
-                    || !g.properties.contains(com.fadcam.ui.faditor.layers.LinkedProperty.TIME)) continue;
-            com.fadcam.ui.faditor.layers.LinkMember h = g.getHost();
-            com.fadcam.ui.faditor.layers.LinkMember m = g.findMember(childId);
-            if (h != null && m != null && !m.isHost && g.members.size() == 2) return g;
-        }
-        return null;
+        return project == null ? null : com.fadcam.ui.faditor.links.ObjectLinks.timeLinkOf(project.getTimeline(), childId);
     }
 
     /** Make and add the one-way time link; null if either object cannot move in time. */
     @Nullable
     private com.fadcam.ui.faditor.layers.LinkGroup makeTimeLink(@NonNull String childId,
                                                                 @NonNull String parentId) {
-        if (project == null) return null;
-        Timeline tl = project.getTimeline();
-        String ck = tl.movableKindOfId(childId), pk = tl.movableKindOfId(parentId);
-        if (ck == null || pk == null) return null;
-        com.fadcam.ui.faditor.layers.LinkGroup g = new com.fadcam.ui.faditor.layers.LinkGroup(
-                java.util.UUID.randomUUID().toString());
-        g.properties.add(com.fadcam.ui.faditor.layers.LinkedProperty.TIME);
-        g.members.add(new com.fadcam.ui.faditor.layers.LinkMember(pk, parentId, true));
-        g.members.add(new com.fadcam.ui.faditor.layers.LinkMember(ck, childId, false));
-        tl.addLinkGroup(g);
-        tl.captureLinkHostOffsets(g);
-        return g;
+        return project == null ? null
+                : com.fadcam.ui.faditor.links.ObjectLinks.makeTimeLink(project.getTimeline(), childId, parentId);
     }
 
     /** Undo/redo helper: take {@code out} away, put {@code in} back (either may be null). */
     private void swapTimeLink(@Nullable com.fadcam.ui.faditor.layers.LinkGroup out,
                               @Nullable com.fadcam.ui.faditor.layers.LinkGroup in) {
-        if (project == null) return;
-        Timeline tl = project.getTimeline();
-        if (out != null) tl.removeLinkGroup(out.id);
-        if (in != null) {
-            boolean present = false;
-            for (com.fadcam.ui.faditor.layers.LinkGroup g : tl.getLinkGroups()) {
-                if (g.id.equals(in.id)) { present = true; break; }
-            }
-            if (!present) {
-                tl.addLinkGroup(in);
-                in.getHost().virtualStartMs = com.fadcam.ui.faditor.layers.LinkMember.UNSET;
-            }
-        }
+        if (project != null) com.fadcam.ui.faditor.links.ObjectLinks.swapTimeLink(project.getTimeline(), out, in);
     }
 
-    /** Everything following {@code parentId}. */
+    /** Everything following {@code parentId}, or one of its pins. */
     @NonNull
     private java.util.List<com.fadcam.ui.faditor.model.LinkFollower> followersOf(@NonNull String parentId) {
         java.util.List<com.fadcam.ui.faditor.model.LinkFollower> out = new java.util.ArrayList<>();
         if (project == null) return out;
         for (com.fadcam.ui.faditor.model.LinkFollower c : project.getTimeline().linkFollowers()) {
             com.fadcam.ui.faditor.model.SpaceLink l = c.getSpaceLink();
-            if (l != null && l.parentIds().contains(parentId)) out.add(c);
+            if (l == null || c.getId().equals(parentId)) continue;
+            for (String id : l.parentIds()) {
+                if (id.equals(parentId) || id.startsWith(parentId + com.fadcam.ui.faditor.model.MeshPinLink.MARK)) {
+                    out.add(c);
+                    break;
+                }
+            }
         }
         return out;
     }
@@ -45488,7 +45485,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             acts.addView(SheetKit.pillButton(this, getString(R.string.link_change_parent), false, v -> {
                 dialog.dismiss();
                 if (linkTool != null) linkTool.toggle(me.getId());
-                JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
             }));
             android.view.View gap = new android.view.View(this);
             acts.addView(gap, new android.widget.LinearLayout.LayoutParams(SheetKit.dp(this, 8), 1));
@@ -45504,7 +45500,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             acts.addView(SheetKit.pillButton(this, getString(R.string.link_pick_parent), true, v -> {
                 dialog.dismiss();
                 if (linkTool != null) linkTool.toggle(me.getId());
-                JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
             }));
             root.addView(acts);
         }
@@ -45575,6 +45570,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Tethers for the selected object's links, and "can link here" marks while armed. */
     private void refreshLinkTethers() {
         if (project == null) return;
+        tellLinksWhereWeAre();
         boolean armed = linkTool != null && linkTool.isArmed();
         String sel = editorTimeline != null ? editorTimeline.getSelectedLayerItemId() : null;
         java.util.List<com.fadcam.ui.faditor.tools.LinkTetherView.Tether> list =
@@ -45586,7 +45582,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 com.fadcam.ui.faditor.model.SpaceLink l = c.getSpaceLink();
                 com.fadcam.ui.faditor.model.LinkPose lp = l == null ? null : l.activeParent(t);
                 if (lp == null || !c.isVisibleAt(t)) continue;
-                if (!sel.equals(c.getId()) && !sel.equals(lp.getId())) continue;
+                if (!sel.equals(c.getId()) && !sel.equals(lp.getId())
+                        && !lp.getId().startsWith(sel + com.fadcam.ui.faditor.model.MeshPinLink.MARK)) continue;
                 list.add(new com.fadcam.ui.faditor.tools.LinkTetherView.Tether(
                         cr.left + lp.animatedCenterX(t) * cr.width(),
                         cr.top + lp.animatedCenterY(t) * cr.height(),
@@ -45850,7 +45847,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (linkTool == null) return;
             linkTool.armSwitch(item.getId(), Math.max(0, lastPlayheadAbsoluteMs));
             if (objectDrawer != null) objectDrawer.foldIfOpen();
-            JoyToast.makeText(this, R.string.link_armed_toast, Toast.LENGTH_SHORT).show();
         });
         acts.addView(swBtn);
         android.widget.TextView goBtn = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(this,

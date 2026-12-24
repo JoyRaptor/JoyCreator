@@ -1,7 +1,6 @@
 package com.fadcam.ui.faditor.links;
 
 import android.content.Context;
-import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 
@@ -21,8 +20,6 @@ import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.ui.faditor.sprite.SpriteSheet;
 import com.fadcam.ui.faditor.tools.LinkTool;
 
-import java.io.File;
-import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 
@@ -127,6 +124,19 @@ public final class StudioLinks {
         return new Done(true, said, ch);
     }
 
+    /** Name a pin ("left hand"); blank takes the name off. An object's own name is its drawer's, or Joybot's rename. */
+    @NonNull
+    public Done namePin(@NonNull String pinId, @Nullable String name) {
+        LinkNames.Entry e = names.byId(pinId);
+        if (e == null || e.owner == null) return new Done(false, c.getString(R.string.links_no_such_pin), null);
+        String was = e.label;
+        ObjectLinks.Change ch = PinNames.rename(e.owner.pose, e.pin, name);
+        names = new LinkNames(tl, words);
+        LinkNames.Entry now = names.byId(pinId);
+        String said = c.getString(R.string.links_undo_named, was, now == null ? was : now.name);
+        return new Done(true, said, ch);
+    }
+
     // ── the words ────────────────────────────────────────────────────────────────────────────
 
     @NonNull
@@ -195,18 +205,7 @@ public final class StudioLinks {
 
     @Nullable
     private static int[] pictureSize(@NonNull Context c, @NonNull FaditorProject p, @NonNull String uri) {
-        Uri u = Uri.parse(uri);
-        if (uri.startsWith("project://")) {
-            u = Uri.fromFile(new File(new File(c.getFilesDir(), "faditor/projects/" + p.getId()), uri.substring("project://".length())));
-        }
-        BitmapFactory.Options o = new BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
-        try (InputStream in = c.getContentResolver().openInputStream(u)) {
-            BitmapFactory.decodeStream(in, null, o);
-        } catch (Exception e) {
-            return null;
-        }
-        return o.outWidth > 0 && o.outHeight > 0 ? new int[]{o.outWidth, o.outHeight} : null;
+        return LinkPictures.size(c, LinkPictures.where(c, p.getId(), uri));
     }
 
     @Nullable

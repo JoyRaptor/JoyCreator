@@ -53,6 +53,53 @@ public final class PinNames {
         }
     }
 
+    /** A puppet pin's name exactly as it was, also whether a person gave it: what Undo puts back. */
+    public static final class Kept {
+        private final int pin;
+        private String name;
+        private boolean mine;
+        private Kept(int pin) { this.pin = pin; }
+
+        public void read(@NonNull PuppetRig rig) {
+            if (pin < 0 || pin >= rig.pinCount()) return;
+            name = rig.pin(pin).name;
+            mine = rig.pin(pin).nameIsMine;
+        }
+
+        public void putBack(@NonNull PuppetRig rig) {
+            if (pin < 0 || pin >= rig.pinCount()) return;
+            rig.pin(pin).name = name;
+            rig.pin(pin).nameIsMine = mine;
+        }
+    }
+
+    @Nullable
+    public static Kept keep(@NonNull PuppetRig rig, int pin) {
+        if (pin < 0 || pin >= rig.pinCount()) return null;
+        Kept k = new Kept(pin);
+        k.read(rig);
+        return k;
+    }
+
+    /** Name a pin, with its way back. Null when the name is what it was. */
+    @Nullable
+    public static ObjectLinks.Change rename(@NonNull LinkPose owner, int pin, @Nullable String name) {
+        if (pin < 0 || pin >= count(owner) || java.util.Objects.equals(of(owner, pin), ItemLabel.clean(name))) return null;
+        PuppetRig rig = rig(owner);
+        if (rig == null) {
+            final String was = of(owner, pin);
+            set(owner, pin, name);
+            return new ObjectLinks.Change(() -> set(owner, pin, name), () -> set(owner, pin, was));
+        }
+        final Kept was = keep(rig, pin);
+        set(owner, pin, name);
+        final Kept now = keep(rig, pin);
+        // (read again each time: other Undo steps put a whole rig back in this one's place)
+        return new ObjectLinks.Change(
+                () -> { PuppetRig r = rig(owner); if (r != null) now.putBack(r); },
+                () -> { PuppetRig r = rig(owner); if (r != null) was.putBack(r); });
+    }
+
     /** Where the pin rests on its own picture, 0..1 from the top left; false when there is no such pin. */
     public static boolean rest(@Nullable LinkPose owner, int pin, @NonNull float[] out) {
         if (pin < 0 || pin >= count(owner)) return false;

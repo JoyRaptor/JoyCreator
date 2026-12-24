@@ -2355,11 +2355,13 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
         override fun later(ms: Long, run: Runnable) { postDelayed(run, ms) }
         override fun callOff(run: Runnable) { removeCallbacks(run) }
+        override fun asOne(work: () -> Unit) = glTogether(work)
         override fun tick() { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
         override fun keepRough() = asShape {
             onGl { quietHistory = true }
             finishStroke()
-            onGl { roughStep = engine.undo.peekUndo(); if (!engine.takeBackNewest()) roughStep = null }
+            // A watercolour line still drying is in the history only once it has dried.
+            onGl { engine.settleWatercolourFade(); roughStep = engine.undo.peekUndo(); if (!engine.takeBackNewest()) roughStep = null }
         }
         override fun draw(samples: List<PenSample>, drawn: () -> Unit) {
             asShape {

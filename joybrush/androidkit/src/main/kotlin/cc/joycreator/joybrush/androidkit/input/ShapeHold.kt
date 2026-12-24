@@ -23,6 +23,8 @@ class ShapeHold(private val page: Page, private val clock: () -> Long = SystemCl
         fun draw(samples: List<PenSample>, drawn: () -> Unit)
         /** The shape stays as last drawn. */
         fun keepShape()
+        /** What [work] asks for is seen all at once: never the empty place between two strokes. */
+        fun asOne(work: () -> Unit) = work()
         /** A small tick in the hand: the shape was found. */
         fun tick()
     }
@@ -74,9 +76,9 @@ class ShapeHold(private val page: Page, private val clock: () -> Long = SystemCl
         hold = null
         settle = ShapeSettle(rough, shape, zoom, density)
         fromX = x; fromY = y; began = clock(); lifted = false; busy = false; shown = null; steps = 0
-        page.keepRough()
+        android.util.Log.i("JoyBrushShape", "found: ${shape::class.simpleName}")
+        page.asOne { page.keepRough(); step() }
         page.tick()
-        step()
     }
 
     private fun wanted(): Triple<Double, Float, Float> =
@@ -108,10 +110,10 @@ class ShapeHold(private val page: Page, private val clock: () -> Long = SystemCl
     fun finish() {
         val s = settle ?: return forget()
         val end = Triple(1.0, x - fromX, y - fromY)
-        if (shown != end) page.draw(s.at(1.0, end.second, end.third)) {}
         android.util.Log.i("JoyBrushShape", "settled: $steps drawings in ${clock() - began} ms")
+        val there = shown == end
         forget()
-        page.keepShape()
+        page.asOne { if (!there) page.draw(s.at(1.0, end.second, end.third)) {}; page.keepShape() }
     }
 
     /** The stroke is gone or done without a shape. */

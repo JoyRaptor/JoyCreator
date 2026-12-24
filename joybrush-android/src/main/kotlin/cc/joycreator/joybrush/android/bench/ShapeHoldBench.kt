@@ -79,9 +79,12 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
             val e = MotionEvent.obtain(t0, t0 + dt, action, 1, props, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN, 0)
             try { canvas.rootView.dispatchTouchEvent(e) } finally { e.recycle() }
             dot?.let { it.alpha = if (action == MotionEvent.ACTION_UP) 0f else .8f; it.x = coords[0].x - it.width / 2f; it.y = coords[0].y - it.height / 2f }
-            if (i == all.lastIndex) later(1100, then)
+            if (i == all.lastIndex) settled(then)
         } }, t0 + dt) }
     }
+
+    /** The ink has gone the whole of its way, however slow the phone. */
+    private fun settled(then: () -> Unit) { later(300) { if (canvas.strokeInProgress) settled(then) else later(900, then) } }
 
     private fun page(then: (BenchPage) -> Unit) = canvas.benchState { s, why -> if (active) {
         if (s == null) heard += "could not read the page: $why"
@@ -166,6 +169,7 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
             show(pencil, { circle(r = .26f) }, undo = true)
         } else {
             steps += { n -> becomes("line, kept as a line", ink, true, line(), then = n) }
+            steps += { n -> becomes("the same line again", ink, true, line(), then = n) }
             steps += { n -> becomes("circle, sized and turned", ink, true, circle(), drag, then = n) }
             steps += { n -> becomes("box, as paint", ink, false, box(), drag, then = n) }
             steps += { n -> becomes("curve, as paint", ink, false, curve(), then = n) }
@@ -181,7 +185,7 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
         fun next() {
             if (!active) return
             val run = steps.removeFirstOrNull() ?: run {
-                Log.i(BenchRunner.TAG, "shape TOTAL failed=$failed"); Log.i(BenchRunner.TAG, "done"); cleanup(); finished(); return
+                Log.i(BenchRunner.TAG, "${if (film) "film" else "shape"} TOTAL failed=$failed"); Log.i(BenchRunner.TAG, "done"); cleanup(); finished(); return
             }
             run { later(300) { next() } }
         }

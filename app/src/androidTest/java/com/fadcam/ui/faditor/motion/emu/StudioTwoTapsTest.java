@@ -1,0 +1,120 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.field;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.invoke;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.sound;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+import android.graphics.RectF;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.InputDevice;
+import android.view.MotionEvent;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.tools.ObjectDrawer;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Method;
+
+/**
+ * Two quick taps on a sound nobody had picked open its drawer, also when the app is busy between them (the first tap picks the
+ * sound and rebuilds the tool row, which on a slow phone ate the pair's 320 ms). Two slow taps do not.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioTwoTapsTest {
+    private FaditorEditorActivity a;
+    private EditorTimelineView t;
+
+    @Test public void quickTapsOpenTheDrawerWhileTheAppIsBusy() throws Exception { assertTrue("the sound's drawer opens", opens("busy", 150, 600)); }
+    @Test public void quickTapsOpenTheDrawer() throws Exception { assertTrue("the sound's drawer opens", opens("quick", 150, 0)); }
+    @Test public void slowTapsAreTwoTaps() throws Exception { assertFalse("the drawer stays closed", opens("slow", 700, 0)); }
+
+    /** @param apart from the first lift to the second, by the finger @param busyMs the app hears nothing for this long after the first tap */
+    private boolean opens(String name, long apart, long busyMs) throws Exception {
+        FaditorProject p = new FaditorProject("TEST-twotaps-" + name);
+        File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_twotaps.png");
+        Bitmap b = Bitmap.createBitmap(360, 640, Bitmap.Config.ARGB_8888);
+        b.eraseColor(0xFF28963C);
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        Clip c = new Clip(Uri.fromFile(f), 3_600_000);
+        c.setImageClip(true);
+        c.setInPointMs(0);
+        c.setOutPointMs(6000);
+        p.getTimeline().addClip(c);
+        AudioClip s = sound("song", "s", 0, 5000, true);
+        p.getTimeline().addAudioClip(s, false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            a = activity(sc);
+            Thread.sleep(5000);
+            t = (EditorTimelineView) field(a, "editorTimeline");
+            onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 2500L));
+            Thread.sleep(1000);
+            assertFalse("nothing is open to begin with", showing());
+            assertFalse("the sound is not picked to begin with", s.getId().equals(t.getSelectedLayerItemId()));
+            float[] at = middle(s.getId());
+            long down = SystemClock.uptimeMillis();
+            put(down, down, MotionEvent.ACTION_DOWN, at, true);
+            put(down, down + 40, MotionEvent.ACTION_UP, at, true);
+            if (busyMs > 0) new Handler(Looper.getMainLooper()).postAtFrontOfQueue(() -> SystemClock.sleep(busyMs));
+            long again = down + apart;
+            put(again, again, MotionEvent.ACTION_DOWN, at, false);
+            put(again, again + 40, MotionEvent.ACTION_UP, at, false);
+            Thread.sleep(3000);
+            boolean open = showing(), picked = s.getId().equals(t.getSelectedLayerItemId());
+            MotionEmu.log("two-taps " + name + ": lifts " + apart + " ms apart, busy " + busyMs + " ms: drawer " + (open ? "open" : "closed") + ", the sound " + (picked ? "picked" : "not picked"));
+            StudioSoundOnlyTest.shot(p, name);
+            assertTrue("the taps reached the sound", picked);
+            return open;
+        }
+    }
+
+    private boolean showing() {
+        boolean[] is = new boolean[1];
+        onMain(() -> { ObjectDrawer d = (ObjectDrawer) field(a, "objectDrawer"); is[0] = d != null && d.isShowing(); });
+        return is[0];
+    }
+
+    private float[] middle(String id) {
+        RectF[] r = new RectF[1];
+        onMain(() -> {
+            try {
+                Method m = EditorTimelineView.class.getDeclaredMethod("barOf", String.class);
+                m.setAccessible(true);
+                r[0] = (RectF) m.invoke(t, id);
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+        int[] at = new int[2];
+        t.getLocationOnScreen(at);
+        return new float[]{at[0] + r[0].centerX() - (Float) field(t, "scrollOffsetPx"), at[1] + r[0].centerY()};
+    }
+
+    /** The event carries the finger's own time, however late the app hears of it. */
+    private static void put(long down, long when, int action, float[] at, boolean wait) throws Exception {
+        long early = when - SystemClock.uptimeMillis();
+        if (early > 0) Thread.sleep(early);
+        MotionEvent e = MotionEvent.obtain(down, when, action, at[0], at[1], 0);
+        e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        assertTrue("the touch is taken", MotionEmu.ins().getUiAutomation().injectInputEvent(e, wait));
+        e.recycle();
+    }
+}

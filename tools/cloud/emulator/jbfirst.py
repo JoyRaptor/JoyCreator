@@ -108,12 +108,23 @@ def to_lobby(p, look=False):
             swipe(*[int(v) for v in ((w * .5, h * .7, w * .5, h * .25, 400) if up else (w * .85, h * .6, w * .15, h * .6, 300))])
             p.count("swipe")
             time.sleep(3)
+            if i == 0:
+                shot("the foot of the first page")
     time.sleep(3)
     if not check("com.fadcam.MainActivity" in front(), "%s: the lobby is reached (front: %s)" % (p.who, front())):
         p.done()                # what was pressed on the way, the last picture and its words
         shot("not in the lobby")
         say("INFO", "on the screen: " + " | ".join(str(n.text or n.desc) for n in ui() if n.text or n.desc)[:900])
         j.finish()
+
+
+def swipe_names(n):
+    """The lobby's room names, a little along: at the height they stand (bigger text puts them lower)."""
+    w, h = j.size()
+    at = find("STUDIO", n, True)
+    y = at.cy if at and at.cy < h * .4 else getattr(swipe_names, "y", int(h * .117))
+    swipe_names.y = y
+    swipe(int(w * .85), y, int(w * .35), y, 250)
 
 
 def to_page(p, look=False):

@@ -63,7 +63,23 @@ public class ShareInterruptedTest extends EdgeChecks {
             Emu.sleep(3000);
             Emu.clickText("=Stop", 10_000);
             check(until(40_000, () -> !busy()), "stop: and stops too");
+        });
+        step("song gone", () -> {
             VisLabActivity a = Emu.resumed(VisLabActivity.class, 10_000);
+            java.io.File song = new java.io.File(out, "Gone song.m4a");
+            try (java.io.InputStream in = app.getAssets().open("vislab/demo/vislab_demo.m4a"); java.io.OutputStream o = new java.io.FileOutputStream(song)) {
+                byte[] b = new byte[65536];
+                for (int k; (k = in.read(b)) > 0; ) o.write(b, 0, k);
+            }
+            ui(() -> call(a, "useSource", 2, android.net.Uri.fromFile(song)));
+            Emu.sleep(3000);
+            check(song.delete(), "song gone: deleted while it plays");
+            begin();
+            check(Emu.find("can’t be read any more", 10_000) != null || Emu.find("can't be read any more", 1000) != null, "song gone: he says the song cannot be read");
+            check(Emu.find("=Pick a song", 3000) != null, "song gone: and offers another");
+            shot("song-gone");
+            Emu.clickText("=Cancel", 5000);
+            check(!busy(), "song gone: nothing is left running");
             ui(() -> { a.finish(); return null; });
         });
         Assert.assertEquals(log.toString(), 0, fails);

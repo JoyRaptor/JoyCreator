@@ -48,6 +48,12 @@ def main() -> int:
     if not h:
         bad.append("the editor does not handle onSoundOnlyPlayheadScrubbed")
     else:
+        # The clock and every layer move in one call (12-24); that call must do both, with the timeline's own time.
+        tick = body_of(editor, "private void updateCurrentTimeDisplay(long positionInCurrentSegmentMs)")
+        if "updateCurrentTimeDisplay(" in h:
+            if "absoluteMs = overlayClockMs(" not in tick:
+                bad.append("updateCurrentTimeDisplay does not take the timeline's own time where there is no film")
+            h += tick
         for need, why in (("timeCurrent.setText", "move the clock"),
                           ("seekAudioPlayersTo(", "seek the sound"),
                           ("audioTailActive = false", "stop sound-only playback on a scrub"),

@@ -52,6 +52,9 @@ public final class LaneShipTest {
                 if (name.endsWith("/lane/StudioLayerOrder.java") || name.endsWith("/project/ProjectStorage.java")
                         || name.endsWith("/model/FaditorProject.java")) return;
                 String src = LaneRouteTest.read(f.toString());
+                // Made for one export and never kept, so it must not count as the person's first project; it still
+                // has to ask for true order itself.
+                if (name.endsWith("/vislab/room/ShareVideo.java") && src.contains("p.setTrueLayerOrder(true)")) return;
                 if (src.contains("new FaditorProject(") || src.contains("= FaditorProject(")) offenders.add(name);
             });
         } catch (java.io.IOException e) {

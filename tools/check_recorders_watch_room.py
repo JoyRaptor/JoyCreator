@@ -11,6 +11,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "app" / "src" / "main" / "java"
 BUILDS = re.compile(r"new\s+(?:com\.fadcam\.[\w.]*?\.)?(?:GLRecordingPipeline|ScreenRecordingPipeline\.Builder)\s*\(")
+SAVES = re.compile(r"\bstartRecording\s*\(|\bstartMuxer|\bMediaMuxer\b")
 NEEDS = {
     "refuses to start without room (RecordingRoom.enoughToStart)": "RecordingRoom.enoughToStart",
     "watches free space (RecordingRoomWatch or RecordingRoom.mustStop)": ("RecordingRoomWatch", "RecordingRoom.mustStop"),
@@ -23,6 +24,9 @@ def main():
     for path in sorted(ROOT.rglob("*.java")):
         text = path.read_text(encoding="utf-8", errors="replace")
         if not BUILDS.search(text):
+            continue
+        # A live picture before a take saves nothing, so it cannot fill the phone (BothPreview).
+        if "startPreviewOnlyRendering(" in text and not SAVES.search(text):
             continue
         found += 1
         for what, tokens in NEEDS.items():

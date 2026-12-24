@@ -124,7 +124,11 @@ public final class StudioTransitionTapTest {
 
         // the clip that starts under it: its own drawer, and back
         press(clipAt(1, 0.6f), 2);
-        check("the clip's drawer opens as ever", drawer() && clipChosen() == 1 && chosen() < 0, drawer() + " " + clipChosen() + " " + chosen());
+        check("the clip under it is a clip as ever", !card() && clipChosen() == 1 && chosen() < 0, card() + " " + clipChosen() + " " + chosen());
+        onMain(() -> t.selectLayerItemById(title));
+        onMain(() -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, timeline(a).getTextOverlays().get(0)));
+        Thread.sleep(1200);
+        check("the title's drawer is open", drawer(), "");
         press(blend(), 1);
         check("an open drawer follows to the transition", card() && !drawer() && chosen() == 0, card() + " " + drawer() + " " + chosen());
         press(clipAt(1, 0.6f), 1);

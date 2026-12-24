@@ -484,6 +484,8 @@ public class EditorTimelineView extends View {
     private int selectedTransitionIndex = -1;
     /** The transition this touch came down on, until the finger leaves the spot; -1 none. */
     private int downTransition = -1;
+    /** The clip under an end of the selected transition that this touch came down on: a tap there is the clip's. -1 none. */
+    private int downClipUnderEnd = -1;
     /** The last tap on a transition, for the second one: which cut, and when the finger lifted. */
     private int lastTransitionTapSeam = -1;
     private long lastTransitionTapUpMs;
@@ -9862,6 +9864,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         downY = y;
         downTime = System.currentTimeMillis();
         downTransition = -1;
+        downClipUnderEnd = -1;
         longPressTriggered = false;
         dislodgeArmed = false;
         dislodgeArmedSegIndex = -1;
@@ -9984,6 +9987,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
 
         int transitionHit = hitTestTransition(scrolledX, y);
+        // Its ends stand out over the clips beside it: a drag there is the end's, a tap is the clip's.
+        if (transitionHit >= 0 && transitionHit != transitionAt(scrolledX, y)) {
+            downClipUnderEnd = hitTestSegment(scrolledX, y);
+        }
         // Selected: its ends can be dragged. Not selected: a tap selects it, and a drag looks along the film, or trims the
         // selected clip whose end is there, as anywhere else on the film.
         if (transitionHit >= 0) downTransition = transitionHit;
@@ -10903,7 +10910,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         float dx = Math.abs(x - downX);
         float scrolledX = x + scrollOffsetPx;
         // An end taken hold of (this is only asked once it is), or a finger gone elsewhere: not a tap on the transition.
-        if (activeDrag != Drag.NONE || Math.hypot(x - downX, y - downY) > touchSlopPx) downTransition = -1;
+        if (activeDrag != Drag.NONE || Math.hypot(x - downX, y - downY) > touchSlopPx) {
+            downTransition = -1;
+            downClipUnderEnd = -1;
+        }
 
         // Cancel long press if finger moved beyond slop
         if (dx > pickSlopPx) {
@@ -11177,6 +11187,12 @@ if (sd.clip.hasVolumeKeyframes()) {
             // branches above already do this; the tap-only path forgot to).
             getParent().requestDisallowInterceptTouchEvent(false);
             return true;
+        }
+        if (downClipUnderEnd >= 0 && isUp && !longPressTriggered) {
+            activeDrag = Drag.NONE;
+            transitionDragIndex = -1;
+            downTransition = -1;
+            downSegIndex = downClipUnderEnd;
         }
         if (downTransition >= 0 && isUp && downTransition < transitions.size() && !longPressTriggered) {
             activeDrag = Drag.NONE;     // an end under the finger that never moved
@@ -12368,6 +12384,13 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (y < masterTopPx() - touchSlopPx || y > masterBotPx() + touchSlopPx) return -1;
         // The selected one's handles stand out to its sides, and are its own.
         if (hitTestTransitionHandle(selectedTransitionIndex, x, y) != Drag.NONE) return selectedTransitionIndex;
+        return transitionAt(x, y);
+    }
+
+    /** The transition a tap here is for; -1 none. */
+    private int transitionAt(float x, float y) {
+        if (transitions.isEmpty() || segments.isEmpty()) return -1;
+        if (y < masterTopPx() - touchSlopPx || y > masterBotPx() + touchSlopPx) return -1;
         int hit = -1;
         float nearest = Float.MAX_VALUE;
         for (int i = transitions.size() - 1; i >= 0; i--) {

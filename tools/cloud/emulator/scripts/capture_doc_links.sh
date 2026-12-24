@@ -89,11 +89,15 @@ tap_text "Show the words as a ticker" >/dev/null 2>&1; settle 4; shot he_1_start
 dump he >/dev/null
 TY=$(python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | grep -m1 "Teleprompter:" | grep -o '([0-9]*, [0-9]*, [0-9]*, [0-9]*)' | tr -d '(),' | awk '{print int(($2 + $4) / 2)}'); TY=${TY:-$((H * 20 / 100))}
 echo "ticker at y $TY"
-drag 15 75; shot he_2_right; drag 15 75; shot he_3_right; drag 75 15; shot he_4_left_again; drag 75 15; drag 75 15; shot he_5_left
+drag 15 75; shot he_2_right
+if adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Teleprompter:"; then say "PASS a drag on the ticker keeps Capture"; else say "FAIL a drag on the ticker left Capture"; fi
+drag 15 75; shot he_3_right; drag 75 15; shot he_4_left_again; drag 75 15; drag 75 15; shot he_5_left
 tap_text "Show the words as a column" >/dev/null 2>&1; settle 3; shot he_6_column
 tap_text "Show the words as a ticker" >/dev/null 2>&1; settle 3
 film zzMixed; shot mix_1_start
-drag 80 30; shot mix_2; drag 80 30; shot mix_3; drag 80 30; shot mix_4; drag 80 30; shot mix_5; drag 80 30; shot mix_6
+drag 80 30; shot mix_2
+if adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Teleprompter:"; then say "PASS a drag to the left on the ticker stays in Capture"; else say "FAIL a drag to the left on the ticker changes the room"; fi
+drag 80 30; shot mix_3; drag 80 30; shot mix_4; drag 80 30; shot mix_5; drag 80 30; shot mix_6
 tap_text "Look, size and mirror" >/dev/null 2>&1; settle 3
 tap_text "=Mirror" >/dev/null 2>&1 || tap_text "Mirror" >/dev/null 2>&1; settle 2; key 4; settle 3; shot mix_7_mirrored
 adb logcat -d -s Prompter:I | tail -12

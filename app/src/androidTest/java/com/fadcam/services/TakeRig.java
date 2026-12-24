@@ -35,10 +35,13 @@ final class TakeRig {
     private final String screenSound = prefs.getScreenRecordingAudioSource();
     private final boolean screenMuted = prefs.isScreenRecordingMuted();
     private final Set<File> before;
+    /** False on a real phone: nothing of the phone itself is changed there. */
+    final boolean emulator = Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish");
 
     TakeRig() {
-        Assume.assumeTrue("emulator only", Build.HARDWARE.contains("ranchu") || Build.HARDWARE.contains("goldfish"));
-        for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
+        Assume.assumeTrue("emulator, or a phone by name", emulator
+                || "true".equals(InstrumentationRegistry.getArguments().getString("phoneTakes")));
+        if (emulator) for (String p : new String[]{"CAMERA", "RECORD_AUDIO"}) {
             ins.getUiAutomation().grantRuntimePermission(app.getPackageName(), "android.permission." + p);
         }
         before = videos();

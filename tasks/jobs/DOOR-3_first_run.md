@@ -59,3 +59,5 @@ with the PC's debug key.
 5. Close the app fully and open it again: it should go straight to the lobby.
 6. Say what felt slow, confusing or ugly. Then uninstall that copy, and delete the TEST fresh folder.
 
+## 2026-12-24 DR3-n: the folder screen counts once
+- [x] The "Done." line under a chosen folder counted the projects just brought in, so a folder that already held one said "Done. 0 projects are in your folder." beside "1 project is kept here." `JoyFolderSetupActivity` now leaves the count to the line above it. Walk `lobfirst_folderdone`: old build fails (51561112953), new passes (51561112951).

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 309 points**
+**Total open: 308 points**
 
 | Wing | Points |
 |---|---|
@@ -28,17 +28,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
-| Lobby/first-run | 21 |
+| Lobby/first-run | 20 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
 | App-wide UI | 29 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **309** |
+| **Total** | **308** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 152.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -194,11 +194,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
-## Lobby/first-run (21)
+## Lobby/first-run (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| DR3-n | The folder screen says "Done. 0 projects are in your folder." beside "1 project is kept here." (small-phone emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| DR3-n | The folder screen says "Done. 0 projects are in your folder." beside "1 project is kept here." (small-phone emulator) **Done 12-24:** the count is said once; emulator `lobfirst_folderdone` fails on the old build (51561112953), passes on the new (51561112951) | 0 | [ROADMAP](ROADMAP.md) | worker |
 | DR2-a | S18: pick front-door parts, or say "build the reels" | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
@@ -1133,6 +1133,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 capture-edges: Joybot's last landings walked silently on the Note 9 (queue 1360 r4, all passed), and too much shared at once (orchestrator's ask, opened and closed the same day): a huge or swelling .joy asks first, one with no room is refused whole, over 500 files get one question, 200 photos none. Found on the way and fixed: "Open in MusicScape / TitleScreen" on a shared look closed the card and opened nothing: 0
 - 2026-12-23 ACC-1c/d, Studio and Detect: slider names whole at the biggest text; bigger touch areas in the play row and on Detect's menu, look unchanged; a tap beside Undo no longer switches gap delete on: -2
 - 2026-12-23 front door: the first ten seconds landed (no flat wait, the lobby opens on your own work, nothing jumps); FIRST10-a added for the Note 9 comparison: +1
+- 2026-12-24 DR3-n closed (front door + files): the folder screen no longer says "Done. 0 projects are in your folder." beside "1 project is kept here."; the number is said once: -1
 - 2026-12-24 front door: finding things landed (a slip, a day, a kind, words said or written in it, Arabic as typed, what is in Trash, and why it matched; the app lock holds in the lobby's search), opened and closed the same day; FIND-a added for the owner: +1. The phone queue keeps one copy of a build however many entries use it
 - 2026-12-23 recorder, no rows: a camera take resumed with nothing on screen filmed nothing more (mended, `ResumeUnseenTest`); FadCam's old Orientation choice spoiled a screen film's first picture (mended); the settings pages wear Joybot's button and Studio's print (owner); 39 icons of the floating recorder are no longer read out as words. No points moved.
 - 2026-12-24 jb-lines JB-2.11b landed: hold still at the end of a stroke and it settles into a clean shape, with every brush; suites green (core 3450, androidkit 1718, jb-android 1110), emulator `jb_shape_hold`, `jb_rest_bench` and `select_bench` with no failure (the last for the first time: four of its checks judged the app by rules it no longer has, all were the checks' faults). 0 until the Note 9 run

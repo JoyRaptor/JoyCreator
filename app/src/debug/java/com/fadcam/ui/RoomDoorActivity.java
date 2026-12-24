@@ -43,6 +43,7 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("old-stores".equals(room)) { oldstore.Maker.run(getApplicationContext()); finish(); return; }
         if ("detect-hard".equals(room)) {         // Detect as someone really uses it; throwaway emulators only (DetectHardProbe)
             DetectHardProbe.run(getApplicationContext(), getIntent());
             finish();

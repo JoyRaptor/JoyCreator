@@ -1050,6 +1050,7 @@ private static Runnable fadeRow(@NonNull Context ctx, @NonNull LinearLayout pare
     private static TextView valuePill(@NonNull Context ctx, int widthDp, int hoverRes) {
         TextView t = ObjectDrawer.Kit.value(ctx, widthDp);
         t.setSingleLine(true);
+        com.fadcam.ui.WordFit.shrinkWhenCut(t, 6f);     // "100%" whole at the biggest text (ACC-1c)
         t.setPaintFlags(t.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG);
         t.setPadding(0, dp(ctx, 6), 0, dp(ctx, 6));
         // Tooltip only, no contentDescription: a description would REPLACE the live number

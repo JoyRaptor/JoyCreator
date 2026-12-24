@@ -51,6 +51,21 @@ public final class RecordingClock {
     /** The first moment from this one on that is in the film, not in a pause; MAX_VALUE = there is none yet. */
     public long nextIn(long moment) { return take.nextIn(moment); }
 
+    private long lastDrawn = Long.MIN_VALUE;
+
+    /**
+     * For whoever draws the pictures into the encoder: the time to give one, from the time the screen gave it; -1 = it is from a
+     * pause, so it is not drawn at all and nothing after it has to wait. One that is drawn again is drawn for now. One thread.
+     */
+    public long stamp(long given) {
+        long now = System.nanoTime();
+        boolean again = given == lastDrawn;
+        lastDrawn = given;
+        if (again) return take.into(now) > 0 ? -1 : now;
+        long taken = TakeClock.pictureTime(given, now, SystemClock.elapsedRealtimeNanos());
+        return take.into(taken < 0 ? now : taken) > 0 ? -1 : given;
+    }
+
     /** The first film's pictures. */
     public long videoPtsUs(long codecTimestampUs) { return primary.videoPtsUs(codecTimestampUs); }
 

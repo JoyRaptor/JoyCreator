@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 310 points**
+**Total open: 312 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 45 |
-| JoyBrush | 71 |
+| JoyBrush | 73 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **310** |
+| **Total** | **312** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 154.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -87,12 +87,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (71)
+## JoyBrush (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BRD-chips | On a 1080-wide phone a new animation board opens with its name cut off and its side buttons (export, frame number, lock) under the tool strip (emulator); Export still works through Joybot, Files | 1 | [ROADMAP](ROADMAP.md) | worker |
 | BRD-sheet | On a 1080-wide phone the board's export sheet has the tool strip over it and is see-through enough that the frame strip shows through (emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| CLR-a | Colour sets (palettes) cannot be made, renamed or added to inside the app: they are files typed by hand into Supplies/Palettes, or arrive in a Joy pack (read in code 12-24) | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -1143,3 +1144,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-checks night, rows closed: ATL-f measured on the 2 GB emulator (run 51537685529: the wet sheet is made and painted on, 254 MB Detailed at 784 x 1472 cells, 141 MB Fast; no refusal, no crash; software graphics, so a real small phone's chip is still unproven): -1. INT-savenote, a save that only ran out of time with nothing unsaved no longer reads as a failed save: -1. REC-ref, the app keeps a copy of the pinned reference and says so when both are gone: -1. JB-exp-gone, the folder refusing an export already asked where to save it (a2036c4d01, InterruptionTest); an export refused after its screen closed is now asked about on the next open: -1
 - 2026-12-23 jb-paint: MED-f closed (-2): big quick oil, Scraper and palette knife strokes no longer freeze the picture for half a second. Old and new in one run on the Note 9 (queues 1391, 1417): longest wait of a quick zoomed-out stroke, Impasto flat 160 px 351-555 to 75-197 ms, Oil round 213-386 to 74-168, Scraper 189-227 to 29-168; 0 pixels different. Totals re-added by script
 - 2026-12-24 Joybot, no rows (owner and orchestrator asks, opened and closed the same day): the crash card asks once and any answer ends it (its buttons were never dead: a stuck status bar on the Note 9 took the taps); Joybot's Undo names what it takes back in every place; his own history; his face on his steps in the Studio's history; linking by name (NAME-2's last Joybot line). Net 0
+- 2026-12-24 jb-checks colour pass: a see-through pick painted solid but drew see-through lines and fills (the picker's Opacity control did nothing for paint), a recent colour now recolours selected lines as the other picks do, the full picker opens on the wheel's colour, and the wheel rows show as many colours as the picker (tests fail first); added CLR-a: +2

@@ -4158,7 +4158,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onSegmentSelected(int index) {
                 if (isWordSyncActive()) return; // §3.1 lockout — whole screen is one tool
+                final boolean fromCard = letGoOfTransition();   // its card was open: the clip's drawer takes its place
                 selectSegment(index);
+                if (fromCard && index >= 0 && getSelectedClip() != null) showMasterFxDrawer(getSelectedClip());
                 // STU-8 A-2: this is the user's own tap (the editor's passing selectSegment calls do not
                 // come through here). On a clip: an open drawer shows that clip. Off the selected clip:
                 // he let go of it, and an open drawer has nothing to show.
@@ -5061,10 +5063,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
 
             @Override
-            public void onTransitionSelected(int index) {
-                updateTransitionSelection();
-                showTransitionInspector(index);
-            }
+            public void onTransitionSelected(int index) { chooseTransition(index); }
+
+            @Override
+            public void onTransitionDoubleTapped(int index) { doubleTapTransition(index); }
 
             @Override
             public void onTransitionDurationChanged(int index, long durationMs) {
@@ -21082,10 +21084,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
 
             @Override public void pickTransition(int index) {
-                editorTimeline.setSelectedTransitionIndex(index);
-                updateTransitionSelection();
-                showTransitionInspector(index);
+                chooseTransition(index);
             }
+
+            @Override public void openTransition(int index) { doubleTapTransition(index); }
 
             @Override public void transitionKind(int index) {
                 showTransitionTypePicker(project.getTimeline().getTransitions().get(index), index);
@@ -22928,30 +22930,61 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void gapDeleteSelectedSegment(@NonNull Timeline timeline) {
         final int index = selectedClipIndex;
         if (index < 0 || index >= timeline.getClipCount()) return;
-        final Clip original = timeline.getClip(index);
+        // Half of a linked pair: the same question as when the film closes up.
+        final Clip partner = timeline.findLinkedClip(timeline.getClip(index));
+        if (partner != null) confirmDeleteLinkedPair(timeline.getClip(index), index, partner);
+        else gapDelete(timeline, index, null);
+    }
+
+    /** Black of the clip's own length, or null when it cannot be made (said). */
+    @Nullable
+    private Clip gapFor(@NonNull Clip original) {
         Uri blackUri = ensureBlackSpacerUri();
         if (blackUri == null) {
             JoyToast.error(this, R.string.studio_toast_could_not_create_gap_spacer, Toast.LENGTH_SHORT).show();
-            return;
+            return null;
         }
         long durMs = original.hasLoopExtension()
                 ? original.getVisualDurationMs() : original.getTrimmedDurationMs();
         final Clip spacer = newImageClip(blackUri, Math.max(100, durMs));
         spacer.setAudioMuted(true);
         spacer.setDisplayName("Gap"); // TODO(strings)
+        return spacer;
+    }
 
-        // What rode the clip stays where it is in time, so it rides the gap from now on, and the clip again after Undo.
+    /** Swaps the film clip at {@code at} for {@code in}; what rode the one rides the other, so nothing moves in time. */
+    private static void swapFilmClip(@NonNull Timeline timeline, int at, @NonNull Clip out, @NonNull Clip in) {
+        timeline.removeClip(at);
+        timeline.addClip(at, in);
+        timeline.reanchorAfterJoin(in.getId(), out.getId());
+    }
+
+    /** A film clip gives way to black, and its linked partner (agreed to) goes with it. One undo step. */
+    private void gapDelete(@NonNull Timeline timeline, int index, @Nullable Clip partner) {
+        final Clip original = timeline.getClip(index);
+        final int partnerAt = partner == null || partner.isOverlayClip() ? -1 : timeline.indexOfClip(partner);
+        final Clip spacer = gapFor(original);
+        final Clip partnerSpacer = partnerAt >= 0 && spacer != null ? gapFor(partner) : null;
+        if (spacer == null || partnerAt >= 0 && partnerSpacer == null) return;
+
         final Runnable gone = () -> {
-            timeline.removeClip(index);
-            timeline.addClip(index, spacer);
-            timeline.reanchorAfterJoin(spacer.getId(), original.getId());
+            if (partner != null) {
+                original.setLinkedClipId(null);
+                partner.setLinkedClipId(null);
+                if (partnerAt >= 0) swapFilmClip(timeline, partnerAt, partner, partnerSpacer);
+                else timeline.removeOverlayClip(partner);
+            }
+            swapFilmClip(timeline, index, original, spacer);
         };
         gone.run();
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_delete_clip_gap), gone,
+        undoManager.recordAction(new EditActions.LambdaAction(getString(partner != null
+                ? R.string.studio_tail_delete_linked_pair : R.string.studio_label_delete_clip_gap), gone,
                 () -> {
-                    timeline.removeClip(index);
-                    timeline.addClip(index, original);
-                    timeline.reanchorAfterJoin(original.getId(), spacer.getId());
+                    swapFilmClip(timeline, index, spacer, original);
+                    if (partner == null) return;
+                    if (partnerAt >= 0) swapFilmClip(timeline, partnerAt, partnerSpacer, partner);
+                    else timeline.addOverlayClip(partner);
+                    Timeline.linkClips(original, partner);
                 }));
 
         editorTimeline.setTimeline(timeline, index);
@@ -23731,6 +23764,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     @Nullable com.fadcam.ui.faditor.layers.TimedItem item) {
                 if (isWordSyncActive()) return; // §3.1 lockout — selecting other objects is locked out
                 lastLayerSelectionChangeAt = android.os.SystemClock.uptimeMillis();
+                final boolean fromCard = item != null && letGoOfTransition();
                 if (pickController != null) pickController.selected(item == null ? null : item.getId());
                 // ARMED LINK: this tap is the choice of what to follow (SPEC_20260924_LINKING).
                 if (linkTool != null && linkTool.isArmed() && item != null
@@ -23835,7 +23869,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // — every slider then edited an object the user was no longer looking at.
                 // Only retargets while it is already open: selecting something must not
                 // conjure a drawer nobody asked for.
-                if (objectDrawer != null && objectDrawer.isShowing() && item != null) {
+                if (item != null && (fromCard || objectDrawer != null && objectDrawer.isShowing())) {
                     if (item.getClip() != null && item.getClip().isOverlayClip()) {
                         // The full drawer; keepPlace carries the open tab across (see ObjectDrawer).
                         showObjectMenuSheetForPipClip(item.getClip());
@@ -23859,7 +23893,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         showSpriteDrawer(item.getSprite(), false);
                     } else if (item.getWaveform() != null) {
                         showVisualizerObjectDrawer(item.getWaveform());
-                    } else {
+                    } else if (objectDrawer != null) {
                         // The film has no top drawer of its own. C6: close it,
                         // rather than leave the OLD object's drawer open with every control
                         // aimed at something the user is no longer pointing at.
@@ -50940,6 +50974,80 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         JoyToast.done(this, R.string.faditor_transition_added, Toast.LENGTH_SHORT).show();
     }
 
+    /** The transitions bar is open as the selected transition's card (a double-tap, or a drawer that followed to it). */
+    private boolean transitionIsCard;
+    private int transitionPanelCloses;
+    private final com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel transitionCard =
+            new com.fadcam.ui.faditor.tools.DoubleTapDrawer.Panel() {
+        @Override public boolean isShowing() { return transitionPanelOpen; }
+        @Override public int closeCount() { return transitionPanelCloses; }
+        @Override public void hide() { closeTransitionCard(); }
+    };
+
+    /** A transition tapped: it alone is selected, as with any other object, and an open drawer goes over to it. */
+    private void chooseTransition(int index) {
+        if (project == null || editorTimeline == null || isWordSyncActive()) return;
+        if (index < 0 || index >= project.getTimeline().getTransitions().size()) return;
+        final boolean follow = transitionPanelOpen || captionDrawerOpen || objectDrawer != null && objectDrawer.isShowing();
+        if (editorTimeline.getSelectedTransitionIndex() != index) {
+            editorTimeline.selectLayerItemById(null);
+            selectSegment(-1);
+            lastLayerSelectionChangeAt = android.os.SystemClock.uptimeMillis();
+        }
+        editorTimeline.setSelectedTransitionIndex(index);
+        updateTransitionSelection();
+        if (follow) openTransitionCard(index);
+    }
+
+    private void doubleTapTransition(int index) {
+        chooseTransition(index);
+        if (editorTimeline == null || editorTimeline.getSelectedTransitionIndex() != index) return;
+        drawerDoubleTap.doubleTap("transition:" + project.getTimeline().getTransitions().get(index).clipIndex,
+                android.os.SystemClock.uptimeMillis() - lastLayerSelectionChangeAt, () -> transitionCard, () -> openTransitionCard(index));
+    }
+
+    /** Kind, length, how it moves and delete, in the transitions bar; a kind tapped there changes this one. */
+    private void openTransitionCard(int index) {
+        if (captionDrawerOpen) showCaptionDrawer(false);
+        if (objectDrawer != null && objectDrawer.isShowing()) objectDrawer.hide();
+        showTransitionInspector(index);
+        if (transitionPanelOpen) return;
+        transitionIsCard = true;
+        showTransitionPanel(true);
+    }
+
+    private void closeTransitionCard() {
+        hideTransitionInspector();
+        if (transitionPanelOpen) showTransitionPanel(false);
+    }
+
+    /** Something else was tapped. True: the transition's card was open, and has gone. */
+    private boolean letGoOfTransition() {
+        final boolean card = transitionIsCard && transitionPanelOpen;
+        if (editorTimeline != null) editorTimeline.setSelectedTransitionIndex(-1);
+        updateTransitionSelection();
+        if (card) closeTransitionCard(); else hideTransitionInspector();
+        return card;
+    }
+
+    /** A kind tapped in the open bar while a transition is selected: that one changes; its length stays. */
+    private boolean changeSelectedTransition(@NonNull Transition.Type type, @Nullable String glId) {
+        final int index = editorTimeline != null ? editorTimeline.getSelectedTransitionIndex() : -1;
+        if (!transitionIsCard || project == null || index < 0 || index >= project.getTimeline().getTransitions().size()) return false;
+        final Transition t = project.getTimeline().getTransitions().get(index);
+        final TransitionLook before = new TransitionLook(t);
+        t.type = type;
+        if (type == Transition.Type.GL_SHADER) t.glTransitionId = glId != null ? glId : "CrossZoom";
+        editorTimeline.setTransitions(project.getTimeline().getTransitions());
+        if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
+        recordTransitionChange(t, index, before, getString(R.string.faditor_transition_type_title));
+        resyncPlayerForTransitionChange();
+        updateTransitionSelection();
+        showTransitionInspector(index);
+        saveProjectNow();
+        return true;
+    }
+
     private void updateTransitionSelection() {
         if (project == null) return;
         Transition selected = null;
@@ -50973,6 +51081,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (!show) transitionPanel.setVisibility(View.GONE);
                 })
                 .start();
+        if (!show) {
+            if (transitionPanelOpen) transitionPanelCloses++;
+            transitionIsCard = false;
+        }
         transitionPanelOpen = show;
         slideForTransitionPanel();
         updateTransitionSelection();
@@ -51052,6 +51164,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void insertTransitionAtPlayhead(@NonNull Transition.Type type, @Nullable String glId) {
         if (project == null || editorTimeline == null) return;
+        if (changeSelectedTransition(type, glId)) return;
         Timeline timeline = project.getTimeline();
         if (timeline.getClipCount() < 2) {
             JoyToast.selectFirst(this, R.string.faditor_transition_need_two_clips, Toast.LENGTH_SHORT).show();
@@ -60181,6 +60294,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         : R.string.studio_linked_delete_message_partner)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_delete_both, (d, w) -> {
+                    if ("gap".equals(timeline.getRippleMode())) {
+                        gapDelete(timeline, masterIndex, partner);
+                        return;
+                    }
                     final Runnable apply = () -> {
                         // Bracketed like the single-clip delete: removing two clips shortens the
                         // timeline, and without this nothing after them moved. Undo WAS covered

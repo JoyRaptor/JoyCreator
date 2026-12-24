@@ -67,6 +67,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         /** A new one after the film clip with this index. The others go by their place in the timeline's own list. */
         void addTransition(int afterClip);
         void pickTransition(int index);
+        /** Its card: open, or closed again. */
+        void openTransition(int index);
         /** Asks which kind. */
         void transitionKind(int index);
         /** A step shorter (-1) or longer (+1); false = it cannot be. */
@@ -315,6 +317,7 @@ public final class TimelineAccess extends ExploreByTouchHelper {
             node.setClassName(android.widget.Button.class.getName());
             node.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK, text(R.string.tla_do_pick)));
             if (host == null || host.busy()) return;
+            node.addAction(action(R.id.tla_card, R.string.tla_do_card));
             node.addAction(action(R.id.tla_kind, R.string.tla_do_kind));
             node.addAction(action(R.id.tla_longer, R.string.tla_do_longer));
             node.addAction(action(R.id.tla_shorter, R.string.tla_do_shorter));
@@ -486,7 +489,7 @@ public final class TimelineAccess extends ExploreByTouchHelper {
 
     /** The words its own card shows. */
     @NonNull
-    private static String kind(@NonNull Transition t) {
+    static String kind(@NonNull Transition t) {
         return t.isGlShader() ? GLTransitionCatalog.displayName(t.glTransitionId)
                 : t.type.name().replace('_', ' ').toLowerCase(Locale.ROOT);
     }
@@ -720,6 +723,8 @@ public final class TimelineAccess extends ExploreByTouchHelper {
         if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
             host.pickTransition(i);
             say(text(R.string.tla_said_picked));
+        } else if (action == R.id.tla_card) {
+            host.openTransition(i);
         } else if (action == R.id.tla_kind) {
             asked = s.id;
             askedWas = words(s);

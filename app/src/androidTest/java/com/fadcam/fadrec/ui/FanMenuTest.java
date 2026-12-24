@@ -150,8 +150,8 @@ public class FanMenuTest extends HoverMenuTest {
             for (String s : state) {
                 say(s);
                 Rect t = rig.place(C.TAB);
-                assertEquals("LOST: red only while recording (" + s + ")", s.equals("IN_PROGRESS"), warm(t, false) > 10);
-                assertEquals("LOST: yellow only while paused (" + s + ")", s.equals("PAUSED"), warm(t, true) > 10);
+                assertEquals("LOST: red only while recording (" + s + ")", s.equals("IN_PROGRESS"), s.equals("IN_PROGRESS") ? glows(t, false) : warm(t, false) > 10);
+                assertEquals("LOST: yellow only while paused (" + s + ")", s.equals("PAUSED"), s.equals("PAUSED") ? glows(t, true) : warm(t, true) > 10);
                 rig.shot("fan_1" + bot + "_" + s + "_a");
                 sleep(450);
                 rig.shot("fan_1" + bot + "_" + s + "_b");
@@ -165,7 +165,7 @@ public class FanMenuTest extends HoverMenuTest {
         say("PAUSED");
         sleep(400);
         rig.shot("fan_13_ring_paused");
-        assertTrue("LOST: the tab says paused while the fan does", warm(rig.place(C.TAB), true) > 10 && warm(rig.place(C.TAB), false) <= 10);
+        assertTrue("LOST: the tab says paused while the fan does", glows(rig.place(C.TAB), true) && warm(rig.place(C.TAB), false) <= 10);
         rig.closeMenu();
         rig.drawingOn();
         rig.openMenu();

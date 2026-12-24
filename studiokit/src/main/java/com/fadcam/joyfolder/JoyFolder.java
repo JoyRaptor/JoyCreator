@@ -395,11 +395,17 @@ public final class JoyFolder {
      */
     public synchronized String renameFile(String rel, String newBase) throws IOException {
         String name = Placement.nameOf(rel);
-        int dot = name.lastIndexOf('.');
-        String ext = dot > 0 ? name.substring(dot) : "";
+        // The whole of a two-part ending (".palette.json"): kept to its last part, a renamed colour set, brush, paper or
+        // look stopped being one.
+        String ext = FileKind.endingOf(name);
         String base = newBase.trim();
-        if (base.toLowerCase(Locale.ROOT).endsWith(ext.toLowerCase(Locale.ROOT)) && !ext.isEmpty()) {
-            base = base.substring(0, base.length() - ext.length()).trim();
+        String first = ext.lastIndexOf('.') > 0 ? ext.substring(0, ext.lastIndexOf('.')) : "";
+        // The new name may come with the ending, or with its first part (the avatar files send "Fox.character").
+        for (String tail : new String[] {ext, first}) {
+            if (!tail.isEmpty() && base.toLowerCase(Locale.ROOT).endsWith(tail.toLowerCase(Locale.ROOT))) {
+                base = base.substring(0, base.length() - tail.length()).trim();
+                break;
+            }
         }
         if (base.isEmpty() || base.contains("/") || base.contains("\\")) return null;
         String want = base + ext;

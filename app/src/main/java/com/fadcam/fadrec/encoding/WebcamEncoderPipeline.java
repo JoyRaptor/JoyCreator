@@ -81,6 +81,7 @@ public class WebcamEncoderPipeline {
     private int audioTrackIndex = -1;
     private volatile boolean muxerStarted = false;
     private final TakeFile file = new TakeFile();
+    @Nullable private com.fadcam.media.SoundFeed feed;
     private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
     private MediaFormat videoFormat;
     private MediaFormat audioFormat;
@@ -467,7 +468,8 @@ public class WebcamEncoderPipeline {
             return;
         }
         try {
-            ScreenRecordingPipeline.feedSound(audioEncoder, pcm, size, heardAt, audioSampleRate, clock, () -> isRecording && !isStopped);
+            if (feed == null) feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, 1, clock.take());
+            feed.feed(pcm, size, heardAt, () -> isRecording && !isStopped);
         } catch (Exception e) {
             FLog.w(TAG, "Webcam queueAudioData failed", e);
         }

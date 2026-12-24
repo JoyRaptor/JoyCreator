@@ -225,6 +225,7 @@ public class ScreenRecordingPipeline {
     }
     private volatile boolean audioMuted = false;
     private final TakeFile file = new TakeFile();
+    @Nullable private com.fadcam.media.SoundFeed feed;
     /**
      * The phone's own sound is handed to us before its way to the speaker, but every app times its picture by when it is heard
      * there: 73 ms later on a Note 9 (12-23), and much later over Bluetooth. 0 for a microphone.
@@ -1277,42 +1278,9 @@ public class ScreenRecordingPipeline {
         }
     }
     
-    /** Sound for {@code encoder}, each piece stamped with when it was heard; what was heard in a pause is left out. */
-    static void feedSound(MediaCodec encoder, ByteBuffer pcm, int size, long heardAt, int rate, RecordingClock clock,
-                          java.util.function.BooleanSupplier on) {
-        long busySince = 0;
-        int offset = 0;
-        while (offset < size && on.getAsBoolean()) {
-            long heard = heardAt + offset / 2 * 1_000_000_000L / rate, from = clock.nextIn(heard);
-            if (from == Long.MAX_VALUE) return;
-            if (from > heard) {
-                offset += (int) Math.min(size - offset, ((from - heard) * rate / 1_000_000_000L + 1) * 2);
-                continue;
-            }
-            int index = encoder.dequeueInputBuffer(10000);
-            if (index < 0) {
-                // The encoder is full: the microphone keeps some for us, so it is waited for before a piece is given up.
-                long now = android.os.SystemClock.elapsedRealtime();
-                if (busySince == 0) busySince = now;
-                if (now - busySince < 2000) continue;
-                FLog.w(TAG, "The sound encoder takes nothing: " + (size - offset) + " bytes lost");
-                return;
-            }
-            busySince = 0;
-            ByteBuffer in = encoder.getInputBuffer(index);
-            in.clear();
-            int n = Math.min(size - offset, in.remaining());
-            n -= n % 2;
-            ByteBuffer piece = pcm.duplicate();
-            piece.limit(offset + n).position(offset);
-            in.put(piece);
-            encoder.queueInputBuffer(index, 0, n, clock.at(heard), 0);
-            offset += n;
-        }
-    }
-
     private void queueAudioData(ByteBuffer audioData, int size, long heardAt) {
-        feedSound(audioEncoder, audioData, size, heardAt, Constants.DEFAULT_AUDIO_SAMPLING_RATE, recordingClock, () -> isRecording && !isStopped);
+        if (feed == null) feed = new com.fadcam.media.SoundFeed(audioEncoder, Constants.DEFAULT_AUDIO_SAMPLING_RATE, 1, recordingClock.take());
+        feed.feed(audioData, size, heardAt, () -> isRecording && !isStopped);
 
         // Decision 4: tee the SAME PCM to the webcam pipeline. Reset the buffer's
         // position (the put() above advanced it) so the tap reads from the start.

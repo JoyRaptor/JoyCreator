@@ -122,6 +122,10 @@ public final class SoundDrawerRoomTest {
         if (Look.placeNow(drawer()).height() / d > 280) return "";     // a tall one has the room anyway
         Rect b = Look.placeNow(drawer());
         int x = b.left + b.width() / 3;
+        View[] x2 = new View[1];
+        Look.main(() -> x2[0] = Look.firstIn(drawer(), v -> v.isShown() && Look.app().getString(R.string.universal_close).contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())));
+        Rect corner = x2[0] == null ? null : Look.placeNow(x2[0]);
+        if (corner == null || corner.top > b.top + 4 * d || corner.right < b.right - 6 * d) wrong.append("the close button is not in the top corner; ");
         Look.swipe(x, b.bottom - 40 * d, x, b.bottom - 110 * d, 600);
         Look.sleep(1200);
         shot(name + "_4_scrolled");
@@ -129,9 +133,9 @@ public final class SoundDrawerRoomTest {
         float rows = (Look.placeNow(grip).top - Look.placeNow(tabs).bottom) / d;
         if (rows < 135) wrong.append("only ").append(Math.round(rows)).append(" dp for the rows; ");
         if (Look.placeNow(tabs).top < b.top - 1) wrong.append("the tabs went off the top; ");
-        View[] x2 = new View[1];
-        Look.main(() -> x2[0] = Look.firstIn(drawer(), v -> v.isShown() && Look.app().getString(R.string.universal_close).contentEquals(v.getContentDescription() == null ? "" : v.getContentDescription())));
-        if (x2[0] == null || !b.contains(Look.placeNow(x2[0]))) wrong.append("no close button in reach; ");
+        if (x2[0] == null || !x2[0].isShown() || !corner.equals(Look.placeNow(x2[0]))) wrong.append("the close button moved; ");
+        for (View line : new View[]{(View) Look.get(drawer(), "tabScroll"), (View) Look.get(drawer(), "placeLine")})
+            if (line.isShown() && x2[0] != null && Rect.intersects(corner, Look.placeNow(line))) wrong.append("the close button lies on the tab line's buttons; ");
         for (int i = 0; i < 14; i++) {
             boolean[] more = new boolean[1];
             Look.main(() -> more[0] = body[0].canScrollVertically(1));
@@ -158,6 +162,11 @@ public final class SoundDrawerRoomTest {
         shot(name + "_7_folded");
         if (Look.placeNow(drawer()).height() / d > 130) wrong.append("folded it still covers ").append(Math.round(Look.placeNow(drawer()).height() / d)).append(" dp; ");
         if (host.isShown()) wrong.append("it did not fold; ");
+        Look.tapAt(corner.exactCenterX(), corner.exactCenterY());
+        Look.sleep(900);
+        boolean[] open = new boolean[1];
+        Look.main(() -> open[0] = drawer().isShowing());
+        if (open[0]) wrong.append("the close button did not close it; ");
         return wrong.toString();
     }
 

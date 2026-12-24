@@ -296,7 +296,7 @@ public final class ObjectDrawer extends LinearLayout {
     private void fitHeader() {
         android.view.ViewGroup.LayoutParams own = getLayoutParams();
         int width = sideEdge != 0 && own != null ? own.width : 0;
-        int fixed = header.getPaddingLeft() + header.getPaddingRight() + dp(13) + dp(40)
+        int fixed = dp(10) + dp(2) + dp(13) + dp(40)      // its edges, the dot, the close button (a low drawer pins that one: DrawerTuck)
                 + dp(32) * toggles.size() + (pencilView.getVisibility() == VISIBLE ? wide(pencilView) : 0)
                 + (leadingView != null ? wide(leadingView) : 0);
         titleView.setMaxWidth(titleCap);
@@ -635,7 +635,7 @@ public final class ObjectDrawer extends LinearLayout {
         Kit.describe(grip, ctx.getString(com.fadcam.R.string.lane_a_drawer_grip));
         wireGrip(grip);
         addView(grip, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        tuck = new DrawerTuck(header, tabLine, contentHost, close, grip, moreHint, pill);
+        tuck = new DrawerTuck(this, header, tabLine, contentHost, close, grip, moreHint, pill);
     }
 
     /** Drag up (or tap) on the grip dismisses. Tap is kept because a 4dp pill is a small drag
@@ -1724,7 +1724,7 @@ public final class ObjectDrawer extends LinearLayout {
         int sum = getPaddingTop() + getPaddingBottom();
         for (int i = 0; i < getChildCount(); i++) {
             View c = getChildAt(i);
-            if (c == contentHost || c.getVisibility() == GONE) continue;
+            if (c == contentHost || c.getVisibility() == GONE || tuck.over(c)) continue;
             int h = c.getMeasuredHeight();
             sum += h > 0 ? h : dp(40);
         }

@@ -7,10 +7,15 @@ import cc.joycreator.joybrush.core.brush.BrushValidate
 import cc.joycreator.joybrush.core.brush.ColorDynamicsSpec
 import cc.joycreator.joybrush.core.brush.ColorJitter
 import cc.joycreator.joybrush.core.brush.ColorMode
+import cc.joycreator.joybrush.core.brush.DualImageSpec
+import cc.joycreator.joybrush.core.brush.DualMode
+import cc.joycreator.joybrush.core.brush.DualTipSpec
+import cc.joycreator.joybrush.core.brush.DualTips
 import cc.joycreator.joybrush.core.brush.GrainSpec
 import cc.joycreator.joybrush.core.brush.InputCurve
 import cc.joycreator.joybrush.core.brush.PaperResponse
 import cc.joycreator.joybrush.core.brush.Param
+import cc.joycreator.joybrush.core.brush.QuadShapeSpec
 import cc.joycreator.joybrush.core.brush.ScatterSpec
 import cc.joycreator.joybrush.core.brush.TipAngleSource
 import cc.joycreator.joybrush.core.brush.TipSpec
@@ -231,6 +236,9 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     /** Set by [sampled]; written at [finish], once the extensions budget is known (Decision 4/4a). */
     private var storedTip: StoredTip? = null
     private var sampledSource: AbrTip? = null
+    /** Photoshop's Dual Brush, and its picture when it has one (BRA-c). */
+    private var second: DualTipSpec? = null
+    private var secondPicture: MaterializedImportSession.Png? = null
 
     private class StoredTip(val fileName: String, val bytes: ByteArray)
 
@@ -564,10 +572,67 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
             warn("wet edges is on, and there is no Joy Brush wet edge yet; kept raw in extensions")
             losses += "wet edges"
         }
-        if (descriptor.flag("useDualBrush") == true || descriptor.descriptor("dualBrush")?.flag("useDualBrush") == true) losses += "its second tip"
+        secondTip(descriptor)
         // Build-up reads the opacity once, at the first touch. A brush whose opacity moves would keep that first, lightest
         // touch for the whole stroke, so it stays a wash, which reads it at every dab.
         if (descriptor.flag("Rpt ") == true && opacityInputs.isEmpty()) accumulate = "buildup"
+    }
+
+    /**
+     * BRA-c: Photoshop's Dual Brush comes over as the engine's own second tip. The file gives its size in px, its spacing in
+     * percent of that size, how many at each step and how far they scatter; here the size is a share of the main tip's and
+     * the stamps stand in a lattice, so several to a step stand closer together. A second tip that names a picture the file
+     * does not hold, or that is a bristle, is still told as lost: the brush paints without it.
+     */
+    private fun secondTip(descriptor: AbrDescriptor) {
+        val dual = descriptor.descriptor("dualBrush")
+        if (descriptor.flag("useDualBrush") != true && dual?.flag("useDualBrush") != true) return
+        val session = materialized
+        val tip = dual?.descriptor("Brsh")
+        val made = if (session == null || tip == null) null else try { secondOf(dual, tip, session) } catch (e: BrushException) { null }
+        if (made == null || DualTips.problems(made).isNotEmpty()) { losses += "its second tip"; secondPicture = null; return }
+        second = made
+    }
+
+    private fun secondOf(dual: AbrDescriptor, tip: AbrDescriptor, session: MaterializedImportSession): DualTipSpec? {
+        var shape: QuadShapeSpec? = null
+        var image: DualImageSpec? = null
+        var px = tip.number("Dmtr")
+        val mode = dual.text("BlnM")
+        // Linear burn is main + second - 1: the main tip less the second one turned round, which only a picture can be.
+        val burn = mode in LINEAR_BURN && tip.classId == "sampledBrush"
+        when (tip.classId) {
+            "computedBrush" -> {
+                var flat = -(1f - (tip.number("Rndn") ?: 100f) / 100f).coerceIn(0f, 1f)
+                // Its lattice does not turn, so a flat tip lies along or stands up, whichever is nearer.
+                val turned = kotlin.math.abs(tip.number("Angl") ?: 0f) % 180f
+                if (turned > 45f && turned < 135f) flat = -flat
+                shape = QuadShapeSpec(aspect = if (flat == 0f) 0f else flat)
+            }
+            "sampledBrush" -> {
+                val source = tip.text("sampledData")?.let { file.tipsById[normaliseId(it)] }?.takeIf { it.error == null } ?: return null
+                val w = source.width.toInt(); val h = source.height.toInt()
+                if (px == null || px <= 0f) px = maxOf(w, h).toFloat()
+                val gray = flipped(file.grayBytes(source), w, h, tip.flag("flipX") == true, tip.flag("flipY") == true)
+                secondPicture = session.alpha(w, h, gray, longest = TIP_AT_LEAST)
+                image = DualImageSpec(MaterializedImportSession.SECOND_FILE, invert = burn)
+            }
+            else -> return null
+        }
+        val scale = ((px ?: return null) / sizeBase).let { if (it.isFinite()) it.coerceIn(0.05f, 2f) else return null }
+        val gap = ((dual.number("Spcn") ?: tip.number("Spcn") ?: 25f) / 100f).coerceIn(0.01f, 10f)
+        val many = (dual.number("Cnt ") ?: 1f).coerceIn(1f, 16f)
+        // Never closer than the engine's lattice allows for so small a tip.
+        val spacing = (gap / kotlin.math.sqrt(many)).coerceIn(maxOf(0.125f, 1.001f / (64f * scale)).coerceAtMost(4f), 4f)
+        val thrown = if (dual.flag("useScatter") == false) 0f else (dual.descriptor("scatterDynamics")?.number("jitter") ?: 0f) / 100f
+        if (mode != null && mode !in SECOND_MODES && mode !in LINEAR_BURN) {
+            extensions["abr.dualBrush.BlnM"] = mode
+            losses += "how its second tip blends"
+        }
+        return DualTipSpec(shape = shape, image = image, scale = scale, spacing = spacing,
+            // Photoshop lays these along the stroke; in even rows they would read as a grid, so they always stray a little.
+            scatter = (thrown / spacing).coerceIn(DualTipSpec().scatter, 1f),
+            mode = if (burn) DualMode.subtract else if (mode == "Drkn") DualMode.min else DualMode.multiply)
     }
 
     private fun toolOptions(descriptor: AbrDescriptor) {
@@ -744,7 +809,7 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         val materializedTip = sampledSource?.let { source ->
             val session = checkNotNull(materialized)
             val w = source.width.toInt()
-            val gray = flipped(file.grayBytes(source), w, source.height.toInt())
+            val gray = flipped(file.grayBytes(source), w, source.height.toInt(), flipX, flipY)
             // Four times the size it is painted at is all a stamp can show; more only sparkles, and fills the phone.
             val png = session.alpha(w, source.height.toInt(), gray, longest = (sizeBase * 4f).toInt().coerceAtLeast(TIP_AT_LEAST))
             extensions["abr.sampledSourceWidth"] = source.width.toString()
@@ -755,6 +820,7 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
             if (source.depth == 16) warn("the 16-bit sampled tip is reduced to its high 8 bits for the R8 mask")
             png
         }
+        second?.let { tip = tip.copy(dual = it) }
         storedTip?.let { stored ->
             val b64 = base64Of(stored.bytes)
             val others = extensionChars()
@@ -814,7 +880,7 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
             throw BrushException("it would not be a legal brush: " + problems.joinToString("; "))
         }
         val result = ImportResult(preset, warnings)
-        return materialized?.record(result, materializedTip) ?: result
+        return materialized?.record(result, materializedTip, secondPicture) ?: result
     }
 
     private fun extensionChars(): Int {
@@ -824,7 +890,7 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
     }
 
     /** The tip's picture mirrored as the file asks. */
-    private fun flipped(gray: ByteArray, w: Int, h: Int): ByteArray {
+    private fun flipped(gray: ByteArray, w: Int, h: Int, flipX: Boolean, flipY: Boolean): ByteArray {
         if (!flipX && !flipY) return gray
         val out = ByteArray(gray.size)
         for (y in 0 until h) for (x in 0 until w)
@@ -944,6 +1010,10 @@ private class BrushImport(private val file: AbrFile, private val notes: FileNote
         private val D_TIPS_KEYS = setOf("Dmtr", "Shp ", "dtipsHardness", "Angl", "Rndn", "Spcn")
 
         private val TOOL_OPTION_KEYS = setOf("Opct", "flow", "smoothingValue", "Md  ")
+
+        /** How a second tip meets the first, that the engine's own ways stand for closely enough to say nothing. */
+        private val SECOND_MODES = setOf("Mltp", "Drkn", "CBrn", "Nrml")
+        private val LINEAR_BURN = setOf("linearBurn", "LnrB")
 
         private val FLIP_KEYS = listOf("flipX", "flipY")
 

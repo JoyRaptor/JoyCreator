@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 301 points**
+**Total open: 300 points**
 
 | Wing | Points |
 |---|---|
@@ -34,8 +34,8 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | App-wide UI | 29 |
 | Play build | 6 |
 | Store and legal | 23 |
-| Wave 1 | 18 |
-| **Total** | **301** |
+| Wave 1 | 17 |
+| **Total** | **300** |
 
 **Owner (needs the owner): 157 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 143.
@@ -326,7 +326,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-l | Repository public with the GPL licence, or a written source offer | 1 | [checklist G2](launch/store/release-checklist.md) | owner |
 | SH2-n | Production release with a staged rollout | 1 | [checklist G3](launch/store/release-checklist.md) | owner |
 
-## Wave 1 (18)
+## Wave 1 (17)
 
 The owner's picks from the after-ship list (12-09), moved to before launch. **Start these when the
 current list runs low** (a worker with nothing left above, or the worker part of the current list under
@@ -341,7 +341,6 @@ Waves 2 to 4 come the same way from the owner's later picks.
 | W1-P013a | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; the time chip grows while scrubbing; pinch, clip drag and pickup unaffected) **Owner:** scrub past a bookmark: one tick, caught then released, time chip grows; say if it feels right. | 2 | [W1-P013](jobs/W1-P013_playhead.md) | owner |
 | W1-P014 | Studio: edit sound, starting from sound. The owner picked `A4 B4 C1 D2 E1 F3 G1 H2 I1` (12-23) and the editor is built: Sound in New records at once, the close-up of the wave with its words, a stretch picked by hold and sweep, cuts whose seam brings the piece back, ums and gaps, Tidy, and the transcript's sound mode. **Left:** nothing to build: the cards on a stretch, the music that steps back, sending just the sound and two voices landed 12-23; a try by the owner on his phone; a picture-in-picture with its own sound across a cut is not cut with it | 1 | [job card](jobs/W1-P014.md) | worker |
 | W1-P015 | Studio: Picture-in-picture sound fixes. **Done in code 12-11:** every PiP on screen with its sound on is heard in the preview, not just two (sound-only players, PipSoundTierTest 22/22, Studio 354/354); PiPs have no loop setting so loops need nothing. Left: a real listen on a phone with three overlapping PiPs **Owner:** play three overlapping picture-in-pictures with sound on and listen that all three are heard. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P015 | owner |
-| W1-P006 | Studio: AI suggestions for sound clips. Built 12-09 (narrative proposal recuts a sound clip via RECUT_AUDIO_CLIP), cloud-tested; a real-transcript try owed. | 1 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P006 | worker |
 | AUD-1c | Studio: clean-up copies (Studio Voice, Reduce noise, Fix audio, Normalize) for a video clip's and picture-in-picture's sound: **built 12-11** (one route for preview and export: the clip's item carries its copy, `audio/CleanSoundSource` plays the file's picture with the copy's sound; card On/Off/x/Undo as on sound clips; saved; ping-pong backward legs play the copy reversed). Emulator 48752991935: export On = copy, Off = video's own, picture identical, preview players read the copy. **Note 9 queue 1015 (12-11): ping-pong passes** (forward and backward legs: copy 1320 Hz -21 dB, video's own 440 Hz -89 to -93 dB; reversed copy made) | 0 | [card](jobs/AUD-1_sound_drawer.md) | worker |
 | W1-P030 | JoyBrush: S Pen side button does brush tricks. Press the pen's button to switch a knife between laying and scraping, or load a new colour pair. What the app does when Android sends the pen's events is proven on the cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236); the Note 9 run is queued (1460) and the points go with it. **Only the owner's own pen is left:** Hover the pen over the page with a palette knife in hand and click the pen's side button: does the knife switch between laying paint and scraping, and does it feel handy? | 2 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P030 | built, cloud-green, pen check owed (12-09, Pen group in Joybot's menu; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
 | W1-P031 | JoyBrush: Pen remote button and air gestures. Use the S Pen's remote button and air motions for undo, play the animation, or flip onion skin. What the app does when Android sends the pen's events is proven on the cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236); the Note 9 run is queued (1460) and the points go with it. **Only the owner's own pen is left:** Draw a line, hold the pen away from the phone and click its button: does the line go away (Undo)? Swipes and circles in the air are not built: they need Samsung's own pen kit. | 3 | [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json) P031 | built, cloud-green, pen check owed (12-09; plain key events only, no Samsung SDK air motions; see [PEN_TRICKS_20261209](joybrush/PEN_TRICKS_20261209.md)) |
@@ -1150,3 +1149,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-lines pen buttons and the lock-screen sketch checked with the events Android sends, cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236): W1-P030, W1-P031 and W1-P032 keep their points until the Note 9 run (queue 1460). Fixed on the way: the locked sketch flashed and closed itself when the app was not already running; a headset's play button undid the last stroke; a busy screen could take a held pen button for a press, or two slow presses for a quick pair; a sketch over the lock screen showed an empty Files tile and a way into Joybot's chat, which holds earlier talk. L10a: its sweeps were already done; the black swatch's ring seen, the pencil is the owner's (0, row moved to owner). Totals re-added by script
 - 2026-12-24 jb-paint: L6-b closed (-2), L6-c added (+1). Ribbon, Nib and Flat drew a whole square for every stamp and filled a small part of it; the empty pixels are now skipped. The app before and after in one run on the Note 9 (1450-jbpaint-l6b-ab, 120 px, four strokes each, slowest 5% of frames): Ribbon 180-613 to 34-67 ms, Nib 45-65 to 32-35, Flat 50-70 to 32-37 (three strokes before; one gave no report), Chalk 48-74 to 35-80, no clear change. 15 brushes drawn both ways on the phone, 0 tiles differ. Totals re-added by script
 - 2026-12-24 AUD-rec closed: films from our own recorders are in step from the first second to the last, through pauses and split files (Note 9; before: 45 to 60 ms early on the camera with half the clicks lost, 1.2 s late in later files, 0.2 s late and wandering on the screen; now steady, 35 to 65 ms with a microphone and within 8 ms from inside the phone), and Android's own reader no longer has a still screen's pictures end long before the sound: -2. AUD-old opened: offer to put old screen recordings right when they are brought into Studio: +3
+- 2026-12-24 W1-P006 closed: Joybot's narrative proposal on a sound clip, tried with real transcripts (two clips written down on the Note 9 by both of the phone's speech engines; one part dropped, the rest in a new order; queue 1374): the pieces lie as planned, and the exported films, written down again on the PC, have every word (42 of 42, 37 of 37): -1

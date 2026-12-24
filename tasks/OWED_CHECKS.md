@@ -55,7 +55,6 @@ its check passes (subtract in POINTS, `tasks/AGENT_START.md` rules).
 | OWN-24 | 3 | owner decision, audit or live model: not a screenshot check | The 24 owner decisions owed beyond S1-S20 (FUTURE_PLANS 2.12) [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) owner |
 | W1-P013a | 2 | needs the owner's judgment | Studio: playhead rework, owed after the rush: Note 9 feel check (a bookmark catches the scrubbing playhead with one tick and lets go; |
 | W1-P004 | 1 | needs the owner's judgment | Note 9 check owed (feel). |
-| W1-P006 | 1 | needs a real person on camera or a real recording | a real-transcript try owed. |
 | W1-P030 | 2 | the owner's own pen | Hover the pen over the page with a palette knife in hand and click the pen's side button: does the knife switch between laying paint and scraping, and does it feel handy? |
 | W1-P031 | 3 | the owner's own pen | Draw a line, hold the pen away from the phone and click its button: does the line go away (Undo)? Swipes and circles in the air are not built: they need Samsung's own pen kit. |
 | W1-P032 | 3 | the owner's own pen | Joybot's menu, Fingers and pen, tick Quick sketch. On your Note 20: hold Joy Creator's icon and choose Quick sketch; does a small page open, and is it in JoyBrush afterwards? The pen tap on a locked screen needs Android 14, and the Note 20 stops at 13: on a pen device with Android 14, make Joy Creator the notes app, lock it and tap it with the pen; does the page open? |

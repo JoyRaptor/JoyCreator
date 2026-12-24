@@ -57,6 +57,7 @@ public class LectureOnPhoneTest {
         t.pieces(150);
         t.go(true, true);
         assertTrue("it never began", t.until(40, () -> t.rig.prefs.isRecordingInProgress()));
+        SystemClock.sleep(5000);        // the camera is still opening when the app says it films (2.7 s on the Note 9)
         long began = SystemClock.elapsedRealtime();
         double asked;
         try {
@@ -70,7 +71,7 @@ public class LectureOnPhoneTest {
             SystemClock.sleep(15_000);
             for (DocumentFile f : inFolder(folder)) {
                 String name = f.getName();
-                if (!before.contains(f.getUri()) && name != null && name.startsWith("Camera ") && name.endsWith(".mp4")
+                if (!before.contains(f.getUri()) && name != null && name.matches("(Camera|Front camera|Dual camera) 20.*\\.mp4")
                         && f.lastModified() >= wall) mine.add(f);
             }
         }

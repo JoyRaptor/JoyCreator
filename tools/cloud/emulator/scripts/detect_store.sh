@@ -108,6 +108,18 @@ for v in 3 9; do
     done
 done
 
+echo "--- a full phone in the middle of the move"
+put "$STORES/v3.db"
+FREE=$(adb shell df -k /data | tail -1 | awk '{print $4}')
+adb shell "fallocate -l $((FREE - 900))K /data/local/tmp/fill.bin"
+for k in 1 2 3 4 5 6 7 8; do adb shell "dd if=/dev/zero of=/data/local/tmp/fill$k.bin bs=64k count=20" >/dev/null 2>&1; done
+adb shell df -k /data | tail -1
+detect; shot full_phone; quiet
+adb shell "ls -l $DIR" | grep digital_forensics
+adb shell "rm -f /data/local/tmp/fill*.bin"; settle 3
+detect; fetch
+same "a full phone, then room again" "$STORES/v3.db" "$C1"; good "a full phone, then room again"; aside "a full phone, then room again" "$STORES/v3.db"
+
 echo "--- damaged, and gone"
 put "$STORES/v5.db"; detect; quiet                  # opened once while healthy, as every phone's is
 adb shell ls -l "$DIR" | grep forensics

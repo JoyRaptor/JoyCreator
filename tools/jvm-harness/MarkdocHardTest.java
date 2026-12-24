@@ -181,6 +181,27 @@ public class MarkdocHardTest {
         inPage("a table six quotes deep", ">>>>>> | one | two |\n>>>>>> |---|---|\n>>>>>> | some words | more words |", 300);
     }
 
+    /** Letters on a phone are never a whole number wide: a word must fit the cell that was made for it. */
+    static void cells() {
+        int split = 0, tables = 0;
+        for (int i = 0; i < 400; i++) {
+            final float wide = 7.013f + i * .0237f;
+            TextMeasurer odd = new TextMeasurer() {
+                public float width(String t, Font f) { return t.length() * wide * f.size / 16f; }
+                public float lineHeight(Font f) { return f.size * 1.2f; }
+            };
+            for (String t : new String[]{"| Name | Qty | Brush |\n|---|---|---|\n| Apple | 3 | Mop |",
+                    "| Mon | Tue | Wed | Thu | Fri | Sat | Sun | Week | Total | Notes |\n|---|---|---|---|---|---|---|---|---|---|\n| paint | paint | rest | ink | ink | film | rest | first | seven | went well |"}) {
+                tables++;
+                boolean cut = false;
+                for (DocLayout.Line l : DocLayout.of(MdParser.parse(t), 1017f, style(), odd).lines)
+                    for (DocLayout.Run r : l.runs) cut |= !(" " + t.replace("|", " ").replace("\n", " ") + " ").contains(" " + r.text.trim() + " ");
+                if (cut) split++;
+            }
+        }
+        check(split == 0, "no short word is cut in two in a table with room: " + split + " of " + tables);
+    }
+
     static void pictures() {
         String t = Inline.text(Inline.parse("Look ![](pics/cat.png) here"));
         check(t.equals("Look pics/cat.png here"), "a picture in a line with no words shows its name: " + t);
@@ -203,6 +224,7 @@ public class MarkdocHardTest {
         brokenMarks();
         tables();
         quotes();
+        cells();
         pictures();
         System.out.println(fail == 0 ? "MarkdocHardTest: all " + pass + " passed" : "MarkdocHardTest: " + fail + " FAILED of " + (pass + fail));
         System.exit(fail == 0 ? 0 : 1);

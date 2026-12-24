@@ -447,8 +447,8 @@ public final class DocLayout {
         all.addAll(b.rows);
         float[] natural = new float[n], least = new float[n];
         needs(all, natural, least, pad, 1f, st, m);
-        float need = sum(least);
-        final float k = need <= avail ? 1f : Math.max(SMALLEST_TABLE, avail / need);       // too many columns: smaller letters before broken words
+        float need = sum(least), edge = 2 * pad + HAIR;                                      // the edges keep their size, the letters give way
+        final float k = need <= avail ? 1f : Math.max(SMALLEST_TABLE, (avail - n * edge) / (need - n * edge));       // too many columns: smaller letters before broken words
         if (k < 1f) needs(all, natural, least, pad, k, st, m);
         float[] cw = new float[n];
         float sumNat = sum(natural), sumLeast = sum(least);
@@ -511,6 +511,9 @@ public final class DocLayout {
     /** A table that does not fit is drawn with letters down to this share of the page's own. */
     private static final float SMALLEST_TABLE = 0.6f;
 
+    /** A cell is this much wider than its widest word: sums of fractions come out a hair short, and the word was cut in two. */
+    private static final float HAIR = 0.5f;
+
     private static TextMeasurer.Font cellFont(DocStyle st, Span sp, boolean head, float k) {
         TextMeasurer.Font f = head ? st.tableHead(sp) : st.body(sp);
         return k == 1f ? f : new TextMeasurer.Font(f.size * k, f.bold, f.italic, f.mono, f.face);
@@ -533,8 +536,8 @@ public final class DocLayout {
                         if (!tok.trim().isEmpty()) word = Math.max(word, tw);
                     }
                 }
-                natural[c] = Math.max(natural[c], longest + 2 * pad);
-                least[c] = Math.max(least[c], word + 2 * pad);
+                natural[c] = Math.max(natural[c], longest + 2 * pad + HAIR);
+                least[c] = Math.max(least[c], word + 2 * pad + HAIR);
             }
         }
     }

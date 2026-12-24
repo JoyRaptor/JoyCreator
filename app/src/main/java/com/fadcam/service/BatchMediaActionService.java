@@ -209,7 +209,7 @@ public class BatchMediaActionService extends Service {
 
         Intent completedIntent = new Intent(Constants.ACTION_BATCH_MEDIA_COMPLETED);
         completedIntent.putExtra(Constants.EXTRA_BATCH_COMPLETED_MESSAGE, summary);
-        sendBroadcast(completedIntent);
+        sendBroadcast(completedIntent.setPackage(getPackageName()));
 
         stopForeground(STOP_FOREGROUND_REMOVE);
         notificationManager.cancelProgress();
@@ -636,7 +636,7 @@ public class BatchMediaActionService extends Service {
         Intent intent = new Intent(BatchOperationConstants.ACTION_BATCH_OPERATION_UPDATED);
         intent.putExtra(BatchOperationConstants.EXTRA_SESSION_SNAPSHOT_JSON,
                 BatchOperationSessionSnapshot.toJson(session));
-        sendBroadcast(intent);
+        sendBroadcast(intent.setPackage(getPackageName()));
     }
 
     private void emitSessionFinished(@NonNull BatchOperationSessionSnapshot session) {
@@ -645,7 +645,7 @@ public class BatchMediaActionService extends Service {
                 BatchOperationSessionSnapshot.toJson(session));
         intent.putExtra(BatchOperationConstants.EXTRA_SESSION_ID, session.getSessionId());
         intent.putExtra(BatchOperationConstants.EXTRA_SESSION_STATE, session.getState().name());
-        sendBroadcast(intent);
+        sendBroadcast(intent.setPackage(getPackageName()));
     }
 
     private void closeQuietly(@Nullable InputPathHolder holder) {

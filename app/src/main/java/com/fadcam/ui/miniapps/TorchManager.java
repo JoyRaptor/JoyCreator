@@ -161,7 +161,7 @@ public class TorchManager {
                 // Broadcast state change
                 Intent broadcast = new Intent(Constants.BROADCAST_ON_TORCH_STATE_CHANGED)
                     .putExtra(Constants.INTENT_EXTRA_TORCH_STATE, enabled);
-                context.sendBroadcast(broadcast);
+                context.sendBroadcast(broadcast.setPackage(context.getPackageName()));
                 
                 if (listener != null) {
                     listener.onTorchStateChanged(enabled);

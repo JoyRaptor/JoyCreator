@@ -1,5 +1,6 @@
 """Which parts of a RELEASE build can another app on the phone open or send to? Only the ones listed here, each with its
-reason. Anything else that is open fails the check, so a new door is a decision and not an accident.
+reason. Anything else that is open fails the check, so a new door is a decision and not an accident. The other way round
+too: a message this app sends goes to this app only (setPackage), or every app on the phone could hear it.
 
 Usage:
   python -B tools/check_open_doors.py                     the source manifests as a release merges them, and the code
@@ -108,15 +109,81 @@ def top_commas(s):
     return n
 
 
-def listeners():
-    """Listeners made while the app runs. Before Android 13 one made without a flag hears every app, on any phone."""
-    bad = seen = 0
+def sources():
+    """Every source file of the app and its parts, comments blanked out, lines kept."""
     roots = [SRC / "main", ROOT / "joybrush-android" / "src" / "main", ROOT / "studiokit" / "src" / "main"]
     for f in (f for r in roots if r.exists() for f in r.rglob("*") if f.suffix in (".java", ".kt")):
         raw = f.read_text(encoding="utf-8", errors="replace")
-        if "registerReceiver" not in raw:
+        if "registerReceiver" in raw or "Broadcast(" in raw:
+            yield f, re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()), raw, flags=re.S)
+
+
+# A message kept inside the app: sent to its package, or to one named part of it.
+KEPT = r"\.\s*(setPackage|setComponent|setClass|setClassName)\s*\(|\bIntent\(\s*[^(),]+(\(\))?\s*,\s*[\w.]+(\.class|::class)"
+SEND = re.compile(r"\bsend(?:Ordered|Sticky|StickyOrdered)?Broadcast(?:AsUser|Sync)?\(")
+
+
+def open_sends(src):
+    """Where a source sends a message any app can hear, and how many sends it has in all."""
+    found, seen = [], 0
+    for m in SEND.finditer(src):
+        line = src[src.rfind("\n", 0, m.start()) + 1:m.start()]
+        if re.search(r"\b(void|boolean|fun)\s+$", line):
+            continue        # the making of a method, not a call
+        if re.search(r"LocalBroadcastManager[^;]*$|\b(lbm|localBroadcastManager)\s*\.\s*$", src[max(0, m.start() - 200):m.start()]):
             continue
-        src = re.sub(r"//[^\n]*|/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group()), raw, flags=re.S)
+        seen += 1
+        what = argument_text(src, m.end())
+        if re.search(KEPT, what):
+            continue
+        name = re.match(r"\s*(\w+)\s*(,|$)", what)
+        if name:
+            # From where this message was last made, up to where it is sent.
+            made = [k.start() for k in re.finditer(r"\b" + name.group(1) + r"\s*=[^=]|[\w>]\s+" + name.group(1) + r"\s*[,)]", src[:m.start()])]
+            since = src[made[-1]:m.start()] if made else ""
+            first = since.split(";", 1)[0]
+            if re.search(KEPT, first) or re.search(r"\b" + name.group(1) + r"\b[^;=]*?\.\s*(setPackage|setComponent|setClass|setClassName)\s*\(", since):
+                continue
+        found.append(m.start())
+    return found, seen
+
+
+def senders():
+    bad = seen = 0
+    for f, src in sources():
+        found, n = open_sends(src)
+        seen += n
+        for at in found:
+            bad += 1
+            print(f"  FAIL  {f.relative_to(ROOT).as_posix()}:{src.count(chr(10), 0, at) + 1}: any app can hear this; add .setPackage(getPackageName())")
+    print(f"messages sent: {seen} looked at, {bad} any app can hear")
+    if seen < 40:
+        print("  FAIL  too few messages found: the check is not reading the code")
+        bad += 1
+    # The check itself: what it must catch and what it must let through.
+    for want, code in [
+        (1, 'Intent i = new Intent(X); sendBroadcast(i);'),
+        (1, 'sendBroadcast(new Intent(X));'),
+        (1, 'Intent i = new Intent(X); i.setPackage(p); sendBroadcast(i); i = new Intent(Y); sendBroadcast(i);'),
+        (1, 'Intent i = new Intent(X); i.putExtra("a", 1); c.sendOrderedBroadcast(i, null);'),
+        (0, 'Intent i = new Intent(X).setPackage(p); i.putExtra("a", 1); sendBroadcast(i);'),
+        (0, 'Intent i = new Intent(X); i.putExtra("a", 1).setPackage(getPackageName()); sendBroadcast(i);'),
+        (0, 'void s(Intent i) { i.setPackage(p); sendBroadcast(i); }'),
+        (1, 'void s(Intent i) { sendBroadcast(i); }'),
+        (0, 'sendBroadcast(i.setPackage(getPackageName()));'),
+        (0, 'sendBroadcast(new Intent(this, Foo.class));'),
+        (0, 'LocalBroadcastManager.getInstance(this).sendBroadcast(i);'),
+    ]:
+        if len(open_sends(code)[0]) != want:
+            print(f"  FAIL  the check misreads: {code}")
+            bad += 1
+    return bad
+
+
+def listeners():
+    """Listeners made while the app runs. Before Android 13 one made without a flag hears every app, on any phone."""
+    bad = seen = 0
+    for f, src in sources():
         for m in re.finditer(r"\bregisterReceiver\(", src):
             args = argument_text(src, m.end())
             before = src[max(0, m.end() - 200):m.end()]
@@ -155,7 +222,7 @@ def main(argv):
                 print("  FAIL  this is a debug build's manifest")
                 bad += 1
     else:
-        bad = sum(doors(merged_from_source(v), f"{v} release, from source") for v in ("default", "play")) + listeners()
+        bad = sum(doors(merged_from_source(v), f"{v} release, from source") for v in ("default", "play")) + listeners() + senders()
     print(f"open-doors: {'0 failed' if not bad else str(bad) + ' failed'}")
     return 1 if bad else 0
 

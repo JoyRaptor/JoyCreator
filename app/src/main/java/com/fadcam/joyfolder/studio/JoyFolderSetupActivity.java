@@ -403,7 +403,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             p.setCustomStorageUri(null);
             p.setStorageMode(com.fadcam.SharedPreferencesManager.STORAGE_MODE_INTERNAL);
         }
-        sendBroadcast(new Intent(com.fadcam.Constants.ACTION_STORAGE_LOCATION_CHANGED));
+        sendBroadcast(new Intent(com.fadcam.Constants.ACTION_STORAGE_LOCATION_CHANGED).setPackage(getPackageName()));
     }
 
     /**
@@ -513,7 +513,7 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
                     msg = "Couldn't finish moving: " + e.getMessage() + ". Nothing was lost.";
                 }
                 // The Library and the recorder pick the new folder up.
-                sendBroadcast(new Intent(com.fadcam.Constants.ACTION_STORAGE_LOCATION_CHANGED));
+                sendBroadcast(new Intent(com.fadcam.Constants.ACTION_STORAGE_LOCATION_CHANGED).setPackage(getPackageName()));
                 final String done = msg;
                 runOnUiThread(() -> {
                     busy = false;

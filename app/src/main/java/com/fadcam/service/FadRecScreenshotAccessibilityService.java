@@ -158,7 +158,7 @@ public class FadRecScreenshotAccessibilityService extends AccessibilityService {
                 Intent updateIntent = new Intent(Constants.ACTION_RECORDING_COMPLETE);
                 updateIntent.putExtra(Constants.EXTRA_RECORDING_SUCCESS, true);
                 updateIntent.putExtra(Constants.EXTRA_RECORDING_URI_STRING, savedUri.toString());
-                sendBroadcast(updateIntent);
+                sendBroadcast(updateIntent.setPackage(getPackageName()));
                 showToast(R.string.screenshot_capture_saved);
             } else {
                 FLog.e(TAG, "Screenshot save failed: PhotoStorageHelper returned null URI.");

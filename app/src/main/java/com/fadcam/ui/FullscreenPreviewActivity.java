@@ -937,7 +937,7 @@ public class FullscreenPreviewActivity extends AppCompatActivity {
                     .apply();
             Intent stateIntent = new Intent(Constants.BROADCAST_ON_TORCH_STATE_CHANGED);
             stateIntent.putExtra(Constants.INTENT_EXTRA_TORCH_STATE, isTorchOn);
-            sendBroadcast(stateIntent);
+            sendBroadcast(stateIntent.setPackage(getPackageName()));
             updateTorchIcon();
         } catch (Exception e) {
             FLog.e(TAG, "Idle torch toggle failed", e);

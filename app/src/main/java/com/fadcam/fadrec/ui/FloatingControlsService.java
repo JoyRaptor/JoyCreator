@@ -162,7 +162,7 @@ public class FloatingControlsService extends Service {
         // don't end up in the recording; resumes on close.
         if (recordingState == ScreenRecordingState.IN_PROGRESS
                 && com.fadcam.SharedPreferencesManager.getInstance(this).isMenuAutoPauseEnabled()) {
-            sendBroadcast(new Intent(Constants.ACTION_PAUSE_SCREEN_RECORDING));
+            sendBroadcast(new Intent(Constants.ACTION_PAUSE_SCREEN_RECORDING).setPackage(getPackageName()));
             autoPausedByMenu = true;
         }
         
@@ -193,10 +193,10 @@ public class FloatingControlsService extends Service {
             if (btnStartStop.isEnabled()) {
                 if (recordingState == ScreenRecordingState.NONE) {
                     // Start recording
-                    sendBroadcast(new Intent(Constants.ACTION_START_SCREEN_RECORDING_FROM_OVERLAY));
+                    sendBroadcast(new Intent(Constants.ACTION_START_SCREEN_RECORDING_FROM_OVERLAY).setPackage(getPackageName()));
                 } else {
                     // Stop recording (works for both IN_PROGRESS and PAUSED)
-                    sendBroadcast(new Intent(Constants.ACTION_STOP_SCREEN_RECORDING));
+                    sendBroadcast(new Intent(Constants.ACTION_STOP_SCREEN_RECORDING).setPackage(getPackageName()));
                 }
             }
         });
@@ -205,10 +205,10 @@ public class FloatingControlsService extends Service {
             if (btnPauseResume.isEnabled()) {
                 if (recordingState == ScreenRecordingState.IN_PROGRESS) {
                     // Pause recording
-                    sendBroadcast(new Intent(Constants.ACTION_PAUSE_SCREEN_RECORDING));
+                    sendBroadcast(new Intent(Constants.ACTION_PAUSE_SCREEN_RECORDING).setPackage(getPackageName()));
                 } else if (recordingState == ScreenRecordingState.PAUSED) {
                     // Resume recording
-                    sendBroadcast(new Intent(Constants.ACTION_RESUME_SCREEN_RECORDING));
+                    sendBroadcast(new Intent(Constants.ACTION_RESUME_SCREEN_RECORDING).setPackage(getPackageName()));
                 }
             }
         });
@@ -255,19 +255,19 @@ public class FloatingControlsService extends Service {
             // Send broadcast to AnnotationView to toggle snap guides
             Intent intent = new Intent("com.fadcam.fadrec.TOGGLE_SNAP_GUIDES");
             intent.putExtra("enabled", isChecked);
-            sendBroadcast(intent);
+            sendBroadcast(intent.setPackage(getPackageName()));
         });
         
         // Add text button
         btnAddText.setOnClickListener(v -> {
             Intent intent = new Intent("com.fadcam.fadrec.ADD_TEXT");
-            sendBroadcast(intent);
+            sendBroadcast(intent.setPackage(getPackageName()));
         });
         
         // Add shape button
         btnAddShape.setOnClickListener(v -> {
             Intent intent = new Intent("com.fadcam.fadrec.ADD_SHAPE");
-            sendBroadcast(intent);
+            sendBroadcast(intent.setPackage(getPackageName()));
         });
         
         // Set up window parameters for menu
@@ -313,7 +313,7 @@ public class FloatingControlsService extends Service {
         if (autoPausedByMenu) {
             autoPausedByMenu = false;
             if (recordingState == ScreenRecordingState.PAUSED) {
-                sendBroadcast(new Intent(Constants.ACTION_RESUME_SCREEN_RECORDING));
+                sendBroadcast(new Intent(Constants.ACTION_RESUME_SCREEN_RECORDING).setPackage(getPackageName()));
             }
         }
     }

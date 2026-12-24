@@ -223,6 +223,7 @@ class UnibrushHostController(
             chooseAssets={request,done->chooseImages(request,done,epoch)},
             editProfilePoints={profile,done->UnibrushProfileDialogs.show(kit,profile,done,say)},
             onChooseSecondaryColour={chooseSecondaryColour(epoch)},
+            assetPng={path->session?.let{it.pending()?.pair?.resources?.png(path)?:it.current().resources.png(path)}},
             // BRUSH-UI section K.3: slider ends from the shared preview cache. A mode with PNG tips needs its images
             // prepared through the host's lane, so its sliders keep their words only.
             endPicture={p,w,h,part,dabScale,onReady->
@@ -296,12 +297,25 @@ class UnibrushHostController(
         preferenceStore.save(next);port.stabilizerPreference=next
     }
 
+    /** A texture's own picture before its name. */
+    private fun grainRow(choice:PackagedBrushGrains.Choice):CharSequence {
+        val side=kit.dpi(40f)
+        val picture=TipPictures.grain(choice.fileName,side)?:return choice.label
+        val drawable=android.graphics.drawable.BitmapDrawable(activity.resources,picture).apply{setBounds(0,0,side,side)}
+        val span=object:android.text.style.ImageSpan(drawable,android.text.style.DynamicDrawableSpan.ALIGN_BOTTOM){
+            // Centred on the words, which an ImageSpan of this Android version cannot do by itself.
+            override fun draw(c:android.graphics.Canvas,t:CharSequence?,s:Int,e:Int,x:Float,top:Int,y:Int,bottom:Int,p:android.graphics.Paint) {
+                c.save();c.translate(x,(top+bottom-side)/2f);getDrawable().draw(c);c.restore()
+            }
+        }
+        return android.text.SpannableString("\uFFFC   ${choice.label}").apply{setSpan(span,0,1,android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)}
+    }
     private fun chooseImages(request:UnibrushAssetRequest,done:(List<String>?)->Unit,epoch:Long) {
         if(request.slot==UnibrushAssetSlot.tipTexture){
             val choices=PackagedBrushGrains.choices()
             // A short list of packaged grains: a settings list in the pop-up kit, no Joybot (UI-DIALOGS pose table).
             JbPopups.ask(activity,JbAsk.Kind.SETTING_LIST).title(cc.joycreator.joybrush.android.R.string.jb_tip_texture_title)
-                .items(choices.map{it.label}){index->if(epoch==sheetRevision)done(listOf(choices[index].fileName))}
+                .items(choices.map{grainRow(it)}){index->if(epoch==sheetRevision)done(listOf(choices[index].fileName))}
                 .negative(android.R.string.cancel){done(null)}.show()
             return
         }

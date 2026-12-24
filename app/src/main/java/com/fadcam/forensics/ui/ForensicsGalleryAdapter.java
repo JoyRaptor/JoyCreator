@@ -163,6 +163,10 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         }
         rebuildEntries();
         dispatchSelection();
+        if (Math.max(oldEntries.size(), entries.size()) > 1000) {    // comparing thousands would hold up the screen
+            notifyDataSetChanged();
+            return;
+        }
 
         DiffUtil.DiffResult result = DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override public int getOldListSize() { return oldEntries.size(); }

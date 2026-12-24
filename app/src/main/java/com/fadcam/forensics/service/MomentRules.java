@@ -1,0 +1,161 @@
+package com.fadcam.forensics.service;
+
+import java.util.List;
+
+/**
+ * What is one moment in Detect, which of its pictures are kept, where in its own film it lies, and which film a moment belongs to
+ * after a rename. Plain Java, tested off the phone (tools/jvm-harness/MomentRulesTest).
+ */
+final class MomentRules {
+    private MomentRules() {}
+
+    /**
+     * Out of sight this long, and it is a new moment. The detector looks about every 1.6 s at best, so this forgives a few looks
+     * that miss (1.8 s forgave none: a cat on a sofa was hundreds of moments a night).
+     */
+    static final long GONE_MS = 7000;
+    /** The first pictures of a moment come quickly, later ones no closer together than this. */
+    static final long FAST_MS = 900, STEADY_MS = 6000;
+    static final int FAST_COUNT = 3;
+    /** A moment that goes on and on (a cat all night): after this many pictures, this far apart. */
+    static final int LONG_COUNT = 30;
+    static final long LONG_MS = 30_000;
+    /** Nothing changes: a picture now and then, further and further apart. */
+    static final long STILL_MS = 12_000, STILLEST_MS = 300_000;
+
+    /** A thing's place in the picture, 0..1. */
+    static final class Place {
+        final float x, y, w, h;
+
+        Place(float x, float y, float w, float h) {
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+        }
+
+        float apart(Place o) { return (float) Math.hypot(x - o.x, y - o.y); }
+    }
+
+    /**
+     * Which of these is the thing now seen at {@code now}: the nearest one it can have come from in that time, or -1 for something
+     * new. {@code seen[i]} is null for one that cannot be it (another kind, or already found in this look).
+     */
+    static int sameThing(List<Place> seen, List<Long> sinceMs, Place now) {
+        int best = -1;
+        float nearest = Float.MAX_VALUE;
+        for (int i = 0; i < seen.size(); i++) {
+            Place p = seen.get(i);
+            if (p == null) continue;
+            float size = Math.max(Math.max(p.w, p.h), Math.max(now.w, now.h));
+            float walked = 0.10f * Math.max(1f, sinceMs.get(i) / 1000f);     // a tenth of the picture in a second
+            float apart = p.apart(now);
+            if (apart <= Math.min(0.6f, size * 0.5f + walked) && apart < nearest) {
+                nearest = apart;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Whether another picture of this moment is kept.
+     *
+     * @param taken   how many it has
+     * @param sinceMs since the last one
+     * @param still   how many in a row were kept with nothing changed
+     */
+    static boolean keepPicture(int taken, long sinceMs, boolean changed, int still) {
+        if (taken == 0) return true;
+        if (changed) return sinceMs >= (taken < FAST_COUNT ? FAST_MS : taken < LONG_COUNT ? STEADY_MS : LONG_MS);
+        return sinceMs >= Math.min(STILLEST_MS, STILL_MS << Math.min(5, still));
+    }
+
+    /** Where in its own file a moment lies: a take that goes on in a next file goes on counting. */
+    static final class FilmClock {
+        private String film;
+        private long began, last;
+
+        /** A next file of the same take begins here. */
+        synchronized void nextFile(String film, long takeMs) {
+            this.film = film;
+            this.began = Math.max(0, takeMs);
+            this.last = this.began;
+        }
+
+        synchronized long at(String film, long takeMs) {
+            if (this.film == null || takeMs < last - GONE_MS) {             // a new take
+                this.film = film;
+                began = 0;
+            } else if (!film.equals(this.film)) nextFile(film, last);      // not told: it began after what was last seen
+            last = takeMs;
+            return Math.max(0, takeMs - began);
+        }
+
+        synchronized void takeEnded() {
+            film = null;
+            began = last = 0;
+        }
+    }
+
+    /** A film the index knows, as far as finding it again goes. */
+    static final class Film {
+        final String id;
+        final long bytes, ms;
+        /** Its file is still where it was. */
+        final boolean there;
+
+        Film(String id, long bytes, long ms, boolean there) {
+            this.id = id;
+            this.bytes = bytes;
+            this.ms = ms;
+            this.there = there;
+        }
+    }
+
+    /**
+     * A film nobody knows: is it one that was renamed or moved? Only when the old file is gone, its size is the same to the byte and
+     * no second one fits. (Within 1.5 MB was enough before, gone or not: of two files of a split take, one took the other's moments.)
+     */
+    static String renamed(List<Film> known, long bytes, long ms) {
+        String one = null;
+        if (bytes <= 0 || ms <= 0) return null;
+        for (Film f : known) {
+            if (f.there || f.bytes != bytes || Math.abs(f.ms - ms) > 100) continue;
+            if (one != null) return null;
+            one = f.id;
+        }
+        return one;
+    }
+
+    /** {@code <moment>_<ms into the film>_<picture>.jpg}: what the name of a moment's picture says. Null for any other file. */
+    static final class PictureName {
+        final String moment, picture;
+        final long ms;
+
+        private PictureName(String moment, long ms, String picture) {
+            this.moment = moment;
+            this.ms = ms;
+            this.picture = picture;
+        }
+
+        static String of(String moment, long ms, String picture) { return moment + "_" + ms + "_" + picture + ".jpg"; }
+
+        static PictureName read(String name) {
+            if (name == null || !name.endsWith(".jpg")) return null;
+            String[] p = name.substring(0, name.length() - 4).split("_");
+            if (p.length != 3 || p[0].isEmpty() || p[2].isEmpty() || p[2].contains(" ")) return null;
+            try {
+                return new PictureName(p[0], Math.max(0, Long.parseLong(p[1])), p[2]);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+    }
+
+    /** A JPEG written to its end. */
+    static boolean wholeJpeg(byte[] b) {
+        int n = b.length;
+        return n > 4 && (b[n - 2] & 0xFF) == 0xFF && (b[n - 1] & 0xFF) == 0xD9;
+    }
+}

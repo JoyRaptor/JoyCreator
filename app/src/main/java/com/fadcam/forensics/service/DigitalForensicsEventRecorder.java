@@ -30,14 +30,11 @@ import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.ConcurrentHashMap;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -54,11 +51,6 @@ import android.text.TextUtils;
 public class DigitalForensicsEventRecorder {
 
     private static final String TAG = "ForensicsEventRecorder";
-    private static final long EVENT_STALE_GAP_MS = 1800L;
-    private static final long SNAPSHOT_FAST_INTERVAL_MS = 900L;
-    private static final long SNAPSHOT_STEADY_INTERVAL_MS = 6000L;
-    private static final long SNAPSHOT_HEARTBEAT_INTERVAL_MS = 12000L;
-    private static final int SNAPSHOT_FAST_COUNT = 3;
     private static final float SNAPSHOT_CENTER_DELTA_THRESHOLD = 0.04f;
     private static final float SNAPSHOT_SIZE_DELTA_THRESHOLD = 0.06f;
     private static final float SNAPSHOT_CONF_DELTA_THRESHOLD = 0.10f;
@@ -70,7 +62,8 @@ public class DigitalForensicsEventRecorder {
     private final AiEventDao aiEventDao;
     private final AiEventSnapshotDao snapshotDao;
     private final ExecutorService ioExecutor = Executors.newSingleThreadExecutor();
-    private final Map<String, ActiveEvent> activeEvents = new HashMap<>();
+    private final List<ActiveEvent> activeEvents = new ArrayList<>();
+    private final MomentRules.FilmClock filmClock = new MomentRules.FilmClock();
     private volatile boolean snapshotRootLogged;
     private long snapshotPersistCount;
     private long filteredByScopeCount;
@@ -78,7 +71,6 @@ public class DigitalForensicsEventRecorder {
     private long filteredByAntiFaceCount;
     private long filterSeenCount;
     private long lastFilterLogMs;
-    private final Map<String, Long> lastMediaSnapshotCount = new ConcurrentHashMap<>();
 
     private static final class ActiveEvent {
         String eventUid;
@@ -104,6 +96,9 @@ public class DigitalForensicsEventRecorder {
         float boxWidth;
         float boxHeight;
         int sampleCount;
+        /** Pictures kept in a row with nothing changed. */
+        int stillCount;
+        boolean seenNow;
     }
 
     private static final class SnapshotPayload {
@@ -142,6 +137,7 @@ public class DigitalForensicsEventRecorder {
         if (mediaUri == null || mediaUri.isEmpty() || detections == null || detections.isEmpty()) {
             return;
         }
+        final long filmMs = filmClock.at(mediaUri, Math.max(0L, timelineMs));
         String captureScope = prefs.getDfCaptureScope();
         float frameBestPerson = 0f;
         for (EfficientDetLite1Detector.DetectionResult detection : detections) {
@@ -187,7 +183,7 @@ public class DigitalForensicsEventRecorder {
         }
         ioExecutor.submit(() -> handleDetections(
                 mediaUri,
-                Math.max(0L, timelineMs),
+                filmMs,
                 stable,
                 snapshotJpeg,
                 frontCamera,
@@ -197,12 +193,22 @@ public class DigitalForensicsEventRecorder {
         ));
     }
 
-    public void onMotionStop(long timelineMs) {
-        ioExecutor.submit(() -> closeStaleEvents(Math.max(0L, timelineMs), true));
+    /**
+     * The take goes on in a next file, begun at {@code timelineMs} of the take. Without this call the file is taken to begin where
+     * something was last seen before it.
+     */
+    public void onNextFile(@Nullable String mediaUri, long timelineMs) {
+        if (mediaUri != null && !mediaUri.isEmpty()) filmClock.nextFile(mediaUri, timelineMs);
     }
 
+    public void onMotionStop(long timelineMs) {
+        ioExecutor.submit(() -> closeStaleEvents(null, 0L, true));
+    }
+
+    /** The take has ended. */
     public void flush(long timelineMs) {
-        ioExecutor.submit(() -> closeStaleEvents(Math.max(0L, timelineMs), true));
+        filmClock.takeEnded();
+        ioExecutor.submit(() -> closeStaleEvents(null, 0L, true));
     }
 
     private void handleDetections(
@@ -221,159 +227,126 @@ public class DigitalForensicsEventRecorder {
         }
 
         long nowEpoch = System.currentTimeMillis();
-        closeStaleEvents(timelineMs, false);
+        closeStaleEvents(mediaUid, timelineMs, false);
+        for (ActiveEvent e : activeEvents) e.seenNow = false;
 
         for (EfficientDetLite1Detector.DetectionResult detection : detections) {
-            String eventType = normalizeEventType(detection.coarseType);
-            String className = normalizeClassName(detection.className);
-            String key = buildActiveKey(
-                    mediaUid,
-                    eventType,
-                    className,
-                    detection.centerX,
-                    detection.centerY,
-                    detection.width,
-                    detection.height
-            );
-            ActiveEvent event = activeEvents.get(key);
-            if (event == null) {
-                event = new ActiveEvent();
-                event.eventUid = UUID.randomUUID().toString();
-                event.mediaUid = mediaUid;
-                event.mediaUri = mediaUri;
-                event.eventType = eventType;
-                event.className = className;
-                event.startMs = timelineMs;
-                event.firstSeenEpochMs = nowEpoch;
-                event.lastSnapshotMs = -1L;
-                activeEvents.put(key, event);
-            }
-
-            event.lastSeenMs = timelineMs;
-            event.lastSeenEpochMs = nowEpoch;
-            event.sampleCount += 1;
-            event.peakConfidence = Math.max(event.peakConfidence, detection.confidence);
-            event.centerX = clamp01(detection.centerX);
-            event.centerY = clamp01(detection.centerY);
-            event.boxWidth = clampBox(detection.width);
-            event.boxHeight = clampBox(detection.height);
-
-            upsertEvent(event, false);
-
-            if (snapshotJpeg != null && snapshotJpeg.length > 0) {
-                SnapshotPayload payload = buildDetectionSnapshot(
-                        snapshotJpeg,
-                        detection,
-                        frontCamera,
-                        sensorOrientationDegrees,
-                        recordingOrientation,
-                        mirrorHorizontally,
-                        timelineMs,
-                        nowEpoch
-                );
-                if (payload == null || payload.jpeg == null || payload.jpeg.length == 0) {
-                    continue;
-                }
-                if (!shouldPersistSnapshot(event, detection, payload.pHash, timelineMs)) {
-                    continue;
-                }
-                String snapshotUid = UUID.randomUUID().toString();
-                String imageUri = persistSnapshotFile(mediaUid, event.eventUid, snapshotUid, timelineMs, payload.jpeg);
-                if (imageUri != null) {
-                    AiEventSnapshotEntity snapshot = new AiEventSnapshotEntity();
-                    snapshot.snapshotUid = snapshotUid;
-                    snapshot.eventUid = event.eventUid;
-                    snapshot.mediaUid = mediaUid;
-                    snapshot.capturedEpochMs = nowEpoch;
-                    snapshot.timelineMs = timelineMs;
-                    snapshot.eventType = event.eventType;
-                    snapshot.className = event.className;
-                    snapshot.confidence = detection.confidence;
-                    snapshot.bboxNorm = toBbox(event.centerX, event.centerY, event.boxWidth, event.boxHeight);
-                    snapshot.imageUri = imageUri;
-                    snapshot.sha256 = sha256(payload.jpeg);
-                    snapshotDao.upsert(snapshot);
-                    snapshotPersistCount++;
-                    long mediaCount = snapshotDao.countByMediaUid(mediaUid);
-                    long totalCount = snapshotDao.countAllSnapshots();
-                    long prev = lastMediaSnapshotCount.containsKey(mediaUid) ? lastMediaSnapshotCount.get(mediaUid) : 0L;
-                    if (mediaCount < prev) {
-                        FLog.e(TAG, "ForensicsPersist regression: mediaUid=" + mediaUid
-                                + ", previousMediaSnapshots=" + prev
-                                + ", currentMediaSnapshots=" + mediaCount
-                                + ", totalSnapshots=" + totalCount
-                                + ", lastSnapshotUid=" + snapshotUid);
-                    }
-                    lastMediaSnapshotCount.put(mediaUid, mediaCount);
-                    FLog.i(TAG, "ForensicsPersist: mediaUid=" + mediaUid
-                            + ", mediaSnapshots=" + mediaCount
-                            + ", totalSnapshots=" + totalCount
-                            + ", lastSnapshotUid=" + snapshotUid);
-                    Intent persisted = new Intent(Constants.ACTION_FORENSICS_SNAPSHOT_PERSISTED);
-                    persisted.putExtra("snapshot_uid", snapshotUid);
-                    persisted.putExtra("media_uid", mediaUid);
-                    appContext.sendBroadcast(persisted.setPackage(appContext.getPackageName()));
-                }
-                event.lastSnapshotMs = timelineMs;
-                event.lastSnapshotPHash = payload.pHash;
-                event.lastSnapshotConfidence = detection.confidence;
-                event.lastSnapshotCenterX = event.centerX;
-                event.lastSnapshotCenterY = event.centerY;
-                event.lastSnapshotWidth = event.boxWidth;
-                event.lastSnapshotHeight = event.boxHeight;
-                event.snapshotCount += 1;
+            try {
+                handleDetection(mediaUid, mediaUri, timelineMs, nowEpoch, detection, snapshotJpeg, frontCamera,
+                        sensorOrientationDegrees, recordingOrientation, mirrorHorizontally);
+            } catch (RuntimeException e) {          // a full phone: the next look tries again
+                FLog.w(TAG, "This moment could not be written now", e);
             }
         }
     }
 
-    private boolean shouldPersistSnapshot(
-            @NonNull ActiveEvent event,
-            @NonNull EfficientDetLite1Detector.DetectionResult detection,
-            long newPHash,
-            long timelineMs
-    ) {
-        if (event.lastSnapshotMs < 0L) {
-            return true;
-        }
-        long elapsed = Math.max(0L, timelineMs - event.lastSnapshotMs);
-        long minInterval = event.snapshotCount < SNAPSHOT_FAST_COUNT
-                ? SNAPSHOT_FAST_INTERVAL_MS
-                : SNAPSHOT_STEADY_INTERVAL_MS;
+    private void handleDetection(String mediaUid, String mediaUri, long timelineMs, long nowEpoch,
+                                 EfficientDetLite1Detector.DetectionResult detection, @Nullable byte[] snapshotJpeg,
+                                 boolean frontCamera, int sensorOrientationDegrees, @Nullable String recordingOrientation,
+                                 boolean mirrorHorizontally) {
+        ActiveEvent event = activeEventFor(mediaUid, mediaUri, timelineMs, nowEpoch, detection);
+        event.seenNow = true;
+        event.lastSeenMs = timelineMs;
+        event.lastSeenEpochMs = nowEpoch;
+        event.sampleCount += 1;
+        event.peakConfidence = Math.max(event.peakConfidence, detection.confidence);
+        event.centerX = clamp01(detection.centerX);
+        event.centerY = clamp01(detection.centerY);
+        event.boxWidth = clampBox(detection.width);
+        event.boxHeight = clampBox(detection.height);
 
-        float centerDx = Math.abs(event.centerX - event.lastSnapshotCenterX);
-        float centerDy = Math.abs(event.centerY - event.lastSnapshotCenterY);
-        float sizeDw = Math.abs(event.boxWidth - event.lastSnapshotWidth);
-        float sizeDh = Math.abs(event.boxHeight - event.lastSnapshotHeight);
-        float confDelta = Math.abs(detection.confidence - event.lastSnapshotConfidence);
-        boolean motionChanged = (centerDx + centerDy) > SNAPSHOT_CENTER_DELTA_THRESHOLD
-                || (sizeDw + sizeDh) > SNAPSHOT_SIZE_DELTA_THRESHOLD
-                || confDelta > SNAPSHOT_CONF_DELTA_THRESHOLD;
-        boolean visualChanged = hammingDistance(event.lastSnapshotPHash, newPHash) > SNAPSHOT_PHASH_HAMMING_THRESHOLD;
-        boolean heartbeatDue = elapsed >= SNAPSHOT_HEARTBEAT_INTERVAL_MS;
+        upsertEvent(event, false);
 
-        if (heartbeatDue) {
-            return true;
-        }
-        if (elapsed < minInterval) {
-            return motionChanged || visualChanged;
-        }
-        return motionChanged || visualChanged;
+        if (snapshotJpeg == null || snapshotJpeg.length == 0) return;
+        long since = timelineMs - event.lastSnapshotMs;
+        if (!MomentRules.keepPicture(event.snapshotCount, since, true, 0)) return;       // too soon, whatever it shows
+        SnapshotPayload payload = buildDetectionSnapshot(snapshotJpeg, detection, frontCamera, sensorOrientationDegrees,
+                recordingOrientation, mirrorHorizontally, timelineMs, nowEpoch);
+        if (payload == null || payload.jpeg == null || payload.jpeg.length == 0) return;
+        boolean changed = hasChanged(event, detection, payload.pHash);
+        if (!MomentRules.keepPicture(event.snapshotCount, since, changed, event.stillCount)) return;
+
+        String snapshotUid = UUID.randomUUID().toString();
+        String imageUri = persistSnapshotFile(mediaUid, event.eventUid, snapshotUid, timelineMs, payload.jpeg);
+        if (imageUri == null) return;                // not saved: the next look tries again
+        event.lastSnapshotMs = timelineMs;
+        event.lastSnapshotPHash = payload.pHash;
+        event.lastSnapshotConfidence = detection.confidence;
+        event.lastSnapshotCenterX = event.centerX;
+        event.lastSnapshotCenterY = event.centerY;
+        event.lastSnapshotWidth = event.boxWidth;
+        event.lastSnapshotHeight = event.boxHeight;
+        event.snapshotCount += 1;
+        event.stillCount = changed ? 0 : event.stillCount + 1;
+
+        AiEventSnapshotEntity snapshot = new AiEventSnapshotEntity();
+        snapshot.snapshotUid = snapshotUid;
+        snapshot.eventUid = event.eventUid;
+        snapshot.mediaUid = mediaUid;
+        snapshot.capturedEpochMs = nowEpoch;
+        snapshot.timelineMs = timelineMs;
+        snapshot.eventType = event.eventType;
+        snapshot.className = event.className;
+        snapshot.confidence = detection.confidence;
+        snapshot.bboxNorm = toBbox(event.centerX, event.centerY, event.boxWidth, event.boxHeight);
+        snapshot.imageUri = imageUri;
+        snapshot.sha256 = sha256(payload.jpeg);
+        snapshotDao.upsert(snapshot);                // if this fails the picture is there, and MomentRepair lists it later
+        snapshotPersistCount++;
+        Intent persisted = new Intent(Constants.ACTION_FORENSICS_SNAPSHOT_PERSISTED);
+        persisted.putExtra("snapshot_uid", snapshotUid);
+        persisted.putExtra("media_uid", mediaUid);
+        appContext.sendBroadcast(persisted.setPackage(appContext.getPackageName()));
     }
 
-    private void closeStaleEvents(long timelineMs, boolean forceAll) {
-        if (activeEvents.isEmpty()) {
-            return;
+    /** The moment this belongs to: the same kind of thing close to where it was, else a new one. */
+    @NonNull
+    private ActiveEvent activeEventFor(String mediaUid, String mediaUri, long timelineMs, long nowEpoch,
+                                       EfficientDetLite1Detector.DetectionResult d) {
+        String eventType = normalizeEventType(d.coarseType), className = normalizeClassName(d.className);
+        List<MomentRules.Place> places = new ArrayList<>();
+        List<Long> since = new ArrayList<>();
+        for (ActiveEvent e : activeEvents) {
+            boolean kind = !e.seenNow && mediaUid.equals(e.mediaUid) && eventType.equals(e.eventType) && className.equals(e.className);
+            places.add(kind ? new MomentRules.Place(e.centerX, e.centerY, e.boxWidth, e.boxHeight) : null);
+            since.add(timelineMs - e.lastSeenMs);
         }
-        List<String> keysToClose = new ArrayList<>();
-        for (Map.Entry<String, ActiveEvent> entry : activeEvents.entrySet()) {
-            ActiveEvent event = entry.getValue();
-            if (forceAll || (timelineMs - event.lastSeenMs) > EVENT_STALE_GAP_MS) {
+        int same = MomentRules.sameThing(places, since,
+                new MomentRules.Place(clamp01(d.centerX), clamp01(d.centerY), clampBox(d.width), clampBox(d.height)));
+        if (same >= 0) return activeEvents.get(same);
+        ActiveEvent event = new ActiveEvent();
+        event.eventUid = UUID.randomUUID().toString();
+        event.mediaUid = mediaUid;
+        event.mediaUri = mediaUri;
+        event.eventType = eventType;
+        event.className = className;
+        event.startMs = timelineMs;
+        event.firstSeenEpochMs = nowEpoch;
+        activeEvents.add(event);
+        return event;
+    }
+
+    /** It moved, grew, or looks different since its last picture. */
+    private boolean hasChanged(@NonNull ActiveEvent event, @NonNull EfficientDetLite1Detector.DetectionResult detection, long newPHash) {
+        float moved = Math.abs(event.centerX - event.lastSnapshotCenterX) + Math.abs(event.centerY - event.lastSnapshotCenterY);
+        float grew = Math.abs(event.boxWidth - event.lastSnapshotWidth) + Math.abs(event.boxHeight - event.lastSnapshotHeight);
+        return moved > SNAPSHOT_CENTER_DELTA_THRESHOLD
+                || grew > SNAPSHOT_SIZE_DELTA_THRESHOLD
+                || Math.abs(detection.confidence - event.lastSnapshotConfidence) > SNAPSHOT_CONF_DELTA_THRESHOLD
+                || hammingDistance(event.lastSnapshotPHash, newPHash) > SNAPSHOT_PHASH_HAMMING_THRESHOLD;
+    }
+
+    /** Ends the moments out of sight, those of another file than {@code mediaUid}, or all of them. */
+    private void closeStaleEvents(@Nullable String mediaUid, long filmMs, boolean all) {
+        for (java.util.Iterator<ActiveEvent> it = activeEvents.iterator(); it.hasNext(); ) {
+            ActiveEvent event = it.next();
+            if (!all && event.mediaUid.equals(mediaUid) && filmMs - event.lastSeenMs <= MomentRules.GONE_MS) continue;
+            it.remove();
+            try {
                 upsertEvent(event, true);
-                keysToClose.add(entry.getKey());
+            } catch (RuntimeException e) {          // a full phone: MomentRepair ends it later
+                FLog.w(TAG, "A moment's end could not be written", e);
             }
-        }
-        for (String key : keysToClose) {
-            activeEvents.remove(key);
         }
     }
 
@@ -434,10 +407,18 @@ public class DigitalForensicsEventRecorder {
                 FLog.e(TAG, "Snapshot persistence failed: cannot create dir " + dir.getAbsolutePath());
                 return null;
             }
-            File out = new File(dir, eventUid + "_" + timelineMs + "_" + snapshotUid + ".jpg");
-            try (FileOutputStream fos = new FileOutputStream(out, false)) {
+            File out = new File(dir, MomentRules.PictureName.of(eventUid, timelineMs, snapshotUid));
+            File part = new File(dir, out.getName() + MomentRepair.PART);     // a full phone or a kill never leaves half a picture
+            try (FileOutputStream fos = new FileOutputStream(part, false)) {
                 fos.write(jpeg);
-                fos.flush();
+                fos.getFD().sync();
+            } catch (java.io.IOException e) {
+                part.delete();
+                throw e;
+            }
+            if (!part.renameTo(out)) {
+                part.delete();
+                return null;
             }
             if (!snapshotRootLogged) {
                 snapshotRootLogged = true;
@@ -450,7 +431,7 @@ public class DigitalForensicsEventRecorder {
         }
     }
 
-    private String sha256(byte[] data) {
+    static String sha256(byte[] data) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(data);
@@ -462,14 +443,6 @@ public class DigitalForensicsEventRecorder {
         } catch (Exception e) {
             return "";
         }
-    }
-
-    private String buildActiveKey(String mediaUid, String eventType, String className, float centerX, float centerY, float width, float height) {
-        int bucketX = Math.max(0, Math.min(15, Math.round(clamp01(centerX) * 15f)));
-        int bucketY = Math.max(0, Math.min(15, Math.round(clamp01(centerY) * 15f)));
-        int bucketW = Math.max(0, Math.min(12, Math.round(clampBox(width) * 12f)));
-        int bucketH = Math.max(0, Math.min(12, Math.round(clampBox(height) * 12f)));
-        return mediaUid + "|" + eventType + "|" + className + "|" + bucketX + "|" + bucketY + "|" + bucketW + "|" + bucketH;
     }
 
     private String ensureMediaAsset(String mediaUri) {

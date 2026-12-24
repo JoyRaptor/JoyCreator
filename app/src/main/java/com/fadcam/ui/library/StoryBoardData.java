@@ -124,6 +124,7 @@ final class StoryBoardData {
             FLog.w(TAG, "Detect's snapshots not read", e);
             return;
         }
+        Map<String, Boolean> gone = new HashMap<>();         // the film itself is looked for, not what Detect last noted
         for (StoryBoard b : boards) {
             for (StoryBoard.Card card : b.cards()) {
                 if (card.kind != StoryBoard.Kind.SNAPSHOT || card.snapshot == null) continue;
@@ -138,7 +139,7 @@ final class StoryBoardData {
                 it.uri = r.imageUri;
                 it.thumb = r.imageUri;
                 items.put(card.id, it);
-                if (!r.mediaMissing && r.mediaUri != null && !r.mediaUri.isEmpty()) {
+                if (!gone.computeIfAbsent(r.mediaUri == null ? "" : r.mediaUri, u -> com.fadcam.forensics.service.FilmFiles.gone(c, u))) {
                     moments.put(card.snapshot, new StoryBoardSend.Moment(r.mediaUri, r.timelineMs, label));
                 }
             }

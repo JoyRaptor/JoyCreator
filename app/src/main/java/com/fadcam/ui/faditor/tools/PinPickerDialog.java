@@ -40,11 +40,12 @@ public final class PinPickerDialog {
     /**
      * @param restX  each pin's rest x in the picture's unit square (top-left origin)
      * @param restY  each pin's rest y
+     * @param names  what each pin is called, null for one without a name
      * @param aspect the cell's width / height
      * @param onPick -1 = the picture itself, otherwise the 0-based pin
      */
     public static void show(@NonNull Context ctx, @NonNull float[] restX, @NonNull float[] restY,
-                            float aspect, @NonNull IntConsumer onPick) {
+                            @NonNull String[] names, float aspect, @NonNull IntConsumer onPick) {
         final int n = Math.min(restX.length, restY.length);
         final DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
         final boolean wide = dm.heightPixels < dm.widthPixels;
@@ -74,7 +75,7 @@ public final class PinPickerDialog {
         for (int i = -1; i < n; i++) {
             final int which = i;
             CharSequence name = i < 0 ? ctx.getString(R.string.studio_pinpick_whole)
-                    : ctx.getString(R.string.studio_pinpick_pin_n, i + 1);
+                    : i < names.length && names[i] != null ? names[i] : ctx.getString(R.string.studio_pinpick_pin_n, i + 1);
             SheetKit.Row r = SheetKit.row(ctx, null, name, false, SheetKit.Trail.NONE, v -> {
                 dialog.dismiss();
                 onPick.accept(which);

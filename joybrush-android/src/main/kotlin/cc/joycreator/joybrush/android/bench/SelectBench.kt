@@ -575,10 +575,14 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
             fun fail(why: String) { report("fingerPansWithBrush", false, JSONObject().put("precondition", why)); next() }
             fun panWithBrush() {
                 val before = all()
-                val target = ids[3]
-                val geo = line(target)?.geometry ?: return fail("no L4")
-                val pts = geo.xs.indices.map { canvas.view.docToScreen(geo.xs[it].toFloat(), geo.ys[it].toFloat()) }
-                val x0 = (pts.minOf { it.first } - .04f * w).coerceAtLeast(.13f * w); val x1 = (pts.maxOf { it.first } + .04f * w).coerceAtMost(.97f * w)
+                // The steps before have moved the lines about: one that a loop can go right round, clear of the strip and the edges.
+                fun onScreen(id: LineAddress) = line(id)?.geometry?.let { geo ->
+                    geo.xs.indices.map { canvas.view.docToScreen(geo.xs[it].toFloat(), geo.ys[it].toFloat()) } }.orEmpty()
+                val target = ids.firstOrNull { id -> onScreen(id).let { q -> q.isNotEmpty() &&
+                    q.minOf { it.first } > .18f * w && q.maxOf { it.first } < .92f * w && q.minOf { it.second } > .16f * h && q.maxOf { it.second } < .88f * h } }
+                    ?: return fail("no line with room round it")
+                val pts = onScreen(target)
+                val x0 = pts.minOf { it.first } - .04f * w; val x1 = pts.maxOf { it.first } + .04f * w
                 val y0 = pts.minOf { it.second } - .04f * h; val y1 = pts.maxOf { it.second } + .04f * h
                 val page0 = canvas.view.docToScreen(0f, 0f)
                 undoDepth { d0 ->

@@ -87,6 +87,10 @@ object DrawingLibrary {
 
     // ── list / create / rename / delete (any thread; delete and rename touch the folder: not the main thread) ──
 
+    /** One as [list] gave it out before, from what the lobby noted of it (its last view is not known). */
+    @JvmStatic
+    fun noted(file: String, name: String, modified: Long, thumbPath: String?): Drawing = Drawing(file, name, modified, thumbPath, null)
+
     /** Every drawing, most recently changed first. */
     @JvmStatic
     fun list(context: Context): List<Drawing> {

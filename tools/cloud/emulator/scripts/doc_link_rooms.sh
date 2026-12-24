@@ -78,6 +78,7 @@ for i in 1 2 3 4; do   # the Add sheet is longer than a small screen
 done
 shot studio_picker
 late "zzLinks"; settle 8; shot studio_drawer
+for i in 1 2 3; do adb shell "debuggerd -j \$(pidof $PKG)" > "$OUT/threads_$i.txt" 2>&1; settle 8; done   # what keeps the folder's thread
 for i in 1 2 3 4 5; do late "=Outline"; settle 5; has "Links in this document" && break; done
 shot studio_outline
 want "Studio's Outline lists the links" "Links in this document"

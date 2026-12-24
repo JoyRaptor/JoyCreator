@@ -1092,6 +1092,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         top.addView(saveBtn);
         syncSaveBtn();
         space(top, d, 5);
+        com.fadcam.ui.TouchDelegates.growAll(top, 48);
         return top;
     }
 
@@ -1477,6 +1478,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         row.addView(diffBtn);
 
         space(row, d, 4);
+        com.fadcam.ui.TouchDelegates.growAll(row, 48);
         HorizontalScrollView scroll = new HorizontalScrollView(this);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.addView(row);
@@ -2429,6 +2431,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     private View buildOnionBar(float d, int width) {
         // No header on this row: the label would cost as much as the content.
         FlowLayout bar = new FlowLayout(this);
+        com.fadcam.ui.TouchDelegates.growAll(bar, 48);
         bar.setPadding(0, (int) (4 * d), 0, 0);
         onionToggle = ichip("onion");
         onionToggle.setOnClickListener(v -> {

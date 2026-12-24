@@ -111,6 +111,59 @@ public final class TouchDelegates extends TouchDelegate {
     }
 
     /**
+     * Every button inside {@code host}, however deep, answers a touch that lands in the empty space round it, up to
+     * {@code minDp} both ways; between two buttons the nearer one answers (ACC-1d). Nothing is drawn differently, and a
+     * touch on any view that takes touches itself never gets here. Read afresh at every touch, so a row that scrolls,
+     * wraps or is rebuilt needs no call.
+     */
+    public static void growAll(ViewGroup host, int minDp) {
+        final float reach = minDp * host.getResources().getDisplayMetrics().density;
+        host.setTouchDelegate(new TouchDelegate(new Rect(), host) {
+            private TouchDelegate held;
+
+            @Override
+            public boolean onTouchEvent(MotionEvent e) {
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) held = nearest(host, reach, e.getX(), e.getY());
+                TouchDelegate d = held;
+                if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) held = null;
+                return d != null && d.onTouchEvent(e);
+            }
+        });
+    }
+
+    private static TouchDelegate nearest(ViewGroup host, float reach, float x, float y) {
+        List<View> all = new ArrayList<>();
+        buttons(host, all);
+        View best = null;
+        Rect area = null;
+        float least = Float.MAX_VALUE;
+        for (View v : all) {
+            Rect r = new Rect(0, 0, v.getWidth(), v.getHeight());
+            host.offsetDescendantRectToMyCoords(v, r);
+            float dx = Math.max(0, Math.max(r.left - x, x - r.right)), dy = Math.max(0, Math.max(r.top - y, y - r.bottom));
+            float ex = Math.max(0, (reach - r.width()) / 2), ey = Math.max(0, (reach - r.height()) / 2);
+            if (dx > ex || dy > ey || dx + dy >= least) continue;
+            least = dx + dy;
+            best = v;
+            r.inset(-(int) Math.ceil(ex), -(int) Math.ceil(ey));
+            area = r;
+        }
+        return best == null ? null : new TouchDelegate(area, best);
+    }
+
+    private static void buttons(ViewGroup in, List<View> out) {
+        for (int i = 0; i < in.getChildCount(); i++) {
+            View c = in.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE || c.getWidth() <= 0) continue;
+            if (c.isClickable()) {
+                if (c.isEnabled()) out.add(c);
+            } else if (c instanceof ViewGroup) {
+                buttons((ViewGroup) c, out);
+            }
+        }
+    }
+
+    /**
      * Gives each of {@code targets} (direct children of {@code host}) a touch area of at least {@code minDp} both
      * ways, centred on it, without changing what is drawn. A hidden one gets none. Rebuilt on every layout pass.
      */

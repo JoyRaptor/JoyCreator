@@ -33,7 +33,7 @@ pen $(px 30) $(py 42) $(px 70) $(py 50) 350; settle 3; shot 01_board
 open_export() { tap_text "Joybot" >/dev/null; settle 4; tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null; settle 3; tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; }
 # $1 name, $2 the button's words
 take() { for i in $(seq 1 90); do rm -f /tmp/ui.xml; dump note; if grep -q "text=\"$2\"" /tmp/ui.xml 2>/dev/null; then
-        tap_text "=$2"; settle 5; shot "$1_tapped"; listing "$1_after" 60; tap_text btn_undo >/dev/null; settle 5; shot "$1_undone"
+        read -r bx by <<< "$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=$2" 0)"; adb shell input tap "$bx" "$by"; say "STEP $1: pressed $2 at $bx,$by"; settle 5; shot "$1_tapped"; listing "$1_after" 60; tap_text btn_undo >/dev/null; settle 5; shot "$1_undone"
         say "STEP $1: $(adb logcat -d | grep -cE 'drawing paper: (hidden|shown)') paper presses, $(adb logcat -d | grep -cE 'Undone \(action\): (Hide|Show) the paper') undone"; return 0; fi
     sleep 1; done; shot "$1_none"; say "STEP $1: no paper note"; return 1; }
 open_export; tap_text "Choose a format" >/dev/null; settle 3; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot 02_sheet

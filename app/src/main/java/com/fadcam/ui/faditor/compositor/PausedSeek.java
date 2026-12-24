@@ -29,8 +29,11 @@ public final class PausedSeek {
      * @return true when the player must be asked for {@code wantMs} now
      */
     public static boolean shouldSeek(long posMs, long wantMs, long lastAskedMs) {
+        // Just paused: always once. While playing it is sent to the nearest whole frame of the file only, and reports the
+        // time asked for all the same, so a pause on that very time left the picture up to seconds early (12-24).
+        if (lastAskedMs == NEVER) return true;
         if (posMs == wantMs) return false;                    // it is there, or already on its way there
-        if (lastAskedMs == NEVER || lastAskedMs != wantMs) return true;   // the playhead moved: follow it
+        if (lastAskedMs != wantMs) return true;               // the playhead moved: follow it
         return Math.abs(posMs - wantMs) > HEAL_MS;            // asked before: only a lost seek is asked again
     }
 

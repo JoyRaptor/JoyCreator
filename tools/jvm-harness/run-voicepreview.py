@@ -36,6 +36,18 @@ stubs = {
         public Context getApplicationContext(){ return this; }
         public java.io.File getCacheDir(){ CACHE.mkdirs(); return CACHE; }
         public android.content.res.AssetManager getAssets(){ return new android.content.res.AssetManager(); }
+        public static final int MODE_PRIVATE = 0;
+        public static final SharedPreferences KEPT = new SharedPreferences();
+        public SharedPreferences getSharedPreferences(String n, int m){ return KEPT; }
+    }""",
+    "android.content.SharedPreferences": """public class SharedPreferences {
+        public final java.util.Map<String, String> all = new java.util.concurrent.ConcurrentHashMap<>();
+        public String getString(String k, String d){ return all.getOrDefault(k, d); }
+        public Editor edit(){ return new Editor(); }
+        public class Editor {
+            public Editor putString(String k, String v){ all.put(k, v); return this; }
+            public void apply(){}
+        }
     }""",
     "android.net.Uri": """public class Uri {
         private final String path;
@@ -134,7 +146,7 @@ with tempfile.TemporaryDirectory() as tmp:
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("package " + name.rsplit(".", 1)[0] + ";\n" + body, encoding="utf8")
         files.append(str(f))
-    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "VoiceSides.java", "VoiceCleanChains.java", "DfnDsp.java",
+    app = [A / n for n in ("BakedAudioCache.java", "CleanSpan.java", "VoiceCleanBake.java", "StepCosts.java", "VoiceSides.java", "VoiceCleanChains.java", "DfnDsp.java",
                            "DfnModel.java", "OrtDfnModel.java", "DeepFilterNet.java", "VoiceRoomNotches.java",
                            "RoomEcho.java", "EchoModel.java", "OrtEchoModel.java")]
     app += [ROOT / "app/src/main/java/com/fadcam/ui/faditor/waveform/Fft.java",

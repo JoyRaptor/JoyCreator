@@ -16,6 +16,7 @@ stubs = {
     "androidx.annotation.Nullable": "public @interface Nullable {}",
     "android.content.Context": "public class Context { public Context getApplicationContext(){return this;}"
         " public java.io.File getCacheDir(){return new java.io.File(System.getProperty(\"java.io.tmpdir\"));}"
+        " public static final int MODE_PRIVATE=0; public SharedPreferences getSharedPreferences(String n,int m){return null;}"
         " public android.content.res.AssetManager getAssets(){return new android.content.res.AssetManager();} }",
     "android.net.Uri": "public class Uri { public String getScheme(){return \"file\";} public String getPath(){return \"\";} public String getAuthority(){return null;} }",
     "android.media.MediaMetadataRetriever": """public class MediaMetadataRetriever {

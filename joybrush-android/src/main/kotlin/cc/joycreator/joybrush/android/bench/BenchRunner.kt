@@ -269,6 +269,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private var restBench: RestBench? = null
     private var shapeHoldBench: ShapeHoldBench? = null
     private var penButtonBench: PenButtonBench? = null
+    private var paintingBench: PaintingBench? = null
     /** Null for ordinary/non-Select work; a request captures the exact Select session's read-only guard. */
     internal val selectCopyGuard: (() -> Boolean)? get() =
         selectBench?.acceptsCopyResult ?: selectBrushModeBench?.acceptsCopyResult
@@ -279,7 +280,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         val a10Stopped = selectBrushModeBench?.abort() == true
         val paintStopped = selectPaintBench?.abort() == true
         val fillStopped = fillBench?.abort() == true
-        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); restBench?.abort(); shapeHoldBench?.abort(); penButtonBench?.abort()
+        lineMoveBench?.abort(); paintReorderBench?.abort(); wordsBench?.abort(); movePlacesBench?.abort(); handBench?.abort(); restBench?.abort(); shapeHoldBench?.abort(); penButtonBench?.abort(); paintingBench?.abort()
         if (selectStopped || a10Stopped || paintStopped || fillStopped) onDone()
     }
 
@@ -431,6 +432,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             val set = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.set(canvas.context, "quickSketchOn" in spec.cases)
             Log.i(TAG, "quickSketch switch set=$set on=${cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(canvas.context)}"); onDone(); return
         }
+        if ("painting" in spec.cases) { paintingBench = PaintingBench(canvas, spec.holdMs, onDone).also { it.start() }; return }
         if ("rest" in spec.cases) { restBench = RestBench(canvas, onDone).also { it.start() }; return }
         if ("hand" in spec.cases || "manyLines" in spec.cases) {
             val screen = wordsScreen

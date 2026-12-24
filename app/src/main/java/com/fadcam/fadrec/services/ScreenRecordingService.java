@@ -697,10 +697,11 @@ public class ScreenRecordingService extends Service {
                                 + outputFile.getAbsolutePath());
                     }
 
+                    insideFromNowOn = null;
                     pipelineBuilder.setMaxFileSize(maxBytes, new ScreenRecordingPipeline.SegmentCallback() {
                         @Override
                         public void onSegmentRollover(int nextSegmentNumber) {
-                            if (isSaf) {
+                            if (isSaf && insideFromNowOn == null) {
                                 // SAF: create new DocumentFile entry for the segment
                                 try {
                                     String customUriString = sharedPreferencesManager.getCustomStorageUri();
@@ -713,6 +714,7 @@ public class ScreenRecordingService extends Service {
 
                                     if (pickedDir == null) {
                                         FLog.e(TAG, "SAF directory null during segment rollover");
+                                        folderGone(nextSegmentNumber);
                                         return;
                                     }
 
@@ -727,6 +729,7 @@ public class ScreenRecordingService extends Service {
 
                                     if (videoFile == null) {
                                         FLog.e(TAG, "Failed to create SAF segment file: " + baseFilename);
+                                        folderGone(nextSegmentNumber);
                                         return;
                                     }
 
@@ -736,6 +739,7 @@ public class ScreenRecordingService extends Service {
 
                                     if (pfd == null) {
                                         FLog.e(TAG, "Failed to open PFD for SAF segment: " + safUri);
+                                        folderGone(nextSegmentNumber);
                                         return;
                                     }
 
@@ -754,7 +758,10 @@ public class ScreenRecordingService extends Service {
                                     rollWebcamSegment(videoFile.getName(), null, pickedDir);
                                 } catch (Exception e) {
                                     FLog.e(TAG, "Error creating SAF segment " + nextSegmentNumber, e);
+                                    folderGone(nextSegmentNumber);
                                 }
+                            } else if (isSaf) {
+                                nextInside(nextSegmentNumber);
                             } else {
                                 // Internal storage: just set the file path
                                 String basePath = outputFile.getAbsolutePath();
@@ -924,11 +931,33 @@ public class ScreenRecordingService extends Service {
         NoRoomToRecord(String message) { super(message); }
     }
 
+    /** Where the take goes on since its chosen folder went away; null: it did not. */
+    @Nullable private volatile File insideFromNowOn;
+
+    private void folderGone(int nextSegmentNumber) {
+        com.fadcam.media.RecorderSays.warn(this, R.string.record_folder_unreachable_kept_inside);
+        nextInside(nextSegmentNumber);
+    }
+
+    /** The take's next file inside the app, though it began in the chosen folder. */
+    private void nextInside(int nextSegmentNumber) {
+        File folder = RecordingStoragePaths.getInternalCategoryDir(this, RecordingStoragePaths.Category.SCREEN, true);
+        ScreenRecordingPipeline p = recordingPipeline;
+        if (folder == null || p == null) return;
+        File next = com.fadcam.ui.faditor.export.ExportNames.freeFile(folder, RecordingStoragePaths.recordingName(this, null,
+                RecordingStoragePaths.JoyKind.SCREEN, nextSegmentNumber, "." + Constants.RECORDING_FILE_EXTENSION));
+        insideFromNowOn = folder;
+        p.setNextOutputPath(next.getAbsolutePath(), null);
+        rollWebcamSegment(next.getName(), folder, null);
+    }
+
     private final com.fadcam.utils.RecordingRoomWatch roomWatch = new com.fadcam.utils.RecordingRoomWatch(
             mainHandler, this::freeBytesWhereRecording, this::stopForStorage);
 
     /** Free bytes on the volume of the file being recorded, or -1 when that cannot be told. */
     private long freeBytesWhereRecording() {
+        File inside = insideFromNowOn;
+        if (inside != null) return com.fadcam.utils.StorageProbe.freeBytes(inside);
         android.os.ParcelFileDescriptor pfd = currentSegmentPfd != null ? currentSegmentPfd : safRecordingPfd;
         if (pfd != null) return com.fadcam.utils.StorageProbe.freeBytes(pfd.getFileDescriptor());
         File f = outputFile;

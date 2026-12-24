@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 287 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 64 |
+| FadCam freedom | 80 |
 | Library/files/safety | 12 |
 | App-wide UI | 16 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **287** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
@@ -202,14 +202,20 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (64)
+## FadCam freedom (80)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-home | The old camera Home and what hangs on it: `HomeFragment` (12,500 lines), the old screen-recorder home, the full-screen preview, `MainActivity`'s old tabs (20,200 lines). Capture does its work already; left: what still leans on it, then take it out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-detect | Detect: smart detection, Motion lab and forensics (8,600 lines). Both settings pages are ours (12-24). Left: the finder, its list and its gallery | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-d2 | Detect: The writer (recorder and index): cutting the picture out, its stamp, noting the film, and what is seen between the cut and the next file having a name | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
+| FR1-d3 | Detect: Motion: watching and deciding (frame difference, start/stop rules, the detector's wrapper), old and new on the same recorded frames; a real phone before it lands | 4 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
+| FR1-d4 | Detect: The gallery: photo wall, filters, selecting, saving, deleting; needs the owner's picks | 6 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
+| FR1-d5 | Detect: The moment's info sheet, side menu and gallery help | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
+| FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
+| FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
+| FR1-d9 | Detect: The events list nothing opens: what it can do that the gallery can't goes into the gallery; the old code stays for now | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-pages | Settings pages still FadCam's: backup, watermark extras, intro; shortcuts and appearance are ours since 12-24 (13,900 lines, the old recorder pages kept as "old page" among them). Films and space waits for the owner's pick of three designs | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-rest | The rest: the settings store, the film index and scanner, small tools (torch, QR), widgets, the picture viewer, the watch app, bits left in Studio (about 34,000 lines) | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1182,5 +1188,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Fill and Fit (owner's ask): built and closed the same day, no points moved. A screen film of another shape is filled instead of barred, Fit is one touch away, and both recorder pages show what is cut off at half strength
 - 2026-12-24 FadCam freedom -3: Motion Lab and Smart Detection (FR1-detect 5 to 3), Shortcuts and Appearance (FR1-pages 3 to 2) are our own live pages; the old ones stay one tap away
 - 2026-12-24 Safe takes: the picture no longer stands still at a new file (0.5 to 0.8 s before; 0.12 s at most in an 8-minute Note 9 take of four files in the chosen folder), and all 17 shape and quality choices were filmed there. REC-rest keeps its point for the battery cost of Stay ready
-- 2026-12-24 jb-checks: layers dragged, undone, reopened and dragged during playback (23 pass), a lecture of eight pages with interruptions, a nearly full phone and a kill with the pen down (49 pass), interruptions and pen with a resting palm re-run green: no loss found. BRD-col opened: +1
-- 2026-12-24 Studio's messy film, transitions and gap mode landed (7ed7f45988; Studio suite 443 passed; six messy films 0 wrong). Found and fixed on the way: a slowed clip without its own sound stopped the export for good, a sped-up one made later sound late. No rows were open for these: 0
+- 2026-12-24 FR1-detect (3) split by piece into FR1-d1 to FR1-d9, 22 points: +19. No new work: it was there and counted too low (piece 8, the settings pages, was done already)
+- 2026-12-24 FR1-d1 closed: Detect's store is never emptied (another version's, a damaged or missing one is carried over, the old one kept), films renamed early keep their moments; emulator `detect_store`: -3

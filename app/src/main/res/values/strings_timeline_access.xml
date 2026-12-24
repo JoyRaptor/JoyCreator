@@ -11,6 +11,7 @@
     <item name="tla_lock" type="id" />
     <item name="tla_mute" type="id" />
     <item name="tla_blend" type="id" />
+    <item name="tla_card" type="id" />
     <item name="tla_kind" type="id" />
     <item name="tla_longer" type="id" />
     <item name="tla_shorter" type="id" />
@@ -73,6 +74,7 @@
     <string name="tla_key_look">look</string>
 
     <string name="tla_do_pick">pick</string>
+    <string name="tla_do_card">Open or close its card</string>
     <string name="tla_do_key_go">go to it</string>
     <string name="tla_do_key_here">Bring to the playhead</string>
     <string name="tla_do_key_louder">Louder</string>
@@ -93,6 +95,7 @@
     <string name="tla_do_unlock">Unlock</string>
     <string name="tla_do_mute">Mute</string>
     <string name="tla_do_unmute">Sound on</string>
+    <string name="transition_tip">Transition: %1$s, %2$s. Tap to select, double-tap for its card</string>
     <string name="tla_do_blend">Add a transition after it</string>
     <string name="tla_do_kind">Change the kind</string>
     <string name="tla_do_longer">Longer</string>

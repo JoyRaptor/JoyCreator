@@ -482,6 +482,11 @@ public class EditorTimelineView extends View {
     private final Paint transitionLabelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint transitionHelperPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int selectedTransitionIndex = -1;
+    /** The transition this touch came down on, until the finger leaves the spot; -1 none. */
+    private int downTransition = -1;
+    /** The last tap on a transition, for the second one: which cut, and when the finger lifted. */
+    private int lastTransitionTapSeam = -1;
+    private long lastTransitionTapUpMs;
     private int transitionDragIndex = -1;
     private long transitionDragStartDurationMs = 0;
     private float transitionDragStartX = 0f;
@@ -2122,7 +2127,10 @@ public class EditorTimelineView extends View {
         void onOverlayRangeFinished(int overlayIndex, long startMs, long endMs);
         void onOverlayKeyframeMoved(int overlayIndex, long oldLocalMs, long newLocalMs);
         void onOverlayKeyframeMoveFinished(int overlayIndex, long oldLocalMs, long newLocalMs);
+        /** Tapped: it is the one thing selected now. */
         void onTransitionSelected(int index);
+        /** Two quick taps on one: its card opens, or closes. */
+        void onTransitionDoubleTapped(int index);
         void onTransitionDurationChanged(int index, long durationMs);
         void onTransitionDurationFinished(int index, long durationMs);
         void onTransitionDeleted(int index);
@@ -2516,7 +2524,8 @@ public class EditorTimelineView extends View {
         // SPEC_N §5: a refeed that lands on a DIFFERENT clip than the one the user tapped
         // disarms the fade knobs; a refeed of the same selection leaves the arming alone.
         noteSpineSelectionChanged(selected);
-        selectedTransitionIndex = -1;
+        // A refresh of the same film keeps a selected transition; a clip selected takes its place.
+        if (selected >= 0 || selectedTransitionIndex >= timeline.getTransitions().size()) selectedTransitionIndex = -1;
         if (selected >= 0) {
             lastPlaybackIndex = selected;  // Track for playback continuation
         }
@@ -5638,6 +5647,7 @@ if (sd.clip.hasVolumeKeyframes()) {
                     : pushTab != null && event.getActionMasked() != android.view.MotionEvent.ACTION_HOVER_EXIT
                             && pushTab.over(event.getX(), event.getY())
                             ? getContext().getString(com.fadcam.R.string.push_tab_desc) : markTipAt(event);
+            if (tip == null) tip = transitionTipAt(event);
             if (tip != null) {
                 if (!showingCutMarkTip) tooltipBeforeCutMark = getTooltipText();
                 showingCutMarkTip = true;
@@ -5648,6 +5658,16 @@ if (sd.clip.hasVolumeKeyframes()) {
             }
         }
         return super.onHoverEvent(event);
+    }
+
+    /** The kind and length of the transition a pen or mouse is over, or null. */
+    @Nullable
+    private CharSequence transitionTipAt(@NonNull android.view.MotionEvent event) {
+        if (event.getActionMasked() == android.view.MotionEvent.ACTION_HOVER_EXIT) return null;
+        int over = hitTestTransition(event.getX() + scrollOffsetPx, event.getY());
+        if (over < 0) return null;
+        return getContext().getString(com.fadcam.R.string.transition_tip, TimelineAccess.kind(transitions.get(over)),
+                com.fadcam.ui.faditor.util.TimeFormatter.formatAuto(transitions.get(over).durationMs));
     }
 
     /** The name of the bookmark or region a pen or mouse is over on the ruler, or null. */
@@ -9841,6 +9861,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         downX = x;
         downY = y;
         downTime = System.currentTimeMillis();
+        downTransition = -1;
         longPressTriggered = false;
         dislodgeArmed = false;
         dislodgeArmedSegIndex = -1;
@@ -9963,8 +9984,10 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
 
         int transitionHit = hitTestTransition(scrolledX, y);
-        if (transitionHit >= 0) {
-            selectedTransitionIndex = transitionHit;
+        // Selected: its ends can be dragged. Not selected: a tap selects it, and a drag looks along the film, or trims the
+        // selected clip whose end is there, as anywhere else on the film.
+        if (transitionHit >= 0) downTransition = transitionHit;
+        if (transitionHit >= 0 && transitionHit == selectedTransitionIndex) {
             Drag transitionHandle = hitTestTransitionHandle(transitionHit, scrolledX, y);
             if (transitionHandle != Drag.NONE) {
                 activeDrag = transitionHandle;
@@ -9976,8 +9999,11 @@ if (sd.clip.hasVolumeKeyframes()) {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 return true;
             }
-            invalidate();
-            if (listener != null) listener.onTransitionSelected(transitionHit);
+            getParent().requestDisallowInterceptTouchEvent(true);
+            return true;
+        }
+        if (transitionHit >= 0 && (selectedIndex < 0 || selectedIndex >= segRects.size()
+                || hitTestHandle(scrolledX, y) == Drag.NONE)) {
             getParent().requestDisallowInterceptTouchEvent(true);
             return true;
         }
@@ -10876,6 +10902,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         float dx = Math.abs(x - downX);
         float scrolledX = x + scrollOffsetPx;
+        // An end taken hold of (this is only asked once it is), or a finger gone elsewhere: not a tap on the transition.
+        if (activeDrag != Drag.NONE || Math.hypot(x - downX, y - downY) > touchSlopPx) downTransition = -1;
 
         // Cancel long press if finger moved beyond slop
         if (dx > pickSlopPx) {
@@ -11150,6 +11178,20 @@ if (sd.clip.hasVolumeKeyframes()) {
             getParent().requestDisallowInterceptTouchEvent(false);
             return true;
         }
+        if (downTransition >= 0 && isUp && downTransition < transitions.size() && !longPressTriggered) {
+            activeDrag = Drag.NONE;     // an end under the finger that never moved
+            transitionDragIndex = -1;
+            downSegIndex = -1;
+            stopEdgeScroll();
+            longPressHandler.removeCallbacks(longPressRunnable);
+            cancelMasterHeaderLongPress();
+            clearTrimEdgePreview();
+            tapTransition(downTransition);
+            if (listener != null) listener.onPlayheadDragFinished();
+            getParent().requestDisallowInterceptTouchEvent(false);
+            return true;
+        }
+        lastTransitionTapSeam = -1;     // anything else in between: the next tap on a transition is a first one
         Drag last = activeDrag;
         float scrolledX = x + scrollOffsetPx;
 
@@ -12224,12 +12266,11 @@ if (sd.clip.hasVolumeKeyframes()) {
         RectF rect = getTransitionRect(transitionIndex, 18f * density);
         if (rect == null) return Drag.NONE;
         if (y < rect.top - touchSlopPx || y > rect.bottom + touchSlopPx) return Drag.NONE;
-        if (x >= rect.left - touchSlopPx && x <= rect.left + handleWidthPx + touchSlopPx) {
-            return Drag.TRANSITION_LEFT_HANDLE;
-        }
-        if (x >= rect.right - handleWidthPx - touchSlopPx && x <= rect.right + touchSlopPx) {
-            return Drag.TRANSITION_RIGHT_HANDLE;
-        }
+        boolean left = x >= rect.left - touchSlopPx && x <= rect.left + handleWidthPx + touchSlopPx;
+        boolean right = x >= rect.right - handleWidthPx - touchSlopPx && x <= rect.right + touchSlopPx;
+        if (left && right) right = !(left = x < rect.centerX());    // a short one: the end on the finger's side
+        if (left) return Drag.TRANSITION_LEFT_HANDLE;
+        if (right) return Drag.TRANSITION_RIGHT_HANDLE;
         return Drag.NONE;
     }
     
@@ -12326,14 +12367,35 @@ if (sd.clip.hasVolumeKeyframes()) {
     private int hitTestTransition(float x, float y) {
         if (transitions.isEmpty() || segments.isEmpty()) return -1;
         if (y < masterTopPx() - touchSlopPx || y > masterBotPx() + touchSlopPx) return -1;
-        float bandW = 6f * density;
+        // The selected one's handles stand out to its sides, and are its own.
+        if (hitTestTransitionHandle(selectedTransitionIndex, x, y) != Drag.NONE) return selectedTransitionIndex;
+        int hit = -1;
+        float nearest = Float.MAX_VALUE;
         for (int i = transitions.size() - 1; i >= 0; i--) {
-            RectF rect = getTransitionRect(i, bandW);
-            if (rect != null && x >= rect.left - touchSlopPx && x <= rect.right + touchSlopPx) {
-                return i;
+            RectF rect = getTransitionRect(i, 6f * density);
+            if (rect == null) continue;
+            int seam = Math.max(0, Math.min(transitions.get(i).clipIndex, segRects.size() - 2));
+            float cut = rect.centerX();
+            float[] zone = TransitionTouch.zone(rect.left, rect.right, cut, segRects.get(seam).left,
+                    segRects.get(seam + 1).right, TransitionTouch.REACH_DP * density);
+            if (x >= zone[0] && x <= zone[1] && Math.abs(x - cut) < nearest) {
+                nearest = Math.abs(x - cut);
+                hit = i;
             }
         }
-        return -1;
+        return hit;
+    }
+
+    /** A tap selects it; a second quick one on the same opens its card, or closes it. Timed by the finger, not by when we hear of it. */
+    private void tapTransition(int index) {
+        int seam = transitions.get(index).clipIndex;
+        long at = lastTouchEventTimeMs;
+        boolean second = seam == lastTransitionTapSeam && at - lastTransitionTapUpMs <= MASTER_DOUBLE_TAP_WINDOW_MS;
+        lastTransitionTapSeam = second ? -1 : seam;
+        lastTransitionTapUpMs = at;
+        lastMasterTapClipId = null;     // a tap on a clip before this does not pair with one after it
+        if (listener == null) return;
+        if (second) listener.onTransitionDoubleTapped(index); else listener.onTransitionSelected(index);
     }
 
     private int hitTestSegment(float x, float y) {

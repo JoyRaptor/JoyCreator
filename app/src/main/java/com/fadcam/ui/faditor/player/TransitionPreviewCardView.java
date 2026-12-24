@@ -171,7 +171,7 @@ public class TransitionPreviewCardView extends View {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         ensureSamples();
-        startAnim();
+        if (isShown()) startAnim();
     }
 
     @Override
@@ -181,9 +181,11 @@ public class TransitionPreviewCardView extends View {
     }
 
     @Override
-    protected void onWindowVisibilityChanged(int visibility) {
-        super.onWindowVisibilityChanged(visibility);
-        if (visibility == View.VISIBLE) startAnim(); else stopAnim();
+    public void onVisibilityAggregated(boolean isVisible) {
+        // Not only the window's: these cards wait in a closed bar for the whole time Studio is open, and moving there they
+        // had the phone draw every frame of a screen that stood still (12-24).
+        super.onVisibilityAggregated(isVisible);
+        if (isVisible) startAnim(); else stopAnim();
     }
 
     private void startAnim() {

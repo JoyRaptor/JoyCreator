@@ -55,6 +55,19 @@ public final class CameraSizes {
         return fit(c, cameraId, want.getWidth(), want.getHeight());
     }
 
+    /**
+     * What the camera draws for a page that shows what the film leaves out: its whole picture, no finer than a screen needs.
+     * The film's own size when the camera has nothing bigger, or the film is all of it.
+     */
+    @NonNull
+    public static Size all(@NonNull Context c, @Nullable String cameraId, @NonNull Size film) {
+        int[] s = sensor(c, cameraId);
+        if (s[0] <= 0 || s[1] <= 0 || FilmShape.whole(s[0], s[1], film.getWidth(), film.getHeight())) return film;
+        int side = Math.min(1080, Math.min(film.getWidth(), film.getHeight()));
+        Size z = fit(c, cameraId, Math.round(side * (s[0] / (float) s[1])), side);
+        return FilmShape.whole(s[0], s[1], z.getWidth(), z.getHeight()) ? z : film;
+    }
+
     /** This size, or the nearest one this camera has. */
     @NonNull
     public static Size fit(@NonNull Context c, @Nullable String cameraId, int w, int h) {

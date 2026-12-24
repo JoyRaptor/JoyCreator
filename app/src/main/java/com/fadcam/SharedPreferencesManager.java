@@ -2217,6 +2217,13 @@ public class SharedPreferencesManager {
                 // fall through to default
             }
         }
+        // Nothing picked yet: the whole screen as it is, with nothing black and nothing cut off.
+        android.view.WindowManager wm = (android.view.WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+        if (wm != null) {
+            android.graphics.Point p = new android.graphics.Point();
+            wm.getDefaultDisplay().getRealSize(p);
+            if (p.x > 0 && p.y > 0) return new android.util.Size(Math.max(p.x, p.y), Math.min(p.x, p.y));
+        }
         return new android.util.Size(
             Constants.DEFAULT_SCREEN_RECORDING_WIDTH,
             Constants.DEFAULT_SCREEN_RECORDING_HEIGHT
@@ -2227,9 +2234,26 @@ public class SharedPreferencesManager {
      * Sets the screen recording resolution preference.
      */
     public void setScreenRecordingResolution(int width, int height) {
-        sharedPreferences.edit()
-            .putString(Constants.PREF_SCREEN_RECORDING_RESOLUTION, width + "x" + height)
-            .apply();
+        String now = width + "x" + height;
+        SharedPreferences.Editor e = sharedPreferences.edit().putString(Constants.PREF_SCREEN_RECORDING_RESOLUTION, now);
+        // A size picked from now on fills its film; one picked before there was a choice stays as it was until then.
+        if (!sharedPreferences.contains(SCREEN_FILM_FILL)
+                && !now.equals(sharedPreferences.getString(Constants.PREF_SCREEN_RECORDING_RESOLUTION, null))) {
+            e.putBoolean(SCREEN_FILM_FILL, true);
+        }
+        e.apply();
+    }
+
+    public static final String SCREEN_FILM_FILL = "screen_film_fill";
+
+    /** A film of another shape than the screen: true cuts off what does not fit, false shows it all with black around it. */
+    public boolean isScreenFilmFill() {
+        return sharedPreferences.getBoolean(SCREEN_FILM_FILL,
+                !sharedPreferences.contains(Constants.PREF_SCREEN_RECORDING_RESOLUTION));
+    }
+
+    public void setScreenFilmFill(boolean fill) {
+        sharedPreferences.edit().putBoolean(SCREEN_FILM_FILL, fill).apply();
     }
 
     /**

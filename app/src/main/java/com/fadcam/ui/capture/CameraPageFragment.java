@@ -222,7 +222,7 @@ public class CameraPageFragment extends BaseFragment implements FilmStage.Host {
                 : s == FilmShape.Shape.FULL ? R.string.camera_page_shape_full : R.string.camera_page_shape_odd);
         float kept = film.kept();
         b.say(what + " " + (kept >= 1f ? getString(R.string.camera_page_whole)
-                : getString(R.string.camera_page_cut, Math.round(kept * 100))));
+                : getString(film.showsAll() ? R.string.camera_page_cut : R.string.camera_page_cut_both, Math.round(kept * 100))));
     }
 
     private void way(Body b) {

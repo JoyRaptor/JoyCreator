@@ -332,6 +332,8 @@ public class GLWatermarkRenderer {
      * by the screen pipeline when the screen's shape stops matching the file's ({@link com.fadcam.fadrec.TurnedScreen}).
      */
     private volatile float[] screenTurn;
+    /** The screen is laid sideways into the file: the stamp lies down with it. */
+    private volatile boolean screenSideways;
 
     public GLWatermarkRenderer(Context context, Surface outputSurface, String orientation, int sensorOrientation,
             int videoWidth, int videoHeight) {
@@ -828,8 +830,30 @@ public class GLWatermarkRenderer {
             // Viewport variables — accessible to the draw calls below
             int vpX = 0, vpY = 0, vpW = pvW[0], vpH = pvH[0];
             boolean needsLetterbox = false;
+            // All the camera sees, the film in the middle of it: the page itself fades what is not filmed.
+            boolean all = showAll && !pipEnabled && !isScreenRecording && pvW[0] > 0 && pvH[0] > 0;
+            int filmX = 0, filmY = 0, filmW = 0, filmH = 0;
+            if (all) {
+                PhoneHold h = hold;
+                boolean wide = sensorOrientation % 180 == 0;
+                int held = h == null ? 0 : h.now();
+                float ratio = com.fadcam.media.FilmTurn.level(drawnRatio(false), wide, filmRatio(), held);
+                float[] keeps = com.fadcam.media.FilmTurn.keeps(drawnRatio(false), wide, filmRatio(), held);
+                vpW = Math.min(pvW[0], Math.round(pvH[0] * ratio));
+                vpH = Math.min(pvH[0], Math.round(pvW[0] / ratio));
+                vpX = (pvW[0] - vpW) / 2;
+                vpY = (pvH[0] - vpH) / 2;
+                filmW = Math.round(vpW * keeps[0]);
+                filmH = Math.round(vpH * keeps[1]);
+                filmX = (pvW[0] - filmW) / 2;
+                filmY = (pvH[0] - filmH) / 2;
+                GLES20.glViewport(0, 0, pvW[0], pvH[0]);
+                GLES20.glClearColor(0f, 0f, 0f, 1f);
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                GLES20.glViewport(vpX, vpY, vpW, vpH);
+            }
 
-            if (pvW[0] > 0 && pvH[0] > 0) {
+            if (!all && pvW[0] > 0 && pvH[0] > 0) {
                 // Content dimensions = encoder output (already rotation-corrected)
                 int contentW = encoderWidth > 0 ? encoderWidth : videoWidth;
                 int contentH = encoderHeight > 0 ? encoderHeight : videoHeight;
@@ -905,7 +929,7 @@ public class GLWatermarkRenderer {
             // Laid in exactly as the encoder path above does: what is shown is what is filmed.
             if (pipEnabled) updatePipTexture();
             float[] previewTexMatrix = asFilmed(withScreenTurn(camerasSwapped ? pipLatestTexMatrix : texMatrix),
-                    isFullscreenCameraFront(), camerasSwapped);
+                    isFullscreenCameraFront(), camerasSwapped, all);
             float[] previewCameraMvp = previewMvpMatrix;
             if (isFullscreenCameraFront() && frontVideoMirrorEnabled) {
                 previewTexMatrix = applyHorizontalTexFlip(previewTexMatrix);
@@ -933,6 +957,13 @@ public class GLWatermarkRenderer {
 
             // Pass 2: Sharp content at the aspect-ratio-preserving viewport
             drawOESTexture(previewCameraMvp, previewTexMatrix);
+            if (all) {      // the stamp stands in the film, not at the edge of what is left out
+                previewOverlayVpX = filmX;
+                previewOverlayVpY = filmY;
+                previewOverlayVpW = filmW;
+                previewOverlayVpH = filmH;
+                GLES20.glViewport(filmX, filmY, filmW, filmH);
+            }
 
             // Watermark and AI overlay in preview.
             drawWatermark();
@@ -1423,7 +1454,7 @@ public class GLWatermarkRenderer {
         if (dynamicBitmapWidth <= 0 || dynamicBitmapHeight <= 0) {
             return;
         }
-        boolean turned = screenTurn != null;    // the words are laid down with the turned screen, so both play upright
+        boolean turned = screenSideways;    // the words are laid down with the turned screen, so both play upright
         int vpW = Math.max(1, turned ? viewportHeight : viewportWidth);
         int vpH = Math.max(1, turned ? viewportWidth : viewportHeight);
 
@@ -2901,21 +2932,22 @@ public class GLWatermarkRenderer {
     }
 
     /**
-     * Screen recording: lay the captured screen sideways into the file (true) or draw it as captured (false), and size
-     * the capture buffer to match (the screen's shape at the file's own pixels). Call on the GL thread.
+     * Screen recording: lay the captured screen sideways into the file (true) or draw it as captured (false), the middle
+     * of it when it is bigger than the file, and size the capture buffer to match. Call on the GL thread.
      */
     public void setScreenTurned(boolean turned, int captureW, int captureH) {
         if (!isScreenRecording) return;
         if (cameraSurfaceTexture != null && captureW > 0 && captureH > 0) {
             cameraSurfaceTexture.setDefaultBufferSize(captureW, captureH);
         }
-        screenTurn = turned ? com.fadcam.fadrec.TurnedScreen.texTurn() : null;
+        screenSideways = turned;
+        screenTurn = com.fadcam.fadrec.TurnedScreen.filmTurn(videoWidth, videoHeight, new int[]{captureW, captureH}, turned);
         updateWatermarkTexture();       // its size goes by how wide the film then plays
     }
 
     /** How many pixels wide the film is as it is watched: a turned screen's film plays on its side. */
     private int stampAcross() {
-        if (screenTurn != null && encoderHeight > 0) return encoderHeight;
+        if (screenSideways && encoderHeight > 0) return encoderHeight;
         return Math.max(1, encoderWidth > 0 ? encoderWidth : videoWidth);
     }
 
@@ -2964,16 +2996,36 @@ public class GLWatermarkRenderer {
         secondRatio = Math.max(w, h) / (float) Math.min(w, h);
     }
 
+    /** A page shows all the camera sees, the film in the middle of it. Only a picture before a take is asked for this way. */
+    private volatile boolean showAll;
+
+    void setShowAll(boolean all) {
+        showAll = all;
+    }
+
+    private float drawnRatio(boolean second) {
+        float drawn = second ? secondRatio : cameraRatio;
+        return drawn > 0f ? drawn : Math.max(videoWidth, videoHeight) / (float) Math.min(videoWidth, videoHeight);
+    }
+
+    private float filmRatio() {
+        return (encoderWidth > 0 ? encoderWidth : videoWidth) / (float) (encoderHeight > 0 ? encoderHeight : videoHeight);
+    }
+
     /** A camera's transform with its picture laid into the film's shape: level and never squashed. */
     private float[] asFilmed(float[] transform, boolean front, boolean second) {
+        return asFilmed(transform, front, second, false);
+    }
+
+    /** @param all the camera's whole picture, for a page that shows what the film leaves out */
+    private float[] asFilmed(float[] transform, boolean front, boolean second, boolean all) {
         if (isScreenRecording) return transform;
-        float drawn = second ? secondRatio : cameraRatio;
-        if (drawn <= 0f) drawn = Math.max(videoWidth, videoHeight) / (float) Math.min(videoWidth, videoHeight);
+        float drawn = drawnRatio(second);
         int outW = encoderWidth > 0 ? encoderWidth : videoWidth, outH = encoderHeight > 0 ? encoderHeight : videoHeight;
         PhoneHold h = hold;
         float[] lay = com.fadcam.media.FilmTurn.matrix(drawn,
                 sensorOrientation % 180 == 0, outW / (float) outH, h == null ? 0 : h.now(),
-                front && !com.fadcam.media.FilmTurn.mirrors(transform));
+                front && !com.fadcam.media.FilmTurn.mirrors(transform), all);
         float[] out = new float[16];
         Matrix.multiplyMM(out, 0, transform, 0, lay, 0);
         return out;

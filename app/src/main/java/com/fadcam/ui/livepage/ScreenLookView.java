@@ -17,10 +17,13 @@ import com.fadcam.R;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 
-/** This phone's screen as a recording will show it: in the film's shape, black where the screen does not reach, stamped. */
+/**
+ * This phone's screen as a recording will show it: in the film's shape, stamped. Where the shapes differ, black where the
+ * screen does not reach, or the film filled and what is cut off hanging over it at half strength, as over Studio's canvas.
+ */
 final class ScreenLookView extends View {
 
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), picture = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG),
+    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG), picture = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG),
             words = new Paint(Paint.ANTI_ALIAS_FLAG), name = new Paint(Paint.ANTI_ALIAS_FLAG),
             rim = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF film = new RectF(), screen = new RectF(), still = new RectF();
@@ -28,9 +31,17 @@ final class ScreenLookView extends View {
     @Nullable private Bitmap shot;
     private int filmW = 1080, filmH = 1920, screenW = 1080, screenH = 1920;
     @NonNull private String stamp = "";
+    private final float edgeDp;
+    private boolean fill;
 
     ScreenLookView(Context c) {
+        this(c, 10);
+    }
+
+    /** @param edgeDp left free around the picture */
+    ScreenLookView(Context c, float edgeDp) {
         super(c);
+        this.edgeDp = edgeDp;
         name.setTextAlign(Paint.Align.CENTER);
         words.setColor(Color.WHITE);
         words.setFakeBoldText(true);
@@ -65,6 +76,17 @@ final class ScreenLookView extends View {
         invalidate();
     }
 
+    void fill(boolean on) {
+        if (fill == on) return;
+        fill = on;
+        invalidate();
+    }
+
+    /** The film is filled, and its shape is another than the screen's. */
+    private boolean cuts() {
+        return fill && Math.abs(filmW * (float) screenH / (filmH * (float) screenW) - 1f) >= 0.02f;
+    }
+
     void stamp(@NonNull String now) {
         if (now.equals(stamp)) return;
         stamp = now;
@@ -78,26 +100,29 @@ final class ScreenLookView extends View {
     }
 
     @Override protected void onDraw(@NonNull Canvas c) {
-        float edge = SheetKit.dp(getContext(), 10);
-        fit(film, filmW, filmH, edge, edge, getWidth() - edge, getHeight() - edge);
-        float corner = SheetKit.dp(getContext(), 8);
+        float edge = SheetKit.dp(getContext(), edgeDp), corner = SheetKit.dp(getContext(), Math.min(8f, edgeDp * 0.8f));
+        boolean cuts = cuts();
+        if (cuts) {
+            fit(screen, screenW, screenH, edge, edge, getWidth() - edge, getHeight() - edge);
+            fit(film, filmW, filmH, screen.left, screen.top, screen.right, screen.bottom);
+            round.reset();
+            round.addRoundRect(screen, corner, corner, Path.Direction.CW);
+            c.save();
+            c.clipPath(round);
+            c.saveLayerAlpha(screen, LivePage.CUT_ALPHA);
+            screen(c, false);
+            c.restore();
+            c.restore();
+        } else {
+            fit(film, filmW, filmH, edge, edge, getWidth() - edge, getHeight() - edge);
+            fit(screen, screenW, screenH, film.left, film.top, film.right, film.bottom);
+        }
         c.save();
         round.reset();
         round.addRoundRect(film, corner, corner, Path.Direction.CW);
         c.clipPath(round);
-        fill.setColor(Color.BLACK);
-        c.drawRect(film, fill);
-        fit(screen, screenW, screenH, film.left, film.top, film.right, film.bottom);
-        fill.setColor(Studio.RAISED);
-        c.drawRect(screen, fill);
-        if (shot != null) {
-            fit(still, shot.getWidth(), shot.getHeight(), screen.left, screen.top, screen.right, screen.bottom);
-            c.drawBitmap(shot, null, still, picture);
-        } else {
-            name.setColor(Studio.INK_DIM);
-            name.setTextSize(SheetKit.dp(getContext(), 13));
-            c.drawText(getContext().getString(R.string.screen_page_yours), screen.centerX(), screen.centerY(), name);
-        }
+        fill(c, film, Color.BLACK);
+        screen(c, true);
         c.restore();
         // Black film on a dark canvas: a hairline says where it ends.
         rim.setStyle(Paint.Style.STROKE);
@@ -110,6 +135,23 @@ final class ScreenLookView extends View {
         c.scale(film.width() / filmW, film.width() / filmW);
         stamp(c);
         c.restore();
+    }
+
+    private void fill(Canvas c, RectF where, int colour) {
+        paint.setColor(colour);
+        c.drawRect(where, paint);
+    }
+
+    private void screen(Canvas c, boolean named) {
+        fill(c, screen, Studio.RAISED);
+        if (shot != null) {
+            fit(still, shot.getWidth(), shot.getHeight(), screen.left, screen.top, screen.right, screen.bottom);
+            c.drawBitmap(shot, null, still, picture);
+        } else if (named && edgeDp >= 10) {
+            name.setColor(Studio.INK_DIM);
+            name.setTextSize(SheetKit.dp(getContext(), 13));
+            c.drawText(getContext().getString(R.string.screen_page_yours), screen.centerX(), screen.centerY(), name);
+        }
     }
 
     /** As the recorder writes it (GLWatermarkRenderer.updateWatermarkTexture), in the film's own pixels. */

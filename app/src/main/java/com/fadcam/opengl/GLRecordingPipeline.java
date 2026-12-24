@@ -138,6 +138,7 @@ public class GLRecordingPipeline {
     private boolean muxerStarted = false;
     // --- Dashcam splitting additions ---
     private long segmentBytesWritten = 0L; // Bytes written in current segment (video+audio)
+    private boolean askedAtLimit;
     private static final double ROLLOVER_PREEMPT_THRESHOLD_RATIO = 0.95; // Request keyframe early
     private boolean pendingRollover = false; // Threshold near, waiting for keyframe
     private boolean awaitingKeyframeForRollover = false; // Sync frame requested, waiting to hit size at keyframe
@@ -1694,6 +1695,18 @@ public class GLRecordingPipeline {
                         }
                         pendingRollover = true;
                         awaitingKeyframeForRollover = true;
+                        askedAtLimit = false;
+                    }
+                    // The whole picture asked for early may have come before the limit, where it is no use: once more.
+                    if (awaitingKeyframeForRollover && !askedAtLimit && !isKeyframe && segmentBytesWritten >= maxFileSizeBytes) {
+                        askedAtLimit = true;
+                        try {
+                            android.os.Bundle ask = new android.os.Bundle();
+                            ask.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+                            videoEncoder.setParameters(ask);
+                        } catch (RuntimeException e) {
+                            FLog.w(TAG, "Could not ask for a whole picture; the next regular one will do", e);
+                        }
                     }
 
                     if (bufferInfo.size > 0 && muxerStarted) {

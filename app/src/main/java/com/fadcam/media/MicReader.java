@@ -34,6 +34,8 @@ public final class MicReader {
     public interface Tell {
         void nothing(boolean switchedOff);
         void back();
+        /** False when Android no longer lets the app hear anything: then it gives zeros too, without saying so in the configuration. */
+        default boolean allowed() { return true; }
     }
 
     public static final int NORMAL = 0, DEAD_UNTIL_REOPENED = 1, DEAD = 2;
@@ -167,6 +169,7 @@ public final class MicReader {
     /** Android hands out zeros, not an error, when a call or another app has the microphone or the phone's switch is off. */
     private boolean switchedOff() {
         AudioRecord m = mic;
+        if (tell != null && !tell.allowed()) return true;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || m == null) return false;
         try {
             AudioRecordingConfiguration c = m.getActiveRecordingConfiguration();

@@ -11,6 +11,8 @@ import androidx.media3.effect.GlShaderProgram;
 import androidx.media3.effect.PassthroughShaderProgram;
 import androidx.media3.effect.SpeedChangeEffect;
 
+import com.fadcam.ui.faditor.model.PreviewClock;
+
 /**
  * A piece's speed, counted from its CUT (AUD-slow). Media3's {@link SpeedChangeEffect} counts from the piece's first
  * frame, but a cut mostly falls between two frames: the bit of film between the cut and that first frame then plays at
@@ -41,7 +43,7 @@ final class SpeedFromCutEffect implements GlEffect {
 
     /** When the frame at {@code frameUs} is shown. */
     static long placeUs(long originUs, long firstUs, long frameUs, float speed) {
-        long at = originUs + (long) ((frameUs - originUs) / (double) speed);
+        long at = originUs + PreviewClock.editorSpanRound(speed, frameUs - originUs);   // a span is a span, in us as in ms
         return frameUs == firstUs ? Math.min(firstUs, at) : at;
     }
 

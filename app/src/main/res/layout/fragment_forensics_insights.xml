@@ -72,6 +72,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/materialicons"
+            android:importantForAccessibility="no"
             android:text="shield"
             android:textColor="@color/s_ink_50"
             android:textSize="48sp" />
@@ -314,6 +315,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/materialicons"
+                            android:importantForAccessibility="no"
                             android:text="person"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="24sp" />
@@ -352,6 +354,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/materialicons"
+                            android:importantForAccessibility="no"
                             android:text="directions_car"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="24sp" />
@@ -397,6 +400,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/materialicons"
+                            android:importantForAccessibility="no"
                             android:text="pets"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="24sp" />
@@ -435,6 +439,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/materialicons"
+                            android:importantForAccessibility="no"
                             android:text="category"
                             android:textColor="@color/s_ink_dim"
                             android:textSize="24sp" />

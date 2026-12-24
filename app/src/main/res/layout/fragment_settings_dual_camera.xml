@@ -76,7 +76,8 @@
                     android:text="info"
                     android:textSize="20sp"
                     android:textColor="@color/s_careful"
-                    android:fontFamily="@font/materialicons" />
+                    android:fontFamily="@font/materialicons"
+                    android:importantForAccessibility="no" />
                 <TextView
                     android:id="@+id/text_banner_message"
                     android:layout_width="0dp"
@@ -191,7 +192,8 @@
                         android:text="grid_view"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -232,7 +234,8 @@
                         android:text="aspect_ratio"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -273,7 +276,8 @@
                         android:text="videocam"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -348,7 +352,8 @@
                         android:text="border_style"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -389,7 +394,8 @@
                         android:text="rounded_corner"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -430,7 +436,8 @@
                         android:text="padding"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

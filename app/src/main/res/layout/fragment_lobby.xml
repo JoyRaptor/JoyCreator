@@ -442,6 +442,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/materialicons"
+                android:importantForAccessibility="no"
                 android:text="chevron_right"
                 android:textColor="@color/s_ink_off"
                 android:textSize="16sp" />

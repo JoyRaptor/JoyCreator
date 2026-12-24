@@ -127,6 +127,7 @@
             android:text="info"
             android:textSize="16sp"
             android:fontFamily="@font/materialicons"
+            android:importantForAccessibility="no"
             android:textColor="@color/s_ink_50"
             android:layout_marginEnd="10dp" />
 
@@ -259,6 +260,7 @@
                     android:text="check_circle"
                     android:textSize="18sp"
                     android:fontFamily="@font/materialicons"
+                    android:importantForAccessibility="no"
                     android:textColor="#4CAF50"
                     android:layout_marginEnd="8dp" />
 

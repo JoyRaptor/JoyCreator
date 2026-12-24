@@ -276,6 +276,7 @@
                             android:layout_height="match_parent"
                             android:gravity="center"
                             android:fontFamily="@font/materialicons"
+                            android:importantForAccessibility="no"
                             android:text="movie_edit"
                             android:textColor="@color/s_go"
                             android:textSize="28sp" />
@@ -360,6 +361,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no"
                         android:text="video_library"
                         android:textColor="@color/s_off"
                         android:textSize="48sp"

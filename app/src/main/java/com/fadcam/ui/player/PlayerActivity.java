@@ -76,6 +76,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     /** The speed chosen in the chat (holding the picture plays faster only while held). */
     float speed = 1f;
     private boolean controlsShown = true;
+    /** Videos start without sound (Settings, Video player); one tap on the button beside Joybot gives it back. */
+    private boolean silent;
     private boolean scrubbing;
     private float zoom = 1f, panX, panY;
     private long slideFromMs;
@@ -87,7 +89,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
             play.setText(playing ? "pause" : "play_arrow");
             play.setContentDescription(getString(playing ? R.string.player_pause : R.string.player_play));
             androidx.appcompat.widget.TooltipCompat.setTooltipText(play, play.getContentDescription());
-            if (playing) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (playing && prefs.isPlayerKeepScreenOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (!playing) showControls(false);        // paused: controls and Joybot stay
             else scheduleHide();
@@ -165,6 +167,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         readout = findViewById(R.id.player_readout);
         wave = findViewById(R.id.player_wave_view);
         wave.useJoyColours();
+        wave.setPlain(!prefs.isAudioWaveformEnabled());
         joybot = findViewById(R.id.player_joybot);
         ((TextView) findViewById(R.id.player_title)).setText(item.name);
         if (item.isAudio()) PlayerSound.dress(this);   // LIB-v3: a sound plays here too, never Android's chooser
@@ -183,7 +186,8 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         PlayerHolder.getInstance().setMediaIfNeeded(uri);
         speed = prefs.sharedPreferences.getFloat("pref_default_playback_speed", 1f);
         player.setPlaybackParameters(new PlaybackParameters(speed));
-        player.setVolume(1f);
+        silent = prefs.isPlaybackMuted();
+        sound();
 
         long at = getIntent().getLongExtra(com.fadcam.forensics.ui.ForensicsEventsFragment.EXTRA_OPEN_AT_MS, -1L);
         if (at < 0) {
@@ -217,6 +221,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         back.setOnClickListener(v -> { skip(false); scheduleHide(); });
         fwd.setOnClickListener(v -> { skip(true); scheduleHide(); });
         play.setOnClickListener(v -> togglePlay());
+        View off = findViewById(R.id.player_silent);
+        label(off, getString(R.string.player_sound_on));
+        off.setOnClickListener(v -> { silent = false; sound(); scheduleHide(); });
         startOver.setOnClickListener(v -> {
             PlayerHolder.getInstance().seekToPosition(0L);
             savePosition(0L);
@@ -252,6 +259,12 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                     return true;
             }
         });
+    }
+
+    /** The shared player gives every file its sound again when it opens one, so this comes after each opening. */
+    private void sound() {
+        if (player != null) player.setVolume(silent ? 0f : 1f);
+        findViewById(R.id.player_silent).setVisibility(silent ? View.VISIBLE : View.GONE);
     }
 
     static void label(@NonNull View v, @NonNull CharSequence words) {
@@ -448,6 +461,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         } else {
             PlayerHolder.getInstance().setMediaIfNeeded(link);
         }
+        sound();
         if (liveFx == null) liveFx = new LiveEffects(picture);
         liveFx.show(l);
         PlayerHolder.getInstance().seekToPosition(Math.max(0L, at));
@@ -486,6 +500,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         versionPill();
         FLog.i(TAG, "follows " + now.key);
         PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        sound();
         PlayerHolder.getInstance().seekToPosition(0L);
         if (player != null) player.play();
         wave.analyzeAudioFromVideo(uri);
@@ -545,6 +560,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
                 int v = PlayerRule.volume(slideFromVolume, max, dy, height);
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0);
+                if (silent && v > slideFromVolume) { silent = false; sound(); }     // turned up: they want to hear it
                 readout.setText(getString(R.string.player_volume, max > 0 ? Math.round(v * 100f / max) : 0));
                 main.removeCallbacks(hideReadout);
                 fade(readout, true);

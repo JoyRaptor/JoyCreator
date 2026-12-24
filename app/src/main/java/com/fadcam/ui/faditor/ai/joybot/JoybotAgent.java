@@ -776,7 +776,7 @@ public final class JoybotAgent {
                         : "I'd already made one change before that, and it's kept.";
                 return !undo ? did : did + (n > 1 ? " One Undo takes them all back." : " Undo takes it back.");
             }
-            boolean meantTo = ask.director || HelpBook.wantsChange(ask.text) || ledger.anyFailed();
+            boolean meantTo = ask.director || HelpBook.ordersChange(ask.text) || HelpBook.politeOrder(ask.text) || ledger.anyFailed();
             return meantTo ? "Nothing was changed." : "";
         }
 
@@ -1041,15 +1041,23 @@ public final class JoybotAgent {
                     if (sight != null) sightMsg = result;
                     continue;
                 }
-                boolean unfinished = claimsAChange(aiText) || HelpBook.wantsChange(ask.text);
+                boolean polite = HelpBook.politeOrder(ask.text), ordered = HelpBook.ordersChange(ask.text), wanted = ordered || polite;
+                boolean claims = claimsAChange(aiText) || wanted && HonestClaim.claims(aiText) || HonestTongue.claims(aiText);
+                boolean refuses = HonestClaim.refuses(aiText);
+                // "Can you make it bigger?" may be answered "Yes, I can"; only "Done!" needs the work behind it.
+                boolean unfinished = claims || ordered;
                 boolean hasWork = ask.projectId != null || ask.situation.room == IdeaEngine.Room.VISLAB
                         || ask.situation.room == IdeaEngine.Room.JOYBRUSH || ask.situation.room == IdeaEngine.Room.TEXTLAB;
                 // A refusal ("it's locked", "ask first") is an honest answer, not a model dodging the
                 // work: don't push it to "make the change now" (it unlocked a title to obey, 10-23).
                 // "I can't do that" is an answer too: pass it on, don't push for a change that no
                 // tool can make ("draw a moustache on the person", bench 10-24).
-                if (!nudged && !changedSomething() && lastError == null && hasWork && !ask.question
-                        && !aiText.trim().endsWith("?") && unfinished && !HelpBook.saysItCant(aiText)) {
+                // In a room with no work of its own open (the lobby, the Library) only a "Done!" for an order is checked,
+                // and in a question only one to somebody who asked politely, or in his own language.
+                boolean check = hasWork ? !ask.question || polite && claims || HonestTongue.boasts(aiText)
+                        : !toolRan && claims && (wanted || !ask.question && HonestClaim.boasts(aiText) || HonestTongue.boasts(aiText));
+                if (!nudged && !changedSomething() && lastError == null && check
+                        && !aiText.trim().endsWith("?") && unfinished && !refuses) {
                     // Nothing in the project changed, yet the reply claims it did (a free model,
                     // Note 9 2026-10-14) or the person asked for a change and got a description
                     // instead (a model LOOKED at a sprite sheet, listed sixteen names and stopped,
@@ -1072,21 +1080,22 @@ public final class JoybotAgent {
                     finish(false, "That project isn't there any more." + (changedSomething() ? "" : " Nothing was changed."));
                     return;
                 }
-                if (lastError != null && !changedSomething() && HonestClaim.claims(aiText)
-                        && !HelpBook.saysItCant(aiText)) {
+                String nothing = HonestTongue.nothing(aiText);
+                if (lastError != null && !changedSomething() && (HonestClaim.claims(aiText) || nothing != null) && !refuses) {
                     // Every attempt failed and nothing was written, yet the reply says "Done!"
                     // (a free model, three failed label_sprite_cells, Note 9 2026-10-15). Say what
                     // really happened instead. Not only after a tool ran: unreadable arguments run
                     // nothing, and "I removed the transition." reached the person (benchmark 10-24).
-                    finish(false, "That didn't work, so nothing changed. " + PlainTrouble.step(lastError));
+                    finish(false, nothing != null && !HonestClaim.claims(aiText) ? nothing
+                            : "That didn't work, so nothing changed. " + PlainTrouble.step(lastError));
                     return;
                 }
                 // After the nudge: an honest "can't" is shown as it is; a reply that still claims a
                 // change that didn't happen is replaced; anything else is shown with a plain note,
                 // never blaming the model for a request no model could do (bench 10-24).
                 String reply = replyToShow(aiText);
-                if (nudged && !changedSomething() && unfinished && !HelpBook.saysItCant(aiText)) {
-                    reply = claimsAChange(aiText)
+                if (nudged && !changedSomething() && unfinished && !refuses && (hasWork || !toolRan)) {
+                    reply = nothing != null && !HonestClaim.claims(aiText) ? nothing : claims
                             ? "That didn't happen: nothing changed. Try asking another way, or pick another"
                               + " model (tap its name at the top)."
                             : reply + "\n\n(Nothing was changed.)";
@@ -1095,12 +1104,17 @@ public final class JoybotAgent {
                 // say which step didn't happen (BOT-A2, 11-13).
                 String honest = HonestClaim.note(reply, ledger);
                 if (honest != null) reply = reply + "\n\n" + honest;
+                String export = HonestClaim.exportNote(ask.text, reply, cardWaiting);
+                if (export != null) reply = reply + "\n\n" + export;
                 if (shortMemory) reply = reply + "\n\n(This chat got too long for this model, so I only read the newest part of it.)";
                 if (c.cutOff()) reply = reply + "\n\n(My answer was cut short. Say “carry on” and I'll finish it.)";
                 finish(true, reply);
                 return;
             }
         }
+
+        /** The person changed the project between two steps of this request. */
+        boolean handsIn;
 
         /** The step that failed the same way three times ({@link PlainTrouble} words), or null. */
         @Nullable String stuck;
@@ -1203,6 +1217,10 @@ public final class JoybotAgent {
             String pid = ask.projectId;
             boolean live = JoybotStorage.isLive(pid);
             String before = (!live && !stepPushed && pid != null) ? snapshot(app, pid) : null;
+            // The person worked on it between two of his steps: putting the state before the first back would take that along,
+            // so his Undo goes the careful way (HisBack), as it does when they work on it afterwards.
+            if (!live && stepPushed && pid != null && out.step != null && out.step.after != null
+                    && !out.step.after.equals(fingerprint(snapshot(app, pid)))) handsIn = true;
             // Director runs keep every change for the Review card: the project just before it
             // (Undo from here) and what it touched (Show me). Reads don't change anything.
             // The project before this request's first change, kept beside the job file: the phone may close the app.
@@ -1249,7 +1267,7 @@ public final class JoybotAgent {
                 }
             }
             if (pid != null && wrote) {
-                String now = fingerprint(liveSnapshot(app, pid));
+                String now = handsIn ? "the person's work is in it" : fingerprint(liveSnapshot(app, pid));
                 if (out.step != null) out.step.after = now;
                 if (!bridged) JobFile.keepStep(app, ask, token, wholeBefore, now);
             }

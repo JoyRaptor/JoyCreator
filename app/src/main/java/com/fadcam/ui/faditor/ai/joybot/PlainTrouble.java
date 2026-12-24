@@ -88,6 +88,7 @@ public final class PlainTrouble {
         String l = t.toLowerCase(Locale.US);
         if (t.contains("newOrder")) return "That didn't fit the film as it is now, so nothing was changed. Ask me again and I'll take a fresh look.";
         if (l.startsWith("unknown tool") || l.startsWith("there's no action called")) return "I don't have a way to do that.";
+        if (t.startsWith("Which one? ")) return "More than one thing here has that name, so tell me which one you mean.";
         if (l.contains("timed out")) return "That took longer than I can wait. Try a shorter clip, or run it from the editor's tools.";
         if (l.contains("unknownhost") || l.contains("unable to resolve")) {
             return "I need the internet once to download the speech model. Connect and try again.";

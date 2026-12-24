@@ -45,7 +45,28 @@ public final class HonestClaim {
         if (HelpBook.saysItCant(reply)) return true;
         String l = reply.toLowerCase(Locale.US).replace('’', '\'');
         for (String w : ADMITS) if (l.contains(w)) return true;
-        return false;
+        return HonestTongue.admits(reply);
+    }
+
+    /** An honest no, in any of his languages. */
+    public static boolean refuses(@NonNull String reply) { return HelpBook.saysItCant(reply) || HonestTongue.admits(reply); }
+
+    /** A reply that opens with "Done!". */
+    static boolean boasts(@NonNull String reply) {
+        return reply.trim().toLowerCase(Locale.US).matches("(?s)(done|all done|all set|finished|fixed)\\b.*") || HonestTongue.boasts(reply);
+    }
+
+    /**
+     * An export only ever starts with the person's own tap, so "your video has been exported" in answer to asking for one
+     * is never true: what to add, or null.
+     */
+    @Nullable
+    static String exportNote(@NonNull String asked, @NonNull String reply, boolean card) {
+        String l = reply.toLowerCase(Locale.US).replace('’', '\'');
+        if (!asked.toLowerCase(Locale.US).contains("export") || refuses(reply)
+                || !l.matches("(?s).*\\b(is|been|was|i've|i have|and|i) (now |just |also )?exported\\b.*")) return null;
+        return card ? "The video is not exported yet: tap the button on the card above to start it."
+                : "The video is not exported yet: that starts with the Export button at the top.";
     }
 
     /**
@@ -93,7 +114,8 @@ public final class HonestClaim {
     @Nullable
     public static String note(@NonNull String reply, @NonNull Ledger ledger) {
         if (!ledger.anyFailed() || ledger.wrote == 0) return null;
-        if (!claims(reply) || admits(reply)) return null;
+        if (admits(reply)) return null;
+        if (!claims(reply)) return HonestTongue.partly(reply);
         StringBuilder b = new StringBuilder("Not all of that happened: ");
         int n = 0;
         for (Map.Entry<String, String> e : ledger.failed.entrySet()) {

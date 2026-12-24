@@ -4249,7 +4249,9 @@ public class AIToolExecutor {
         if (!clipId.isEmpty()) {
             clip = findClip(proj, clipId);
         } else if (!namePattern.isEmpty()) {
-            clip = findClipByName(proj, namePattern);
+            List<Clip> fits = clipsCalled(proj, namePattern);
+            if (fits.size() > 1) return whichClip(proj, namePattern, fits);
+            if (!fits.isEmpty()) clip = fits.get(0);
         }
         if (clip == null) {
             if (!clipId.isEmpty()) return "Error: clip not found: " + clipId;
@@ -4326,17 +4328,19 @@ public class AIToolExecutor {
         int placedCount = 0;
 
         for (int i = 0; i < nameOrder.length() && placedCount < n; i++) {
-            String pattern = nameOrder.optString(i, "").toLowerCase();
+            String pattern = nameOrder.optString(i, "").trim();
             if (pattern.isEmpty()) continue;
+            List<Clip> fits = clipsCalled(proj, pattern);
+            if (fits.isEmpty()) return "Error: no clip matching: " + pattern;
+            // The same name given as often as it fits means each of them, in the order they stand.
+            int said = 0;
+            for (int k = 0; k < nameOrder.length(); k++) if (pattern.equalsIgnoreCase(nameOrder.optString(k, "").trim())) said++;
+            if (fits.size() > said) return whichClip(proj, pattern, fits);
             for (int j = 0; j < n; j++) {
-                if (placed[j]) continue;
-                Clip c = tl.getClip(j);
-                String name = friendlyClipName(c).toLowerCase();
-                if (name.contains(pattern) || pattern.contains(name)) {
-                    ordered[placedCount++] = c;
-                    placed[j] = true;
-                    break;
-                }
+                if (placed[j] || !fits.contains(tl.getClip(j))) continue;
+                ordered[placedCount++] = tl.getClip(j);
+                placed[j] = true;
+                break;
             }
         }
 
@@ -4449,27 +4453,38 @@ public class AIToolExecutor {
         return "Video";
     }
 
-    /** Find a clip by matching its friendly name (case-insensitive contains). */
-    @Nullable
-    private Clip findClipByName(@NonNull FaditorProject proj, @NonNull String pattern) {
+    /** The clips a name fits: those called exactly that, else those whose name has it in it, else the longest name in it. */
+    @NonNull
+    private List<Clip> clipsCalled(@NonNull FaditorProject proj, @NonNull String pattern) {
         Timeline tl = proj.getTimeline();
-        String lower = pattern.toLowerCase();
-        Clip bestMatch = null;
-        int bestScore = 0;
+        String want = pattern.trim().toLowerCase(java.util.Locale.ROOT);
+        List<Clip> same = new ArrayList<>(), has = new ArrayList<>(), in = new ArrayList<>();
+        int longest = 1;
         for (int i = 0; i < tl.getClipCount(); i++) {
             Clip c = tl.getClip(i);
-            String name = friendlyClipName(c).toLowerCase();
-            if (name.equals(lower)) return c; // exact match wins
-            if (name.contains(lower) && lower.length() > bestScore) {
-                bestScore = lower.length();
-                bestMatch = c;
-            }
-            if (lower.contains(name) && name.length() > bestScore) {
-                bestScore = name.length();
-                bestMatch = c;
+            String name = friendlyClipName(c).toLowerCase(java.util.Locale.ROOT);
+            if (name.equals(want)) same.add(c);
+            else if (name.contains(want)) has.add(c);
+            else if (want.contains(name) && name.length() >= longest) {
+                if (name.length() > longest) in.clear();
+                longest = name.length();
+                in.add(c);
             }
         }
-        return bestMatch;
+        return !same.isEmpty() ? same : !has.isEmpty() ? has : in;
+    }
+
+    /** A name that fits several clips: a question to pass on, never a guess ({@link #resolveNamedItem}). */
+    @NonNull
+    private String whichClip(@NonNull FaditorProject proj, @NonNull String pattern, @NonNull List<Clip> fits) {
+        StringBuilder q = new StringBuilder("Which one? ").append(fits.size()).append(" clips fit \"").append(pattern).append("\":");
+        Timeline tl = proj.getTimeline();
+        for (int i = 0; i < tl.getClipCount(); i++) {
+            Clip c = tl.getClip(i);
+            if (fits.contains(c)) q.append("\n  - \"").append(friendlyClipName(c)).append("\" at ").append(clock(tl.getClipStartMs(i)))
+                    .append(" (id=").append(c.getId()).append(")");
+        }
+        return q.append("\nAsk the person which, then call again with that id. Nothing was changed.").toString();
     }
 
     // ── Helpers ─────────────────────────────────────────────────────

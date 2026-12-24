@@ -3831,6 +3831,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The request the last live Joybot write belonged to, and the undo depth it left. */
     private String jbLiveRequest = "";
     private int jbLiveUndoCount = -1;
+    /** The person worked between two of that request's steps: undoing the top one would take back only half of it. */
+    private boolean jbLiveSplit;
 
     /**
      * Joybot writing while this editor is on screen (a job that kept running after the chat
@@ -3855,6 +3857,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (!reloadLooksReal(next)) return false;
             stopTransportForHistoryStep();   // as Undo does: the refresh after a change runs on a paused editor
             boolean sameRequest = request.equals(jbLiveRequest) && undoManager.getUndoCount() == jbLiveUndoCount;
+            // The person did something between two of his steps: his request is no longer one press on top of the pile.
+            jbLiveSplit = request.equals(jbLiveRequest) && (jbLiveSplit || !sameRequest);
             if (!sameRequest) undoManager.recordAiCheckpoint(label);
             else undoManager.renameTopAi(label);
             // The step this write lands in (new, or the request's own) is on top either way.
@@ -3869,7 +3873,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         @Override public boolean takeBack(@NonNull String request) {
-            if (project == null || isFinishing() || isDestroyed() || request.isEmpty()
+            if (project == null || isFinishing() || isDestroyed() || request.isEmpty() || jbLiveSplit
                     || !request.equals(jbLiveRequest) || undoManager.getUndoCount() != jbLiveUndoCount
                     || !undoManager.canUndo()) return false;
             performUndo();

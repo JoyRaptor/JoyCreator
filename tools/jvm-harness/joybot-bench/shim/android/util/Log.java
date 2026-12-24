@@ -25,6 +25,7 @@ public final class Log {
     public static int e(String tag, String msg, Throwable t) { return out("E", tag, msg, t); }
     public static int wtf(String tag, String msg) { return out("WTF", tag, msg, null); }
     public static int wtf(String tag, String msg, Throwable t) { return out("WTF", tag, msg, t); }
+    public static int println(int priority, String tag, String msg) { return out("P" + priority, tag, msg, null); }   // OkHttp's own
     public static boolean isLoggable(String tag, int level) { return ON; }
 
     public static String getStackTraceString(Throwable t) {

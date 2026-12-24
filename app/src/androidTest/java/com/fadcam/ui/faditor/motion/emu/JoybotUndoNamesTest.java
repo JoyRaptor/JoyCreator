@@ -257,6 +257,39 @@ public final class JoybotUndoNamesTest {
         done();
     }
 
+    /** The person works in the open Studio between two steps of one request: his Undo takes both, never half, and not theirs. */
+    @Test public void workedBetweenHisStepsInTheStudio() throws Exception {
+        String pid = project();
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, pid))) {
+            Thread.sleep(6000);
+            FaditorEditorActivity a = activity(sc);
+            UndoManager undo = (UndoManager) field(a, "undoManager");
+            String his = he(pid, "add_text_overlay", "text", "One good day", "startMs", 1000, "endMs", 4000);
+            Thread.sleep(2000);
+            onMain(() -> {
+                TextOverlayItem bob = ((FaditorProject) field(a, "project")).getTimeline().getTextOverlays().get(1);
+                bob.setText("Bobby");
+                undo.recordAction(new EditAction() {
+                    @Override public void execute() { bob.setText("Bobby"); }
+                    @Override public void undo() { bob.setText("Bob"); }
+                    @Override public String getDescription() { return "Words"; }
+                });
+            });
+            n--;   // the same request goes on
+            check("it is one request", his.equals(he(pid, "add_text_overlay", "text", "The end", "startMs", 5000, "endMs", 8000)), "");
+            Thread.sleep(2000);
+            boolean[] top = {false};
+            AIChatState.LiveEditor live = AIChatState.liveEditorFor(pid);
+            onMain(() -> top[0] = live != null && live.takeBack(his));
+            if (!top[0]) check("he can take it back", com.fadcam.ui.faditor.ai.joybot.his.HisBack.takeBack(app, pid, his), "");
+            Thread.sleep(2500);
+            StringBuilder left = new StringBuilder();
+            onMain(() -> { for (TextOverlayItem t : ((FaditorProject) field(a, "project")).getTimeline().getTextOverlays()) left.append(t.getText()).append(", "); });
+            check("both of his titles are gone and the person's words stay", left.toString().equals("Hat, Bobby, "), left.toString());
+        }
+    }
+
     private static String describe(List<UndoManager.HistoryEntry> h) {
         StringBuilder b = new StringBuilder();
         for (UndoManager.HistoryEntry e : h) b.append(e.getDescription()).append(e.isAiOrigin() ? " (his); " : "; ");

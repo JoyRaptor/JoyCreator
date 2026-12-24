@@ -2514,7 +2514,7 @@ public final class HelpBook {
     public static boolean isQuestion(@NonNull String text) {
         String t = plain(text);
         return t.startsWith("how") || t.startsWith("where") || t.startsWith("can i") || t.startsWith("what")
-                || t.startsWith("is there") || t.startsWith("why") || t.endsWith("?")
+                || t.startsWith("is there") || t.startsWith("why") || t.endsWith("?") || t.endsWith("؟") || t.endsWith("？")
                 || t.startsWith("help");
     }
 
@@ -2534,6 +2534,15 @@ public final class HelpBook {
         return t.matches("(?s).*\\b(name|label|rename|tag|add|make|put|set|cut|trim|remove|delete|move"
                 + "|change|fade|mute|unmute|split|create|animate|build|apply|fix|replace|insert|caption"
                 + "|transcribe|speed up|slow down|shorten|lengthen|crop|zoom|resize|reorder|sort|turn)\\b.*");
+    }
+
+    /** {@link #wantsChange} with slips of the thumb put right: "mkae teh title say Hello". */
+    public static boolean ordersChange(@NonNull String text) { return wantsChange(text) || wantsChange(HelpWords.mend(text)); }
+
+    /** An order asked as a question: "can you make the title bigger?". "Can you tell me what a fade is?" is not one. */
+    public static boolean politeOrder(@NonNull String text) {
+        String t = plain(text), order = t.replaceFirst("^((hey|hi|ok|okay|so|and|joybot)[ ,]+)*(can|could|will|would) (you|u|ya) (please |pls )?", "");
+        return !order.equals(t) && wantsChange(order.replaceFirst("[ ?!.]+$", ""));
     }
 
     /**

@@ -1657,6 +1657,15 @@ public class IdeaEngineTest {
                     "describe the second clip"), "");
             check("not a change: 'names' inside a word", !com.fadcam.ui.faditor.ai.joybot.HelpBook.wantsChange(
                     "nice cinematography"), "");
+            // Asked politely it is still an order, and a slip of the thumb changes nothing (12-24).
+            for (String s : new String[]{"can you make the title bigger?", "Could you please delete the draft?", "hey joybot can u mute the first clip?"})
+                check("a polite order: " + s, com.fadcam.ui.faditor.ai.joybot.HelpBook.politeOrder(s), "");
+            for (String s : new String[]{"can you tell me what a transition is?", "how do I add captions?", "is the title red now?", "make the title red"})
+                check("not a polite order: " + s, !com.fadcam.ui.faditor.ai.joybot.HelpBook.politeOrder(s), "");
+            check("an order with slips: mkae teh title", com.fadcam.ui.faditor.ai.joybot.HelpBook.ordersChange("mkae teh title say Hello"), "");
+            check("done in German", com.fadcam.ui.faditor.ai.joybot.HonestTongue.claims("Fertig! Der Titel ist jetzt rot."), "");
+            check("a German no", com.fadcam.ui.faditor.ai.joybot.HonestTongue.admits("Das kann ich leider nicht machen."), "");
+            check("English is not one of its languages", !com.fadcam.ui.faditor.ai.joybot.HonestTongue.claims("Done! The title is red now."), "");
         }
 
         // ── SlideContract: a slide that would draw nothing is refused (Note 9, 2026-10-15) ──

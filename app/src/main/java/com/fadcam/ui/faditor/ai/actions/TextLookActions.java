@@ -245,16 +245,21 @@ final class TextLookActions {
         return ActionResult.changed("The text now wears the TitleScreen look " + found.name + ".", ids(ts));
     }
 
-    /** A TextLab look on the shelf (built in, then the person's folder) by name: exact first, then the first containing it. */
+    /** A TextLab look on the shelf (built in, then the person's folder) by name: exact first, then the only one containing it. */
     @NonNull
     static cc.joycreator.textlab.TextLookShelf.Item shelfLook(@NonNull StudioCtx ctx, @NonNull String want) throws ActionError {
         List<cc.joycreator.textlab.TextLookShelf.Item> shelf = cc.joycreator.textlab.TlLookFiles.merged(
                 cc.joycreator.textlab.TextLookShelf.builtIn(ctx.app), cc.joycreator.textlab.TextLookShelf.inFolder(ctx.app));
         for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) if (it.name.equalsIgnoreCase(want)) return it;
-        for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) {
-            if (it.name.toLowerCase(Locale.ROOT).contains(want.toLowerCase(Locale.ROOT))) return it;
-        }
         List<String> names = new ArrayList<>();
+        cc.joycreator.textlab.TextLookShelf.Item hit = null;
+        for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) {
+            if (!it.name.toLowerCase(Locale.ROOT).contains(want.toLowerCase(Locale.ROOT))) continue;
+            hit = it;
+            names.add(it.name);
+        }
+        if (names.size() == 1) return hit;
+        if (hit != null) throw new ActionError("More than one TitleScreen look fits " + want + ": " + String.join(", ", names) + ". Ask which one.");
         for (cc.joycreator.textlab.TextLookShelf.Item it : shelf) names.add(it.name);
         throw new ActionError("No TitleScreen look called " + want + ". Looks: " + String.join(", ", names) + ".");
     }

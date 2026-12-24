@@ -270,7 +270,8 @@ public final class DirectRunner {
         if (out == null) return true;
         String t = out.trim();
         return t.startsWith("Error") || t.startsWith("Apply failed") || t.startsWith("Validation failed")
-                || t.startsWith("Synthesis failed") || t.startsWith("Fix failed");
+                || t.startsWith("Synthesis failed") || t.startsWith("Fix failed")
+                || t.startsWith("Which one? ");   // a name that fits several: nothing was done yet
     }
 
     @NonNull

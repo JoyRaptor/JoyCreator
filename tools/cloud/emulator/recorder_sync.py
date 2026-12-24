@@ -167,7 +167,9 @@ def measure(path, log, latency=None, more=()):
               + (f", by {np.abs(big).max():.0f} at most" if len(big) else ""))
         for name, these in parts:
             tc, tf = np.where(these, true_click, np.nan), np.where(these, true_flash, np.nan)
-            near = None if start is None or path != first else start - (away[1] - away[0])
+            # the take begins about a second after the check does; the part after a pause stands the pause's length earlier
+            ran = re.search(r"RUN \w+ \d+ ms, clock (\d+)", log)
+            near = None if path != first else start - (away[1] - away[0]) if start is not None else -int(ran.group(1)) / 1e6 - 900 if ran else None
             c = match(clicks, tc, near)
             here = np.nanmedian(c - tc) if (~np.isnan(c)).any() else None
             p, f = match(played, tc, here), match(flashes, tf, here)

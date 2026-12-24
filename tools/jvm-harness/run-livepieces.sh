@@ -41,6 +41,8 @@ fault "marks left in" LiveCutter.java 's/if (t.picture) s.data = withLengths(s.d
 fault "last sample guessed" LiveCutter.java 's/followed ? waiting.size() : waiting.size() - 1/waiting.size()/'
 fault "sound laid out by the clock" LiveCutter.java 's/GAP_US = 100_000/GAP_US = 0/'
 fault "a real gap closed up" LiveCutter.java 's/GAP_US = 100_000/GAP_US = 9_000_000/'
-fault "tracks begin at the clock" LiveCutter.java 's/us -= t.zero;//'
+fault "tracks begin at the clock" LiveCutter.java 's/ - zero)/)/'
+fault "sound begins at a nought of its own" LiveCutter.java 's/long end = -1;/long end;/'
+fault "sound from before the first picture kept" LiveCutter.java 's/t.waiting.removeIf(s -> s.us < zero)/t.waiting.size()/'
 fault "gone watchers stay" Watchers.java 's/nowMs - t > GONE_MS/false/'
 exit $(( REAL != 0 || bad != 0 ))

@@ -1,6 +1,7 @@
 package cc.joycreator.joybrush.core.anim
 
 import cc.joycreator.joybrush.core.input.PenSample
+import cc.joycreator.joybrush.core.stroke.StrokeLaneFrame
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
 import kotlin.math.PI
 import kotlin.math.abs
@@ -94,6 +95,7 @@ object Tween {
             screenPerDoc = (p.a.screenPerDoc / replayScale).toFloat(),
             colorArgb = hsbSlide(p.a.colorArgb, p.b.colorArgb, t.toFloat()),
             widthScale = (p.a.widthScale + t * (p.b.widthScale - p.a.widthScale)).toFloat(),
+            laneFrame = StrokeLaneFrame.between(p.a.laneFrame, p.b.laneFrame) { from, to -> wrap(from + t * g.angle + t * wrap((to - g.angle) - from)) },
         )
     }
 

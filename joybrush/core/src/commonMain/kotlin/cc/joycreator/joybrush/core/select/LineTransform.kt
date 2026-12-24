@@ -6,6 +6,7 @@ import cc.joycreator.joybrush.core.stroke.StrokeEdit
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
 import cc.joycreator.joybrush.core.stroke.SourcePlacement
 import cc.joycreator.joybrush.core.stroke.CapturedStrokeRules
+import cc.joycreator.joybrush.core.stroke.StrokeLaneFrame
 import cc.joycreator.joybrush.core.stroke.StrokeWashFrame
 import kotlin.math.PI
 import kotlin.math.abs
@@ -22,6 +23,8 @@ import kotlin.math.sqrt
  * - `azimuth` (which way the pen leans, document space, 0 = +x) goes through the map's LOCAL linear part at that sample,
  *   so a turn turns it and a flip mirrors it: a pencil shaded from the left and flipped is shaded from the right.
  * - `barrel` turns with the map's rotation, and is mirrored (negated, then turned) under a flip. NaN stays NaN.
+ * - The tip stands in the line's own frame (`laneFrame`, the one a symmetry copy already keeps): it turns with the map's
+ *   rotation and is mirrored under a flip, so a flat nib's thick and thin stay where the picture of the line had them.
  * - `screenPerDoc` is divided by the map's scale `s = √|det J|` (taken at the line's centroid). Smoothing is screen-
  *   relative (`StrokeSmoother(smoothing, screenPerDoc)`, InkReplay), so without this a line scaled ×2 would replay with
  *   half its smoothing. The tuft engine judges speed on screen through `screenPerDoc` too, so this keeps it right.
@@ -69,10 +72,8 @@ object LineTransform {
         for (s in r.samples) { cx += s.x; cy += s.y }
         cx /= r.samples.size; cy /= r.samples.size
         val c = h.apply(Pt(cx, cy))
-        val scale = if (c.x.isFinite() && c.y.isFinite()) {
-            val j = jacobian(h, cx, cy, c)
-            sqrt(abs(j[0] * j[3] - j[1] * j[2]))
-        } else 1.0
+        val j = if (c.x.isFinite() && c.y.isFinite()) jacobian(h, cx, cy, c) else null
+        val scale = if (j != null) sqrt(abs(j[0] * j[3] - j[1] * j[2])) else 1.0
         val s = if (scale.isFinite() && scale > 0.0) scale else 1.0
         return r.copy(
             samples = out,
@@ -80,6 +81,7 @@ object LineTransform {
             // Kept to what the file holds: past it a line was one width on the screen and another when it was opened again.
             widthScale = if (weight == Weight.SCALE) (r.widthScale * s).toFloat().coerceIn(StrokeEdit.MIN_WIDTH_SCALE, StrokeEdit.MAX_WIDTH_SCALE) else r.widthScale,
             washFrame = washFrame,
+            laneFrame = if (j == null) r.laneFrame else StrokeLaneFrame.carry(r.laneFrame, turnOf(j), j[0] * j[3] - j[1] * j[2] < 0),
         )
     }
 
@@ -115,9 +117,12 @@ object LineTransform {
     internal fun twist(barrel: Float, j: DoubleArray): Float {
         if (barrel.isNaN()) return barrel
         val det = j[0] * j[3] - j[1] * j[2]
-        val turned = if (det >= 0) barrel + atan2(j[2] - j[1], j[0] + j[3]) else -barrel + atan2(j[2] + j[1], j[0] - j[3])
-        return wrap(turned).toFloat()
+        return wrap((if (det >= 0) barrel else -barrel) + turnOf(j)).toFloat()
     }
+
+    /** The turn in [j]; under a flip, the angle a direction is subtracted from. */
+    private fun turnOf(j: DoubleArray): Double =
+        if (j[0] * j[3] - j[1] * j[2] >= 0) atan2(j[2] - j[1], j[0] + j[3]) else atan2(j[2] + j[1], j[0] - j[3])
 
     private fun wrap(a: Double): Double {
         var r = (a + PI) % (2 * PI)

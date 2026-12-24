@@ -25,6 +25,7 @@ ALLOWED = {
     "autoRelinkSiblings": "only called from applyRelink, inside its replaceSource bracket",
     "relinkSameFileNow": "only called from relinkSameFile, inside its bracket",
     "gapDeleteSelectedSegment": "gap-mode delete: the clip becomes a black spacer of the same length; nothing moves",
+    "offerDrawingPaper": "a drawing just added is swapped for itself with or without its paper, same length; nothing moves",
     "syncTrailingBlankForOverhang": "the automatic black padding after the last clip; no layer lies after it",
     "addDualStreamLinkedPair": "the forward path adds no spine clip; the clip-list calls are its undo/redo, run inside "
                                "performUndo / performRedo's bracket",

@@ -387,3 +387,27 @@ Pictures, FadCam's beside ours: `tasks/screens/settings-pages-20261224/before_af
 **Proof (emulator):** SettingsPagesTest 5/5 and LivePagesTest 6/6 at be353d322, HoverMenuTest 18/18 and FanMenuTest 25/25 at 58c85af8a, all on joy-creator as of a514b90ae. The typing and player tests fail on the old code (339cb3568), the PIN keys at 205e59ae6. The hover widget tests now count the recorder's words in their own time only; a full phone log had failed a right one.
 **Left:** a look on a real phone. Not rebuilt: storage (three designs drawn for the owner: `tasks/screens/settings-pages-20261224/films-and-space-options.png`),
 shortcuts, appearance, motion lab, smart detection, place in films, settings backup.
+
+## After the restart, 2026-12-24 11:50 (free1-ui1)
+**Done and landed (f6eb543616):** the video player, lock and notification pages; 54/54 on the emulator. No cloud run is open, nothing runs on the PC.
+**Next, ahead of FR1-f: Fill and Fit on the recorder pages** (owner's order of 12-24 through the orchestrator; not started, no code, no branch):
+"I personally hate black bars. But if it's only an option, that's fine. There should also be the option to instead clip so that there's no black
+bars, and we would give the same treatment that we do in the studio, showing the overlapping stuff that would get cropped at half opacity, bleeding
+over onto the canvas. That way it's clear to the user that that is not going to be a part that's used."
+1. Screen page: a size of another shape than the screen offers two equals, as small pictures with a line of help: Fill (edges cut off, the default)
+   and Fit (all of it, black around). A size already saved keeps what it has until changed. Whole screen stays the overall default.
+2. The film itself is cut, in the middle, sharp, not stretched; also after a pause, in a new file, and when the phone turns halfway.
+3. The page's picture: the film at full strength, what is cut at half strength, spilling over the page around it, with Studio's own values. Look at
+   Studio first, judge side by side.
+4. Camera page: the same for every shape that cuts, with what the camera really sees beyond the film, not the zoomed copy drawn there now. No
+   dropped pictures while filming.
+5. Words: what is cut in plain English, with the share kept; no "black" anywhere when Fill is on.
+Recordings that exist are untouched. A failing test first: a made-up screen with coloured edges; Fill has no black at the film's border, Fit still
+does. Hover contract green throughout. Then one before/after picture of both pages to the orchestrator.
+Where: `ScreenPageFragment` (strings screen_page_bars_sides, screen_page_bars_ends, screen_page_other_hint), `CameraPageFragment` (camera_page_cut),
+the recorder's `ScreenRecordingPipeline`, `ScreenRecordingService`.
+**Waiting for the Note 9:** the freeze fix, `claude/free1-nextfile` at f7b4bf1cb3, green on the emulator. Queue entries `1400-free1ui-lecture-note9`
+(the 8-minute take; renamed from 1471) and `1401-free1ui-films-note9` (from 1470) are first in line; the runner stopped at 11:05. When 1400 passes
+(hole under 0.3 s): rebase, land, close REC-rest's freeze part. Both branches touch `ScreenRecordingPipeline`: land the freeze fix first if it can be.
+**Waiting for the owner:** the films-and-space design (one home, pick a place, all in one), the watermark logo, the Fan or the small bar.
+**After that, FR1-f:** shortcuts, appearance, motion lab, smart detection, place in films, settings backup.

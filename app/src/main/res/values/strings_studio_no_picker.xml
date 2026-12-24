@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_no_file_picker">This phone has nothing to choose files with. Turn its Files app on, then try again.</string>
+</resources>

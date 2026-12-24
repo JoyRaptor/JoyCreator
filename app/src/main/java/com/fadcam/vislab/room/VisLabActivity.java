@@ -284,7 +284,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        int g = Ui.dp(this, 14);
+        int g = Ui.dp(this, getResources().getConfiguration().screenWidthDp < 360 ? 6 : 14);   // a very narrow screen cut Joybot
         top.setPadding(g, Ui.dp(this, 8), g, Ui.dp(this, 6));
         TextView back = Ui.icon(this, "arrow_back", 22, Studio.INK);
         Ui.label(back, R.string.vl_room_back);

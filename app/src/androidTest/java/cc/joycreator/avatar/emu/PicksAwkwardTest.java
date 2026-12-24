@@ -35,11 +35,11 @@ public class PicksAwkwardTest extends RoomPicks {
         String[][] screens = {{"small", "540x960", "270", "1.0"}, {"large-text", "540x1110", "210", "1.8"}, {"sideways", "960x540", "240", "1.0"}};
         try {
             Emu.shell("settings put global animator_duration_scale 0");
-            for (String[] s : screens) {
+            for (String[] s : screens) {                  // (first the lobby: a room that was used shows that instead)
                 Emu.shell("wm size " + s[1]);
                 Emu.shell("wm density " + s[2]);
                 Emu.shell("settings put system font_scale " + s[3]);
-                Emu.sleep(4000);
+                Emu.sleep(8000);
                 step("lobby " + s[0], () -> {
                     int[] rooms = {2, 4, 6};
                     String[][] says = {{"Try this one", "Pick a picture"}, {"Just watch", "Use my song"}, {"Look around", "Type my words"}};
@@ -52,6 +52,12 @@ public class PicksAwkwardTest extends RoomPicks {
                         for (String b : w) whole(s[0] + " lobby", root, b);
                     }
                 });
+            }
+            for (String[] s : screens) {
+                Emu.shell("wm size " + s[1]);
+                Emu.shell("wm density " + s[2]);
+                Emu.shell("settings put system font_scale " + s[3]);
+                Emu.sleep(4000);
                 step("title " + s[0], () -> {
                     TextLabActivity a = titles();
                     shot(s[0] + "-title");
@@ -70,6 +76,8 @@ public class PicksAwkwardTest extends RoomPicks {
                     shot(s[0] + "-music");
                     still(v);
                     View root = ui(() -> v.getWindow().getDecorView());
+                    View joy = (View) ui(() -> get(v, "joy"));
+                    check(ui(() -> visible(joy).width() == joy.getWidth()), s[0] + " music: Joybot's button is all there");
                     whole(s[0] + " music", root, "Use in Studio");
                     whole(s[0] + " music", root, "Share a video");
                     TextView share = shown(root, "Share a video");
@@ -108,7 +116,7 @@ public class PicksAwkwardTest extends RoomPicks {
                 check(ui(() -> !a.isFinishing() && box.getHeight() < a.getWindow().getDecorView().getHeight() / 4), "words: " + w.length() + " letters, the room stands and the box stays small");
             }
             shot("words-many");
-            ui(() -> { box.setText("KEEP"); return null; });
+            ui(() -> { box.requestFocus(); box.setText("KEEP"); return null; });
             Emu.sleep(1000);
             ui(() -> { a.recreate(); return null; });
             until(60_000, () -> Emu.resumed() instanceof TextLabActivity && Emu.resumed() != a);

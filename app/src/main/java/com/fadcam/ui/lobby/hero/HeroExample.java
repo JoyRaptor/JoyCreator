@@ -261,6 +261,15 @@ public final class HeroExample extends FrameLayout {
         }
     }
 
+    /** Nothing of it outside itself: the film moved up went over the room's name. */
+    @Override
+    protected void dispatchDraw(@NonNull Canvas c) {
+        int keep = c.save();
+        c.clipRect(0, 0, getWidth(), getHeight());
+        super.dispatchDraw(c);
+        c.restoreToCount(keep);
+    }
+
     /** Over the picture and under the words: a short darkening at the top, and dark behind the headline and the buttons. */
     @Override
     protected boolean drawChild(@NonNull Canvas c, @NonNull View child, long time) {

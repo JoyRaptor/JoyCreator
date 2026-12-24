@@ -227,7 +227,6 @@ final class ShareVideo {
         paint[0].run();
         ScrollView scroll = new ScrollView(a);
         scroll.addView(body);
-        scroll.setFocusable(false);                        // (with a keyboard plugged in it lit up as a grey box)
         boolean[] going = {false};
         AlertDialog d = StudioDialog.builder(a).kind(DialogKind.FORK)
                 .setTitle(R.string.vl_share_title)
@@ -242,6 +241,7 @@ final class ShareVideo {
         d.setOnDismissListener(x -> { if (asking == d) asking = null; });
         asking = d;
         d.show();
+        plain(scroll);
         SheetKit.label(d.getButton(AlertDialog.BUTTON_POSITIVE), a.getString(R.string.vl_share_go_tip));
     }
 
@@ -250,6 +250,12 @@ final class ShareVideo {
         String[] out = new String[ids.length];
         for (int i = 0; i < ids.length; i++) out[i] = a.getString(ids[i]);
         return out;
+    }
+
+    /** With a keyboard plugged in, the part that scrolls lit up as one grey box; the choices inside still light up one by one. */
+    private static void plain(@NonNull View v) {
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        for (Object at = v; at instanceof View; at = ((View) at).getParent()) ((View) at).setDefaultFocusHighlightEnabled(false);
     }
 
     private interface Pick { void at(int i); }
@@ -462,6 +468,7 @@ final class ShareVideo {
                 .create();
         card = d;
         d.show();
+        plain(scroll);
         SheetKit.label(d.getButton(AlertDialog.BUTTON_POSITIVE), on.getString(R.string.vl_share_hide_tip));
         SheetKit.label(d.getButton(AlertDialog.BUTTON_NEGATIVE), on.getString(R.string.vl_share_stop_tip));
         resting = true;

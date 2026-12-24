@@ -93,7 +93,10 @@ public final class SoundDrawerRoomTest {
                     if (turn == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT && over.bottom > floor + 2)
                         wrong.append(what).append(": ").append(over.bottom - floor).append(" px over the play bar; ");
                 }
-                assertTrue(what + ": room to use it (" + over.height() + " px)", over.height() > Look.app().getResources().getDisplayMetrics().density * 140);
+                if (Rect.intersects(over, Look.placeNow((View) Look.get(a, "btnPlayPause")))) wrong.append(what).append(": over the play button; ");
+                float dp = over.height() / Look.app().getResources().getDisplayMetrics().density;
+                if (dp < 200) wrong.append(what).append(": only ").append(Math.round(dp)).append(" dp high; ");
+                if (turn == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE && shown(close).size() != buttons) wrong.append(what).append(": the small window went blank; ");
             }
             Look.main(() -> drawer().hide());
             Look.sleep(1500);

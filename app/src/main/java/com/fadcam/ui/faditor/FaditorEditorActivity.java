@@ -38810,6 +38810,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         cfg.screenWidthDp, cfg.screenHeightDp, slackX, slackY)
                 : com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
                         cfg.screenWidthDp, slackX, slackY);
+        place = besideWindow(place);
         drawerPlace = place;
         android.widget.FrameLayout.LayoutParams lp =
                 (android.widget.FrameLayout.LayoutParams) objectDrawer.getLayoutParams();
@@ -38858,6 +38859,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int l = Math.round(shell.getLeft() + shell.getTranslationX());
         View picture = findViewById(R.id.player_container);        // the window may hold Puppet's buttons under it
         return new int[]{l, l + shell.getWidth(), Math.round(shell.getTop() + shell.getTranslationY() + picture.getBottom())};
+    }
+
+    /** {@code plain}, unless the picture is in its small window with room for a drawer beside it. */
+    @NonNull
+    private com.fadcam.ui.faditor.tools.DrawerPlace.Place besideWindow(@NonNull com.fadcam.ui.faditor.tools.DrawerPlace.Place plain) {
+        int[] b = floatingPictureBox();
+        return b == null ? plain : com.fadcam.ui.faditor.tools.DrawerPlace.chooseBesideWindow(
+                com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this),
+                getResources().getConfiguration().screenWidthDp, ((View) findViewById(R.id.editor_root).getParent()).getWidth(),
+                dp(com.fadcam.ui.faditor.tools.DrawerPlace.PANEL_DP), b[0], b[1], plain);
     }
 
     /** How far a side panel on {@code edge} stands in from the wall so it is beside the floating picture, not over it. */
@@ -38932,7 +38943,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             slackX = slot.getWidth() - pic.width();
             slackY = slot.getHeight() - pic.height();
         }
-        boolean side = com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this), widthDp, slackX, slackY)
+        boolean side = besideWindow(com.fadcam.ui.faditor.tools.DrawerPlace.choose(com.fadcam.ui.faditor.tools.DrawerPlace.mode(this), com.fadcam.ui.faditor.tools.DrawerPlace.column(this), widthDp, slackX, slackY))
                 != com.fadcam.ui.faditor.tools.DrawerPlace.Place.DROP;
         int mainEdge = com.fadcam.ui.faditor.tools.DrawerPlace.left(this) ? -1 : 1;
         boolean objBeside = objectDrawer != null && objectDrawer.isShowing() && objectDrawer.side() != 0;
@@ -39118,6 +39129,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** The close-up of a sound has buttons of its own: like the transcript it starts below such a drawer, or steps aside. */
     private void closeUpUnderTopDrawers() {
         if (soundDesk == null) return;
+        if (floatingPictureBox() != null) {     // it is in the small window, which stands above every drawer
+            com.fadcam.ui.faditor.transcript.WordBarRoom.give(soundDesk.closeUp(), 0);
+            return;
+        }
         com.fadcam.ui.faditor.transcript.WordBarRoom.give(soundDesk.closeUp(), dp(160),
                 objectDrawerOnTop ? objectDrawer : null,
                 wordBarOnTop() ? wordScrubDrawer : transitionBarOnTop() ? transitionPanel : null);
@@ -39619,7 +39634,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // locked. The phone's sound delay stays one tap away under it.
         tabs.add(moveTab(null, com.fadcam.ui.faditor.layers.TimedItem.ofAudioClip(ac)).withFooter(this::soundLateLink));
         // Like the visualizer's drawer, never down over the play bar (owner, 2026-10-16); the rest scrolls.
-        final View soundFloor = findViewById(R.id.timeline_grab_bar);
+        // On its side a phone has that bar at the top: nothing would be left of the drawer.
+        final View soundFloor = floatingPictureBox() == null ? findViewById(R.id.timeline_grab_bar) : null;
         for (com.fadcam.ui.faditor.tools.ObjectDrawer.Tab t : tabs) t.fitAbove(soundFloor);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         // JoyRaptor 2026-08-23: the ⇤/⇥ range CHIPS moved out of the bottom peek sheet and up here,

@@ -65,18 +65,24 @@ bool jb_endsAtRim(int kind) { return kind >= 0 && kind <= 3; }
 //    0.7072 * (1/hx + 1/hy) target px of them past the rim;
 //  - 1.5 target px more: the test is made once for each 2 x 2 block at its centre (0.7072 away), so the four pixels that
 //    share a derivative are kept or skipped together, and the kept ones are worked out exactly as before.
-void jb_tightBox(float s) {
+void jb_tightBox(float s, float ext) {
     v_tight = vec4(0.0);
     v_tightShift = 0.0;
     if (u_tightTip == 0 || a_live < 0.5 || u_taper != 0.0 || u_dualMode != 0 || a_sample.x > 0.5) return;
     if (!jb_endsAtRim(u_tipProfile) || (a_quadMeta.z > 0.0 && !jb_endsAtRim(u_tipProfileB))) return;
+    float a = clamp(a_contact.x, -1.0, 1.0);
+    vec2 axes = max(a_dab.z * vec2(a > 0.0 ? 1.0 - a : 1.0, a < 0.0 ? 1.0 + a : 1.0), vec2(max(u_minPx, 0.5) * 0.5));
     vec2 reach = vec2(1.0);
     if (a_quadMeta.y > 0.0 && a_quadMeta.w > 0.5) {
         if (a_quadMeta.w < 2.5) return;
         reach = max(max(abs(a_quad01.xy), abs(a_quad01.zw)), max(abs(a_quad23.xy), abs(a_quad23.zw)));
-    } else if (u_corner < 1.0) return;   // a star-shaped contour has no such bound on its slope
-    float a = clamp(a_contact.x, -1.0, 1.0);
-    vec2 axes = max(a_dab.z * vec2(a > 0.0 ? 1.0 - a : 1.0, a < 0.0 ? 1.0 + a : 1.0), vec2(max(u_minPx, 0.5) * 0.5));
+    } else {
+        if (u_corner < 1.0) return;   // a star-shaped contour has no such bound on its slope
+        // A razor with squarish corners: far out jb_superellipse's pow passes the largest float, and what it then paints is
+        // no longer nothing. Left as it is, to the pixel.
+        float far = (ext * 1.4143 + abs(a_pen.x) * a_dab.z) / min(axes.x, axes.y);
+        if (min(u_corner, 64.0) * log2(max(far, 1.0)) > 120.0) return;
+    }
     vec2 limit = axes * (reach + 0.72 / s * (1.0 / axes.x + 1.0 / axes.y) + 0.002) + 1.5 / s;
     vec2 dir = vec2(cos(a_dab.w), sin(a_dab.w));
     v_tight = vec4(dir / limit.x, vec2(-dir.y, dir.x) / limit.y);
@@ -136,5 +142,5 @@ void main() {
     v_quadMeta = a_quadMeta;
     v_color = a_color;
     v_sample = a_sample;
-    jb_tightBox(s);
+    jb_tightBox(s, ext);
 }

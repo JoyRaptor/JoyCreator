@@ -120,8 +120,7 @@ public final class AvatarPinNamesTest {
         Emu.sleep(900);
         AccessibilityNodeInfo box = null;
         for (int i = 0; i < 20 && box == null; i++) {
-            box = Emu.ins().getUiAutomation().getRootInActiveWindow() == null ? null
-                    : Emu.ins().getUiAutomation().getRootInActiveWindow().findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            box = box(Emu.ins().getUiAutomation().getRootInActiveWindow());
             Emu.sleep(200);
         }
         if (box == null) {
@@ -135,6 +134,15 @@ public final class AvatarPinNamesTest {
         shot("asking-" + (to.isEmpty() ? "none" : to));
         Emu.clickText("=" + room.getString(android.R.string.ok), 5000);
         Emu.sleep(1000);
+    }
+
+    private static AccessibilityNodeInfo box(AccessibilityNodeInfo n) {
+        if (n == null || "android.widget.EditText".contentEquals(String.valueOf(n.getClassName()))) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo b = box(n.getChild(i));
+            if (b != null) return b;
+        }
+        return null;
     }
 
     /** The chip with these words that sits under "Pin names" (a limb's pins are also buttons elsewhere on the card). */

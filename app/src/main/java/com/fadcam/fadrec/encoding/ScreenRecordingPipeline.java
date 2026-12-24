@@ -224,8 +224,12 @@ public class ScreenRecordingPipeline {
         }
     }
     private volatile boolean audioMuted = false;
-    /** The sound's thread and the pictures' both write to the file, and a new part replaces it. */
-    private final Object muxerLock = new Object();
+    private final TakeFile file = new TakeFile();
+    /**
+     * The phone's own sound is handed to us before its way to the speaker, but every app times its picture by when it is heard
+     * there: 73 ms later on a Note 9 (12-23), and much later over Bluetooth. 0 for a microphone.
+     */
+    private long onItsWayNanos;
     /** Samples the sound encoder puts in front: taken off, or the sound is late by them. In microseconds. */
     private long soundRunUpUs;
     /** Pictures were left out in a pause: what follows them can be shown only from the next whole one on. */
@@ -746,7 +750,7 @@ public class ScreenRecordingPipeline {
             
             // Calculate buffer size
             int minBufferSize = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat);
-            int bufferSize = minBufferSize * 2; // Double buffer for safety
+            int bufferSize = Math.max(minBufferSize * 2, sampleRate * 2);     // a second
             
             // Create AudioRecord based on audio source type
             if (Constants.AUDIO_SOURCE_INTERNAL.equals(audioSource)
@@ -769,6 +773,7 @@ public class ScreenRecordingPipeline {
                     .setBufferSizeInBytes(bufferSize)
                     .build();
                 
+                onItsWayNanos = 60_000_000L + ("Bluetooth".equals(com.fadcam.ui.faditor.audio.AudioLatency.activeRouteName(context)) ? 180_000_000L : 0);
                 FLog.d(TAG, "AudioRecord initialized with AudioPlaybackCapture (internal audio)");
             } else {
                 preferredMic = com.fadcam.media.Microphone.chosen(context);
@@ -819,7 +824,7 @@ public class ScreenRecordingPipeline {
                         .setSampleRate(rate)
                         .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
                         .build())
-                .setBufferSizeInBytes(least * 2)
+                .setBufferSizeInBytes(Math.max(least * 2, rate * 2))     // a second
                 .build();
         android.media.AudioDeviceInfo chosen = any ? null : preferredMic;
         if (chosen != null) {
@@ -1102,9 +1107,12 @@ public class ScreenRecordingPipeline {
                 // Muxer setup
                 MediaFormat newFormat = videoEncoder.getOutputFormat();
                 cachedVideoFormat = newFormat; // Cache for rollover
-                synchronized (muxerLock) {
+                file.lock.lock();
+                try {
                     videoTrackIndex = mediaMuxer.addTrack(newFormat);
                     tryStartMuxer();
+                } finally {
+                    file.lock.unlock();
                 }
 
             } else if (outputBufferIndex >= 0) {
@@ -1139,8 +1147,11 @@ public class ScreenRecordingPipeline {
                         awaitingKeyframeForRollover = false;
                         rolloverSegment();
                     }
-                    synchronized (muxerLock) {
+                    file.lock.lock();
+                    try {
                         if (muxerStarted) mediaMuxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                    } finally {
+                        file.lock.unlock();
                     }
                     picturesWritten++;
 
@@ -1183,8 +1194,11 @@ public class ScreenRecordingPipeline {
     private void writeHeld() {
         while (muxerStarted && !held.isEmpty()) {
             HeldPicture p = held.poll();
-            synchronized (muxerLock) {
+            file.lock.lock();
+            try {
                 mediaMuxer.writeSampleData(videoTrackIndex, p.data, p.info);
+            } finally {
+                file.lock.unlock();
             }
             picturesWritten++;
             segmentBytesWritten += p.info.size;
@@ -1224,7 +1238,7 @@ public class ScreenRecordingPipeline {
                         zeroAudioBuffer(audioBuffer, bytesRead);
                     }
                     audioBuffer.limit(bytesRead);
-                    queueAudioData(audioBuffer, bytesRead, mic.heardAt());
+                    queueAudioData(audioBuffer, bytesRead, mic.heardAt() + onItsWayNanos);
                 }
             }
             if (mic.endedInSilence() && !audioMuted) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
@@ -1357,6 +1371,13 @@ public class ScreenRecordingPipeline {
         });
     }
     
+    private void writeSound(ByteBuffer data, MediaCodec.BufferInfo info) {
+        if (!muxerStarted) return;
+        mediaMuxer.writeSampleData(audioTrackIndex, data, info);
+        segmentBytesWritten += info.size;
+        lastAudioSegmentBytes += info.size;
+    }
+
     /**
      * Drain audio encoder output
      */
@@ -1376,9 +1397,12 @@ public class ScreenRecordingPipeline {
             if (outputBufferIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                 MediaFormat newFormat = audioEncoder.getOutputFormat();
                 cachedAudioFormat = newFormat; // Cache for rollover
-                synchronized (muxerLock) {
+                file.lock.lock();
+                try {
                     audioTrackIndex = mediaMuxer.addTrack(newFormat);
                     tryStartMuxer();
+                } finally {
+                    file.lock.unlock();
                 }
                 
             } else if (outputBufferIndex >= 0) {
@@ -1392,13 +1416,7 @@ public class ScreenRecordingPipeline {
                     bufferInfo.presentationTimeUs = Math.max(0, bufferInfo.presentationTimeUs - soundRunUpUs);
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
-                    synchronized (muxerLock) {      // waits while a new part takes the old one's place
-                        if (muxerStarted) {
-                            mediaMuxer.writeSampleData(audioTrackIndex, outputBuffer, bufferInfo);
-                            segmentBytesWritten += bufferInfo.size;
-                            lastAudioSegmentBytes += bufferInfo.size;
-                        }
-                    }
+                    file.sound(outputBuffer, bufferInfo, this::writeSound);
                 }
                 
                 audioEncoder.releaseOutputBuffer(outputBufferIndex, false);
@@ -1450,8 +1468,11 @@ public class ScreenRecordingPipeline {
      * and starts writing to the new file. Encoders keep running without interruption.
      */
     private void rolloverSegment() {
-        synchronized (muxerLock) {
+        file.lock.lock();
+        try {
             rollOver();
+        } finally {
+            file.lock.unlock();
         }
     }
 
@@ -1624,6 +1645,7 @@ public class ScreenRecordingPipeline {
         drainVideoEncoder(true);
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
+            file.end(this::writeSound);
         }
         synchronized (encoderDrainLock) {
             if (!muxerStarted && videoTrackIndex >= 0 && !held.isEmpty()) {     // the sound never began: the film is kept without it

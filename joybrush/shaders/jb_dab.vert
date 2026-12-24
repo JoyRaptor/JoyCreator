@@ -17,6 +17,11 @@ uniform float u_scale;
 uniform float u_taper;
 uniform float u_minPx;
 uniform mediump int u_tipProfile;
+// L6-b: skip the empty part of a dab's square (v_tight). 0 or unset = every pixel of it is worked out, as before.
+uniform mediump int u_tightTip;
+uniform mediump int u_tipProfileB;
+uniform mediump int u_dualMode;
+uniform float u_corner;
 
 out vec2 v_offset;                       // this fragment's offset from the dab centre, px
 out vec2 v_dabCentre;                   // the dab centre in document px (the paper grain is sampled in canvas space)
@@ -46,6 +51,37 @@ layout(location = 12) in vec4 a_color; // resolved straight sRGB, enabled
 flat out vec4 v_color;
 layout(location = 13) in vec4 a_sample; // index+1, native width, native height, minPx
 flat out vec4 v_sample;
+// The tip's own two axes over the furthest a pixel can lie along each and still take paint; zero = no limit known.
+flat out vec4 v_tight;
+flat out float v_tightShift;             // the same for the anchor's shift, along the first axis
+
+// Exactly nothing past the rim: hard, linear and smooth. The bell curve's tail and a drawn curve's last value may not be.
+bool jb_endsAtRim(int kind) { return kind >= 0 && kind <= 3; }
+
+// A thin tip fills a small part of its square (a Ribbon about a twentieth) and each empty pixel cost as much as a painted
+// one. This gives the turned box outside which the coverage is exactly 0, wider than the paint and never narrower:
+//  - both contours are distances in units of the half-axes: past the box by L, the distance is at least 1 + L;
+//  - they change by at most a pixel's own length in those units, so the antialiasing band (half of fwidth) reaches at most
+//    0.7072 * (1/hx + 1/hy) target px of them past the rim;
+//  - 1.5 target px more: the test is made once for each 2 x 2 block at its centre (0.7072 away), so the four pixels that
+//    share a derivative are kept or skipped together, and the kept ones are worked out exactly as before.
+void jb_tightBox(float s) {
+    v_tight = vec4(0.0);
+    v_tightShift = 0.0;
+    if (u_tightTip == 0 || a_live < 0.5 || u_taper != 0.0 || u_dualMode != 0 || a_sample.x > 0.5) return;
+    if (!jb_endsAtRim(u_tipProfile) || (a_quadMeta.z > 0.0 && !jb_endsAtRim(u_tipProfileB))) return;
+    vec2 reach = vec2(1.0);
+    if (a_quadMeta.y > 0.0 && a_quadMeta.w > 0.5) {
+        if (a_quadMeta.w < 2.5) return;
+        reach = max(max(abs(a_quad01.xy), abs(a_quad01.zw)), max(abs(a_quad23.xy), abs(a_quad23.zw)));
+    } else if (u_corner < 1.0) return;   // a star-shaped contour has no such bound on its slope
+    float a = clamp(a_contact.x, -1.0, 1.0);
+    vec2 axes = max(a_dab.z * vec2(a > 0.0 ? 1.0 - a : 1.0, a < 0.0 ? 1.0 + a : 1.0), vec2(max(u_minPx, 0.5) * 0.5));
+    vec2 limit = axes * (reach + 0.72 / s * (1.0 / axes.x + 1.0 / axes.y) + 0.002) + 1.5 / s;
+    vec2 dir = vec2(cos(a_dab.w), sin(a_dab.w));
+    v_tight = vec4(dir / limit.x, vec2(-dir.y, dir.x) / limit.y);
+    v_tightShift = a_pen.x * a_dab.z / limit.x;
+}
 
 void main() {
     // Half-size that contains the tip at any rotation, plus an antialiasing margin
@@ -100,4 +136,5 @@ void main() {
     v_quadMeta = a_quadMeta;
     v_color = a_color;
     v_sample = a_sample;
+    jb_tightBox(s);
 }

@@ -7950,8 +7950,47 @@ class GlPaintEngine(
         val newest = requireNotNull(tileDabs.uniformsFrom)
         bindStrokeTarget()
         val buckets = tileDabs.take()
+        if (stampCheck && newest.color == null) stampRuns.add(buckets to newest)
         drawDabBuckets(buckets, newest)
         tileCheckpoints.mark { "stroke pass ${++strokePass}: ${buckets.size} tiles drawn, ${buckets.values.sumOf { it.size }} tile dabs, ${strokeTiles.size} stroke tiles" }
+    }
+
+    /** Bench: how the stroke's dabs are drawn (`jb_stamp_skip`): false = every pixel of a dab's square, as before (L6-b). */
+    fun benchStampSkip(on: Boolean) { stamp.skipEmpty = on }
+
+    /** Bench (`jb_stamp_check`): every stroke's dabs are drawn once more the other way at the lift and the tiles compared. */
+    @Volatile var stampCheck = false
+    @Volatile var stampChecked = 0
+    @Volatile var stampWrong = 0
+    private val stampRuns = ArrayList<Pair<Map<Long, List<Dab>>, Dab>>()
+
+    /** The stroke in hand against the same runs drawn into fresh tiles the other way; the fingerprints are exact. */
+    private fun checkStampStroke() {
+        val runs = stampRuns.toList(); stampRuns.clear()
+        if (!stampCheck || runs.isEmpty()) return
+        if (tileHasherEpoch != physicalContextEpoch) { tileHasher = null; tileHasherEpoch = physicalContextEpoch }
+        val hasher = tileHasher ?: TileHasher(size).also { tileHasher = it }
+        val keys = strokeTiles.keys.toList()
+        val drawn = IntArray(keys.size) { strokeTiles.getValue(keys[it]) }
+        val live = hasher.prints(drawn, BooleanArray(keys.size))
+        val was = stamp.skipEmpty
+        val made = ArrayList<Int>()
+        val other = try {
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, fbo)
+            for (k in keys) { val t = newStrokeTile(); made.add(t); strokeTiles[k] = t }
+            stamp.skipEmpty = !was
+            for ((buckets, newest) in runs) { bindStrokeTarget(); drawDabBuckets(buckets, newest) }
+            hasher.prints(made.toIntArray(), BooleanArray(keys.size))
+        } finally {
+            stamp.skipEmpty = was
+            for (i in keys.indices) strokeTiles[keys[i]] = drawn[i]
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            if (made.isNotEmpty()) GLES30.glDeleteTextures(made.size, made.toIntArray(), 0)
+        }
+        val wrong = if (live == null || other == null) keys.size else keys.indices.count { live[it] != other[it] }
+        stampChecked += keys.size; stampWrong += wrong
+        android.util.Log.i("JoyBrushPerf", "stampcheck: ${keys.size} tiles, ${runs.sumOf { r -> r.first.values.sumOf { it.size } }} tile dabs, " +
+            "$wrong differ; in all $stampChecked tiles, $stampWrong differ")
     }
 
     /** The stroke buffer as addDabs / addTuftStamps bind it: [fbo], tile viewport, premultiplied blending. */
@@ -7983,6 +8022,7 @@ class GlPaintEngine(
     private fun endStrokeInner(): Int {
         requireLocalPaint()
         paintWaitingTileStroke()
+        if (stampCheck) checkStampStroke()
         liveStrokeIdentity = null
         val layer = strokeLayer ?: return 0
         val options = wcSpec
@@ -10327,7 +10367,7 @@ class GlPaintEngine(
     }
 
     private fun releaseStrokeTiles() {
-        tileDabs.clear(); tileTufts.clear()
+        tileDabs.clear(); tileTufts.clear(); stampRuns.clear()
         var tipFailure: Throwable? = null
         try { endStampTipMasks() } catch (error: Throwable) { tipFailure = error }
         try {

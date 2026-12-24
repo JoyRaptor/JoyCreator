@@ -35,6 +35,12 @@ import java.nio.FloatBuffer
  */
 internal class StampPass(private val grains: GrainSource) {
 
+    /**
+     * L6-b: a dab's empty pixels (outside the tip's own turned box) are skipped, not worked out to nothing; the paint is the
+     * same to the bit. False draws every pixel of the dab's square, as until 2026-12-24 (bench, old beside new).
+     */
+    @Volatile var skipEmpty = true
+
     /** The grain pictures a pass binds: [GrainTextures] on the phone, a fake in the JVM tests. */
     interface GrainSource {
         /** The 1×1 texture bound wherever a picture is missing or off (never "paint everywhere"). */
@@ -128,6 +134,7 @@ internal class StampPass(private val grains: GrainSource) {
     fun setStrokeUniforms(gl: UniformSink, loc: (String) -> Int, look: StrokeLook, newest: Dab, targetPx: Int, scale: Float) {
         gl.uniform1f(loc("u_tileSize"), targetPx.toFloat())
         gl.uniform1f(loc("u_scale"), scale)
+        gl.uniform1i(loc("u_tightTip"), if (skipEmpty) 1 else 0)
         gl.uniform1f(loc("u_aspect"), look.tip.aspect)
         gl.uniform1f(loc("u_corner"), look.tip.corner)
         gl.uniform1f(loc("u_taper"), look.tip.taper)

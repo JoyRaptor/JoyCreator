@@ -118,7 +118,7 @@ public final class RecorderProofActivity extends Activity {
         if ("camera".equals(what)) {
             cameraWas = prefs.getString(Constants.PREF_CAMERA_SELECTION, null);
             prefs.edit().putString(Constants.PREF_CAMERA_SELECTION, com.fadcam.CameraType.FRONT.toString()).commit();
-            ContextCompat.startForegroundService(this, new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING));
+            ContextCompat.startForegroundService(this, new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING).putExtra("SURFACE", preview()));
         } else if ("voice".equals(what)) {
             voice = new VoiceoverRecorder();
             long before = System.nanoTime();
@@ -128,13 +128,28 @@ public final class RecorderProofActivity extends Activity {
         run();
     }
 
+    /** Somewhere for the camera to show its picture, as Capture's screen gives it: a resume without one films nothing (12-23). */
+    private android.view.Surface preview() {
+        if (shows == null) {
+            texture = new android.graphics.SurfaceTexture(false);
+            texture.setDefaultBufferSize(320, 240);
+            shows = new android.view.Surface(texture);
+        }
+        return shows;
+    }
+
+    private android.graphics.SurfaceTexture texture;
+    private android.view.Surface shows;
+
     private void pause(boolean yes) {
         if (!on) return;
         boolean camera = "camera".equals(what);
         Log.i(TAG, (yes ? "PAUSE" : "RESUME") + " asked " + System.nanoTime());
-        startService(new Intent(this, camera ? RecordingService.class : ScreenRecordingService.class).setAction(camera
+        Intent i = new Intent(this, camera ? RecordingService.class : ScreenRecordingService.class).setAction(camera
                 ? yes ? Constants.INTENT_ACTION_PAUSE_RECORDING : Constants.INTENT_ACTION_RESUME_RECORDING
-                : yes ? Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING : Constants.INTENT_ACTION_RESUME_SCREEN_RECORDING));
+                : yes ? Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING : Constants.INTENT_ACTION_RESUME_SCREEN_RECORDING);
+        if (camera && !yes) i.putExtra("SURFACE", preview());
+        startService(i);
     }
 
     /** When each click is meant, in ms after the sound began: never twice the same gap, so it lines up in one way only. */

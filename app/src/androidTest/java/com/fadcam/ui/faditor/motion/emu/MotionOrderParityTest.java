@@ -275,7 +275,9 @@ public final class MotionOrderParityTest {
         double choicesBefore = MotionFootageTransitionTest.differs(fadeBefore, cutBefore);
         double faded = MotionFootageTransitionTest.differs(fade, fadeBefore);
         double off = MotionFootageTransitionTest.differs(preview, fade);
-        String log = "order-parity-caption-fade: at 1800 fade vs none " + pct(fadeShows) + "%, cut vs none "
+        // The words alone (STU-1tn): over the whole frame, words four times too faint are under 3%.
+        double words = MotionFootageTransitionTest.differs(wordsOf(preview), wordsOf(fade));
+        String log = "order-parity-caption-fade: the words, preview vs export " + pct(words) + "%; at 1800 fade vs none " + pct(fadeShows) + "%, cut vs none "
                 + pct(cutShows) + "%; at 1300 captions vs none " + pct(captionsBefore) + "%, fade vs cut "
                 + pct(choicesBefore) + "%; preview vs export at 1800 " + pct(off) + "% (fault " + MotionEmu.fault() + ")";
         MotionEmu.log(log);
@@ -284,6 +286,13 @@ public final class MotionOrderParityTest {
         assertTrue("ended at the cut, the outgoing captions are gone in the blend: " + log, cutShows < 0.003);
         assertTrue("faded, a quarter of them is still there at 1800 ms: " + log, fadeShows > 0.002);
         assertTrue("paused in the blend with the fade, the preview draws the export's frame: " + log, off < 0.03);
+        assertTrue("and its words are as strong: " + log, words < 0.03);
+    }
+
+    /** The part of the frame the captions are in ({@link #captionOverlapProject}). */
+    private static Bitmap wordsOf(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        return Bitmap.createBitmap(b, w * 3 / 10, h * 3 / 4, w * 4 / 10, h / 5);
     }
 
     /** The film twice, overlapping by a 400 ms dissolve; the first clip carries words, captioned when {@code captions}. */

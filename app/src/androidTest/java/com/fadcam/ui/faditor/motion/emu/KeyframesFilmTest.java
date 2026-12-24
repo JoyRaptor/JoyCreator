@@ -9,7 +9,6 @@ import android.graphics.Color;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.HandlerThread;
 
 import androidx.annotation.NonNull;
 import androidx.media3.transformer.ExportResult;
@@ -130,13 +129,11 @@ public final class KeyframesFilmTest {
 
     /** The project through Studio's own film export (in one piece: joining parts needs FFmpeg, which this emulator cannot run). */
     static File export(Context app, FaditorProject p) throws Exception {
-        HandlerThread thread = new HandlerThread("keyframes-export");
-        thread.start();
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> path = new AtomicReference<>();
         AtomicReference<Exception> error = new AtomicReference<>();
-        try {
-            new Handler(thread.getLooper()).post(() -> {
+        // On the main thread, as in the app: from another one its progress cannot be read, nor a stall name itself.
+            new Handler(android.os.Looper.getMainLooper()).post(() -> {
                 ExportManager m = new ExportManager(app, SharedPreferencesManager.getInstance(app));
                 m.setExportListener(new ExportManager.ExportListener() {
                     @Override public void onExportStarted(@NonNull String outputPath) {}
@@ -156,9 +153,6 @@ public final class KeyframesFilmTest {
                 m.export(p);
             });
             assertTrue("the film exports in time", done.await(600, TimeUnit.SECONDS));
-        } finally {
-            thread.quitSafely();
-        }
         if (error.get() != null) throw error.get();
         String q = path.get().startsWith("file://") ? Uri.parse(path.get()).getPath() : path.get();
         File f = new File(q);

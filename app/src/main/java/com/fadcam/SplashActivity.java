@@ -3,22 +3,18 @@ package com.fadcam;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.widget.ImageView;
 
 import com.fadcam.ui.WatchMainActivity;
 import com.fadcam.utils.RuntimeCompat;
 
 /**
- * Simple splash screen activity showing the Joy Creator logo centered.
- * Uses a short delay, then routes to the appropriate main activity:
+ * What the app's icon opens. Android draws this screen's window background, the Joy Creator logo, the moment the icon is
+ * tapped, before any of the app has run; this screen adds nothing and waits for nothing (it held the lobby back by a flat
+ * 800 ms until 12-23). It routes to the right main activity:
  * - Wear OS: {@link WatchMainActivity} (minimal watch UI)
  * - Phone/tablet: {@link MainActivity}
  */
 public class SplashActivity extends Activity {
-    private static final long SPLASH_DELAY_MS = 800; // short, just to show logo
-
     /** On the screen this opens: true when a person tapped the app's icon (its own intent no longer says so). */
     public static final String EXTRA_FROM_ICON = "from_icon";
 
@@ -31,17 +27,11 @@ public class SplashActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_splash);
-        ImageView iv = findViewById(R.id.splash_image);
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            Class<?> destination = RuntimeCompat.shouldUseWatchUi(SplashActivity.this)
-                    ? WatchMainActivity.class
-                    : MainActivity.class;
-            startActivity(new Intent(SplashActivity.this, destination)
-                    .putExtra(EXTRA_FROM_ICON, fromIcon(getIntent())));
-            // Apply fade transition instead of default activity animation
-            overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-            finish();
-        }, SPLASH_DELAY_MS);
+        com.fadcam.ui.lobby.LobbyMemory.warm(this);
+        Class<?> destination = RuntimeCompat.shouldUseWatchUi(this) ? WatchMainActivity.class : MainActivity.class;
+        startActivity(new Intent(this, destination).putExtra(EXTRA_FROM_ICON, fromIcon(getIntent())));
+        // The logo stays up until the app's own first picture is ready to take its place: no blank and no slide between.
+        overridePendingTransition(0, 0);
+        finish();
     }
 }

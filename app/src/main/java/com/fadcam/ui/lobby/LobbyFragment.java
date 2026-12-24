@@ -224,7 +224,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
         iconFont = ResourcesCompat.getFont(requireContext(), R.font.materialicons);
         projectStorage = new ProjectStorage(requireContext());
-        // Paint the first frame from the last read (if any); onResume reads again off the main thread.
+        // Paint the first frame from the last read (if any), this run's or the last one's; onResume reads again off the main thread.
+        rowSays = null;
+        recall();
         if (lastProjects != null) projects = lastProjects;
         if (lastDrawings != null) drawings = lastDrawings;
         if (lastRecents != null) { recents = lastRecents; recentsComplete = true; }
@@ -838,9 +840,17 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // Nothing is drawn any differently.
         com.fadcam.ui.TouchDelegates.growChildren(marquee);
 
-        marquee.post(() -> {
-            centreOnActive();
-            layoutMarquee();
+        // Dressed once it is laid out and before it is drawn: posted, its first picture was every room's name at full size (12-23).
+        final android.view.ViewTreeObserver watched = marquee.getViewTreeObserver();
+        watched.addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                if (marquee != null && marquee.getChildCount() > 0 && marquee.getChildAt(0).getWidth() == 0 && marquee.isShown()) return true;
+                if (watched.isAlive()) watched.removeOnPreDrawListener(this);
+                else if (marquee != null) marquee.getViewTreeObserver().removeOnPreDrawListener(this);
+                centreOnActive();
+                layoutMarquee();
+                return true;
+            }
         });
 
         if (marqueeScroll != null && marqueeScroll.getTag(R.id.lobby_marquee) == null) {
@@ -1025,6 +1035,8 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** Last weight applied, so the axis is only rewritten when it actually changes. */
     private static final int WEIGHT_TAG = R.id.lobby_marquee_weight;
 
+    private static final android.util.SparseArray<Typeface> WEIGHTS = new android.util.SparseArray<>();
+
     private void setWeight(TextView t, int weight) {
         // Quantised to 20 units. The axis is imperceptible at finer steps and re-shaping the
         // glyph run is the one part of this loop that is not free.
@@ -1033,7 +1045,13 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         if (prev instanceof Integer && (Integer) prev == q) return;
         t.setTag(WEIGHT_TAG, q);
         if (android.os.Build.VERSION.SDK_INT >= 26) {
-            t.getPaint().setFontVariationSettings("'wght' " + q);
+            // Each weight is a font of its own to make (110 ms for the strip's first picture on a slow phone): made once, for all.
+            Typeface made = WEIGHTS.get(q);
+            if (made != null) {
+                t.getPaint().setTypeface(made);
+            } else if (t.getPaint().setFontVariationSettings("'wght' " + q)) {
+                WEIGHTS.put(q, t.getPaint().getTypeface());
+            }
             t.invalidate();
         } else {
             Type.display(t, q >= 550 ? Type.BLACK : Type.EXTRA_LIGHT);
@@ -1298,7 +1316,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         heroTag.setVisibility(hasContent ? View.VISIBLE : View.GONE);
 
         heroEmpty.setVisibility(hasContent ? View.GONE : View.VISIBLE);
-        heroEmpty.setText(r.emptyCopy == null ? "" : r.emptyCopy);
+        // Before the first read there is nothing to say: "Nothing edited yet" told someone with fifty projects they were gone.
+        boolean unread = r.id == ROOM_STUDIO && lastProjects == null || r.id == ROOM_JOYBRUSH && lastDrawings == null;
+        heroEmpty.setText(r.emptyCopy == null || unread ? "" : r.emptyCopy);
 
         // THE WASH — and what it must NOT do.
         //
@@ -1763,6 +1783,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
     private void paintRecents() {
         if (recentsRow == null) return;
+        // The same cards again (each read of the phone ends here): left standing, not taken down and slid in anew.
+        String says = rowSays();
+        if (says != null && says.equals(rowSays)) { paintLibraryCount(); return; }
+        rowSays = says;
         recentsRow.removeAllViews();
         drawingRowShown = !rooms.isEmpty() && room().id == ROOM_JOYBRUSH;
         View door = getView() == null ? null : getView().findViewById(R.id.lobby_library_door);
@@ -1792,9 +1816,9 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
         if (recents.isEmpty()) {
             // Not read yet: say nothing rather than "Nothing yet", which may be false a moment later.
-            if (!recentsComplete) return;
+            // Its line is kept free, so the buttons under it stay where they are when it comes.
             TextView none = new TextView(requireContext());
-            none.setText(folderAway ? R.string.library_empty_away : R.string.lobbyv2_nothing_yet);
+            none.setText(!recentsComplete ? "" : getString(folderAway ? R.string.library_empty_away : R.string.lobbyv2_nothing_yet));
             none.setTextColor(DIMMER);
             none.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
             none.setPadding(0, dp(16), 0, dp(16));
@@ -1802,9 +1826,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             return;
         }
 
-        // DR2-c: the newest of each kind gets a slot (Settings can put back the old "newest ten").
-        List<Recent> shown = RecentSlots.pick(recents, RecentSlots.CAP, r -> slotOf(r.kind),
-                RecentsPrefs.mode(requireContext()));
+        List<Recent> shown = shownRecents();
         for (int i = 0; i < shown.size(); i++) {
             View card = recentCard(shown.get(i));
             recentsRow.addView(card);
@@ -1826,6 +1848,115 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             case CHARACTER: return com.fadcam.studiokit.R.drawable.ic_room_avatar;
             case PROJECT:   return com.fadcam.studiokit.R.drawable.ic_room_studio;
             default:        return 0;
+        }
+    }
+
+    /** What {@link #paintRecents} would put in the row, as words: the row that says the same is not painted again. Null: paint it. */
+    @Nullable
+    private String rowSays() {
+        if (rooms.isEmpty() || room().id == ROOM_JOYBRUSH || recents.isEmpty()) return null;
+        StringBuilder s = new StringBuilder();
+        for (Recent r : shownRecents()) {
+            if (r.thumbUri != null && UNREADABLE.contains(r.thumbUri)) return null;      // try its picture again
+            s.append(r.kind).append('|').append(r.name).append('|').append(ago(r.when)).append('|').append(r.thumbUri).append('|').append(r.sheet)
+                    .append('|').append(r.projectId).append('|').append(r.drawingFile).append('|').append(r.image);
+            // a drawing's picture is written again in place
+            if (r.thumbUri != null && r.thumbUri.startsWith("/")) s.append('|').append(new File(r.thumbUri).lastModified());
+            if (r.projectId != null) s.append('|').append(com.fadcam.joyfolder.studio.StudioMirror.outside(requireContext(), r.projectId) != null);
+            if (r.libraryItem != null) s.append('|').append(r.libraryItem.key).append(r.libraryItem.modified);
+            s.append('\n');
+        }
+        return s.toString();
+    }
+
+    @Nullable private String rowSays;
+    /** Pictures that would not open the last time they were tried. */
+    private static final java.util.Set<String> UNREADABLE = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /** DR2-c: the newest of each kind gets a slot (Settings can put back the old "newest ten"). */
+    @NonNull
+    private List<Recent> shownRecents() {
+        return RecentSlots.pick(recents, RecentSlots.CAP, r -> slotOf(r.kind), RecentsPrefs.mode(requireContext()));
+    }
+
+    // ── the lobby as it was last seen (LobbyMemory) ─────────────────────────
+
+    /** The first lobby of this run of the app starts from the last one of the run before. */
+    private void recall() {
+        if (lastProjects != null || lastDrawings != null || lastRecents != null) return;
+        LobbyNote n = LobbyMemory.last(requireContext());
+        if (n == null) return;
+        List<ProjectStorage.ProjectSummary> p = new ArrayList<>();
+        for (LobbyNote.Project x : n.projects) p.add(new ProjectStorage.ProjectSummary(x.id, x.name, x.created, x.modified, x.video, x.cover));
+        List<cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing> d = new ArrayList<>();
+        for (LobbyNote.Drawing x : n.drawings) {
+            d.add(new cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing(x.file, x.name, x.modified, x.thumb, null));
+        }
+        List<Recent> cards = new ArrayList<>(), parts = new ArrayList<>();
+        for (LobbyNote.Card c : n.cards) {
+            Recent r;
+            if (c.part != null) {
+                r = partRecent(c.part);
+                parts.add(r);
+            } else {
+                Kind k;
+                try { k = Kind.valueOf(c.kind); } catch (IllegalArgumentException other) { continue; }
+                int[] g = gradOf(k);
+                r = new Recent(c.name, k, c.thumb, c.when, g[0], g[1], c.project);
+                r.drawingFile = c.drawing;
+                r.image = c.image;
+                r.category = c.category;
+            }
+            cards.add(r);
+        }
+        lastProjects = p;
+        lastDrawings = d;
+        lastRecents = cards;
+        partRecents = parts;
+        libraryItems = n.libraryItems;
+        folderAway = n.folderAway;
+        filmed = n.filmed;
+    }
+
+    /** Puts the lobby away as it shows now, for the next start of the app. */
+    private void remember() {
+        if (!recentsComplete || lastProjects == null || lastDrawings == null || !isAdded()) return;
+        LobbyNote n = new LobbyNote();
+        for (ProjectStorage.ProjectSummary p : lastProjects) {
+            LobbyNote.Project x = new LobbyNote.Project();
+            x.id = p.id; x.name = p.name; x.created = p.createdAt; x.modified = p.lastModified; x.video = p.videoUri; x.cover = p.coverUri;
+            n.projects.add(x);
+        }
+        for (cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing d : lastDrawings) {
+            LobbyNote.Drawing x = new LobbyNote.Drawing();
+            x.file = d.file; x.name = d.name; x.modified = d.modified; x.thumb = d.thumbPath;
+            n.drawings.add(x);
+        }
+        for (Recent r : shownRecents()) {
+            LobbyNote.Card c = new LobbyNote.Card();
+            c.kind = r.kind.name(); c.name = r.name; c.thumb = r.thumbUri; c.when = r.when; c.project = r.projectId;
+            c.drawing = r.drawingFile; c.image = r.image; c.category = r.category; c.part = r.libraryItem;
+            n.cards.add(c);
+        }
+        n.libraryItems = libraryItems;
+        n.folderAway = folderAway;
+        n.filmed = filmed;
+        final android.content.Context app = requireContext().getApplicationContext();
+        DATA_IO.execute(() -> LobbyMemory.keep(app, n));
+    }
+
+    /** The colours of a card's cut corner: the room it was made in. */
+    @NonNull
+    private int[] gradOf(@NonNull Kind k) {
+        switch (k) {
+            case PROJECT: return new int[]{G_STUDIO_A, G_STUDIO_B};
+            case DRAWING: {
+                cc.joycreator.joybrush.android.Palette jb = cc.joycreator.joybrush.android.JbColors.palette(requireContext());
+                return new int[]{jb.getRoomStart(), jb.getRoomEnd()};
+            }
+            case SCREEN: case RECORDING: return new int[]{G_CAPTURE_A, G_CAPTURE_B};
+            case STREAM: return new int[]{G_SOUND_A, G_SOUND_B};
+            default: return new int[]{G_LIBRARY_A, G_LIBRARY_B};
         }
     }
 
@@ -1877,6 +2008,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 recents = withParts(recents);
                 lastRecents = recents;
                 paintRecents();
+                remember();
             }
             paintLibraryCount();
             if (!rooms.isEmpty() && (room().id == ROOM_SPRITE || room().id == ROOM_AVATAR
@@ -2238,6 +2370,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                 lastRecents = recents;
                 paintRecents();
                 paintBotLine();
+                remember();
             });
         });
     }
@@ -2912,15 +3045,20 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     /** Read off the main thread on every resume (reloadAsync): paintHero runs on every marquee tick and must not touch the disk. */
     private List<cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing> drawings = new ArrayList<>();
 
+    /** When each drawing's picture was last written, at the last read. Only {@link #DATA_IO} touches it. */
+    private static final java.util.Map<String, Long> DRAWN_AT = new java.util.HashMap<>();
+
     @NonNull
     private static List<cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing> readDrawings(
             @NonNull android.content.Context app) {
         try {
             List<cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing> out =
                     new ArrayList<>(cc.joycreator.joybrush.android.library.DrawingLibrary.list(app));
-            // A thumbnail is redrawn in place as the drawing changes: forget the old picture.
+            // A thumbnail is redrawn in place as the drawing changes: forget the old picture when it was.
             for (cc.joycreator.joybrush.android.library.DrawingLibrary.Drawing d : out) {
-                if (d.thumbPath != null) THUMBS.remove(d.thumbPath);
+                if (d.thumbPath == null) continue;
+                Long at = new File(d.thumbPath).lastModified();
+                if (!at.equals(DRAWN_AT.put(d.thumbPath, at))) THUMBS.remove(d.thumbPath);
             }
             return out;
         } catch (Exception e) {
@@ -3029,6 +3167,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
     public static int trimMemory() {
         int n = THUMBS.size();
         THUMBS.evictAll();
+        LobbyMemory.trim();
         return n;
     }
 
@@ -3043,11 +3182,17 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
 
         Bitmap cached = THUMBS.get(uriString);
         if (cached != null) { target.setImageBitmap(cached); if (shown != null) shown.run(); return; }
+        Bitmap last = LobbyMemory.picture(uriString);
+        if (last != null) target.setImageBitmap(last);      // last time's small copy, until the real one is read
 
+        final boolean big = target == heroArt;
+        final android.content.Context app = requireContext().getApplicationContext();
         THUMB_IO.execute(() -> {
             Bitmap bmp = decodeFrame(uriString);
-            if (bmp == null) return;
+            if (bmp == null) { UNREADABLE.add(uriString); return; }
+            UNREADABLE.remove(uriString);
             THUMBS.put(uriString, bmp);
+            LobbyMemory.keepPicture(app, uriString, bmp, big);
             ui.post(() -> {
                 if (!isAdded()) return;
                 // The row recycles nothing, but the hero DOES change while a decode is in

@@ -3,6 +3,17 @@
 <resources>
     <item name="tla_earlier" type="id" />
     <item name="tla_later" type="id" />
+    <item name="tla_front_earlier" type="id" />
+    <item name="tla_front_later" type="id" />
+    <item name="tla_end_earlier" type="id" />
+    <item name="tla_end_later" type="id" />
+    <item name="tla_hide" type="id" />
+    <item name="tla_lock" type="id" />
+    <item name="tla_mute" type="id" />
+    <item name="tla_blend" type="id" />
+    <item name="tla_kind" type="id" />
+    <item name="tla_longer" type="id" />
+    <item name="tla_shorter" type="id" />
     <item name="tla_split" type="id" />
     <item name="tla_delete" type="id" />
     <item name="tla_next_cut" type="id" />
@@ -28,6 +39,7 @@
 
     <string name="tla_film_clip">Film clip %1$d of %2$d</string>
     <string name="tla_film_gap">Black gap, film clip %1$d of %2$d</string>
+    <string name="tla_blend">Transition, %1$s, %2$s long, between film clips %3$d and %4$d</string>
     <string name="tla_captions">Captions</string>
     <string name="tla_when">Starts at %1$s, %2$s long</string>
     <plurals name="tla_together">
@@ -40,6 +52,20 @@
     <string name="tla_do_pick">pick</string>
     <string name="tla_do_earlier">Earlier</string>
     <string name="tla_do_later">Later</string>
+    <string name="tla_do_front_earlier">Start earlier</string>
+    <string name="tla_do_front_later">Start later</string>
+    <string name="tla_do_end_earlier">End earlier</string>
+    <string name="tla_do_end_later">End later</string>
+    <string name="tla_do_hide">Hide</string>
+    <string name="tla_do_show">Show</string>
+    <string name="tla_do_lock">Lock</string>
+    <string name="tla_do_unlock">Unlock</string>
+    <string name="tla_do_mute">Mute</string>
+    <string name="tla_do_unmute">Sound on</string>
+    <string name="tla_do_blend">Add a transition after it</string>
+    <string name="tla_do_kind">Change the kind</string>
+    <string name="tla_do_longer">Longer</string>
+    <string name="tla_do_shorter">Shorter</string>
     <string name="tla_do_split">Split at the playhead</string>
     <string name="tla_do_delete">Delete</string>
     <string name="tla_do_next_cut">Next cut</string>
@@ -57,6 +83,10 @@
     </plurals>
     <string name="tla_said_no_earlier">No room to go earlier</string>
     <string name="tla_said_no_later">No room to go later</string>
+    <string name="tla_said_no_further">It cannot go further that way</string>
+    <string name="tla_said_shown">Shown</string>
+    <string name="tla_said_unlocked">Unlocked</string>
+    <string name="tla_said_unmuted">Sound on</string>
     <string name="tla_said_split">Split in two</string>
     <string name="tla_said_deleted">Deleted</string>
     <string name="tla_said_no_more">No more that way</string>

@@ -44,6 +44,12 @@ public final class MicReader {
     /** Tests only: how often a microphone was opened again. */
     public static volatile int reopenedForTest;
 
+    /** Tests only: a sound given in place of the microphone's, so a phone can be tried without a loudspeaker. */
+    public interface Feed { int give(byte[] out, int at, int room, int bytesPerSecond, int frame); }
+
+    /** Only debug builds look at it. */
+    @Nullable public static volatile Feed feedForTest;
+
     @Nullable private AudioRecord mic;
     private final int bytesPerSecond, frame;
     @Nullable private final Opener opener;
@@ -137,6 +143,8 @@ public final class MicReader {
     public boolean endedInSilence() { return told; }
 
     private int take(byte[] out, int at, int room) {
+        Feed f = com.fadcam.BuildConfig.DEBUG ? feedForTest : null;
+        if (f != null) return f.give(out, at, room, bytesPerSecond, frame);
         AudioRecord m = mic;
         if (m == null || forTest != NORMAL) return 0;
         try {

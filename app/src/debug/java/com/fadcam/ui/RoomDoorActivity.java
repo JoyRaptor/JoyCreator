@@ -43,6 +43,12 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("field-take".equals(room)) {
+            // FLD-a / FLD-c / FLD-g: --es do begin|feed|cam-on|...|end drives the real recorders with a test sound (FieldTakeProbe).
+            com.fadcam.services.FieldTakeProbe.run(getApplicationContext(), getIntent());
+            finish();
+            return;
+        }
         if ("keep-sound".equals(room) || "keep-frame".equals(room)) {
             // LIB-m1 / LIB-m2 on a phone without screen reading: --es rel "<folder path of a video>" and --es as m4a|mp3
             // (keep-sound) or png|jpg with --el ms <moment> (keep-frame). The same VideoKeepRun call the Library sheet,

@@ -1,5 +1,7 @@
 package cc.joycreator.joybrush.core.doc
 
+import kotlin.concurrent.Volatile
+
 /**
  * Creating and checking documents: the little bit of logic that `document.json` cannot hold.
  *
@@ -50,8 +52,20 @@ object DocOps {
         )
     }
 
+    /**
+     * The last document found sound. One step along a frame strip checked the same document five times and every played
+     * frame once more: 7 ms a step for 300 frames on ten layers on a fast computer. Documents never change once made, and
+     * two that share their parts compare at once.
+     */
+    @Volatile private var lastSound: JbDocument? = null
+
     /** Every problem found (empty = valid). One message per problem, never a crash. */
     fun validate(doc: JbDocument): List<String> {
+        if (doc == lastSound) return emptyList()
+        return problems(doc).also { if (it.isEmpty()) lastSound = doc }
+    }
+
+    private fun problems(doc: JbDocument): List<String> {
         val out = ArrayList<String>()
 
         // 1 — is this even a Joy Brush document, and can this build understand it?

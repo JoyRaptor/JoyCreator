@@ -538,7 +538,7 @@ public class FloatingWebcamService extends Service {
         java.util.List<AvatarLibrary.Entry> entries = AvatarLibrary.list(this);
         if (entries.isEmpty()) {
             JoyToast.selectFirst(this,
-                    "No saved avatars — Avatar Studio → Library ⇪ to add one",
+                    getString(com.fadcam.R.string.webcam_no_avatars),
                     android.widget.Toast.LENGTH_SHORT).show();
             return;
         }

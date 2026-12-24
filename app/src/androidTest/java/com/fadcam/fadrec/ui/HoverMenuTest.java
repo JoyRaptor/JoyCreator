@@ -193,6 +193,24 @@ public class HoverMenuTest extends HoverCase {
         assertTrue("LOST: the bar drags by its body and the tab goes along: " + tab + " > " + tab2, tab2.top - tab.top > rig.h * 0.05f);
     }
 
+    @Test @Covers({"M7", "T2"}) public void menuDrags() {
+        if (rig.fan) return;        // the fan leaves by itself; its tab is what you move
+        rig.openMenu();
+        Rect tab = rig.place(C.TAB), menu = rig.place(C.MENU), row = rig.place(C.WEBCAM_ROW);
+        String off = rig.words(C.WEBCAM_STATE);
+        float x = row.left + row.width() * 0.4f;
+        drag(x, row.exactCenterY(), x - rig.w * 0.12f, row.exactCenterY() + rig.h * 0.02f);
+        Rect menu2 = rig.place(C.MENU), tab2 = rig.place(C.TAB);
+        assertTrue("LOST: the menu drags by its body: " + menu + " > " + menu2, !menu.equals(menu2) || !tab.equals(tab2));
+        assertTrue("a drag is not a press", !FloatingWebcamService.isRunning && off.equals(rig.words(C.WEBCAM_STATE)));
+        drag(x, row.exactCenterY(), rig.w * 0.05f, row.exactCenterY());
+        Rect tab3 = rig.place(C.TAB);
+        assertTrue("LOST: the tab goes along: " + tab + " > " + tab3, tab3.left < tab.left - rig.w * 0.2f);
+        rig.shot("08_menu_dragged");
+        rig.closeMenu();
+        rig.openMenu();
+    }
+
     @Test @Covers("M1") public void webcamRow() {
         rig.openMenu();
         String off = rig.words(C.WEBCAM_STATE);

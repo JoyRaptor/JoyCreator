@@ -43,7 +43,7 @@ public class ProjectNamingDialogActivity extends Activity {
         currentDescription = intent.getStringExtra("currentDescription");
         
         if (currentProjectName == null || currentProjectName.isEmpty()) {
-            currentProjectName = "Untitled Project";
+            currentProjectName = getString(R.string.untitled_project);
         }
         
         if (currentDescription == null) {
@@ -116,7 +116,7 @@ public class ProjectNamingDialogActivity extends Activity {
             
             // Validate name (must not be empty)
             if (newName.isEmpty()) {
-                newName = "Untitled Project";
+                newName = getString(R.string.untitled_project);
             }
             
             // Send broadcast with new name and description (will be sanitized by receiver)

@@ -254,6 +254,35 @@ public class HoverDrawTest extends HoverCase {
         until("Delete removes the text", 6000, () -> only(TextObject.class) == null);
     }
 
+    @Test @Covers("O13") public void backgroundBehindTheWords() {
+        for (android.graphics.Paint.Align a : android.graphics.Paint.Align.values()) {
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(1200, 400, android.graphics.Bitmap.Config.ARGB_8888);
+            TextObject t = new TextObject("HH", 600, 200);
+            t.setFontSize(80);
+            t.setTextColor(Color.RED);
+            t.setAlignment(a);
+            t.setMaxWidth(900);
+            t.setHasBackground(true);
+            t.setBackgroundColor(Color.BLUE);
+            t.draw(new android.graphics.Canvas(b), new android.graphics.Matrix());
+            int words0 = -1, words1 = -1, back0 = -1, back1 = -1;
+            for (int x = 0; x < b.getWidth(); x++) {
+                boolean word = false, back = false;
+                for (int y = 0; y < b.getHeight(); y++) {
+                    int c = b.getPixel(x, y);
+                    word |= Color.red(c) > 200;
+                    back |= Color.blue(c) > 200;
+                }
+                if (word) { if (words0 < 0) words0 = x; words1 = x; }
+                if (back) { if (back0 < 0) back0 = x; back1 = x; }
+            }
+            String at = a + ": words " + words0 + ".." + words1 + ", background " + back0 + ".." + back1;
+            assertTrue("no words, " + at, words0 > 0 && back0 > 0);
+            assertTrue("LOST: the background is behind the words, " + at, back0 < words0 && back1 > words1
+                    && Math.abs((back0 + back1) - (words0 + words1)) < 16);
+        }
+    }
+
     @Test @Covers("O4") public void shapes() {
         rig.drawingOn();
         int[] shape = {R.id.btnShapeRectangle, R.id.btnShapeCircle, R.id.btnShapeArrow, R.id.btnShapeTriangle, R.id.btnShapeStar, R.id.btnShapeLine};

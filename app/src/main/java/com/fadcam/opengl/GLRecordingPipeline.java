@@ -137,7 +137,7 @@ public class GLRecordingPipeline {
     private FileDescriptor currentOutputFd;
     private boolean muxerStarted = false;
     // --- Dashcam splitting additions ---
-    private long segmentBytesWritten = 0L; // Bytes written in current segment (video+audio)
+    private volatile long segmentBytesWritten = 0L; // Bytes written in current segment (video+audio)
     private boolean askedAtLimit;
     private static final double ROLLOVER_PREEMPT_THRESHOLD_RATIO = 0.95; // Request keyframe early
     private boolean pendingRollover = false; // Threshold near, waiting for keyframe
@@ -1022,7 +1022,6 @@ public class GLRecordingPipeline {
                             encodedData.position(bufferInfo.offset);
                             encodedData.limit(bufferInfo.offset + bufferInfo.size);
                             writeSample(videoTrackIndex, encodedData, bufferInfo);
-                            segmentBytesWritten += bufferInfo.size;
                         } catch (Exception e) {
                             FLog.e(TAG, "Error writing final video frame", e);
                         }
@@ -1735,8 +1734,6 @@ public class GLRecordingPipeline {
                                 
                                 videoSamplesWritten++;
                                 lastVideoPts = bufferInfo.presentationTimeUs;
-                                
-                                segmentBytesWritten += bufferInfo.size;
                             } catch (Exception e) {
                                 FLog.e(TAG, "Error writing video frame to muxer", e);
                                 try {
@@ -1794,6 +1791,7 @@ public class GLRecordingPipeline {
     /** One encoded sample to the take's file, and then to whoever watches the camera on Remote's page. */
     private void writeSample(int track, java.nio.ByteBuffer data, MediaCodec.BufferInfo info) {
         if (track == audioTrackIndex && soundRunUpUs > 0) info.presentationTimeUs = Math.max(0, info.presentationTimeUs - soundRunUpUs);
+        segmentBytesWritten += info.size;       // sound too: without it a file grew past the size it may have
         mediaMuxer.writeSampleData(track, data, info);
         com.fadcam.streaming.RemoteStreamManager.getInstance().onSample(track, data, info);
     }

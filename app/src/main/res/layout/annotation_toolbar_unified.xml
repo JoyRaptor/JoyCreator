@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Unified Toolbar: Arrow OUTSIDE, Menu appears beside it -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.fadcam.fadrec.ui.DragMenu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="304dp" android:layout_height="wrap_content">
 
@@ -938,4 +938,4 @@
     <!-- Arrow Button (always visible, OUTSIDE menu) - Overlays on right edge -->
 
 
-</FrameLayout>
+</com.fadcam.fadrec.ui.DragMenu>

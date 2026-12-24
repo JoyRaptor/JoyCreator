@@ -143,7 +143,9 @@ public class RecordingService extends Service {
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
     private boolean begunAgain;                     // this take was started again because the first got no picture
     private static volatile boolean beginningAgain; // the first is being put away, the second not yet asked for
+    private static volatile boolean filmedBefore;   // and the first had filmed something, which is kept
     @Nullable private Intent askedWith;
+    private final com.fadcam.media.PhoneCare phoneCare = new com.fadcam.media.PhoneCare();
     /**
      * FR1-lens2: the physical sub-camera every session output is routed to under the opened logical back camera
      * (API 28+, a PHYSICAL_ONLY lens chosen in the lens row); null = the opened camera itself, as always.
@@ -1194,7 +1196,10 @@ public class RecordingService extends Service {
             }
 
             // Reset recording state if it's somehow corrupted or inconsistent
-            if (recordingState != RecordingState.NONE && cameraDevice == null) {
+            // (A paused take has let its camera go, and a take whose camera was taken waits for it: those are takes.)
+            if (recordingState != RecordingState.NONE && cameraDevice == null && !(glRecordingPipeline != null
+                    && (recordingState == RecordingState.PAUSED || recordingState == RecordingState.IN_PROGRESS
+                    || recordingState == RecordingState.WAITING_FOR_CAMERA))) {
                 FLog.w(TAG,
                         "Recording state inconsistency detected. Resetting state from " + recordingState + " to NONE.");
                 recordingState = RecordingState.NONE;
@@ -1802,6 +1807,11 @@ public class RecordingService extends Service {
         filmWatch.cancel();
         FLog.i(TAG, ">> stopRecording sequence initiated. Current state: " + recordingState);
 
+        if (recordingState == RecordingState.WAITING_FOR_CAMERA) {
+            com.fadcam.media.RecorderSays.warn(this, R.string.camera_never_came_back);
+        }
+        phoneCare.stop();
+
         // Stop black frame rendering if active
         stopBlackFrameRendering();
 
@@ -1923,10 +1933,7 @@ public class RecordingService extends Service {
                 storageStopMessage = 0;
                 if (fullMessage != 0) {
                     final Context say = getApplicationContext();
-                    mainHandler.post(() -> {
-                        if (kept) JoyToast.makeText(say, say.getString(fullMessage), Toast.LENGTH_LONG).show();
-                        else JoyToast.error(say, say.getString(R.string.record_stopped_nothing_kept), Toast.LENGTH_LONG).show();
-                    });
+                    com.fadcam.media.RecorderSays.warn(say, kept ? fullMessage : R.string.record_stopped_nothing_kept);
                 }
 
                 // Delete temporary file if in STREAM_ONLY mode
@@ -3752,6 +3759,7 @@ public class RecordingService extends Service {
             if (recordingState == RecordingState.WAITING_FOR_CAMERA && pendingCameraReconnect) {
                 FLog.d(TAG, "Camera reconnected after interruption, resuming normal recording");
                 pendingCameraReconnect = false;
+                reconnectAskedAt = 0;
                 stopReconnectionAttempts();
 
                 // First pause any ongoing work with black frames
@@ -3846,6 +3854,7 @@ public class RecordingService extends Service {
                 cameraDevice = null;
             }
             isCameraOpen = false;
+            if (goneAgain()) return;
 
             // Reset the pending flag if camera disconnected
             if (pendingStartRecording) {
@@ -3898,6 +3907,7 @@ public class RecordingService extends Service {
                 cameraDevice = null;
             }
             isCameraOpen = false;
+            if (goneAgain()) return;
 
             // Reset the pending flag if camera error
             if (pendingStartRecording) {
@@ -3922,11 +3932,9 @@ public class RecordingService extends Service {
                 return;
             }
 
-            // If error is camera in use and we were recording, switch to black frame mode
-            if ((error == CameraDevice.StateCallback.ERROR_CAMERA_IN_USE ||
-                    error == CameraDevice.StateCallback.ERROR_MAX_CAMERAS_IN_USE) &&
-                    wasRecording) {
-                FLog.w(TAG, "Camera in use error during recording, switching to black frame mode");
+            // Whatever became of the camera, the take goes on with its sound and a black picture until it is back.
+            if (wasRecording) {
+                FLog.w(TAG, "Camera error during recording, switching to black frame mode");
 
                 // Use a small delay to avoid race conditions with camera state changes
                 mainHandler.postDelayed(() -> {
@@ -4049,14 +4057,17 @@ public class RecordingService extends Service {
         try {
             FLog.d(TAG, "Resuming normal camera recording after reconnection");
 
+            if (recordingState != RecordingState.WAITING_FOR_CAMERA || cameraDevice == null) return;
             // Create camera session first
             createCameraPreviewSession();
 
             // Wait a moment for the session to be fully configured
             mainHandler.postDelayed(() -> {
                 try {
+                    if (recordingState != RecordingState.WAITING_FOR_CAMERA || cameraDevice == null) return;    // stopped, or gone again
                     // Update recording state
                     recordingState = RecordingState.IN_PROGRESS;
+                    com.fadcam.media.RecorderSays.tell(this, R.string.camera_is_back);
 
                     // Broadcast to UI so HomeFragment can restore buttons/preview
                     broadcastOnRecordingResumed();
@@ -6351,14 +6362,21 @@ public class RecordingService extends Service {
     /** The take has run for a while and no picture reached its file: says so and starts it again, once. */
     private void noFilm(com.fadcam.opengl.GLRecordingPipeline watched) {
         if (recordingState != RecordingState.IN_PROGRESS || isStopping || glRecordingPipeline != watched) return;
-        if (begunAgain) {
+        boolean filmed = watched.picturesWritten() > 0;
+        if (begunAgain && !filmed) {
             FLog.e(TAG, "No picture again: stopping the take");
-            com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+            com.fadcam.media.RecorderSays.warn(this, filmedBefore ? R.string.record_picture_gone : R.string.record_did_not_start);
             stopRecording();
             return;
         }
-        FLog.w(TAG, "No picture has reached the file: starting the take again");
-        com.fadcam.media.RecorderSays.warn(this, R.string.record_starting_again);
+        FLog.w(TAG, (filmed ? "No picture reaches the file any more" : "No picture has reached the file") + ": starting the take again");
+        com.fadcam.media.RecorderSays.warn(this, filmed ? R.string.record_picture_stopped : R.string.record_starting_again);
+        beginAgain(filmed);
+    }
+
+    /** Puts this take away, with what it filmed, and starts another in its place. */
+    private void beginAgain(boolean filmed) {
+        filmedBefore = filmed;
         final Intent again = askedWith != null ? askedWith
                 : new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_START_RECORDING);
         final Context app = getApplicationContext();
@@ -6371,7 +6389,7 @@ public class RecordingService extends Service {
             } catch (Exception e) {
                 beginningAgain = false;
                 FLog.e(TAG, "The take could not be started again", e);
-                com.fadcam.media.RecorderSays.warn(app, R.string.record_did_not_start);
+                com.fadcam.media.RecorderSays.warn(app, filmed ? R.string.record_picture_gone : R.string.record_did_not_start);
             }
         });
     }
@@ -6657,16 +6675,45 @@ public class RecordingService extends Service {
         @Override
         public void onSegmentRollover(int nextSegmentNumber) {
             FLog.d(TAG, "GLSegmentCallback.onSegmentRollover called for segment " + nextSegmentNumber);
-            String storageMode = effectiveStorageMode();
-            VideoCodec selectedCodec = sharedPreferencesManager.getVideoCodec();
-            if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(storageMode)) {
+            if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(effectiveStorageMode()) && !folderTakesNext(nextSegmentNumber)) {
+                // The folder went away in the middle of the take: the rest of it is kept inside the app.
+                joyFolderFallback = true;
+                closeFolderFiles();
+                com.fadcam.media.RecorderSays.warn(RecordingService.this, R.string.record_folder_unreachable_kept_inside);
+            }
+            if (!SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(effectiveStorageMode())) nextInside(nextSegmentNumber);
+        }
+
+        private boolean folderTakesNext(int nextSegmentNumber) {
+            try {
+                return nextInFolder(nextSegmentNumber);
+            } catch (RuntimeException e) {      // access taken back, or the card is out
+                FLog.e(TAG, "Segment rollover: the folder refused", e);
+                return false;
+            }
+        }
+
+        private void closeFolderFiles() {
+            for (ParcelFileDescriptor p : new ParcelFileDescriptor[]{currentSegmentParcelFileDescriptor, safRecordingPfd}) {
+                try {
+                    if (p != null) p.close();
+                } catch (java.io.IOException e) {
+                    FLog.w(TAG, "The last file in the folder did not close", e);
+                }
+            }
+            currentSegmentParcelFileDescriptor = null;
+            safRecordingPfd = null;
+        }
+
+        /** The next file in the chosen folder; false when there can be none. */
+        private boolean nextInFolder(int nextSegmentNumber) {
+            {
                 FLog.d(TAG, "Using custom storage mode (SAF) for segment rollover");
                 // SAF: create new file and open new ParcelFileDescriptor
                 String customUriString = sharedPreferencesManager.getCustomStorageUri();
                 if (customUriString == null) {
                     FLog.e(TAG, "Segment rollover: Custom storage selected but URI is null");
-                    stopRecording();
-                    return;
+                    return false;
                 }
                 boolean isStreamingActive = com.fadcam.streaming.RemoteStreamManager.getInstance().isStreamingEnabled();
                 com.fadcam.streaming.RemoteStreamManager.StreamingMode streamingMode =
@@ -6677,8 +6724,7 @@ public class RecordingService extends Service {
                         customUriString, isStreamAndSave);
                 if (pickedDir == null || !pickedDir.canWrite()) {
                     FLog.e(TAG, "Segment rollover: Cannot write to selected custom directory");
-                    stopRecording();
-                    return;
+                    return false;
                 }
                 // "Camera 2026-10-13 14.32 part 2.mp4" (FR2-b: readable outside the Joy Creator folder too).
                 String baseFilename = RecordingStoragePaths.recordingName(RecordingService.this, customUriString,
@@ -6687,8 +6733,7 @@ public class RecordingService extends Service {
                 androidx.documentfile.provider.DocumentFile videoFile = pickedDir.createFile("video/mp4", baseFilename);
                 if (videoFile == null) {
                     FLog.e(TAG, "Segment rollover: Failed to create SAF file");
-                    stopRecording();
-                    return;
+                    return false;
                 }
                 Uri safUri = videoFile.getUri();
                 currentSegmentUriString = safUri.toString();
@@ -6740,8 +6785,7 @@ public class RecordingService extends Service {
                     ParcelFileDescriptor pfd = getContentResolver().openFileDescriptor(safUri, "w");
                     if (pfd == null) {
                         FLog.e(TAG, "Segment rollover: Failed to open ParcelFileDescriptor for SAF URI");
-                        stopRecording();
-                        return;
+                        return false;
                     }
                     
                     // Store the NEW PFD as current
@@ -6762,9 +6806,14 @@ public class RecordingService extends Service {
                 } catch (Exception e) {
                     FLog.e(TAG, "Segment rollover: Exception opening PFD for SAF URI", e);
                     currentSegmentParcelFileDescriptor = null;
-                    stopRecording();
+                    return false;
                 }
-            } else {
+                return true;
+            }
+        }
+
+        private void nextInside(int nextSegmentNumber) {
+            {
                 FLog.d(TAG, "Using internal storage for segment rollover");
                 
                 // Notify RemoteStreamManager about COMPLETED segment (before creating next)
@@ -6781,7 +6830,7 @@ public class RecordingService extends Service {
                 File nextFile = createNextSegmentOutputFile(nextSegmentNumber);
                 if (nextFile == null) {
                     FLog.e(TAG, "Segment rollover: Failed to create next segment file");
-                    stopRecording();
+                    mainHandler.post(() -> stopForStorage(R.string.record_stopped_write_problem));
                     return;
                 }
                 FLog.d(TAG, "Successfully created new segment file: " + nextFile.getAbsolutePath());
@@ -6852,6 +6901,19 @@ public class RecordingService extends Service {
         FLog.w(TAG, "Stopping the recording: no room to go on");
         storageStopMessage = messageRes;    // said when the file is closed: only then is it known whether any film is in it
         stopRecording();
+    }
+
+    /** The file takes no more (its card is out, or it is as big as the card allows): on in a new one, unless the phone is full. */
+    private void fileGone() {
+        com.fadcam.opengl.GLRecordingPipeline p = glRecordingPipeline;
+        long free = freeBytesWhereRecording();
+        if (recordingState != RecordingState.IN_PROGRESS || isStopping || p == null || p.picturesWritten() < 60
+                || free >= 0 && com.fadcam.utils.RecordingRoom.mustStop(free - com.fadcam.utils.RecordingRoom.STOP_MARGIN_BYTES)) {
+            stopForStorage(R.string.record_stopped_write_problem);
+            return;
+        }
+        com.fadcam.media.RecorderSays.warn(this, R.string.record_new_file);
+        beginAgain(true);
     }
 
     /**
@@ -7129,8 +7191,9 @@ public class RecordingService extends Service {
 
             // A write that fails (storage full or taken out) stops the recording, keeping what was written.
             glRecordingPipeline.setWriteFailureListener(
-                    () -> mainHandler.post(() -> stopForStorage(R.string.record_stopped_write_problem)));
+                    () -> mainHandler.post(this::fileGone));
             startStorageWatch();
+            phoneCare.start(this, this::stopRecording);
 
             createCameraPreviewSession();
         } catch (Exception e) {
@@ -7280,12 +7343,37 @@ public class RecordingService extends Service {
      * @param cameraId The ID of the camera to reconnect to
      */
     private void tryReconnectCamera(String cameraId) {
+        long now = SystemClock.elapsedRealtime();
+        if (cameraDevice != null || reconnectAskedAt > 0 && now - reconnectAskedAt < 8000) return;     // asked twice, the second takes it from the first
+        reconnectAskedAt = now;
         try {
             FLog.d(TAG, "Attempting to reconnect camera: " + cameraId);
             cameraManager.openCamera(cameraId, cameraStateCallback, backgroundHandler);
         } catch (Exception e) {
+            reconnectAskedAt = 0;
             FLog.e(TAG, "Error reconnecting to camera", e);
         }
+    }
+
+    private volatile long reconnectAskedAt;    // 0: no answer is waited for
+
+    /** The camera went while the take was already waiting for it: it goes on waiting. */
+    private boolean goneAgain() {
+        if (recordingState != RecordingState.WAITING_FOR_CAMERA) return false;
+        reconnectAskedAt = 0;
+        mainHandler.post(() -> {
+            if (recordingState != RecordingState.WAITING_FOR_CAMERA || pendingCameraReconnect) return;
+            pendingCameraReconnect = true;
+            startBlackFrameRendering();
+            String id = null;
+            try {
+                id = getCameraId(cameraManager, cameraNow());
+            } catch (Exception e) {
+                FLog.w(TAG, "Which camera to wait for", e);
+            }
+            startCameraReconnectionAttempts(id == null ? "0" : id);
+        });
+        return true;
     }
 
     /**
@@ -7318,6 +7406,7 @@ public class RecordingService extends Service {
 
         // Update recording state to a special state
         recordingState = RecordingState.WAITING_FOR_CAMERA;
+        com.fadcam.media.RecorderSays.warn(this, R.string.camera_taken_goes_on);
 
         // Show notification about camera interruption
         setupCameraInterruptionNotification();

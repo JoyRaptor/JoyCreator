@@ -81,6 +81,8 @@ public class ScreenRecordingService extends Service {
     private final com.fadcam.media.FilmWatch filmWatch = new com.fadcam.media.FilmWatch(new Handler(Looper.getMainLooper()));
     private final java.util.concurrent.atomic.AtomicBoolean finishing = new java.util.concurrent.atomic.AtomicBoolean();
     private boolean begunAgain;                 // this take was started again because the first got no picture
+    private boolean filmedBefore;               // and the first had filmed something, which is kept
+    private final com.fadcam.media.PhoneCare phoneCare = new com.fadcam.media.PhoneCare();
     @Nullable private VirtualDisplay displayToGoOnWith;
     /** "Turn off" while staying ready. */
     public static final String ACTION_END_READY = "com.fadcam.ACTION_SCREEN_RECORDING_END_READY";
@@ -809,9 +811,11 @@ public class ScreenRecordingService extends Service {
             recordingPipeline.startRecording();
             recordingStartTime = SystemClock.elapsedRealtime();
             roomWatch.start();
+            phoneCare.start(this, this::handleStopRecording);
             final ScreenRecordingPipeline watched = recordingPipeline;
             filmWatch.start(begunAgain ? com.fadcam.media.FilmWatch.AGAIN_S : com.fadcam.media.FilmWatch.FIRST_S,
-                    watched::picturesWritten, () -> recordingState == ScreenRecordingState.IN_PROGRESS,
+                    watched::picturesWritten, () -> recordingState == ScreenRecordingState.IN_PROGRESS
+                            && (watched.picturesWritten() == 0 || watched.drawsStillScreens()),
                     () -> backgroundHandler.post(() -> noFilm(watched)));
 
             // Dual-stream: if enabled + capable + the webcam overlay is showing a live
@@ -930,11 +934,18 @@ public class ScreenRecordingService extends Service {
     /** Stops the recording because the storage is (nearly) full or cannot be written; the file is kept. */
     private void stopForStorage(int messageRes) {
         if (recordingState == ScreenRecordingState.NONE || recordingState == ScreenRecordingState.STOPPING) return;
-        FLog.w(TAG, "Stopping the screen recording: no room to go on");
-        try {
-            JoyToast.error(this, getString(messageRes), Toast.LENGTH_LONG).show();
-        } catch (Throwable ignored) {
+        long free = freeBytesWhereRecording();
+        final ScreenRecordingPipeline p = recordingPipeline;
+        // The file takes no more, though there is room (its card is out, or it is as big as the card allows): on in a new one.
+        if (messageRes == R.string.record_stopped_write_problem && recordingState == ScreenRecordingState.IN_PROGRESS
+                && p != null && p.picturesWritten() >= 60
+                && !(free >= 0 && com.fadcam.utils.RecordingRoom.mustStop(free - com.fadcam.utils.RecordingRoom.STOP_MARGIN_BYTES))) {
+            com.fadcam.media.RecorderSays.warn(this, R.string.record_new_file);
+            backgroundHandler.post(() -> beginAgain(p, true));
+            return;
         }
+        FLog.w(TAG, "Stopping the screen recording: no room to go on");
+        com.fadcam.media.RecorderSays.warn(this, messageRes);
         handleStopRecording();
     }
 
@@ -968,14 +979,22 @@ public class ScreenRecordingService extends Service {
     /** The take has run for a while and no picture reached its file: says so and starts it again, once. */
     private void noFilm(ScreenRecordingPipeline watched) {
         if (recordingState != ScreenRecordingState.IN_PROGRESS || recordingPipeline != watched) return;
-        if (begunAgain) {
+        boolean filmed = watched.picturesWritten() > 0;
+        if (begunAgain && !filmed) {
             FLog.e(TAG, "No picture again: stopping the screen recording");
-            com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+            com.fadcam.media.RecorderSays.warn(this, filmedBefore ? R.string.record_picture_gone : R.string.record_did_not_start);
             mainHandler.post(this::handleStopRecording);
             return;
         }
-        FLog.w(TAG, "No picture has reached the file: starting the screen recording again");
-        com.fadcam.media.RecorderSays.warn(this, R.string.record_starting_again);
+        FLog.w(TAG, (filmed ? "No picture reaches the file any more" : "No picture has reached the file") + ": starting the screen recording again");
+        com.fadcam.media.RecorderSays.warn(this, filmed ? R.string.record_picture_stopped : R.string.record_starting_again);
+        beginAgain(watched, filmed);
+    }
+
+    /** Puts this take away, with what it filmed, and goes on with another in its place. */
+    private void beginAgain(ScreenRecordingPipeline watched, boolean filmed) {
+        if (recordingState != ScreenRecordingState.IN_PROGRESS || recordingPipeline != watched) return;
+        filmedBefore = filmed;
         begunAgain = true;
         VirtualDisplay display = watched.giveUpDisplay();
         try {
@@ -995,7 +1014,7 @@ public class ScreenRecordingService extends Service {
             FLog.e(TAG, "The screen recording could not be started again", e);
             if (displayToGoOnWith != null) displayToGoOnWith.release();
             displayToGoOnWith = null;
-            com.fadcam.media.RecorderSays.warn(this, R.string.record_did_not_start);
+            com.fadcam.media.RecorderSays.warn(this, filmed ? R.string.record_picture_gone : R.string.record_did_not_start);
             recordingState = ScreenRecordingState.IN_PROGRESS;      // so that the ordinary stop tidies up and tells every screen
             mainHandler.post(this::handleStopRecording);
         }
@@ -1337,6 +1356,7 @@ public class ScreenRecordingService extends Service {
         FLog.d(TAG, "stopScreenRecording: Finalizing recording");
         roomWatch.cancel();
         filmWatch.cancel();
+        phoneCare.stop();
         begunAgain = false;
         
         try {
@@ -1823,7 +1843,7 @@ public class ScreenRecordingService extends Service {
                     PowerManager.PARTIAL_WAKE_LOCK,
                     "FadCam:ScreenRecordingWakeLock"
                 );
-                recordingWakeLock.acquire(10 * 60 * 60 * 1000L); // 10 hours max
+                recordingWakeLock.acquire();      // let go of when the take ends, however long it is
                 FLog.d(TAG, "WakeLock acquired");
             }
         }

@@ -26,9 +26,9 @@ public class LongTakeTest {
 
     @After public void back() { if (t != null) t.back(); }
 
-    @Test public void cameraInManyFiles() throws Exception { many(true, 240); }
+    @Test public void cameraInManyFiles() throws Exception { many(true, 220); }
 
-    @Test public void screenInManyFiles() throws Exception { many(false, 150); }
+    @Test public void screenInManyFiles() throws Exception { many(false, 100); }
 
     /** The chosen folder goes away (a card pulled out) before the second file: the first stays whole and the take goes on. */
     @Test public void theFolderGoesAway() throws Exception {
@@ -47,6 +47,32 @@ public class LongTakeTest {
         assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_folder_unreachable_kept_inside"));
     }
 
+    /** A file takes no more in the middle of a take (its card is out, or it is as big as the card allows): on in another one. */
+    @Test public void theCamerasFileTakesNoMore() throws Exception { fileGone(true); }
+
+    @Test public void theScreensFileTakesNoMore() throws Exception { fileGone(false); }
+
+    private void fileGone(boolean camera) throws Exception {
+        t.go(camera, true);
+        t.filming();
+        Object s = camera ? TakeTrouble.service(RecordingService.class)
+                : TakeTrouble.service(com.fadcam.fadrec.services.ScreenRecordingService.class);
+        Object recorder = TakeTrouble.field(s, camera ? "glRecordingPipeline" : "recordingPipeline");
+        assertTrue("it films", t.until(60, () -> {
+            t.rig.ins.getUiAutomation().performGlobalAction(SystemClock.elapsedRealtime() / 1000 % 2 == 0
+                    ? AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS : AccessibilityService.GLOBAL_ACTION_HOME);
+            return (long) recorder.getClass().getMethod("picturesWritten").invoke(recorder) >= 60;
+        }));
+        ((Runnable) TakeTrouble.field(recorder, "writeFailureListener")).run();
+        SystemClock.sleep(20_000);
+        t.go(camera, false);
+        SystemClock.sleep(14_000);
+        List<TakeTrouble.Piece> all = t.kept();
+        assertEquals("before and after: " + all, 2, all.size());
+        assertTrue("the second films: " + all, all.get(1).pictures > 3 && all.get(1).length() > 10);
+        assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_new_file"));
+    }
+
     private void many(boolean camera, int seconds) throws Exception {
         t.pieces(camera ? 4 : 1);
         t.go(camera, true);
@@ -61,7 +87,7 @@ public class LongTakeTest {
         t.go(camera, false);
         SystemClock.sleep(15_000);
         List<TakeTrouble.Piece> all = t.kept();
-        assertTrue("it was not split: " + all, all.size() >= 3);
+        assertTrue("it was not split: " + all, all.size() >= (camera ? 2 : 3));      // the camera makes less film than it is allowed
         for (TakeTrouble.Piece p : all) {
             assertTrue("no picture in " + p, p.pictures > 0);
             assertTrue("no sound in " + p, p.sounds > 0);

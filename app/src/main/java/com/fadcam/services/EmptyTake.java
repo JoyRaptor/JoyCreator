@@ -49,7 +49,16 @@ public final class EmptyTake {
 
     /** The app died in the middle of a take: when no film had reached the file yet, it goes. */
     public static void onAppStart(@NonNull Context c) {
-        new Thread(() -> sweep(c.getApplicationContext()), "empty-take").start();
+        new Thread(() -> {
+            if (cutShort(c.getApplicationContext())) com.fadcam.media.RecorderSays.warn(c, com.fadcam.R.string.record_cut_short);
+        }, "empty-take").start();
+    }
+
+    /** The app or the phone stopped in the middle of the last take: true when film of it was kept. */
+    static boolean cutShort(@NonNull Context c) {
+        String name = notes(c).getString(OPEN, null);
+        if (name == null || new File("/proc/" + notes(c).getInt(PID, 0)).exists() || sweep(c)) return false;
+        return name.startsWith("content:") ? DocumentFile.fromSingleUri(c, Uri.parse(name)).length() > 0 : new File(name).length() > 0;
     }
 
     static boolean sweep(@NonNull Context c) {

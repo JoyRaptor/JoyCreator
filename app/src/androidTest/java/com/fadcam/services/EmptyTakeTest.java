@@ -58,6 +58,21 @@ public class EmptyTakeTest {
         assertTrue(f.exists());
     }
 
+    /** After a take the app died in, the person hears that it was kept; after an empty one, or during one, nothing. */
+    @Test public void cutShort() throws IOException {
+        put(both(opening, box("moof", new byte[60])));
+        note(NOBODY);
+        assertTrue("its film was kept: say so", EmptyTake.cutShort(app));
+        assertTrue(f.exists());
+        assertFalse("once", EmptyTake.cutShort(app));
+        note(Process.myPid());
+        assertFalse("a take being filmed is not cut short", EmptyTake.cutShort(app));
+        put(opening);
+        note(NOBODY);
+        assertFalse("nothing was kept", EmptyTake.cutShort(app));
+        assertFalse(f.exists());
+    }
+
     private void note(int pid) {
         app.getSharedPreferences("open_take", 0).edit().putString("file", f.getAbsolutePath()).putInt("pid", pid).commit();
     }

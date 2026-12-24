@@ -17,6 +17,14 @@ dump() {
     [ -n "${1:-}" ] && cp /tmp/ui.xml "$OUT/ui_$1.xml"
 }
 has() { dump >/dev/null; python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$'; }
+# has_fresh <needle> [tries]: read until the needle shows; a read that failed (something moves) does not count as an answer
+has_fresh() {
+    local i; for i in $(seq 1 "${2:-8}"); do
+        adb shell rm -f /sdcard/ui.xml; rm -f /tmp/ui.xml; dump
+        [ -s /tmp/ui.xml ] && python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$1" | grep -qv '^0$' && return 0
+        sleep 1
+    done; return 1
+}
 listing() { dump "$1"; echo "--- $1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -"${2:-60}"; }
 pass() { echo "VERDICT PASS $*"; }
 fail() { echo "VERDICT FAIL $*"; }

@@ -1,6 +1,6 @@
 # GOTO-d (12-17): editable text. Text button > type "Joy" > Plain letters > Place: the words go on a text layer of their
 # own ("T Joy"). Text again on that layer opens "Change the words"; "Joy" -> "Hello there" redraws the layer (the dark
-# letters get wider); one Undo brings "Joy" back. Fails on a build without GOTO-d (no Plain / Keep editable / Change).
+# letters keep their size, so there is more ink, on two lines when one is wider than the screen); one Undo brings "Joy" back. Fails on a build without GOTO-d (no Plain / Keep editable / Change).
 result() { echo "$1" | tee -a "$OUT/result.txt"; }
 list() { dump "$1"; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -${2:-40}; }
 last_shot() { ls -1 "$OUT"/*.png | tail -1; }
@@ -99,9 +99,10 @@ settle 6; shot after_change
 read n2 a2 b2 <<< "$(dark "$(last_shot)")"
 echo "after change: $n2 dark px, x $a2..$b2 (was $a1..$b1)"
 w1=$((b1 - a1)); w2=$((b2 - a2))
-if [ "$title" != "0" ] && [ "$w2" -gt $((w1 * 3 / 2)) ]; then
-    result "B the words changed in place (width $w1 -> $w2 px): PASS"
-else result "B change the words (title $title, width $w1 -> $w2): FAIL"; fi
+mid=$(( (a2 + b2) / 2 - (a1 + b1) / 2 ))   # the new words stand where the old ones did
+if [ "$title" != "0" ] && [ "$n2" -gt $((n1 * 3 / 2)) ] && [ "${mid#-}" -le 40 ]; then
+    result "B the words changed in place (ink $n1 -> $n2, width $w1 -> $w2 px, middle moved $mid px): PASS"
+else result "B change the words (title $title, ink $n1 -> $n2, width $w1 -> $w2, middle moved $mid px): FAIL"; fi
 
 echo "== C. one Undo brings Joy back"
 tap_text "Undo" >/dev/null 2>&1 || echo "no Undo"

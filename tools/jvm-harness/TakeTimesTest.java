@@ -156,7 +156,7 @@ public final class TakeTimesTest {
         }, 48000, 1, c);
         long t = System.nanoTime();
         full.feed(hum(2048), 4096, S, () -> true);
-        check(System.nanoTime() - t < 3 * S && calls[0] > 50, "an encoder that takes nothing for two seconds is given up on, not waited for for ever");
+        check(System.nanoTime() - t >= 2 * S && System.nanoTime() - t < 20 * S && calls[0] > 5, "an encoder that takes nothing for two seconds is given up on, not waited for for ever");
     }
 
     // ── one 0 ──

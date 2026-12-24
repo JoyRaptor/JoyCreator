@@ -44,8 +44,8 @@ public final class TextLabRoomTest {
         JSONObject neon = read(assets + "looks/neon-bar.text.json");
 
         // ---- Joybot's lines that did nothing (12-24)
-        check("a line that failed is told apart from one that worked", cc.joycreator.textlab.TextLabRoom.refusal("No slider called Fuzz (textlab_describe lists them).")
-                && !cc.joycreator.textlab.TextLabRoom.refusal("Pushed back = 1.2") && !cc.joycreator.textlab.TextLabRoom.refusal("Words: No"), "");
+        check("a line that failed is told apart from one that worked", cc.joycreator.textlab.TlSaid.refusal("No slider called Fuzz (textlab_describe lists them).")
+                && !cc.joycreator.textlab.TlSaid.refusal("Pushed back = 1.2") && !cc.joycreator.textlab.TlSaid.refusal("Words: No"), "");
 
         // ---- the catalogue
         check("37 slider groups", parts.slots.size() == 37, parts.slots.size());

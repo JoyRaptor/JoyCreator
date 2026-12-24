@@ -149,7 +149,7 @@ public final class StudioTransitionTapTest {
         Thread.sleep(700);
         check("Undo brings the kind back", kinds().equals("CROSS_DISSOLVE 600 at 0"), kinds());
         press(blend(), 1);
-        if (card()) press(blend(), 2);
+        for (int i = 0; i < 2 && card(); i++) press(blend(), 2);     // it came over by a tap: the first double-tap is the opening one
         check("closed again", !card(), "");
 
         // not selected: a drag that starts on it looks along the film

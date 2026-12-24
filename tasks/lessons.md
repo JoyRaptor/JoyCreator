@@ -1481,3 +1481,11 @@ Queue entry 306 computed "new files" as a before/after difference of a SHORT "be
   run an export on the emulator, and give x86 an answer that needs no FFmpeg.
 - 2026-12-23 (W1-P014 F3): a name kept by a paragraph's NUMBER moved to other words as soon as a paragraph was parted before it.
   Whatever is kept by a number must be carried over by the one place that changes the numbers (`PeopleNames`).
+- 2026-12-24 (AUD-rec, our recorders' sound against their picture): (1) Android goes on counting the samples it threw away when a
+  microphone is stopped, so its position is right only until the first pause. (2) A hole in a sound track is not a wait: players
+  run over it, and all that follows is early. Fill it with silence. Right time stamps are therefore no proof; play the file and
+  measure what comes out. (3) A piece of a film with sound and no picture is the end of the film to Android 11's own reader: draw
+  a still screen again each second. (4) A test that wants "within 20 ms" of the clock fails on a busy PC: take the time just
+  before and just after, and ask that the answer lies between.
+  (5) `cloud-build.ps1 avatar-emu` with a long list of tests (about ten full names) fails within a minute and says nothing: most
+  likely GitHub refuses a run's name over 400 characters. Split the list, each half at a commit of its own.

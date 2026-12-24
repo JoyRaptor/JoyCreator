@@ -471,7 +471,6 @@ A screen take whose folder cannot be reached goes on inside the app. **Proof:** 
 ## Where it stands, 2026-12-24 (free1-ui1)
 **Waiting for the owner:** the films-and-space page (one home, pick a place, all in one; with it place in films and settings backup), the watermark
 logo, the Fan or the small bar, and taking out the Classic screens. **Next that needs nobody:** the FR1 rows in POINTS, one block each.
-**Small, once `claude/detect-hard` is on joy-creator** (asked by the Cloud jobs session): where a camera take really moves on to its next file, call
-`digitalForensicsEventRecorder.onNextFile(currentSegmentUriString, getEffectiveTimelineMs())` in `RecordingService` (never for the first file), so
-Detect's moments point at the right place in the second file and later.
+**Detect** is the Cloud jobs session's now (FR1-detect). The recorder tells it where each next file of a camera take begins, at the cut itself
+(`onNextFile`; `SlowCardTest`: within 0.6 s of the film with a card that needs 6 seconds).
 

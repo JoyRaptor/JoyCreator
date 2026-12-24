@@ -150,3 +150,37 @@ vanishes. Shots in the queue's results folder. IMP-d is still open: no pack brus
 - IMP-d still open: the pack brush was read by the app (folder brushes log) but no run has yet picked it from the shelf and painted. Runs 1 and 2 stopped in the test script (it closed the drawer itself); run 3, `jbtools-rows3-n9`, waits for the Note 9 to be plugged in.
 - `input motionevent` draws nothing on the Note 9 (Android 10): draw over the Joybot bridge or with a bench instead.
 - **IMP-d closed 12-22:** a pack's own-format brush is listed on the shelf of its kind (here Paint), is chosen and paints (emulator run 51188979728; read from the pack on the Note 9 the same day). A pack brush with its own tip-texture picture paints without that texture: only the four built-in textures are supported.
+
+## 12-23 Arriving from Photoshop, Procreate or Krita (BRA-1, jb-tools, ac40b79af1)
+The files are ours: `tools/make_arrival_brushes.py` writes one of each kind, one ask to a brush (they stand in
+`joybrush/core/src/jvmTest/resources/arrivals/`; `make_test_abr.py` makes a big one). `ArrivingBrushesTest` holds each brush
+to what its file asks: 32 checks, all 32 failed on the app as it was (9897689e64).
+
+**What was wrong, by program**
+- Photoshop: a control that is off carries 25 fade steps, which were read as a fade in from nothing, so most brushes began
+  invisible; a fade ran backwards; opacity by pressure was frozen at the first, lightest touch; minimum size, scatter,
+  jitters, colour jitter, blend, flips, roundness and "follow the line" were dropped or misread; a picture brush came in as wide as its
+  picture, not at its own size; flat tips leaned the wrong way; one damaged tip refused the whole file; versions 1 and 2 refused.
+- Procreate: a size is a share, not pixels (a pen came in 0.3 px wide); opacity, roundness, rotation, colour jitter; a
+  built-in grain refused the whole brush.
+- Krita: flat tips were turned a quarter; spacing 1.5 became 0.015; picture tips (inside the preset, beside it in the bundle, GIMP
+  .gbr) were lost; eraser, blend, scatter, tilt; a newer curve with "is_corner" refused the brush; names came from the file.
+
+**Said plainly**: the sentence names what most of them lost and why a kind cannot come; the brush's own settings (hold it)
+say "From Photoshop, Inks. Not carried over: wet edges." The same set again, under another file name, adds nothing.
+
+**Finding a brush, touches from the page**
+
+| | Before | Now |
+|---|---|---|
+| Import… | drawer, scroll the kinds to the foot, tap (3) | drawer, tap (2) |
+| See what came in | drawer, scroll, Imported (3) | it opens by itself (0) |
+| One brush of a big set | scroll through all of it | Find, a few letters, tap |
+| A starred or recent one | drawer, Mine, tap (3) | the same (3); a held brush counts as recent too |
+| Its settings | drawer, hold (2) | the same |
+| Back to the brush before | drawer, Mine, tap (3), or 1 with the finger move "Last tool" | the same; owner's pick owed (BRA-b) |
+
+**Left**: second tips (BRA-c); wet edges, noise, grain pictures, bristle and wearing-down tips; one file saved by Procreate
+itself (IMP-b). Brushes brought in before today keep their old reading: import the file again for the better one.
+
+Proof: four suites green (core 3462, androidkit 1718, jb-android 1102, Studio 428), emulator walks 13/13 and 13/13, Note 9: four sets, the same set again, 500 brushes in 84 s; [before and after](../screens/arriving-brushes-20261223/before_after.jpg)

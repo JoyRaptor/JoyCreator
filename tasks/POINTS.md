@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 294 points**
+**Total open: 298 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 43 |
-| JoyBrush | 69 |
+| JoyBrush | 73 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 20 |
-| **Total** | **294** |
+| **Total** | **298** |
 
-**Owner (needs the owner): 153 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 141.
+**Owner (needs the owner): 154 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 144.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -85,7 +85,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tm | After Undo of a deleted clip, with the playhead 1 ms before a cut at a clip playing at 2x, the paused picture settles 4 frames (0.13 s) too early (emulator phone, `studio` cut and Undo walk, 23 of 24 pass) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (69)
+## JoyBrush (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -112,6 +112,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | BUI-d | Rest of the card: items 1, 4, 7 seen; **item 6 closed 12-17**: the "pattern has to be set" refusal is in no source file or commit, every importer names its tip pictures, and the 47-brush Note 9 sweep (12-09) met no refusal. **Item 2 built 12-17:** the hover outline now shows the brush's largest mark (pressure, speed, tilt and jitter swept through its own curves; `HoverReach`, failing first), with a Look-sheet setting for the smallest. Left: the owner looks at it with the S Pen (adb cannot hover) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | IMP-b | One real Procreate file brought in by the owner. The reader now follows Procreate's saved-file layout (it was wrong before: files written that way were refused, or a brush came in named "$archiver") and files written that way come in on the Note 9, but Procreate's own setting names and scales can only be checked with a file Procreate exported. **Needed from the owner:** in Procreate, Brush Library, swipe left on any brush, Share, save the `.brush` to Drive (or share a whole set as `.brushset`) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
 | IMP-c | Two more Krita sets (owner downloads) and owner's try | 2 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
+| BRA-b | Owner picks how to get back to the brush he had before (now: brush button, Mine, tap = 3 touches): [picture](joybrush/design/brush_before_20261223.jpg) | 1 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | owner |
+| BRA-c | A Photoshop brush's second tip (Dual Brush) is told as lost although the paint engine has second tips of its own: carry it over | 3 | [BRUSH-IMPORT](jobs/BRUSH-IMPORT_bring_in_brushes.md) | worker |
 | JBF-a | How a photo gets into JoyBrush: DONE 12-23, the owner picked the line on the empty page, "Draw, or start from a photo" (gone with the first stroke, hidden in Kids; emulator 23/0) | 0 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | JBF-m4 | Finger modes: the full settings page in Joybot's place (each gesture a row of round pictures, save your own under a name). Waits for the owner's look at the [working page](joybrush/design/finger_modes_page.html) | 3 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | worker |
 | JBF-mp | Owner tries the finger modes with a real hand and the S Pen: Draw, Present, Kids with a child | 1 | [JB-FINGERS](jobs/JB-FINGERS_finger_and_pen_modes.md) | owner |
@@ -1104,3 +1106,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 AUD-filmsound closed: Clean voice and Beats work on the selected film clip's or picture-in-picture's own sound; Clean voice used to clean the music under the playhead instead (emulator `sounddesk` 10 tests: the film gets its cleaned copy, the music is untouched, one Undo): -2
 - 2026-12-23 W1-P014 H2: Send just the sound: M4A, MP3 or WAV, as it is or like a podcast (-16 LUFS), each with its line, its real number and its size, made from the exact mix (suite `loudness` 41/0 with a real FFmpeg; Note 9 queue 1362: all six files on the film export's own sample, 192 kbps or lossless): 3 to 2. The cloud emulator's exports, broken since d6a6bb955 by the encoder measuring, work again. Net -1
 - 2026-12-23 STF-b closed (a213555208): flicks never trim, at five speeds, by finger and pen, with ends 50 ms apart (`StudioFlickTest`; the old code failed every flick; Note 9: 328 of 328 (queue 1443)). -2. Found and fixed on the way: a transition's end sprang back when let go; a tap that wavered on an end trimmed it. The rule for a new clip walked in hand-sized steps, 16 of 16
+- 2026-12-23 jb-tools BRA-1 found and closed, no row: brushes from Photoshop, Procreate and Krita draw what their files ask and say what stayed behind; Find, sets on Imported, Import… in sight (ac40b79af1; four suites green (core 3462, androidkit 1718, jb-android 1102, Studio 428), emulator walks 13/13 and 13/13, Note 9: four sets, the same set again, 500 brushes in 84 s; [before and after](screens/arriving-brushes-20261223/before_after.jpg)). New rows BRA-b (1, owner), BRA-c (3): +4

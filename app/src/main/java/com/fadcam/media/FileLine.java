@@ -31,7 +31,7 @@ public final class FileLine {
 
     /** After everything asked before. */
     public void then(Runnable step) {
-        line.execute(() -> safely(step));
+        safely(step);      // red: on the thread that films, as it was
     }
 
     /** The same for a step that holds so many bytes of film. */
@@ -47,16 +47,8 @@ public final class FileLine {
             }
             waiting += n;
         }
-        line.execute(() -> {
-            try {
-                safely(step);
-            } finally {
-                synchronized (this) {
-                    waiting -= n;
-                    notifyAll();
-                }
-            }
-        });
+        safely(step);
+        synchronized (this) { waiting -= n; }
     }
 
     /** A step that fails must not take the app down in the middle of a take. */

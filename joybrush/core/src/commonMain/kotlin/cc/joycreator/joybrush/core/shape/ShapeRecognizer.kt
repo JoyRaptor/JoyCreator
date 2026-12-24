@@ -34,6 +34,12 @@ object ShapeRecognizer {
     private const val ARC_RESIDUAL = 0.05
     private const val ARC_MAX_SWEEP = 330.0 * PI / 180
     private const val ARC_MAX_RADIUS_PER_DIAGONAL = 4.0
+    private const val CURVE_WORST = 0.05
+    private const val CURVE_MEAN = 0.02
+    private const val CURVE_PASSES = 8
+    private const val CURVE_STEPS = 400
+    private const val CURVE_MAX_LENGTH_PER_DIAGONAL = 4.0
+    private const val CURVE_MAX_TURN = 300.0 * PI / 180
 
     /**
      * @param points the stroke's (smoothed) samples in document px, in drawing order.
@@ -61,7 +67,7 @@ object ShapeRecognizer {
         val shape = if (closed) {
             polygon(p, v, length) ?: ellipse(p, length)
         } else {
-            line(p, v) ?: arc(p, diagonal)
+            line(p, v) ?: arc(p, diagonal) ?: curve(p, diagonal)
         }
         return shape?.let { scale(it, 1.0 / k) }
     }
@@ -208,12 +214,60 @@ object ShapeRecognizer {
         return Shape.Arc(centre, r, start, sweep)
     }
 
+    /**
+     * One bend or two that no circle fits: the cubic nearest the stroke, its ends where the hand's were. Refused when the
+     * hand strayed from it anywhere by more than [CURVE_WORST] of the stroke's size (a corner, a third bend, a scribble),
+     * or when it turns back on itself.
+     */
+    private fun curve(p: List<Pt>, diagonal: Double): Shape? {
+        val cum = Geometry.cumulative(p)
+        val length = cum.last()
+        if (length > CURVE_MAX_LENGTH_PER_DIAGONAL * diagonal) return null
+        val a = p.first(); val d = p.last()
+        val t = DoubleArray(p.size) { cum[it] / length }
+        var fit: Shape.Curve? = null
+        repeat(CURVE_PASSES) {
+            var bb = 0.0; var bc = 0.0; var cc = 0.0
+            var bx = 0.0; var by = 0.0; var cx = 0.0; var cy = 0.0
+            for (i in p.indices) {
+                val u = 1 - t[i]
+                val wb = 3 * u * u * t[i]; val wc = 3 * u * t[i] * t[i]
+                val wa = u * u * u; val wd = t[i] * t[i] * t[i]
+                val rx = p[i].x - wa * a.x - wd * d.x; val ry = p[i].y - wa * a.y - wd * d.y
+                bb += wb * wb; bc += wb * wc; cc += wc * wc
+                bx += wb * rx; by += wb * ry; cx += wc * rx; cy += wc * ry
+            }
+            val det = bb * cc - bc * bc
+            if (abs(det) < 1e-12) return null
+            val f = Shape.Curve(a, Pt((bx * cc - cx * bc) / det, (by * cc - cy * bc) / det),
+                Pt((cx * bb - bx * bc) / det, (cy * bb - by * bc) / det), d)
+            fit = f
+            // Each reading to the place on the curve it is really beside, so uneven bends are followed.
+            val on = List(CURVE_STEPS + 1) { k -> f.at(k.toDouble() / CURVE_STEPS) }
+            var from = 0
+            for (i in p.indices) {
+                var best = from; var bestD = Double.MAX_VALUE
+                for (k in from..min(CURVE_STEPS, from + CURVE_STEPS / 4)) { val q = dist(on[k], p[i]); if (q < bestD) { bestD = q; best = k } }
+                from = best
+                t[i] = best.toDouble() / CURVE_STEPS
+            }
+            t[0] = 0.0; t[t.size - 1] = 1.0
+        }
+        val f = fit ?: return null
+        if (p.indices.any { dist(f.at(t[it]), p[it]) > CURVE_WORST * diagonal }) return null
+        if (p.indices.sumOf { dist(f.at(t[it]), p[it]) } / p.size > CURVE_MEAN * diagonal) return null
+        val on = List(41) { f.at(it / 40.0) }
+        val turned = (1 until 40).sumOf { Geometry.turnAngle(on[it - 1], on[it], on[it + 1]) }
+        return if (turned < CURVE_MAX_TURN) f else null
+    }
+
     private fun scale(s: Shape, f: Double): Shape {
         fun q(p: Pt) = Pt(p.x * f, p.y * f)
         return when (s) {
             is Shape.Line -> Shape.Line(q(s.a), q(s.b))
             is Shape.Ellipse -> Shape.Ellipse(q(s.center), s.rx * f, s.ry * f, s.rotation)
             is Shape.Arc -> Shape.Arc(q(s.center), s.radius * f, s.startAngle, s.sweep)
+            is Shape.Curve -> Shape.Curve(q(s.a), q(s.b), q(s.c), q(s.d))
             is Shape.Polygon -> Shape.Polygon(s.corners.map(::q))
         }
     }

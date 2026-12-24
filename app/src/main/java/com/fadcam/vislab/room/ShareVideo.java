@@ -327,8 +327,7 @@ final class ShareVideo {
      */
     @NonNull
     static FaditorProject film(@NonNull Context c, @NonNull AudioClip music, @NonNull String lookId, @NonNull String name, @NonNull String shape) {
-        FaditorProject p = new FaditorProject(name);
-        p.setTrueLayerOrder(true);
+        FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.roomFilm(name);
         p.setCanvasPreset(shape);
         p.getTimeline().addAudioClip(music);
         RoomLanding.Sound s = RoomLanding.soundAt(p.getTimeline(), 0L);

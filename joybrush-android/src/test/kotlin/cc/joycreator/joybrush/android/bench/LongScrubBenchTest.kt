@@ -1,8 +1,8 @@
 package cc.joycreator.joybrush.android.bench
 
 import cc.joycreator.joybrush.core.doc.BoardKind
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import org.junit.Test
+import org.junit.Assert.assertEquals
 
 class LongScrubBenchTest {
     @Test fun theBenchDrawingIsSoundAndLong() {

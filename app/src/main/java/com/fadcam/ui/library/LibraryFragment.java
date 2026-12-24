@@ -185,6 +185,7 @@ public class LibraryFragment extends BaseFragment {
         filter.setSort(LibraryPrefs.sort(requireContext()));
 
         TextView title = v.findViewById(R.id.library_title);
+        com.fadcam.ui.WordFit.bigWhileKeeping(title, v.findViewById(R.id.library_select), 11f);   // big words pushed Choose several off the edge
         Type.display(title, Type.EXTRA);
         title.setAllCaps(true);
         com.fadcam.ui.size.TitleFit.keep(title);   // small screen + large text pushed "Choose several" off the edge

@@ -236,6 +236,7 @@ public final class FirstRunDoor {
         col.addView(pic, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(dp, 56)));
         TextView n = RoomType.heading(words(c, label, 12.5f, Studio.DRAWER_INK));
         n.setGravity(Gravity.CENTER);
+        com.fadcam.ui.WordFit.wholeWords(n, 12.5f);
         n.setMaxLines(3);                                                   // ("Bring pictures or a PSD" takes three lines on a phone)
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nl.topMargin = px(dp, 10);

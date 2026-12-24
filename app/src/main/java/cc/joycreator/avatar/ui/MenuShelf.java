@@ -68,6 +68,7 @@ final class MenuShelf {
         n.setTextColor(Studio.INK);
         n.setSingleLine(true);
         n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(n, 11f);
         n.setGravity(Gravity.CENTER);
         col.addView(n, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         if (caption != null) {
@@ -79,6 +80,7 @@ final class MenuShelf {
             s.setTextColor(open ? Studio.ARMED : Studio.INK_FAINT);
             s.setGravity(Gravity.CENTER);
             s.setSingleLine(true);
+            com.fadcam.ui.WordFit.bigWhenItFits(s, 8f);
             LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             sl.topMargin = px(c, 2);
             col.addView(s, sl);
@@ -129,6 +131,7 @@ final class MenuShelf {
         TextView n = RoomType.heading(new TextView(c));
         n.setText(words);
         n.setTextSize(12.5f);
+        com.fadcam.ui.WordFit.capAt(n, 1.2f);   // the card keeps its size
         n.setTextColor(0xFFFFFFFF);
         n.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

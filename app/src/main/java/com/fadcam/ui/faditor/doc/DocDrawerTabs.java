@@ -270,6 +270,12 @@ public final class DocDrawerTabs {
         LinearLayout rows = new LinearLayout(c);
         rows.setOrientation(LinearLayout.VERTICAL);
         v.addView(rows);
+        v.setTag(R.id.faditor_tag_row_refresh, (Runnable) this::refreshAll);
+        DocPage known = host.pages().cached(doc);
+        if (known != null) {   // the page on the film is laid out already: the folder's one thread may be busy for long
+            fillOutline(rows, known);
+            return v;
+        }
         TextView wait = ObjectDrawer.Kit.note(c, c.getString(R.string.doc_studio_outline_reading));
         rows.addView(wait);
         DocObject snap = doc.copy();
@@ -282,7 +288,6 @@ public final class DocDrawerTabs {
             }
             fillOutline(rows, page);
         });
-        v.setTag(R.id.faditor_tag_row_refresh, (Runnable) this::refreshAll);
         return v;
     }
 

@@ -249,7 +249,9 @@ private const val DEFAULT_PAINT_ENGINE = "atlas"
 private const val PREF_EXPORT_WHOLE = "joybrush.exportWhole"
 private const val PREF_EXPORT_LAYERED = "joybrush.exportLayered"
 // A fresh key: the older "export_paper" may hold a value of another type from an earlier build.
-internal const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
+private const val PREF_EXPORT_WITH_PAPER = "joybrush.exportPaper"
+/** + drawing id: "on"/"off" once the person has chosen the paper for Studio by hand (StudioPaper.onPaper). */
+internal const val PREF_STUDIO_PAPER_PICK = "joybrush.studioPaper."
 /** EVD-f: exports go straight into the Joy Creator folder (true, the default) or to a place chosen each time. */
 private const val PREF_EXPORT_TO_FOLDER = "joybrush.exportToFolder"
 
@@ -755,6 +757,8 @@ class JoyBrushActivity : Activity() {
                                  val layered: Boolean = false,
                                  /** FX-1: the picture is written into this screen's cache and handed to Studio, not to a file the person chose. */
                                  val toStudio: Boolean = false,
+                                 /** With [toStudio]: the picture is see-through, and a second one on its paper goes beside it. */
+                                 val paperTwin: Boolean = false,
                                  /** AVA-k: written into the cache like [toStudio], then handed to the room that asked (PartReturn). */
                                  val toPart: Boolean = false,
                                  /** JBF-1: written into the cache, then handed to Android's share sheet. */
@@ -4173,6 +4177,7 @@ class JoyBrushActivity : Activity() {
                         val go=Intent().setClassName(packageName,"com.fadcam.ui.faditor.sprite.JoyBrushBoardImportActivity")
                             .putExtra("joybrush_board_bundle",bundle.absolutePath)
                             .putExtra("joybrush_board_studio",toStudio)
+                            .putExtra(cc.joycreator.joybrush.android.handoff.StudioPaper.EXTRA_PICK, studioPaperPick())
                             .putExtra("joybrush_board_image",dest.image)
                         // FX-1: Joybot carries the board to Studio or SpriteLab. The show needs a picture of this screen as it
                         // is; the board is already saved, and the picture never holds the hand-off up (RoomShot waits 0.3 s at most).
@@ -4288,6 +4293,10 @@ class JoyBrushActivity : Activity() {
                                 if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open, writtenSize, remove)
                                 else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open, writtenSize, remove)
                             } finally { part?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) } }
+                            if (dest.target.paperTwin) dest.uri.path?.let { p ->
+                                File(p.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER)
+                                    .writeBytes(exportBytes(contents, dest.target.copy(includePaper = true)) { })
+                            }
                             dest.warnings = warned
                         }
                         is SaveDest.BoardExport -> dest.warnings = cc.joycreator.joybrush.android.board.BoardExportCoordinator.write(
@@ -4295,10 +4304,20 @@ class JoyBrushActivity : Activity() {
                             tweenTiles = tweenTilesFor(contents, dest.target.boardId),
                             sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null)
                         is SaveDest.BoardHandoff -> {
-                            val prepared=cc.joycreator.joybrush.androidkit.io.BoardExport.stage(cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents),
-                                dest.target.copy(format=if(dest.image) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG
-                                    else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_SHEET),cacheDir,
-                                tweenRenderer = tweenTilesFor(contents, dest.target.boardId)?.let { cc.joycreator.joybrush.androidkit.io.TweenExportRenderer(it) })
+                            val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents)
+                            val tweens = tweenTilesFor(contents, dest.target.boardId)?.let { cc.joycreator.joybrush.androidkit.io.TweenExportRenderer(it) }
+                            // For Studio, a new place for it: see-through, and the same again on its paper beside it.
+                            val twin = dest.target.format == cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO &&
+                                studioReturn == null && !contents.doc.paper.screenTransparent
+                            val sheet = dest.target.copy(format=if(dest.image) cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.PNG
+                                else cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.SPRITE_SHEET,
+                                includePaper = !twin && dest.target.includePaper)
+                            val prepared=cc.joycreator.joybrush.androidkit.io.BoardExport.stage(shown, sheet, cacheDir, tweenRenderer = tweens)
+                            if (twin) cc.joycreator.joybrush.androidkit.io.BoardExport.stage(shown, sheet.copy(includePaper = true), cacheDir,
+                                tweenRenderer = tweens).use { on ->
+                                val png = on.files.first { it.file.name.endsWith(".png") }.file
+                                png.copyTo(File(prepared.directory, png.name.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER))
+                            }
                             dest.bundle=prepared.directory
                         }
                     }
@@ -4903,7 +4922,9 @@ class JoyBrushActivity : Activity() {
         // A board's flat picture has its own sheet (PNG, GIF, sprite sheet…) with its own paper switch.
         val ownSheet = !whole && !layered
         if (!ownSheet) box.addView(menuRow(if (paper) "☑  Include the paper" else "☐  Include the paper",
-            "Put the paper under the drawing, or leave it transparent") { pick(PREF_EXPORT_WITH_PAPER, !paper) })
+            "Put the paper under the drawing, or leave it transparent") {
+                prefs.edit().putString(PREF_STUDIO_PAPER_PICK + doc.id, if (paper) "off" else "on").apply()
+                pick(PREF_EXPORT_WITH_PAPER, !paper) })
         // EVD-f: straight into the Joy Creator folder (it shows in the Library), or Android's save screen each time.
         if (com.fadcam.joyfolder.android.JoyFolderHome.isChosen(this)) {
             val toFolder = prefs.getBoolean(PREF_EXPORT_TO_FOLDER, true)
@@ -5006,9 +5027,12 @@ class JoyBrushActivity : Activity() {
         val stage = File(cacheDir, "jb-board-export-" + java.util.UUID.randomUUID())
         if (!stage.mkdirs()) return "Couldn't prepare the picture"
         toast("Preparing picture…")
+        // Back to the project it came from: as before. Anywhere else Studio gets both and decides by where it lands.
+        val twin = studioReturn == null && !doc.paper.screenTransparent
         requestExport(SaveDest.Png(
             Uri.fromFile(File(stage, cc.joycreator.joybrush.core.export.AnimExport.safeBaseName(name) + ".png")),
-            PngTarget(doc.id, page, null, cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem), layered = false, toStudio = true)))
+            PngTarget(doc.id, page, null, !twin && cc.joycreator.joybrush.android.handoff.StudioPaper.under(paper, studioItem),
+                layered = false, toStudio = true, paperTwin = twin)))
         return null
     }
 
@@ -5060,6 +5084,9 @@ class JoyBrushActivity : Activity() {
         }
     }
 
+    private fun studioPaperPick(): String? =
+        canvas.boardDocument?.let { prefs.getString(PREF_STUDIO_PAPER_PICK + it.id, null) }
+
     /** FX-1: the picture just written for Studio is handed over, as a board is (with a picture of this screen for the show). */
     private fun sendPictureToStudio(picture: Uri) {
         val stage = picture.path?.let { File(it).parentFile } ?: return
@@ -5067,6 +5094,7 @@ class JoyBrushActivity : Activity() {
             .putExtra("joybrush_board_bundle", stage.absolutePath)
             .putExtra("joybrush_board_studio", true)
             .putExtra("joybrush_board_image", true)
+            .putExtra(cc.joycreator.joybrush.android.handoff.StudioPaper.EXTRA_PICK, studioPaperPick())
             .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_PROJECT, studioReturn)
             .putExtra(cc.joycreator.joybrush.android.handoff.StudioReturn.EXTRA_ITEM, studioItem)
         if (cc.joycreator.joybrush.android.handoff.RoomShot.wanted(this))

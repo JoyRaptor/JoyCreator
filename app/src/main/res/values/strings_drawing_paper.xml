@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_drawing_on_paper">Your drawing came with its paper.</string>
+    <string name="studio_drawing_see_through">Your drawing is see-through, so the picture under it shows.</string>
+    <string name="studio_drawing_show_paper">Show the paper</string>
+    <string name="studio_drawing_hide_paper">Hide the paper</string>
+</resources>

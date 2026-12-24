@@ -140,6 +140,33 @@ function Wait-WhileLocked {
   Start-Sleep -Seconds 60
   return $true
 }
+# UNSTEADY LINK (12-24: the Note 9's USB link kept dropping and eleven entries were used up on installs that never finished).
+# Before an entry the phone must have been on adb for 30 seconds in a row: ten looks, 3 s apart. adb gives a phone a new transport id
+# each time it comes back, so a drop between two looks counts too. The phone is only asked; nothing is pressed.
+function Get-LinkId {
+  if (-not (DeviceUp)) { return $null }
+  $s = Serial
+  foreach ($l in @(& $adb devices -l 2>$null)) { $w = "$l" -split '\s+'; if ($w[0] -eq $s -and "$l" -match 'transport_id:(\d+)') { return "up $($Matches[1])" } }
+  return 'up'
+}
+$script:linkNoted = $false
+function Test-SteadyLink {
+  $first = Get-LinkId
+  for ($i = 0; $first -and $i -lt 10; $i++) { Start-Sleep -Seconds 3; if ((Get-LinkId) -ne $first) { $first = $null } }
+  if ($first) { if ($script:linkNoted) { Log "$Slot has stayed connected for 30 s; carrying on" | Out-Null }; $script:linkNoted = $false; return $true }
+  if (-not $script:linkNoted) { Log "$Slot did not stay connected for 30 s; starting nothing until it does" | Out-Null; $script:linkNoted = $true }
+  return $false
+}
+# Did this entry end because its app never got onto the phone? $text is its result; a PASS after the failure means it did get on.
+# When the phone itself said no (INSTALL_FAILED_..., a wrong key or a build for another chip) a second try cannot help and the link is
+# not to blame: that entry fails as before.
+function Test-InstallLost([string]$text, [string]$dir, [datetime]$since) {
+  if ($text -notmatch '\bFAIL (install\b|[^;]*(install did not report Success|installed app is not th(is|e queued) APK|is NOT the queued APK))(?!.*\bPASS\b)') { return $false }
+  foreach ($f in @(Get-ChildItem $dir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^(install|run\.).*\.(txt|log)$' -and $_.LastWriteTime -ge $since })) {
+    if (((Get-Content -LiteralPath $f.FullName -Raw -ErrorAction SilentlyContinue) -replace '[\s\x00]', '') -match 'INSTALL_(PARSE_)?FAILED') { return $false }
+  }
+  return $true
+}
 # A stray picture-in-picture window (a stray tap once left a video app floating) spoils every screenshot as a green box.
 # Report only: the SUMMARY line gets "WARN stray pinned window: <package>"; nothing is closed.
 function Get-PinnedPkg {
@@ -295,12 +322,15 @@ function Set-Running([string]$entryName) {
 function Clear-MyRunning {
   Get-ChildItem $runDir -Filter *.txt -ErrorAction SilentlyContinue | Where-Object { (Get-Content -LiteralPath $_.FullName -ErrorAction SilentlyContinue) -contains "pid=$PID" } | Remove-Item -Force -ErrorAction SilentlyContinue
 }
+# An UNSTEADY note from the last run is answered by this start.
+if ((Test-Path $blockedFile) -and ((Get-Content $blockedFile -Raw) -match '^UNSTEADY')) { Remove-Item $blockedFile -Force -ErrorAction SilentlyContinue }
 while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path $root "STOP-$Slot"))) {   # STOP = every runner, STOP-<slot> = this one (restart-runners.ps1)
   Clear-MyRunning
   Update-Idle
   Invoke-DiskCare
   if (Wait-WhileLocked) { continue }   # before an entry is chosen: one from the shared bucket stays there for the other phones
   $fromAny = $false
+  $steady = $false
   Move-Superseded $pending; Move-Superseded $pendingAny
   $next = Get-ChildItem $pending -Filter *.ps1 | Sort-Object Name | Select-Object -First 1
   if (-not $next -and (DeviceUp)) {
@@ -326,6 +356,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
       $any = @($any) | Where-Object { $_ } | Sort-Object LastWriteTime | Select-Object -First 1
       if ($any) { Log "taking $($any.Name) from another device's queue ($(Split-Path $any.DirectoryName -Leaf)): marked PORTABLE" }
     }
+    if ($any) { $steady = Test-SteadyLink; if (-not $steady) { Start-Sleep -Seconds 20; continue } }   # not taken yet: another phone may
     if ($any) {
       try {
         Move-Item -LiteralPath $any.FullName -Destination (Join-Path $pending $any.Name) -ErrorAction Stop
@@ -353,6 +384,8 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
     else { Connect-Known }
     Start-Sleep -Seconds 120; continue
   }
+  if (-not $steady -and -not (Test-SteadyLink)) { Start-Sleep -Seconds 20; continue }
+  if (-not (Test-Path -LiteralPath $next.FullName)) { continue }   # taken by another device meanwhile
   $who = (& $phone who 2>$null) -join ' '
   if ($who -notmatch 'free' -and $who -notmatch $name) { Log "phone held by someone else ($who); waiting"; Start-Sleep -Seconds 120; continue }
   Claim
@@ -535,6 +568,27 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
     $lastWork = Get-Date; $idleSince = $null; Start-Sleep -Seconds 20
     continue
   }
+  # An install lost to the link is not a result: the entry goes back, at most twice. Its text decides, not its exit code:
+  # all eleven ended with 0. A third time in a row the runner stops, the entry still queued, so an unsteady link cannot use up the
+  # queue. A restart gives the entry its tries again.
+  $installMk = Join-Path $retryDir ($base + ".install-$Slot")
+  if (Test-InstallLost $resFull $out $entryStart) {
+    $lost = 1 + @(Get-Content -LiteralPath $installMk -ErrorAction SilentlyContinue).Count
+    if (Test-Path (Join-Path $out 'result.txt')) { Move-Item (Join-Path $out 'result.txt') (Join-Path $out "result-install-$lost.txt") -Force }
+    if ($fromAny) { Move-Item $next.FullName (Join-Path $pendingAny $next.Name) -Force }
+    "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | INSTALL NOT FINISHED ($lost of 3 tries); result void, entry $(if ($lost -le 2) {'requeued'} else {'still queued, runner stopped'}): $res |  | results\$base | $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) |" | Out-File $summary -Append -Encoding utf8
+    if ($lost -le 2) {
+      "$(Get-Date -Format s) $Slot" | Out-File $installMk -Append -Encoding utf8
+      Log "$base requeued: its install did not finish ($lost of 2 requeues)"
+      $lastWork = Get-Date; $idleSince = $null; Start-Sleep -Seconds 20
+      continue
+    }
+    Remove-Item $installMk -Force -ErrorAction SilentlyContinue
+    "UNSTEADY: BLOCKED, the connection to $Slot is unsteady. The install for $base did not finish 3 times in a row, and the phone gave no reason. The runner stopped at $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'); no entry was used up, they are all still queued. Check the cable, the USB port or the Wi-Fi link, then start the runner again (restart-runners.ps1 -Slots $Slot); this file is removed then." | Out-File $blockedFile -Encoding utf8
+    Log "INSTALL OF $base DID NOT FINISH 3 TIMES - connection unsteady, stopping"
+    break
+  }
+  Remove-Item $installMk -Force -ErrorAction SilentlyContinue
   if (-not $ok -and (Test-Path $marker) -and ((Get-Content $marker -Raw) -notmatch "slot=$Slot\b")) { $res = "$res (also failed on the first device: see retry\$base.txt)" }
   Move-Item $next.FullName (Join-Path ($(if ($ok) { $done } else { $failed })) $next.Name) -Force
   "| $(Get-Date -Format 'MM-dd HH:mm') | $Slot $base | $(if ($ok) {'ran'} else {"FAILED ($code)"}): $res | $(TempC) | results\$base | $([math]::Round(((Get-Date) - $entryStart).TotalMinutes, 1)) |" | Out-File $summary -Append -Encoding utf8

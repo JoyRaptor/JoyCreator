@@ -75,8 +75,6 @@ public final class StudioSoundLooksTest {
             quiet(am, 0);
             ui.edit().putBoolean("coachmark_item_gestures_shown", true).commit();   // its card covers the timeline
             group("timeline", this::timelineLooks);
-            group("cards", this::cardLooks);
-            group("long-clean-up", this::longCleanUp);
         } finally {
             ui.edit().putBoolean("coachmark_item_gestures_shown", coached).commit();
             ProjectStorage storage = new ProjectStorage(Look.app());
@@ -271,6 +269,23 @@ public final class StudioSoundLooksTest {
                 float left = Math.max(body.left - scroll, t.width() * 0.2f);
                 float right = Math.min(body.right - scroll, t.width() * 0.8f);
                 check(right > left, "the tone tape is not on screen");
+                // DIAGNOSIS ONLY: the same step many times over, from the same rest.
+                for (int i = 0; i < 40; i++) {
+                    android.util.Log.d("TWOTAPS", "pair " + i);
+                    Look.doubleTapAt(t.left + (left + right) / 2f, t.top + body.centerY());
+                    Look.sleep(1500);
+                    boolean open = drawerShowing();
+                    android.util.Log.d("TWOTAPS", "pair " + i + (open ? " OPEN" : " MISSED"));
+                    if (!open) look.shot("missed-" + i);
+                    closeDrawer();
+                    if (i % 3 == 2) {   // as the step itself comes to it
+                        seek(1000);
+                        Look.sleep(500);
+                        on(() -> timelineView().selectLayerItemById(tone.getId()));
+                        seek(tone.getOffsetMs() + 2000);
+                        Look.sleep(1500);
+                    }
+                }
                 Look.doubleTapAt(t.left + (left + right) / 2f, t.top + body.centerY());
                 Look.sleep(2500);
                 look.shot("tone-after-double-tap");

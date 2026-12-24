@@ -261,6 +261,7 @@ jobs:
             sounddesk) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest ;;
             holds) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioHoldsTogetherTest ;;
             flick) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFlickTest ;;
+            soundtaps) CLASSES=com.fadcam.looks.StudioSoundLooksTest ;;
             twotaps) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioTwoTapsTest ;;
             names) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioNamesTest ;;
             keyframes) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyframesFilmTest ;;

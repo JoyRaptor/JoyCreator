@@ -62,6 +62,7 @@ final class LibraryBatchBar {
 
         count = LibraryViews.line(c, 12f, Studio.INK_DIM, true, Type.MEDIUM);
         count.setPadding(LibraryViews.dp(c, 10), 0, LibraryViews.dp(c, 6), 0);
+        com.fadcam.ui.WordFit.bigWhenItFits(count, 9f);
         row.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView all = SheetKit.iconButton(c, "select_all", Studio.INK, c.getString(R.string.trash_opt_select_all));
@@ -88,6 +89,8 @@ final class LibraryBatchBar {
         trash.setBackground(SheetKit.pillBackground(c, Studio.alpha(Studio.DANGER, 0x29)));
         trash.setTextColor(Studio.DANGER);
         Type.body(trash, Type.SEMIBOLD);
+        trash.setPadding(trash.getPaddingLeft(), 0, trash.getPaddingRight(), 0);   // its height is the bar's: bigger words were cut
+        com.fadcam.ui.WordFit.capAt(trash, 1.3f);
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 LibraryViews.dp(c, 42));
         tLp.setMarginStart(LibraryViews.dp(c, 8));

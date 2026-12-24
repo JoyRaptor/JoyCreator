@@ -167,6 +167,7 @@ public final class RoomMenu {
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(px(dp, 3), px(dp, 4), 0, px(dp, 8));
         TextView title = RoomType.heading(text(c, c.getString(R.string.avatar_menu_title), 17, Studio.DRAWER_INK));
+        com.fadcam.ui.WordFit.wholeWords(title, 12.5f);   // the biggest text read "Ava tar Stu dio"
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         head.addView(headIcon(c, dp, "description", c.getString(R.string.avatar_hover_open), 0, v -> { d.dismiss(); host.openFromPicker(); }));
         head.addView(headIcon(c, dp, "save", c.getString(R.string.avatar_hover_save), 0, v -> { d.dismiss(); host.saveNow(); }));

@@ -1218,6 +1218,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             TooltipCompat.setTooltipText(t, getString(STAGE_HOVER[i]));
             t.setContentDescription(getString(STAGE_HOVER[i]));
             t.setOnClickListener(v -> selectStage(idx));
+            com.fadcam.ui.WordFit.bigWhenItFits(t, RoomLook.RAIL_SP);   // "Arrange" and "Motion" ran into each other
             stageTabs[i] = t;
             row.addView(t, new LinearLayout.LayoutParams(0, px(36), 1f));
         }
@@ -2807,6 +2808,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         TextView t = new TextView(this);
         t.setTextColor(Studio.INK);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        com.fadcam.ui.WordFit.capAt(t, 1.3f);                        // it stands on the picture: twice as large it hid the character
         t.setLineSpacing(0, 1.12f);                                  // (line-height 1.35 against the face's own ~1.2)
         com.fadcam.ui.type.Type.body(t, com.fadcam.ui.type.Type.MEDIUM);
         t.setPadding(px(10), px(6), px(10), px(6));

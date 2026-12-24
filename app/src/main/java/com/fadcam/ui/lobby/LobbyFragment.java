@@ -220,7 +220,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         super.onViewCreated(v, savedInstanceState);
         // TAB-1 §K: two columns on a wide window (the same views, moved). Phones unchanged.
         wideLobby = LobbyWide.wanted(requireContext());
-        if (wideLobby) LobbyWide.apply(v);
+        if (wideLobby) LobbyWide.apply(v); else LobbyTight.watch(v);
 
         iconFont = ResourcesCompat.getFont(requireContext(), R.font.materialicons);
         projectStorage = new ProjectStorage(requireContext());
@@ -305,6 +305,10 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         // saturated control per screen still holds, and the question now answers itself
         // without anyone scrolling to find out.
         View heroNew = v.findViewById(R.id.lobby_hero_new);
+        // The biggest text left the project's name one letter beside the two buttons.
+        com.fadcam.ui.WordFit.capAt(heroNew, 1.2f);
+        com.fadcam.ui.WordFit.capAt(heroAction, 1.2f);
+        com.fadcam.ui.WordFit.bigWhenItFits(heroName, 14f);
         Type.display((TextView) heroNew, Type.SEMIBOLD);
         heroNew.setBackground(strokePill(Studio.alpha(Studio.INK, 0x33), dp(999)));
         Motion.press(heroNew);

@@ -58,7 +58,7 @@ def three_rooms(raw, art):
         return '<div class="pane" style="background-image:url(%s);background-size:%s;background-position:%s;clip-path:polygon(%s)"></div>' % (
             shots.url(os.path.join(raw, pic)), size, at, ",".join("%dpx %dpx" % c for c in corners))
     return CSS + pane("painting.png", "980px auto", "-150px -30px", [(0, 0), (426, 0), (296, H), (0, H)]) \
-        + pane("phone_avatar.png", "640px auto", "300px -112px", [(426, 0), (756, 0), (626, H), (296, H)]) \
+        + pane("topps_stage.png", "1680px auto", "-8px -243px", [(426, 0), (756, 0), (626, H), (296, H)]) \
         + pane("tablet_musicscape.png", "1230px auto", "-20px -86px", [(756, 0), (W, 0), (W, H), (626, H)]) \
         + slants((289, 14, "#ffffff", .92), (619, 14, "#ffffff", .92)) \
         + '<img class="bot" style="left:716px;top:118px;width:250px" src="%s">' % shots.url(os.path.join(art, JOYBOT))

@@ -15,6 +15,19 @@ The screens are real and only scaled; nothing on them is redrawn (Studio's has J
 | `store_6_fan` | Record and draw on any screen | A screen being recorded while someone draws on it in yellow, with the floating Fan of pens and colours open. |
 | `store_7_camera` | Film it. Then cut it. | The camera page filming a painting on an easel, with focus and light held by a tap. |
 
+## Banner (1024 x 500) and icon (512 x 512)
+
+| Draft | What it is | Alt text |
+|---|---|---|
+| `banner_a_*` | The oil fox beside "Paint. Animate. Edit." | An oil-painted fox at sunset beside the words Paint. Animate. Edit. |
+| `banner_b_*` | Three rooms side by side with Joybot in front, no words | A painted fox, Topps the dinosaur and a city of sound bars, with Joybot waving. |
+| `banner_c_*` | Joybot and the same three words | Joybot with open arms beside the words Paint. Animate. Edit. |
+| `icon_a_framed` | The app's own icon with its dark frame | |
+| `icon_b_to_the_edge` | The same icon filling the square | |
+
+The icon is the app's own, no new design. In banner b the four grab rings the room draws on Topps's hands and feet are brushed out
+(`tools/show/topps_stage.py`); the rest is as on the screen. All are made by `tools/show/compose_store_art.py`.
+
 ## Tablet, 1920 x 1080
 
 The app alone, because Google asks for no added words on tablets: `tablet_1_joybrush`, `tablet_2_avatar`, `tablet_3_studio`,

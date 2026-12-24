@@ -272,7 +272,7 @@ public final class ChatArrival {
         String word = a.getString(R.string.assistant_title).toUpperCase(Locale.ROOT);
         Typeface tf = null;
         try { tf = ResourcesCompat.getFont(a, R.font.archivo_variable); } catch (RuntimeException ignored) { /* system bold */ }
-        float sp = 38f;
+        float sp = 38f * Math.min(1f, 1.6f / a.getResources().getConfiguration().fontScale);   // large already: at the biggest text its last letter was off a small phone
         float px = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, a.getResources().getDisplayMetrics());
         for (int i = 0; i < word.length(); i++) {
             TextView t = new TextView(a);

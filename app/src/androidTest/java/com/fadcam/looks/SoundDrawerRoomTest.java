@@ -58,12 +58,49 @@ public final class SoundDrawerRoomTest {
 
     @Test public void onItsSide() throws Exception { look("side", ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE); }
 
+    /** A title's low drawer with the keyboard up, then each of its tabs: open and left alone, nothing is laid out again and again. */
+    @Test public void titleLiesStill() throws Exception {
+        try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(Look.app(), FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, make(true).getId()))) {
+            sc.onActivity(x -> x.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+            Look.sleep(7000);
+            sc.onActivity(x -> a = x);
+            Look.call(a, "showTextOverlayEditor", ((FaditorProject) Look.get(a, "project")).getTimeline().getTextOverlays().get(0), true);
+            Look.sleep(3000);
+            StringBuilder wrong = new StringBuilder(still("typing"));
+            shot("title_1_typing");
+            for (int i = 1; i < 4; i++) {
+                View tab = ((ViewGroup) Look.get(drawer(), "tabRow")).getChildAt(i);
+                Look.tapAt(Look.placeNow(tab).centerX(), Look.placeNow(tab).centerY());
+                Look.sleep(1800);
+                int at = i;
+                boolean[] there = new boolean[1];
+                Look.main(() -> there[0] = drawer().activeTabIndex() == at);
+                if (!there[0]) wrong.append("tab ").append(i).append(" did not open; ");
+                wrong.append(still("tab " + i));
+                shot("title_2_tab" + i);
+            }
+            assertEquals("", wrong.toString());
+        }
+    }
+
+    /** Two seconds with no hand on it. */
+    private String still(String what) throws Exception {
+        int[] times = new int[1];
+        View.OnLayoutChangeListener count = (v, l, t, r, b, ol, ot, or, ob) -> times[0]++;
+        Look.main(() -> drawer().addOnLayoutChangeListener(count));
+        Look.sleep(2000);
+        Look.main(() -> drawer().removeOnLayoutChangeListener(count));
+        android.util.Log.i("SoundDrawerRoom", what + ": laid out " + times[0] + " times in 2 s");
+        return times[0] > 5 ? what + ": laid out " + times[0] + " times in 2 s with nothing touched; " : "";
+    }
+
     private void look(String name, int turn) throws Exception {
         SharedPreferences ui = Look.app().getSharedPreferences("faditor_ui", Context.MODE_PRIVATE);
         boolean coached = ui.getBoolean("coachmark_item_gestures_shown", false);
         ui.edit().putBoolean("coachmark_item_gestures_shown", true).commit();
         try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(Look.app(), FaditorEditorActivity.class)
-                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, make().getId()))) {
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, make(false).getId()))) {
             sc.onActivity(x -> x.setRequestedOrientation(turn));
             Look.sleep(7000);
             sc.onActivity(x -> a = x);
@@ -86,6 +123,7 @@ public final class SoundDrawerRoomTest {
                 Look.sleep(1800);
                 String what = Look.app().getString(tab);
                 shot(name + "_2_" + what);
+                wrong.append(still(what));
                 Rect over = Look.placeNow(drawer());
                 for (View b : shown(close)) if (Rect.intersects(over, Look.placeNow(b))) wrong.append(what).append(": '").append(words(b)).append("' shows through; ");
                 if (drawer().side() == 0) {
@@ -197,7 +235,7 @@ public final class SoundDrawerRoomTest {
         if (b != null) try (FileOutputStream o = new FileOutputStream(new File(dir, name + ".png"))) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
     }
 
-    private FaditorProject make() throws Exception {
+    private FaditorProject make(boolean title) throws Exception {
         int rate = 16_000, n = rate * 10;
         ByteBuffer b = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN);
         b.put("RIFF".getBytes()).putInt(36 + n * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
@@ -214,6 +252,7 @@ public final class SoundDrawerRoomTest {
         for (int i = 0; i < said.length; i++) t.words.add(new TranscriptWord(said[i], 300 + i * 900L, 800 + i * 900L));
         c.addTranscript(new NamedTranscript("TEST", "test", t));
         p.getTimeline().addAudioClip(c, false);
+        if (title) p.getTimeline().addTextOverlay(new com.fadcam.ui.faditor.model.TextOverlayItem("HELLO", 0xFFFFFFFF, 0.5f, 0.3f, 0.1f, 0f));
         project = p.getId();
         assertTrue("saved", new ProjectStorage(Look.app()).save(p));
         return p;

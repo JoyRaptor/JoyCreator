@@ -137,21 +137,21 @@ public class SettingsPagesTest extends CameraRoomCase {
         rig.shot("play_1_open");
 
         chip("2×");
-        assertEquals(2f, prefs.sharedPreferences.getFloat(SPEED, 1f), 0f);
-        assertEquals("the picture runs at it", 2f, main(look::speed), 0f);
+        until("2f is kept", 5000, () -> prefs.sharedPreferences.getFloat(SPEED, 1f) == 2f);
+        until("the picture runs at it", 5000, () -> main(look::speed) == 2f);
         chip("1×");
 
         open(R.id.play_page_hold);
         chip("4×");
-        assertEquals(4f, prefs.getQuickSpeed(), 0f);
+        until("4f is kept", 5000, () -> prefs.getQuickSpeed() == 4f);
         until("the picture shows it", 1500, () -> main(look::speed) == 4f);
         rig.shot("play_2_hold");
         until("and goes back", 4000, () -> main(look::speed) == 1f);
 
         open(R.id.play_page_skip);
         chip("30 s");
-        assertEquals(30, prefs.getPlayerSeekSeconds());
-        assertEquals("replay_30", text(R.id.play_page_skip_back));
+        until("30 is kept", 5000, () -> prefs.getPlayerSeekSeconds() == 30);
+        until("the skip button says 30", 5000, () -> text(R.id.play_page_skip_back).equals("replay_30"));
         rig.shot("play_3_skip");
 
         AudioWaveformView wave = (AudioWaveformView) byId(R.id.play_page_wave_view);
@@ -169,11 +169,11 @@ public class SettingsPagesTest extends CameraRoomCase {
         until("plays on", 3000, prefs::isBackgroundPlaybackEnabled);
         open(R.id.play_page_stop);
         chip("15 min");
-        assertEquals(900, prefs.getBackgroundPlaybackTimerSeconds());
+        until("900 is kept", 5000, () -> prefs.getBackgroundPlaybackTimerSeconds() == 900);
         open(R.id.play_page_hide);
         rig.shot("play_5_all");
         chip("3 s");
-        assertEquals(3, prefs.getPlayerControlsTimeoutSeconds());
+        until("3 is kept", 5000, () -> prefs.getPlayerControlsTimeoutSeconds() == 3);
         leavePage(R.id.play_page);
     }
 

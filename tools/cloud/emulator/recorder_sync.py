@@ -1,6 +1,6 @@
 """Is a take of our own recorders in step? (AUD-rec) Reads a film that RecorderProofActivity flashed and clicked at.
 
-  recorder_sync.py measure <film or wav> <logcat> [<SurfaceFlinger latency list>]
+  recorder_sync.py measure <film or wav> <logcat> [<SurfaceFlinger latency list>] [<the take's next file>...]
   recorder_sync.py selftest <folder>      a film in step must read as in step, and each planted fault must be found
 
 The phone's own clock says when each click was heard (AudioTrack's timestamps) and when each flash was shown
@@ -142,25 +142,48 @@ def say(name, v):
     return v
 
 
-def measure(path, log, latency=None):
+def measure(path, log, latency=None, more=()):
     true_click, true_flash, shown = read_log(log, latency)
-    clicks, played, jumps = file_clicks(path)
-    c = match(clicks, true_click)
-    print(f"{path}: {int((~np.isnan(c)).sum())} of {len(true_click)} clicks found; {shown} shown frames known")
-    if len(jumps):
-        big = jumps[np.abs(jumps) > 1.5]
-        print(f"  the sound's own time jumps {len(big)} times" + (f", by {np.abs(big).max():.0f} at most" if len(big) else ""))
     if path.endswith(".wav"):
+        clicks, played, jumps = file_clicks(path)
+        c = match(clicks, true_click)
+        print(f"{path}: {int((~np.isnan(c)).sum())} of {len(true_click)} clicks found")
         asked, back = map(int, re.search(r"VOICE start asked (\d+) returned (\d+)", log).groups())
         return say("file begins, after Record was pressed", true_click - c - asked / 1e6)
-    flashes, gap = file_flashes(path)
-    f = match(flashes, true_flash)
-    print(f"  {int((~np.isnan(f)).sum())} flashes found, a picture every {gap:.0f}")
-    say("sound against the phone's clock", (c - true_click) - np.nanmedian(c - true_click))
-    say("picture against the phone's clock", (f - true_flash) - np.nanmedian(f - true_flash))
-    p = match(played, true_click)
-    say("the same, by the sound's stamps alone", (c - f) - (true_click - true_flash))
-    return say("SOUND AGAINST PICTURE AS PLAYED, + late", (p - f) - (true_click - true_flash))
+    away = [int(a) / 1e6 for a in re.findall(r"PAUSE asked (\d+)", log)[:1] + re.findall(r"RESUME asked (\d+)", log)[:1]]
+    parts = [("", np.ones(len(true_click), bool))]
+    if len(away) == 2:
+        parts = [("before the pause", true_click < away[0] - 100), ("after the pause", true_click > away[1] + 700)]
+    all_errors, ends = [], []
+    for path in (path, *more):
+        clicks, played, jumps = file_clicks(path)
+        flashes, gap = file_flashes(path)
+        big = jumps[np.abs(jumps) > 1.5] if len(jumps) else []
+        print(f"{path}: {len(clicks)} clicks and {len(flashes)} flashes, a picture every {gap:.0f}; {shown} shown frames known; the sound's own time jumps {len(big)} times"
+              + (f", by {np.abs(big).max():.0f} at most" if len(big) else ""))
+        for name, these in parts:
+            tc, tf = np.where(these, true_click, np.nan), np.where(these, true_flash, np.nan)
+            c, p, f = match(clicks, tc), match(played, tc), match(flashes, tf)
+            n = (~np.isnan(c)).sum()
+            if n < 2:
+                print(f"  {name}: only {n} clicks")
+                continue
+            inside = np.where(~np.isnan(c))[0]
+            lost = [int(k) for k in range(inside[0], inside[-1] + 1) if np.isnan(c[k])]
+            if lost:
+                print(f"  {name}: clicks lost between: {lost}")
+            say(f"{name} sound against the phone's clock", (c - tc) - np.nanmedian(c - tc))
+            say(f"{name} picture against the phone's clock", (f - tf) - np.nanmedian(f - tf))
+            say(f"{name} by the sound's stamps alone", (c - f) - (tc - tf))
+            e = say(f"{name} SOUND AGAINST PICTURE AS PLAYED, + late".strip(), (p - f) - (tc - tf))
+            all_errors += list(e)
+            ends.append(np.nanmedian(c - tc))
+    if len(away) == 2 and len(ends) == 2:
+        print(f"  the pause: {away[1] - away[0]:.0f} asked, {ends[0] - ends[1]:.0f} taken out of the film")
+    e = np.array(all_errors)
+    if len(e):
+        print(f"  ALL: median {np.median(e):+.0f}, worst {e[np.abs(e).argmax()]:+.0f}  ({len(e)})")
+    return e
 
 
 def selftest(d):
@@ -200,4 +223,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "selftest":
         sys.exit(1 if selftest(sys.argv[2]) else 0)
     text = lambda p: open(p, encoding="utf8", errors="replace").read()
-    measure(sys.argv[2], text(sys.argv[3]), text(sys.argv[4]) if len(sys.argv) > 4 else None)
+    measure(sys.argv[2], text(sys.argv[3]), text(sys.argv[4]) if len(sys.argv) > 4 else None, sys.argv[5:])

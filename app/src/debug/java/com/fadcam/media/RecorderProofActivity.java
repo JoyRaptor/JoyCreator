@@ -35,7 +35,10 @@ import java.io.File;
  * ({@link AudioTrack#getTimestamp}) and when each flash was asked for (SurfaceFlinger's own list says when it was shown:
  * {@code dumpsys SurfaceFlinger --latency}). tools/cloud/emulator/recorder_sync.py compares that with the file.
  *
- * <pre>am start -n com.fadcam.beta/com.fadcam.media.RecorderProofActivity -e what camera|screen|voice --ei seconds 30 [--ei every 1500] [-e sound microphone|internal]</pre>
+ * <pre>am start -n com.fadcam.beta/com.fadcam.media.RecorderProofActivity -e what camera|screen|voice --ei seconds 30 [--ei every 1500] [-e sound microphone|internal]
+ *     [--ei pause_at 10 --ei pause_for 3] [--ei split_mb 4] [--ez busy true]</pre>
+ * {@code pause_at}: the take is paused then, in seconds, as its own Pause does. {@code split_mb}: a new file after so many.
+ * {@code busy}: something always moves; without it the screen stands still between the flashes. Takes are named TEST.
  * The front camera sees the screen's light on the room. The screen recorder needs {@code appops set ... PROJECT_MEDIA allow}
  * first (HearProofActivity says how). It never touches the phone's volume. Settings it needs are put back at the end.
  * logcat RECPROOF; the voice recorder's file lands in the app's external files, recproof/.
@@ -52,6 +55,9 @@ public final class RecorderProofActivity extends Activity {
     private AudioTrack track;
     private SharedPreferences prefs;
     private String cameraWas, soundWas;
+    private boolean busy, named;
+    private Boolean splitWas;
+    private int splitSizeWas;
     private VoiceoverRecorder voice;
 
     @Override protected void onCreate(Bundle b) {
@@ -60,8 +66,30 @@ public final class RecorderProofActivity extends Activity {
         lengthMs = getIntent().getIntExtra("seconds", 30) * 1000L;
         everyMs = getIntent().getIntExtra("every", 1500);
         prefs = SharedPreferencesManager.getInstance(this).sharedPreferences;
-        light = new View(this);
+        busy = getIntent().getBooleanExtra("busy", false);
+        light = new View(this) {
+            private final android.graphics.Paint dot = new android.graphics.Paint();
+            private final java.util.Random r = new java.util.Random(1);
+            @Override protected void onDraw(android.graphics.Canvas c) {
+                super.onDraw(c);
+                if (!busy) return;
+                float cell = getWidth() / 24f;      // grains at the foot: the light above stays what it is
+                for (int y = 0; y < 8; y++) for (int x = 0; x < 24; x++) {
+                    dot.setColor(0xFF000000 | r.nextInt(0x505050));
+                    c.drawRect(x * cell, getHeight() - (y + 1) * cell, (x + 1) * cell, getHeight() - y * cell, dot);
+                }
+                if (on) postInvalidateOnAnimation();
+            }
+        };
         light.setBackgroundColor(Color.BLACK);
+        getSharedPreferences("debug_checks", MODE_PRIVATE).edit().putBoolean("test_take_names", true).commit();
+        named = true;
+        if (getIntent().hasExtra("split_mb")) {
+            splitWas = prefs.contains(SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED) ? prefs.getBoolean(SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED, false) : false;
+            splitSizeWas = prefs.getInt(SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB, SharedPreferencesManager.DEFAULT_VIDEO_SPLIT_SIZE_MB);
+            prefs.edit().putBoolean(SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED, true)
+                    .putInt(SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB, getIntent().getIntExtra("split_mb", 4)).commit();
+        }
         setContentView(light);
         WindowManager.LayoutParams lp = getWindow().getAttributes();
         lp.screenBrightness = 1f;
@@ -100,6 +128,15 @@ public final class RecorderProofActivity extends Activity {
         run();
     }
 
+    private void pause(boolean yes) {
+        if (!on) return;
+        boolean camera = "camera".equals(what);
+        Log.i(TAG, (yes ? "PAUSE" : "RESUME") + " asked " + System.nanoTime());
+        startService(new Intent(this, camera ? RecordingService.class : ScreenRecordingService.class).setAction(camera
+                ? yes ? Constants.INTENT_ACTION_PAUSE_RECORDING : Constants.INTENT_ACTION_RESUME_RECORDING
+                : yes ? Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING : Constants.INTENT_ACTION_RESUME_SCREEN_RECORDING));
+    }
+
     /** When each click is meant, in ms after the sound began: never twice the same gap, so it lines up in one way only. */
     private long at(int i) {
         long t = LEAD_MS;
@@ -111,6 +148,11 @@ public final class RecorderProofActivity extends Activity {
         on = true;
         Log.i(TAG, "RUN " + what + " " + lengthMs + " ms, clock " + System.nanoTime());
         new Thread(this::sound, "recproof").start();
+        if (busy) light.postInvalidateOnAnimation();
+        int pauseAt = getIntent().getIntExtra("pause_at", 0);
+        if (pauseAt <= 0 || "voice".equals(what)) return;
+        main.postDelayed(() -> pause(true), pauseAt * 1000L);
+        main.postDelayed(() -> pause(false), (pauseAt + getIntent().getIntExtra("pause_for", 3)) * 1000L);
     }
 
     private void sound() {
@@ -196,6 +238,11 @@ public final class RecorderProofActivity extends Activity {
 
     private void putBack() {
         if (track != null) { try { track.release(); } catch (RuntimeException ignored) { } track = null; }
+        if (named) getSharedPreferences("debug_checks", MODE_PRIVATE).edit().putBoolean("test_take_names", false).commit();
+        named = false;
+        if (splitWas != null) prefs.edit().putBoolean(SharedPreferencesManager.PREF_VIDEO_SPLITTING_ENABLED, splitWas)
+                .putInt(SharedPreferencesManager.PREF_VIDEO_SPLIT_SIZE_MB, splitSizeWas).commit();
+        splitWas = null;
         if ("camera".equals(what)) set(Constants.PREF_CAMERA_SELECTION, cameraWas);
         if ("screen".equals(what)) set(Constants.PREF_SCREEN_RECORDING_AUDIO_SOURCE, soundWas);
     }
@@ -205,7 +252,8 @@ public final class RecorderProofActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (on) { on = false; putBack(); }
+        on = false;
+        putBack();
         super.onDestroy();
     }
 }

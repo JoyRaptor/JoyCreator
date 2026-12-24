@@ -86,7 +86,7 @@ def fresh():
 def to_lobby(p, look=False):
     p.goal("open the app to the lobby")
     up = False
-    for i in range(30):         # (the biggest text and Android 13's folder page make it up to 14 steps)
+    for i in range(45):         # (the biggest text and Android 13's folder page make it up to 14 steps)
         if "com.fadcam.MainActivity" in front():
             break
         nodes = seen("intro %d" % (i + 1)) if look else ui()

@@ -68,6 +68,15 @@ public class ExportSafetyTest {
         check("a little room is held back for the end", hf.length() == 2 * 1024 * 1024);
         ExportSpace.letGo(held);
         check("and given back", !hf.exists());
+        class Disk extends java.io.File {
+            final long total, left;
+            Disk(long total, long left) { super("disk"); this.total = total; this.left = left; }
+            @Override public long getTotalSpace() { return total; }
+            @Override public long getUsableSpace() { return left; }
+        }
+        check("a phone with nothing left is full, not unknown", ExportSpace.freeIn(new Disk(100, 0), new Disk(100, 40)) == 0L);
+        check("a place that cannot be read is passed over", ExportSpace.freeIn(null, new Disk(0, 0), new Disk(100, 40)) == 40L
+                && ExportSpace.freeIn(new Disk(0, 0)) == -1L);
         check("another trouble is not", !ExportSpace.saysFull(new RuntimeException("Muxer error", new java.io.IOException("EIO"))));
         check("what stopped is found again", ExportSpace.NoRoom.in(new Exception("Part 3 of 12",
                 new ExportSpace.NoRoom(5, true, null))).neededBytes == 5);

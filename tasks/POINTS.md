@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 299 points**
+**Total open: 296 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 45 |
+| Studio | 42 |
 | JoyBrush | 70 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 17 |
-| **Total** | **299** |
+| **Total** | **296** |
 
 **Owner (needs the owner): 157 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 143.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (45)
+## Studio (42)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -79,7 +79,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that begin a piece within the same two seconds, each deep inside a long MP3: up to 2.7 s late once in some minutes | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-first | The first hundredth of a second of an exported film is nearly silent (the sound encoder comes up from nothing at 0:00 only; every cut is right). Heard only when a film opens on a sharp sound | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| AUD-old | Screen recordings made before 12-24 have pictures up to 1.5 s out of place on still screens. Their true times can be worked out again exactly (VOX-3 card, AUD-rec). On bringing one into Studio: offer to put it right on a copy, say what it does, never silently; how late its sound is cannot be known, so point to nudging it | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tn | Captions of the clip going out stay clearly visible in the paused preview during an overlap, while the exported film has them almost gone (`order` test, caption fade; passes on the code of 12-16, so it broke since) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
@@ -1151,3 +1150,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 AUD-rec closed: films from our own recorders are in step from the first second to the last, through pauses and split files (Note 9; before: 45 to 60 ms early on the camera with half the clicks lost, 1.2 s late in later files, 0.2 s late and wandering on the screen; now steady, 35 to 65 ms with a microphone and within 8 ms from inside the phone), and Android's own reader no longer has a still screen's pictures end long before the sound: -2. AUD-old opened: offer to put old screen recordings right when they are brought into Studio: +3
 - 2026-12-24 W1-P006 closed: Joybot's narrative proposal on a sound clip, tried with real transcripts (two clips written down on the Note 9 by both of the phone's speech engines; one part dropped, the rest in a new order; queue 1374): the pieces lie as planned, and the exported films, written down again on the PC, have every word (42 of 42, 37 of 37): -1
 - 2026-12-24 AUD-live2: a cut in the preview is as soft as in the export (JoinRamp), and the long run is measured (Note 9, 15 minutes in one go, 369 sounds on four lanes: memory level, 39.5 C, 13 s of an hour of lane sound too late, most of it where all lanes begin at once): 3 -> 2
+- 2026-12-24 AUD-old closed: a screen recording from before 12-24 brought into Studio is noticed and offered to be put right in a copy (one button, one Undo; the recording is untouched). The true picture times are worked out from the numbers in the file: 30 of 30 made-up films and four real ones from the Note 9 (16 of 16 flashes within 2 ms of the phone's clock, 10 or 11 before); no film of today's writer is taken for an old one (`run-oldtaketimes.sh`; in the real editor on the Note 9, `OldRecordingTest`, queue 1377): -3

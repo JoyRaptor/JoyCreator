@@ -210,3 +210,5 @@ sound recorded from inside, the same film is right within 8 ms.
 **Films already made** play as they always did. Their pictures' true times can be worked out again exactly (the last picture of each
 piece stands in the next piece's start; checked on 16 of 16 flashes in four takes); how late their sound is can not. So: on bringing
 one into Studio, offer to put the pictures right on a copy, say what it does, never do it silently, and point to nudging the sound.
+Built 12-24: `OldTakeTimes` (a film counts as an old one only if the old writer, given the times worked out, would have written every
+number in it) and `OldRecordings`; the note does not mention the sound yet.

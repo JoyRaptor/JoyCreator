@@ -54,6 +54,7 @@ public final class OldRecordingTest {
 
     @Before public void ready() throws Exception {
         org.junit.Assume.assumeFalse("our FFmpeg does not run here", android.os.Build.SUPPORTED_ABIS[0].startsWith("x86"));
+        for (String old : new String[]{"oldfilm_1_offer", "oldfilm_2_fixed"}) new File(app.getFilesDir(), "avatar-emu/oldfilm/" + old + ".png").delete();
         film = new File(app.getFilesDir(), "TEST-old-recording.mp4");
         try (InputStream in = ins.getContext().getAssets().open("oldfilm/still_screen_before_1224.mp4"); FileOutputStream out = new FileOutputStream(film)) {
             byte[] b = new byte[65536];
@@ -82,7 +83,8 @@ public final class OldRecordingTest {
         open(film);
         AccessibilityNodeInfo fix = find(app.getString(R.string.old_rec_fix), 40_000);
         assertNotNull("nothing is offered", fix);
-        shot("oldfilm_1_offer");
+        SystemClock.sleep(700);     // it has faded in
+        shot("TEST_oldfilm_1_offer");
         assertEquals("nothing happens without a tap", Uri.fromFile(film).toString(), source().toString());
         assertTrue(fix.performAction(AccessibilityNodeInfo.ACTION_CLICK) || fix.getParent().performAction(AccessibilityNodeInfo.ACTION_CLICK));
         long until = SystemClock.elapsedRealtime() + 20_000;
@@ -90,7 +92,7 @@ public final class OldRecordingTest {
         Uri now = source();
         assertNotEquals("the clip still plays the old film", Uri.fromFile(film), now);
         SystemClock.sleep(1200);
-        shot("oldfilm_2_fixed");
+        shot("TEST_oldfilm_2_fixed");
         File copy = new File(now.getPath());
         assertTrue("the copy belongs to the project: " + copy, copy.getPath().contains(project().getId()));
         assertNull("and has nothing left to put right", OldTakeTimes.look(copy));

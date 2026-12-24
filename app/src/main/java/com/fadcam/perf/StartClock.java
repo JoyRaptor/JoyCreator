@@ -35,6 +35,7 @@ public final class StartClock implements Application.ActivityLifecycleCallbacks 
     private final Handler main = new Handler(Looper.getMainLooper());
     private volatile long busySince;
     private volatile String busyWith = "";
+    private boolean words;
 
     private StartClock() {}
 
@@ -50,7 +51,7 @@ public final class StartClock implements Application.ActivityLifecycleCallbacks 
         say("process born " + (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime()) + " ms ago");
         app.registerActivityLifecycleCallbacks(c);
         Looper.getMainLooper().setMessageLogging(c::onMessage);
-        if (on.length() > 0) c.watchStacks();
+        if (on.length() > 0) { c.words = true; c.watchStacks(); }
     }
 
     private static void say(String s) {
@@ -148,6 +149,29 @@ public final class StartClock implements Application.ActivityLifecycleCallbacks 
                 }));
     }
 
+    /** Every word on the screen with its top edge and how large it is drawn: a word that moves or changes size by itself is a jump. */
+    private static void shows(String name, int ms, View decor) {
+        StringBuilder b = new StringBuilder();
+        gather(decor, 1f, b);
+        say("shows " + name + " at " + ms + ": " + b);
+    }
+
+    private static void gather(View v, float scale, StringBuilder b) {
+        if (v.getVisibility() != View.VISIBLE || v.getAlpha() == 0f) return;
+        scale *= v.getScaleY();
+        if (v instanceof android.widget.TextView && v.getWidth() > 0 && ((android.widget.TextView) v).getText().length() > 1) {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            String s = ((android.widget.TextView) v).getText().toString().replaceAll("[\\s|]+", " ");
+            if (at[0] > -v.getWidth() && at[0] < v.getResources().getDisplayMetrics().widthPixels)
+                b.append(s, 0, Math.min(28, s.length())).append('@').append(at[1]).append('x').append(Math.round(scale * 100)).append('|');
+        }
+        if (v instanceof android.view.ViewGroup) {
+            android.view.ViewGroup g = (android.view.ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) gather(g.getChildAt(i), scale, b);
+        }
+    }
+
     private final java.util.Set<Activity> started = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     @Override public void onActivityStarted(@NonNull Activity a) {   // not in onActivityCreated: that would make the window before the screen has chosen its theme
         if (!started.add(a)) return;
@@ -159,6 +183,9 @@ public final class StartClock implements Application.ActivityLifecycleCallbacks 
             @Override public void onDraw() {
                 if (said) return;
                 said = true;
+                if (words) for (int ms : new int[]{0, 300, 1000, 5000}) {      // what it says, and where, then and a little later
+                    if (ms == 0) shows(name, ms, decor); else main.postDelayed(() -> shows(name, ms, decor), ms);
+                }
                 main.postAtFrontOfQueue(() -> say("drawn " + name));
                 main.post(() -> {
                     if (decor.getViewTreeObserver().isAlive()) decor.getViewTreeObserver().removeOnDrawListener(this);

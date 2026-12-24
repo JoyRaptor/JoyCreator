@@ -134,7 +134,7 @@ def main_job(module, walk):
         shown = []
         for n in (nodes if nodes is not None else j.ui()):
             a, b = max(0, n.b[0]), min(w, n.b[2])
-            if b - a > w // 12 or (0 < n.cx < w and 0 < n.cy < h):
+            if 0 < n.cy < h and (b - a > w // 12 or 0 < n.cx < w):
                 if b > a:
                     n.b = (a, n.b[1], b, n.b[3])
                 shown.append(n)

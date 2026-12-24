@@ -10,7 +10,9 @@ data class ExifTurn(val mirror: Boolean, val degrees: Int) {
             2 -> ExifTurn(true, 0)
             3 -> ExifTurn(false, 180)
             4 -> ExifTurn(true, 180)
+            5 -> ExifTurn(true, 270)
             6 -> ExifTurn(false, 90)
+            7 -> ExifTurn(true, 90)
             8 -> ExifTurn(false, 270)
             else -> ExifTurn(false, 0)
         }

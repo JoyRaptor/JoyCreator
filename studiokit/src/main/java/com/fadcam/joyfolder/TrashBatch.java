@@ -1,5 +1,6 @@
 package com.fadcam.joyfolder;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -57,24 +58,31 @@ public final class TrashBatch {
      */
     public static Result run(JoyFolder jf, List<String> rels, long now) {
         Result r = new Result();
-        for (String rel : rels) {
+        List<String> asked = new ArrayList<>();
+        for (String rel : rels) if (rel != null) asked.add(rel);
+        r.missing = rels.size() - asked.size();
+        for (int i = 0; i < asked.size(); i += 200) {   // what moved before a failure is still told
+            List<String> some = asked.subList(i, Math.min(asked.size(), i + 200));
             try {
-                if (rel == null || jf.fs.stat(rel) == null) {
-                    r.missing++;
-                    continue;
+                JoyFolder.Many m = jf.trashMany(some, now);
+                r.moved.addAll(m.done.keySet());
+                r.missing += m.gone.size();
+                for (java.util.Map.Entry<String, Exception> f : m.failed.entrySet()) {
+                    r.failed.add(f.getKey());
+                    r.failedWhy.add(SpaceErrors.plainHere(f.getValue()));
                 }
-                jf.trash(rel, now);
-                r.moved.add(rel);
-            } catch (Exception e) {
-                r.failed.add(rel);
-                r.failedWhy.add(SpaceErrors.plain(e));
+            } catch (IOException | RuntimeException e) {
+                for (String rel : some) {
+                    r.failed.add(rel);
+                    r.failedWhy.add(SpaceErrors.plainHere(e));
+                }
             }
         }
         try {
             jf.saveIndex();
         } catch (Exception e) {
             r.failed.add("(the folder's index)");
-            r.failedWhy.add(SpaceErrors.plain(e));
+            r.failedWhy.add(SpaceErrors.plainHere(e));
         }
         return r;
     }

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** {@link JoyFs} over plain files under a root directory. */
-public final class FileJoyFs implements JoyFs {
+public class FileJoyFs implements JoyFs {
 
     private final File root;
 

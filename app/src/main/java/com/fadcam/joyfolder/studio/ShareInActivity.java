@@ -63,6 +63,43 @@ public class ShareInActivity extends AppCompatActivity {
     private LinearLayout buttons;
 
     /**
+     * LIB-HUNT (12-24): while files are coming in the card stays. Closed half way (a tap beside it is enough), Android took back
+     * the other app's leave to read the rest, and those were never saved without a word. "Stop here" ends it and says what came in.
+     */
+    private volatile boolean saving, stop;
+
+    @Override
+    public void onBackPressed() {
+        close();
+    }
+
+    private void close() {
+        if (saving && !stop) offerStop();
+        else finish();
+    }
+
+    /** On the screen once a save takes longer than a moment, or when somebody tries to close the card. */
+    private void offerStop() {
+        if (!saving || stop || isFinishing() || isDestroyed() || buttons.getChildCount() > 0) return;
+        addButton(getString(R.string.receive_stop), false, v -> {
+            stop = true;
+            buttons.removeAllViews();
+            show(getString(R.string.receive_stopping), "", null);
+        });
+    }
+
+    /** Folder thread to screen: the save begins. */
+    private void begin(List<Uri> shared, String source, BringInDialog.Choice large) {
+        saving = true;
+        runOnUiThread(() -> card.postDelayed(this::offerStop, 1500));
+        try {
+            save(shared, source, large);
+        } finally {
+            saving = false;
+        }
+    }
+
+    /**
      * JBO-15: this pop-up stays out of the recent apps, and a task keeps that for good: a room opened from it (a drawing
      * made from a shared screenshot, a project) was missing there after Home. Whatever opens from here gets its card back.
      */
@@ -88,7 +125,7 @@ public class ShareInActivity extends AppCompatActivity {
         FrameLayout scrim = new FrameLayout(this);
         scrim.setBackgroundColor(0x99000000);
         scrim.setContentDescription(scrim.getContext().getString(com.fadcam.R.string.hover_sweep_share_close));
-        scrim.setOnClickListener(v -> finish());
+        scrim.setOnClickListener(v -> close());
         card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(20), dp(18), dp(20), dp(18));
@@ -159,6 +196,7 @@ public class ShareInActivity extends AppCompatActivity {
         }
         show(shared.size() == 1 ? "Saving…" : "Saving " + shared.size() + " files…", "", null);
         String source = sourceAppLabel();
+        saving = true;
         JoyFolderHome.io().execute(() -> {
             int big = 0;
             long bigBytes = 0, all = 0;
@@ -174,7 +212,7 @@ public class ShareInActivity extends AppCompatActivity {
             final int n = big;
             final long bytes = bigBytes, total = all;
             if (ShareInRoute.askFirst(shared.size())) runOnUiThread(() -> askAboutMany(shared, source, total, n, bytes));
-            else if (n == 0) save(shared, source, BringInDialog.Choice.COPY);
+            else if (n == 0) begin(shared, source, BringInDialog.Choice.COPY);
             else runOnUiThread(() -> askAboutLarge(shared, source, n, bytes));
         });
     }
@@ -182,6 +220,7 @@ public class ShareInActivity extends AppCompatActivity {
     /** Far more files than anyone picks by hand: one question before they all go into the folder. */
     private void askAboutMany(List<Uri> shared, String source, long total, int big, long bigBytes) {
         if (isFinishing() || isDestroyed()) return;
+        saving = false;
         buttons.removeAllViews();
         show(getString(R.string.receive_many_title, shared.size()), getString(R.string.receive_many,
                 source == null ? getString(R.string.receive_many_app) : source, Formatter.formatShortFileSize(this, total)), null);
@@ -257,6 +296,7 @@ public class ShareInActivity extends AppCompatActivity {
     static final long LARGE_BYTES = 25L * 1024 * 1024;
 
     private void askAboutLarge(List<Uri> shared, String source, int n, long bytes) {
+        saving = false;
         buttons.removeAllViews();
         String size = Formatter.formatShortFileSize(this, bytes);
         show(n == 1 ? "This is a large file (" + size + ")" : n + " of these are large files (" + size + ")",
@@ -271,9 +311,10 @@ public class ShareInActivity extends AppCompatActivity {
     }
 
     private void startSaving(List<Uri> shared, String source, BringInDialog.Choice large) {
+        saving = true;
         buttons.removeAllViews();
         show(shared.size() == 1 ? "Saving…" : "Saving " + shared.size() + " files…", "", null);
-        JoyFolderHome.io().execute(() -> save(shared, source, large));
+        JoyFolderHome.io().execute(() -> begin(shared, source, large));
     }
 
     /** Keep a link to a shared file past this screen; false when its app only lent it for now. */
@@ -359,6 +400,9 @@ public class ShareInActivity extends AppCompatActivity {
         java.util.Map<String, String> toRemove = new java.util.LinkedHashMap<>();
         String problem = null;
         List<String> skipped = new ArrayList<>();
+        // LIB-HUNT (12-24): one file that can't be read used to end the whole share: the ones after it were not saved, and not named.
+        List<String> notSaved = new ArrayList<>();
+        String whyNot = null;
         String projectId = ShareInbox.openProjectId();
         String projectName = ShareInbox.openProjectName();
         String dirShown = "";
@@ -388,7 +432,20 @@ public class ShareInActivity extends AppCompatActivity {
             }
             jf.index.scan(jf.fs);
             long now = System.currentTimeMillis();
+            boolean over = false;   // no room, no folder, or stopped: the rest can't come in either
+            int nth = 0;
             for (Uri u : shared) {
+              nth++;
+              if (stop && !over) {
+                  over = true;
+                  if (whyNot == null) whyNot = getString(R.string.receive_stopped);
+              }
+              if (over) {
+                  notSaved.add(displayName(u));
+                  continue;
+              }
+              if (shared.size() > 1) sayNth(nth, shared.size(), u);
+              try {
                 Saved s = new Saved();
                 s.mime = getContentResolver().getType(u);
                 s.home = homes.get(u);
@@ -456,11 +513,28 @@ public class ShareInActivity extends AppCompatActivity {
                 if (s.mime == null && s.uri != null) s.mime = getContentResolver().getType(s.uri);
                 saved.add(s);
                 if (isLarge && large == BringInDialog.Choice.MOVE && s.uri != null) toRemove.put(u.toString(), s.uri.toString());
+              } catch (Exception e) {
+                  android.util.Log.w("ShareIn", "not saved: " + u, e);
+                  notSaved.add(displayName(u));
+                  boolean noRoom = com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e), noFolder = !JoyFolderHome.isReachable(this);
+                  if (whyNot == null || noRoom || noFolder) {
+                      whyNot = stop ? getString(R.string.receive_stopped)
+                              : noFolder ? "your Joy Creator folder can't be reached right now" : com.fadcam.joyfolder.SpaceErrors.plain(e);
+                  }
+                  over = noRoom || noFolder || stop;
+              }
             }
-            jf.saveIndex();
+            try {
+                jf.saveIndex();
+            } catch (Exception e) {
+                android.util.Log.w("ShareIn", "the folder's list was not saved; it is read again from the folder", e);   // the files are in
+            }
             listDrawings(saved);
         } catch (Exception e) {
             problem = com.fadcam.joyfolder.SpaceErrors.plain(e);   // "the phone ran out of room..." in plain words
+        }
+        if (!notSaved.isEmpty()) {
+            problem = saved.isEmpty() && notSaved.size() == 1 ? whyNot : ShareInRoute.notSavedWords(notSaved, whyNot);
         }
         if (!skipped.isEmpty()) {
             problem = (problem == null ? "" : problem + ". ")
@@ -475,7 +549,32 @@ public class ShareInActivity extends AppCompatActivity {
         }
         final String err = problem;
         final String where = dirShown;
-        runOnUiThread(() -> showResult(saved, err, where, projectId, projectName));
+        final int missed = notSaved.size();
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {   // closed after "Stop here": still told
+                com.fadcam.ui.dialogkit.JoyToast.makeText(getApplicationContext(), saved.isEmpty() ? "Nothing was saved."
+                        : getString(R.string.receive_some_title, saved.size(), saved.size() + missed, where), android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            showResult(saved, err, where, projectId, projectName);
+            if (missed > 0 && !saved.isEmpty()) {
+                title.setText(getString(R.string.receive_some_title, saved.size(), saved.size() + missed, where));
+                title.setTextColor(CAREFUL);
+            }
+        });
+    }
+
+    private long lastNth;
+
+    /** "4 of 10: Beach.jpg" under the title; at most about four a second. */
+    private void sayNth(int nth, int of, Uri u) {
+        long now = System.nanoTime();
+        if (now - lastNth < 250_000_000L) return;
+        lastNth = now;
+        final String line = getString(R.string.receive_nth, nth, of, displayName(u));
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed() && !stop) showBody(line);
+        });
     }
 
     /**
@@ -504,16 +603,20 @@ public class ShareInActivity extends AppCompatActivity {
      * "Saving…" that looks hung. Only for files over the large-file line, and at most about four updates a second.
      */
     private JoyFolder.Progress progressFor(String name, long total, boolean several) {
-        if (total <= LARGE_BYTES) return null;
+        final JoyFolder.Progress stopping = bytes -> {
+            if (stop) throw new IllegalStateException(getString(R.string.receive_stopped));   // the half copy goes with it
+        };
+        if (total <= LARGE_BYTES) return stopping;
         final long[] lastPost = {0};
         return bytes -> {
+            stopping.copied(bytes);
             long now = System.nanoTime();
             if (now - lastPost[0] < 250_000_000L && bytes < total) return;
             lastPost[0] = now;
             final String line = name + ": " + Formatter.formatShortFileSize(this, bytes) + " of "
                     + Formatter.formatShortFileSize(this, total);
             runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed()) showBody(line);
+                if (!isFinishing() && !isDestroyed() && !stop) showBody(line);
             });
         };
     }
@@ -546,8 +649,9 @@ public class ShareInActivity extends AppCompatActivity {
             if (line.indexOf('\n') < 0) lines.add(line);
             else lines.add(noted++, line);   // one with something to say is not among the "194 more"
         }
-        StringBuilder sb = new StringBuilder(ShareInRoute.named(lines)).append('\n');
-        if (problem != null) sb.append("\nNote: ").append(problem).append('.');
+        StringBuilder sb = new StringBuilder();
+        if (problem != null) sb.append(Character.toUpperCase(problem.charAt(0))).append(problem.substring(1)).append(problem.endsWith(".") ? "\n\n" : ".\n\n");   // first: it is what there is to do
+        sb.append(ShareInRoute.named(lines));
         boolean allLinked = true;
         for (Saved s : saved) allLinked &= s.linked;
         show(allLinked ? (saved.size() == 1 ? "Left where it is" : saved.size() + " files left where they are")

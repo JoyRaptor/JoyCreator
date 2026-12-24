@@ -135,7 +135,10 @@ final class LibraryActions {
             }
             final LibraryItem moved = now;
             String where = LibraryMoves.readable(toDir, app.getString(R.string.library_move_top));
-            final String said = app.getString(moved != null ? R.string.library_moved : whyNot(app, it, R.string.library_move_failed), where);
+            final String was = com.fadcam.joyfolder.Placement.nameOf(it.folderPath);
+            final String said = moved != null && moved.folderPath != null && !was.equals(com.fadcam.joyfolder.Placement.nameOf(moved.folderPath))
+                    ? app.getString(R.string.library_moved_taken, where, com.fadcam.joyfolder.Placement.nameOf(moved.folderPath))
+                    : app.getString(moved != null ? R.string.library_moved : whyNot(app, it, R.string.library_move_failed), where);
             if (moved == null) dropIfGone(app, it);
             MAIN.post(() -> done.onMoved(said, moved));
         });
@@ -155,9 +158,18 @@ final class LibraryActions {
                 FLog.w("LibraryActions", "rename failed: " + it.folderPath, e);
             }
             final LibraryItem renamed = now;
-            final String said = app.getString(renamed != null ? R.string.library_renamed : whyNot(app, it, R.string.library_rename_failed));
+            final String said = renamed != null ? saidRenamed(app, name, renamed.folderPath) : app.getString(whyNot(app, it, R.string.library_rename_failed));
             MAIN.post(() -> done.onMoved(said, renamed));
         });
+    }
+
+    /** "Renamed.", and the name it has when that is not the one that was typed ("Fox 2": Fox was taken). */
+    @NonNull
+    private static String saidRenamed(@NonNull Context app, @NonNull String typed, @Nullable String to) {
+        if (to == null) return app.getString(R.string.library_renamed);
+        String file = com.fadcam.joyfolder.Placement.nameOf(to), base = FileKind.baseOf(file);
+        if (file.equals(typed) || base.equals(typed)) return app.getString(R.string.library_renamed);
+        return app.getString(base.matches("(?s).+ \\d+") && !typed.matches("(?s).*\\d") ? R.string.library_renamed_taken : R.string.library_renamed_as, base);
     }
 
     /**
@@ -203,9 +215,19 @@ final class LibraryActions {
     @Nullable
     static String renameFollowing(@NonNull Context app, @NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull String from,
                                   @Nullable String newBase, @Nullable String toDir) throws java.io.IOException {
+        return following(app, jf, from, () -> newBase != null ? jf.renameFile(from, newBase) : jf.moveFile(from, toDir));
+    }
+
+    private interface Step {
+        @Nullable String to() throws java.io.IOException;
+    }
+
+    @Nullable
+    private static String following(@NonNull Context app, @NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull String from,
+                                    @NonNull Step step) throws java.io.IOException {
         String oldRef = com.fadcam.joyfolder.studio.FileRenamed.linkOf(jf, from);
         if (exportHolds(app, oldRef)) throw new java.io.IOException("an export is reading it");
-        String to = newBase != null ? jf.renameFile(from, newBase) : jf.moveFile(from, toDir);
+        String to = step.to();
         if (to != null) com.fadcam.joyfolder.studio.FileRenamed.follow(app, jf, from, to, oldRef);
         return to;
     }
@@ -222,13 +244,12 @@ final class LibraryActions {
                     if (jf != null) {
                         String dir = com.fadcam.joyfolder.Placement.parentOf(was);
                         String name = com.fadcam.joyfolder.Placement.nameOf(was);
-                        int dot = name.lastIndexOf('.');
                         if (!dir.equals(com.fadcam.joyfolder.Placement.parentOf(now))) {
                             back = renameFollowing(app, jf, now, null, dir);
                         }
                         String at = back != null ? back : now;
                         if (!com.fadcam.joyfolder.Placement.nameOf(at).equals(name)) {
-                            String r = renameFollowing(app, jf, at, dot > 0 ? name.substring(0, dot) : name, null);
+                            String r = following(app, jf, at, () -> jf.renameBack(at, name));   // letter for letter, however odd it was
                             back = r != null ? r : back;
                         }
                         FLog.i("LibraryActions", "undo: " + now + " back to " + back);
@@ -237,7 +258,10 @@ final class LibraryActions {
                     FLog.w("LibraryActions", "undo failed: " + now, e);
                 }
                 final boolean ok = back != null;
-                MAIN.post(() -> after.onDone(app.getString(ok ? R.string.library_rename_undone : whyNot(app, R.string.library_rename_failed)), ok));
+                final String at = ok ? com.fadcam.joyfolder.Placement.nameOf(back) : "";
+                final String said = ok && !at.equals(com.fadcam.joyfolder.Placement.nameOf(was)) ? app.getString(R.string.library_renamed_taken, at)
+                        : app.getString(ok ? R.string.library_rename_undone : whyNot(app, R.string.library_rename_failed));
+                MAIN.post(() -> after.onDone(said, ok));
             });
         };
     }
@@ -372,8 +396,10 @@ final class LibraryActions {
             final List<com.fadcam.model.TrashItem> before = trashNow(app);
             int moved = 0, failed = 0;
             String why = null;
+            final List<LibraryItem> files = new ArrayList<>();
             for (LibraryItem it : its) {
                 if (!canTrash(it)) { failed++; continue; }
+                if (isFolderFile(it)) { files.add(it); continue; }
                 try {
                     String msg = trashNow(app, it);
                     if (msg == null) moved++;
@@ -384,12 +410,92 @@ final class LibraryActions {
                     if (why == null) why = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, String.valueOf(e.getMessage())));
                 }
             }
+            // LIB-HUNT (12-24): the folder's own files go together. One by one, 2,000 of them listed the folder thousands of times.
+            if (!files.isEmpty()) {
+                List<String> whys = new ArrayList<>();
+                int n = trashFiles(app, files, whys);
+                moved += n;
+                failed += files.size() - n;
+                if (why == null && !whys.isEmpty()) why = whys.get(0);
+            }
             final String m;
             if (failed == 0) m = app.getResources().getQuantityString(R.plurals.library_batch_trashed, moved, moved);
             else if (moved == 0) m = why != null ? why : app.getString(R.string.library_trash_failed, "");
             else m = app.getString(R.string.library_batch_trashed_some, moved, failed, why != null ? why : "");
             tellTrashed(app, before, m, moved > 0, done);
         });
+    }
+
+    /** A file that goes to Trash as the file it is: not a project or a drawing, which have their own way there. */
+    private static boolean isFolderFile(@NonNull LibraryItem it) {
+        if (it.folderPath == null) return false;
+        if (it.trouble != null) return true;
+        return it.kind == LibraryKind.PROJECTS ? it.needsRestore : it.kind != LibraryKind.DRAWINGS;
+    }
+
+    /** The folder's files to Trash in one go. Returns how many went; {@code whys} gets the reasons for the others. Folder thread. */
+    private static int trashFiles(@NonNull Context app, @NonNull List<LibraryItem> files, @NonNull List<String> whys) {
+        final long t0 = android.os.SystemClock.elapsedRealtime();
+        int n = 0;
+        try {
+            com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
+            SafJoyFs saf = JoyFolderHome.fsOf(jf);
+            if (jf == null || saf == null) {
+                whys.add(app.getString(R.string.library_trash_no_folder));
+                return 0;
+            }
+            if (noRoom(app)) com.bumptech.glide.Glide.get(app).clearDiskCache();   // as for one: Trash needs a little room itself
+            Set<String> used = StudioMirror.usedByAnyProject(app);
+            java.util.Map<String, LibraryItem> byPath = new java.util.LinkedHashMap<>();
+            java.util.Map<String, String> links = new java.util.HashMap<>();
+            List<String> along = new ArrayList<>();
+            for (LibraryItem it : files) {
+                Uri doc = saf.documentUri(it.folderPath);
+                if (doc != null && it.kind != LibraryKind.PROJECTS && used.contains(StudioMirror.usageKey(doc.toString()))) {
+                    whys.add(app.getString(R.string.library_trash_in_use));
+                    continue;
+                }
+                byPath.put(it.folderPath, it);
+                if (doc != null && (it.isVideo() || it.isImage())) links.put(it.folderPath, doc.toString());
+                if (LibraryGlance.isTextLabLook(it)) {
+                    List<String> two = cc.joycreator.textlab.TlLookFiles.withSheet(it.folderPath);
+                    along.addAll(two.subList(1, two.size()));
+                }
+            }
+            List<String> paths = new ArrayList<>(byPath.keySet());
+            List<String> gonePictures = new ArrayList<>(), left = new ArrayList<>();
+            for (int i = 0; i < paths.size(); i += 200) {   // what has gone is counted even when a later part fails
+                com.fadcam.joyfolder.JoyFolder.Many m = jf.trashMany(paths.subList(i, Math.min(paths.size(), i + 200)), System.currentTimeMillis());
+                n += m.done.size();
+                for (String rel : m.done.keySet()) if (links.containsKey(rel)) gonePictures.add(links.get(rel));
+                for (String rel : m.gone) left.add(byPath.get(rel).key);
+                if (!m.gone.isEmpty()) whys.add(app.getString(R.string.library_file_gone));
+                for (java.util.Map.Entry<String, Exception> f : m.failed.entrySet()) {
+                    FLog.w("LibraryActions", "trash failed for " + f.getKey(), f.getValue());
+                    whys.add(whyNotTrashed(app, f.getValue()));
+                }
+            }
+            if (!along.isEmpty()) jf.trashMany(along, System.currentTimeMillis());   // a title look's moving picture
+            if (!gonePictures.isEmpty()) VideoIndexRepository.getInstance(app).removeFromIndex(gonePictures);
+            if (!left.isEmpty()) MAIN.post(() -> { for (String k : left) LibraryShelf.get().gone(k); });
+            try {
+                jf.saveIndex();
+            } catch (Exception noRoom) {
+                FLog.w("LibraryActions", "the folder's list was not saved after a move to Trash", noRoom);   // read again from the folder
+            }
+        } catch (Exception e) {
+            FLog.w("LibraryActions", "trash of several stopped", e);
+            whys.add(0, whyNotTrashed(app, e));
+        }
+        FLog.i("LibraryActions", "trash timing: " + n + " of " + files.size() + " files in " + (android.os.SystemClock.elapsedRealtime() - t0) + " ms");
+        return n;
+    }
+
+    @NonNull
+    private static String whyNotTrashed(@NonNull Context app, @NonNull Exception e) {
+        if (com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) || noRoom(app)) return app.getString(R.string.library_trash_no_room);
+        if (!JoyFolderHome.isReachable(app)) return app.getString(R.string.library_trash_no_folder);
+        return cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, com.fadcam.joyfolder.SpaceErrors.plainHere(e)));
     }
 
     /** The Studio editor with this recording as its clip, exactly as the classic Records opened it. */
@@ -447,6 +553,7 @@ final class LibraryActions {
         JoyFolderHome.io().execute(() -> {
             boolean ok = false;
             Undo undo = null;
+            String as = null;
             try {
                 if (it.kind == LibraryKind.PROJECTS) {
                     // The same three steps as the editor's title rename; save() mirrors the folder copy.
@@ -460,7 +567,7 @@ final class LibraryActions {
                     String name = LibraryMoves.cleanName(newName);
                     com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
                     String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, name, null);
-                    if (to != null) { followed(jf, it, to); undo = backTo(it.folderPath, to); }
+                    if (to != null) { followed(jf, it, to); undo = backTo(it.folderPath, to); as = saidRenamed(app, name, to); }
                     ok = to != null;
                 } else {
                     ok = cc.joycreator.joybrush.android.library.DrawingLibrary.rename(app, it.drawingFile, newName);
@@ -471,7 +578,7 @@ final class LibraryActions {
             final boolean renamed = ok;
             final Undo back = undo;
             final boolean gone = !renamed && goneFromFolder(app, it);
-            final String said = app.getString(renamed ? R.string.library_renamed : whyNot(app, it, R.string.library_rename_failed));
+            final String said = as != null ? as : app.getString(renamed ? R.string.library_renamed : whyNot(app, it, R.string.library_rename_failed));
             MAIN.post(() -> {
                 if (back != null) done.onUndoable(said, back); else done.onDone(said, renamed || gone);
             });
@@ -552,8 +659,9 @@ final class LibraryActions {
             TrashUndo.split(added, com.fadcam.joyfolder.studio.JoyTrashBridge::isFolderItem, folder, saf, own);
             int back = 0;
             final List<com.fadcam.model.TrashItem> gone = new java.util.ArrayList<>();
+            final List<String[]> elsewhere = new java.util.ArrayList<>();
             try {
-                if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder, gone);
+                if (!folder.isEmpty()) back += com.fadcam.joyfolder.studio.JoyTrashBridge.restore(app, folder, gone, elsewhere);
                 com.fadcam.utils.TrashStore.Restored s = TrashManager.restoreCounted(app, saf, TrashManager.RestoreDestination.SAF_STORAGE),
                         o = TrashManager.putBack(app, own);
                 back += s.back + o.back;
@@ -568,8 +676,7 @@ final class LibraryActions {
             final int n = back;
             final int total = added.size() - gone.size();
             String lost = gone.isEmpty() ? "" : app.getResources().getQuantityString(R.plurals.trash_gone_undo, gone.size(), gone.size());
-            String msg = total == 0 ? lost : (n == total ? app.getResources().getQuantityString(R.plurals.trash_done_restored, n, n)
-                    : app.getString(R.string.trash_done_restored_part, n, total)) + (lost.isEmpty() ? "" : " " + lost);
+            String msg = total == 0 ? lost : com.fadcam.joyfolder.studio.JoyTrashBridge.saidBack(app, n, total, elsewhere) + (lost.isEmpty() ? "" : " " + lost);
             MAIN.post(() -> done.onDone(msg, n > 0));
         });
     }

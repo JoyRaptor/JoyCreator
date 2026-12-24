@@ -61,6 +61,12 @@ public final class JoyFolderTests {
         run("trash: a full phone still trashes and remembers the folder (LIB-MESS)", JoyFolderTests::trashFullDisk);
         run("trash: a full phone, then the app closed: still knows the folder (LIB-MESS)", JoyFolderTests::trashFullDiskThenClosed);
         run("trash: the first thing ever trashed, on a full phone (LIB-MESS)", JoyFolderTests::trashFirstOnFullDisk);
+        run("names: put back, moved and undone under the very same name, however long or odd (LIB-HUNT)", JoyFolderTests::exactNames);
+        run("names: a name made only of signs keeps its ending; the same name typed untidily is no change (LIB-HUNT)", JoyFolderTests::namesOfSigns);
+        run("trash: put back when its folder is gone, or something else has the folder's name (LIB-HUNT)", JoyFolderTests::restoreFolderGone);
+        run("trash: a put back that stops half way leaves it in Trash under its own entry (LIB-HUNT)", JoyFolderTests::restoreHalfWay);
+        run("trash: 300 files out of 2,000 and back, without listing the folder for each (LIB-HUNT)", JoyFolderTests::trashManyLooks);
+        run("trash: many at once, some gone, one refused, folder lost half way: every file is in one place (LIB-HUNT)", JoyFolderTests::trashManyTrouble);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);
@@ -693,6 +699,170 @@ public final class JoyFolderTests {
         }
     }
 
+    /** LIB-HUNT (12-24): Trash and Put back, a move and an Undo gave a long or odd name back changed; a project that uses it then missed it. */
+    static void exactNames() throws IOException {
+        String[] odd = {"long " + repeat("\u00E9", 90) + ".jpg", "Dino  walk.mp4", repeat("x", 150) + ".mp4", ".hidden take.mp4",
+                "\uD83D\uDC69\u200D\uD83D\uDC67 party \uD83C\uDF89.jpg", "no ending", "\u062A\u0633\u062C\u064A\u0644.mp4"};
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        for (String n : odd) {
+            write(fs, "Clips/" + n, n);
+            eq("Clips/" + n, jf.restore(jf.trash("Clips/" + n, T)));
+            eq("Other/" + n, jf.moveFile("Clips/" + n, "Other"));
+            String renamed = jf.renameFile("Other/" + n, "plain");
+            eq("Other/" + n, jf.renameBack(renamed, n));
+            eq(n, read(fs, "Other/" + n));
+        }
+        // a name somebody took meanwhile: both stay
+        write(fs, "Clips/Dino  walk.mp4", "newer");
+        String moved = jf.moveFile("Other/Dino  walk.mp4", "Clips");
+        check(!moved.equals("Clips/Dino  walk.mp4") && read(fs, "Clips/Dino  walk.mp4").equals("newer"), "never over the other: " + moved);
+        eq("Dino  walk.mp4", read(fs, moved));
+        write(fs, "Clips/" + odd[2], "newer");
+        moved = jf.moveFile("Other/" + odd[2], "Clips");
+        check(Placement.nameOf(moved).length() <= 130 && read(fs, moved).equals(odd[2]) && read(fs, "Clips/" + odd[2]).equals("newer"), "a long taken one still fits: " + moved);
+    }
+
+    static void namesOfSigns() throws IOException {
+        for (String n : new String[]{"???.mp4", "....mp4", " :: .mp4"}) eq("Untitled.mp4", ReadableNames.sanitize(n));
+        eq("Untitled.palette.json", ReadableNames.sanitize("**.palette.json"));
+        eq("Dino.mp4", ReadableNames.sanitize("Dino?.mp4"));
+        eq("Dino.mp4", ReadableNames.sanitize("Dino. .mp4"));
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        write(fs, "Dino.mp4", "d");
+        eq("Dino.mp4", jf.renameFile("Dino.mp4", "Dino?"));
+        eq("Untitled.mp4", jf.renameFile("Dino.mp4", "???"));
+        eq("Dino walk.mp4", jf.renameFile("Untitled.mp4", "Dino  walk "));
+    }
+
+    static void restoreFolderGone() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        write(fs, "Trip/Day 1/a.mp4", "a");
+        write(fs, "Trip/Day 1/b.mp4", "b");
+        String a = jf.trash("Trip/Day 1/a.mp4", T), b = jf.trash("Trip/Day 1/b.mp4", T);
+        fs.delete("Trip");
+        eq("Trip/Day 1/a.mp4", jf.restore(a));   // made again
+        fs.delete("Trip");
+        write(fs, "Trip", "a file of that name");
+        eq("b.mp4", jf.restore(b));              // that folder can't be: the top, not "couldn't" for good
+        eq("b", read(fs, "b.mp4"));
+        eq("a file of that name", read(fs, "Trip"));
+        eq(0, jf.trashItems().size());
+    }
+
+    static void restoreHalfWay() throws IOException {
+        for (boolean throwing : new boolean[]{false, true}) {
+            final FileJoyFs disk = tempFs();
+            final boolean[] bad = {false};
+            JoyFs fs = new FileJoyFs(disk.root()) {
+                @Override public boolean rename(String rel, String to) {
+                    if (bad[0] && !to.contains("json")) {   // the file itself; the Trash list still saves
+                        if (throwing) throw new SecurityException("Permission Denial: writing");
+                        return false;
+                    }
+                    return super.rename(rel, to);
+                }
+            };
+            JoyFolder jf = JoyFolder.open(fs);
+            write(disk, "Clips/a.mp4", "a");
+            String t = jf.trash("Clips/a.mp4", T);
+            bad[0] = true;
+            boolean said = false;
+            try {
+                jf.restore(t);
+            } catch (IOException | RuntimeException e) {
+                said = true;
+            }
+            bad[0] = false;
+            check(said, "a put back that did not happen is told");
+            check(disk.stat(JoyFolder.TRASH + "/" + t) != null, "called a failure, so it is still in Trash");
+            check(disk.list("Clips").isEmpty(), "and not in its folder under a Trash name");
+            eq("Clips/a.mp4", jf.restore(t));
+            eq("a", read(disk, "Clips/a.mp4"));
+        }
+    }
+
+    static void trashManyLooks() throws IOException {
+        final FileJoyFs disk = tempFs();
+        final int[] looks = {0};
+        // as a phone's picked folder answers: every look-up lists the whole folder it is in
+        JoyFs fs = troubled(disk, (call, a) -> {
+            if (call.equals("list") || call.equals("stat") || call.equals("rename") || call.equals("move")) looks[0]++;
+        });
+        JoyFolder jf = JoyFolder.open(fs);
+        List<String> rels = new ArrayList<>();
+        for (int i = 0; i < 2000; i++) {
+            write(disk, "Many/p " + i + ".jpg", "" + i);
+            if (i < 300) rels.add("Many/p " + i + ".jpg");
+        }
+        looks[0] = 0;
+        JoyFolder.Many went = jf.trashMany(rels, T);
+        eq(300, went.done.size());
+        check(looks[0] < 60, "looks for 300 files to Trash: " + looks[0]);
+        eq(1700, disk.list("Many").size());
+        eq(300, JoyFolder.open(disk).trashItems().size());
+        looks[0] = 0;
+        JoyFolder.Many back = jf.restoreMany(new ArrayList<>(went.done.values()));
+        eq(300, back.done.size());
+        check(looks[0] < 60, "looks for 300 files back: " + looks[0]);
+        eq(2000, disk.list("Many").size());
+        for (int i = 0; i < 300; i++) eq("" + i, read(disk, "Many/p " + i + ".jpg"));
+        eq(0, JoyFolder.open(disk).trashItems().size());
+    }
+
+    static void trashManyTrouble() throws IOException {
+        final FileJoyFs disk = tempFs();
+        final int[] left = {Integer.MAX_VALUE};
+        JoyFs fs = troubled(disk, (call, a) -> {
+            if (!call.equals("moveAs")) return;
+            if (String.valueOf(a[0]).contains("refused")) throw new IOException("no");
+            if (--left[0] < 0) throw new SecurityException("Permission Denial");
+        });
+        JoyFolder jf = JoyFolder.open(fs);
+        for (String n : new String[]{"A/same.jpg", "B/same.jpg", "A/refused.jpg", "A/c.jpg", "A/d.jpg"}) write(disk, n, n);
+        JoyFolder.Many m = jf.trashMany(Arrays.asList("A/same.jpg", "A/gone.jpg", "B/same.jpg", "A/refused.jpg"), T);
+        eq(2, m.done.size());
+        eq(Collections.singletonList("A/gone.jpg"), m.gone);
+        eq("[A/refused.jpg]", m.failed.keySet().toString());
+        eq("A/refused.jpg", read(disk, "A/refused.jpg"));
+        List<String> from = new ArrayList<>();
+        for (JoyFolder.TrashItem t : JoyFolder.open(disk).trashItems()) from.add(t.from);
+        Collections.sort(from);
+        eq(Arrays.asList("A/same.jpg", "B/same.jpg"), from);
+        // the folder is taken away after the first of two
+        left[0] = 1;
+        m = jf.trashMany(Arrays.asList("A/c.jpg", "A/d.jpg"), T);
+        eq(1, m.done.size());
+        eq(1, m.failed.size());
+        left[0] = Integer.MAX_VALUE;
+        eq(3, JoyFolder.open(disk).trashItems().size());
+        // back: one lost its folder, one has its name taken, one is gone from Trash
+        disk.delete("B");
+        write(disk, "A/same.jpg", "newer");
+        List<String> names = JoyFolder.open(disk).trashed();
+        String c = null;
+        for (String n : names) if (n.endsWith("c.jpg")) c = n;
+        disk.delete(JoyFolder.TRASH + "/" + c);
+        jf = JoyFolder.open(disk);
+        m = jf.restoreMany(names);
+        eq(2, m.done.size());
+        eq(Collections.singletonList(c), m.gone);
+        eq("newer", read(disk, "A/same.jpg"));
+        eq("A/same.jpg", read(disk, "A/same 2.jpg"));
+        eq("B/same.jpg", read(disk, "B/same.jpg"));
+        // all chosen under a folder that can't be read at all: nothing called gone, nothing moved
+        JoyFs away = troubled(disk, (call, a) -> {
+            if (call.equals("list") && "A".equals(a[0])) throw new IOException("Joy Creator folder is not reachable");
+        });
+        m = JoyFolder.open(away).trashMany(Arrays.asList("A/d.jpg", "B/same.jpg"), T);
+        eq("[A/d.jpg]", m.failed.keySet().toString());
+        eq(1, m.done.size());
+        check(m.gone.isEmpty(), "out of reach is not gone");
+        eq("A/d.jpg", read(disk, "A/d.jpg"));
+    }
+
     static void index() throws IOException {
         FileJoyFs fs = tempFs();
         JoyFolder jf = JoyFolder.open(fs);
@@ -1126,6 +1296,13 @@ public final class JoyFolderTests {
         eq("couldn't read the shared file", SpaceErrors.plain(new IOException("couldn't read the shared file")));
         eq("an unknown problem", SpaceErrors.plain(new IOException()));
         eq("an unknown problem", SpaceErrors.plain(null));
+        // LIB-HUNT: a file that has gone, and work inside the folder, in words that fit
+        eq("it isn't there any more", SpaceErrors.plain(new java.io.FileNotFoundException("/storage/emulated/0/a.jpg: open failed: ENOENT (No such file or directory)")));
+        check(SpaceErrors.plain(new java.io.FileNotFoundException("/a.jpg: open failed: EACCES (Permission denied)")).startsWith("the app it came from"), "refused, not gone");
+        check(!SpaceErrors.plainHere(new IOException("ENOSPC")).contains("share"), "nothing was shared");
+        eq("your Joy Creator folder can't be reached right now", SpaceErrors.plainHere(new SecurityException("Permission Denial")));
+        eq("\u201Ca.jpg\u201D wasn't saved: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg"), "why"));
+        eq("2 weren't saved: a.jpg, b.jpg. The first one: why", ShareInRoute.notSavedWords(Arrays.asList("a.jpg", "b.jpg"), "why"));
         // a refused read says so in plain words, never the system's "has no access to content://..." (12-09)
         String refused = SpaceErrors.plain(new SecurityException("com.fadcam.beta has no access to content://media/external/images/media/1"));
         check(refused.startsWith("the app it came from didn't let Joy Creator read it"), "refused read in plain words: " + refused);
@@ -1153,7 +1330,7 @@ public final class JoyFolderTests {
         JoyFs flaky = (JoyFs) java.lang.reflect.Proxy.newProxyInstance(JoyFs.class.getClassLoader(), new Class[]{JoyFs.class},
                 (proxy, method, args) -> {
                     try {
-                        if (method.getName().equals("move") && args != null && String.valueOf(args[0]).contains("bad")) {
+                        if (method.getName().equals("moveAs") && args != null && String.valueOf(args[0]).contains("bad")) {
                             throw new IOException("write failed: ENOSPC (No space left on device)");
                         }
                         return method.invoke(real, args);

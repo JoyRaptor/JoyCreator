@@ -63,6 +63,33 @@ public interface JoyFs {
     /** Move into another folder, keeping the name. False when the name is taken there. */
     boolean move(String rel, String newParentRel) throws IOException;
 
+    /**
+     * Into another folder under another name, in one step to the caller: true when it is there, else (false, or thrown) it is
+     * still where it was under its own name. The caller has checked against a listing that the name is free there; a folder
+     * that answers each look-up by listing its whole parent overrides this, so tidying 2,000 files does not list it for each.
+     */
+    default boolean moveAs(String rel, String newParentRel, String newName) throws IOException {
+        String dir = Placement.parentOf(rel), name = Placement.nameOf(rel);
+        if (newName.equals(name)) return move(rel, newParentRel);
+        boolean first = rename(rel, newName);        // named first, so the move can't meet another file of the old name
+        String at = Placement.join(first ? dir : newParentRel, first ? newName : name);
+        boolean done = false, moved = first;
+        try {
+            if (first) done = move(at, newParentRel);
+            else if (moved = move(rel, newParentRel)) done = rename(at, newName);   // the new name is taken where it is now
+            return done;
+        } finally {
+            if (!done && moved) {
+                try {
+                    if (first) rename(at, name);
+                    else move(at, dir);
+                } catch (IOException | RuntimeException ignored) {
+                    // the first failure is the one to report
+                }
+            }
+        }
+    }
+
     void mkdirs(String relDir) throws IOException;
 
     /** Delete a file, or a folder and everything in it. */

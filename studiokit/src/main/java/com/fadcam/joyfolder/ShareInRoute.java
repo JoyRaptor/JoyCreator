@@ -105,6 +105,14 @@ public final class ShareInRoute {
         return String.join("\n", lines.subList(0, NAMED)) + "\nand " + (lines.size() - NAMED) + " more";
     }
 
+    /** The sentence for files that could not be saved, by name and with the first one's reason; the others came in all the same. */
+    public static String notSavedWords(java.util.List<String> names, String why) {
+        if (names.size() == 1) return "\u201C" + names.get(0) + "\u201D wasn't saved: " + why;
+        String which = names.size() <= NAMED + 1 ? String.join(", ", names)
+                : String.join(", ", names.subList(0, NAMED)) + " and " + (names.size() - NAMED) + " more";
+        return names.size() + " weren't saved: " + which + ". The first one: " + why;
+    }
+
     /** The endings of brush files JoyBrush imports: Photoshop, Procreate, Krita, MyPaint. */
     private static final String[] BRUSH_ENDINGS = {".abr", ".brush", ".brushset", ".kpp", ".bundle", ".myb"};
 

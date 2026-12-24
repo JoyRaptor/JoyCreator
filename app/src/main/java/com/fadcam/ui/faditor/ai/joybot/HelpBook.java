@@ -1648,9 +1648,11 @@ public final class HelpBook {
                             + "shows a live swatch.",
                     "studio", null),
             new Topic("studio_link_pin", "link to a pin|follow a pin|follow what|stick to the hand|stick it to a hand|link button"
-                    + "|link tool|link two objects|link an object|make one object follow",
+                    + "|link tool|link two objects|link an object|make one object follow"
+                    + "|name a pin|rename a pin|link by name|list of names",
                     "Select a text, picture or sprite, tap the Link button beside the magnet, then tap what it should"
-                            + " follow. If that is a bent or puppeted picture or sprite, Follow what? offers The picture itself"
+                            + " follow, or tap Names for a list of everything with its pins under it. The pencil beside a pin"
+                            + " names it, like left hand. Tapping a bent or puppeted picture asks Follow what?: The picture itself"
                             + " or one of its pins.",
                     "studio", null),
             new Topic("studio_sprite_effects", "effects on a sprite|effects on my sprite|effect on a sprite|sprite effect|filter on a sprite"

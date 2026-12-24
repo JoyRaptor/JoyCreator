@@ -32,7 +32,7 @@ import java.util.function.Predicate;
  *
  * <p>One instance per group. Every step runs on its own ({@link #step}): a failed one says so and the rest still run,
  * because a phone turn is scarce. Verdict lines go to logcat under {@code OwedLook} as "PASS  ...", "FAIL  ..." or
- * "LOOK  ...: file.png"; pictures and view trees go to {@code files/motion-emu/owed-looks/<group>/} (where the cloud emulator run already fetches from). A PASS only says the step ran
+ * "LOOK  ...: file.png"; pictures and view trees go to {@code files/avatar-emu/owed-looks/<group>/} (where the cloud emulator run already fetches from). A PASS only says the step ran
  * and the thing was found; whether it looks right is judged from the picture.</p>
  */
 final class Look {
@@ -47,7 +47,7 @@ final class Look {
 
     Look(String group) {
         this.group = group;
-        dir = new File(new File(app().getFilesDir(), "motion-emu/owed-looks"), group);
+        dir = new File(new File(app().getFilesDir(), "avatar-emu/owed-looks"), group);
         dir.mkdirs();
         File[] old = dir.listFiles();
         if (old != null) for (File f : old) f.delete();
@@ -77,7 +77,8 @@ final class Look {
         } catch (Throwable t) {
             fail(name, String.valueOf(t));
             Log.w(TAG, name, t);
-            try { shot("failed-" + name.replaceAll("[^A-Za-z0-9]+", "-")); } catch (Throwable ignored) { }
+            String bad = "failed-" + name.replaceAll("[^A-Za-z0-9]+", "-");
+            try { shot(bad); tree(bad); } catch (Throwable ignored) { }
         }
     }
 

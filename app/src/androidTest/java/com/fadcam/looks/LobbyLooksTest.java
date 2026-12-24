@@ -83,13 +83,16 @@ public class LobbyLooksTest {
             }
             look.step("lobby-opens", this::lobby);
             look.step("icon-b-floor", this::floorIcons);
+            look.step("cap-ovl-pill", this::overlayPill);
             look.step("dr2e-fan-bits", () -> fan(R.string.lobby_floor_bits, R.string.nav_fan_torch, "fan-bits"));
             look.step("dr2e-fan-setup", () -> fan(R.string.lobby_floor_setup, R.string.nav_fan_folder, "fan-setup"));
             look.step("dr2e-palette", this::palette);
             look.step("icon-b-settings-space", () -> hubRow(SettingsKey.SPACE, R.string.settingshub_space, "hub-space"));
             look.step("icon-b-settings-recently-deleted",
                     () -> hubRow(SettingsKey.RECENTLY_DELETED, R.string.settingshub_recently_deleted, "hub-recently-deleted"));
-            look.step("hyg5-generated-slide", this::slide);
+            // (the slide's renderer is ARM code the cloud emulator's translation dies on: SIGILL, 12-24)
+            if (emulator) look.info("generated slide NOT CHECKED on an emulator");
+            else look.step("hyg5-generated-slide", this::slide);
             look.step("rec-phone-earlier-versions", this::earlierVersions);
             // Last: the speech run cannot be stopped part way and would slow whatever came after it.
             look.step("dr2e-reading-the-words", this::readingTheWords);
@@ -132,6 +135,31 @@ public class LobbyLooksTest {
     }
 
     // ── ICON-b ──────────────────────────────────────────────────────────
+
+    /** CAP-OVL: the first touch, Capture's Overlay pill. Starts and stops the floating recorder; records nothing. */
+    private void overlayPill() throws Exception {
+        if (!android.provider.Settings.canDrawOverlays(Look.app())) {
+            look.info("CAP-OVL NOT CHECKED: 'Display over other apps' is not allowed here, and a system page is never tapped");
+            return;
+        }
+        View[] pill = new View[1];
+        Look.main(() -> pill[0] = Look.first(v -> v.getId() == R.id.lobby_hero_overlay));
+        if (pill[0] == null) {
+            look.tap(look.want("Capture", 8000));
+            pill[0] = look.waitFor("Capture's Overlay pill", v -> v.getId() == R.id.lobby_hero_overlay, 8000);
+        }
+        look.shot("cap-ovl-before");
+        boolean was = com.fadcam.fadrec.ui.OverlayLauncher.isRunning();
+        look.tap(pill[0]);
+        Look.sleep(3000);
+        look.shot("cap-ovl-started");
+        boolean now = com.fadcam.fadrec.ui.OverlayLauncher.isRunning();
+        if (now == was) throw new AssertionError("the pill did not change the overlay (running " + was + ")");
+        look.tap(pill[0]);
+        Look.sleep(3000);
+        look.shot("cap-ovl-stopped");
+        if (com.fadcam.fadrec.ui.OverlayLauncher.isRunning() != was) throw new AssertionError("the second touch did not put it back");
+    }
 
     private void floorIcons() throws Exception {
         List<String> bare = new ArrayList<>();

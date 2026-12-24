@@ -42,7 +42,10 @@ public final class StudioMenusLooksTest {
 
     @Test public void everyStudioMenuIsPictured() throws Exception {
         ProjectStorage storage = new ProjectStorage(Look.app());
+        android.content.SharedPreferences ui = Look.app().getSharedPreferences("faditor_ui", android.content.Context.MODE_PRIVATE);
+        boolean coached = ui.getBoolean("coachmark_item_gestures_shown", false);
         try {
+            ui.edit().putBoolean("coachmark_item_gestures_shown", true).commit();   // its card covers the timeline
             seed(storage);
             walk();
         } catch (Throwable t) {
@@ -50,6 +53,7 @@ public final class StudioMenusLooksTest {
         } finally {
             close();
             storage.delete(ID);
+            ui.edit().putBoolean("coachmark_item_gestures_shown", coached).commit();
         }
     }
 
@@ -198,8 +202,11 @@ public final class StudioMenusLooksTest {
     private void tool(String label) {
         View[] hit = new View[1];
         long end = System.currentTimeMillis() + 8000;
+        String id = "tool_" + label.toLowerCase(java.util.Locale.ROOT);
         while (hit[0] == null && System.currentTimeMillis() < end) {
             main(() -> {
+                View byName = byId(a, id);
+                if (byName != null && byName.isShown()) { hit[0] = byName; return; }
                 int lowest = -1;
                 for (View root : Look.roots()) {
                     java.util.ArrayList<View> found = new java.util.ArrayList<>();

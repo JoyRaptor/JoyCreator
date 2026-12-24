@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 302 points**
+**Total open: 301 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 45 |
-| JoyBrush | 71 |
+| JoyBrush | 70 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 18 |
-| **Total** | **302** |
+| **Total** | **301** |
 
 **Owner (needs the owner): 157 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 145.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 144.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -87,7 +87,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (71)
+## JoyBrush (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -127,7 +127,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L4b | Owner look at last-view thumbnails | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L5 | Owner's own S Pen on the symmetry line | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L6 | Owner, Note 20: draw a few fast lines with Unibrush Ribbon, Nib and Soft, switch to another app and back, then Undo each line. The lines should all be there and Undo should take one at a time. (Everything the Note 9 can prove is done, 12-22) | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
-| L6-b | Unibrush Ribbon, Nib and Flat stutter in fast strokes at a big size (120 px, Note 9: slowest frames 57-85, 39-58 and 37-55 ms; Chalk now and then 45). The time goes into drawing the frame, not the engine's own work: these modes lay a wide stamp every 3 to 5 px | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
+| L6-c | One slow frame, about 50 to 100 ms, in a fast 120 px Unibrush stroke on the Note 9 (Chalk most, near 100). It was there before L6-b and L6-b did not change it; cause not looked for yet | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | L10a | The pencil with a real pen. The Boards / Tile / Sprite sweep, the dark canvas and the tile seam are done (12-16, 12-17), and the black paper swatch's grey ring was seen on black paper (emulator 51551828005, 12-24). **Only the owner's own pen is left:** Draw and shade with the pencil brush and the pen, light and hard, upright and on its side: does it look and feel like a pencil? | 1 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
@@ -1147,3 +1147,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 edge-hunt: W1-P004 closed (-1): playing a puppet live over a film, real touch on the emulator, 18 of 18 (run 51563632742). It found a fault anyone could meet: for one tick at every cut, titles, captions, stickers and overlays were drawn at the wrong moment, and a live take got keys seconds ahead (4.4 s of playing saved as 8.1 s, run 51552342158); fixed. How it feels in the hand on a phone is not judged. Totals re-added by script
 - 2026-12-24 jb-tools: BRD-chips and BRD-sheet closed (-2). A new board opens clear of the tool strip, name and side buttons whole, and while a board's export sheet is up the strip and the board's own controls are put away. Seen on the small phone emulator where it was found (51566153361, 12 of 12) and on the usual phone (51559787591): [before and after](screens/brd-small-20261224/before_after.jpg)
 - 2026-12-24 jb-lines pen buttons and the lock-screen sketch checked with the events Android sends, cloud emulator (`jb_pen_buttons`, `jb_lock_sketch` 51565244236): W1-P030, W1-P031 and W1-P032 keep their points until the Note 9 run (queue 1460). Fixed on the way: the locked sketch flashed and closed itself when the app was not already running; a headset's play button undid the last stroke; a busy screen could take a held pen button for a press, or two slow presses for a quick pair; a sketch over the lock screen showed an empty Files tile and a way into Joybot's chat, which holds earlier talk. L10a: its sweeps were already done; the black swatch's ring seen, the pencil is the owner's (0, row moved to owner). Totals re-added by script
+- 2026-12-24 jb-paint: L6-b closed (-2), L6-c added (+1). Ribbon, Nib and Flat drew a whole square for every stamp and filled a small part of it; the empty pixels are now skipped. The app before and after in one run on the Note 9 (1450-jbpaint-l6b-ab, 120 px, four strokes each, slowest 5% of frames): Ribbon 180-613 to 34-67 ms, Nib 45-65 to 32-35, Flat 50-70 to 32-37 (three strokes before; one gave no report), Chalk 48-74 to 35-80, no clear change. 15 brushes drawn both ways on the phone, 0 tiles differ. Totals re-added by script

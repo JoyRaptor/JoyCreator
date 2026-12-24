@@ -90,7 +90,14 @@ public final class StudioTwoTapsTest {
 
     private boolean showing() {
         boolean[] is = new boolean[1];
-        onMain(() -> { ObjectDrawer d = (ObjectDrawer) field(a, "objectDrawer"); is[0] = d != null && d.isShowing(); });
+        onMain(() -> {
+            try {
+                java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("objectDrawer");   // null until the first one opens
+                f.setAccessible(true);
+                ObjectDrawer d = (ObjectDrawer) f.get(a);
+                is[0] = d != null && d.isShowing();
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
         return is[0];
     }
 

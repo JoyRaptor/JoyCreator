@@ -133,12 +133,11 @@ final class StoryBoardActions {
                 });
 
         r.add(ActionSpec.of("storyboard_undo", "Undo the last board change")
-                .help("Takes back the last change to the open board (a move, a note, a tag, a card taken off, a rename).")
+                .help("Takes back the last change to the open board (a move, a note, a tag, a card taken off, a rename)."
+                        + " When that is the person's own it asks them first: pass its question on, and call it again only once they say yes.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the Story Board › Joybot › Undo")
                 .build(), (c, a) -> {
-                    String said = onMain(() -> board().undo());
-                    return said == null ? ActionResult.unchanged("There's nothing to undo on this board.")
-                            : ActionResult.changed(said, new ArrayList<>());
+                    return VisLabActions.undone(false, gate -> onMain(() -> board().undo(gate)));
                 });
     }
 

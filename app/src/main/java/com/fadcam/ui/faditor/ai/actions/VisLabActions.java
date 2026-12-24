@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.ai.AIChatState;
+import com.fadcam.ui.faditor.ai.joybot.his.UndoAsk;
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Effect;
 import com.fadcam.ui.faditor.ai.actions.ActionSpec.Type;
 import com.fadcam.vislab.room.VisLabSession;
@@ -109,7 +110,8 @@ final class VisLabActions {
                 .flag("redo", false, "true to press Redo instead")
                 .build(), (c, a) -> {
                     boolean redo = Boolean.TRUE.equals(a.bool("redo"));
-                    return undone(session(c).undoSaying(redo), redo);
+                    VisLabSession s = session(c);
+                    return undone(redo, gate -> s.undoSaying(redo, gate));
                 });
         VisLabLookFiles.register(r);
         VisLabFloat.register(r);
@@ -117,15 +119,16 @@ final class VisLabActions {
 
     // ------------------------------------------------------------------ handlers
 
-    static final String UNDO_HELP = "Presses the room's own Undo (or Redo) once, for \"undo that\". It takes back the last thing done there,"
-            + " the person's own too: say what it was.";
+    static final String UNDO_HELP = "Presses the room's own Undo (or Redo) once, for \"undo that\", and says what it was. When the last change"
+            + " is the person's own it asks them first: pass its question on, and call it again only once they say yes.";
 
-    /** One press of a room's Undo or Redo in words; {@code what} null = there was nothing. */
+    /** One press of a room's Undo or Redo in words: Joybot's own change at once, the person's only after their yes. */
     @NonNull
-    static ActionResult undone(@Nullable String what, boolean redo) {
-        if (what == null) return ActionResult.unchanged(redo ? "There's nothing to put back here." : "There's nothing to undo here.");
-        String name = what.isEmpty() ? "the last change" : "“" + what + "”";
-        return ActionResult.changed((redo ? "Put back " : "Took back ") + name + ".", new ArrayList<>());
+    static ActionResult undone(boolean redo, @NonNull UndoAsk.Room<ActionError> room) throws ActionError {
+        String token = AIChatState.liveWriteRequest;
+        UndoAsk.Said said = UndoAsk.press(redo, token == null ? "" : token, PersonSaid.yesTo("take ") || PersonSaid.yesTo("undo"), room);
+        if (said.asks) return ActionResult.unchanged(said.words + "\n(Nothing was taken back. Ask them this, and wait for their answer.)");
+        return said.changed ? ActionResult.changed(said.words, new ArrayList<>()) : ActionResult.unchanged(said.words);
     }
 
     @NonNull
@@ -358,11 +361,14 @@ final class VisLabActions {
         return l == null || l.isEmpty() ? "Joybot" : l;
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger ALONE = new java.util.concurrent.atomic.AtomicInteger();
+
     /** The request this change belongs to: changes in one request merge into one VisLab undo step. */
-    @Nullable
+    @NonNull
     static String group() {
         String g = AIChatState.liveWriteRequest;
-        return g == null || g.isEmpty() ? null : "joybot:" + g;
+        // with no request to name (a button), a step of its own that is still his
+        return "joybot:" + (g == null || g.isEmpty() ? "alone" + ALONE.incrementAndGet() : g);
     }
 
     @NonNull

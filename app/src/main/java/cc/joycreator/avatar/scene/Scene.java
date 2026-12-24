@@ -205,6 +205,12 @@ public final class Scene {
         future.clear();
     }
 
+    /** The step Undo (or Redo) would take now, to tell it from another; null when there is none. */
+    public Object topStep(boolean redo) {
+        List<String[]> from = redo ? future : past;
+        return from.isEmpty() ? null : from.get(from.size() - 1);
+    }
+
     public String undoLabel() {
         return past.isEmpty() ? null : past.get(past.size() - 1)[1];
     }

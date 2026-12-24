@@ -1443,6 +1443,11 @@ public final class SceneRoom {
         edited();
     }
 
+    /** The scene's step Undo (or Redo) would take now, to tell it from another; null when there is none. */
+    public Object topStep(boolean redo) {
+        return scene == null ? null : scene.topStep(redo);
+    }
+
     public String undoLabel() {
         return scene == null ? null : scene.undoLabel();
     }

@@ -69,7 +69,28 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     public static final String EXTRA_DETECT = "storyboard_detect";
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ArrayDeque<StoryBoard> undos = new ArrayDeque<>();   // copies from before each change, newest last
+    private final ArrayDeque<Step> undos = new ArrayDeque<>();   // newest last
+
+    /** One change: the board as it was before it, what it was, and whether Joybot made it (his "undo that" asks about the person's). */
+    private static final class Step {
+        final StoryBoard before;
+        final String said;
+        final boolean joybot;
+
+        Step(StoryBoard before, String said, boolean joybot) {
+            this.before = before;
+            this.said = said;
+            this.joybot = joybot;
+        }
+    }
+
+    /** True while one of Joybot's tools makes a change. */
+    private boolean joybot;
+
+    private <T> T asJoybot(@NonNull java.util.function.Supplier<T> change) {
+        joybot = true;
+        try { return change.get(); } finally { joybot = false; }
+    }
 
     private FrameLayout root;
     private LinearLayout column, chipRow, searchBox;
@@ -397,7 +418,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         if (board == null) return false;
         StoryBoard before = board.copy();
         if (!c.apply(board)) return false;
-        undos.addLast(before);
+        undos.addLast(new Step(before, said, joybot));
         while (undos.size() > 50) undos.removeFirst();
         save(board);
         render();
@@ -417,8 +438,9 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
     @Nullable
     private String undo() {
-        StoryBoard before = undos.pollLast();
-        if (before == null) return null;
+        Step last = undos.pollLast();
+        if (last == null) return null;
+        StoryBoard before = last.before;
         for (int i = 0; i < boards.size(); i++) {
             if (boards.get(i).id.equals(before.id)) { boards.set(i, before); break; }
         }
@@ -537,7 +559,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 if (isFinishing() || isDestroyed()) return;
                 if (!ok) { say(getString(R.string.storyboard_not_saved)); return; }
                 boards.remove(b);
-                undos.removeIf(u -> u.id.equals(b.id));
+                undos.removeIf(u -> u.before.id.equals(b.id));
                 board = boards.isEmpty() ? null : boards.get(boards.size() - 1);
                 StoryBoardLook.setLastBoard(this, board == null ? null : board.id);
                 render();
@@ -653,7 +675,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         }
 
         @NonNull @Override public String rename(@NonNull String name) {
-            return StoryBoardActivity.this.rename(name) ? getString(R.string.storyboard_renamed, name.trim())
+            return asJoybot(() -> StoryBoardActivity.this.rename(name)) ? getString(R.string.storyboard_renamed, name.trim())
                     : getString(R.string.storyboard_none_yet);
         }
 
@@ -664,7 +686,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
         @NonNull @Override public String addNote(@NonNull String words) {
             if (board == null) return getString(R.string.storyboard_none_yet);
-            change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null);
+            asJoybot(() -> change(getString(R.string.storyboard_note_added), b -> b.addNote(words, 0) != null));
             return getString(R.string.storyboard_note_added);
         }
 
@@ -674,10 +696,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             StoryBoard after = board.copy();
             java.util.List<String> said = com.fadcam.joyfolder.StoryBoardLines.run(after, lines, name);   // a line that can't be done throws here
             if (!java.util.Arrays.equals(after.toBytes(), board.toBytes())) {
-                change(android.text.TextUtils.join(" ", said), b -> {
+                asJoybot(() -> change(android.text.TextUtils.join(" ", said), b -> {
                     try { com.fadcam.joyfolder.StoryBoardLines.run(b, lines, name); return true; }
                     catch (com.fadcam.joyfolder.StoryBoardLines.Refused e) { return false; }
-                });
+                }));
             }
             return said;
         }
@@ -707,7 +729,12 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
         @NonNull @Override public String send() { return sendToStudio(); }
 
-        @Nullable @Override public String undo() { return StoryBoardActivity.this.undo(); }
+        @Nullable @Override public String undo(@NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
+            Step top = undos.peekLast();
+            if (top == null || !gate.may(top, top.joybot, top.said)) return null;
+            StoryBoardActivity.this.undo();
+            return top.said;
+        }
 
         @NonNull @Override public String describe() {
             StringBuilder s = new StringBuilder();

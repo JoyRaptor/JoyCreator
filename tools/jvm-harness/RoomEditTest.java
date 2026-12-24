@@ -154,6 +154,17 @@ public class RoomEditTest {
             e4.reset(CharacterDoc.parse(text));
             e4.markUnsaved();                                                // opened with changes the file does not hold
             ok(!e4.atSaved(), "saved point: a character opened unsaved is never at the saved point");
+            // whose step it is ("undo that" said to Joybot asks before it takes the person's)
+            RoomEdit e6 = new RoomEdit(CharacterDoc.parse(text), doc -> {
+            });
+            e6.reset(CharacterDoc.parse(text));
+            e6.asJoybot(() -> e6.apply("Joybot: hide A", doc -> doc.find(ids3[0]).json.put("hidden", true)));
+            ok(e6.byJoybot(false) && !e6.byJoybot(true), "whose: Joybot's step is his");
+            e6.apply("Hide B", doc -> doc.find(ids3[1]).json.put("hidden", true));
+            Object mine = e6.top(false);
+            ok(!e6.byJoybot(false) && mine != null, "whose: the person's next step is theirs");
+            e6.undo();
+            ok(e6.byJoybot(false) && !e6.byJoybot(true) && e6.top(true) == mine, "whose: undone and to be redone, each keeps its maker");
         }
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);

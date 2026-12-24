@@ -35,8 +35,8 @@ public final class StoryBoardHands {
         @NonNull String askToDelete();
         @NonNull String setLook(boolean pinboard);
         @NonNull String send();
-        /** Null when there is nothing to undo. */
-        @Nullable String undo();
+        /** What it took back; null when there is nothing to undo, or {@code gate} left it. */
+        @Nullable String undo(@NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate);
         /** The board's boards, cards and tags, for the AI to read before it answers. */
         @NonNull String describe();
     }

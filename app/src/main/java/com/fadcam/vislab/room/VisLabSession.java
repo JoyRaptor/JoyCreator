@@ -569,11 +569,13 @@ public final class VisLabSession {
 
     /** Joybot's "undo that": one press of the room's own button; what it took back (or put back), "" when it has no name, null when there was nothing. */
     @Nullable
-    public String undoSaying(boolean again) {
+    public String undoSaying(boolean again, @NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
         return onMain(() -> {
-            java.util.List<?> from = again ? redo : undo;
+            ArrayList<Snap> from = again ? redo : undo;
             if (from.isEmpty()) return null;
-            String label = again ? redo.get(redo.size() - 1).label : undo.get(undo.size() - 1).label;
+            Snap top = from.get(from.size() - 1);
+            String label = top.label;
+            if (!gate.may(top, top.group != null && top.group.startsWith("joybot:"), label)) return null;
             boolean did = again ? step(redo, undo) : step(undo, redo);
             return did ? label == null ? "" : label : null;
         });

@@ -155,7 +155,7 @@ public final class PlayerHands {
         return n == null ? "Undo" : com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.brief(n);
     }
 
-    /** One change to take back later. */
+    /** One change the person made on the player's own strip, to take back later. */
     public static void remember(@NonNull Runnable undo) {
         undos.addLast(undo);
         while (undos.size() > 20) undos.removeFirst();
@@ -165,14 +165,16 @@ public final class PlayerHands {
     @Nullable
     public static Runnable newest() { return undos.peekLast(); }
 
-    /** Takes back the newest change; null when there was none. */
+    /** Takes back the newest change if {@code gate} lets it; what it was, null when there was none (or it was left). */
     @Nullable
-    public static String undo() {
-        Runnable u = undos.pollLast();
+    public static String undo(@NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
+        Runnable u = undos.peekLast();
         if (u == null) return null;
-        String n = nouns.get(u);
+        String n = nouns.get(u), what = n == null ? "the last edit on the player's strip" : n;
+        if (!gate.may(u, n != null, what)) return null;
+        undos.pollLast();
         u.run();
-        return n == null ? "Took back the last edit made on the player's own strip." : com.fadcam.ui.faditor.ai.joybot.his.UndoNoun.gone(n);
+        return what;
     }
 
     /** The player in front, or null when none is open. */

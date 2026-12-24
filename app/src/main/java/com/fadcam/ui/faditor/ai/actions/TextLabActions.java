@@ -71,11 +71,13 @@ final class TextLabActions {
                 .flag("redo", false, "true to press Redo instead")
                 .build(), (c, a) -> {
                     boolean redo = Boolean.TRUE.equals(a.bool("redo"));
-                    try {
-                        return VisLabActions.undone(TextLabRoom.undo(redo), redo);
-                    } catch (TextLabRoom.Refused e) {
-                        throw new ActionError(e.getMessage());
-                    }
+                    return VisLabActions.undone(redo, gate -> {
+                        try {
+                            return TextLabRoom.undo(redo, gate);
+                        } catch (TextLabRoom.Refused e) {
+                            throw new ActionError(e.getMessage());
+                        }
+                    });
                 });
 
         r.add(ActionSpec.of("textlab_save", "Save the TitleScreen look")
@@ -88,11 +90,8 @@ final class TextLabActions {
                 .build(), TextLabActions::save);
     }
 
-    @Nullable
-    private static String group() {
-        String g = AIChatState.liveWriteRequest;
-        return g == null || g.isEmpty() ? null : "joybot:" + g;
-    }
+    @NonNull
+    private static String group() { return VisLabActions.group(); }
 
     @NonNull
     private static ActionResult looks(@NonNull AppCtx ctx, @NonNull Args a) {
@@ -147,7 +146,7 @@ final class TextLabActions {
         List<String> lines = a.list("changes");
         if (lines.isEmpty()) throw new ActionError("Nothing to change: give changes lines.");
         try {
-            List<String> done = TextLabRoom.change(lines, group());
+            List<String> done = TextLabRoom.change(lines, group(), VisLabActions.label());
             boolean any = false;
             for (String d : done) any |= !cc.joycreator.textlab.TlSaid.refusal(d);
             if (!any) throw new ActionError((done.isEmpty() ? "Nothing to change." : String.join("\n", done)) + "\nNothing changed.");

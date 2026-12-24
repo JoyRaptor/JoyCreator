@@ -75,8 +75,8 @@ public final class AvatarRoom {
 
     /** One press of the room's Undo or Redo (the scene's, with a scene open): what it took back, or null when there was nothing. */
     @Nullable
-    public static String undo(boolean again) throws Refused {
-        return onUi(a -> a.joybotUndo(again));
+    public static String undo(boolean again, @NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) throws Refused {
+        return onUi(a -> a.joybotUndo(again, gate));
     }
 
     public static void save() throws Refused {

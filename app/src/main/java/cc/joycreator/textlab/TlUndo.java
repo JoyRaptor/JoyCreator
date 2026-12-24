@@ -17,8 +17,11 @@ final class TlUndo {
         final String look, words, what;
         /** What {@link #worn} gave when the step was made (not kept with a draft). */
         @Nullable final Object worn;
+        /** Joybot made it: his "undo that" may take it back without asking. */
+        final boolean joybot;
 
-        Step(String look, String words, String what, @Nullable Object worn) {
+        Step(String look, String words, String what, @Nullable Object worn, boolean joybot) {
+            this.joybot = joybot;
             this.look = look;
             this.words = words;
             this.what = what;
@@ -37,10 +40,16 @@ final class TlUndo {
 
     /** Before a change: remember how it was. A new change forgets the redo steps. */
     void before(@NonNull String look, @NonNull String words, @NonNull String what) {
+        before(look, words, what, false);
+    }
+
+    /** As {@link #before(String, String, String)}; {@code joybot}: the change is his. */
+    void before(@NonNull String look, @NonNull String words, @NonNull String what, boolean joybot) {
         typing = false;
         Step top = back.peek();
-        if (top != null && top.look.equals(look) && top.words.equals(words)) return;   // nothing changed since
-        back.push(new Step(look, words, what, worn.get()));
+        // nothing changed since: the step is this change's, name and maker too (a request of Joybot's that changed nothing left it)
+        if (top != null && top.look.equals(look) && top.words.equals(words)) back.pop();
+        back.push(new Step(look, words, what, worn.get(), joybot));
         while (back.size() > MAX) back.removeLast();
         ahead.clear();
     }
@@ -60,7 +69,7 @@ final class TlUndo {
     Step undo(@NonNull String look, @NonNull String words) {
         typing = false;
         Step s = back.poll();
-        if (s != null) ahead.push(new Step(look, words, s.what, worn.get()));
+        if (s != null) ahead.push(new Step(look, words, s.what, worn.get(), s.joybot));
         return s;
     }
 
@@ -68,7 +77,7 @@ final class TlUndo {
     Step redo(@NonNull String look, @NonNull String words) {
         typing = false;
         Step s = ahead.poll();
-        if (s != null) back.push(new Step(look, words, s.what, worn.get()));
+        if (s != null) back.push(new Step(look, words, s.what, worn.get(), s.joybot));
         return s;
     }
 
@@ -78,6 +87,12 @@ final class TlUndo {
 
     boolean canRedo() {
         return !ahead.isEmpty();
+    }
+
+    /** The step Undo (or Redo) would take now; null when there is none. */
+    @Nullable
+    Step top(boolean again) {
+        return again ? ahead.peek() : back.peek();
     }
 
     @Nullable
@@ -135,7 +150,7 @@ final class TlUndo {
     private static org.json.JSONArray steps(@NonNull Deque<Step> d) throws org.json.JSONException {
         org.json.JSONArray a = new org.json.JSONArray();
         for (Step s : d) {   // newest first, as the deque holds them
-            a.put(new org.json.JSONObject().put("look", s.look).put("words", s.words).put("what", s.what));
+            a.put(new org.json.JSONObject().put("look", s.look).put("words", s.words).put("what", s.what).put("joybot", s.joybot));
         }
         return a;
     }
@@ -145,7 +160,7 @@ final class TlUndo {
         for (int i = 0; i < a.length() && into.size() < MAX; i++) {
             org.json.JSONObject s = a.optJSONObject(i);
             if (s == null || !s.has("look")) continue;
-            into.addLast(new Step(s.optString("look"), s.optString("words"), s.optString("what"), null));
+            into.addLast(new Step(s.optString("look"), s.optString("words"), s.optString("what"), null, s.optBoolean("joybot")));
         }
     }
 }

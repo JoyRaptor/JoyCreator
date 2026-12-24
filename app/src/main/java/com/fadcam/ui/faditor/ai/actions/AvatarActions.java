@@ -64,11 +64,13 @@ final class AvatarActions {
                 .flag("redo", false, "true to press Redo instead")
                 .build(), (c, a) -> {
                     boolean redo = Boolean.TRUE.equals(a.bool("redo"));
-                    try {
-                        return VisLabActions.undone(AvatarRoom.undo(redo), redo);
-                    } catch (AvatarRoom.Refused e) {
-                        throw new ActionError(e.getMessage());
-                    }
+                    return VisLabActions.undone(redo, gate -> {
+                        try {
+                            return AvatarRoom.undo(redo, gate);
+                        } catch (AvatarRoom.Refused e) {
+                            throw new ActionError(e.getMessage());
+                        }
+                    });
                 });
 
         r.add(ActionSpec.of("avatar_save", "Save the Avatar Studio character")

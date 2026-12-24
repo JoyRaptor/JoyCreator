@@ -621,6 +621,8 @@ def walk_colour():
         # "Send to Studio" writes the board's picture into the app's own folder: the same exporter, with no system picker.
         menu_row("Export…", files_menu())
         time.sleep(3)
+        check(menu_row("Choose a format  ›"), "[%s] the export menu leads to the sheet" % want)
+        time.sleep(3)
         check(tap("Send to Studio", ui(), True, 3), "[%s] the export sheet offers Send to Studio" % want)
         buttons = [x for x in ui() if x.desc.startswith("Export Board")]
         if buttons:

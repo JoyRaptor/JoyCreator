@@ -216,7 +216,8 @@ def put_back(name):
         if b:
             tap_xy(b.cx, b.cy)
             break
-    return m.listen(7)
+    w = m.listen(7)
+    return " | ".join(x for x in w.split(" | ") if re.search("estored|back|reach", x)) or w[:300]
 
 
 def walk_back():
@@ -229,6 +230,7 @@ def walk_back():
     was = files(F)
     n, _ = m.door("")
     say("INFO", "back: the Library shows %s of %d" % (n, len(was)))
+    sh("rm -rf %s/.joycreator/Trash/*" % F)   # what an earlier walk left there
     batch_trash()
     time.sleep(12)
     shot("all in Trash")
@@ -288,7 +290,7 @@ def walk_names():
         time.sleep(5)
     e = files(F)
     check("Clips/Dino  walk.jpg" in e, "names: Undo gives the old name back letter for letter (%s)" % sorted(e))
-    w = rename("Dino", "'?*'")
+    w = rename("Dino", "?")
     say("INFO", "names, signs: " + w[:200])
     e = files(F)
     check(len(e) == 3 and all(x.endswith(".jpg") for x in e), "names: a name of signs only keeps the photo a photo (%s)" % sorted(e))

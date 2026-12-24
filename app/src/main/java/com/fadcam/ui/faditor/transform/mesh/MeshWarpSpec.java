@@ -310,6 +310,12 @@ public final class MeshWarpSpec {
 
     public void setTrack(MeshPoseTrack t) { this.track = t; }
 
+    /** Every key of the bend (its shape, and what lies in front of what) {@code byMs} later. */
+    public void shiftKeys(long byMs) {
+        if (byMs == 0) return;
+        for (MeshPoseTrack t : new MeshPoseTrack[]{track, groupZTrack, handleZTrack}) if (t != null) t.shiftAll(byMs);
+    }
+
     /**
      * THE GATE. False means "there is nothing here" — do not create a framebuffer, do not compile a
      * program, do not emit an effect, write nothing to the project file.

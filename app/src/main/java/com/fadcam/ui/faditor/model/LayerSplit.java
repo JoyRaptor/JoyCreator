@@ -5,8 +5,6 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.keyframe.KeyframeSet;
 import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
-import com.fadcam.ui.faditor.transform.mesh.MeshPoseTrack;
-import com.fadcam.ui.faditor.transform.mesh.MeshWarpSpec;
 
 /**
  * Splitting a text, a picture, a document or a sprite in two at a moment, so that the two halves together play exactly
@@ -91,7 +89,7 @@ public final class LayerSplit {
 
         right.placeTimeRange(cutMs, end);
         if (right.getKeyframes() != null) right.getKeyframes().shiftAll(-front);
-        shiftBend(right.getMesh(), -front);
+        if (right.getMesh() != null) right.getMesh().shiftKeys(-front);
         if (right.getTextLook() != null) right.getTextLook().keys.shiftAll(-front);
         if (right.getDocObject() != null) right.getDocObject().keys().shiftAll(-front);
         if (from < cutMs) {
@@ -153,15 +151,8 @@ public final class LayerSplit {
         right.placeTimeRange(cutMs, end);
         right.carryOnFrom(front);
         right.getKeyframes().shiftAll(-front);
-        shiftBend(right.getMesh(), -front);
+        if (right.getMesh() != null) right.getMesh().shiftKeys(-front);
         right.setFadeInMs(0);
         return right;
-    }
-
-    /** Every track of a bend: the pins, and how far forward the pieces and handles sit. */
-    public static void shiftBend(@Nullable MeshWarpSpec m, long byMs) {
-        if (m == null || byMs == 0) return;
-        for (MeshPoseTrack t : new MeshPoseTrack[]{m.track(), m.groupZTrackOrNull(), m.handleZTrackOrNull()})
-            if (t != null) t.shiftAll(byMs);
     }
 }

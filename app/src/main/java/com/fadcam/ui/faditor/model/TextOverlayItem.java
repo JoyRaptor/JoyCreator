@@ -2447,7 +2447,7 @@ public class TextOverlayItem implements LinkFollower, MotionBlurItem {
         // SPEC E: mesh poses ride the same rebase (same reversible contract as KeyframeSet.shiftAll
         // — negative times kept, so trimming out and back restores exactly). Null-safe: every
         // pre-mesh trim is byte-identical.
-        if (after != before) LayerSplit.shiftBend(mesh, before - after);
+        if (mesh != null) mesh.shiftKeys(before - after);
         // and a document's scroll, zoom and page keys
         if (after != before && docObject != null) docObject.keys().shiftAll(before - after);
         // a TextLab look's recorded light and pinned progress ride the same rebase

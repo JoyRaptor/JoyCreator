@@ -271,7 +271,7 @@ public final class ItemOpsBind {
      * keys stay on the sound they were put on, and a curve that ended on the clip's end (a fade-out) still does.
      */
     public static void followSpeed(@NonNull AudioClip a, @NonNull SoundState from, float oldSpeed) {
-        final double ratio = oldSpeed / (double) a.getSpeed();
+        final double ratio = SpeedSpan.ratio(oldSpeed, a.getSpeed());
         ItemOps.Keys k = ItemOps.keysScaled(from.keys, ratio);
         final int last = k.timeMs.length - 1;
         if (last >= 0 && from.keys.timeMs[last] == SpeedSpan.editor(oldSpeed, a.getOutPointMs() - a.getInPointMs())) {

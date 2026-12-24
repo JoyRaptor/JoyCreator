@@ -124,10 +124,8 @@ public final class KeyframesFilmTest {
         return p;
     }
 
-    /** The project through Studio's own film export, to a file this test names. */
+    /** The project through Studio's own film export (in one piece: joining parts needs FFmpeg, which this emulator cannot run). */
     private static File export(Context app, FaditorProject p) throws Exception {
-        File out = new File(app.getCacheDir(), "TEST_keyframes_film.mp4");
-        if (out.exists()) out.delete();
         HandlerThread thread = new HandlerThread("keyframes-export");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);
@@ -151,7 +149,7 @@ public final class KeyframesFilmTest {
                         done.countDown();
                     }
                 });
-                m.exportChunked(p, out.getAbsolutePath());
+                m.export(p);
             });
             assertTrue("the film exports in time", done.await(600, TimeUnit.SECONDS));
         } finally {

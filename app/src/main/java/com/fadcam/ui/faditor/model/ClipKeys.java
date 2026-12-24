@@ -79,7 +79,7 @@ public final class ClipKeys {
     /** Put these keys on the clip, each on the moment of the footage it was taken from. */
     public void follow(@NonNull Clip c) {
         final float now = c.getSpeedMultiplier();
-        final double ratio = speed / (double) now;                     // a moment that was at t is at t * ratio
+        final double ratio = SpeedSpan.ratio(speed, now);                  // a moment that was at t is at t * ratio
         final long front = c.getInPointMs() - inMs;                    // footage ms the front moved
         final long frontAt = front < 0 ? -SpeedSpan.editor(now, -front) : SpeedSpan.editor(now, front);
         ItemOpsBind.setVolumeKeys(c, ItemOps.keysMoved(ItemOps.keysScaled(volume, ratio), frontAt));

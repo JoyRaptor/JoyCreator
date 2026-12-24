@@ -119,6 +119,7 @@ def run():
     say("INFO", "a drag of %.1f s; takes %s; %d keys at %s" % (took, said, len(first), [k[0] for k in first]))
     if not check(len(said) == 1 and said[0][1] - said[0][0] > 500 and len(first) > 3, "playing the pin live makes one take with keys"):
         return
+    check(said[0][1] - said[0][0] < took * 1000 + 300, "the take is no longer than the finger was down, over a cut in the film too")
     check(all(a[0] < c[0] for a, c in zip(first, first[1:])), "the keys go forward in time")
     lo, hi = said[0]
     w = ways(first, lo, hi)
@@ -131,6 +132,7 @@ def run():
     s.open_editor(0)
     if not s.puppet_tab(0):
         return
+    time.sleep(3)
     shot("before_take_two")
     sh("logcat -c")
     sweep(one, False, 25)

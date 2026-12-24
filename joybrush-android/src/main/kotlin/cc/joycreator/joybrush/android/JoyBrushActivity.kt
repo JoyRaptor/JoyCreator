@@ -947,10 +947,6 @@ class JoyBrushActivity : Activity() {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
-        prefs.getString(PREF_STAGED, null)?.let { left ->
-            prefs.edit().remove(PREF_STAGED).apply()
-            if (stagedToSave == null && File(left).isFile) { stagedToSave = left; whenInFront += { askWhereForStaged("it could not be reached") } }
-        }
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -979,6 +975,10 @@ class JoyBrushActivity : Activity() {
         }
         kit = ChromeKit(this)
         prefs = getSharedPreferences(CHROME_PREFS, Context.MODE_PRIVATE)
+        prefs.getString(PREF_STAGED, null)?.let { left ->
+            prefs.edit().remove(PREF_STAGED).apply()
+            if (stagedToSave == null && File(left).isFile) { stagedToSave = left; whenInFront += { askWhereForStaged("it could not be reached") } }
+        }
         canvas.mediaWaterAB = WaterTest.of(prefs.getString(PREF_WATER_TEST, null)).ab
         canvas.setMediaAtlas(prefs.getString(PREF_PAINT_ENGINE, DEFAULT_PAINT_ENGINE) == "atlas")
         canvas.setMediaFastWater(prefs.getBoolean(PREF_FAST_WATER, false))

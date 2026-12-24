@@ -76,14 +76,26 @@ public final class TransitionIndex {
     @NonNull
     public static List<Transition> snapshot(@NonNull List<Transition> transitions) {
         List<Transition> copy = new ArrayList<>(transitions.size());
-        for (Transition t : transitions) copy.add(t.copy());
+        for (Transition t : transitions) {
+            Transition c = t.copy();
+            c.of = t;
+            copy.add(c);
+        }
         return copy;
     }
 
-    /** Replace {@code target}'s contents with a deep copy of {@code snapshot}. */
+    /**
+     * The transitions of {@code snapshot} back in {@code target}, with the values they had. The SAME transitions, not copies
+     * of them: the older undo steps (a transition added, removed, made longer) hold the one they changed, and after a cut
+     * was undone with copies they no longer found it, so Undo said it had and left the transition as it was (12-24).
+     */
     public static void restore(@NonNull List<Transition> target,
                                @NonNull List<Transition> snapshot) {
         target.clear();
-        for (Transition t : snapshot) target.add(t.copy());
+        for (Transition t : snapshot) {
+            Transition live = t.of != null ? t.of : t.copy();
+            if (t.of != null) live.take(t);
+            target.add(live);
+        }
     }
 }

@@ -26,7 +26,7 @@ final class SpeedFromCutEffect implements GlEffect {
     /** A first frame further than this from the expected cut is not a gap between two frames: count from the frame, as Media3 does. */
     private static final long FARTHEST_US = 1_000_000L;
 
-    private final float speed;
+    final float speed;
     private final long cutUs;
 
     /** @param cutMs where the piece begins on the export's clock */

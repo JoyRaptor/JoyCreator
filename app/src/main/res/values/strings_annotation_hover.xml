@@ -24,6 +24,7 @@
     <string name="webcam_hv_rotate">Turn the webcam</string>
     <string name="webcam_hv_mirror_h">Mirror left to right</string>
     <string name="webcam_hv_mirror_v">Mirror top to bottom</string>
+    <string name="webcam_hv_roundness">Roundness</string>
     <string name="qr_hv_gallery">Scan a picture from your gallery</string>
     <string name="faditor_hv_select_mode">Choose several</string>
     <string name="faditor_hv_delete_selected">Delete chosen</string>

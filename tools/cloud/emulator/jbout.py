@@ -835,28 +835,28 @@ def box_corner():
 
 
 def sent_png(what):
-    """The page as JoyBrush exports it (Send to Studio writes into the app's own folder): its bytes, or None."""
+    """The page as JoyBrush exports it (Send to Studio): every picture Studio was given, smallest first. [] for none."""
     sh("run-as %s touch jbo_sent_mark" % PKG)
     time.sleep(1)
     menu_row("Export…", files_menu())
     time.sleep(2)
     if not menu_row("Choose a format  ›"):
-        return None
+        return []
     time.sleep(2)
     tap("Send to Studio", ui(), True, 2)
     buttons = [x for x in ui() if x.desc.startswith("Export Board")]
     if buttons:
         low = max(buttons, key=lambda x: x.cy)
         tap_xy(low.cx, low.cy)
+    time.sleep(8)
+    tap("New project", ui(), True, 2)      # asked from the second time on, when a project is there
     time.sleep(20)
     step("sent " + what, expect_jb=False)
     new = [f.strip() for f in sh("run-as %s find files/faditor/projects -name 'picture-*.png' -newer jbo_sent_mark" % PKG).split("\n")
            if f.strip().endswith(".png")]
-    say("INFO", "[%s] pictures written: %s" % (what, new[:6]))
-    got = adb("exec-out", "run-as", PKG, "cat", "'%s'" % new[-1], raw=True) if new else None
-    if got and got[:4] != b"\x89PNG":
-        say("INFO", "[%s] not a picture: %r" % (what, got[:120]))
-        got = None
+    say("INFO", "[%s] pictures written: %d" % (what, len(new)))
+    got = [adb("exec-out", "run-as", PKG, "cat", f, raw=True) for f in new]
+    got = sorted((g for g in got if g[:4] == b"\x89PNG"), key=len)
     if not in_jb():
         sh("am start -n " + JB)
         wait_page()
@@ -998,16 +998,17 @@ def walk_collage():
     step("reopened collage", look=True)
     check(d < .003, "the reopened page is the page that was left (%.2f %% different)" % (d * 100))
     b = sent_png("after")
-    if check(bool(a) and bool(b), "the page is exported before and after reopening"):
-        open(OUT + "/sent_before.png", "wb").write(a)
-        open(OUT + "/sent_after.png", "wb").write(b)
-        same = a == b
-        if not same:
-            ea, eb = decode_png(a), decode_png(b)
-            off = sum(1 for o in range(0, min(len(ea[3]), len(eb[3])), 37) if abs(ea[3][o] - eb[3][o]) > 3)
-            say("INFO", "export sizes %sx%s / %sx%s, sampled bytes off: %d" % (ea[0], ea[1], eb[0], eb[1], off))
-            same = ea[:3] == eb[:3] and off == 0
-        check(same, "the exported picture is the same before and after reopening")
+    if check(bool(a) and len(a) == len(b), "the page is exported before and after reopening (%d and %d pictures)" % (len(a), len(b))):
+        off = 0
+        for i, (one, two) in enumerate(zip(a, b)):
+            open(OUT + "/sent_before_%d.png" % i, "wb").write(one)
+            open(OUT + "/sent_after_%d.png" % i, "wb").write(two)
+            if one != two:
+                ea, eb = decode_png(one), decode_png(two)
+                n = sum(1 for o in range(0, min(len(ea[3]), len(eb[3])), 37) if abs(ea[3][o] - eb[3][o]) > 3)
+                say("INFO", "picture %d: %sx%s / %sx%s, sampled bytes off: %d" % (i, ea[0], ea[1], eb[0], eb[1], n))
+                off += n + (ea[:3] != eb[:3])
+        check(off == 0, "the exported picture is the same before and after reopening")
 
     check(reopen(), "opens again for the last pull")   # a fresh screen: the export's sheet is out of the way
     distort(int(w * .05), -int(h * .04), "killed")    # killed with a fresh pull still open

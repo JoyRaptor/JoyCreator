@@ -463,3 +463,18 @@ in Library, Capture, JoyBrush and Studio. Script `capture_doc_walk.sh`; pictures
 - **Not polished yet (DOC-1v):** no "Film this" from the Library; `[[links]]` do not open the note (needs a finder by name and a way back in
   each room); the ticker's Hebrew word order; JoyBrush's Look menu is names only; Library Read is Clean dark only; Studio's see-through
   drawer lies over the page. Library, Capture and JoyBrush not walked on a phone with this build; no pen or real remote tried.
+
+## 12-24: links, Film this, Hebrew on the ticker (DOC-1v, jb-tools, 5ff9d5b67b)
+
+[Before and after](../screens/doc1v-20261224/before_after.jpg). Walk: `capture_doc_links.sh`; before 51506125267 (10 failures), after 51514663988 (14/14).
+
+- **Links** (`joyfolder/DocLink` finds the note, `markdoc/DocHit` the word under the finger, `ui/library/DocLinks` follows): a name is
+  found anywhere in the folder, nearest first; `[[note#heading]]` and `[[#heading]]` scroll there; web links go to the browser. Each note opens
+  on top of the last, "from X" under its name, Back to the same place. A missing one: "No note called X yet", Start it / Not now.
+- **Film this** (`LibraryItemSheet` > `CaptureFragment.film`): Camera mode, the page open near the lens, at the top when it had been read to the end.
+- **The ticker's order** (`prompter/TickerOrder`, plain Java): the script is one line cut into pieces by direction. It flows the way most of it reads.
+  A phrase the other way takes the same room turned round, so the eye reads it naturally; one longer than the line is folded into parts with a gap between.
+- **Two old faults the walk found:** `MainActivity` read a drag on the ticker as a change of room, for every script; Read stayed blank after Edit and back
+  when nothing had changed (`DocReadView.setText`).
+- **Checks:** PrompterTest 255, DocLinkTests 40, MarkdocTest 87; `capture_prompter` 44/0, `library_doc` all; four cloud suites 0 failed.
+- **Left (DOC-1w):** Hebrew bullets and quote bars on the left; links in the other rooms and for the screen reader; a phone look.

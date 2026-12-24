@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 315 points**
+**Total open: 313 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
-| App-wide UI | 35 |
+| App-wide UI | 33 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **315** |
+| **Total** | **313** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 160.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 158.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -265,7 +265,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (35)
+## App-wide UI (33)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -291,7 +291,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
-| DOC-1v | Documents, what the four-room walk left: "Film this" on a document in the Library; a tapped `[[link]]` opens that note; Hebrew word order in the ticker; pictures in JoyBrush's Look menu | 4 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1w | Documents, small things left by DOC-1v: a Hebrew list's bullets and a Hebrew quote's bar still stand on the left; links open only from Read in the Library, not from the JoyBrush board, Studio's drawer or the prompter; the screen reader does not name the links; a Note 9 look at the ticker | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DLG-f | Joybot sits slightly over the first word of the toast (banner) message, seen in emulator shot 03_gone_note (AvatarBackToDrawingTest): the words started 4 dp inside his body. Fixed 12-11 on branch worktree-agent-a02900ba7c49f9d95: the banner's margins now come from DialogGeometry (words start a 4 dp breath past his body); DialogKitJoybotClearTest fails first (121 banner checks) and passes (603/603; cloud tests run 48749715055 studio 354/0, build run 48750201267 ok); the other dialog types (corner, under, menu seats) had no overlap. Left: the owner's look at a toast with Joybot on the Note 9 (visual) | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | worker |
 | ACC-1a | Studio's timeline has no name and no clip on it can be found or picked by a screen reader (one drawn picture): name the clips, layers and playhead, and let them be picked | 5 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1b | Avatar: the head pad, the take strip and the stage work only by finger; TitleScreen's light pad too | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
@@ -1134,3 +1134,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 front door: the first ten seconds landed (no flat wait, the lobby opens on your own work, nothing jumps); FIRST10-a added for the Note 9 comparison: +1
 - 2026-12-23 recorder, no rows: a camera take resumed with nothing on screen filmed nothing more (mended, `ResumeUnseenTest`); FadCam's old Orientation choice spoiled a screen film's first picture (mended); the settings pages wear Joybot's button and Studio's print (owner); 39 icons of the floating recorder are no longer read out as words. No points moved.
 - 2026-12-24 jb-lines JB-2.11b landed: hold still at the end of a stroke and it settles into a clean shape, with every brush; suites green (core 3450, androidkit 1718, jb-android 1110), emulator `jb_shape_hold`, `jb_rest_bench` and `select_bench` with no failure (the last for the first time: four of its checks judged the app by rules it no longer has, all were the checks' faults). 0 until the Note 9 run
+- 2026-12-24 jb-tools DOC-1v closed (5ff9d5b67b): a tapped link opens its note, its heading, or offers to start it, with Back to the same place; "Film this" on a document in the Library; Hebrew in its own order on the ticker, with English in it, in English and mirrored; pictures in JoyBrush's Look menu. Found on the way and fixed: a drag on the ticker changed the room (every script); Read was blank after Edit and back. Emulator capture_doc_links 51514663988 14/14 (before: 10 failures, 51506125267), capture_prompter 44/0, library_doc all; suites jb-core 3463, androidkit 1718, studio 431, jb-android 1107, 0 failed: -4. DOC-1w opened: +2

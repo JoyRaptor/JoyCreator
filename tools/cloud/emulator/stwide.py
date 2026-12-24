@@ -449,6 +449,10 @@ def puppet_tab(side):
         dtap(*at, gap=gap)
         if box("ObjectDrawer"):
             break
+    if not box("ObjectDrawer"):     # a slow machine can miss every double tap; a hold opens it too
+        say("INFO", "no double tap was taken; held instead")
+        hold(*at)
+        time.sleep(3)
     d = box("ObjectDrawer")
     n = None
     say("INFO", "at the drawer's top: %s" % [(n.desc or n.text, n.b) for n in ui(2) if d and n.click and n.b[1] < d[1] + 60 * j.DENSITY])

@@ -1001,7 +1001,7 @@ public final class MotionOrderParityTest {
     }
 
     /** What the user sees under the preview: the screen cut to {@code fx_preview_view}'s box. */
-    private static Bitmap previewOnScreen(FaditorEditorActivity a) {
+    static Bitmap previewOnScreen(FaditorEditorActivity a) {
         int[] at = new int[2], size = new int[2];
         MotionEmu.ins().runOnMainSync(() -> {
             View v = a.findViewById(R.id.fx_preview_view);
@@ -1448,14 +1448,14 @@ public final class MotionOrderParityTest {
     }
 
     /** {@link #small}, by halves first: a 1280 px frame taken straight down to 320 skips every other line, and thin streaks with it. */
-    private static Bitmap halved(Bitmap b) {
+    static Bitmap halved(Bitmap b) {
         Bitmap at = b.copy(Bitmap.Config.ARGB_8888, false);
         while (at.getWidth() >= 2 * CW) at = Bitmap.createScaledBitmap(at, at.getWidth() / 2, at.getHeight() / 2, true);
         return small(at);
     }
 
     /** Saves {@code p}, opens it in the real editor, runs {@code steps}; the preview once it holds still. */
-    private static Bitmap previewAfter(Context app, FaditorProject p,
+    static Bitmap previewAfter(Context app, FaditorProject p,
                                        java.util.function.Consumer<FaditorEditorActivity> steps, long[] rest)
             throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
@@ -1486,7 +1486,7 @@ public final class MotionOrderParityTest {
         }
     }
 
-    private static void sleepQuietly(long ms) {
+    static void sleepQuietly(long ms) {
         try {
             Thread.sleep(ms);
         } catch (InterruptedException e) {
@@ -1524,7 +1524,7 @@ public final class MotionOrderParityTest {
      * tone), with its words (one every 250 ms on the song's own clock) and, when {@code look}, Lyric Flight over the
      * whole film hearing the song.
      */
-    private static FaditorProject lyricProject(File black, File song, boolean look) {
+    static FaditorProject lyricProject(File black, File song, boolean look) {
         FaditorProject p = new FaditorProject("motion-emu-lyric" + (look ? "" : "-without"));
         Clip c = new Clip(Uri.fromFile(black), 1900);
         c.setSourceDurationMs(60_000L);
@@ -1550,7 +1550,7 @@ public final class MotionOrderParityTest {
     }
 
     /** A plain 16-bit mono 48 kHz 440 Hz tone, {@code seconds} long. */
-    private static void tone(File f, int seconds) throws Exception {
+    static void tone(File f, int seconds) throws Exception {
         int rate = 48000, n = rate * seconds;
         java.nio.ByteBuffer o = java.nio.ByteBuffer.allocate(44 + n * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         o.put("RIFF".getBytes("US-ASCII")).putInt(36 + n * 2).put("WAVE".getBytes("US-ASCII"));
@@ -1572,7 +1572,7 @@ public final class MotionOrderParityTest {
         return wf;
     }
 
-    private static Bitmap quarter(Bitmap b) {
+    static Bitmap quarter(Bitmap b) {
         return Bitmap.createScaledBitmap(b, Math.max(1, b.getWidth() / 4), Math.max(1, b.getHeight() / 4), true);
     }
 
@@ -1767,7 +1767,7 @@ public final class MotionOrderParityTest {
         solid(out, colour, 128, 128);
     }
 
-    private static void solid(File out, int colour, int w, int h) throws Exception {
+    static void solid(File out, int colour, int w, int h) throws Exception {
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         new Canvas(b).drawColor(colour);
         try (FileOutputStream s = new FileOutputStream(out)) {

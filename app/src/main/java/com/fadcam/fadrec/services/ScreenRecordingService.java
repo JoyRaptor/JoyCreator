@@ -675,6 +675,7 @@ public class ScreenRecordingService extends Service {
                 pipelineBuilder.setOutputFile(outputFile.getAbsolutePath());
             }
 
+            insideFromNowOn = null;
             // Auto-splitting: works for both internal storage and SAF
             try {
                 boolean splitEnabled = sharedPreferencesManager.sharedPreferences.getBoolean(
@@ -693,7 +694,6 @@ public class ScreenRecordingService extends Service {
                                 + outputFile.getAbsolutePath());
                     }
 
-                    insideFromNowOn = null;
                     pipelineBuilder.setMaxFileSize(maxBytes, new ScreenRecordingPipeline.SegmentCallback() {
                         @Override
                         public void onSegmentRollover(int nextSegmentNumber) {

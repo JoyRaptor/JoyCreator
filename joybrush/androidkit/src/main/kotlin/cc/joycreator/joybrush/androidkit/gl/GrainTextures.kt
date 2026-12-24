@@ -133,21 +133,30 @@ class GrainTextures(
         val key = "$folder/$assetName"
         byName[key]?.let { return it }
         if (key in failed) return null
-        val bmp = try { loadBitmap(folder, assetName) } catch (e: Exception) { null }
-        if (bmp == null) { failed.add(key); return null }
+        // Everything that needs room comes before any GL name exists, so a phone with none left keeps painting (PAP-c).
+        var w = 0; var h = 0
+        val upload = try {
+            val bmp = loadBitmap(folder, assetName)
+            if (bmp == null) { failed.add(key); return null }
+            w = bmp.width; h = bmp.height
+            val bytes = expandSurface(assetName, rgbaBytes(bmp), w, h)
+            bmp.recycle()
+            ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).also { it.put(bytes).rewind() }
+        } catch (e: Exception) {
+            android.util.Log.w("JoyBrushPaper", "$key could not be read", e)
+            failed.add(key)
+            return null
+        } catch (e: OutOfMemoryError) {
+            android.util.Log.w("JoyBrushPaper", "no room for $key now", e)     // not remembered: there may be room next time
+            return null
+        }
         val t = IntArray(1)
         GLES30.glGenTextures(1, t, 0)
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, t[0])
-        val pixels = IntArray(bmp.width * bmp.height)
-        bmp.getPixels(pixels, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-        val bytes = expandSurface(assetName, rgbaBytes(pixels), bmp.width, bmp.height)
-        sizes[key] = bmp.width
-        heights[key] = bmp.height
-        val upload = ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder())
-        upload.put(bytes).rewind()
-        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, bmp.width, bmp.height,
+        sizes[key] = w
+        heights[key] = h
+        GLES30.glTexImage2D(GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA8, w, h,
             0, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, upload)
-        bmp.recycle()
         GLES30.glGenerateMipmap(GLES30.GL_TEXTURE_2D)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR_MIPMAP_LINEAR)
         GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
@@ -220,6 +229,16 @@ class GrainTextures(
                 out[i * 4 + 3] = (p ushr 24).toByte()
             }
         }
+
+        /** A picture's own bytes, straight. One copy when it is held that way already (as [loadPackagedBitmap] asks). */
+        fun rgbaBytes(bmp: Bitmap): ByteArray {
+            if (bmp.config == Bitmap.Config.ARGB_8888 && bmp.rowBytes == bmp.width * 4 && (!bmp.isPremultiplied || !bmp.hasAlpha()))
+                return ByteArray(bmp.width * bmp.height * 4).also { bmp.copyPixelsToBuffer(ByteBuffer.wrap(it)) }
+            val pixels = IntArray(bmp.width * bmp.height)
+            bmp.getPixels(pixels, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            return rgbaBytes(pixels)
+        }
+
         /** Reads grain or surface PNGs from their packaged resource folder. The name is a plain file name (GrainMath.assetNameFor). */
         fun loadPackagedBitmap(folder: String, name: String): Bitmap? {
             val o = BitmapFactory.Options().apply {

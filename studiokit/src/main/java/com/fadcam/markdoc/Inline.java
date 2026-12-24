@@ -6,16 +6,26 @@ import java.util.List;
 /**
  * DOC-1a: inline Markdown to spans. The subset people actually type: **bold** / __bold__, *italic* / _italic_, `code`,
  * ~~strike~~, [link](target), ![image](source), backslash escapes, and Obsidian's [[note]], [[note|words]], ![[picture.png]],
- * ==marked== and %%hidden%%. An opener with no closer stays as typed (never swallowed).
+ * ==marked== and %%hidden%%; from HTML, {@code <br>} and comments. An opener with no closer stays as typed (never swallowed).
  * Code is literal: nothing inside it is a mark. Pure Java.
  */
 public final class Inline {
 
     private Inline() {}
 
+    /** Marks inside marks inside marks: past this depth they stay as typed (nobody nests this deep; a broken file can). */
+    private static final int DEEPEST = 16;
+    /** How far an address may hold brackets of its own before the first closing one is taken to be its end. */
+    private static final int ADDRESS = 4096;
+
     public static List<Span> parse(String s) {
+        return parse(s, false);
+    }
+
+    /** {@code sizes}: a picture's words keep the "|300" typed after them (the block that draws it reads its width there). */
+    static List<Span> parse(String s, boolean sizes) {
         List<Span> out = new ArrayList<>();
-        run(s == null ? "" : s, false, false, false, false, null, out);
+        new Reader(s == null ? "" : s, 0, sizes).run(false, false, false, false, null, out);
         return join(out);
     }
 
@@ -33,142 +43,274 @@ public final class Inline {
         return b.toString();
     }
 
-    private static void run(String s, boolean bold, boolean italic, boolean strike, boolean mark, String link, List<Span> out) {
-        StringBuilder plain = new StringBuilder();
-        int i = 0, n = s.length();
-        while (i < n) {
-            char c = s.charAt(i);
-            if (c == '\\' && i + 1 < n && isPunct(s.charAt(i + 1))) {             // \* \_ \` \[ ... stand for themselves
-                plain.append(s.charAt(i + 1));
-                i += 2;
-                continue;
-            }
-            if (c == '`') {
-                int ticks = count(s, i, '`');
-                int close = s.indexOf(repeat('`', ticks), i + ticks);
-                if (close > 0) {
-                    flush(plain, bold, italic, strike, mark, link, out);
-                    String code = s.substring(i + ticks, close);
-                    if (code.length() >= 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim().length() > 0)
-                        code = code.substring(1, code.length() - 1);
-                    out.add(new Span(code, bold, italic, true, strike, link, false, mark));
-                    i = close + ticks;
+    /**
+     * One stretch of text being read. It remembers what it has already looked for, so a long text full of openers with no
+     * closer (a pasted log, 2 MB with no empty line) is still read once, not once for every opener.
+     */
+    private static final class Reader {
+        final String s;
+        final int n, depth;
+        final boolean sizes;
+        /** Where each token was last found from where: {asked from, found at or -1}. */
+        private final java.util.Map<String, int[]> seen = new java.util.HashMap<>();
+        /** No closing run of this mark from here on: [* or _][how many]. */
+        private final boolean[][] none = new boolean[2][4];
+        private int[] brackets;
+
+        Reader(String s, int depth, boolean sizes) {
+            this.s = s;
+            this.n = s.length();
+            this.depth = depth;
+            this.sizes = sizes;
+        }
+
+        void inner(String part, boolean bold, boolean italic, boolean strike, boolean mark, String link, List<Span> out) {
+            if (depth >= DEEPEST) out.add(new Span(part, bold, italic, false, strike, link, false, mark));
+            else new Reader(part, depth + 1, sizes).run(bold, italic, strike, mark, link, out);
+        }
+
+        /** As {@code s.indexOf(token, from)}, for a {@code from} that only grows. */
+        int find(String token, int from) {
+            int[] f = seen.get(token);
+            if (f != null && f[0] <= from && (f[1] < 0 || f[1] >= from)) return f[1];
+            int at = s.indexOf(token, from);
+            seen.put(token, new int[]{from, at});
+            return at;
+        }
+
+        void run(boolean bold, boolean italic, boolean strike, boolean mark, String link, List<Span> out) {
+            StringBuilder plain = new StringBuilder();
+            int i = 0;
+            while (i < n) {
+                char c = s.charAt(i);
+                if (c == '\\' && i + 1 < n && isPunct(s.charAt(i + 1))) {             // \* \_ \` \[ ... stand for themselves
+                    plain.append(s.charAt(i + 1));
+                    i += 2;
                     continue;
                 }
-            }
-            boolean embed = c == '!' && s.startsWith("[[", i + 1);
-            if (embed || (c == '[' && s.startsWith("[[", i))) {                    // Obsidian: [[note]], [[note|words]], ![[picture]]
-                int from = i + (embed ? 3 : 2), close = s.indexOf("]]", from);
-                String in = close > from ? s.substring(from, close) : "";
-                if (!in.trim().isEmpty() && in.indexOf('\n') < 0 && in.indexOf('[') < 0) {
-                    flush(plain, bold, italic, strike, mark, link, out);
-                    int bar = in.indexOf('|');
-                    String target = (bar < 0 ? in : in.substring(0, bar)).trim();
-                    String words = bar < 0 ? "" : in.substring(bar + 1).trim();
-                    if (words.isEmpty()) words = target.startsWith("#") ? target.substring(1) : target.replace("#", " > ");
-                    out.add(new Span(words, bold, italic, false, strike, target, embed && isPicture(target), mark));
-                    i = close + 2;
-                    continue;
-                }
-            }
-            if ((c == '!' && i + 1 < n && s.charAt(i + 1) == '[') || c == '[') {
-                boolean img = c == '!';
-                int open = img ? i + 1 : i;
-                int closeB = matchBracket(s, open);
-                if (closeB > 0 && closeB + 1 < n && s.charAt(closeB + 1) == '(') {
-                    int closeP = s.indexOf(')', closeB + 2);
-                    if (closeP > 0) {
-                        flush(plain, bold, italic, strike, mark, link, out);
-                        String label = s.substring(open + 1, closeB);
-                        String target = s.substring(closeB + 2, closeP).trim();
-                        int sp = target.indexOf(' ');                                  // [t](url "title"): the title is dropped
-                        if (sp > 0) target = target.substring(0, sp);
-                        if (img) out.add(new Span(label, bold, italic, false, strike, target, true, mark));
-                        else run(label, bold, italic, strike, mark, target, out);
-                        i = closeP + 1;
-                        continue;
-                    }
-                }
-            }
-            if (c == '=' && i + 1 < n && s.charAt(i + 1) == '=') {                      // ==marked==
-                int close = s.indexOf("==", i + 2);
-                if (close > i + 2 && !Character.isWhitespace(s.charAt(i + 2)) && !Character.isWhitespace(s.charAt(close - 1))) {
-                    flush(plain, bold, italic, strike, mark, link, out);
-                    run(s.substring(i + 2, close), bold, italic, strike, true, link, out);
-                    i = close + 2;
-                    continue;
-                }
-            }
-            if (c == '%' && i + 1 < n && s.charAt(i + 1) == '%') {                      // %%a note to self%%: never shown
-                int close = s.indexOf("%%", i + 2);
-                if (close > i + 2) { i = close + 2; continue; }
-            }
-            if (c == '~' && i + 1 < n && s.charAt(i + 1) == '~') {
-                int close = s.indexOf("~~", i + 2);
-                if (close > i + 2) {
-                    flush(plain, bold, italic, strike, mark, link, out);
-                    run(s.substring(i + 2, close), bold, italic, true, mark, link, out);
-                    i = close + 2;
-                    continue;
-                }
-            }
-            if (c == '*' || c == '_') {
-                int k = Math.min(count(s, i, c), 3);
-                boolean leftOk = i + k < n && !Character.isWhitespace(s.charAt(i + k));
-                boolean wordInside = c == '_' && i > 0 && Character.isLetterOrDigit(s.charAt(i - 1));   // snake_case stays
-                if (leftOk && !wordInside) {
-                    int close = findCloser(s, i + k, c, k);
+                if (c == '`') {
+                    int ticks = count(s, i, '`');
+                    int close = find(repeat('`', ticks), i + ticks);
                     if (close > 0) {
                         flush(plain, bold, italic, strike, mark, link, out);
-                        String inner = s.substring(i + k, close);
-                        run(inner, bold || k >= 2, italic || k == 1 || k == 3, strike, mark, link, out);
-                        i = close + k;
+                        String code = s.substring(i + ticks, close);
+                        if (code.length() >= 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim().length() > 0)
+                            code = code.substring(1, code.length() - 1);
+                        out.add(new Span(code, bold, italic, true, strike, link, false, mark));
+                        i = close + ticks;
+                    } else {
+                        plain.append(s, i, i + ticks);
+                        i += ticks;
+                    }
+                    continue;
+                }
+                if (c == '<') {
+                    int br = lineBreak(i);
+                    if (br > 0) { plain.append('\n'); i = br; continue; }
+                    if (s.startsWith("<!--", i)) {                                      // <!-- a note to self -->: never shown
+                        int close = find("-->", i + 4);
+                        if (close > 0) { i = close + 3; continue; }
+                    }
+                }
+                boolean embed = c == '!' && s.startsWith("[[", i + 1);
+                if (embed || (c == '[' && s.startsWith("[[", i))) {                    // Obsidian: [[note]], [[note|words]], ![[picture]]
+                    int from = i + (embed ? 3 : 2), close = from;
+                    while (close < n && s.charAt(close) != '[' && s.charAt(close) != '\n' && !s.startsWith("]]", close)) close++;
+                    String in = close < n && s.charAt(close) == ']' ? s.substring(from, close) : "";
+                    if (!in.trim().isEmpty()) {
+                        flush(plain, bold, italic, strike, mark, link, out);
+                        int bar = in.indexOf('|');
+                        String target = (bar < 0 ? in : in.substring(0, bar)).trim();
+                        String words = bar < 0 ? "" : in.substring(bar + 1).trim();
+                        boolean picture = embed && isPicture(target);
+                        if (picture) words = pictureWords(words, target);
+                        if (words.isEmpty()) words = target.startsWith("#") ? target.substring(1) : target.replace("#", " > ");
+                        out.add(new Span(words, bold, italic, false, strike, target, picture, mark));
+                        i = close + 2;
+                        continue;
+                    }
+                    int all = i + (embed ? 1 : 0) + count(s, i + (embed ? 1 : 0), '[');   // a wall of brackets: all but the last pair as typed
+                    if (all - i > 2 + (embed ? 1 : 0)) { plain.append(s, i, all - 2); i = all - 2; continue; }
+                }
+                if ((c == '!' && i + 1 < n && s.charAt(i + 1) == '[') || c == '[') {
+                    boolean img = c == '!';
+                    int open = img ? i + 1 : i;
+                    int closeB = closing(open);
+                    if (closeB > 0 && closeB + 1 < n && s.charAt(closeB + 1) == '(') {
+                        int closeP = endOfAddress(closeB + 2);
+                        if (closeP > 0) {
+                            flush(plain, bold, italic, strike, mark, link, out);
+                            String label = s.substring(open + 1, closeB);
+                            String target = address(s.substring(closeB + 2, closeP));
+                            if (img) out.add(new Span(pictureWords(label, target), bold, italic, false, strike, target, true, mark));
+                            else inner(label, bold, italic, strike, mark, target, out);
+                            i = closeP + 1;
+                            continue;
+                        }
+                    }
+                }
+                if (c == '=' && i + 1 < n && s.charAt(i + 1) == '=') {                      // ==marked==
+                    int close = find("==", i + 2);
+                    if (close > i + 2 && !Character.isWhitespace(s.charAt(i + 2)) && !Character.isWhitespace(s.charAt(close - 1))) {
+                        flush(plain, bold, italic, strike, mark, link, out);
+                        inner(s.substring(i + 2, close), bold, italic, strike, true, link, out);
+                        i = close + 2;
                         continue;
                     }
                 }
-                plain.append(repeat(c, k));                                       // no closer: the marks stay as typed
-                i += k;
-                continue;
+                if (c == '%' && i + 1 < n && s.charAt(i + 1) == '%') {                      // %%a note to self%%: never shown
+                    int close = find("%%", i + 2);
+                    if (close > i + 2) { i = close + 2; continue; }
+                }
+                if (c == '~' && i + 1 < n && s.charAt(i + 1) == '~') {
+                    int close = find("~~", i + 2);
+                    if (close > i + 2) {
+                        flush(plain, bold, italic, strike, mark, link, out);
+                        inner(s.substring(i + 2, close), bold, italic, true, mark, link, out);
+                        i = close + 2;
+                        continue;
+                    }
+                }
+                if (c == '*' || c == '_') {
+                    int k = Math.min(count(s, i, c), 3);
+                    boolean leftOk = i + k < n && !Character.isWhitespace(s.charAt(i + k));
+                    boolean wordInside = c == '_' && i > 0 && Character.isLetterOrDigit(s.charAt(i - 1));   // snake_case stays
+                    if (leftOk && !wordInside && !none[c == '*' ? 0 : 1][k]) {
+                        int close = findCloser(i + k, c, k);
+                        if (close > 0) {
+                            flush(plain, bold, italic, strike, mark, link, out);
+                            inner(s.substring(i + k, close), bold || k >= 2, italic || k == 1 || k == 3, strike, mark, link, out);
+                            i = close + k;
+                            continue;
+                        }
+                        none[c == '*' ? 0 : 1][k] = true;
+                    }
+                    plain.append(repeat(c, k));                                       // no closer: the marks stay as typed
+                    i += k;
+                    continue;
+                }
+                plain.append(c);
+                i++;
             }
-            plain.append(c);
-            i++;
+            flush(plain, bold, italic, strike, mark, link, out);
         }
-        flush(plain, bold, italic, strike, mark, link, out);
+
+        /** The closing run of exactly {@code k} marks {@code c}, not preceded by a space; -1 when there is none. */
+        private int findCloser(int from, char c, int k) {
+            int i = from;
+            while (i < n) {
+                char x = s.charAt(i);
+                if (x == '\\') { i += 2; continue; }
+                if (x == '`') {                                                         // a code span inside is skipped whole
+                    int t = count(s, i, '`');
+                    int close = s.indexOf(repeat('`', t), i + t);
+                    if (close <= 0) return findPast(from, c, k);                        // a lone tick: ticks are letters here
+                    i = close + t;
+                    continue;
+                }
+                if (x == c) {
+                    int at = closes(i, from, c, k), run = count(s, i, c);
+                    if (at >= 0) return at;
+                    i += run;
+                    continue;
+                }
+                i++;
+            }
+            return -1;
+        }
+
+        /** As {@link #findCloser} where some tick never closes: code spans are not looked for. */
+        private int findPast(int from, char c, int k) {
+            for (int i = from; i < n; i++) {
+                char x = s.charAt(i);
+                if (x == '\\') { i++; continue; }
+                if (x != c) continue;
+                int at = closes(i, from, c, k);
+                if (at >= 0) return at;
+                i += count(s, i, c) - 1;
+            }
+            return -1;
+        }
+
+        private int closes(int i, int from, char c, int k) {
+            int run = count(s, i, c);
+            boolean rightOk = i > from && !Character.isWhitespace(s.charAt(i - 1));
+            boolean wordAfter = c == '_' && i + run < n && Character.isLetterOrDigit(s.charAt(i + run));
+            return run >= k && rightOk && !wordAfter ? i + (run - k) : -1;
+        }
+
+        /** The ] that closes the [ at {@code open}, or -1. All of them are paired up the first time one is asked for. */
+        private int closing(int open) {
+            if (brackets == null) {
+                brackets = new int[n];
+                int[] stack = new int[16];
+                int top = 0;
+                for (int i = 0; i < n; i++) {
+                    char c = s.charAt(i);
+                    if (c == '\\') { i++; continue; }
+                    if (c == '[') {
+                        if (top == stack.length) stack = java.util.Arrays.copyOf(stack, top * 2);
+                        stack[top++] = i;
+                    } else if (c == ']' && top > 0) brackets[stack[--top]] = i;
+                }
+            }
+            return brackets[open] == 0 ? -1 : brackets[open];
+        }
+
+        /** The ) that ends an address begun at {@code from}, on the same line; its own ( ) are part of it. -1 when there is none. */
+        private int endOfAddress(int from) {
+            int line = find("\n", from);
+            if (line < 0) line = n;
+            if (from < line && s.charAt(from) == '<') {                                 // <an address with spaces>
+                int end = find(">", from);
+                if (end > 0 && end < line) from = end;
+            }
+            int deep = 1;
+            for (int i = from; i < Math.min(line, from + ADDRESS); i++) {
+                char c = s.charAt(i);
+                if (c == '\\') i++;
+                else if (c == '(') deep++;
+                else if (c == ')' && --deep == 0) return i;
+            }
+            int first = find(")", from);
+            return first > 0 && first < line ? first : -1;
+        }
+
+        /** The end of a &lt;br&gt; at {@code i}, or 0. */
+        private int lineBreak(int i) {
+            if (!s.regionMatches(true, i, "<br", 0, 3)) return 0;
+            int j = i + 3;
+            while (j < n && s.charAt(j) == ' ') j++;
+            if (j < n && s.charAt(j) == '/') j++;
+            return j < n && s.charAt(j) == '>' ? j + 1 : 0;
+        }
+
+        /** What a picture that is not there says: its words, else its name; never the size typed after them. */
+        private String pictureWords(String words, String target) {
+            if (sizes) return words;
+            int bar = words.lastIndexOf('|');
+            if (isSize(words.substring(bar + 1))) words = bar < 0 ? "" : words.substring(0, bar);
+            return words.trim().isEmpty() ? pictureName(target) : words;
+        }
     }
 
-    /** The closing run of exactly {@code k} marks {@code c}, not preceded by a space; -1 when there is none. */
-    private static int findCloser(String s, int from, char c, int k) {
-        int i = from, n = s.length();
-        while (i < n) {
-            char x = s.charAt(i);
-            if (x == '\\') { i += 2; continue; }
-            if (x == '`') {                                                         // a code span inside is skipped whole
-                int t = count(s, i, '`');
-                int close = s.indexOf(repeat('`', t), i + t);
-                if (close > 0) { i = close + t; continue; }
-            }
-            if (x == c) {
-                int run = count(s, i, c);
-                boolean rightOk = i > from && !Character.isWhitespace(s.charAt(i - 1));
-                boolean wordAfter = c == '_' && i + run < n && Character.isLetterOrDigit(s.charAt(i + run));
-                if (run >= k && rightOk && !wordAfter) return i + (run - k);
-                i += run;
-                continue;
-            }
-            i++;
-        }
-        return -1;
+    static boolean isSize(String s) {
+        return s.matches("\\d{1,5}(x\\d{1,5})?");
     }
 
-    private static int matchBracket(String s, int open) {
-        int depth = 0;
-        for (int i = open; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\') { i++; continue; }
-            if (c == '[') depth++;
-            else if (c == ']' && --depth == 0) return i;
-        }
-        return -1;
+    static String pictureName(String target) {
+        return target.startsWith("data:") ? "picture" : target;                         // a picture written into the page itself has no name
+    }
+
+    /** An address without the title typed after it or the &lt; &gt; round it; a name with spaces is kept whole. */
+    private static String address(String in) {
+        String t = in.trim();
+        if (t.startsWith("<") && t.indexOf('>') > 0) return t.substring(1, t.indexOf('>')).trim();
+        char last = t.isEmpty() ? 0 : t.charAt(t.length() - 1);
+        char open = last == ')' ? '(' : last;
+        if (last != '"' && last != '\'' && last != ')') return t;
+        int from = t.length() < 2 ? -1 : t.lastIndexOf(open, t.length() - 2);
+        return from > 0 && Character.isWhitespace(t.charAt(from - 1)) ? t.substring(0, from).trim() : t;
     }
 
     private static void flush(StringBuilder plain, boolean bold, boolean italic, boolean strike, boolean mark, String link, List<Span> out) {

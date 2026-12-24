@@ -7,7 +7,9 @@
 #   jb-core        JoyBrush core            gradlew -p joybrush :core:jvmTest
 #   jb-androidkit  JoyBrush androidkit      gradlew -p joybrush :androidkit:test
 #   jb-android     JoyBrush Android unit    gradlew :joybrush-android:testDebugUnitTest
+#   jb-gl          JoyBrush shader checks   joybrush/tools/gl_checks.js in the runner's Chrome (runs jb-core's fixtures first if they are missing)
 #   studio         Studio JVM harness       tools/jvm-harness/run-studio-all.sh (one line per harness suite)
+#   joyfolder      Joy Creator folder       tools/joyfolder-tests/run.sh (needs the gson jar in the Gradle cache: run a Gradle suite first)
 #   joybot         Joybot harness + bench   run-joybot-flight/body/play/idles/cues/showoff.sh, run-ideas.sh, run-twolistens.sh, run-spriteframes.sh, run-picturerefs.sh, run-joybot-bench.sh (fake model only), --bridge, --talk, --markerundo, --doit, --trouble, --longday, --hunt, --history, run-talk.sh, run-bridge.sh
 #
 # The logs are public: nothing here prints a secret, and no live model is ever called (no key exists here).
@@ -79,6 +81,12 @@ harness() {   # name result-pattern command...
 for s in $SUITES; do
     case "$s" in
         jb-core)       gradle_suite jb-core joybrush/core/build/test-results -p joybrush :core:jvmTest ;;
+        jb-gl)
+            if [ -f joybrush/tools/gl_checks.js ]; then
+                ls joybrush/core/build/*fixture* >/dev/null 2>&1 || [ -d joybrush/core/build/test-results ] || bash "$(dirname "${BASH_SOURCE[0]}")/gradlew-retry.sh" -p joybrush :core:jvmTest > "$LOGS/jb-gl-fixtures.log" 2>&1
+                npm install --no-save --prefix "${RUNNER_TEMP:-/tmp}/gl" playwright-core@1.62.1 > "$LOGS/jb-gl-npm.log" 2>&1
+                NODE_PATH="${RUNNER_TEMP:-/tmp}/gl/node_modules" harness jb-gl "^shader checks:" node joybrush/tools/gl_checks.js
+            fi ;;
         jb-androidkit) gradle_suite jb-androidkit joybrush/androidkit/build/test-results -p joybrush :androidkit:test ;;
         jb-android)    gradle_suite jb-android joybrush-android/build/test-results :joybrush-android:testDebugUnitTest ;;
         studio)
@@ -92,6 +100,8 @@ for s in $SUITES; do
                     { echo "#### studio / $n"; echo '```'; tail -30 "$l"; echo '```'; echo; } >> "$FAILS"
                 fi
             done ;;
+        joyfolder)
+            harness joyfolder "pass(ed)?, .* fail" bash tools/joyfolder-tests/run.sh ;;
         joybot)
             harness joybot-flight "flights," bash tools/jvm-harness/run-joybot-flight.sh
             harness joybot-body "body language" bash tools/jvm-harness/run-joybot-body.sh
@@ -124,7 +134,7 @@ for s in $SUITES; do
             harness joybot-hunt "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --hunt
             harness joybot-history "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --history
             harness joybot-landings "passed, .* failed" bash tools/jvm-harness/run-joybot-bench.sh --landings ;;
-        *) record "$s" 0 0 "unknown suite (known: jb-core jb-androidkit jb-android studio joybot)" ;;
+        *) record "$s" 0 0 "unknown suite (known: jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot)" ;;
     esac
 done
 

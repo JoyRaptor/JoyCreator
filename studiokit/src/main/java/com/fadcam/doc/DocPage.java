@@ -87,7 +87,9 @@ public final class DocPage {
     public static DocPage of(@NonNull List<Block> blocks, float widthPx, float styleWidthPx, @NonNull DocLook look,
                              @NonNull AndroidTextMeasurer m, @NonNull DocPictures pictures) {
         DocStyle st = look.style(styleWidthPx);
-        return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m), pictures), look, st, m, pictures);
+        synchronized (m) {                                             // a page being left may still have strips painted with it
+            return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m), pictures), look, st, m, pictures);
+        }
     }
 
     /** Parse and lay out Markdown or plain text with its pictures. */

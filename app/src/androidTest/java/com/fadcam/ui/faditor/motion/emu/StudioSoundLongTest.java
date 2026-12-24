@@ -364,9 +364,32 @@ public final class StudioSoundLongTest {
         onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 200_000L));
         Thread.sleep(2000);
         List<Long> took = Collections.synchronizedList(new ArrayList<>());
-        Window.OnFrameMetricsAvailableListener l = (win, m, lost) -> took.add(m.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000);
+        int[] parts = {FrameMetrics.INPUT_HANDLING_DURATION, FrameMetrics.ANIMATION_DURATION, FrameMetrics.LAYOUT_MEASURE_DURATION,
+                FrameMetrics.DRAW_DURATION, FrameMetrics.SYNC_DURATION, FrameMetrics.COMMAND_ISSUE_DURATION};
+        long[] spent = new long[parts.length];   // touched on the main thread only
+        Window.OnFrameMetricsAvailableListener l = (win, m, lost) -> {
+            took.add(m.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000);
+            for (int i = 0; i < parts.length; i++) spent[i] += m.getMetric(parts[i]);
+        };
         onMain(() -> a.getWindow().addOnFrameMetricsAvailableListener(l, new Handler(Looper.getMainLooper())));
         CloseUpView w = closeUp(a);
+        swipes(w);
+        onMain(() -> a.getWindow().removeOnFrameMetricsAvailableListener(l));
+        Where where = new Where();   // a second time, watched: looking at the main thread slows it, so the frames above are not these
+        swipes(w);
+        where.log(what);
+        long n = Math.max(1, took.size()) * 1000L;
+        MotionEmu.log("P014 long " + what + ", us a frame: touch " + spent[0] / n + ", animation " + spent[1] / n + ", layout " + spent[2] / n
+                + ", draw " + spent[3] / n + ", sync " + spent[4] / n + ", issue " + spent[5] / n);
+        List<Long> s = new ArrayList<>(took);
+        Collections.sort(s);
+        int late = 0;
+        for (long f : s) if (f > 33) late++;
+        MotionEmu.log("P014 long " + what + ": " + s.size() + " frames, middle " + (s.isEmpty() ? -1 : s.get(s.size() / 2)) + " ms, slowest tenth "
+                + (s.isEmpty() ? -1 : s.get(s.size() * 9 / 10)) + " ms, worst " + (s.isEmpty() ? -1 : s.get(s.size() - 1)) + " ms, over 33 ms: " + late);
+    }
+
+    private static void swipes(CloseUpView w) throws Exception {
         for (int k = 0; k < 6; k++) {
             long t = SystemClock.uptimeMillis();
             float x0 = k % 3 == 2 ? w.getWidth() * 0.1f : w.getWidth() * 0.9f, x1 = w.getWidth() - x0, y = w.getHeight() * 0.3f;
@@ -378,13 +401,41 @@ public final class StudioSoundLongTest {
             send(w, t, MotionEvent.ACTION_UP, x1, y);
             Thread.sleep(150);
         }
-        onMain(() -> a.getWindow().removeOnFrameMetricsAvailableListener(l));
-        List<Long> s = new ArrayList<>(took);
-        Collections.sort(s);
-        int late = 0;
-        for (long f : s) if (f > 33) late++;
-        MotionEmu.log("P014 long " + what + ": " + s.size() + " frames, middle " + (s.isEmpty() ? -1 : s.get(s.size() / 2)) + " ms, slowest tenth "
-                + (s.isEmpty() ? -1 : s.get(s.size() * 9 / 10)) + " ms, worst " + (s.isEmpty() ? -1 : s.get(s.size() - 1)) + " ms, over 33 ms: " + late);
+    }
+
+    /** What the main thread is doing, looked at every other millisecond: for each of our methods, in how many looks it was running. */
+    private static final class Where extends Thread {
+        private final java.util.Map<String, Integer> in = new java.util.HashMap<>();
+        private volatile boolean on = true;
+        private int looks, busy;
+
+        Where() { super("where"); start(); }
+
+        @Override public void run() {
+            Thread main = Looper.getMainLooper().getThread();
+            while (on) {
+                StackTraceElement[] st = main.getStackTrace();
+                looks++;
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                for (int i = 0; i < st.length; i++) {
+                    String c = st[i].getClassName();
+                    if (!c.startsWith("com.fadcam") || c.contains(".emu.")) continue;
+                    seen.add(c.substring(c.lastIndexOf('.') + 1) + "." + st[i].getMethodName());
+                }
+                if (st.length > 0 && !"nativePollOnce".equals(st[0].getMethodName())) busy++;
+                for (String m : seen) in.merge(m, 1, Integer::sum);
+                SystemClock.sleep(2);
+            }
+        }
+
+        void log(String what) throws InterruptedException {
+            on = false;
+            join();
+            List<java.util.Map.Entry<String, Integer>> e = new ArrayList<>(in.entrySet());
+            e.sort((x, y) -> y.getValue() - x.getValue());
+            MotionEmu.log("P014 where " + what + ": " + looks + " looks, busy " + busy);
+            for (int i = 0; i < Math.min(45, e.size()); i++) MotionEmu.log("P014 where " + e.get(i).getValue() + " " + e.get(i).getKey());
+        }
     }
 
     private static SoundDesk desk(FaditorEditorActivity a) { return (SoundDesk) field(a, "soundDesk"); }

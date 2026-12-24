@@ -108,7 +108,7 @@ def labs():
         # their sliders: with the picture held still, or the emulator's drawing driver stops the walk
         if r == "vislab":
             press("Pause", 4)
-        if press("Adjust this look" if r == "textlab" else "Open the editor", 10):
+        if press("Adjust this look" if r == "textlab" else "Edit", 10):
             pages(r + " sliders", 3)
 
 

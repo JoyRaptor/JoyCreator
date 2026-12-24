@@ -1139,7 +1139,6 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             b.setCompoundDrawablePadding(named ? (int) (4 * d) : 0);
             int side = (int) ((navNamed && !named ? 6 : 9) * d);   // (the icons draw together: the sheet's own name keeps its place)
             b.setPadding(side, b.getPaddingTop(), side, b.getPaddingBottom());
-            b.setSelected(e.getKey().equals(labSection));
             tintSeg(b, e.getKey().equals(labSection), (Integer) b.getTag());
         }
     }
@@ -1147,7 +1146,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Pink while there is something unsaved; plain grey the moment there is not. */
     private void syncSaveBtn() {
         if (saveBtn == null) return;
-        tintToggle(saveBtn, labDirty, SpriteTheme.LIVE);
+        tintLit(saveBtn, labDirty, SpriteTheme.LIVE);
     }
 
     private void markDirty() {
@@ -1522,7 +1521,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 SpriteIcons.of(on ? "pause" : "play", on ? inkOn(SpriteTheme.SELECTED)
                         : SpriteTheme.INK, (int) (16 * d)), null, null, null);
         hint(playBtn, on ? "pause" : "play");
-        tintToggle(playBtn, on, SpriteTheme.SELECTED);
+        tintLit(playBtn, on, SpriteTheme.SELECTED);
     }
 
     /**
@@ -1553,6 +1552,12 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** Solid accent or plain grey — never a wash. */
     private static void tintToggle(@NonNull TextView v, boolean on, int colour) {
+        v.setSelected(on);              // a screen reader says which are on
+        tintLit(v, on, colour);
+    }
+
+    /** Lit because it is the button to press, not because it is on. */
+    private static void tintLit(@NonNull TextView v, boolean on, int colour) {
         float d = v.getResources().getDisplayMetrics().density;
         int ink = on ? inkOn(colour) : SpriteTheme.DIM;
         v.setBackground(pillBg(on ? colour : SpriteTheme.CONTROL,
@@ -1614,12 +1619,19 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         return true;
     }
 
+    /** Which frame a screen reader hears as the current one: not while it plays, or it would never stop talking. */
+    private void tellCurrentFrame() {
+        if (preview != null && preview.isPlaying()) return;
+        for (int i = 0; i < filmBoxes.size(); i++) filmBoxes.get(i).setSelected(i == labCur);
+    }
+
     /** Retint the film instead of rebuilding it — playback touches this every frame. */
     void syncFilmCursor() {
         for (int i = 0; i < filmBoxes.size(); i++) {
             Object t = filmBoxes.get(i).getTag();
             if (t instanceof ChipTint) ((ChipTint) t).set(i == labCur, false);
         }
+        tellCurrentFrame();
         if (scrubBar != null) scrubBar.invalidate();
         // The playhead moved, so the numbers on screen belong to a different frame now.
         syncAlign();
@@ -1824,7 +1836,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 v -> { setTolerance(v / 100f); }, 1f, true, "%"));
 
         TextView detect = ichip("wand", "Detect");
-        tintToggle(detect, true, SpriteTheme.ACCENT_GRID);
+        tintLit(detect, true, SpriteTheme.ACCENT_GRID);
         detect.setOnClickListener(v -> { autoDetectGrid(); markDirty(); showSection("slice"); });
         b.addView(detect);
         detectRow(b);
@@ -2765,7 +2777,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 v -> editXf(x -> x.rot = v), 5f, true, "°"));
 
         TextView centre = ichip("wand", "Auto-centre");
-        tintToggle(centre, true, SpriteTheme.ACCENT_ALIGN);
+        tintLit(centre, true, SpriteTheme.ACCENT_ALIGN);
         centre.setOnClickListener(v -> { autoCentre(false); showSection("play"); });
         b.addView(centre);
         TextView feet = chip("Plant feet");
@@ -3198,7 +3210,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         });
         b.addView(clear);
         TextView saveClip = ichip("clips", "Save clip");
-        tintToggle(saveClip, true, SpriteTheme.ACCENT_SEQ);
+        tintLit(saveClip, true, SpriteTheme.ACCENT_SEQ);
         saveClip.setOnClickListener(v -> saveLabClip());
         b.addView(saveClip);
         return g;
@@ -3406,7 +3418,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             benchBody.addView(big, bigLp);
             FlowLayout acts = new FlowLayout(this);
             TextView load = ichip("layers", "Load into sequence");
-            tintToggle(load, true, SpriteTheme.ACCENT_CLIPS);
+            tintLit(load, true, SpriteTheme.ACCENT_CLIPS);
             load.setOnClickListener(v -> {
                 newStep();
                 labSeq.clear();
@@ -3586,7 +3598,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 "sheet + .sprite.json");
         FlowLayout b = bodyOf(g);
         TextView ex = ichip("out", "Write .sprite.json");
-        tintToggle(ex, true, SpriteTheme.ACCENT_OUT);
+        tintLit(ex, true, SpriteTheme.ACCENT_OUT);
         ex.setOnClickListener(v -> confirmSidecar());
         b.addView(ex);
         TextView im = chip("Import .sprite.json");
@@ -3703,7 +3715,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             final SpriteSheet gone = removedSheets.get(ri);
             final int goneAt = removedAts.get(ri);
             TextView undo = ichip("undo", "Put \u201c" + gone.getName() + "\u201d back");
-            tintToggle(undo, true, SpriteTheme.WARN);
+            tintLit(undo, true, SpriteTheme.WARN);
             undo.setOnClickListener(v -> {
                 java.util.List<SpriteSheet> list = project.getSpriteSheets();
                 int at = Math.max(0, Math.min(list.size(), goneAt));
@@ -3732,7 +3744,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         boolean isOpen = picked.getId().equals(sheet.getId());
         if (!isOpen) {
             TextView open = ichip("grid", "Open");
-            tintToggle(open, true, SpriteTheme.ACCENT_CELL);
+            tintLit(open, true, SpriteTheme.ACCENT_CELL);
             open.setOnClickListener(v -> openSheet(picked.getId()));
             b.addView(open);
         }
@@ -3753,7 +3765,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     : "Used by " + reason + ". Remove those first \u2014 taking the sheet away "
                       + "would leave them with nothing to draw.", Toast.LENGTH_LONG).show());
         } else {
-            tintToggle(del, true, SpriteTheme.LIVE);
+            tintLit(del, true, SpriteTheme.LIVE);
             del.setOnClickListener(v -> confirmRemoveSheet(picked));
         }
         b.addView(del);
@@ -4032,7 +4044,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         b.addView(fmtSeg);
 
         TextView go = ichip("out", "Bake sheet + JSON");
-        tintToggle(go, true, SpriteTheme.ACCENT_OUT);
+        tintLit(go, true, SpriteTheme.ACCENT_OUT);
         go.setOnClickListener(v -> doBake(false));
         b.addView(go);
 
@@ -4293,7 +4305,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, (int) (150 * d)));
 
         TextView copy = ichip("braces", "Copy");
-        tintToggle(copy, true, SpriteTheme.ACCENT_GRID);
+        tintLit(copy, true, SpriteTheme.ACCENT_GRID);
         copy.setOnClickListener(v -> {
             android.content.ClipboardManager cb =
                     (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -4306,7 +4318,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
         if (com.fadcam.ui.faditor.avatar.SheetRig.isReady(sheet)) {
             TextView rigChip = ichip("braces", getString(R.string.spritelab_build_rig));
-            tintToggle(rigChip, true, SpriteTheme.ACCENT_GRID);
+            tintLit(rigChip, true, SpriteTheme.ACCENT_GRID);
             androidx.appcompat.widget.TooltipCompat.setTooltipText(rigChip, getString(R.string.hover_spritelab_build_rig));
             rigChip.setOnClickListener(v -> buildRigFromSheet());
             b.addView(rigChip);
@@ -4389,6 +4401,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             filmBoxes.add(chip);
         }
         filmRow.addView(strip);
+        tellCurrentFrame();
         filmFrames = strip.frames();
         if (scrubBar != null) scrubBar.invalidate();
     }
@@ -4432,7 +4445,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                 rollHint.setVisibility(active ? View.VISIBLE : View.INVISIBLE);
                 rollHint.setText(removing ? "Release to remove this frame"
                         : "Drag sideways to reorder \u00b7 up to remove");
-                tintToggle(rollHint, removing, SpriteTheme.LIVE);
+                tintLit(rollHint, removing, SpriteTheme.LIVE);
             }
             public void onDrop(int from, int gap, boolean remove) { applyRollDrop(from, gap, remove); }
         }, density());
@@ -4933,6 +4946,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     /** A segment button lit in its own colour, or transparent and grey when it is not. */
     private static void tintSeg(@NonNull TextView v, boolean on, int colour) {
+        v.setSelected(on);
         float d = v.getResources().getDisplayMetrics().density;
         int ink = on ? inkOn(colour) : SpriteTheme.DIMMER;
         v.setBackground(pillBg(on ? colour : 0x00000000, 0x00000000, d));

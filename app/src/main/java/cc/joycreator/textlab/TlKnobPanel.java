@@ -139,6 +139,7 @@ final class TlKnobPanel extends LinearLayout {
         String tip = PIECES.equals(slot) ? a.getString(com.fadcam.R.string.textlab_tab_pieces_tip)
                 : a.getString(used ? com.fadcam.R.string.textlab_tab_tip_used : com.fadcam.R.string.textlab_tab_tip, slot);
         t.setContentDescription(tip);
+        t.setSelected(on);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) t.setTooltipText(tip);
         t.setOnClickListener(v -> {
             if (PIECES.equals(slot)) {

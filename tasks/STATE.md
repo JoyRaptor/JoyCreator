@@ -687,8 +687,7 @@ phone's GPU, and since 11-12 the room, its lobby door, the Library and Studio ro
 
 [Mandatory roadmap](joybrush/ROADMAP.md) owns broad progress;
 [lead handoff](joybrush/HANDOFF_20261026_COORDINATOR.md) binds exact source/evidence.
-Current integration is `lead/select-reconcile-20261024`; production `joy-creator`
-receives documentation separately. Do not infer feature deployment from these docs.
+All of it is built into the app from `joy-creator` (checked 12-24; the old integration branch is history).
 Agent phone checks stay distinct from owner LIVE/creative acceptance.
 
 | What users can do / feature family | Level | Availability and remaining limits |

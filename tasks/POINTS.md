@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 309 points**
+**Total open: 310 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 45 |
+| Studio | 46 |
 | JoyBrush | 73 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **309** |
+| **Total** | **310** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (45)
+## Studio (46)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -79,7 +79,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | AUD-live2 | What Preview in step still needs (landed 12-23, setting Automatic, On, Off). (1) In 2 of 6 recordings the lanes read a steady 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) 120 shuffled pieces: the film ends 1.1 s behind (today 3.9). (4) The 20-minute run with memory and heat was never measured. (5) The 8 ms fade at cut seams (`JoinFadeProcessor`) in `FilePieceSound.begin` | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-first | The first hundredth of a second of an exported film is nearly silent (the sound encoder comes up from nothing at 0:00 only; every cut is right). Heard only when a film opens on a sharp sound | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| AUD-rec | Our own recorders stamp each block of sound with the time it was read, not when it was heard, and leave their encoder's run-up in: new recordings may carry their sound a little late. Read from the code only; needs a clap in front of a camera to measure. Old recordings must not shift | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| AUD-old | Screen recordings made before 12-24 have pictures up to 1.5 s out of place on still screens. Their true times can be worked out again exactly (VOX-3 card, AUD-rec). On bringing one into Studio: offer to put it right on a copy, say what it does, never silently; how late its sound is cannot be known, so point to nudging it | 3 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tn | Captions of the clip going out stay clearly visible in the paused preview during an overlap, while the exported film has them almost gone (`order` test, caption fade; passes on the code of 12-16, so it broke since) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
@@ -1145,3 +1145,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-checks colour pass: a see-through pick painted solid but drew see-through lines and fills (the picker's Opacity control did nothing for paint), a recent colour now recolours selected lines as the other picks do, the full picker opens on the wheel's colour, and the wheel rows show as many colours as the picker (tests fail first); added CLR-a: +2
 - 2026-12-24 edge-hunt: ACC-1b closed (-2): Avatar's head pad, walking stick, take strip and the pins on the stage are worked by a screen reader's actions and a keyboard's arrows (`AvatarByReaderTest`, 14 of 14 on the emulator, run 51563629899), as TitleScreen's light pad (2594dbb57b, `LightPadByReaderTest`). Real TalkBack stays ACC-1f. NAME-2b closed (-1): built by studio-edit-bracket (0f7e31cf70, 0f51cdfaef); `AvatarPinNamesTest` 10 of 10 in the same run, pictures looked at. Totals re-added by script
 - 2026-12-24 KEYS-1 opened and closed the same day (42d09303cb): keyframes stay with what they belong to through moving, cutting, trimming, speed, copies and Undo, and an exported title follows its outline, glow, shadow and size keys: 0
+- 2026-12-24 AUD-rec closed: films from our own recorders are in step from the first second to the last, through pauses and split files (Note 9; before: 45 to 60 ms early on the camera with half the clicks lost, 1.2 s late in later files, 0.2 s late and wandering on the screen; now steady, 35 to 65 ms with a microphone and within 8 ms from inside the phone), and Android's own reader no longer has a still screen's pictures end long before the sound: -2. AUD-old opened: offer to put old screen recordings right when they are brought into Studio: +3

@@ -5279,7 +5279,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     JoyToast.error(this, line != null ? line : getString(R.string.avatar_psd_unreadable), Toast.LENGTH_LONG).show();
                     return;
                 }
-                if (character != now) return;                       // another character came on the stage meanwhile
+                if (character != now) {                             // another character came on the stage meanwhile, or this one was changed
+                    JoyToast.error(this, R.string.avatar_drawing_again_failed, Toast.LENGTH_LONG).show();
+                    return;
+                }
                 swapped(getString(R.string.avatar_step_update_art), d -> {
                     d.json.put("root", fresh.getJSONObject("root"));
                     d.json.put("pictures", fresh.getJSONObject("pictures"));

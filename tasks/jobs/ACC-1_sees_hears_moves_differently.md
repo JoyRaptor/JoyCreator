@@ -24,7 +24,7 @@ Pictures: [before and after](../screens/access-20261223/before_after.png),
 |---|---|---|
 | 1 | Studio's timeline is one drawn picture: a screen reader finds no name and no clip on it | fixed 12-23 (below); trims, keyframes, transitions and a layer's switches open, ACC-1g to j |
 | 2 | Studio's tool names cut at the biggest text; the picking bar and undo counts too | fixed |
-| 3 | Avatar: "Hold to talk" and "Hold to blink" needed a finger held down; the open stage was told by colour only | fixed; head pad, take strip and stage still finger only, ACC-1b |
+| 3 | Avatar: "Hold to talk" and "Hold to blink" needed a finger held down; the open stage was told by colour only | fixed; head pad, walking stick, take strip and the stage's pins too, 12-24 (below) |
 | 4 | Capture: the running time could not be read at big text; a paused film kept the recording dot | fixed |
 | 5 | Words cut at the biggest text: lobby's Detect and Remote, Avatar's first cards, the filter's names, JoyBrush's menu tiles and Paper sheet | fixed |
 | 6 | Icon words read aloud ("expand_more"); a nameless button behind the Library's chips | fixed |
@@ -59,5 +59,11 @@ Joybot's voice are all written on the screen too.
   floating recorder's 39 were quieted by free1-screens the same night.
 - MusicScape and TitleScreen freeze part-way on the emulator (MusicScape's sliders were not reached); the time goes into its drawing driver, not the app's code.
   Their main jobs were not finished there at the biggest text, nor tried on a phone.
+
+- **12-24, pads that are dragged** (ACC-1b, closed): Avatar's head pad and walking stick offer Left, Right, Up, Down and Let go
+  and say where they stand; the take strip goes a twentieth of the take at a time; every pin on the stage is a thing of its own,
+  by name, picked and moved in steps, each step one Undo (`StageReader`). A keyboard's arrows do the same on the pads and the strip.
+  Shared part for the next pad: `com.fadcam.ui.a11y.PadSteps`. TitleScreen's light pad has the same four actions.
+  Proof: `AvatarByReaderTest`, `LightPadByReaderTest` on the emulator.
 
 **Not covered:** real TalkBack, a real phone (ACC-1f).

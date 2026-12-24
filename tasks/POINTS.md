@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 312 points**
+**Total open: 309 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 21 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
-| App-wide UI | 32 |
+| App-wide UI | 29 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **312** |
+| **Total** | **309** |
 
 **Owner (needs the owner): 156 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -265,7 +265,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (32)
+## App-wide UI (29)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -278,7 +278,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ~~TAB-f~~ | Puppet's four buttons on a sideways phone: under the picture, two by two (the orchestrator's call, 12-23). **Built.** Upright, the drawer no longer grows over the pinned picture either ([picture](screens/studio-joint-20261223/puppet_upright_first_pin.png)) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ~~STF-b~~ | A flick along the film that starts on an end took time off the clip. **Fixed a213555208** for clips, titles, sounds, transitions and slides' rests: a flick looks along, a trim starts within a tenth of a second, shows its new length on the ruler ([picture](screens/studio-flick-20261223/trim_length.png)) and is one Undo | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | ~~NAME-2~~ | Things and pins have names, and Link offers them as a list. **Studio landed b68ecd0238**: every object with its pins and small pictures, a pin named right there, two hats told apart ([picture](screens/studio-names-20261223/link_by_name.png)) | 0 | [NAME-2](jobs/NAME-2_names_and_links.md) | worker |
-| NAME-2b | Avatar: name the picked pin, with one Undo, and show the name wherever the pin is offered | 1 | [NAME-2](jobs/NAME-2_names_and_links.md) | worker |
 | STF-c | Owner picks three small things of a first film: a title wider than the picture, where the playhead rests after a voice, how long the long song's note stays ([one picture](screens/studio-joint-20261223/film_choices.png)) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Owner picked 12-22, built and wired:** the lobby floor's Detect, Remote and Setup and the Settings hub's Space and Recently deleted rows wear `ic_nav_*` from studiokit, hover labels unchanged. Seen on the cloud emulator (run 51094801281, pictures in [screens/icon-b-20261222](screens/icon-b-20261222/)). **Left:** a Note 9 look | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
@@ -297,7 +296,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ACC-1h | Studio's timeline for a screen reader: hear, reach and change keyframes | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1i | Studio's timeline for a screen reader: hear and set a transition between two clips | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1j | Studio's timeline for a screen reader: a layer's hide, lock and mute are said but cannot be changed there | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
-| ACC-1b | Avatar: the head pad, the take strip and the stage work only by finger; TitleScreen's light pad too | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1c | Words still cut at the phone's biggest text: some Settings notes (Studio drawers' slider names fixed 12-23) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1d | Buttons too small for a shaky hand: a bigger touch area round the same drawing (Joybot's copy and report 23, brush stars 27, paper flags 24, the sprite drawer 30, Sprite Lab's own bars 25 to 30, where there is no room without moving things; Studio's play row and Detect's menu done 12-23) | 2 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
@@ -1145,3 +1143,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 jb-paint: MED-f closed (-2): big quick oil, Scraper and palette knife strokes no longer freeze the picture for half a second. Old and new in one run on the Note 9 (queues 1391, 1417): longest wait of a quick zoomed-out stroke, Impasto flat 160 px 351-555 to 75-197 ms, Oil round 213-386 to 74-168, Scraper 189-227 to 29-168; 0 pixels different. Totals re-added by script
 - 2026-12-24 Joybot, no rows (owner and orchestrator asks, opened and closed the same day): the crash card asks once and any answer ends it (its buttons were never dead: a stuck status bar on the Note 9 took the taps); Joybot's Undo names what it takes back in every place; his own history; his face on his steps in the Studio's history; linking by name (NAME-2's last Joybot line). Net 0
 - 2026-12-24 jb-checks colour pass: a see-through pick painted solid but drew see-through lines and fills (the picker's Opacity control did nothing for paint), a recent colour now recolours selected lines as the other picks do, the full picker opens on the wheel's colour, and the wheel rows show as many colours as the picker (tests fail first); added CLR-a: +2
+- 2026-12-24 edge-hunt: ACC-1b closed (-2): Avatar's head pad, walking stick, take strip and the pins on the stage are worked by a screen reader's actions and a keyboard's arrows (`AvatarByReaderTest`, 14 of 14 on the emulator, run 51563629899), as TitleScreen's light pad (2594dbb57b, `LightPadByReaderTest`). Real TalkBack stays ACC-1f. NAME-2b closed (-1): built by studio-edit-bracket (0f7e31cf70, 0f51cdfaef); `AvatarPinNamesTest` 10 of 10 in the same run, pictures looked at. Totals re-added by script

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 291 points**
+**Total open: 289 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 63 |
+| JoyBrush | 61 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **291** |
+| **Total** | **289** |
 
-**Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 126.
+**Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 123.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -77,7 +77,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | An export still to see on the Note 9: 15 minutes with another app in front (queued as 1492). The full hour is done: 16 min 24 s, whole. A real phone with its screen off is the owner's one try: export something long, press the side button, come back later | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (63)
+## JoyBrush (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | MED-e | Large brushes on the Note 20 | 2 | [MEDIA-SPEED](jobs/MEDIA-SPEED_large_brushes.md) | worker |
 | PAP-a | S21: owner paints with the 40 papers and flags each (Keep / Maybe a pack / Don't like) | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | PAP-b | Remove, pack or shrink papers by his picks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
-| PAP-c | Phone decode of grey JPEG heights; final ids; brush and save/export checks | 3 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | worker |
+| PAP-c | Final paper ids, once the papers are picked (reading, saving and exporting the grey heights: done 12-24) | 1 | [JB-PAPER-RES](jobs/JB-PAPER-RES_resolution_evaluation.md) | owner |
 | DRG-a | Owner try of brush-button drag with finger and S Pen | 1 | [BRUSH-DRAG](jobs/BRUSH-DRAG_brush_button_drag_and_vector_defaults.md) | owner |
 | BUI-a | Owner tries the one brush editor with the S Pen | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
 | BUI-b | Hover outline and picture-tip stroke with a real pen (the "pattern has to be set" part closed 12-17 with BUI-d item 6) | 1 | [BRUSH-UI](jobs/BRUSH-UI_one_brush_editor.md) | owner |
@@ -1171,3 +1171,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 STU-1tp: two faults, both the app's and both fixed. After a jump, a VisLab look's stars were numbered from the jump and flew at that moment's loudness (jumped against played: 10.5% of the picture different, now 0.09%); and a look drawn before its song's sound copy was ready stayed as in silence (3.87%, now 0.0%). Preview and film show the same stars. Stays 1 until the Note 9 has shown it: 0
 - 2026-12-24 found and fixed the same day: paused with no film, or past the film's end, a small picture stayed at an earlier moment after a jump, a scrub or Undo; the "3 marks" stepper lay on top of an open drawer, and its arrows were blue emoji on Samsung phones. The Note 9's look is queued (1505): 0
 - 2026-12-24 STU-1tq: an hour of 1080p exported on the Note 9 in 984 s (3.66 times faster than it plays), 3.85 GB, 108,000 frames, whole (1490). Left: 15 minutes behind another app (1492): 0
+- 2026-12-24 jb-tools PAP-c 3 -> 1: the phone reads all 69 paper pictures and a grey JPEG height exactly as the PC, and a drawing on each saves, reopens and exports the same (emulator jb_paper_decode 51657019170); left is the owner's picks: -2. No points: the 11 JoyBrush shader checks are true again and run in the cloud (suite jb-gl; the paint was right, four checks were out of date); untidy documents (DOC-1) no longer freeze, lose letters or fall apart (emulator library_doc_hard)

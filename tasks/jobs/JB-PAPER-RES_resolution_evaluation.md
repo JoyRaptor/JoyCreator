@@ -193,3 +193,13 @@ we know what ships, what is cut and what may become a paid pack.
 - **Next:** he paints on the papers and flags them; then remove the Don't like ones (catalogue rows and files;
   keep ids that old drawings store hidden, not deleted), move Maybe a pack to a pack (PACK-1), and shrink the
   keepers (`joybrush/tools/paper/shrink_papers.py`, his eye first).
+
+### 12-24: the grey heights on Android (PAP-c, jb-tools)
+
+- **Reading:** the emulator walk `jb_paper_decode` reads every shipped surface as the app does and compares checksums with the PC: 69 of 69 the
+  same, and so are the slopes made from them. A person's own paper with a grey JPEG height: no difference from the PC's reading.
+- **Saving, opening, exporting:** a drawing on a shipped 2048 px paper and one on a person's own paper: the paper is kept, both exports are the same
+  file, and it opens again on the right paper (bench step `papers`, `PaperBench.kt`).
+- **Memory:** unpacking a 2048 px height took 118 MB of working room for a moment; now 16 MB (`HeightUnpackMemoryTest`). A phone with none left
+  shows the paper's plain colour and says so, where the app closed.
+- **Left:** the final ids, once the owner has picked. No paper was removed or shrunk.

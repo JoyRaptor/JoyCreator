@@ -19,7 +19,7 @@ cd "$(dirname "$0")/../.." || exit 1
 
 SUITES="${*:-all}"
 SUITES="${SUITES//,/ }"
-[ "$SUITES" = "all" ] && SUITES="jb-core jb-androidkit jb-android studio joybot"
+[ "$SUITES" = "all" ] && SUITES="jb-core jb-gl jb-androidkit jb-android studio joyfolder joybot"
 
 OUT=cloud-out
 LOGS=$OUT/logs

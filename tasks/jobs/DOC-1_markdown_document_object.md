@@ -492,3 +492,17 @@ in Library, Capture, JoyBrush and Studio. Script `capture_doc_walk.sh`; pictures
   delete that APK.
 - **Left as they are, on purpose:** the prompter does not follow links; a Hebrew callout's bar stays where it was.
 - No unlanded code, no cloud run to read. Branch `claude/brd-small` equals joy-creator.
+
+## Untidy documents, 12-24 (jb-tools)
+
+[Before and after](../screens/doc-hard-20261224/before_after.jpg): today's app beside this one, on the same three files.
+
+- **Long:** a 1.9 MB script with no empty lines froze the app and it closed; now laid out in 1.5 s on the emulator, a book of 280 chapters in 0.15 s.
+  A page of sixty photos: half the memory, none missing (before, the 41st on were left out).
+- **Broken marks:** a one-line ``` no longer swallows the rest of the page; words after a comment stay; addresses with brackets, `<br>`, tabs in lists.
+  Marks nested thousands deep closed the app (out of stack); past nine a quote is only words.
+- **Tables:** uneven rows keep every cell; a wide one gets smaller letters before broken words; no short word is cut in two (594 of 800 sizes did).
+- **In a quote:** titles, lists, tables, code and callouts are drawn as themselves.
+- **Missing pictures** say their words or their name. **Old files** (Windows-1252, UTF-16) keep their letters, read and saved; before, they were destroyed on save.
+- **Checks:** `MarkdocHardTest` 79, `DocTextTests` 74, emulator `library_doc_hard`; the folder tests and the shader checks now run in the cloud (`joyfolder`, `jb-gl`).
+- **Not done:** a bare web address is not a link; a picture written inside the text itself (`data:`) shows as the word "picture".

@@ -346,6 +346,13 @@ public class Timeline {
         if (at >= 0) overlayClips.set(at, now);
     }
 
+    /** All of them at once, in their order (what an edit made, or its undo). */
+    public void setOverlayClips(@NonNull List<Clip> now) {
+        List<Clip> in = new ArrayList<>(now);
+        overlayClips.clear();
+        overlayClips.addAll(in);
+    }
+
     /** Find a floating overlay clip by id, or null. */
     @Nullable
     public Clip findOverlayClip(@NonNull String id) {

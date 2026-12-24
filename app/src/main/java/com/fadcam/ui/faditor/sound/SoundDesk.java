@@ -22,7 +22,9 @@ import com.fadcam.R;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
+import com.fadcam.ui.faditor.audio.PipsAlong;
 import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.RippleCheck;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.tools.DrawerPlace;
@@ -259,6 +261,11 @@ public final class SoundDesk {
         for (AudioClip c : all) {
             b.append(c.getId()).append(' ').append(c.getOffsetMs()).append(' ').append(c.getInPointMs()).append(' ')
                     .append(c.getOutPointMs()).append(' ').append(c.getSpeed()).append(' ').append(c.getLayerId()).append(';');
+        }
+        Timeline now = host.timeline();
+        if (now != null) for (Clip c : now.getOverlayClips()) {   // one that talks is cut too: a plan is off when it moved
+            b.append(c.getId()).append(' ').append(c.getOverlayStartMs()).append(' ').append(c.getInPointMs()).append(' ')
+                    .append(c.getOutPointMs()).append(' ').append(c.getSpeedMultiplier()).append(';');
         }
         boolean changed = !b.toString().equals(signature);
         if (changed) {
@@ -520,19 +527,21 @@ public final class SoundDesk {
         Timeline tl = host.timeline();
         AudioClip v = voice;
         if (tl == null || v == null) return;
-        List<AudioClip> across = "gap".equals(tl.getRippleMode()) ? new ArrayList<>()
-                : StretchCut.across(tl.getAudioClips(), v, spans);
+        boolean alone = "gap".equals(tl.getRippleMode());
+        PipsAlong pips = alone ? PipsAlong.none() : PipsAlong.heard(tl, false);
+        List<AudioClip> all = pips.among(tl.getAudioClips());
+        List<AudioClip> across = alone ? new ArrayList<>() : StretchCut.across(all, v, spans);
         List<AudioClip> ask = new ArrayList<>();
-        for (AudioClip c : across) if (!c.hasTranscript()) ask.addAll(Seams.whole(tl.getAudioClips(), c));
+        for (AudioClip c : across) if (!c.hasTranscript()) ask.addAll(Seams.whole(all, c));
         String was = signature;
         if (!allHeard(ask)) JoyToast.makeText(a, R.string.sound_find_listening, Toast.LENGTH_SHORT).show();
         listen(ask, () -> {
             if (host.timeline() != tl || !was.equals(signature)) return;   // changed while listening
-            List<AudioClip> with = across.isEmpty() ? across : StretchCut.together(tl.getAudioClips(), v, spans, heardIn(ask));
+            List<AudioClip> with = across.isEmpty() ? across : StretchCut.together(all, v, spans, heardIn(ask));
             for (AudioClip c : lane) if (c.isLocked() && hit(c, spans)) { locked(); return; }
             for (AudioClip c : with) if (c.isLocked()) { locked(); return; }
             host.pause();
-            StretchCut c = StretchCut.cut(tl, v, spans, with);
+            StretchCut c = StretchCut.cut(tl, v, spans, with, pips);
             if (c == null) {
                 JoyToast.warn(a, R.string.sound_cut_nothing, Toast.LENGTH_SHORT).show();
                 return;
@@ -625,10 +634,11 @@ public final class SoundDesk {
         AudioClip v = voice;
         if (tl == null || v == null) return;
         List<AudioClip> pieces = Seams.whole(tl.getAudioClips(), v);
+        List<AudioClip> sounds = PipsAlong.heard(tl, false).among(tl.getAudioClips());
         List<long[]> all = Collections.singletonList(new long[]{pieces.get(0).getOffsetMs(),
                 pieces.get(pieces.size() - 1).getEndOnTimelineMs()});
         List<AudioClip> ask = new ArrayList<>(pieces);
-        for (AudioClip c : StretchCut.across(tl.getAudioClips(), v, all)) ask.addAll(Seams.whole(tl.getAudioClips(), c));
+        for (AudioClip c : StretchCut.across(sounds, v, all)) ask.addAll(Seams.whole(sounds, c));
         String was = signature;
         listening = !allHeard(ask);
         first.run();
@@ -636,7 +646,7 @@ public final class SoundDesk {
             listening = false;
             if (host.timeline() != tl || !was.equals(signature)) return;
             Map<AudioClip, List<long[]>> h = heardIn(ask);
-            List<AudioClip> others = StretchCut.together(tl.getAudioClips(), v, all, h);
+            List<AudioClip> others = StretchCut.together(sounds, v, all, h);
             Found f = new Found();
             f.marks.addAll(SoundMarks.words(words()));
             f.marks.addAll(SoundMarks.gaps(tl.getAudioClips(), v, others, h));

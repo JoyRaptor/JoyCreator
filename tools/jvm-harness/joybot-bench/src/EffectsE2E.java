@@ -250,6 +250,28 @@ public final class EffectsE2E {
         t = ask(p, "cut the silences out of the music", "remove_silence", "{\"clipId\":\"a-music\"}");
         check("quiet stretches: sound alone, the words after it move along and he says so", words(p, "t-draft").getStartMs() == 7000 && answer(t).contains("moved along"),
                 words(p, "t-draft").getStartMs() + " " + answer(t).substring(Math.max(0, answer(t).length() - 300)));
+        for (boolean locked : new boolean[]{false, true}) {   // a picture-in-picture that talks across the gap, as with the Silence tool
+            hear(new Quiet() {
+                @Override public List<long[]> notQuiet(String sound, long from, long to) { return Arrays.asList(new long[]{0, 5000}, new long[]{8000, 20000}); }
+            });
+            p = TroubleE2E.project();
+            person(p, x -> {
+                Timeline y = x.getTimeline();
+                while (y.getClipCount() > 0) y.removeClip(0);
+                com.fadcam.ui.faditor.model.Clip cam = new com.fadcam.ui.faditor.model.Clip(y.getAudioClips().get(0).getSourceUri(), 20000);
+                cam.setLayerId("cam");
+                cam.setOverlayStartMs(0);
+                cam.setOverlayAudioEnabled(true);
+                cam.setLockedObject(locked);
+                for (com.fadcam.ui.faditor.model.Clip c : new ArrayList<>(y.getOverlayClips())) y.removeOverlayClip(c);
+                y.addOverlayClip(cam);
+            });
+            t = ask(p, "cut the silences out of the music", "remove_silence", "{\"clipId\":\"a-music\"}");
+            List<com.fadcam.ui.faditor.model.Clip> cams = tl(p).getOverlayClips();
+            if (locked) check("quiet stretches: a locked picture that talks is not cut, and neither is the sound", cams.size() == 1 && tl(p).getAudioClips().size() == 1 && answer(t).contains("locked"), answer(t));
+            else did("quiet stretches: a picture that talks is cut with the sound", t, tl(p).getAudioClips().size() == 2 && cams.size() == 2 && cams.get(1).getOverlayStartMs() == 5000
+                    && cams.get(1).getInPointMs() == 8000, "Undo Joybot's cut");
+        }
         hear(new Quiet());
         p = TroubleE2E.project();
         refused("no quiet stretch", ask(p, "cut the silences out of the music", "remove_silence", "{\"clipId\":\"a-music\"}"), "no quiet stretches");

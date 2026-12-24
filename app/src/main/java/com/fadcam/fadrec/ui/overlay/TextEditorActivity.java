@@ -251,36 +251,43 @@ public class TextEditorActivity extends BaseTransparentEditorActivity {
         });
     }
     
+    /** What the keyboard covers of this screen, in pixels; 0 while it is away. */
+    private int keyboard;
+
+    @Override
+    protected void onKeyboard(int height) {
+        keyboard = height;
+        if (editingArea != null) fitAboveKeyboard();
+    }
+
     private void setupKeyboardAdjustment() {
-        final View rootView = findViewById(android.R.id.content);
-        rootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                int heightDiff = rootView.getRootView().getHeight() - rootView.getHeight();
-                
-                if (heightDiff > 200) {
-                    // Keyboard visible - move to top
-                    editingArea.setGravity(Gravity.TOP);
-                    editingArea.setPadding(
-                        editingArea.getPaddingLeft(),
-                        16,
-                        editingArea.getPaddingRight(),
-                        editingArea.getPaddingBottom()
-                    );
-                } else {
-                    // Keyboard hidden - center
-                    editingArea.setGravity(Gravity.CENTER);
-                    editingArea.setPadding(
-                        editingArea.getPaddingLeft(),
-                        0,
-                        editingArea.getPaddingRight(),
-                        editingArea.getPaddingBottom()
-                    );
-                }
-            }
+        editingArea.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) v.post(this::fitAboveKeyboard);
         });
     }
-    
+
+    /** With the keyboard up, the box, the colours and the size slider sit above it; the box gives up height where that is short. */
+    private void fitAboveKeyboard() {
+        float dp = getResources().getDisplayMetrics().density;
+        int side = editingArea.getPaddingLeft(), box = Math.round(200 * dp);
+        editingArea.setGravity(keyboard > 0 ? Gravity.TOP : Gravity.CENTER);
+        editingArea.setPadding(side, 0, side, side + keyboard);
+        View first = editingArea.getChildAt(0);
+        if (keyboard > 0 && editingArea.getHeight() > 0) {
+            int room = editingArea.getHeight() - side - keyboard;
+            for (int i = 1; i < editingArea.getChildCount(); i++) {
+                View c = editingArea.getChildAt(i);
+                room -= c.getHeight() + ((LinearLayout.LayoutParams) c.getLayoutParams()).topMargin;
+            }
+            box = Math.max(Math.round(72 * dp), Math.min(box, room));
+        }
+        if (first.getLayoutParams().height == box) return;
+        first.getLayoutParams().height = box;
+        first.requestLayout();
+        editText.setMinimumHeight(box - first.getPaddingTop() - first.getPaddingBottom());
+        editText.setMinHeight(box - first.getPaddingTop() - first.getPaddingBottom());
+    }
+
     private void loadInitialData() {
         selectedColor = getIntent().getIntExtra(EXTRA_TEXT_COLOR, Color.WHITE);
         selectedFontSize = getIntent().getFloatExtra(EXTRA_TEXT_SIZE, 24f);

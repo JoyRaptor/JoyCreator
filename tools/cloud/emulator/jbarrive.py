@@ -207,23 +207,9 @@ def walk_second():
     hold("B leaf, grit darkens", ui())
     time.sleep(4)
     shot("editor")
-    seen = set()
-    for k in range(30):
-        n = ui()
-        for w in ("Tip picture", "Second tip's picture"):
-            if w not in seen and find(w, n):
-                seen.add(w)
-                shot("editor " + w)
-        if len(seen) == 2:
-            break
-        if k % 5 == 0:
-            shot("editor at %d" % k)
-        w, h = j.size()
-        x = (w - 5, int(w * .5), int(w * .3))[k % 3]
-        j.swipe(x, int(h * .92), x, int(h * .76), 500)   # from three places: a slider or a graph may hold one
-        time.sleep(1.5)
-    for w in ("Tip picture", "Second tip's picture"):
-        check(w in seen, "the brush's settings show its " + w.lower())
+    n = ui()
+    for w in ("Tip", "Second tip"):
+        check(find(w, n, exact=True), "the brush's settings show its " + w.lower())
     check(j.in_jb(), "JoyBrush is still in front")
 
 

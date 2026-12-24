@@ -662,7 +662,7 @@ public class ScreenRecordingService extends Service {
         try {
             ScreenRecordingPipeline.Builder pipelineBuilder = new ScreenRecordingPipeline.Builder(this)
                 .setScreenDimensions(videoWidth, videoHeight, screenDensity)
-                .setFill(screenFill)
+                .setFill(false)
                 .setVideoConfig(fps, finalBitrate)
                 .setEnableAudio(enableAudio)
                 .setAudioSource(audioSource)

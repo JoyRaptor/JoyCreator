@@ -81,11 +81,16 @@ PY
 ); [ -n "$2" ] && adb shell input tap "$1" "$2"; }
 join() {
     for k in 1 2 3; do sees "Add a phone" && break; adb shell input swipe 500 1700 500 700 300; settle 1; done
-    tap_text "Add a phone" >/dev/null 2>&1; settle 2
-    tap_text "Or type the number it shows" >/dev/null 2>&1; settle 1
-    adb shell input text 10.0.2.2:18096; settle 1
-    key 111; settle 1          # the keyboard away, the sheet stays
-    sees "Let it join" || { tap_text "Add a phone" >/dev/null 2>&1; settle 1; }
+    # No Escape to put the keyboard away: it closes the sheet, and the number with it. The button is above the keyboard,
+    # and pressing it puts the keyboard away, as for a person.
+    for k in 1 2 3; do
+        sees "Let it join" || { tap_text "Add a phone" >/dev/null 2>&1; settle 2; }
+        tap_text "Or type the number it shows" >/dev/null 2>&1; settle 3
+        adb shell input text 10.0.2.2:18096; settle 1
+        sees "10.0.2.2" && break
+        shot number_missing
+        echo "the number is not in the box, once more ($k)"
+    done
     tap_lowest "Let it join"; settle 4
 }
 figures() { dump "$1"; python3 - <<'PY'

@@ -503,6 +503,8 @@ def walk_clips():
         shot("the_note_s_Undo")
         check(cells() == before, "it put the layer back: %s" % cells())
 
+    check(menu_row("Unclip", menu("Layer 2")), "Layer 2 is unclipped: nothing merges into a clipped layer")
+    back() if find("Delete layer") else None
     check(menu_row("Blend: Normal  \u203a", menu("Layer 3")), "Layer 3 has a blend mode")
     step("the blend modes")
     for _ in range(6):

@@ -49,6 +49,8 @@ def main():
         for i, n in enumerate(ms):
             print(i, n["text"][:40], "|", n["desc"][:40], "|", n["rid"].split("/")[-1], n["b"])
     elif cmd == "tap":
+        # a button that is laid out but not on screen has no size: a press on it lands in the corner, on Back
+        ms = [n for n in ms if n["b"][2] > n["b"][0] and n["b"][3] > n["b"][1]]
         k = int(sys.argv[4]) if len(sys.argv) > 4 else 0
         if k < len(ms):
             print(ms[k]["cx"], ms[k]["cy"])

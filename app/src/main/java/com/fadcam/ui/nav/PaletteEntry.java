@@ -2,6 +2,9 @@ package com.fadcam.ui.nav;
 
 import androidx.annotation.NonNull;
 
+import com.fadcam.ui.library.Find;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -11,8 +14,8 @@ import java.util.List;
  */
 public final class PaletteEntry {
 
-    /** Declaration order breaks ties: a room before an action before a setting before a file. */
-    public enum Kind { ROOM, ACTION, SETTING, WORK }
+    /** Declaration order breaks ties: a room before an action before a setting before a file, a deleted one last. */
+    public enum Kind { ROOM, ACTION, SETTING, WORK, TRASH }
 
     /** Stable across launches, for the palette's memory of what was picked ("room:room_studio"). */
     @NonNull public final String key;
@@ -25,6 +28,11 @@ public final class PaletteEntry {
     /** When the thing itself last changed (Library items), or 0. */
     public final long modifiedMs;
     @NonNull public final NavTarget target;
+
+    /** The words in its titles and spoken in it: found, though the row cannot show them all. */
+    final List<Find.Words> inside = new ArrayList<>(2);
+    /** Its {@link #modifiedMs} is a day the person did something, so "last week" can find it. */
+    boolean dated;
 
     final String fTitle, fNames, fDetail;
     final List<String> titleWords, nameWords, detailWords;
@@ -49,6 +57,14 @@ public final class PaletteEntry {
         StringBuilder in = new StringBuilder();
         for (String w : titleWords) in.append(w.charAt(0));
         initials = in.toString();
+    }
+
+    /** A thing the person made: found by when it changed, and by the words inside it. */
+    @NonNull
+    public PaletteEntry holding(boolean dated, @NonNull Find.Words... words) {
+        this.dated = dated;
+        for (Find.Words w : words) if (w != null) inside.add(w);
+        return this;
     }
 
     @Override public String toString() { return key; }

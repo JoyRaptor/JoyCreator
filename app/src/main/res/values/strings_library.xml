@@ -108,6 +108,30 @@
     <string name="library_empty_supplies">No fonts or supplies yet. Fonts you import show up here.</string>
     <string name="library_empty_other">Nothing else in your folder.</string>
     <string name="library_empty_project_media">No project media. These are the copies the app keeps so your projects survive an uninstall.</string>
+    <!-- Search: days typed as words, and the other words people use for each kind (matched, never shown) -->
+    <string name="library_find_last_week">Last week</string>
+    <string name="library_find_last_month">Last month</string>
+    <string name="library_find_this_year">This year</string>
+    <string name="library_find_last_year">Last year</string>
+    <string name="library_find_projects">project video movie film edit</string>
+    <string name="library_find_drawings">drawing sketch painting picture art</string>
+    <string name="library_find_sprite_sheets">sheet sprite animation gif</string>
+    <string name="library_find_avatars">avatar character puppet</string>
+    <string name="library_find_recordings">recording video film footage</string>
+    <string name="library_find_photos">photo picture photograph</string>
+    <string name="library_find_exports">export video finished</string>
+    <string name="library_find_clips">clip video film</string>
+    <string name="library_find_images">image picture</string>
+    <string name="library_find_audio">sound music song voice</string>
+    <string name="library_find_documents">document note pdf subtitle</string>
+    <string name="library_find_supplies">supply preset font brush palette look</string>
+    <!-- Search: why a card was found, when its name does not say so. %1$s: the words found with a few around them; a tag; a name -->
+    <string name="library_why_spoken">said “%1$s”</string>
+    <string name="library_why_written">title “%1$s”</string>
+    <string name="library_why_tag">tag %1$s</string>
+    <string name="library_why_other_name">also “%1$s”</string>
+    <!-- Search: how many deleted things match; on the count line and on the button that opens Trash -->
+    <string name="library_find_in_trash">%1$d in Trash</string>
     <string name="library_empty_search">Nothing called “%1$s” here.</string>
     <string name="library_empty_shared_only">Nothing shared in here yet. Share a picture, clip or sound to Joy Creator from any app.</string>
     <string name="library_empty_show_all">Show everything</string>

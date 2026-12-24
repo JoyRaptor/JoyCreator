@@ -14,7 +14,7 @@ SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";"; GSON=$(cygpath -w 
 LIB=app/src/main/java/com/fadcam/ui/library
 javac -nowarn -encoding UTF-8 --release 11 -cp "$GSON" -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/*.java \
-  $LIB/LibraryKind.java $LIB/LibraryItem.java $LIB/LibraryFilter.java \
+  $LIB/LibraryKind.java $LIB/Find.java $LIB/LibraryItem.java $LIB/LibraryFilter.java \
   $LIB/ProjectTags.java $LIB/ProjectTagsFile.java $LIB/SupplyGroup.java $LIB/PackContents.java $LIB/ProjectVoiceovers.java \
   tools/jvm-harness/LibraryTagsTest.java || exit 1
 java -cp "$OUT${SEP}$GSON" LibraryTagsTest

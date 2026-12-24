@@ -75,7 +75,10 @@ public final class NavRouter {
                     else LibraryFragment.open(a, LibraryKind.valueOf(t.arg), false);
                     break;
                 case LIBRARY_SEARCH:
-                    LibraryFragment.open(a, true);
+                    LibraryFragment.search(a, t.arg);
+                    break;
+                case TRASH:
+                    com.fadcam.ui.trash.RecentlyDeletedFragment.open(a, t.arg);
                     break;
                 case WORK:
                     if (t.payload instanceof LibraryItem) LibraryGlance.open(a, (LibraryItem) t.payload);

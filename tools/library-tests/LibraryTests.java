@@ -321,6 +321,7 @@ public final class LibraryTests {
             else if (t == boolean.class) f.setBoolean(a, true);
             else if (t == FileKind.class) f.set(a, FileKind.VIDEO);
             else if (t == LibraryItem.Trouble.class) f.set(a, LibraryItem.Trouble.COPY);
+            else if (t == com.fadcam.ui.library.Find.Words.class) f.set(a, new com.fadcam.ui.library.Find.Words("v " + f.getName()));
             else if (t == List.class) f.set(a, java.util.Arrays.asList("p-" + f.getName()));
             else throw new IllegalStateException("lengths test does not know field type " + t + " of " + f.getName());
             set++;

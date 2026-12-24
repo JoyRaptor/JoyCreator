@@ -4,13 +4,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 
 import com.fadcam.R;
 import com.fadcam.ui.library.LibraryItem;
 import com.fadcam.ui.library.LibraryKind;
 import com.fadcam.ui.library.LibraryKindStyle;
+import com.fadcam.ui.library.LibraryWords;
 import com.fadcam.ui.settingshub.SettingsLinks;
+import com.fadcam.ui.trash.TrashEntry;
+import com.fadcam.ui.trash.TrashLock;
 
 import org.json.JSONObject;
 
@@ -75,14 +79,40 @@ final class PaletteSources {
     static List<PaletteEntry> work(@NonNull Context c, @NonNull List<LibraryItem> items) {
         List<PaletteEntry> out = new ArrayList<>(items.size());
         Map<Integer, String> tags = new HashMap<>();
+        Map<LibraryKind, List<String>> kinds = LibraryWords.kinds(c);
+        // The app lock keeps recordings and photos from sight until it is opened; the Library's own search asks for it.
+        boolean locked = TrashLock.locked(c);
         for (LibraryItem it : items) {
             if (it.kind == null || it.kind == LibraryKind.PROJECT_MEDIA || it.name == null || it.name.isEmpty()) continue;
+            if (locked && (it.kind == LibraryKind.RECORDINGS || it.kind == LibraryKind.PHOTOS)) continue;
             int res = LibraryKindStyle.tag(it);
             String tag = tags.get(res);
             if (tag == null) { tag = c.getString(res); tags.put(res, tag); }
             out.add(new PaletteEntry("work:" + it.key, PaletteEntry.Kind.WORK, it.name, tag,
-                    it.fileName == null ? "" : it.fileName, LibraryKindStyle.glyph(it.kind),
-                    it.modified, NavTarget.work(it.key, it)));
+                    names(it, it.builtIn ? null : kinds.get(it.kind)), LibraryKindStyle.glyph(it.kind),
+                    it.modified, NavTarget.work(it.key, it)).holding(!it.builtIn, it.written, it.spoken));
+        }
+        return out;
+    }
+
+    /** Everything else it answers to: its file, its other name, its project, its tags, the words for its kind. */
+    @NonNull
+    private static String names(@NonNull LibraryItem it, @Nullable List<String> kind) {
+        StringBuilder b = new StringBuilder();
+        for (String s : new String[]{it.fileName, it.searchAlias, it.parentName}) if (s != null) b.append(s).append(' ');
+        for (String s : it.tags) b.append(s).append(' ');
+        if (kind != null) for (String s : kind) b.append(s).append(' ');
+        return b.toString();
+    }
+
+    /** What is in Trash, by name and kind: found last, and it opens Trash at that card. */
+    @NonNull
+    static List<PaletteEntry> trash(@NonNull Context c, @NonNull List<TrashEntry> entries) {
+        List<PaletteEntry> out = new ArrayList<>(entries.size());
+        Map<LibraryKind, List<String>> kinds = LibraryWords.kinds(c);
+        for (TrashEntry e : entries) {
+            out.add(new PaletteEntry("trash:" + e.key, PaletteEntry.Kind.TRASH, e.look.name, c.getString(R.string.nav_tag_trash),
+                    names(e.look, kinds.get(e.look.kind)), "delete", e.deletedAt, NavTarget.trash(e.key)));
         }
         return out;
     }

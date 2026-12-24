@@ -47,6 +47,10 @@ final class ProjectFacts {
         /** Voiceovers recorded in it ({@link ProjectVoiceovers}), and what they take up; -1 when unknown. */
         final int voiceovers;
         final long voiceoverBytes;
+        /** The words of its titles, and the words spoken in what its clips use; null when there are none (search). */
+        Find.Words written, spoken;
+        /** Each source it has a transcript of, by its link: the whole of what is said there. */
+        final Map<String, Find.Words> bySource = new java.util.HashMap<>();
 
         Facts(long stamp, int layers, long durationMs, long bytes) {
             this(stamp, layers, durationMs, bytes, -1, -1);
@@ -110,7 +114,13 @@ final class ProjectFacts {
                 }
                 long voiceBytes = 0L;
                 for (String u : voices) voiceBytes += Math.max(0L, sizeOf(c, Uri.parse(u)));
-                return new Facts(p.lastModified, layers, t.getTotalDurationMs(), bytes, voices.size(), voiceBytes);
+                Facts facts = new Facts(p.lastModified, layers, t.getTotalDurationMs(), bytes, voices.size(), voiceBytes);
+                try {
+                    readWords(t, facts);
+                } catch (Throwable e) {
+                    FLog.w(TAG, "no words of " + p.id, e);
+                }
+                return facts;
             }
         } catch (Throwable e) {
             // A project too big or too broken to parse still has a name, a picture and an age.
@@ -118,6 +128,70 @@ final class ProjectFacts {
         }
         // Filed as unknown, so it is not parsed again until the project is next saved.
         return new Facts(p.lastModified, -1, -1, own);
+    }
+
+    /** The words a person may remember a project by: what its titles say and what is said in it. */
+    private static void readWords(@NonNull Timeline t, @NonNull Facts into) {
+        StringBuilder titles = new StringBuilder();
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : t.getTextOverlays()) {
+            if (o.getText() != null) titles.append(o.getText()).append(' ');
+        }
+        if (titles.toString().trim().length() > 0) into.written = new Find.Words(titles.toString());
+        Set<String> said = new java.util.LinkedHashSet<>();
+        for (com.fadcam.ui.faditor.model.Clip k : t.getClips()) {
+            hear(k.getTranscripts(), k.getActiveTranscriptIndex(), k.getInPointMs(), k.getOutPointMs(), k.getSourceUri(), said, into);
+        }
+        for (com.fadcam.ui.faditor.model.Clip k : t.getOverlayClips()) {
+            hear(k.getTranscripts(), k.getActiveTranscriptIndex(), k.getInPointMs(), k.getOutPointMs(), k.getSourceUri(), said, into);
+        }
+        for (com.fadcam.ui.faditor.model.AudioClip k : t.getAudioClips()) {
+            hear(k.getTranscripts(), k.getActiveTranscriptIndex(), k.getInPointMs(), k.getOutPointMs(), k.getSourceUri(), said, into);
+        }
+        if (!said.isEmpty()) into.spoken = new Find.Words(android.text.TextUtils.join(" ", said));
+    }
+
+    private static void hear(@Nullable List<com.fadcam.ui.faditor.transcript.NamedTranscript> versions, int active, long inMs,
+                             long outMs, @Nullable Uri source, @NonNull Set<String> said, @NonNull Facts into) {
+        if (versions == null || versions.isEmpty()) return;
+        com.fadcam.ui.faditor.transcript.Transcript tr =
+                versions.get(active >= 0 && active < versions.size() ? active : 0).transcript;
+        String used = join(tr.windowed(inMs, outMs));   // what was cut away is not in the project any more
+        if (!used.isEmpty()) said.add(used);
+        if (source == null || into.bySource.containsKey(source.toString())) return;
+        String whole = join(tr);
+        if (!whole.isEmpty()) into.bySource.put(source.toString(), new Find.Words(whole));
+    }
+
+    @NonNull
+    private static String join(@NonNull com.fadcam.ui.faditor.transcript.Transcript tr) {
+        StringBuilder b = new StringBuilder();
+        for (com.fadcam.ui.faditor.transcript.TranscriptWord w : tr.words) b.append(b.length() > 0 ? " " : "").append(w.text);
+        return b.toString();
+    }
+
+    /** A recording transcribed in a project is found by its words too: matched by its link, or by its file's name. */
+    static void speakFor(@NonNull List<LibraryItem> items) {
+        Map<String, Find.Words> byLink = new java.util.HashMap<>(), byFile = new java.util.HashMap<>();
+        for (Facts f : KNOWN.values()) {
+            for (Map.Entry<String, Find.Words> e : f.bySource.entrySet()) {
+                byLink.put(e.getKey(), e.getValue());
+                byFile.put(fileOf(e.getKey()), e.getValue());
+            }
+        }
+        if (byLink.isEmpty()) return;
+        for (LibraryItem it : items) {
+            if (it.spoken != null || !it.isVideo() && !it.isAudio()) continue;
+            Find.Words w = it.uri == null ? null : byLink.get(it.uri);
+            if (w == null && it.fileName != null) w = byFile.get(it.fileName);
+            it.spoken = w;
+        }
+    }
+
+    /** The file's name at the end of a link of any kind ("…%2FRecordings%2Fx.mp4" is "x.mp4"). */
+    @NonNull
+    private static String fileOf(@NonNull String link) {
+        String s = Uri.decode(link);
+        return s.substring(Math.max(s.lastIndexOf('/'), s.lastIndexOf(':')) + 1);
     }
 
     private static void add(@NonNull Set<String> into, @Nullable Uri u) {

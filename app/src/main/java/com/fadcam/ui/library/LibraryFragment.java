@@ -52,6 +52,7 @@ public class LibraryFragment extends BaseFragment {
     private static final String TAG = "library";
     private static final String ARG_SEARCH = "focus_search";
     private static final String ARG_KIND = "kind";
+    private static final String ARG_QUERY = "query";
     private static final String ARG_START_NEW = "start_new";
     /** MainActivity's tabs for the two classic screens this one is replacing. */
     private static final int TAB_RECORDS = com.fadcam.ui.ClassicTabs.RECORDS,
@@ -61,6 +62,14 @@ public class LibraryFragment extends BaseFragment {
     public static void open(@NonNull FragmentActivity activity, boolean focusSearch) {
         Bundle b = new Bundle();
         b.putBoolean(ARG_SEARCH, focusSearch);
+        show(activity, b);
+    }
+
+    /** Show the Library already searched for {@code query} (typed in the lobby's palette); empty: only the search open. */
+    public static void search(@NonNull FragmentActivity activity, @NonNull String query) {
+        Bundle b = new Bundle();
+        b.putBoolean(ARG_SEARCH, query.trim().isEmpty());
+        b.putString(ARG_QUERY, query);
         show(activity, b);
     }
 
@@ -150,6 +159,9 @@ public class LibraryFragment extends BaseFragment {
         newProject = new NewProjectFlow(this, null);
         String kind = getArguments() == null ? null : getArguments().getString(ARG_KIND);
         if (kind != null) filter.setKind(LibraryKind.valueOf(kind));
+        filter.setKindWords(LibraryWords.kinds(requireContext()));
+        String query = getArguments() == null ? null : getArguments().getString(ARG_QUERY);
+        if (query != null) LibraryWords.ask(requireContext(), filter, query);
     }
 
     @Nullable
@@ -245,7 +257,7 @@ public class LibraryFragment extends BaseFragment {
                 render();
                 list.scrollToPosition(0);
             }
-            @Override public void onQuery(@NonNull String q) { filter.setQuery(q); render(); }
+            @Override public void onQuery(@NonNull String q) { ask(q); }
             @Override public void onSharedCycle() { filter.setShared(filter.shared().next()); render(); }
             @Override public void onOptions() { options(); }
             @Override public void onNewProject() { startNewProject(); }
@@ -305,6 +317,7 @@ public class LibraryFragment extends BaseFragment {
         // Read again on every return: a project edited, a drawing saved, a file shared in.
         LibraryShelf.get().addListener(arrivals);
         reload();
+        if (!filter.query().isEmpty()) readTrash();   // put back or emptied meanwhile
     }
 
     @Override
@@ -335,6 +348,35 @@ public class LibraryFragment extends BaseFragment {
             showFocus(done);
             if (door != null && done) finishDoor();
         });
+    }
+
+    /** The search changed. What is in Trash is read with the first word typed: it may be what is looked for. */
+    private void ask(@NonNull String q) {
+        LibraryWords.ask(requireContext(), filter, q);
+        if (!filter.query().isEmpty() && !trashAsked) readTrash();
+        render();
+    }
+
+    private List<com.fadcam.ui.trash.TrashEntry> trash = new ArrayList<>();
+    private boolean trashAsked;
+
+    private void readTrash() {
+        trashAsked = true;
+        com.fadcam.ui.trash.TrashGlance.read(requireContext(), found -> {
+            trash = found;
+            if (isAdded() && getView() != null) render();
+        });
+    }
+
+    /** The deleted things the search matches, the newest first; none while nothing is searched for. */
+    @NonNull
+    private List<com.fadcam.ui.trash.TrashEntry> inTrash() {
+        List<com.fadcam.ui.trash.TrashEntry> out = new ArrayList<>();
+        if (filter.query().isEmpty()) return out;
+        for (com.fadcam.ui.trash.TrashEntry e : trash) {
+            if ((filter.kind() == null || e.look.kind == filter.kind()) && filter.found(e.look)) out.add(e);
+        }
+        return out;
     }
 
     /**
@@ -376,7 +418,8 @@ public class LibraryFragment extends BaseFragment {
         }
         if (r.kind != null) chooseKind(r.kind);
         if (r.query != null) {
-            filter.setQuery(r.query);
+            LibraryWords.ask(requireContext(), filter, r.query);
+            readTrash();
             dock.setQuery(r.query);
         }
         render();
@@ -532,6 +575,7 @@ public class LibraryFragment extends BaseFragment {
         if (adapter == null) return;
         boolean recordings = filter.kind() == LibraryKind.RECORDINGS;
         boolean projects = filter.kind() == LibraryKind.PROJECTS, supplies = filter.kind() == LibraryKind.SUPPLIES;
+        filter.look(items);
         if (!recordings) capture = null;
         if (!projects && !supplies) sub = null;
         final LibraryCapture.Source only = capture;
@@ -558,6 +602,12 @@ public class LibraryFragment extends BaseFragment {
             dock.sources.setCounts(total, bySource);
         }
         List<LibraryItem> shown = filter.apply(items);
+        if (!filter.query().isEmpty()) {   // a card found by something its name does not say, says it
+            for (int i = 0; i < shown.size(); i++) {
+                String why = LibraryWords.why(requireContext(), filter, shown.get(i));
+                if (why != null) shown.set(i, shown.get(i).withWhy(why));
+            }
+        }
         adapter.submit(LibrarySections.rows(shown, filter.sort() == LibraryFilter.Sort.NEWEST,
                 LibraryFormat.startOfToday()), dense, filter.sort() == LibraryFilter.Sort.SIZE);
         Map<LibraryKind, Integer> counts = filter.counts(items);
@@ -572,12 +622,17 @@ public class LibraryFragment extends BaseFragment {
         list.setPadding(list.getPaddingLeft(), list.getPaddingTop(), list.getPaddingRight(), gridFloor + lift);
 
         String n = getResources().getQuantityString(R.plurals.library_count, shown.size(), shown.size());
+        List<com.fadcam.ui.trash.TrashEntry> deleted = inTrash();
+        if (!deleted.isEmpty()) {
+            n = getString(R.string.library_meta, n, getString(R.string.library_find_in_trash, deleted.size()));
+        }
         count.setText(complete ? (folderAway && shown.isEmpty() ? "" : n) : getString(R.string.library_count_reading, n));
         boolean nothing = shown.isEmpty() && complete;
         empty.setVisibility(nothing ? View.VISIBLE : View.GONE);
         if (nothing && folderAway) LibraryEmpty.paintAway(empty, () -> startActivity(
                 com.fadcam.joyfolder.studio.JoyFolderSetupActivity.intent(requireContext())));
-        else if (nothing) LibraryEmpty.paint(empty, filter, this::showEverything);
+        else if (nothing) LibraryEmpty.paint(empty, filter, deleted.size(),
+                () -> com.fadcam.ui.trash.RecentlyDeletedFragment.open(requireActivity(), deleted.get(0).key), this::showEverything);
     }
 
     private void showNotice(@NonNull LibrarySource.FolderState folder) {

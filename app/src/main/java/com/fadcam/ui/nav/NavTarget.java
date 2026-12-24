@@ -22,8 +22,10 @@ public final class NavTarget {
         SETTINGS_AT,
         /** The Library on one kind's chip ({@link #arg} a LibraryKind name), or on All when empty. */
         LIBRARY,
-        /** The Library with its search open. */
+        /** The Library searched for {@link #arg}; empty: with its search open. */
         LIBRARY_SEARCH,
+        /** Trash, brought to one thing in it; {@link #arg} is its key. */
+        TRASH,
         /** One thing the Library holds; {@link #payload} is its LibraryItem. */
         WORK,
         /** Joybot's chat. */
@@ -46,7 +48,8 @@ public final class NavTarget {
     @NonNull public static NavTarget setting(@NonNull String key) { return new NavTarget(Type.SETTING, key, null); }
     @NonNull public static NavTarget settingsAt(@NonNull String key) { return new NavTarget(Type.SETTINGS_AT, key, null); }
     @NonNull public static NavTarget library(@NonNull String kind) { return new NavTarget(Type.LIBRARY, kind, null); }
-    @NonNull public static NavTarget librarySearch() { return new NavTarget(Type.LIBRARY_SEARCH, "", null); }
+    @NonNull public static NavTarget librarySearch(@NonNull String query) { return new NavTarget(Type.LIBRARY_SEARCH, query, null); }
+    @NonNull public static NavTarget trash(@NonNull String key) { return new NavTarget(Type.TRASH, key, null); }
     @NonNull public static NavTarget work(@NonNull String key, @NonNull Object item) { return new NavTarget(Type.WORK, key, item); }
     @NonNull public static NavTarget joybot() { return new NavTarget(Type.JOYBOT, "", null); }
 

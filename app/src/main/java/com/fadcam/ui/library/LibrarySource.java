@@ -113,6 +113,7 @@ final class LibrarySource {
                             System.currentTimeMillis());
                     if (f.state == FolderReader.State.READ) lastTags = f.tags;
                     lastTags.applyTo(all);
+                    ProjectFacts.speakFor(all);
                     post(gen, listener, VideoLengths.apply(app, all), true, stateOf(f.state));
                     // REB-REC 12-10: recordings with no saved running time are measured after the paint,
                     // and the cards that learned one are painted again (the rest compare equal, untouched).

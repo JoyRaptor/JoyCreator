@@ -121,6 +121,23 @@ public class PaletteRankTest {
         check("slip: the same word is not a slip", !(Boolean) slip.invoke(null, "torch", "torch"));
         check("slip: two letters off is not one slip", !(Boolean) slip.invoke(null, "tarck", "torch"));
 
+        // 12-24: the way people look. When, kind, words said in it, and what is in Trash comes last.
+        List<PaletteEntry> look = catalog();
+        look.add(work("tour", "House tour", "Project", NOW - 9 * 24 * H).holding(true, new com.fadcam.ui.library.Find.Words("we carried the old piano upstairs")));
+        look.add(work("pic1", "Dragon one", "Drawing", NOW - 50 * 24 * H).holding(true));
+        look.add(work("pic2", "Dragon two", "Drawing", NOW - 45 * 24 * H).holding(true));
+        look.add(new PaletteEntry("trash:t1", Kind.TRASH, "Piano notes", "In Trash", "drawing", "x", NOW - H, NavTarget.trash("t1")));
+        List<PaletteEntry> r = PaletteRank.rank(look, "piano", new HashMap<>(), NOW, 30);
+        check("a word said in a project finds it, before a deleted thing named so", r.size() == 2 && r.get(0).key.equals("work:tour") && r.get(1).key.equals("trash:t1"));
+        r = PaletteRank.rank(look, "drawings", new HashMap<>(), NOW, 30);
+        check("a kind lists its things newest first, the deleted last", indexOf(r, "work:pic2") >= 0 && indexOf(r, "work:pic2") < indexOf(r, "work:pic1") && r.get(r.size() - 1).key.equals("trash:t1"));
+        r = PaletteRank.rank(look, "9 days ago", new HashMap<>(), NOW, 30);
+        check("a day finds what was changed then, and no room", r.size() == 1 && r.get(0).key.equals("work:tour"));
+        r = PaletteRank.rank(look, "dragon 45 days ago", new HashMap<>(), NOW, 30);
+        check("a name and a day together", r.size() == 1 && r.get(0).key.equals("work:pic2"));
+        Map<String, Long> thrown = new HashMap<>();
+        thrown.put("trash:t1", NOW);
+        check("a deleted thing is never offered unasked", indexOf(PaletteRank.rank(look, "", thrown, NOW, 30), "trash:t1") < 0);
         System.out.println((bad == 0 ? "ALL PASS" : bad + " FAILED") + " (" + n + " checks)");
         System.exit(bad == 0 ? 0 : 1);
     }

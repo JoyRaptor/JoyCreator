@@ -51,6 +51,8 @@ final class WorkReader {
                 it.durationMs = facts.durationMs;
                 it.voiceovers = facts.voiceovers;
                 it.voiceoverBytes = facts.voiceoverBytes;
+                it.written = facts.written;
+                it.spoken = facts.spoken;
             }
             out.add(it);
         }

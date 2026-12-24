@@ -7,6 +7,7 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   tools/jvm-harness/stubs/androidx/annotation/NonNull.java \
   tools/jvm-harness/stubs/androidx/annotation/Nullable.java \
+  app/src/main/java/com/fadcam/ui/library/Find.java \
   app/src/main/java/com/fadcam/ui/nav/NavTarget.java \
   app/src/main/java/com/fadcam/ui/nav/PaletteEntry.java \
   app/src/main/java/com/fadcam/ui/nav/PaletteRank.java \

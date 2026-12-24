@@ -22,7 +22,9 @@ final class LibraryEmpty {
 
     private LibraryEmpty() {}
 
-    static void paint(@NonNull LinearLayout box, @NonNull LibraryFilter f, @NonNull Runnable showAll) {
+    /** @param inTrash how many deleted things the search matches: they are one tap away, through {@code trash} */
+    static void paint(@NonNull LinearLayout box, @NonNull LibraryFilter f, int inTrash, @NonNull Runnable trash,
+                      @NonNull Runnable showAll) {
         Context c = box.getContext();
         box.removeAllViews();
         int[] pair = LibraryKindStyle.colours(c, f.kind());
@@ -36,6 +38,9 @@ final class LibraryEmpty {
         else line = c.getString(LibraryKindStyle.empty(f.kind()));
         box.addView(words(c, line));
 
+        if (inTrash > 0) {
+            box.addView(SheetKit.pillButton(c, c.getString(R.string.library_find_in_trash, inTrash), false, v -> trash.run()));
+        }
         if (f.narrowed() || f.kind() != null) {
             View all = SheetKit.pillButton(c, c.getString(R.string.library_empty_show_all), false, v -> showAll.run());
             box.addView(all);

@@ -34,7 +34,11 @@ import androidx.fragment.app.Fragment;
 import com.fadcam.R;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.tools.DrawerFill;
+import com.fadcam.ui.library.Find;
+import com.fadcam.ui.library.LibraryFilter;
 import com.fadcam.ui.library.LibraryGlance;
+import com.fadcam.ui.library.LibraryItem;
+import com.fadcam.ui.library.LibraryWords;
 import com.fadcam.ui.motion.Motion;
 import com.fadcam.ui.type.Type;
 
@@ -69,6 +73,11 @@ public final class SearchPalette {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<PaletteEntry> fixed;
     private List<PaletteEntry> work = Collections.emptyList();
+    /** What is in Trash, read when something is typed. */
+    private List<PaletteEntry> trash = Collections.emptyList();
+    private boolean trashAsked;
+    /** Knows why a thing was found, in the Library's own words. */
+    private final LibraryFilter reasons;
     private Map<String, Long> picks;
     private final LibraryGlance glance;
 
@@ -94,6 +103,7 @@ public final class SearchPalette {
         this.fixed = PaletteSources.fixed(c);
         this.picks = PaletteSources.picks(c);
         this.glance = new LibraryGlance(c);
+        this.reasons = LibraryWords.filter(c);
     }
 
     private int dp(float v) { return Math.round(v * d); }
@@ -251,7 +261,18 @@ public final class SearchPalette {
         List<PaletteEntry> all = new ArrayList<>(fixed.size() + work.size());
         all.addAll(fixed);
         all.addAll(work);
-        List<PaletteEntry> hits = PaletteRank.rank(all, q, picks, System.currentTimeMillis(), MAX_ROWS);
+        all.addAll(trash);
+        if (!q.isEmpty() && !trashAsked) {
+            trashAsked = true;
+            com.fadcam.ui.trash.TrashGlance.read(c, found -> {
+                if (dialog == null || !dialog.isShowing() || found.isEmpty()) return;
+                trash = PaletteSources.trash(c, found);
+                render();
+            });
+        }
+        Find.Query asked = LibraryWords.read(c, q);
+        reasons.setQuery(q, asked);
+        List<PaletteEntry> hits = PaletteRank.rank(all, asked, picks, System.currentTimeMillis(), MAX_ROWS);
         list.removeAllViews();
         first = hits.isEmpty() ? null : hits.get(0);
         label.setText(q.isEmpty() ? c.getString(R.string.nav_palette_recent)
@@ -259,16 +280,19 @@ public final class SearchPalette {
                 : c.getResources().getQuantityString(R.plurals.nav_palette_found, hits.size(), hits.size()));
         for (int i = 0; i < hits.size(); i++) {
             PaletteEntry e = hits.get(i);
-            list.addView(row(e.glyph, e.title, e.detail, i == 0, v -> pick(e)));
+            String why = !q.isEmpty() && e.target.payload instanceof LibraryItem
+                    ? LibraryWords.why(c, reasons, (LibraryItem) e.target.payload) : null;
+            list.addView(row(e.glyph, e.title, why, e.detail, i == 0, v -> pick(e)));
         }
         if (!q.isEmpty()) {
             // The magnifier's old job, kept: the Library's own search, for what was typed.
-            list.addView(row("manage_search", c.getString(R.string.nav_palette_library_search, q),
+            list.addView(row("manage_search", c.getString(R.string.nav_palette_library_search, q), null,
                     c.getString(R.string.nav_tag_library), first == null, v -> goLibrarySearch()));
         }
     }
 
-    private View row(String glyphName, String title, String detail, boolean enterTarget, View.OnClickListener tap) {
+    /** @param why the words it was found by, small under its name, when neither the name nor the kind says so; or null */
+    private View row(String glyphName, String title, @Nullable String why, String detail, boolean enterTarget, View.OnClickListener tap) {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -294,7 +318,22 @@ public final class SearchPalette {
         Type.body(t, Type.MEDIUM);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (why == null) {
+            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        } else {
+            LinearLayout two = new LinearLayout(c);
+            two.setOrientation(LinearLayout.VERTICAL);
+            two.addView(t);
+            TextView w = new TextView(c);
+            w.setText(why);
+            w.setTextColor(Studio.DRAWER_DIM);
+            w.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+            Type.body(w, Type.REGULAR);
+            w.setSingleLine(true);
+            w.setEllipsize(TextUtils.TruncateAt.END);
+            two.addView(w);
+            row.addView(two, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
 
         TextView k = new TextView(c);
         k.setText(detail);
@@ -309,7 +348,7 @@ public final class SearchPalette {
         row.addView(k);
 
         String hover = c.getString(R.string.nav_hover_open, title);
-        row.setContentDescription(title + ", " + detail);
+        row.setContentDescription(why == null ? title + ", " + detail : title + ", " + why + ", " + detail);
         TooltipCompat.setTooltipText(row, hover);
         row.setOnClickListener(tap);
         Motion.press(row);
@@ -354,7 +393,8 @@ public final class SearchPalette {
     }
 
     private void goLibrarySearch() {
-        close(() -> NavRouter.go(host, rooms, NavTarget.librarySearch()));
+        final String q = query();
+        close(() -> NavRouter.go(host, rooms, NavTarget.librarySearch(q)));
     }
 
     /** Close first, then go, so a screen opened over the lobby is not opened under the palette. */

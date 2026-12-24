@@ -44,6 +44,10 @@ public final class LibraryItem {
     public String parentName;
     /** Another name search should also match: a project shown by its video's file name still answers to "Untitled". */
     public String searchAlias;
+    /** The words on the pictures of a project (its titles), and the words spoken in it or in this recording; null when none are known. */
+    public Find.Words written, spoken;
+    /** Why a search found it, when the card would not show it by itself ("“…the beach house…”"); null nearly always. */
+    public String why;
     /** A sprite sheet's or a character rig's id inside its project. */
     public String partId;
     /** A Joy Brush drawing's working file name. */
@@ -109,7 +113,7 @@ public final class LibraryItem {
                 && eq(fileName, o.fileName) && eq(uri, o.uri) && eq(thumb, o.thumb)
                 && eq(thumbSheet, o.thumbSheet) && java.util.Objects.equals(clipFrames, o.clipFrames) && clipFps == o.clipFps && eq(folderPath, o.folderPath)
                 && eq(projectId, o.projectId) && eq(parentName, o.parentName)
-                && eq(searchAlias, o.searchAlias) && eq(partId, o.partId)
+                && eq(searchAlias, o.searchAlias) && eq(why, o.why) && eq(partId, o.partId)
                 && eq(drawingFile, o.drawingFile) && eq(avatarDir, o.avatarDir)
                 && eq(fontPath, o.fontPath) && eq(captureCategory, o.captureCategory);
     }
@@ -119,6 +123,19 @@ public final class LibraryItem {
      * change and repaints just that card (REB-REC 12-10, recording lengths learned after the first paint).
      */
     public LibraryItem withDuration(long ms) {
+        LibraryItem c = copy();
+        c.durationMs = ms;
+        return c;
+    }
+
+    /** The same card saying why a search found it: a new object, for the same reason. */
+    public LibraryItem withWhy(String words) {
+        LibraryItem c = copy();
+        c.why = words;
+        return c;
+    }
+
+    private LibraryItem copy() {
         LibraryItem c = new LibraryItem(key, kind, name, modified, size, sharedIn);
         c.fileKind = fileKind;
         c.fileName = fileName;
@@ -131,6 +148,9 @@ public final class LibraryItem {
         c.projectId = projectId;
         c.parentName = parentName;
         c.searchAlias = searchAlias;
+        c.written = written;
+        c.spoken = spoken;
+        c.why = why;
         c.partId = partId;
         c.drawingFile = drawingFile;
         c.avatarDir = avatarDir;
@@ -139,7 +159,7 @@ public final class LibraryItem {
         c.needsRestore = needsRestore;
         c.trouble = trouble;
         c.layers = layers;
-        c.durationMs = ms;
+        c.durationMs = durationMs;
         c.voiceovers = voiceovers;
         c.voiceoverBytes = voiceoverBytes;
         c.tags = tags;

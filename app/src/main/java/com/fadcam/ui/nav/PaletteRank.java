@@ -3,7 +3,8 @@ package com.fadcam.ui.nav;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.text.Normalizer;
+import com.fadcam.ui.library.Find;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -23,6 +24,8 @@ import java.util.Set;
  *   <li>Best first: the start of the title, then the start of a title word, then inside the title,
  *       the initials ("jb" for Joy Brush), the other names, the detail line, anywhere, and last one
  *       typing slip in a title word ("tourch" finds Torch).</li>
+ *   <li>"Last week", "yesterday", "October" are when a thing was changed; the words in a project's titles and the words
+ *       spoken in it count too, after everything its row shows.</li>
  *   <li>Recency lifts a row: one you picked from the palette today, this week or ever, and a thing
  *       in the Library changed today or this week. A strong recent row beats a slightly better
  *       match, never a much better one.</li>
@@ -33,7 +36,10 @@ public final class PaletteRank {
 
     /** Lower is better; a word found nowhere rules the row out. */
     static final int TITLE_START = 0, TITLE_WORD = 1, TITLE_INSIDE = 2, INITIALS = 3, NAME_WORD = 3,
-            DETAIL_WORD = 4, INSIDE = 5, NEAR = 7, MISS = -1;
+            DETAIL_WORD = 4, INSIDE = 5, SAID = 6, NEAR = 7, MISS = -1;
+
+    /** A deleted thing comes after everything that is still here. */
+    private static final int TRASH_LAST = 1000;
 
     public static final long DAY_MS = 24L * 60 * 60 * 1000;
     public static final long WEEK_MS = 7 * DAY_MS;
@@ -51,18 +57,26 @@ public final class PaletteRank {
     @NonNull
     public static List<PaletteEntry> rank(@NonNull List<PaletteEntry> all, @Nullable String query,
                                           @NonNull Map<String, Long> picks, long nowMs, int max) {
-        List<String> words = words(fold(query));
-        if (words.isEmpty()) return idle(all, picks, nowMs, max);
-        List<long[]> scored = new ArrayList<>();   // {sort key, kind, index}
+        return rank(all, Find.read(query, nowMs, java.util.TimeZone.getDefault(), Locale.getDefault(), null), picks, nowMs, max);
+    }
+
+    /** The same for a search already read in the phone's language ("last week" is when, not two words). */
+    @NonNull
+    public static List<PaletteEntry> rank(@NonNull List<PaletteEntry> all, @NonNull Find.Query query,
+                                          @NonNull Map<String, Long> picks, long nowMs, int max) {
+        if (query.isEmpty()) return idle(all, picks, nowMs, max);
+        List<long[]> scored = new ArrayList<>();   // {sort key, kind, index, when it changed}
         for (int i = 0; i < all.size(); i++) {
             PaletteEntry e = all.get(i);
-            int m = match(e, words);
+            int m = match(e, query);
             if (m == MISS) continue;
-            long key = 2L * m - recency(e, picks, nowMs);
-            scored.add(new long[]{key, e.kind.ordinal(), i});
+            long key = 2L * m - recency(e, picks, nowMs) + (e.kind == PaletteEntry.Kind.TRASH ? TRASH_LAST : 0);
+            scored.add(new long[]{key, e.kind.ordinal(), i, e.modifiedMs});
         }
         Collections.sort(scored, (a, b) -> a[0] != b[0] ? Long.compare(a[0], b[0])
-                : a[1] != b[1] ? Long.compare(a[1], b[1]) : Long.compare(a[2], b[2]));
+                : a[1] != b[1] ? Long.compare(a[1], b[1])
+                // Things that match equally well come newest first ("drawings", "last week").
+                : a[3] != b[3] ? Long.compare(b[3], a[3]) : Long.compare(a[2], b[2]));
         List<PaletteEntry> out = new ArrayList<>();
         for (long[] s : scored) {
             if (out.size() >= max) break;
@@ -77,6 +91,7 @@ public final class PaletteRank {
                                    long nowMs, int max) {
         List<PaletteEntry> picked = new ArrayList<>(), work = new ArrayList<>(), rooms = new ArrayList<>();
         for (PaletteEntry e : all) {
+            if (e.kind == PaletteEntry.Kind.TRASH) continue;
             if (picks.containsKey(e.key)) picked.add(e);
             else if (e.kind == PaletteEntry.Kind.WORK && e.modifiedMs > 0) work.add(e);
             else if (e.kind == PaletteEntry.Kind.ROOM) rooms.add(e);
@@ -96,6 +111,18 @@ public final class PaletteRank {
             if (out.size() >= max) return;
             if (seen.add(e.key)) out.add(e);
         }
+    }
+
+    /** The row's total over every part of the search, or {@link #MISS}. A date is when a thing changed, or the words themselves. */
+    static int match(@NonNull PaletteEntry e, @NonNull Find.Query query) {
+        int total = 0;
+        for (Find.Part p : query.parts) {
+            int s = match(e, p.words);
+            if (e.dated && p.holds(e.modifiedMs)) s = s == MISS ? DETAIL_WORD : Math.min(s, DETAIL_WORD);
+            if (s == MISS) return MISS;
+            total += s;
+        }
+        return total;
     }
 
     /** The row's total over every typed word, or {@link #MISS}. */
@@ -127,15 +154,9 @@ public final class PaletteRank {
         if (anyStarts(e.nameWords, w)) return NAME_WORD;
         if (anyStarts(e.detailWords, w)) return DETAIL_WORD;
         if (e.fNames.contains(w) || e.fDetail.contains(w)) return INSIDE;
-        if (w.length() >= 4) {
-            // The whole word, or the start of it as far as the typing has got (a letter more or less).
-            for (String t : e.titleWords) {
-                if (oneSlip(w, t)) return NEAR;
-                for (int len = w.length() - 1; len <= w.length() + 1; len++) {
-                    if (len > 0 && len < t.length() && oneSlip(w, t.substring(0, len))) return NEAR;
-                }
-            }
-        }
+        for (Find.Words said : e.inside) if (said.has(w)) return SAID;
+        // The whole word, or the start of it as far as the typing has got (a letter more or less).
+        if (Find.near(w, e.titleWords)) return NEAR;
         return MISS;
     }
 
@@ -158,61 +179,13 @@ public final class PaletteRank {
     }
 
     /** True when {@code a} and {@code b} differ by exactly one letter changed, added, dropped or swapped. */
-    static boolean oneSlip(@NonNull String a, @NonNull String b) {
-        if (a.equals(b)) return false;
-        int la = a.length(), lb = b.length();
-        if (Math.abs(la - lb) > 1) return false;
-        if (la == lb) {
-            int first = -1, diffs = 0;
-            for (int i = 0; i < la; i++) {
-                if (a.charAt(i) != b.charAt(i)) {
-                    if (first < 0) first = i;
-                    diffs++;
-                }
-            }
-            if (diffs == 1) return true;
-            // two neighbours swapped: "toruch" for "torch" is a drop, "trock" is a swap
-            return diffs == 2 && first + 1 < la && a.charAt(first) == b.charAt(first + 1)
-                    && a.charAt(first + 1) == b.charAt(first);
-        }
-        String s = la < lb ? a : b, l = la < lb ? b : a;
-        int i = 0, j = 0;
-        boolean skipped = false;
-        while (i < s.length() && j < l.length()) {
-            if (s.charAt(i) == l.charAt(j)) { i++; j++; continue; }
-            if (skipped) return false;
-            skipped = true;
-            j++;
-        }
-        return true;
-    }
+    static boolean oneSlip(@NonNull String a, @NonNull String b) { return Find.oneSlip(a, b); }
 
-    /** Lower case, accents removed: "Café" and "cafe" are one word. */
+    /** Lower case, accents removed: "Café" and "cafe" are one word. The Library's own rule. */
     @NonNull
-    public static String fold(@Nullable String s) {
-        if (s == null || s.isEmpty()) return "";
-        String d = Normalizer.normalize(s, Normalizer.Form.NFD);
-        StringBuilder out = new StringBuilder(d.length());
-        for (int k = 0; k < d.length(); k++) {
-            char c = d.charAt(k);
-            if (Character.getType(c) != Character.NON_SPACING_MARK) out.append(c);
-        }
-        return out.toString().toLowerCase(Locale.ROOT);
-    }
+    public static String fold(@Nullable String s) { return Find.fold(s); }
 
     /** Split on anything that is not a letter or a digit ("Wi-Fi" is "wi" and "fi"). */
     @NonNull
-    static List<String> words(@NonNull String folded) {
-        List<String> out = new ArrayList<>();
-        int start = -1;
-        for (int i = 0; i <= folded.length(); i++) {
-            boolean letter = i < folded.length() && Character.isLetterOrDigit(folded.charAt(i));
-            if (letter && start < 0) start = i;
-            if (!letter && start >= 0) {
-                out.add(folded.substring(start, i));
-                start = -1;
-            }
-        }
-        return out;
-    }
+    static List<String> words(@NonNull String folded) { return Find.words(folded); }
 }

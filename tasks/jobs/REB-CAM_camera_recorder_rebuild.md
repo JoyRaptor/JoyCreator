@@ -109,3 +109,4 @@ Until it is ours, every fix there fights the fork's code, and the landscape scre
   plain `input tap` never reaches the Fold's inner screen (`input -d 0 tap` does; phone.ps1 fixed 9c24cbb22). A lens tap now
   logs `LensRow: tap <lens>`, `Lenses: switch to ... : <step>` and `CaptureFragment: lens pick ...`.
   Left on the Fold: Capture's back lens is on Ultra-wide (my run 365 changed it from Wide; put it back on the next Fold run).
+- 2026-12-24 FR1-lens closed: the lens row looks right on the saved Fold 4 and Note 9 pictures.

@@ -45,7 +45,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:gravity="center"
-                        android:text="videocam"
+                        android:text="videocam" android:importantForAccessibility="no"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_faint"
                         android:fontFamily="@font/materialicons"
@@ -107,7 +107,7 @@
                         android:layout_width="24dp"
                         android:layout_height="24dp"
                         android:gravity="center"
-                        android:text="graphic_eq"
+                        android:text="graphic_eq" android:importantForAccessibility="no"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_faint"
                         android:fontFamily="@font/materialicons"
@@ -226,7 +226,7 @@
                             android:layout_width="24dp" 
                             android:layout_height="24dp" 
                             android:gravity="center" 
-                            android:text="stop" 
+                            android:text="stop" android:importantForAccessibility="no" 
                             android:textSize="20sp" 
                             android:textColor="@color/s_ink" 
                             android:fontFamily="@font/materialicons" />
@@ -265,7 +265,7 @@
                             android:layout_width="24dp" 
                             android:layout_height="24dp" 
                             android:gravity="center" 
-                            android:text="pause" 
+                            android:text="pause" android:importantForAccessibility="no" 
                             android:textSize="20sp" 
                             android:textColor="@color/s_ink" 
                             android:fontFamily="@font/materialicons" />
@@ -321,7 +321,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:gravity="center"
-                    android:text="flash_on"
+                    android:text="flash_on" android:importantForAccessibility="no"
                     android:textSize="20sp"
                     android:textColor="@color/annotation_heading_accent"
                     android:fontFamily="@font/materialicons"
@@ -342,7 +342,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:gravity="center"
-                    android:text="expand_less"
+                    android:text="expand_less" android:importantForAccessibility="no"
                     android:textSize="18sp"
                     android:textColor="@color/s_ink"
                     android:fontFamily="@font/materialicons" />
@@ -385,7 +385,7 @@
                         android:id="@+id/iconToggleAnnotation"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:text="edit_off"
+                        android:text="edit_off" android:importantForAccessibility="no"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_faint"
                         android:fontFamily="@font/materialicons"
@@ -439,7 +439,7 @@
                         android:id="@+id/iconToggleCanvasVisibility"
                         android:layout_width="24dp"
                         android:layout_height="24dp"
-                        android:text="visibility"
+                        android:text="visibility" android:importantForAccessibility="no"
                         android:textSize="20sp"
                         android:textColor="#2196F3"
                         android:fontFamily="@font/materialicons"
@@ -495,7 +495,7 @@
                     android:layout_width="24dp"
                     android:layout_height="24dp"
                     android:gravity="center"
-                    android:text="folder"
+                    android:text="folder" android:importantForAccessibility="no"
                     android:textSize="20sp"
                     android:textColor="@color/annotation_heading_accent"
                     android:fontFamily="@font/materialicons"
@@ -516,7 +516,7 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:gravity="center"
-                    android:text="expand_more"
+                    android:text="expand_more" android:importantForAccessibility="no"
                     android:textSize="18sp"
                     android:textColor="@color/s_ink"
                     android:fontFamily="@font/materialicons" />
@@ -555,7 +555,7 @@
                         <TextView 
                             android:layout_width="20dp" 
                             android:layout_height="20dp" 
-                            android:text="folder" 
+                            android:text="folder" android:importantForAccessibility="no" 
                             android:textSize="16sp" 
                             android:textColor="#4CAF50" 
                             android:fontFamily="@font/materialicons" 
@@ -596,7 +596,7 @@
                         <TextView 
                             android:layout_width="18dp" 
                             android:layout_height="18dp" 
-                            android:text="edit" 
+                            android:text="edit" android:importantForAccessibility="no" 
                             android:textSize="14sp" 
                             android:textColor="@color/s_ink_faint" 
                             android:fontFamily="@font/materialicons" 
@@ -620,7 +620,7 @@
                     <TextView 
                         android:layout_width="20dp" 
                         android:layout_height="20dp" 
-                        android:text="folder_open" 
+                        android:text="folder_open" android:importantForAccessibility="no" 
                         android:textSize="16sp" 
                         android:textColor="#2196F3" 
                         android:fontFamily="@font/materialicons" 
@@ -640,7 +640,7 @@
                     <TextView 
                         android:layout_width="18dp" 
                         android:layout_height="18dp" 
-                        android:text="chevron_right" 
+                        android:text="chevron_right" android:importantForAccessibility="no" 
                         android:textSize="16sp" 
                         android:textColor="@color/s_ink_faint" 
                         android:fontFamily="@font/materialicons" 
@@ -655,11 +655,11 @@
             <!-- ANNOTATION TOOLS SECTION -->
             <LinearLayout android:id="@+id/annotationsHeader" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:background="?android:attr/selectableItemBackground" android:clickable="true" android:focusable="true">
 
-                <TextView android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:text="edit" android:textSize="20sp" android:textColor="@color/annotation_heading_accent" android:fontFamily="@font/materialicons" android:layout_marginEnd="8dp" />
+                <TextView android:layout_width="24dp" android:layout_height="24dp" android:gravity="center" android:text="edit" android:importantForAccessibility="no" android:textSize="20sp" android:textColor="@color/annotation_heading_accent" android:fontFamily="@font/materialicons" android:layout_marginEnd="8dp" />
 
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/annotation_tools" android:textSize="12sp" android:textStyle="bold" android:textColor="@color/annotation_heading_accent" android:fontFamily="@font/ubuntu_regular" />
 
-                <TextView android:id="@+id/annotationsExpandIcon" android:layout_width="20dp" android:layout_height="20dp" android:gravity="center" android:text="expand_more" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" />
+                <TextView android:id="@+id/annotationsExpandIcon" android:layout_width="20dp" android:layout_height="20dp" android:gravity="center" android:text="expand_more" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" />
             </LinearLayout>
 
             <!-- Annotation Tools Content (Expandable) -->
@@ -668,7 +668,7 @@
                 <!-- Snap Guides Switch -->
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="6dp" android:paddingBottom="6dp">
 
-                    <TextView android:id="@+id/iconSnapGuides" android:layout_width="20dp" android:layout_height="20dp" android:gravity="center" android:text="grid_on" android:textSize="14sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:layout_marginEnd="8dp" />
+                    <TextView android:id="@+id/iconSnapGuides" android:layout_width="20dp" android:layout_height="20dp" android:gravity="center" android:text="grid_on" android:importantForAccessibility="no" android:textSize="14sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:layout_marginEnd="8dp" />
 
                     <TextView android:id="@+id/labelSnapGuides" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/snap_guides" android:textSize="11sp" android:textColor="@color/s_ink" android:fontFamily="@font/ubuntu_regular" />
 
@@ -728,7 +728,7 @@
                     <!-- Select Tool -->
                     <LinearLayout android:id="@+id/btnSelectTool" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconSelectTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="pan_tool" android:textSize="18sp" android:textColor="#4CAF50" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconSelectTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="pan_tool" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="#4CAF50" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_select" android:textSize="7sp" android:textColor="@color/s_ink" android:fontFamily="@font/ubuntu_regular" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -736,7 +736,7 @@
                     <!-- Pen Tool -->
                     <LinearLayout android:id="@+id/btnPenTool" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconPenTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="edit" android:textSize="18sp" android:textColor="#4CAF50" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconPenTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="edit" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="#4CAF50" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_pen" android:textSize="7sp" android:textColor="@color/s_ink" android:fontFamily="@font/ubuntu_regular" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -744,7 +744,7 @@
                     <!-- Eraser Tool -->
                     <LinearLayout android:id="@+id/btnEraserTool" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconEraserTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="cleaning_services" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconEraserTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="cleaning_services" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_erase" android:textSize="7sp" android:textColor="@color/s_ink" android:fontFamily="@font/ubuntu_regular" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -752,7 +752,7 @@
                     <!-- Text Tool -->
                     <LinearLayout android:id="@+id/btnTextTool" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconTextTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="text_fields" android:textSize="18sp" android:textColor="#FFEB3B" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconTextTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="text_fields" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="#FFEB3B" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_text" android:textSize="7sp" android:textColor="@color/s_ink" android:fontFamily="@font/ubuntu_regular" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -760,7 +760,7 @@
                     <!-- Shape Tool -->
                     <LinearLayout android:id="@+id/btnShapeTool" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconShapeTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="category" android:textSize="18sp" android:textColor="#FF5722" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconShapeTool" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="category" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="#FF5722" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_shape" android:textSize="7sp" android:textColor="@color/s_ink" android:fontFamily="@font/ubuntu_regular" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -812,7 +812,7 @@
                     <!-- None (Transparent) -->
                     <LinearLayout android:id="@+id/btnBoardNone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconBoardNone" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="block" android:textSize="18sp" android:textColor="@color/s_ink_faint" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconBoardNone" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="block" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="@color/s_ink_faint" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_board_none" android:textSize="7sp" android:textColor="@color/s_ink" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -820,7 +820,7 @@
                     <!-- Black Board -->
                     <LinearLayout android:id="@+id/btnBoardBlack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconBoardBlack" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="square" android:textSize="18sp" android:textColor="#000000" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconBoardBlack" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="square" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="#000000" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_board_black" android:textSize="7sp" android:textColor="@color/s_ink" android:layout_marginTop="1dp" />
                     </LinearLayout>
@@ -828,7 +828,7 @@
                     <!-- White Board -->
                     <LinearLayout android:id="@+id/btnBoardWhite" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="2dp" android:clickable="true" android:focusable="true" android:background="?android:attr/selectableItemBackground">
 
-                        <TextView android:id="@+id/iconBoardWhite" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="square" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
+                        <TextView android:id="@+id/iconBoardWhite" android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:text="square" android:importantForAccessibility="no" android:textSize="18sp" android:textColor="@color/s_ink" android:fontFamily="@font/materialicons" android:background="@drawable/annotation_tool_bg" />
 
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"                         android:text="@string/annotation_board_white" android:textSize="7sp" android:textColor="@color/s_ink" android:layout_marginTop="1dp" />
                     </LinearLayout>

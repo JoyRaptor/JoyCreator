@@ -3803,6 +3803,19 @@ public class RecordingService extends Service {
                 return;
             }
 
+            // A pause lets the camera go and a resume opens it again. The take needs its pictures whether or not
+            // one is on screen: resumed from the notification there is none, and nothing more was filmed.
+            if (!pendingStartRecording && glRecordingPipeline != null
+                    && (recordingState == RecordingState.IN_PROGRESS || recordingState == RecordingState.PAUSED)) {
+                try {
+                    createCameraPreviewSession();
+                } catch (Exception e) {
+                    FLog.e(TAG, "The camera is back but gives the take no pictures; keeping what was filmed", e);
+                    stopRecording();
+                }
+                return;
+            }
+
             // Check if we have a pending recording start request
             if (pendingStartRecording) {
                 pendingStartRecording = false; // Reset the flag

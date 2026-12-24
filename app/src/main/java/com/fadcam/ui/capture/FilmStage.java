@@ -2,6 +2,7 @@ package com.fadcam.ui.capture;
 
 import android.content.Context;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -46,6 +47,7 @@ final class FilmStage implements FilmLook.Host {
     }
 
     private static final long LOOK_MS = 500L;
+    private static final float CLOSE_SIDE_DP = 22f, CLOSE_ABOVE_DP = 18f;
 
     final FilmLook look;
     private final Context c;
@@ -55,6 +57,10 @@ final class FilmStage implements FilmLook.Host {
     private final SharedPreferencesManager prefs;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final TextureView big, second;
+    /** The dark film under each live picture: while a camera opens, no print shows through it. */
+    private final View bigFilm, secondFilm;
+    /** The part of the big picture that shows: all of it, or the stamp's corner close up. */
+    private final Rect seen = new Rect();
     private final LinearLayout words, twoNames;
     private final TextView wordsIcon, wordsText, wordsDo, size, left, hint, bigName, secondName;
     private final LensRow lenses;
@@ -74,9 +80,14 @@ final class FilmStage implements FilmLook.Host {
         this.host = host;
         prefs = SharedPreferencesManager.getInstance(c);
 
+        bigFilm = film(c);
+        s.addView(bigFilm);
+        secondFilm = film(c);
+        secondFilm.setVisibility(View.GONE);
+        s.addView(secondFilm);
         big = new TextureView(c);
         big.setId(R.id.camera_page_picture);
-        LivePage.round(big);
+        LivePage.round(big, seen);
         s.addView(big);
         second = new TextureView(c);
         second.setId(R.id.camera_page_second);
@@ -113,8 +124,11 @@ final class FilmStage implements FilmLook.Host {
         words.setId(R.id.camera_page_words);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setGravity(Gravity.CENTER);
-        words.setPadding(dp(24), dp(40), dp(24), dp(64));
-        words.setBackgroundColor(0xD9111114);
+        words.setPadding(dp(22), dp(16), dp(22), dp(16));
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(0xF2111114);
+        card.setCornerRadius(dp(18));
+        words.setBackground(card);
         wordsIcon = new TextView(c);
         wordsIcon.setTypeface(SheetKit.icons(c));
         wordsIcon.setTextSize(44);
@@ -129,7 +143,7 @@ final class FilmStage implements FilmLook.Host {
         wordsDo = SheetKit.pillButton(c, c.getString(R.string.capture_ui_camera_allow), true, v -> host.onAllow());
         wordsDo.setId(R.id.camera_page_allow);
         words.addView(wordsDo, below(14));
-        s.addView(words);
+        s.addView(words, at(-2, Gravity.CENTER, 24, stamp ? 0 : 44, 24, stamp ? 0 : 64));
 
         LinearLayout row = new LinearLayout(c);
         foot = row;
@@ -189,13 +203,23 @@ final class FilmStage implements FilmLook.Host {
             float k = Math.max(1f, 1.6f * w / (film.turned(screen) % 180 == 0 ? fw : fh));
             fw = Math.round(fw * k);
             fh = Math.round(fh * k);
-            int turn = film.turned(screen);
-            lay(big, fw, fh, turn == 90 || turn == 180 ? w - fw : 0, turn == 180 || turn == 270 ? h - fh : 0);
+            int turn = film.turned(screen), sideX = dp(CLOSE_SIDE_DP), sideY = dp(CLOSE_ABOVE_DP);
+            boolean right = turn == 90 || turn == 180, low = turn == 180 || turn == 270;
+            int sw = Math.min(fw, w - 2 * sideX), sh = Math.min(fh, h - 2 * sideY);     // a window on it, canvas around
+            show(right ? fw - sw : 0, low ? fh - sh : 0, sw, sh);
+            lay(big, fw, fh, right ? w - sideX - fw : sideX, low ? h - sideY - fh : sideY);
+            lay(bigFilm, sw, sh, right ? w - sideX - sw : sideX, low ? h - sideY - sh : sideY);
         } else {
+            show(0, 0, fw, fh);
             lay(big, fw, fh, (half - fw) / 2, (h - fh) / 2);
+            lay(bigFilm, fw, fh, (half - fw) / 2, (h - fh) / 2);
         }
         twoNames.setVisibility(two ? View.VISIBLE : View.GONE);
-        second.setVisibility(two ? View.VISIBLE : View.GONE);
+        // With words in its place an old picture says nothing. One that never drew must stay, or it never starts.
+        boolean told = words.getVisibility() == View.VISIBLE;
+        big.setVisibility(told && big.isAvailable() ? View.INVISIBLE : View.VISIBLE);
+        second.setVisibility(!two ? View.GONE : told && second.isAvailable() ? View.INVISIBLE : View.VISIBLE);
+        secondFilm.setVisibility(two ? View.VISIBLE : View.GONE);
         if (!two) return;
         Size z = BothPreview.secondSize(c, prefs);
         // The camera draws as the phone is held in its usual way, so a turned screen turns the picture back.
@@ -204,8 +228,22 @@ final class FilmStage implements FilmLook.Host {
         float seenW = turned ? tall : 1f, seenH = turned ? 1f : tall, k = Math.min(half / seenW, h / seenH);
         int sw = Math.round(seenW * k), sh = Math.round(seenH * k), vw = turned ? sh : sw, vh = turned ? sw : sh;
         lay(second, vw, vh, w - half + (half - vw) / 2, (h - vh) / 2);
+        lay(secondFilm, sw, sh, w - half + (half - sw) / 2, (h - sh) / 2);
         second.setRotation(-screen);
         second.setScaleX(prefs.isDualFrontMain() ? 1f : -1f);       // a front camera shows itself as a mirror; its file does not
+    }
+
+    private void show(int x, int y, int w, int h) {
+        if (seen.left == x && seen.top == y && seen.width() == w && seen.height() == h) return;
+        seen.set(x, y, x + w, y + h);
+        big.invalidateOutline();
+    }
+
+    private static View film(Context c) {
+        View v = new View(c);
+        v.setBackgroundColor(Studio.SUNK);
+        LivePage.round(v);
+        return v;
     }
 
     private static void lay(View v, int w, int h, int x, int y) {

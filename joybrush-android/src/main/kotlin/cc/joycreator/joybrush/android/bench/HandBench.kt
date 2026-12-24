@@ -101,6 +101,7 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
         later(0) { then(BenchPage(s?.planes?.get("visible").orEmpty(), s?.undoDepth ?: -1)) }
     } }
     private fun lines() = tool.benchActiveLines()
+    private fun records() = canvas.lineSnapshot.planes.values.flatten()
 
     private fun fresh(then: () -> Unit) = once({ canvas.pageWidth > 100 && canvas.pageHeight > 100 }, 100) { canvas.benchFreshDrawing { later(700) {
         tool.end(); canvas.symmetryGuide = null
@@ -244,7 +245,7 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
                                 val held = (tool.selection as? cc.joycreator.joybrush.core.select.SelectionState.Lines)?.ids.orEmpty()
                                 check(held.size == 60 && held.none { it in names }) { "${held.size} copies in the hand" }
                                 later(1500) {
-                                    val inner = lines().filter { it.groupId == "one" }.size
+                                    val inner = records().count { it.groupId == "one" }
                                     check(inner == 20) { "$inner lines in the inner group after Ungroup" }
                                     check(tool.deleteSelection()) { "the copies stayed: $heard" }
                                     page { gone -> later {
@@ -254,7 +255,7 @@ class HandBench(private val canvas: JbCanvasView, private val screen: WordsBench
                                         check(steps == 17) { "$steps steps for 17 changes" }
                                         repeat(steps) { canvas.undo() }
                                         page { undone -> later {
-                                            check(undone.same(was) && lines().map { it.record.widthScale }.all { it == 1f }) { "Undo through all of it did not bring the drawing back" }
+                                            check(undone.same(was) && records().all { it.widthScale == 1f && it.groupId == null }) { "Undo through all of it did not bring the drawing back" }
                                             // Sent to Studio with everything in the hand and the box half dragged: the drawing, not the drag.
                                             tool.selectAllLines()
                                             val (cx, cy) = middle()

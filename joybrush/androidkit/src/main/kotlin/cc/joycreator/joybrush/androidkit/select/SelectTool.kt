@@ -8,6 +8,7 @@ import cc.joycreator.joybrush.androidkit.tools.CanvasTool
 import cc.joycreator.joybrush.core.select.Homography
 import cc.joycreator.joybrush.core.select.LineBend
 import cc.joycreator.joybrush.core.select.LineDensify
+import cc.joycreator.joybrush.core.select.LineGroups
 import cc.joycreator.joybrush.core.select.LineLasso
 import cc.joycreator.joybrush.core.select.LineTransform
 import cc.joycreator.joybrush.core.select.SelectRouter

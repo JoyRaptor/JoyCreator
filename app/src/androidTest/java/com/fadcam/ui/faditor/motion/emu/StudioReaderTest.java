@@ -1,0 +1,420 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.clip;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.field;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.invoke;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.sound;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
+
+import static org.junit.Assert.assertTrue;
+
+import android.app.UiAutomation;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.links.ObjectLinks;
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.SpaceLink;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.pick.Together;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+import com.fadcam.ui.faditor.undo.UndoManager;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * ACC-1a: Studio's timeline read and worked by a screen reader. Everything here goes through what the phone hands a
+ * reader (the tree of named things and their actions), never through a finger or the editor's own code.
+ *
+ * <p>The film is three pictures of 3 s, the second called beach. ONE is kept together with the voice, TWO, THREE and
+ * FOUR stand alone in the same lane as ONE, THREE and FOUR end to end; HAT follows TWO in a lane of its own.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioReaderTest {
+    private FaditorEditorActivity a;
+    private FaditorProject p;
+    private EditorTimelineView t;
+    private int shots;
+    private final List<String> wrong = new ArrayList<>();
+    private final List<String> said = new CopyOnWriteArrayList<>();
+
+    private static UiAutomation ui() { return MotionEmu.ins().getUiAutomation(); }
+
+    @Before public void listen() {
+        ui().setOnAccessibilityEventListener(e -> {
+            if (e.getEventType() == AccessibilityEvent.TYPE_ANNOUNCEMENT) said.add(String.valueOf(e.getText()));
+        });
+    }
+
+    @After public void stopListening() { ui().setOnAccessibilityEventListener(null); }
+
+    @Test public void readAndWorked() throws Exception {
+        project();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            started(sc);
+            onMain(() -> t.setBookmarks(Arrays.asList(1000L, 5000L)));
+            reads();
+            playhead();
+            picks();
+            movesAndSplits();
+            shot("end");
+        }
+        assertTrue("" + wrong, wrong.isEmpty());
+    }
+
+    /** Three hundred clips: all of them are there to be reached, the last one too, and the headings to skip by. */
+    @Test public void longFilm() throws Exception {
+        p = new FaditorProject("TEST-reader-long");
+        for (int i = 0; i < 300; i++) p.getTimeline().addClip(picture("" + i % 3, 0xFF000000 | (i % 3 + 1) * 0x2A4C6E, 1000));
+        title(p.getTimeline(), "END", "L1", 295_000, 299_000);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            started(sc);
+            long from = System.nanoTime();
+            List<String> all = words();
+            MotionEmu.log("INFO  300 clips read in " + (System.nanoTime() - from) / 1_000_000 + " ms");
+            check("the last clip is there", has(all, "Film clip 300 of 300"), "" + all.size());
+            check("so is the title at the far end", has(all, "END"), "" + all.size());
+            check("a heading for the film and one for the layer", headings().size() >= 2, "" + headings());
+            AccessibilityNodeInfo last = thing("Film clip 300 of 300");
+            check("the reader can come to the last clip", last != null && last.isVisibleToUser()
+                    && last.performAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS), "" + last);
+            Thread.sleep(1500);
+            shot("long-film-last-clip");
+            android.graphics.Rect r = new android.graphics.Rect();
+            AccessibilityNodeInfo now = thing("Film clip 300 of 300");
+            if (now != null) now.getBoundsInScreen(r);
+            check("and it slides into view", r.width() > 20, "" + r);
+        }
+        assertTrue("" + wrong, wrong.isEmpty());
+    }
+
+    private void started(ActivityScenario<FaditorEditorActivity> sc) throws Exception {
+        a = activity(sc);
+        Thread.sleep(5000);
+        t = (EditorTimelineView) field(a, "editorTimeline");
+    }
+
+    // ── the walk ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+    private void reads() throws Exception {
+        List<String> all = words();
+        for (String s : all) MotionEmu.log("SAYS  " + s);
+        check("the playhead comes first, then the film", all.size() > 1 && all.get(0).startsWith("Playhead")
+                && all.get(1).equals("Film, 3 clips"), "" + all);
+        check("a clip by its name, time and length",
+                all.contains("Film clip 2 of 3, beach. Starts at 3 seconds, 3 seconds long"), "" + all);
+        check("clips in order", at(all, "Film clip 1 of 3") < at(all, "Film clip 2 of 3")
+                && at(all, "Film clip 2 of 3") < at(all, "Film clip 3 of 3"), "" + all);
+        check("a layer by its kind and number of items", has(all, "of 2, title, 4 items"), "" + all);
+        check("its items in order of time", at(all, "ONE") > at(all, "Film clip 3 of 3") && at(all, "ONE") < at(all, "TWO")
+                && at(all, "TWO") < at(all, "THREE"), "" + all);
+        check("who it is kept together with", has(all, "ONE. Starts at 0.5 seconds, 1.5 seconds long. Together with 1 other"), "" + all);
+        check("what it follows", has(all, "HAT") && all.get(at(all, "HAT")).endsWith("Follows TWO"), "" + all);
+        check("the sound after the layers", at(all, "Sound 1 of 1, 1 item") > at(all, "THREE") && has(all, "voice"), "" + all);
+        check("headings to skip by", headings().size() == 4, "" + headings());
+        for (AccessibilityNodeInfo n : things()) {
+            if (!n.isVisibleToUser()) check("in sight of the reader: " + n.getContentDescription(), false, "hidden");
+        }
+    }
+
+    private void playhead() throws Exception {
+        seek(0);
+        ask("Playhead", "Next cut");
+        check("next cut goes to the second clip", playheadMs() == 3000, "" + playheadMs());
+        check("and says the time", said("3 seconds"), "" + said);
+        ask("Playhead", "Next bookmark");
+        check("next bookmark", playheadMs() == 5000, "" + playheadMs());
+        ask("Playhead", "Previous bookmark");
+        check("previous bookmark", playheadMs() == 1000, "" + playheadMs());
+        said.clear();
+        ask("Playhead", "Previous cut");
+        ask("Playhead", "Previous cut");
+        check("no cut before the first is said", said("No more that way"), "" + said);
+        AccessibilityNodeInfo n = thing("Playhead");
+        n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+        Thread.sleep(900);
+        check("a swipe up is one second", playheadMs() == 1000, "" + playheadMs());
+    }
+
+    private void picks() throws Exception {
+        int steps = undos();
+        press("TWO");
+        check("picking a title", selected("TWO"), "" + said);
+        check("is said", said("Picked"), "" + said);
+        shot("title-picked");
+        press("Film clip 2 of 3");
+        check("then a clip, and only the clip", selected("Film clip 2 of 3") && !selected("TWO"), "");
+        press("ONE");
+        check("one of a group picks the group", selected("ONE") && selected("voice") && said("Together with 1 other. Picked"), "" + said);
+        shot("group-picked");
+        check("picking changes nothing", undos() == steps, "" + (undos() - steps));
+    }
+
+    private void movesAndSplits() throws Exception {
+        String start = state();
+        int steps = undos();
+
+        ask("TWO", "Later");
+        check("a step later is half a second", titleStart("TWO") == 3000, "" + titleStart("TWO"));
+        check("and the new time is said", said("Moved to 3 seconds"), "" + said);
+        one("moving a title", start, steps);
+
+        said.clear();
+        ask("FOUR", "Earlier");
+        check("a neighbour stops it", titleStart("FOUR") == 5000 && said("No room to go earlier"), titleStart("FOUR") + " " + said);
+        check("and that is no step", undos() == steps, "" + (undos() - steps));
+
+        long voice = clip(a, "voice").getOffsetMs();
+        said.clear();
+        ask("ONE", "Later");
+        check("a group moves as one", titleStart("ONE") == 1000 && clip(a, "voice").getOffsetMs() == voice + 500,
+                titleStart("ONE") + " " + clip(a, "voice").getOffsetMs());
+        check("who goes with it is said first", said("Together with 1 other. Moved to 1 second"), "" + said);
+        one("moving a group", start, steps);
+
+        said.clear();
+        ask("Film clip 1 of 3", "Later");
+        check("a clip changes places with the next", has(words(), "Film clip 1 of 3, beach"), "" + words());
+        check("and its new place is said", said("Moved to place 2 of 3, at 3 seconds"), "" + said);
+        one("moving a clip", start, steps);
+
+        said.clear();
+        ask("Film clip 3 of 3", "Later");
+        check("the last clip has nowhere to go", said("No room to go later") && undos() == steps, "" + said);
+
+        seek(2900);
+        check("split is offered only under the playhead", offers("TWO", "Split at the playhead")
+                && !offers("THREE", "Split at the playhead"), "" + labels(thing("TWO")));
+        said.clear();
+        ask("TWO", "Split at the playhead");
+        check("a title splits in two", titles("TWO") == 2 && said("Split in two"), titles("TWO") + " " + said);
+        one("splitting a title", start, steps);
+
+        seek(4000);
+        said.clear();
+        ask("Film clip 2 of 3", "Split at the playhead");
+        check("a clip splits in two", has(words(), "Film clip 4 of 4") && said("Split in two"), "" + said);
+        one("splitting a clip", start, steps);
+
+        said.clear();
+        ask("THREE", "Delete");
+        agree();
+        check("a title is deleted", titles("THREE") == 0 && said("Deleted"), titles("THREE") + " " + said);
+        one("deleting a title", start, steps);
+
+        said.clear();
+        ask("ONE", "Delete");
+        shot("delete-question");
+        check("who goes with it is said before anything goes", said("Together with 1 other") && titles("ONE") == 1, "" + said);
+        agree();
+        check("a group is deleted", titles("ONE") == 0 && timeline(a).getAudioClips().isEmpty(), state());
+        one("deleting a group", start, steps);
+    }
+
+    // ── as a reader ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Everything the timeline offers, in the order it is read. */
+    private List<AccessibilityNodeInfo> things() {
+        List<AccessibilityNodeInfo> out = new ArrayList<>();
+        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
+        if (root == null) return out;
+        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId(a.getPackageName() + ":id/editor_timeline_view")) {
+            for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) out.add(n.getChild(i));
+        }
+        return out;
+    }
+
+    private List<String> words() {
+        List<String> out = new ArrayList<>();
+        for (AccessibilityNodeInfo n : things()) out.add(String.valueOf(n.getContentDescription()));
+        return out;
+    }
+
+    private List<String> headings() {
+        List<String> out = new ArrayList<>();
+        for (AccessibilityNodeInfo n : things()) if (n.isHeading()) out.add(String.valueOf(n.getContentDescription()));
+        return out;
+    }
+
+    private AccessibilityNodeInfo thing(String starts) {
+        for (AccessibilityNodeInfo n : things()) if (String.valueOf(n.getContentDescription()).startsWith(starts)) return n;
+        return null;
+    }
+
+    private static int at(List<String> all, String part) {
+        for (int i = 0; i < all.size(); i++) if (all.get(i).contains(part)) return i;
+        return -1;
+    }
+
+    private static boolean has(List<String> all, String part) { return at(all, part) >= 0; }
+
+    private boolean said(String what) {
+        for (String s : said) if (s.contains(what)) return true;
+        return false;
+    }
+
+    private boolean selected(String starts) {
+        AccessibilityNodeInfo n = thing(starts);
+        return n != null && n.isSelected();
+    }
+
+    private static List<String> labels(AccessibilityNodeInfo n) {
+        List<String> out = new ArrayList<>();
+        if (n != null) for (AccessibilityNodeInfo.AccessibilityAction x : n.getActionList()) out.add(String.valueOf(x.getLabel()));
+        return out;
+    }
+
+    private boolean offers(String starts, String label) { return labels(thing(starts)).contains(label); }
+
+    private void press(String starts) throws Exception {
+        said.clear();
+        AccessibilityNodeInfo n = thing(starts);
+        check("there is a " + starts + " to press", n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK), "" + words());
+        Thread.sleep(1200);
+    }
+
+    private void ask(String starts, String label) throws Exception {
+        AccessibilityNodeInfo n = thing(starts);
+        if (n != null) {
+            for (AccessibilityNodeInfo.AccessibilityAction x : n.getActionList()) {
+                if (!label.contentEquals(String.valueOf(x.getLabel()))) continue;
+                n.performAction(x.getId());
+                Thread.sleep(1500);
+                return;
+            }
+        }
+        check(starts + " offers " + label, false, "" + labels(n));
+    }
+
+    /** The app's own question, if there is one: its Delete. */
+    private void agree() throws Exception {
+        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
+        if (root == null || !root.findAccessibilityNodeInfosByViewId(a.getPackageName() + ":id/editor_timeline_view").isEmpty()) return;
+        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText("Delete")) {
+            if (n.isClickable() && "delete".equalsIgnoreCase(String.valueOf(n.getText()))) {
+                n.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                break;
+            }
+        }
+        Thread.sleep(1800);
+    }
+
+    // ── what is so ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    private void one(String what, String start, int steps) throws Exception {
+        check(what + " is one step", undos() == steps + 1, (undos() - steps) + " steps");
+        for (int i = 0; i < 4 && undos() > steps; i++) {
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+        }
+        check("Undo takes back " + what, start.equals(state()), state() + " was " + start);
+    }
+
+    private int undos() { return ((UndoManager) field(a, "undoManager")).getUndoCount(); }
+
+    private String state() {
+        StringBuilder b = new StringBuilder();
+        List<String> rest = new ArrayList<>();                  // the film's order counts, a list's does not
+        onMain(() -> {
+            Timeline tl = timeline(a);
+            for (Clip c : tl.getClips()) b.append(com.fadcam.ui.faditor.model.SpineTail.isAutoBlank(c) ? "tail "
+                    : c.getId().substring(0, 4) + ":" + c.getInPointMs() + "-" + c.getOutPointMs() + " ");
+            for (TextOverlayItem o : tl.getTextOverlays()) rest.add(o.getText() + "=" + o.getStartMs() + "-" + o.getEndMs());
+            for (AudioClip c : tl.getAudioClips()) rest.add(c.getLabel() + "=" + c.getOffsetMs());
+        });
+        java.util.Collections.sort(rest);
+        return b + String.join(" ", rest);
+    }
+
+    private long titleStart(String text) {
+        for (TextOverlayItem o : timeline(a).getTextOverlays()) if (text.equals(o.getText())) return o.getStartMs();
+        return -1;
+    }
+
+    private int titles(String text) {
+        int n = 0;
+        for (TextOverlayItem o : timeline(a).getTextOverlays()) if (text.equals(o.getText())) n++;
+        return n;
+    }
+
+    private long playheadMs() { return t.getPlayheadPositionMs(); }
+
+    private void seek(long ms) throws Exception {
+        onMain(() -> t.seekToTimelineMs(ms));
+        Thread.sleep(1200);
+    }
+
+    private void check(String what, boolean ok, String got) {
+        MotionEmu.log((ok ? "PASS  " : "FAIL  ") + what + (ok ? "" : " [" + got + "]"));
+        if (!ok) wrong.add(what + " [" + got + "]");
+    }
+
+    private void shot(String what) throws Exception {
+        StudioSoundOnlyTest.shot(p, String.format(java.util.Locale.US, "%02d-%s", ++shots, what));
+    }
+
+    // ── the project ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    private void project() throws Exception {
+        p = new FaditorProject("TEST-reader");
+        Timeline tl = p.getTimeline();
+        tl.addClip(picture("a", 0xFFC82828, 3000));
+        Clip beach = picture("b", 0xFF28963C, 3000);
+        beach.setName("beach");
+        tl.addClip(beach);
+        tl.addClip(picture("c", 0xFF2846C8, 3000));
+        TextOverlayItem one = title(tl, "ONE", "L1", 500, 2000);
+        TextOverlayItem two = title(tl, "TWO", "L1", 2500, 3400);
+        title(tl, "THREE", "L1", 4000, 5000);
+        title(tl, "FOUR", "L1", 5000, 6000);
+        TextOverlayItem hat = title(tl, "HAT", "L2", 2500, 3400);
+        SpaceLink link = SpaceLink.capture(two, 2500, 9f / 16f);
+        hat.setSpaceLink(link);
+        AudioClip v = sound("voice", "v", 500, 2000, false);
+        v.setFreeOfFilm(true);
+        tl.addAudioClip(v, false);
+        Together.join(tl, Arrays.asList(one.getId(), v.getId()));
+    }
+
+    private static Clip picture(String name, int colour, long ms) throws Exception {
+        File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_reader_" + name + ".png");
+        Bitmap b = Bitmap.createBitmap(180, 320, Bitmap.Config.ARGB_8888);
+        b.eraseColor(colour);
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        Clip c = new Clip(Uri.fromFile(f), 3_600_000);
+        c.setImageClip(true);
+        c.setInPointMs(0);
+        c.setOutPointMs(ms);
+        return c;
+    }
+
+    private static TextOverlayItem title(Timeline tl, String text, String lane, long from, long to) {
+        TextOverlayItem o = new TextOverlayItem(text, 0xFFFFFFFF, 0.5f, 0.4f, 0.09f, 0f);
+        o.setTimeRange(from, to);
+        o.setLayerId(lane);
+        tl.addTextOverlay(o);
+        return o;
+    }
+}

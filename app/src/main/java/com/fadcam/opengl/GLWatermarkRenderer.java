@@ -3040,6 +3040,11 @@ public class GLWatermarkRenderer {
                             encoderHeight > 0 ? encoderHeight : videoHeight);
                     GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                    if (recordingPipeline != null) {
+                        long atUs = recordingPipeline.getSynchronizedVideoTimestamp(System.nanoTime());
+                        if (atUs < 0) return;
+                        EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, atUs * 1000L);
+                    }
                     EGL14.eglSwapBuffers(eglDisplay, eglSurface);
                     return;
                 } else {

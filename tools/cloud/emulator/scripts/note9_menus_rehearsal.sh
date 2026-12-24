@@ -91,7 +91,7 @@ fresh
 tool "=Captions" && { look captions_drawer; }
 fresh
 # two quick taps on the caption in the picture: its style bar and the caption keyframes drawer
-adb shell "input tap 420 1124 & sleep 0.12; input tap 420 1124"; settle 12; look caption_drawer
+adb shell "input tap 690 1085 & sleep 0.12; input tap 690 1085"; settle 12; look caption_drawer
 [ -n "$(at caption_kf_prev)" ] || res "MISS caption keyframes drawer"
 adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt"
 grep -q "FATAL" "$OUT/crashes.txt" && res "FAIL a crash, see crashes.txt" || res "PASS no crash"

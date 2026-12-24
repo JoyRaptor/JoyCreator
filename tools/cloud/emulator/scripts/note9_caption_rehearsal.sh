@@ -64,12 +64,12 @@ fresh() { local i; adb shell am force-stop "$PKG"; settle 2
 
 fresh; look studio
 # two quick taps on the caption in the picture: its style bar and the caption keyframes drawer
-adb shell "input tap 420 1124 & sleep 0.12; input tap 420 1124"; settle 12; look caption_drawer
+adb shell "input tap 690 1085 & sleep 0.12; input tap 690 1085"; settle 12; look caption_drawer
 if [ -n "$(at caption_kf_prev)" ]; then res "PASS caption keyframes drawer"
 else
     res "MISS by two taps; trying one tap, then two"
-    adb shell input tap 420 1124; settle 8; look caption_one_tap
-    adb shell "input tap 420 1124 & input tap 420 1124"; settle 12; look caption_drawer_again
+    adb shell input tap 690 1085; settle 8; look caption_one_tap
+    adb shell "input tap 690 1085 & input tap 690 1085"; settle 12; look caption_drawer_again
     [ -n "$(at caption_kf_prev)" ] && res "PASS caption keyframes drawer (second try)" || res "MISS caption keyframes drawer"
 fi
 adb logcat -d -s AndroidRuntime:E > "$OUT/crashes.txt"

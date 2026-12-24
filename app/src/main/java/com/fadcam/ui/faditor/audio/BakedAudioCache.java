@@ -168,6 +168,11 @@ public class BakedAudioCache {
     /** How much sound before the preview the voice model hears first, so it starts settled. */
     public static final long PREVIEW_WARM_MS = Long.getLong("voice.preview.warm", 10000L);
 
+    /** VOX-3d: how long {@code chain} will take for {@code clipMs} of sound on this phone; -1 when that cannot be said. */
+    public static long takesMs(@NonNull Context ctx, @NonNull String chain, long clipMs) {
+        return VoiceCleanChains.handles(chain) ? VoiceCleanBake.costs(ctx.getApplicationContext()).wholeMs(chain, clipMs) : -1;
+    }
+
     /**
      * VOX-3b: about {@link #PREVIEW_MS} of a voice clean-up from source time {@code fromMs}, through the same code as the
      * full bake. The caller keeps {@code fromMs} inside the clip; the preview is cut short at {@code sourceEndMs}.

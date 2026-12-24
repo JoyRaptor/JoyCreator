@@ -254,8 +254,7 @@ object AnimExport {
 
         val clock = PlaybackClock(board, mode, lo, hi)
         val forwardTicks = board.frames.subList(lo, hi + 1).sumOf { it.holdFrames.toLong() }
-        val reverseTicks = if (mode == PlayMode.PING_PONG && hi - lo + 1 > 2)
-            board.frames.subList(lo + 1, hi).sumOf { it.holdFrames.toLong() } else 0L
+        val reverseTicks = if (mode == PlayMode.PING_PONG) PlaybackClock.pingPongBackTicks(board.frames.subList(lo, hi + 1)) else 0L
         val ticks = forwardTicks + reverseTicks
         if (ticks > MAX_TWEEN_EXPOSURES) {
             throw DocException("This animation needs more than $MAX_TWEEN_EXPOSURES tween exposures; shorten its holds or export a smaller range")

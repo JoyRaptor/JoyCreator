@@ -5093,7 +5093,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (!done.await(30, java.util.concurrent.TimeUnit.SECONDS)) {
             throw cc.joycreator.joybrush.androidkit.io.JbArchiveException("the tween could not be drawn in time; export it again")
         }
-        failure?.let { throw cc.joycreator.joybrush.androidkit.io.JbArchiveException(it.message ?: "the tween could not be drawn") }
+        // A slide the replay cannot draw stays a refusal: the export shows its frame, as playback does (TweenRefusals).
+        failure?.let { throw it as? cc.joycreator.joybrush.core.doc.DocException
+            ?: cc.joycreator.joybrush.androidkit.io.JbArchiveException(it.message ?: "the tween could not be drawn") }
         return checkNotNull(tiles)
     }
 

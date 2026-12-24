@@ -458,12 +458,63 @@ class GifEncoder(val width: Int, val height: Int, val loop: Boolean = true) {
             "no frames: there is nothing to animate, so there is no GIF to write. Add a frame first."
         }
 
-        val opaque = HashMap<Int, Int>()
-        for (frame in frames) countOpaque(frame.rgba, opaque)
-        val palette = buildPalette(opaque)
-        val mapper = PaletteMapper(palette.colours)
+        val writer = GifWriter(width, height, loop)
+        for (frame in frames) writer.count(frame.rgba)
+        for (frame in frames) writer.write(frame.rgba, frame.delayMs)
+        return writer.finish()
+    }
+}
 
-        val out = ByteWriter()
+/**
+ * [GifEncoder]'s file, written a picture at a time (ANIM-H, 12-24): every picture is shown to [count] first, then every
+ * picture to [write] in play order, and none is kept. A clip of any length takes one picture of memory and the file so
+ * far, so 300 drawings need not all be held at once. The bytes are the encoder's own, by construction: it calls this.
+ *
+ * [maxColours]: past this many different colours the ones counted are rounded to six bits a channel, so a long painted
+ * clip's colour list stays small. The table holds 255 colours in the end, so the picture does not show it.
+ */
+class GifWriter(val width: Int, val height: Int, val loop: Boolean = true, private val maxColours: Int = Int.MAX_VALUE) {
+    private var opaque = HashMap<Int, Int>()
+    private var coarse = false
+    private val out = ByteWriter()
+    private var palette: Palette? = null
+    private var mapper: PaletteMapper? = null
+
+    init {
+        require(width in 1..MAX_SCREEN) { "GIF width must be 1..$MAX_SCREEN, got $width" }
+        require(height in 1..MAX_SCREEN) { "GIF height must be 1..$MAX_SCREEN, got $height" }
+    }
+
+    /** Bytes of the file written so far. */
+    val size: Int get() = out.size
+
+    /** Step one, for every picture that will be written: its colours go into the file's one table. */
+    fun count(rgba: ByteArray) {
+        check(palette == null) { "count every picture before the first is written" }
+        checkSize(rgba)
+        countOpaque(rgba, opaque)
+        if (!coarse && opaque.size > maxColours) {
+            coarse = true
+            val rounded = HashMap<Int, Int>()
+            // Addition does not depend on the order, so the map's own order cannot reach the file.
+            for ((colour, n) in opaque) rounded[sixBit(colour)] = saturated(rounded[sixBit(colour)], n)
+            opaque = rounded
+        }
+    }
+
+    private fun sixBit(c: Int): Int = (c and 0xFCFCFC) or ((c ushr 6) and 0x030303)
+    private fun saturated(a: Int?, n: Int): Int = ((a ?: 0).toLong() + n).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+
+    private fun checkSize(rgba: ByteArray) {
+        val expected = width.toLong() * height.toLong() * 4L
+        require(rgba.size.toLong() == expected) { "a frame is ${rgba.size} bytes; a ${width}x$height RGBA8 frame is $expected" }
+    }
+
+    private fun begin(): Palette {
+        val palette = buildPalette(opaque)
+        this.palette = palette
+        mapper = PaletteMapper(palette.colours)
+        opaque = HashMap()
         out.bytes(GIF_SIGNATURE)
 
         // Logical screen descriptor. The packed byte is: global table present, colour resolution 7
@@ -492,33 +543,42 @@ class GifEncoder(val width: Int, val height: Int, val loop: Boolean = true) {
         }
 
         if (loop) writeLoopExtension(out)
+        return palette
+    }
 
-        for (frame in frames) {
-            // Graphic Control Extension: disposal 2 and the transparent flag, so each frame stands
-            // on its own and the areas it does not paint are the background rather than the frame
-            // before it.
-            out.u8(0x21)
-            out.u8(0xF9)
-            out.u8(0x04)
-            out.u8((DISPOSAL_BACKGROUND shl 2) or 0x01)
-            out.u16(delayCentiseconds(frame.delayMs))
-            out.u8(TRANSPARENT_INDEX)
-            out.u8(0x00)
+    /** Step two, in play order: [rgba] shown for [delayMs] (see [GifEncoder.addFrame]). */
+    fun write(rgba: ByteArray, delayMs: Int) {
+        checkSize(rgba)
+        val palette = palette ?: begin()
+        val mapper = checkNotNull(mapper)
+        // Graphic Control Extension: disposal 2 and the transparent flag, so each frame stands
+        // on its own and the areas it does not paint are the background rather than the frame
+        // before it.
+        out.u8(0x21)
+        out.u8(0xF9)
+        out.u8(0x04)
+        out.u8((DISPOSAL_BACKGROUND shl 2) or 0x01)
+        out.u16(delayCentiseconds(delayMs))
+        out.u8(TRANSPARENT_INDEX)
+        out.u8(0x00)
 
-            // Image Descriptor: the whole canvas at the origin, no local colour table, not
-            // interlaced. Interlacing would help a progressive-loading preview and would cost a
-            // second pass over the pixels for a file that is usually shown whole.
-            out.u8(0x2C)
-            out.u16(0)
-            out.u16(0)
-            out.u16(width)
-            out.u16(height)
-            out.u8(0x00)
+        // Image Descriptor: the whole canvas at the origin, no local colour table, not
+        // interlaced. Interlacing would help a progressive-loading preview and would cost a
+        // second pass over the pixels for a file that is usually shown whole.
+        out.u8(0x2C)
+        out.u16(0)
+        out.u16(0)
+        out.u16(width)
+        out.u16(height)
+        out.u8(0x00)
 
-            out.u8(palette.minCodeSize)
-            writeSubBlocks(out, lzwEncode(quantise(frame.rgba, mapper), palette.minCodeSize))
-        }
+        out.u8(palette.minCodeSize)
+        writeSubBlocks(out, lzwEncode(quantise(rgba, mapper), palette.minCodeSize))
+    }
 
+    /** The whole file. Call it once, after the last picture. */
+    fun finish(): ByteArray {
+        check(palette != null) { "no pictures: there is nothing to animate, so there is no GIF to write" }
         out.u8(0x3B)
         return out.toByteArray()
     }
@@ -559,7 +619,8 @@ class GifEncoder(val width: Int, val height: Int, val loop: Boolean = true) {
                 val colour = ((rgba[at].toInt() and 0xFF) shl 16) or
                     ((rgba[at + 1].toInt() and 0xFF) shl 8) or
                     (rgba[at + 2].toInt() and 0xFF)
-                into[colour] = (into[colour] ?: 0) + 1
+                val key = if (coarse) sixBit(colour) else colour
+                into[key] = saturated(into[key], 1)
             }
             i++
         }

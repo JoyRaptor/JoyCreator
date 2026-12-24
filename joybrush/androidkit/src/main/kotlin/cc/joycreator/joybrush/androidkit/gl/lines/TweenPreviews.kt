@@ -4,6 +4,7 @@ import cc.joycreator.joybrush.androidkit.lines.LinePlane
 import cc.joycreator.joybrush.core.anim.TweenFrameCache
 import cc.joycreator.joybrush.core.anim.TweenFrameSample
 import cc.joycreator.joybrush.core.anim.TweenScene
+import cc.joycreator.joybrush.core.doc.DocException
 import cc.joycreator.joybrush.core.doc.JbDocument
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
 
@@ -16,8 +17,9 @@ import cc.joycreator.joybrush.core.stroke.StrokeRecord
  * in-betweens are kept in a byte-budgeted cache for the next loop and freed on stop, on any edit (the document or the
  * line bookkeeping changing), on release and, without deleting dead names, when the graphics context is lost.
  *
- * Something the replay cannot draw (a wire, a turned watercolour wash, a tile board...) is refused ONCE per board and
- * drawing state with its sentence, and that board then plays its plain frames: never a wrong in-between.
+ * Something the replay cannot draw (a wire, a turned watercolour wash, a tile board...) is refused ONCE per slide (one
+ * frame into the next) and drawing state with its sentence, and that slide then plays its plain frame: never a wrong
+ * in-between. The clip's other slides still slide (ANIM-H: one bad slide used to stop them all, from the second loop on).
  */
 internal class TweenPreviews<U : Any>(
     private val lines: NativeLines,
@@ -57,7 +59,9 @@ internal class TweenPreviews<U : Any>(
         bytesOf = { it.textures.size * tileBytes }, release = { o -> o.textures.forEach(gpu::release) })
     private var stampDoc: JbDocument? = null
     private var stampRevision = Long.MIN_VALUE
-    private val refused = HashSet<String>()
+    /** The slides that cannot be drawn: (board, frame, next frame). */
+    private val refused = HashSet<Triple<String, String, String?>>()
+    private val saidWhy = HashSet<Pair<String, String>>()
     /** Grows on every [clear]: an in-between drawn across a clear belongs to nothing and is not kept. */
     private var clears = 0L
 
@@ -94,12 +98,14 @@ internal class TweenPreviews<U : Any>(
         cache.pin(keys)
         val merged = LinkedHashMap<Pair<String, String>, Map<Long, Int?>>()
         for ((key, entry) in keys.zip(samples.entries)) {
-            if (key.boardId in refused) continue
+            val slide = Triple(key.boardId, key.frameId, key.nextFrameId)
+            if (slide in refused) continue
             val overlay = cache.get(key) ?: try {
                 render(doc, entry.key, entry.value).also { cache.put(key, it) }
             } catch (e: Exception) {
-                refused += key.boardId
-                said += e.message ?: "This tween cannot be drawn yet; the clip plays its frames"
+                refused += slide
+                val why = e.message ?: "This tween cannot be drawn yet; the clip plays its frames"
+                if (saidWhy.add(key.boardId to why)) said += why
                 continue
             }
             merged.putAll(overlay.tiles)
@@ -120,10 +126,13 @@ internal class TweenPreviews<U : Any>(
     /**
      * Export (TWEEN-LIVE piece 4): draw one in-between without keeping or showing it, hand its tiles to [read] (texture or
      * null = empty, keyed by (layer, source cel) and tile), then free it. What is on screen is left exactly as it was.
+     * A slide [show] would refuse is a [DocException] in the same words, so the export can go on with the plain frame.
      */
     fun <R> renderOnce(doc: JbDocument, boardId: String, sample: TweenFrameSample,
                        read: (Map<Pair<String, String>, Map<Long, Int?>>) -> R): R {
-        val overlay = render(doc, boardId, sample)
+        val overlay = try { render(doc, boardId, sample) }
+            catch (e: StoppedWhileDrawing) { throw e }
+            catch (e: Exception) { throw DocException(e.message ?: "This tween cannot be drawn yet") }
         try { return read(overlay.tiles) } finally { overlay.textures.forEach(gpu::release) }
     }
 
@@ -145,9 +154,12 @@ internal class TweenPreviews<U : Any>(
         shown = emptyMap()
         cache.clear()
         refused.clear()
+        saidWhy.clear()
         stampDoc = null; stampRevision = Long.MIN_VALUE
         return had
     }
+
+    private class StoppedWhileDrawing : IllegalStateException("Playback stopped while an in-between was being drawn")
 
     private fun render(doc: JbDocument, boardId: String, sample: TweenFrameSample): Overlay {
         val before = clears
@@ -156,7 +168,7 @@ internal class TweenPreviews<U : Any>(
         // time a new one was drawn (Note 9 probe, 12-05). A stop during a draw is a fault: say so, keep nothing.
         if (clears != before) {
             overlay.textures.forEach(gpu::release)
-            throw IllegalStateException("Playback stopped while an in-between was being drawn")
+            throw StoppedWhileDrawing()
         }
         return overlay
     }

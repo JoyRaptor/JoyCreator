@@ -749,6 +749,8 @@ open class JoyBrushActivity : Activity() {
             var warnings: List<String> = emptyList()) : SaveDest()
         class BoardHandoff(val target: cc.joycreator.joybrush.androidkit.io.BoardExportRequest) : SaveDest() {
             var bundle: File? = null
+            /** What to tell the person about the sheet that was handed over (a slide shown as its frame). */
+            var warnings: List<String> = emptyList()
             /** A plain image board: handed over as its picture alone, not as a sheet with its json. */
             val image: Boolean get() = target.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS
         }
@@ -4223,6 +4225,7 @@ open class JoyBrushActivity : Activity() {
                                 if(destroyed) bundle.deleteRecursively() else { startActivity(go); overridePendingTransition(0,0) }
                             }
                         else startActivity(go)
+                        if(dest.warnings.isNotEmpty()) toast(dest.warnings.joinToString(". "))
                     }
                     else bundle?.deleteRecursively()
                 } else if (problem == null && dest is SaveDest.Working) {
@@ -4342,7 +4345,8 @@ open class JoyBrushActivity : Activity() {
                             sceneTweenTiles = if (dest.target.scene) sceneTweenTilesFor(contents) else null)
                         is SaveDest.BoardHandoff -> {
                             val shown = cc.joycreator.joybrush.androidkit.io.ExportPicture.asShown(contents)
-                            val tweens = tweenTilesFor(contents, dest.target.boardId)?.let { cc.joycreator.joybrush.androidkit.io.TweenExportRenderer(it) }
+                            val warned = linkedSetOf<String>()
+                            val tweens = tweenTilesFor(contents, dest.target.boardId)?.let { cc.joycreator.joybrush.androidkit.io.TweenExportRenderer(it) { w -> warned.add(w) } }
                             // For Studio, a new place for it: see-through, and the same again on its paper beside it.
                             val twin = dest.target.format == cc.joycreator.joybrush.core.chrome.BoardExportLayout.Format.STUDIO &&
                                 studioReturn == null && !contents.doc.paper.screenTransparent
@@ -4355,7 +4359,7 @@ open class JoyBrushActivity : Activity() {
                                 val png = on.files.first { it.file.name.endsWith(".png") }.file
                                 png.copyTo(File(prepared.directory, png.name.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER))
                             }
-                            dest.bundle=prepared.directory
+                            dest.bundle=prepared.directory; dest.warnings=warned.toList()
                         }
                     }
                     null

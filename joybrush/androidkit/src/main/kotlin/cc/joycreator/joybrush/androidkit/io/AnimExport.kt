@@ -10,12 +10,12 @@ import cc.joycreator.joybrush.core.export.AnimExport
 import cc.joycreator.joybrush.core.export.AnimExportPlan
 import cc.joycreator.joybrush.core.export.GifEncoder
 import cc.joycreator.joybrush.core.export.GifTiming
+import cc.joycreator.joybrush.core.export.GifWriter
 import cc.joycreator.joybrush.core.export.SpritePacker
 import cc.joycreator.joybrush.core.render.MAX_REGION_PX
 import cc.joycreator.joybrush.core.render.RegionException
 import cc.joycreator.joybrush.core.render.RegionRenderer
 import cc.joycreator.joybrush.core.render.TileSource
-import kotlin.math.floor
 
 // `JbContents`, `JbArchiveException` and `PngWriter` are all in THIS package, so they need no import.
 
@@ -153,38 +153,32 @@ object AnimExportRunner {
         if (plan.tweenSamples == null || tweenRenderer == null) {
             RegionRenderer.unsupportedContentReason(doc)?.let { throw JbArchiveException(it) }
         }
-        if (format == AnimFormat.GIF && plan.tweenSamples != null) gifTweenDelayCentiseconds(boardId, plan)
         checkRegionFits(boardId, plan.width, plan.height)
         checkExportFits(boardId, format, plan, cols)
         val paper = if (plan.tweenSamples == null && includePaper && !doc.paper.screenTransparent) checkedPaper(doc.paper.color) else null
         val renderer = if (plan.tweenSamples == null) CanvasPng.paperRendererFor(contents, includePaper, paperRenderer, onWarning) else null
 
-        // **THE LIST STAYS, AND IT IS NOT AN OVERSIGHT (Decision 3).** It reads like the obvious
-        // memory fix — hold every frame at once, encode as you go instead — and it would move no
-        // bytes. `GifEncoder` retains every frame's array by design (`PendingFrame` / `frames` at
-        // `GifEncoder.kt:413-415`, `frames.add(…)` at `:443`, read back in `finish()` at `:456`),
-        // so dropping this list frees REFERENCES and leaves every byte exactly where it is; and for
-        // the sheet `pack` is handed the whole list and allocates the whole sheet on top of it
-        // (`SpritePacker.kt:248`), so it needs it in one piece anyway. `GifEncoder.kt` is a
-        // JB-3.06a file and `SpritePacker.kt` a reviewed landed one, so a streaming entry point is
-        // not this row's to add — it is Question 2 of the JB-3.06c spec. What IS this row's is the
-        // budget above, which turns the board that would run out of memory into a sentence naming
-        // both numbers before a single frame exists.
+        // ONE CALL, ONE TRUTH. A textured paper is the floor of the stack now, not a sheet
+        // pasted over a transparent one, so a MULTIPLY layer multiplies the paper here exactly
+        // as it does on screen. The renderer is asked per frame in bounded blocks rather than
+        // once for the whole region, which costs a re-rasterisation per frame and buys back the
+        // region-sized paper array that used to sit beside every frame in `cells` — for a GIF
+        // that list holds the whole animation, so the saving is the larger of the two.
+        fun picture(i: Int): ByteArray = plan.tweenSamples?.get(i)?.let { sample ->
+            tweenRenderer!!.invoke(contents, sample, plan.rect, includePaper).also { checkTweenPixels(boardId, plan, it) }
+        } ?: RegionRenderer.render(
+            doc, tileSource(contents), plan.rect, plan.frameIds[i],
+            if (renderer == null) paper else null, renderer,
+        )
+
+        // A GIF too long to hold whole is drawn twice, a picture at a time (ANIM-H, 12-24): 300 frames of a 512 px clip
+        // were refused here. A sheet needs every cell at once, so it keeps its budget (checkExportFits).
+        if (format == AnimFormat.GIF && decodedPixels(format, plan, cols) > MAX_EXPORT_PX)
+            return listOf(gifFile(plan, streamedGif(plan, ::picture, onWarning, onFrame)))
+
         val cells = ArrayList<ByteArray>(plan.frameCount)
-        plan.frameIds.forEachIndexed { i, frameId ->
-            // ONE CALL, ONE TRUTH. A textured paper is the floor of the stack now, not a sheet
-            // pasted over a transparent one, so a MULTIPLY layer multiplies the paper here exactly
-            // as it does on screen. The renderer is asked per frame in bounded blocks rather than
-            // once for the whole region, which costs a re-rasterisation per frame and buys back the
-            // region-sized paper array that used to sit beside every frame in `cells` — for a GIF
-            // that list holds the whole animation, so the saving is the larger of the two.
-            val pixels = plan.tweenSamples?.get(i)?.let { sample ->
-                tweenRenderer!!.invoke(contents, sample, plan.rect, includePaper).also { checkTweenPixels(boardId, plan, it) }
-            } ?: RegionRenderer.render(
-                doc, tileSource(contents), plan.rect, frameId,
-                if (renderer == null) paper else null, renderer,
-            )
-            cells.add(pixels)
+        for (i in plan.frameIds.indices) {
+            cells.add(picture(i))
             onFrame(i + 1, plan.frameCount)
         }
 
@@ -314,28 +308,57 @@ object AnimExportRunner {
      * totals so the GIF lasts what the board plays, at most 50 drawings a second (a shorter drawing is
      * left out, with a warning in words), and a hold longer than a GIF delay can say written as the
      * same picture again rather than cut short. Each piece reaches the encoder as an exact multiple of
-     * 10 ms, so its own rounding leaves it as it is. Tween exposures keep their own check below.
+     * 10 ms, so its own rounding leaves it as it is. A tween's exposures go the same way (ANIM-H, 12-24):
+     * a quick one was refused outright where a plain clip of the same speed was not.
      */
     private fun gif(plan: AnimExportPlan, cells: List<ByteArray>, onWarning: (String) -> Unit = {}): AnimFile {
-        val encoder = GifEncoder(plan.width, plan.height, loop = plan.playMode == PlayMode.LOOP || plan.playMode == PlayMode.PING_PONG)
-        if (plan.tweenSamples != null) {
-            val delays = gifTweenDelayCentiseconds(plan.baseName, plan)
-            for (i in cells.indices) encoder.addFrame(cells[i], delays[i] * 10)
-        } else {
-            val order = when (plan.playMode) {
-                PlayMode.PING_PONG -> cells.indices.toList() + if (cells.size > 2) (cells.lastIndex - 1 downTo 1).toList() else emptyList()
-                else -> cells.indices.toList()
-            }
-            val timing = GifTiming.of(order, order.map { plan.delayMs[it] })
-            if (timing.dropped > 0) onWarning("A GIF shows at most 50 drawings a second, so ${timing.dropped} very short " +
-                "${if (timing.dropped == 1) "drawing was" else "drawings were"} left out of it; PNG frames keep every one")
-            for (piece in timing.pieces) encoder.addFrame(cells[piece.picture], piece.centiseconds * 10)
+        val encoder = GifEncoder(plan.width, plan.height, loops(plan))
+        for (piece in gifPieces(plan, onWarning)) encoder.addFrame(cells[piece.picture], piece.centiseconds * 10)
+        return gifFile(plan, encoder.finish())
+    }
+
+    /** The same file as [gif] without holding the pictures: each is drawn once for its colours and once to be written. */
+    private fun streamedGif(plan: AnimExportPlan, picture: (Int) -> ByteArray, onWarning: (String) -> Unit,
+                            onFrame: (Int, Int) -> Unit): ByteArray {
+        val pieces = gifPieces(plan, onWarning)
+        val pictures = pieces.map { it.picture }.distinct()
+        val total = pictures.size + pieces.size
+        var done = 0
+        val writer = GifWriter(plan.width, plan.height, loops(plan), STREAM_COLOURS)
+        for (i in pictures) { writer.count(picture(i)); onFrame(++done, total) }
+        var last = -1; var pixels = ByteArray(0)
+        for (piece in pieces) {
+            if (piece.picture != last) { pixels = picture(piece.picture); last = piece.picture }
+            writer.write(pixels, piece.centiseconds * 10)
+            checkGifSize(writer)
+            onFrame(++done, total)
         }
-        return AnimFile(
-            name = "${plan.baseName}.${AnimFormat.GIF.extension}",
-            mime = AnimFormat.GIF.mime,
-            bytes = encoder.finish(),
-        )
+        return writer.finish()
+    }
+
+    private fun loops(plan: AnimExportPlan) = plan.playMode == PlayMode.LOOP || plan.playMode == PlayMode.PING_PONG
+
+    private fun gifPieces(plan: AnimExportPlan, onWarning: (String) -> Unit): List<GifTiming.Piece> {
+        val each = plan.frameIds.indices.toList()
+        // A tween plan already holds its return leg, exposure by exposure.
+        val order = if (plan.playMode == PlayMode.PING_PONG && plan.tweenSamples == null && each.size > 2)
+            each + (each.lastIndex - 1 downTo 1) else each
+        val timing = GifTiming.of(order, order.map { plan.delayMs[it] })
+        if (timing.dropped > 0) onWarning("A GIF shows at most 50 drawings a second, so ${timing.dropped} very short " +
+            "${if (timing.dropped == 1) "drawing was" else "drawings were"} left out of it; PNG frames keep every one")
+        return timing.pieces
+    }
+
+    private fun gifFile(plan: AnimExportPlan, bytes: ByteArray) =
+        AnimFile(name = "${plan.baseName}.${AnimFormat.GIF.extension}", mime = AnimFormat.GIF.mime, bytes = bytes)
+
+    /** A streamed GIF's colour list is rounded past this many colours ([GifWriter]). */
+    internal const val STREAM_COLOURS = 1 shl 18
+
+    /** The file is built in memory: past the archive's own 64 MB it stops in words. */
+    internal fun checkGifSize(writer: GifWriter) {
+        if (writer.size > 64 * 1024 * 1024)
+            throw JbArchiveException("This GIF would be larger than 64 MB. Export a shorter range, or PNG frames")
     }
 
     /**
@@ -509,27 +532,6 @@ object AnimExportRunner {
         }
     }
 
-    private fun gifTweenDelayCentiseconds(boardId: String, plan: AnimExportPlan): List<Int> {
-        if (plan.delayMs.size != plan.frameIds.size || plan.delayMs.isEmpty()) {
-            throw DocException("board \"$boardId\" has an incomplete tween GIF timing plan")
-        }
-        val delays = ArrayList<Int>(plan.delayMs.size)
-        var elapsedMs = 0L
-        var previousCs = 0L
-        for (delay in plan.delayMs) {
-            elapsedMs += delay.toLong()
-            val boundaryCs = floor(elapsedMs / 10.0 + 0.5).toLong()
-            val delayCs = boundaryCs - previousCs
-            if (delayCs < 2L) throw DocException(
-                "board \"$boardId\" has tween exposures shorter than GIF's 20 ms minimum; export PNG frames to preserve their timing",
-            )
-            if (delayCs > 65_535L) throw DocException("board \"$boardId\" has a tween exposure too long for GIF; export PNG frames")
-            delays += delayCs.toInt()
-            previousCs = boundaryCs
-        }
-        return delays
-    }
-
     /**
      * The board's size, against the one budget the renderer has, in `Long` arithmetic.
      *
@@ -583,8 +585,8 @@ object AnimExportRunner {
      * each answer is a line of landed code rather than a preference:**
      *
      * - `GIF`: `frames * cellW * cellH`, because `GifEncoder` retains every frame's array by
-     *   design — `PendingFrame` / `frames` (`GifEncoder.kt:413-415`), `frames.add(…)` (`:443`),
-     *   read back in `finish()` (`:456`) — and `GifEncoder.kt` is not this row's to change.
+     *   design. Past [MAX_EXPORT_PX] the GIF is not refused but drawn a picture at a time
+     *   ([GifWriter], ANIM-H), so this is the choice between the two and not a limit.
      * - `PNG_SEQUENCE`: ONE cell, because `writeSequence` above renders, encodes and writes inside
      *   its loop and nothing accumulates. **This is why the count is not
      *   `frames * …` for every format: a 600-frame sequence runs in constant memory, and a rule
@@ -629,13 +631,14 @@ object AnimExportRunner {
      * and one remedy. **It does not name a control** (see *Do not*, R35).
      */
     private fun checkExportFits(boardId: String, format: AnimFormat, plan: AnimExportPlan, cols: Int) {
+        if (format != AnimFormat.SPRITE_SHEET) return // a sequence and a long GIF hold one picture at a time
         val px = decodedPixels(format, plan, cols)
         if (px > MAX_EXPORT_PX) {
             throw RegionException(
                 "board \"$boardId\" would hold $px pixels of picture at once for this " +
                     "${format.label} — ${plan.frameCount} frames of ${plan.width} by " +
                     "${plan.height} — and the most one export will hold is $MAX_EXPORT_PX. " +
-                    "Export a shorter range of it, or a smaller board.",
+                    "Export a shorter range of it, a smaller board, or PNG frames.",
             )
         }
     }

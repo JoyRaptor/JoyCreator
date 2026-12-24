@@ -39,7 +39,7 @@ data class SceneAnimExportPlan(val rect: RectPx, val fps: Float, val previews: L
                     val rateGcd=gcd(master,source)
                     val num=master/rateGcd; val den=source/rateGcd
                     var ticks=b.frames.sumOf { it.holdFrames.toLong() }
-                    if(BoardEnd.of(b.end)==BoardEnd.PING_PONG && b.frames.size>2) ticks += b.frames.subList(1,b.frames.lastIndex).sumOf { it.holdFrames.toLong() }
+                    if(BoardEnd.of(b.end)==BoardEnd.PING_PONG) ticks += cc.joycreator.joybrush.core.anim.PlaybackClock.pingPongBackTicks(b.frames)
                     val reduced=ticks/gcd(ticks,den)
                     val period=if(reduced > MAX_FRAMES/num) MAX_FRAMES+1L else reduced*num
                     val factor=period/gcd(cycle,period)

@@ -116,7 +116,11 @@ object RegionDocumentOps {
             layer.copy(cels = layer.cels + if (mode == NewFrame.LINK) emptyList() else if (mode == NewFrame.DUPLICATE) added else listOf(Cel(cel)),
                 regions = layer.regions.map { if (it.boardId == boardId) it.copy(frameCel = it.frameCel + (frameId to cel)) else it })
         }
-        val frames = board.frames.toMutableList().apply { add(index+1,Frame(frameId)) }
+        // A copy of a frame that slides into the next one takes over the slide (its hold and its tween): the copy is posed
+        // in between, and must go on into the next frame. For one plain tick it jumped there instead (ANIM-H, 12-24).
+        val source = board.frames[index]
+        val frame = if (mode != NewFrame.BLANK && source.tween && source.holdFrames > 1) source.copy(id = frameId) else Frame(frameId)
+        val frames = board.frames.toMutableList().apply { add(index+1,frame) }
         val next = doc.copy(layers = layers,boards = doc.boards.map {
             if (it.id == boardId) it.copy(frames = frames,currentFrameId = frameId) else it
         })

@@ -122,10 +122,10 @@ class SceneTweenExportTest {
         val doc = JbDocument(id = "d", name = "D", boards = listOf(board), layers = listOf(Layer("paint", "Paint", LayerKind.PAINT,
             sharedCelId = "shared", cels = listOf(Cel("shared")) + frames.map { Cel("c-${it.id}", tiles = listOf("0_0")) },
             regions = listOf(cc.joycreator.joybrush.core.doc.RegionFrames("clip", frames.associate { it.id to "c-${it.id}" })))))
-        // A hundred tiles shared by many frames: the test holds little, the export draws 300 pictures.
-        val colours = List(100) { solid(2 * it, 255 - 2 * it, 128) }
-        val c = JbContents(doc, frames.indices.associate { Triple("paint", "c-f$it", "0_0") to colours[it % 100] }, emptyMap())
-        val wanted = frames.indices.map { 2 * (it % 100) }
+        // A few tiles shared by many frames: the test holds little, the export draws 300 pictures. Colours a GIF keeps exactly.
+        val colours = List(25) { solid(8 * it, 248 - 8 * it, 128) }
+        val c = JbContents(doc, frames.indices.associate { Triple("paint", "c-f$it", "0_0") to colours[it % 25] }, emptyMap())
+        val wanted = frames.indices.map { 8 * (it % 25) }
         fun reds(gif: ByteArray): List<Int> = ImageIO.createImageInputStream(ByteArrayInputStream(gif)).use { input ->
             val reader = ImageIO.getImageReadersByFormatName("gif").next()
             try { reader.input = input; (0 until reader.getNumImages(true)).map { reader.read(it).getRGB(9, 9) shr 16 and 0xFF } } finally { reader.dispose() }

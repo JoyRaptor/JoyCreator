@@ -2,6 +2,7 @@ package cc.joycreator.joybrush.core.anim
 
 import cc.joycreator.joybrush.core.doc.AnimOps
 import cc.joycreator.joybrush.core.doc.Board
+import cc.joycreator.joybrush.core.doc.Frame
 
 /** How a board plays once it reaches the end of its range. ONCE stops on the last frame (a clip's "hold"). */
 enum class PlayMode {
@@ -66,7 +67,6 @@ class PlaybackClock(
     private val rangeTicks: Long
     private val currentFrames = board.frames
     private val rangeStartMs: Double
-    private val backSpanMs: Double
     private val cycleMs: Double
     private val backTicks: Long
     private val cycleTicks: Long
@@ -123,17 +123,14 @@ class PlaybackClock(
         // SECOND frame's start. On four frames that is D (for one instant, the seam) then C then B,
         // which is the spec's `A B C D C B`. Reaching only as far back as the second-to-last frame's
         // start drops a whole frame and gives `A B C D B`.
-        if (count >= 3) {
-            backSpanMs = rangeStarts[count - 1] - rangeStarts[1]
-            backTicks = rangeTickStarts[count - 1] - rangeTickStarts[1]
-            cycleMs = rangeMs + backSpanMs
-            cycleTicks = rangeTicks + backTicks
-        } else {
-            backSpanMs = 0.0
-            backTicks = 0L
-            cycleMs = rangeMs
-            cycleTicks = rangeTicks
-        }
+        //
+        // A FIRST FRAME THAT SLIDES into the second is walked back over too (ANIM-H, 12-24): its in-betweens are pictures
+        // between the two ends like any interior frame, and without them the clip jumped from B straight to A. Only
+        // [exposureAt] shows them; the frame itself (its tick 0) is the next cycle's start.
+        backTicks = pingPongBackTicks(board.frames.subList(lo, hi + 1))
+        cycleTicks = rangeTicks + backTicks
+        val interiorTicks = if (count >= 3) rangeTickStarts[count - 1] - rangeTickStarts[1] else 0L
+        cycleMs = rangeMs + (if (count >= 3) rangeStarts[count - 1] - rangeStarts[1] else 0.0) + (backTicks - interiorTicks) * 1000.0 / fps
     }
 
     /**
@@ -162,7 +159,7 @@ class PlaybackClock(
      *
      * On a PING_PONG return leg, the forward source frames are replayed in reverse order, excluding
      * the two endpoints: for `A B C D`, one integer cycle is `A B ... D C ... B`, then it wraps to
-     * `A`. A reverse
+     * `A`. An `A` that slides into `B` is slid back over as well, down to its tick 1. A reverse
      * sample keeps its normal forward successor and counts its within-hold offset down from `n-1`
      * through `0`; it does not invent a reverse tween target. A range's last source never targets a
      * frame outside that range, except LOOP, where it targets the range's first frame.
@@ -188,33 +185,27 @@ class PlaybackClock(
         val reverse: Boolean
         when (mode) {
             PlayMode.PING_PONG -> {
-                if (count < 3) {
-                    val phase = absoluteTick % rangeTicks
+                val phase = absoluteTick % cycleTicks
+                if (phase < rangeTicks) {
                     slot = slotForTick(phase)
                     offset = phase - rangeTickStarts[slot]
                     reverse = false
                 } else {
-                    val phase = absoluteTick % cycleTicks
-                    if (phase < rangeTicks) {
-                        slot = slotForTick(phase)
-                        offset = phase - rangeTickStarts[slot]
-                        reverse = false
-                    } else {
-                        var remaining = phase - rangeTicks
-                        var found = 1
-                        for (k in count - 2 downTo 1) {
-                            val hold = rangeTickStarts[k + 1] - rangeTickStarts[k]
-                            if (remaining < hold) {
-                                found = k
-                                break
-                            }
-                            remaining -= hold
+                    var remaining = phase - rangeTicks
+                    // Slot 0 is reached only when the first frame slides, and never at its own tick 0.
+                    var found = 0
+                    for (k in count - 2 downTo 1) {
+                        val hold = rangeTickStarts[k + 1] - rangeTickStarts[k]
+                        if (remaining < hold) {
+                            found = k
+                            break
                         }
-                        slot = found
-                        val hold = rangeTickStarts[slot + 1] - rangeTickStarts[slot]
-                        offset = hold - 1L - remaining
-                        reverse = true
+                        remaining -= hold
                     }
+                    slot = found
+                    val hold = rangeTickStarts[slot + 1] - rangeTickStarts[slot]
+                    offset = hold - 1L - remaining
+                    reverse = true
                 }
             }
             PlayMode.LOOP -> {
@@ -468,11 +459,22 @@ class PlaybackClock(
     private fun cleanElapsed(elapsedMs: Double): Double =
         if (!elapsedMs.isFinite() || elapsedMs < 0.0) 0.0 else elapsedMs
 
-    private companion object {
-        const val MIN_SPEED = 0.1f
-        const val MAX_SPEED = 4f
+    companion object {
+        /**
+         * The ticks a ping-pong pass over [range] adds on its way back: every frame between the two ends, and the slide
+         * out of the first frame when it tweens. The one answer for the player and for every export's length.
+         */
+        fun pingPongBackTicks(range: List<Frame>): Long {
+            if (range.size < 2) return 0L
+            val first = range.first()
+            return range.subList(1, maxOf(1, range.lastIndex)).sumOf { it.holdFrames.toLong() } +
+                if (first.tween && first.holdFrames > 1) first.holdFrames - 1L else 0L
+        }
+
+        private const val MIN_SPEED = 0.1f
+        private const val MAX_SPEED = 4f
 
         /** How far inside the end an ONCE clock parks, in ms. See [positionOf]. */
-        const val END_EPSILON_MS = 1.0e-6
+        private const val END_EPSILON_MS = 1.0e-6
     }
 }

@@ -671,17 +671,13 @@ class AnimExportTest {
         assertEquals(1, accepted.size, "the exact-cap GIF is ACCEPTED, so the comparison is `<=`")
         assertEquals(256, rendered, "and every one of its 256 frames really was rendered")
 
+        // ANIM-H (12-24): one frame more is no longer refused. It is drawn twice, a picture at a time, so it holds one.
         rendered = 0
-        val e = assertFailsWith<RegionException> {
-            AnimExportRunner.encodeOne(
-                AnimFormat.GIF, overGif, BOARD, plan(overGif), false, onFrame = { _, _ -> rendered++ },
-            )
-        }
-        val message = e.message ?: ""
-        assertTrue(message.contains(BOARD), "the sentence names the board: $message")
-        assertTrue(message.contains("16842752"), "and what it would have held: $message")
-        assertTrue(message.contains("16777216"), "and what the most is: $message")
-        assertEquals(0, rendered, "and it was refused BEFORE the first frame")
+        val streamed = AnimExportRunner.encodeOne(
+            AnimFormat.GIF, overGif, BOARD, plan(overGif), false, onFrame = { _, _ -> rendered++ },
+        ).single()
+        assertEquals(257 * 2, rendered, "every frame drawn for its colours, then to be written")
+        assertEquals(257, cc.joycreator.joybrush.core.export.GifImport.decode(streamed.bytes).frames.size)
 
         // **AND THE SAME BOUNDARY FOR THE SHEET, WHICH IS THE ONLY FORMAT WITH A SECOND TERM.**
         // 7 frames of 1024 by 1024 is `7 * 1_048_576 + (3 * 1024) * (3 * 1024)` = 7 340_032 +
@@ -832,8 +828,7 @@ class AnimExportTest {
         //   = **85 983 232**. Reporting the frames term alone here would UNDERSTATE the need by
         //   half, and that understatement is the exact defect the second term exists to prevent.
         var rendered = 0
-        val refusals = listOf(
-            AnimFormat.GIF to 41_943_040L,
+        val refusals = listOf( // a GIF that long is drawn a picture at a time since ANIM-H (12-24)
             AnimFormat.SPRITE_SHEET to 85_983_232L,
         )
         for ((format, held) in refusals) {

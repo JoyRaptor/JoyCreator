@@ -585,6 +585,8 @@ public final class StudioSoundDeskTest {
             onMain(() -> assertTrue("the transcript's own button marks them", desk(a).focus().finding()));
             seek(a, 4200);
             Thread.sleep(1200);
+            shot(p, "6-word-lit");
+            onMain(() -> assertEquals("the word under the playhead is lit", 6, t.getActiveIndex()));
             onMain(() -> {   // a paragraph parted: the name stays on every word, and it is one Undo
                 a.findViewById(R.id.transcript_break).performClick();
                 Transcript w = timeline(a).getAudioClips().get(0).getTranscript();

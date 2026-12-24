@@ -15009,7 +15009,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             previewHandlesOverlay.setPlayheadMs(overlayMs);
         }
         if (pickController != null) pickController.playheadMoved();
-        if (soundDesk != null) soundDesk.playheadMoved();
         // M-COMP-1: same playhead tick drives the IMAGE-track preview surface (scrub +
         // live playback both flow through this one method — PLAN §3.2 scope item 5).
         if (layerImageOverlay != null) {
@@ -34950,6 +34949,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void setTextOverlayPlayhead(long ms) {
         refreshMarkerChips();
+        if (soundDesk != null) soundDesk.playheadMoved();   // here, so also where there are only sounds and no film ticks
         ms = overlayClockMs(ms);
         // Each surface gates on its OWN visibility. The per-tick caller used to gate both
         // on the ABOVE layer's, which would starve the below one whenever the above was

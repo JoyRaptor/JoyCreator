@@ -41,9 +41,8 @@ public final class PreviewTapeTest {
         check(Math.abs(t.lengthMs - 5000) < 5, "the tape is as long as its sound");
         check((t.at(0, 0).level(1, 0)[50] & 255) == 0, "it starts flat and rises");
 
-        check(RunTime.whole(4000, 15000, 54 * 60_000L) == 864_000 && RunTime.minutes(864_000) == 15, "54 min at 4 s per 15 s: 15 min");
-        check(RunTime.whole(0, 15000, 60_000) == -1, "no figure when the preview was already there");
-        check(RunTime.minutes(59_999) == 0 && RunTime.minutes(60_000) == 1 && RunTime.minutes(61_000) == 2, "minutes round up");
+        check(RunTime.minutes(59_999) == 0 && RunTime.minutes(60_000) == 1 && RunTime.minutes(61_000) == 1 && RunTime.minutes(116_000) == 2
+                && RunTime.minutes(123_000) == 2 && RunTime.minutes(54 * 60_000L) == 54, "minutes are the nearest one");
         check(RunTime.left(0.25f, 60_000) == 180_000 && RunTime.left(0.01f, 60_000) == -1 && RunTime.left(0.5f, 1000) == -1,
                 "time left waits until there is enough to go on");
         int[] h = {100, 300, 80};

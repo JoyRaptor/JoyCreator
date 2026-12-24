@@ -1569,7 +1569,7 @@ public class ExportService extends Service {
                         : getString(R.string.faditor_export_error, "something went wrong. Try again")))
                 .setOngoing(false)
                 .setAutoCancel(true)
-                .setContentIntent(openEditorPendingIntent())   // it had no tap: the editor's window has Retry
+                .setContentIntent(openEditorPendingIntent(false))   // it had no tap: the editor's window has Retry (a room film: its room)
                 .build();
 
         if (notificationManager != null) {

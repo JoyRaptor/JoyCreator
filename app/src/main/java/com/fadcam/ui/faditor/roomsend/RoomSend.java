@@ -43,8 +43,8 @@ public final class RoomSend {
 
     /** What a VisLab look moves with when the project has no sound: the room's song (null uri = the demo song asset). */
     public static final class Song {
-        @Nullable final Uri uri;
-        @NonNull final String asset, label;
+        @Nullable public final Uri uri;
+        @NonNull public final String asset, label;
 
         public Song(@Nullable Uri uri, @NonNull String asset, @NonNull String label) {
             this.uri = uri;

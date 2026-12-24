@@ -283,5 +283,6 @@
     <string name="vl_share_use_demo">Demo song</string>
     <string name="vl_share_failed_title">The video wasn\'t made</string>
     <string name="vl_share_failed">Something went wrong while making it. Your look and your song are fine; try again.</string>
+    <string name="vl_share_song_gone">“%1$s” can\'t be read any more. It may have been moved or deleted. Pick a song and the video is made with that one.</string>
     <string name="vl_share_full">The phone is too full to keep it. Free up some space and try again.</string>
 </resources>

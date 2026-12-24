@@ -300,7 +300,15 @@ final class ShareVideo {
                 File[] old = dir.listFiles();
                 if (old != null) for (File f : old) //noinspection ResultOfMethodCallIgnored
                     f.delete();                            // (one video at a time: whatever is there is finished with)
-                AudioClip music = RoomSend.songClip(app, dir, song);
+                AudioClip music;
+                try {
+                    music = RoomSend.songClip(app, dir, song);
+                } catch (Exception e) {
+                    if (song.uri == null || ExportFailureCause.classify(e.getClass().getName(), String.valueOf(e)) == ExportFailureCause.STORAGE_FULL) throw e;
+                    FLog.w(TAG, "the song cannot be read", e);
+                    MAIN.post(this::songGone);
+                    return;
+                }
                 String path = music.getSourceUri().getPath();
                 songCopy = path == null ? null : new File(path);
                 // only the piece goes in: asked for a range, the export draws the whole song first and cuts it after
@@ -516,6 +524,21 @@ final class ShareVideo {
         int say = cause == ExportFailureCause.STORAGE_FULL ? R.string.vl_share_full : R.string.vl_share_failed;
         StudioDialog.builder(up).kind(DialogKind.ERROR_EXPORT).setTitle(R.string.vl_share_failed_title).setMessage(say)
                 .setPositiveButton(android.R.string.ok, null).show();
+    }
+
+    /** The song was moved or deleted since it was picked: trying again would never work, another song does. */
+    private void songGone() {
+        Room r = cardRoom;                                 // (null: put away, the room may be gone)
+        Activity on = cardOn;
+        end();
+        if (stopped) return;
+        Activity up = on != null && !on.isFinishing() && !on.isDestroyed() ? on : JoyToast.resumedActivity();
+        if (up == null) return;
+        AlertDialog.Builder b = StudioDialog.builder(up).kind(DialogKind.ERROR_EXPORT).setTitle(R.string.vl_share_failed_title)
+                .setMessage(up.getString(R.string.vl_share_song_gone, song.label));
+        if (up == on && r != null) b.setPositiveButton(R.string.vl_share_pick_song, (d, w) -> r.pickSong()).setNegativeButton(android.R.string.cancel, null);
+        else b.setPositiveButton(android.R.string.ok, null);
+        b.show();
     }
 
     /** Told here: Studio does not tell it again when it next opens. */

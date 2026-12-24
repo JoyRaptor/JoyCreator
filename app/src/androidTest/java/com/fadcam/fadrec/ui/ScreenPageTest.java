@@ -136,7 +136,8 @@ public class ScreenPageTest extends HoverCase {
         sleep(5000);
         assertEquals("one take", 1, mine().size());
         MediaMetadataRetriever r = new MediaMetadataRetriever();
-        r.setDataSource(mine().iterator().next().getAbsolutePath());
+        File film = PageTouch.aside(mine().iterator().next());      // as recorded it says it lasts 0, and gives its first picture for any moment
+        r.setDataSource(film.getAbsolutePath());
         Bitmap saved = r.getFrameAtTime(4_000_000L, MediaMetadataRetriever.OPTION_CLOSEST);
         // The emulator's own pictures come in whole blocks of sixteen; the film's true size is in its header.
         boolean lies = "90".equals(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
@@ -153,10 +154,11 @@ public class ScreenPageTest extends HoverCase {
         boolean black = sides ? black(saved, saved.getWidth() / 50, saved.getHeight() / 4) : black(saved, saved.getWidth() / 2, saved.getHeight() / 100);
         if (bars != black) {
             wrong.add(what + ": the page says " + said + ", black there in the film: " + black);
-            java.nio.file.Files.copy(mine().iterator().next().toPath(), new File(rig.app.getFilesDir(), "avatar-emu/hover/screen_" + what + "_"
+            java.nio.file.Files.copy(film.toPath(), new File(rig.app.getFilesDir(), "avatar-emu/hover/screen_" + what + "_"
                     + System.currentTimeMillis() % 100_000 + ".film").toPath());      // to look at; not called .mp4
             PageTouch.save(rig.app.getFilesDir(), "screen_" + what + "_as_it_was", screen);
         }
+        film.delete();
         for (File f : mine()) f.delete();
     }
 

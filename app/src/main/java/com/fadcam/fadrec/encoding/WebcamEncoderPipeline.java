@@ -368,6 +368,11 @@ public class WebcamEncoderPipeline {
                 if (isStopped || !isRecording) {
                     return;
                 }
+                if (resting != clock.isPaused()) {
+                    resting = !resting;
+                    RecordingClock.rest(videoEncoder, resting);
+                    if (!resting) askForWhole();
+                }
                 drainVideoEncoder(false);
                 if (isRecording && !isStopped) {
                     videoEncodingHandler.postDelayed(this, 10);
@@ -380,6 +385,8 @@ public class WebcamEncoderPipeline {
     private long soundRunUpUs;
     /** Pictures were left out in a pause: what follows them can be shown only from the next whole one on. */
     private boolean needsWhole;
+    /** The encoder was told to take no pictures: the take is paused. */
+    private boolean resting;
 
     private void askForWhole() {
         try {

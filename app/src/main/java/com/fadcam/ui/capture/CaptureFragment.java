@@ -464,8 +464,32 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         else enter();
     }
 
+    /** DOC-1v: a document asked to be filmed: Capture comes up in Camera mode, not the one last used. */
+    private static boolean filming;
+
+    /** "Film this" on a document: the Capture screen, its teleprompter open on {@code rel}. */
+    public static void film(@NonNull android.app.Activity a, @NonNull String rel) {
+        Prompter.ready(a, rel);
+        filming = true;
+        if (a instanceof com.fadcam.MainActivity) {
+            ((com.fadcam.MainActivity) a).openCaptureFromOverlay();
+            return;
+        }
+        a.startActivity(new android.content.Intent(a, com.fadcam.MainActivity.class)
+                .putExtra("navigate_to_tab", 0)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+    }
+
     private void enter() {
         Context c = requireContext();
+        if (filming) {
+            filming = false;
+            if (mode != Mode.CAMERA && CaptureRule.canSwitchMode(anyLive())) {
+                if (mode == Mode.AUDIO && voice != null) voice.onHidden();
+                mode = Mode.CAMERA;
+                prefs.sharedPreferences.edit().putString(PREF_MODE, mode.key).apply();
+            }
+        }
         camera.register(c);
         screen.register(c);
         hintShownThisVisit = false;

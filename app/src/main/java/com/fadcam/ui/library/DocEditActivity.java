@@ -51,6 +51,8 @@ public final class DocEditActivity extends AppCompatActivity {
 
     /** The document's path in the Joy Creator folder ("Scripts/Intro.md"). */
     public static final String EXTRA_PATH = "doc_path";
+    /** DOC-1v: the heading to open at, and the document whose link led here (Back goes there). */
+    private static final String EXTRA_HEADING = "doc_heading", EXTRA_FROM = "doc_from", STATE_AT = "read_at";
 
     private static final long AUTOSAVE_MS = 2500;
 
@@ -77,6 +79,17 @@ public final class DocEditActivity extends AppCompatActivity {
         return new Intent(c, DocEditActivity.class).putExtra(EXTRA_PATH, rel);
     }
 
+    /** A note a link in {@code from} names: the same screen on top of that one, which keeps its place. */
+    static Intent linked(@NonNull Context c, @NonNull String rel, @Nullable String heading, @NonNull String from) {
+        return intent(c, rel).putExtra(EXTRA_HEADING, heading).putExtra(EXTRA_FROM, from);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle out) {
+        super.onSaveInstanceState(out);
+        if (reading && reader != null) out.putFloat(STATE_AT, reader.progress());
+    }
+
     @Override
     protected void onCreate(@Nullable Bundle saved) {
         super.onCreate(saved);
@@ -94,7 +107,9 @@ public final class DocEditActivity extends AppCompatActivity {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(dp(6), dp(6), dp(10), dp(6));
-        TextView back = icon("arrow_back", getString(R.string.doc_edit_back));
+        String from = getIntent().getStringExtra(EXTRA_FROM);
+        TextView back = icon("arrow_back", from == null ? getString(R.string.doc_edit_back)
+                : getString(R.string.doc_link_back, FileKind.baseOf(Placement.nameOf(from))));
         back.setOnClickListener(v -> leave());
         bar.addView(back, new LinearLayout.LayoutParams(dp(44), dp(44)));
         TextView title = LibraryViews.line(this, 16f, Studio.INK, false, Type.SEMIBOLD);
@@ -103,7 +118,18 @@ public final class DocEditActivity extends AppCompatActivity {
         title.setText(rel == null ? "" : Placement.nameOf(rel));
         LinearLayout.LayoutParams tLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         tLp.setMarginStart(dp(4));
-        bar.addView(title, tLp);
+        if (from == null) bar.addView(title, tLp);
+        else {                                                          // came here by a link: say from where, Back returns there
+            LinearLayout names = new LinearLayout(this);
+            names.setOrientation(LinearLayout.VERTICAL);
+            names.addView(title);
+            TextView came = LibraryViews.line(this, 11f, Studio.INK_FAINT, false, Type.MEDIUM);
+            came.setSingleLine(true);
+            came.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            came.setText(getString(R.string.doc_link_from, FileKind.baseOf(Placement.nameOf(from))));
+            names.addView(came);
+            bar.addView(names, tLp);
+        }
         state = LibraryViews.line(this, 11f, Studio.INK_FAINT, true, Type.MEDIUM);
         state.setText(R.string.doc_edit_opening);
         bar.addView(state);
@@ -147,6 +173,10 @@ public final class DocEditActivity extends AppCompatActivity {
         body.addView(scroll);
         reader = new DocReadView(this);
         reader.setVisibility(View.GONE);
+        DocLinks links = new DocLinks(this, rel == null ? "" : rel, reader);
+        reader.onLink(links::follow);
+        if (saved != null) reader.beginAt(saved.getFloat(STATE_AT, -1f));
+        else reader.beginAt(getIntent().getStringExtra(EXTRA_HEADING));
         body.addView(reader);
         root.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         reading = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_READ, false);
@@ -227,6 +257,7 @@ public final class DocEditActivity extends AppCompatActivity {
 
     /** Back: the words are kept in the app first, which is quick; only when nowhere will take them is the person asked. */
     private void leave() {
+        if (reading && reader.goBack()) return;                          // DOC-1v: a heading link was followed: back to it first
         if (!loaded || opened == null || opened.body.equals(words.getText().toString())
                 || drafts().keep(rel, words.getText().toString())) { finish(); return; }
         leaveWhenSaved = true;

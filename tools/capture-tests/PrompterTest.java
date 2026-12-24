@@ -32,6 +32,7 @@ public final class PrompterTest {
         motion();
         place();
         shapes();
+        hebrew();
         take();
         stripAnywhere();
         System.out.println((run - failed) + "/" + run + " teleprompter checks passed");
@@ -52,8 +53,84 @@ public final class PrompterTest {
         DocStyle st = look.style(400f);
         DocLayout layout = DocLayout.of(MdParser.parse(md.toString()), 400f, st, look.measurer(FAKE));
         PrompterWords w = PrompterWords.of(layout, st.base);
-        w.measure(FAKE);
+        w.measure(FAKE, 400f);
         return w;
+    }
+
+    private static PrompterWords words(String md, float room) {
+        DocStyle st = DocLooks.cleanDark().style(4000f);
+        PrompterWords w = PrompterWords.of(DocLayout.of(MdParser.parse(md), 4000f, st, DocLooks.cleanDark().measurer(FAKE)), st.base);
+        w.measure(FAKE, room);
+        return w;
+    }
+
+    /**
+     * The ticker's pieces from left to right as they stand, pieces that touch written together. A Hebrew piece is written
+     * here as typed; it is drawn right to left as a whole, so a full stop typed after it shows at its left.
+     */
+    private static String seen(PrompterWords w) {
+        Integer[] at = new Integer[w.count()];
+        for (int i = 0; i < at.length; i++) at[i] = i;
+        java.util.Arrays.sort(at, (p, q) -> Float.compare(w.viewX(p, 0f, 0f), w.viewX(q, 0f, 0f)));
+        StringBuilder sb = new StringBuilder();
+        float end = Float.NaN;
+        for (int i : at) {
+            float x = w.viewX(i, 0f, 0f);
+            if (sb.length() > 0) {
+                check(x > end - 0.01f, "words never lie over each other (" + w.words[i] + ")");
+                if (x > end + 0.01f) sb.append(x > end + 10.01f ? "   " : " ");
+            }
+            sb.append(w.words[i]);
+            end = x + w.width(i);
+        }
+        return sb.toString();
+    }
+
+    private static void sees(String md, float room, boolean flowsRight, String want) {
+        PrompterWords w = words(md, room);
+        String got = seen(w);
+        check(got.equals(want), "ticker, left to right: want <" + want + "> got <" + got + ">");
+        check(w.flowsRight() == flowsRight, "the ticker runs the way its script reads: " + md);
+        for (int i = 0; i < w.count(); i++) {
+            check(w.wordAtTicker(w.tickerScroll(i)) == i, "each word has its own turn at the reading point, in reading order (" + w.words[i] + ")");
+        }
+    }
+
+    private static final String SHALOM = "\u05E9\u05DC\u05D5\u05DD", OLAM = "\u05E2\u05D5\u05DC\u05DD", OR = "\u05D0\u05D5\u05E8",
+            GADOL = "\u05D2\u05D3\u05D5\u05DC", TOV = "\u05D8\u05D5\u05D1";
+
+    /** DOC-1v: Hebrew on the ticker, alone and with English inside or around it. */
+    private static void hebrew() {
+        float wide = 1000f;
+        sees("One two **three**, four", wide, false, "One two three, four");
+        sees("Say " + SHALOM + " " + OLAM + " now", wide, false, "Say " + OLAM + " " + SHALOM + " now");
+        sees("The words " + OR + " " + GADOL + ".", wide, false, "The words " + GADOL + " " + OR + ".");
+        sees("The light (" + OR + " " + TOV + ") was", wide, false, "The light (" + TOV + " " + OR + ") was");
+        // a Hebrew script runs the other way: its first word is at the right, its full stop goes with its last word
+        sees(SHALOM + " " + OLAM + " " + OR + ".", wide, true, OR + ". " + OLAM + " " + SHALOM);
+        sees(SHALOM + ", " + OLAM + "!", wide, true, OLAM + "! " + SHALOM + ",");
+        // English and numbers inside Hebrew keep their own order
+        sees(SHALOM + " Joy Creator 2 " + OLAM, wide, true, OLAM + " Joy Creator 2 " + SHALOM);
+        sees(SHALOM + " 25 " + OLAM + " 3.5", wide, true, "3.5 " + OLAM + " 25 " + SHALOM);
+        // a mark inside a word (bold on half of it) does not pull it apart
+        sees("**" + SHALOM + "**, " + OLAM, wide, true, OLAM + " ," + SHALOM);
+        // a paragraph in the other direction, between two
+        sees("Before it\n\n" + SHALOM + " " + OLAM + ".\n\nAnd after it all", wide, false,
+                "Before it " + OLAM + ". " + SHALOM + " And after it all");
+        sees(SHALOM + " " + OLAM + " " + GADOL + "\n\nLight was good\n\n" + OR + " " + TOV, wide, true,
+                TOV + " " + OR + " Light was good " + GADOL + " " + OLAM + " " + SHALOM);
+        // Hebrew too long to see at once is folded like lines on a page: each part read right to left, parts in reading order
+        sees("Read all this with care now: " + SHALOM + " " + OLAM + " " + OR + " " + GADOL + " " + TOV + " and go on", 100f, false,
+                "Read all this with care now: " + OLAM + " " + SHALOM + "   " + GADOL + " " + OR + "   " + TOV + " and go on");
+
+        PrompterWords w = words("Say " + SHALOM + " " + OLAM + " now", wide);
+        check(w.words[1].equals(SHALOM) && w.words[2].equals(OLAM), "words keep their reading order whatever side they stand on");
+        check(!w.rtl(0) && w.rtl(1) && w.rtl(2) && !w.rtl(3), "Hebrew words are drawn right to left, English ones left to right");
+        check(w.viewX(0, 0f, 200f) == 200f && w.viewX(0, 30f, 200f) == 170f, "English words come from the right");
+        PrompterWords h = words(SHALOM + " " + OLAM, wide);
+        check(h.viewX(0, 0f, 200f) == 160f && h.viewX(0, 30f, 200f) == 190f, "Hebrew words come from the left, the first right of the rest");
+        PrompterWords none = words("", wide);
+        check(none.count() == 0 && !none.flowsRight() && none.tickerMax() == 0f, "an empty script is no trouble");
     }
 
     /** DOC-1f B3: switching between the column and the top ticker keeps the same word at the reading point. */

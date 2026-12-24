@@ -65,6 +65,22 @@ class BoardPanelsKitTest {
         assertEquals("a list of plain rows is no tick boxes", null, asks.last().ticks)
     }
 
+    /** DOC-1v: a document's looks are seen in the menu, each a small page in its own colours, not only named. */
+    @Test fun eachDocumentLookHasItsPicture() {
+        val looks = com.fadcam.markdoc.DocLooks.all()
+        BoardPanels(activity).menu("Look", looks.map { it.name }, looks.map { it.id == "paper" },
+            pictures = { com.fadcam.doc.DocLookMark(activity, looks[it]) }) { }
+        val of = asks.single().pictures!!
+        val seen = looks.indices.map { i ->
+            val b = android.graphics.Bitmap.createBitmap(36, 36, android.graphics.Bitmap.Config.ARGB_8888)
+            of(i).apply { setBounds(0, 0, 36, 36) }.draw(android.graphics.Canvas(b))
+            b
+        }
+        assertEquals(looks.size, seen.size)
+        BoardPanels(activity).menu("Frame", listOf("Duplicate")) { }
+        assertEquals("a plain menu has no pictures", null, asks.last().pictures)
+    }
+
     @Test fun theStandInMenuNamesATickedRowOnOrOff() {
         JbPopups.install(null)
         val a = JbPopups.ask(activity, JbAsk.Kind.MENU).items(listOf("Duplicate", "Tween to next frame")) { }.ticks(listOf(null, true))

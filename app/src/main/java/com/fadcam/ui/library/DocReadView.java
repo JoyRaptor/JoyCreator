@@ -38,13 +38,29 @@ public final class DocReadView extends android.view.View {
     @NonNull private com.fadcam.doc.DocPictures pictures = com.fadcam.doc.DocPictures.NONE;
     private int laidOutWidth = -1;
     private float scroll;
+    /** DOC-1v: a finger on a link's words; the places heading links left, newest last; where to begin, once laid out. */
+    @Nullable private java.util.function.Consumer<String> links;
+    private final java.util.ArrayDeque<Float> left = new java.util.ArrayDeque<>();
+    @Nullable private String toHeading;
+    private float startAt = -1f;
 
     public DocReadView(@NonNull Context c) {
         super(c);
         fling = new OverScroller(c);
         gestures = new GestureDetector(c, new GestureDetector.SimpleOnGestureListener() {
+            private boolean stopping;
+
             @Override public boolean onDown(@NonNull MotionEvent e) {
+                stopping = !fling.isFinished();
                 fling.forceFinished(true);
+                return true;
+            }
+
+            @Override public boolean onSingleTapUp(@NonNull MotionEvent e) {
+                String link = stopping ? null : linkAt(e.getX(), e.getY());        // a finger that stops a rolling page follows nothing
+                if (link == null || links == null) return false;
+                playSoundEffect(android.view.SoundEffectConstants.CLICK);
+                links.accept(link);
                 return true;
             }
 
@@ -59,6 +75,60 @@ public final class DocReadView extends android.view.View {
                 return true;
             }
         });
+    }
+
+    /** Told the target of a tapped link, as written in the document. */
+    public void onLink(@NonNull java.util.function.Consumer<String> l) {
+        links = l;
+    }
+
+    @Nullable
+    private String linkAt(float x, float y) {
+        DocPage p = page;
+        if (p == null) return null;
+        float d = getResources().getDisplayMetrics().density;
+        synchronized (p.measurer) {                                    // strips are painted ahead on another thread with it
+            return com.fadcam.markdoc.DocHit.linkAt(p.layout, p.measurer, x - 16f * d, y + scroll, 8f * d);
+        }
+    }
+
+    /** Open at this heading (kept until the page is laid out). */
+    public void beginAt(@Nullable String heading) {
+        toHeading = heading;
+    }
+
+    /** Open this far down, 0 to 1 (the screen was made anew: a turned phone, or Android put it away meanwhile). */
+    public void beginAt(float progress) {
+        startAt = progress;
+    }
+
+    /** Go to a heading by its words, remembering the place left; false when the page has none like it. */
+    public boolean goToHeading(@NonNull String heading) {
+        int i = headingLike(heading);
+        if (i < 0) return false;
+        fling.forceFinished(true);
+        left.addLast(scroll);
+        scrollTo(DocScroll.toHeading(page.layout, getHeight(), i));
+        FLog.i(TAG, "at heading " + page.layout.headings.get(i).text);
+        return true;
+    }
+
+    private int headingLike(String heading) {
+        if (page == null) return -1;
+        java.util.List<com.fadcam.markdoc.DocLayout.Heading> all = page.layout.headings;
+        for (int i = 0; i < all.size(); i++) {
+            if (com.fadcam.joyfolder.DocLink.sameHeading(all.get(i).text, heading)) return i;
+        }
+        return -1;
+    }
+
+    /** Back to where the last heading link was tapped; false when there is nowhere to go back to. */
+    public boolean goBack() {
+        Float to = left.pollLast();
+        if (to == null) return false;
+        fling.forceFinished(true);
+        scrollTo(to);
+        return true;
     }
 
     /** Show these words; the same words again keep the place. */
@@ -79,6 +149,7 @@ public final class DocReadView extends android.view.View {
             });
         }
         boolean first = text == null;
+        left.clear();                                                  // other words: the old places mean nothing in them
         text = body;
         laidOutWidth = -1;
         if (first) scroll = 0f;
@@ -123,9 +194,38 @@ public final class DocReadView extends android.view.View {
         scroll = was != null && was.layout.width == page.layout.width
                 ? Math.min(maxScroll(), DocScroll.carry(was.layout, page.layout, at))
                 : DocScroll.atProgress(page.layout, getHeight(), keep);
+        if (getHeight() > 0 && startAt >= 0f) {
+            scroll = DocScroll.atProgress(page.layout, getHeight(), startAt);
+            startAt = -1f;
+        }
+        if (getHeight() > 0 && toHeading != null) {
+            int i = headingLike(toHeading);
+            if (i >= 0) scroll = DocScroll.toHeading(page.layout, getHeight(), i);
+            FLog.i(TAG, i < 0 ? "no heading like the one asked for" : "at heading " + page.layout.headings.get(i).text);
+            toHeading = null;
+        }
         FLog.i(TAG, "shown look=" + DocLooks.CLEAN_DARK + " lines=" + page.layout.lines.size()
                 + " height=" + Math.round(page.layout.height) + " width=" + Math.round(colW));
+        if (com.fadcam.BuildConfig.DEBUG) post(this::logLinks);
         invalidate();
+    }
+
+    /** Debug builds: where each link in sight stands on the screen, for scripts that cannot read a drawn page. */
+    private void logLinks() {
+        if (page == null) return;
+        int[] at = new int[2];
+        getLocationOnScreen(at);
+        float pad = 16f * getResources().getDisplayMetrics().density;
+        for (com.fadcam.markdoc.DocLayout.Line line : page.layout.lines) {
+            float y = line.y + line.h / 2f - scroll;
+            if (y < 0f || y > getHeight()) continue;
+            String last = null;
+            for (com.fadcam.markdoc.DocLayout.Run r : line.runs) {
+                if (r.span == null || r.span.link == null || r.span.image || r.span.link.equals(last)) continue;
+                last = r.span.link;
+                FLog.i(TAG, "link " + last + " at " + Math.round(at[0] + pad + r.x + r.font.size) + "," + Math.round(at[1] + y));
+            }
+        }
     }
 
     private float maxScroll() {

@@ -164,6 +164,18 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         return true;
     }
 
+    /**
+     * DOC-1v, "Film this": the next time Capture shows, its teleprompter is open on this document, where it was last read,
+     * or at the top when it had been read to the end.
+     */
+    public static void ready(@NonNull Context c, @NonNull String rel) {
+        PrompterPrefs p = new PrompterPrefs(c);
+        p.script(rel);
+        p.open(true);
+        if (p.place(rel) > 0.97f) p.place(rel, 0f);
+        FLog.i(TAG, "ready " + rel);
+    }
+
     /** The screen take never started (Android's consent was refused): the words come back. */
     public void onTakeAbandoned() {
         if (take.live() || !take.hiddenThisTake()) return;

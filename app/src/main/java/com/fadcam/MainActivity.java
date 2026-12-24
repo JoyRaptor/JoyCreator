@@ -75,6 +75,19 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         captureAccess.open(() -> switchFragment(0, true));
     }
 
+    /**
+     * DOC-1v, "Film this" in the Library: Capture, with nothing left lying over it. The Library stays up until the camera
+     * and microphone are allowed, so a No lands back where the person was.
+     */
+    public void openCaptureFromOverlay() {
+        captureAccess.open(() -> {
+            androidx.fragment.app.FragmentManager fm = getSupportFragmentManager();
+            if (!fm.isStateSaved()) fm.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
+            hideOverlayIfNoFragments();
+            switchFragment(0, true);
+        });
+    }
+
     /** True when Capture's current mode has what it needs (camera mode: camera and microphone). */
     public boolean captureReady() {
         return captureAccess.ready();

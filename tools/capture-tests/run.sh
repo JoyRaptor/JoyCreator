@@ -13,7 +13,7 @@ javac -encoding UTF-8 --release 11 -d "$OUT" \
   app/src/main/java/com/fadcam/ui/capture/LensRule.java tools/capture-tests/LensRuleTest.java \
   app/src/main/java/com/fadcam/ui/capture/LensOpen.java tools/capture-tests/LensOpenTest.java \
   $P/PrompterKeys.java $P/PrompterSpeed.java $P/PrompterMotion.java $P/PrompterPlace.java \
-  $P/PrompterWords.java $P/PrompterTake.java \
+  $P/PrompterWords.java $P/TickerOrder.java $P/PrompterTake.java \
   studiokit/src/main/java/com/fadcam/markdoc/*.java tools/capture-tests/PrompterTest.java \
   app/src/main/java/com/fadcam/services/TakeStartGate.java tools/capture-tests/TakeStartGateTest.java \
   app/src/main/java/com/fadcam/services/ZoomClamp.java tools/capture-tests/ZoomClampTest.java \

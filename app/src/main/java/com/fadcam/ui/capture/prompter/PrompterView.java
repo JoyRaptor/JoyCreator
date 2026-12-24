@@ -135,11 +135,16 @@ public final class PrompterView extends View {
         lookId = id;
         size = sizeK;
         share = widthShare;
+        boolean turned = mirror != mirrored;
         mirror = mirrored;
         if (relayout) {
             pendingProgress = p;
             rebuild();
         } else {
+            if (turned && words != null) {                                // the room ahead of the lens is on the other side now
+                if (shape == Prompter.Shape.TICKER && pendingWord < 0 && pendingProgress < 0f) pendingWord = wordNow();
+                words.measure(measurer, tickerRoom(words));
+            }
             invalidate();
         }
     }
@@ -228,6 +233,22 @@ public final class PrompterView extends View {
         return words == null || w < 0 || w >= words.count() ? "" : words.words[w];
     }
 
+    /** The ticker's reading point as it is drawn, before the mirror turns it round: on screen it is under the lens. */
+    private float tickerReadX() {
+        float x = lensX >= 0f && lensX <= getWidth() ? lensX : getWidth() / 2f;
+        return mirror ? getWidth() - x : x;
+    }
+
+    /** How much of the ticker is in sight ahead of the reading point, less a little so a phrase never touches the edge. */
+    private float tickerRoom(PrompterWords pw) {
+        return 0.94f * (pw.flowsRight() ? tickerReadX() : getWidth() - tickerReadX());
+    }
+
+    /** 1 when the ticker's words move left as they roll, -1 when they move right (a Hebrew script, or a mirrored one). */
+    private float tickerWay() {
+        return words != null && words.flowsRight() != mirror ? -1f : 1f;
+    }
+
     /** The ticker's height for the words' size: one line with room above and below. */
     public int tickerHeight() {
         float d = getResources().getDisplayMetrics().density;
@@ -313,7 +334,7 @@ public final class PrompterView extends View {
         TextMeasurer.Font body = new TextMeasurer.Font(page.style.base, false, false, false, page.style.bodyFace);
         linePx = Math.max(1f, measurer.lineHeight(body) * look.lineSpacing);
         words = PrompterWords.of(page.layout, page.style.base);
-        words.measure(measurer);
+        words.measure(measurer, tickerRoom(words));
         if (was != null && wasWords != null) {
             boolean tick = shape == Prompter.Shape.TICKER;
             int w0 = tick ? wasWords.wordAtTicker(motion.scroll) : 0;
@@ -361,8 +382,7 @@ public final class PrompterView extends View {
 
         if (shape == Prompter.Shape.TICKER && words != null) {
             float d = getResources().getDisplayMetrics().density;
-            float readX = lensX >= 0f && lensX <= getWidth() ? lensX : getWidth() / 2f;
-            ticker.draw(c, words, measurer, p.look, motion.scroll, getWidth(), h, readX, mirror, d);
+            ticker.draw(c, words, measurer, p.look, motion.scroll, getWidth(), h, tickerReadX(), mirror, d);
         } else {
             c.save();
             if (mirror) c.scale(-1f, 1f, colLeft + colW / 2f, 0f);
@@ -496,7 +516,7 @@ public final class PrompterView extends View {
                 if (!scrubbing || velocity == null) return false;
                 velocity.addMovement(e);
                 float by = shape == Prompter.Shape.TICKER ? lastX - e.getX() : lastY - e.getY();
-                if (mirror && shape == Prompter.Shape.TICKER) by = -by;      // mirrored, the words run the other way
+                if (shape == Prompter.Shape.TICKER) by *= tickerWay();
                 motion.dragBy(by, maxScroll());                               // the words follow the finger
                 lastY = e.getY();
                 lastX = e.getX();
@@ -510,7 +530,7 @@ public final class PrompterView extends View {
                 if (velocity != null) {
                     velocity.addMovement(e);
                     velocity.computeCurrentVelocity(1000);
-                    v = shape == Prompter.Shape.TICKER ? velocity.getXVelocity() * (mirror ? -1f : 1f)
+                    v = shape == Prompter.Shape.TICKER ? velocity.getXVelocity() * tickerWay()
                             : velocity.getYVelocity();
                     velocity.recycle();
                     velocity = null;

@@ -919,7 +919,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         val lookName = looks.firstOrNull { it.id == page.look }?.name ?: page.look
         val labels = listOf("Look: $lookName…", "Another document…", "Read the file again", "Shape…", "Collapse to an icon")
         panels.menu(DocBoardFiles.title(page.path), labels) { n -> when (n) {
-            0 -> panels.menu("Look", looks.map { it.name }, looks.map { it.id == page.look }) { k ->
+            0 -> panels.menu("Look", looks.map { it.name }, looks.map { it.id == page.look },
+                pictures = { com.fadcam.doc.DocLookMark(context, looks[it]) }) { k ->
                 metadata { d -> BoardDocumentOps.setDocLook(d, b.id, looks[k].id) } }
             1 -> chooseDocument("Show another document", current = page.path) { rel, text ->
                 metadata { d -> BoardDocumentOps.setDocFile(d, b.id, rel, text) } }

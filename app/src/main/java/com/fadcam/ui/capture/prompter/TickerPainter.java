@@ -12,7 +12,7 @@ import com.fadcam.markdoc.DocLook;
 /**
  * DOC-1f: draws the top ticker, one line of the script's words flowing sideways past a reading point under the lens.
  * Words already read are dimmed; a small mark above and below shows where the eyes rest. Only the words in sight are
- * drawn, each with the Paint the measurer laid it out with.
+ * drawn, each with the Paint the measurer laid it out with; {@link PrompterWords} says where each stands (Hebrew too).
  */
 final class TickerPainter {
 
@@ -20,8 +20,8 @@ final class TickerPainter {
     private final Path tri = new Path();
 
     /**
-     * @param scroll the ticker x at the reading point
-     * @param readX  the reading point's x in the view
+     * @param scroll how far along the ticker the reading point is
+     * @param readX  the reading point's x in the view, before it is mirrored
      */
     void draw(@NonNull Canvas c, @NonNull PrompterWords pw, @NonNull AndroidTextMeasurer m, @NonNull DocLook look,
               float scroll, int w, int h, float readX, boolean mirror, float d) {
@@ -31,17 +31,19 @@ final class TickerPainter {
         float r = Math.min(h / 2f, 14f * d);
         c.drawRoundRect(0f, 0f, w, h, r, r, back);
         if (pw.count() > 0) {
-            float off = readX - scroll;                          // view x of the ticker's x 0
+            boolean right = pw.flowsRight();
+            float behind = scroll - (right ? w - readX : readX), ahead = scroll + (right ? readX : w - readX);
             int reading = pw.wordAtTicker(scroll);
-            for (int i = Math.max(0, pw.firstAtOrAfter(-off) - 1); i < pw.count(); i++) {
-                float x = off + pw.x(i);
-                if (x > w) break;
-                if (x + pw.width(i) < 0f) continue;
+            for (int i = pw.firstInSight(behind); i < pw.count() && !pw.pastSight(i, ahead); i++) {
+                float x = pw.viewX(i, scroll, readX);
+                if (x > w || x + pw.width(i) < 0f) continue;
                 Paint p = m.paint(pw.fonts[i]);
                 int was = p.getColor();
                 p.setColor(i < reading ? look.muted : look.text);
                 float base = h / 2f - (p.ascent() + p.descent()) / 2f;
-                c.drawText(pw.words[i], x, base, p);
+                String word = pw.words[i];
+                if (pw.rtl(i)) c.drawTextRun(word, 0, word.length(), 0, word.length(), x, base, true, p);
+                else c.drawText(word, x, base, p);
                 p.setColor(was);
             }
         }

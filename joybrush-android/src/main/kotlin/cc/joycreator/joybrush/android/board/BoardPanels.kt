@@ -24,11 +24,13 @@ class BoardPanels(private val context: Context) {
     fun close() { current?.dismiss(); current = null }
 
     /** [ticks]: per row, null for a plain row, else the state of its tick box (an on/off the menu flips). */
-    fun menu(title: String, labels: List<String>, ticks: List<Boolean?>? = null, choose: (Int) -> Unit) {
+    fun menu(title: String, labels: List<String>, ticks: List<Boolean?>? = null,
+             pictures: ((Int) -> android.graphics.drawable.Drawable)? = null, choose: (Int) -> Unit) {
         close()
         current = JbPopups.ask(context, JbAsk.Kind.MENU).title(title)
             .items(labels) { index -> current = null; choose(index) }
             .ticks(ticks)
+            .pictures(pictures)
             .negative("Cancel")
             .show()
     }

@@ -77,7 +77,16 @@ public final class JoyBrushPopups implements JbPopups.Host {
             DialogInterface.OnClickListener pick = (d, i) -> { if (ask.getOnItem() != null) ask.getOnItem().invoke(i); };
             if (ask.getSingleChoice()) b.setSingleChoiceItems(Arrays.copyOf(items, items.length), ask.getChecked(), pick);
             else b.setItems(Arrays.copyOf(items, items.length), pick);
-            if (ask.getTicks() != null) b.setRowTicks(ask.getTicks());
+            Boolean[] ticks = ask.getTicks();
+            if (ticks != null) b.setRowTicks(ticks);
+            if (ask.getPictures() != null) {
+                b.setRowPictures(new com.fadcam.ui.faditor.PartThumbs.Source() {
+                    @Override public String key(int i) { return null; }
+                    @Override public android.graphics.Bitmap load(int i) { return null; }
+                    @Override public android.graphics.drawable.Drawable live(int i) { return ask.getPictures().invoke(i); }
+                    @Override public boolean chosen(int i) { return ticks != null && i < ticks.length && Boolean.TRUE.equals(ticks[i]); }
+                });
+            }
         }
         if (ask.getPositive() != null) b.setPositiveButton(ask.getPositive(), null);
         if (ask.getNegative() != null) b.setNegativeButton(ask.getNegative(), (d, w) -> { if (ask.getOnNegative() != null) ask.getOnNegative().invoke(); });

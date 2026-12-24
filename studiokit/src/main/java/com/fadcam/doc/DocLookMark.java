@@ -39,7 +39,9 @@ public final class DocLookMark extends Drawable {
 
     @Override
     public void draw(@NonNull Canvas c) {
-        float x = getBounds().left, y = getBounds().top, w = getBounds().width(), h = getBounds().height(), r = 2.5f * d;
+        // a page keeps its shape in the middle of a square place (a menu's row)
+        float h = Math.min(getBounds().height(), getBounds().width() * 22f / 18f), w = h * 18f / 22f, d = h / 22f, r = 2.5f * d;
+        float x = getBounds().exactCenterX() - w / 2f, y = getBounds().exactCenterY() - h / 2f;
         p.setStyle(Paint.Style.FILL);
         p.setColor(look.background | 0xFF000000);
         c.drawRoundRect(x, y, x + w, y + h, r, r, p);

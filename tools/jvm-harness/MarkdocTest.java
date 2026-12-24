@@ -1,4 +1,5 @@
 import com.fadcam.markdoc.Block;
+import com.fadcam.markdoc.DocHit;
 import com.fadcam.markdoc.DocLayout;
 import com.fadcam.markdoc.DocScroll;
 import com.fadcam.markdoc.DocStyle;
@@ -95,6 +96,30 @@ public class MarkdocTest {
         DocLayout.Run a = all.lines.get(0).runs.get(0);
         check(Math.abs(a.x + FAKE.width(a.text, a.font) - (900 - st.margin)) < .01f, "a Hebrew paragraph begins at the right edge");
 
+        // a finger on a link
+        DocLayout li = DocLayout.of(MdParser.parse("See [[Genesis 1|the first page]] and [this](https://x.y).\n\n" + he + " [[" + he + "]]\n\n![[boat.png]]"),
+                600, st, FAKE);
+        DocLayout.Line top = li.lines.get(0), heb = li.lines.get(1);
+        DocLayout.Run see = null, page = null, web = null, hebLink = null;
+        for (DocLayout.Run x : top.runs) {
+            if (x.text.equals("See")) see = x;
+            if (x.text.equals("page")) page = x;
+            if (x.text.equals("this")) web = x;
+        }
+        for (DocLayout.Run x : heb.runs) if (x.span.link != null) hebLink = x;
+        check(see != null && page != null && web != null && hebLink != null, "the links are laid out");
+        check(at(li, page, top, 1).equals("Genesis 1") && at(li, web, top, 1).equals("https://x.y"), "a finger on a link's words is on that link");
+        check(DocHit.linkAt(li, FAKE, see.x + 1, top.y + 1, 0) == null, "a finger on other words is on none");
+        check("Genesis 1".equals(DocHit.linkAt(li, FAKE, page.x + 2, top.y - 6, 8)), "a finger just above it still finds it");
+        check(DocHit.linkAt(li, FAKE, page.x + 2, top.y - 20, 8) == null, "but not one far off");
+        check(at(li, hebLink, heb, 3).equals(he), "a Hebrew link is where its words stand");
+        check(DocHit.linkAt(li, FAKE, st.margin + 2, li.lines.get(2).y + 1, 0) == null, "a missing picture's words are no link");
+        DocLayout cells = DocLayout.of(MdParser.parse("| A | B |\n|---|---|\n| one | [[Two]] |"), 600, st, FAKE);
+        DocLayout.Line row = cells.lines.get(1);
+        DocLayout.Run two = row.runs.get(row.runs.size() - 1);
+        check("Two".equals(DocHit.linkAt(cells, FAKE, two.x + 2, row.y + two.dy + 2, 0)), "a link in a table's cell");
+        check(DocHit.linkAt(DocLayout.of(MdParser.parse(""), 600, st, FAKE), FAKE, 5, 5, 8) == null, "an empty page has none");
+
         // the words change above and below the reader
         StringBuilder w = new StringBuilder();
         for (int i = 0; i < 40; i++) w.append("Paragraph number ").append(i).append("\n\n");
@@ -105,6 +130,10 @@ public class MarkdocTest {
         check(DocScroll.carry(was, was, y) == y && DocScroll.carry(was, more, 0) == 0, "nothing changed, nothing moves; the top stays the top");
         DocLayout gone = DocLayout.of(MdParser.parse("One\n\nTwo"), 600, st, FAKE);
         check(DocScroll.carry(was, gone, y) <= gone.height, "a cut-down document still has a place");
+    }
+
+    private static String at(DocLayout l, DocLayout.Run r, DocLayout.Line line, float in) {
+        return String.valueOf(DocHit.linkAt(l, FAKE, r.x + in, line.y + line.h / 2f, 0));
     }
 
     public static void main(String[] a) {

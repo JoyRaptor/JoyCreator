@@ -14,7 +14,9 @@ import java.util.List;
  *
  * <p>Column: a scroll is the document y at the window's top; the reading line sits {@link PrompterPlace#READING_LINE}
  * of the window down, except near the top, where it eases up to the first line (at scroll 0 the reader is on the first
- * words, which sit above the line). Ticker: a scroll is the ticker x at its reading point.</p>
+ * words, which sit above the line). Ticker: a scroll is how far along the ticker its reading point is. A script that is
+ * mostly Hebrew (or Arabic) runs the other way, first word at the right; {@link TickerOrder} says where words stand, and
+ * every scroll and word here stays in reading order whichever way it runs (DOC-1v).</p>
  */
 public final class PrompterWords {
 
@@ -24,14 +26,19 @@ public final class PrompterWords {
     /** Lines that hold words: the first word on each, the line's top and height. */
     private final int[] lineFirst;
     private final float[] lineY, lineH;
-    /** The ticker: each word's left x, and the whole run's width (after {@link #measure}). */
-    private float[] x = new float[0];
-    private float[] w = new float[0];
-    private float tickerWidth;
+    private final TickerOrder order;
+    /** The ticker (after {@link #measure}). */
+    private TickerOrder.Places at = new TickerOrder.Places(0);
 
-    private PrompterWords(List<String> ws, List<TextMeasurer.Font> fs, List<Integer> first, List<float[]> lines) {
-        words = ws.toArray(new String[0]);
-        fonts = fs.toArray(new TextMeasurer.Font[0]);
+    private PrompterWords(TickerOrder order, List<Integer> first, List<float[]> lines) {
+        this.order = order;
+        int n = order.pieces.size();
+        words = new String[n];
+        fonts = new TextMeasurer.Font[n];
+        for (int i = 0; i < n; i++) {
+            words[i] = order.pieces.get(i).text;
+            fonts[i] = order.pieces.get(i).font;
+        }
         lineFirst = new int[first.size()];
         lineY = new float[first.size()];
         lineH = new float[first.size()];
@@ -44,26 +51,18 @@ public final class PrompterWords {
 
     /** The words of a laid-out page; {@code bodySize} is the size the ticker draws every word at. */
     public static PrompterWords of(DocLayout layout, float bodySize) {
-        List<String> ws = new ArrayList<>();
-        List<TextMeasurer.Font> fs = new ArrayList<>();
+        TickerOrder order = new TickerOrder(layout, bodySize);
         List<Integer> first = new ArrayList<>();
         List<float[]> lines = new ArrayList<>();
-        for (DocLayout.Line line : layout.lines) {
-            int before = ws.size();
-            for (DocLayout.Run r : line.runs) {
-                TextMeasurer.Font f = new TextMeasurer.Font(bodySize, r.font.bold, r.font.italic, r.font.mono, r.font.face);
-                for (String word : r.text.trim().split("\\s+")) {
-                    if (word.isEmpty()) continue;
-                    ws.add(word);
-                    fs.add(f);
-                }
-            }
-            if (ws.size() > before) {
-                first.add(before);
-                lines.add(new float[]{line.y, line.h});
-            }
+        int on = -1;
+        for (int i = 0; i < order.pieces.size(); i++) {
+            int line = order.pieces.get(i).line;
+            if (line == on) continue;
+            on = line;
+            first.add(i);
+            lines.add(new float[]{layout.lines.get(line).y, layout.lines.get(line).h});
         }
-        return new PrompterWords(ws, fs, first, lines);
+        return new PrompterWords(order, first, lines);
     }
 
     public int count() {
@@ -125,56 +124,70 @@ public final class PrompterWords {
 
     // ── the ticker ───────────────────────────────────────────────────────────
 
-    /** Lay the words out on one line, a space apart. */
-    public void measure(TextMeasurer m) {
-        x = new float[words.length];
-        w = new float[words.length];
-        float at = 0f;
-        for (int i = 0; i < words.length; i++) {
-            float space = m.width(" ", fonts[i]);
-            x[i] = at;
-            w[i] = m.width(words[i], fonts[i]);
-            at += w[i] + space;
-        }
-        tickerWidth = at;
+    /**
+     * Lay the words out on one line, a space apart; {@code room} is what the reader sees ahead of the reading point (a
+     * longer phrase that reads the other way is folded to fit it).
+     */
+    public void measure(TextMeasurer m, float room) {
+        at = order.place(m, room);
     }
 
-    public float x(int word) {
-        return x[word];
+    /** Drawn right to left. */
+    public boolean rtl(int word) {
+        return (order.pieces.get(word).level & 1) == 1;
+    }
+
+    /** A script that reads right to left: its words come in from the left and move to the right. */
+    public boolean flowsRight() {
+        return order.flowsRight;
+    }
+
+    /** The word's left edge in a view whose reading point is at {@code readX}, scrolled to {@code scroll}. */
+    public float viewX(int word, float scroll, float readX) {
+        float near = at.near[word] - scroll;
+        return flowsRight() ? readX - near - at.width[word] : readX + near;
     }
 
     public float width(int word) {
-        return w[word];
+        return at.width[word];
+    }
+
+    /** The first word to draw when everything up to {@code from} along the ticker is out of sight. */
+    public int firstInSight(float from) {
+        return at.turn.length == 0 ? 0 : at.phrase[Math.max(0, firstAtOrAfter(from) - 1)];
+    }
+
+    /** The word, and all after it, lie past {@code to} along the ticker. */
+    public boolean pastSight(int word, float to) {
+        return at.turn[at.phrase[word]] > to;
     }
 
     /** The farthest the ticker scrolls: the last word at the reading point. */
     public float tickerMax() {
-        return x.length == 0 ? 0f : x[x.length - 1];
+        return at.turn.length == 0 ? 0f : at.turn[at.turn.length - 1];
     }
 
     /** Ticker px for one column line, so a speed in lines a second reads at the same pace in both shapes. */
     public float tickerLinePx() {
-        return lineFirst.length == 0 ? 1f : Math.max(1f, tickerWidth / lineFirst.length);
+        return lineFirst.length == 0 ? 1f : Math.max(1f, at.length / lineFirst.length);
     }
 
     /** The word at the ticker's reading point. */
     public int wordAtTicker(float scroll) {
-        if (x.length == 0) return 0;
-        return Math.max(0, firstAtOrAfter(scroll + 0.5f) - 1);
+        return at.turn.length == 0 ? 0 : Math.max(0, firstAtOrAfter(scroll + 0.5f) - 1);
     }
 
     /** The ticker scroll that puts {@code word} at the reading point. */
     public float tickerScroll(int word) {
-        if (x.length == 0) return 0f;
-        return x[Math.max(0, Math.min(x.length - 1, word))];
+        return at.turn.length == 0 ? 0f : at.turn[Math.max(0, Math.min(at.turn.length - 1, word))];
     }
 
-    /** The first word whose left edge is at or past {@code tx} (words.length when none). */
-    public int firstAtOrAfter(float tx) {
-        int lo = 0, hi = x.length;
+    /** The first word whose turn is at or past {@code tx} (as many as there are when none). */
+    private int firstAtOrAfter(float tx) {
+        int lo = 0, hi = at.turn.length;
         while (lo < hi) {
             int mid = (lo + hi) >>> 1;
-            if (x[mid] < tx) lo = mid + 1; else hi = mid;
+            if (at.turn[mid] < tx) lo = mid + 1; else hi = mid;
         }
         return lo;
     }

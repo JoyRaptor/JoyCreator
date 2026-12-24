@@ -117,6 +117,8 @@ class JbAsk internal constructor(val context: Context, val kind: Kind, val dange
     var singleChoice: Boolean = false; private set
     /** A menu's on/off rows: null for a plain row, else its tick box's state. Null when no row has one. */
     var ticks: Array<Boolean?>? = null; private set
+    /** A small picture before each row's words ("a look seen, not only named"); its row in use is lit. */
+    var pictures: ((Int) -> android.graphics.drawable.Drawable)? = null; private set
     var onItem: ((Int) -> Unit)? = null; private set
     var positive: CharSequence? = null; private set
     var negative: CharSequence? = null; private set
@@ -142,6 +144,8 @@ class JbAsk internal constructor(val context: Context, val kind: Kind, val dange
      * whether it is on or off; a tap still picks and closes, and the caller flips the setting.
      */
     fun ticks(rows: List<Boolean?>?) = apply { ticks = rows?.takeIf { r -> r.any { it != null } }?.toTypedArray() }
+    /** Each row's picture, made when its row is drawn. The row whose tick is on is the one in use. */
+    fun pictures(of: ((Int) -> android.graphics.drawable.Drawable)?) = apply { pictures = of }
     fun singleChoice(labels: List<CharSequence>, chosen: Int, pick: (Int) -> Unit) = apply { items = labels.toTypedArray(); singleChoice = true; checked = chosen; onItem = pick }
     fun positive(label: CharSequence, run: (() -> Unit)? = null) = apply { positive = label; onPositive = { run?.invoke(); true } }
     fun positive(res: Int, run: (() -> Unit)? = null) = positive(context.getText(res), run)

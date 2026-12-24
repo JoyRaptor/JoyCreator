@@ -81,6 +81,12 @@ final class LibraryItemSheet {
         } else {
             actions.addView(SheetKit.subtitle(c, c.getString(R.string.library_nowhere_to_open)));
         }
+        // DOC-1v: straight to the camera with these words ready under the lens
+        if (it.trouble == null && it.folderPath != null && com.fadcam.joyfolder.DocText.isDoc(it.folderPath) && c instanceof android.app.Activity
+                && !com.fadcam.launch.LaunchGate.hidden(c, "room_capture")) {
+            actions.addView(SheetKit.row(c, "videocam", c.getString(R.string.library_action_film_words), false, SheetKit.Trail.NONE,
+                    v -> { d.dismiss(); com.fadcam.ui.capture.CaptureFragment.film((android.app.Activity) c, it.folderPath); }).view);
+        }
         if (LibraryActions.canExportLook(it) && c instanceof android.app.Activity) {
             actions.addView(SheetKit.row(c, "ios_share", "Export as a picture, video or sheet", false,
                     SheetKit.Trail.NONE, v -> { d.dismiss(); LibraryActions.exportLook((android.app.Activity) c, it); }).view);

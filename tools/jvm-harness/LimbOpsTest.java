@@ -161,6 +161,25 @@ public class LimbOpsTest {
         LimbOps.setFootBar(role(root, "legR"), true);
         ok(lg.getJSONObject("limb").getJSONObject("foot").has("heel") && lg.getJSONObject("limb").getJSONObject("foot").has("toe"), "foot bar on");
 
+        // NAME-2b: a pin's own name stands in for the body's word everywhere; taken away, the word is back
+        JSONObject leg = role(root, "legR");
+        String asWas = leg.toString();
+        cc.joycreator.avatar.file.PinName.setLimb(leg, 1, " Bendy bit ");
+        ok(LimbOps.pinName(leg, "limb.b").equals("Bendy bit") && LimbOps.pinName(leg, "limb.a").equals("Hip") && LimbOps.pinName(leg, "limb.c").equals("Foot"), "one pin named, the others keep the body's words");
+        cc.joycreator.avatar.file.PinName.setLimb(leg, 2, "Hoof");
+        ok(LimbOps.pinNames(leg)[1].equals("Bendy bit") && LimbOps.pinNames(leg)[2].equals("Hoof"), "a second name keeps the first");
+        cc.joycreator.avatar.file.PinName.setLimb(leg, 1, "Knee");
+        cc.joycreator.avatar.file.PinName.setLimb(leg, 2, "");
+        ok(LimbOps.pinNames(leg)[1].equals("Knee") && LimbOps.pinNames(leg)[2].equals("Foot") && leg.toString().equals(asWas), "names taken away leave the file as it was");
+        JSONObject art = new JSONObject("{mesh:{pins:[{id:p1,name:'Pin 1'},{id:p2,name:Top},{id:p3,name:'Left ear'}]}}");
+        org.json.JSONArray pp = art.getJSONObject("mesh").getJSONArray("pins");
+        ok(cc.joycreator.avatar.file.PinName.of(pp.getJSONObject(0), 0).equals("1") && cc.joycreator.avatar.file.PinName.of(pp.getJSONObject(1), 1).equals("2")
+                && cc.joycreator.avatar.file.PinName.of(pp.getJSONObject(2), 2).equals("Left ear"), "made-up names show the number, a given one shows itself");
+        cc.joycreator.avatar.file.PinName.set(art, "p2", "Top");
+        ok(cc.joycreator.avatar.file.PinName.of(pp.getJSONObject(1), 1).equals("Top"), "a name somebody typed shows, even Top");
+        cc.joycreator.avatar.file.PinName.set(art, "p2", " ");
+        ok(cc.joycreator.avatar.file.PinName.of(pp.getJSONObject(1), 1).equals("2"), "taken away, the number is back");
+
         System.out.println("LimbOpsTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

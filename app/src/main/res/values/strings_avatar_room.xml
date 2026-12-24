@@ -320,6 +320,10 @@
     <string name="avatar_reshape_hint_none">Tap the part where it should stay put, and again where you want to pull it. Then drag a pin.</string>
     <string name="avatar_reshape_hint_have">Drag a pin to stretch the part from there. Pins you leave alone hold it still. Tap the part for another pin.</string>
     <string name="avatar_reshape_tap_part">Tap on the part itself to drop a pin.</string>
+    <string name="avatar_pin_names">Pin names</string>
+    <string name="avatar_pin_name_title">Name this pin</string>
+    <string name="avatar_hover_pin_name">Name the pin %1$s. Leave it empty to take the name away.</string>
+    <string name="avatar_step_pin_name">Name a pin</string>
     <string name="avatar_step_reshape_on">Reshape with pins</string>
     <string name="avatar_step_reshape_drop">Add a pin</string>
     <string name="avatar_step_reshape_pin">Reshape: move a pin</string>

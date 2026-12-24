@@ -116,7 +116,7 @@ public final class ReshapeLayer implements StageView.LandmarkLayer {
             d.x = (float) at[0];
             d.y = (float) at[1];
             d.color = VIOLET;
-            d.label = String.valueOf(i + 1);
+            d.label = cc.joycreator.avatar.file.PinName.of(q, i);
             d.tag = q.optString("id");
             out.add(d);
         }

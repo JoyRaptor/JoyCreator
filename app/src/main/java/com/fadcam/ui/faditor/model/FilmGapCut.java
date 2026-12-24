@@ -80,14 +80,30 @@ public final class FilmGapCut {
         for (WaveformOverlayInstance w : riders) w.setAttachedClipId(original.getId());
     }
 
+    /** Screen and webcam filmed as one stay one: each piece of the film with the webcam's piece that starts with it. */
+    private void pair(@NonNull List<Clip> pips) {
+        if (original.getLinkedClipId() == null) return;
+        String lane = null;
+        for (Clip p : pips) if (p.getId().equals(original.getLinkedClipId())) lane = p.getLayerId();
+        if (lane == null) return;
+        for (int i = 0; i < clips.size(); i++) {
+            for (Clip p : pips) {
+                if (lane.equals(p.getLayerId()) && Math.abs(p.getOverlayStartMs() - tl.getClipStartMs(index + i)) <= 40) {
+                    Timeline.linkClips(clips.get(i), p);
+                }
+            }
+        }
+    }
+
     /**
      * Called with the pieces in place and every layer where it was before the cut: works out both answers and leaves the
      * timeline in the project's own one (ripple: the layers go with their footage; gap: they stay).
      *
      * @param inPlace the pieces of the recordings that were cut with the film: they are where they belong already
+     * @param pips    the same for picture-in-pictures with a sound of their own
      */
     @NonNull
-    public RippleAnswer.Outcome close(@NonNull List<AudioClip> inPlace) {
+    public RippleAnswer.Outcome close(@NonNull List<AudioClip> inPlace, @NonNull List<Clip> pips) {
         RippleAnswer.Times before = RippleAnswer.capture(tl);
         tl.healDanglingHostAnchors();   // a text whose clip was cut up belongs to the piece under it
         RippleAnswer.Times stay = RippleAnswer.capture(tl);
@@ -101,8 +117,9 @@ public final class FilmGapCut {
         }
         int last = index + clips.size() - 1;
         new SoundCutRipple(kept, standIn.getEndOnTimelineMs(), tl.getClipStartMs(last) + tl.getClipSpanMs(last))
-                .move(tl, inPlace);
+                .move(tl, inPlace, pips);
         tl.healDanglingHostAnchors();
+        pair(pips);
         RippleAnswer.Times go = RippleAnswer.capture(tl);
 
         boolean moved = !"gap".equals(tl.getRippleMode());

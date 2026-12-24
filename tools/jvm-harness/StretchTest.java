@@ -1,3 +1,4 @@
+import com.fadcam.ui.faditor.audio.PipsAlong;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
@@ -253,6 +254,116 @@ public class StretchTest {
         eq(off, 0, "every moment plays what it played");
     }
 
+    // ── a picture-in-picture that talks ─────────────────────────────────────────────────────────────────────────────
+
+    static Clip pip(long at, long in, long out) {
+        Clip c = new Clip(android.net.Uri.parse("file:///cam.mp4"), 60_000);
+        c.setInPointMs(in);
+        c.setOutPointMs(out);
+        c.setLayerId("p");
+        c.setOverlayStartMs(at);
+        c.setAudioMuted(false);
+        c.setOverlayAudioEnabled(true);
+        tl.addOverlayClip(c);
+        return c;
+    }
+
+    /** The picture shown at a timeline moment: source ms, or -1. */
+    static long shown(long t) {
+        for (Clip c : tl.getOverlayClips()) {
+            if (t >= c.getOverlayStartMs() && t < c.getOverlayStartMs() + c.getTrimmedDurationMs()) return c.overlaySourceMsAt(t);
+        }
+        return -1;
+    }
+
+    static String pics() {
+        StringBuilder b = new StringBuilder();
+        for (Clip c : tl.getOverlayClips()) {
+            b.append(c.getId()).append(c.getOverlayStartMs()).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs()).append(' ');
+        }
+        return b.toString();
+    }
+
+    /** Cuts as the sound bar does: who talks is asked first. {@code quiet}: how much of the picture's file is quiet. */
+    static StretchCut cutWithPics(AudioClip v, boolean quiet, long... spans) {
+        PipsAlong pips = PipsAlong.heard(tl, false);
+        Map<AudioClip, List<long[]>> heard = new HashMap<>();
+        for (AudioClip a : pips.sounds()) {
+            heard.put(a, quiet ? spans(a.getInPointMs(), (a.getInPointMs() + a.getOutPointMs()) / 2) : spans(a.getInPointMs(), a.getOutPointMs()));
+        }
+        List<AudioClip> with = StretchCut.together(pips.among(tl.getAudioClips()), v, spans(spans), heard);
+        return StretchCut.cut(tl, v, spans(spans), with, pips);
+    }
+
+    static void picturesThatTalk() {
+        project();
+        Clip cam = pip(500, 1000, 11_000);   // timeline 500-10 500, source = t + 500
+        cam.setMasterFadeInMs(300);
+        cam.setMasterFadeOutMs(400);
+        com.fadcam.ui.faditor.keyframe.KeyframeSet motion = new com.fadcam.ui.faditor.keyframe.KeyframeSet();
+        motion.getOrCreate("x").put(7000, 0.25f, com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
+        motion.getOrCreate("x").put(9000, 0.75f, com.fadcam.ui.faditor.keyframe.Easing.LINEAR);
+        cam.setOverlayTransform(motion);
+        String was = pics(), sounds = all();
+        StretchCut c = cutWithPics(voice, true, 4000, 6000);
+        eq(tl.getOverlayClips().size(), 2, "it is cut with the voice");
+        eq(shown(3999), 4499, "the picture up to the cut");
+        eq(shown(4000), 6500, "carries on with the voice after it");
+        eq(shown(8000), 10_500, "and is still on its words at the end");
+        Clip l = tl.getOverlayClips().get(0), r = tl.getOverlayClips().get(1);
+        check(l.getId().equals(cam.getId()), "the first piece keeps its name");
+        check(l.getMasterFadeInMs() == 300 && l.getMasterFadeOutMs() == 0 && r.getMasterFadeInMs() == 0 && r.getMasterFadeOutMs() == 400,
+                "it fades in and out once");
+        check(Math.abs(r.getOverlayTransform().valueAt("x", 6000, 0f) - 0.5f) < 0.001f, "its motion comes along with the picture");
+        check(Math.abs(cam.getOverlayTransform().valueAt("x", 8000, 0f) - 0.5f) < 0.001f, "the one before the cut is not touched");
+        String now = pics();
+        c.undo();
+        check(pics().equals(was) && all().equals(sounds), "Undo puts it back: " + pics());
+        check(tl.getOverlayClips().get(0) == cam, "the same one as before");
+        c.apply();
+        check(pics().equals(now), "Redo");
+
+        // a second cut before the first: the rest of it closes up as well, once
+        StretchCut two = cutWithPics(c.next, true, 1500, 2500);
+        eq(tl.getOverlayClips().size(), 3, "three pieces");
+        eq(shown(1500), 3000, "after the new cut");
+        eq(shown(3000), 6500, "after the old one");
+        for (long t = 1100; t < 6900; t += 100) eq(shown(t) - heard("v", t), 1500, "voice and lips together at " + t);
+        two.undo();
+        check(pics().equals(now), "one Undo takes the second cut back");
+
+        // the cut piece is tapped back
+        StretchCut b = StretchCut.back(tl, Seams.of(tl.getAudioClips(), c.next).get(0));
+        for (long t = 600; t < 10_400; t += 100) eq(shown(t), t + 500, "all of it is back at " + t);
+        check(Math.abs(tl.getOverlayClips().get(1).getOverlayTransform().valueAt("x", 8000, 0f) - 0.5f) < 0.001f, "its motion too");
+        b.undo();
+        check(pics().equals(now), "Undo of putting back");
+
+        project();
+        pip(500, 1000, 11_000);
+        c = cutWithPics(voice, false, 4000, 6000);
+        eq(tl.getOverlayClips().size(), 1, "one with music in it plays on whole");
+
+        project();
+        cam = pip(500, 1000, 11_000);
+        cam.setAudioMuted(true);
+        eq(PipsAlong.heard(tl, false).sounds().size(), 0, "one that is not heard is a picture, not a microphone");
+
+        project();
+        cam = pip(500, 1000, 20_000);
+        cam.setSpeedMultiplier(2f);
+        c = cutWithPics(voice, true, 4000, 6000);
+        eq(shown(4000), 1000 + 2 * (6000 - 500), "at double speed too");
+
+        // over a film the voice closes up alone, and the talking picture with it: they belong together
+        project();
+        tl.addClip(new Clip(android.net.Uri.parse("file:///cam.mp4"), 30_000));
+        pip(500, 1000, 11_000);
+        c = cutWithPics(voice, true, 4000, 6000);
+        eq(shown(5000), 7500, "over a film as well");
+        eq(after.getStartMs(), 8000, "while a title stays on its footage");
+    }
+
     static void linked(com.fadcam.ui.faditor.layers.LinkGroup g, String kind, String id) {
         g.members.add(new com.fadcam.ui.faditor.layers.LinkMember(kind, id, false));
     }
@@ -455,6 +566,7 @@ public class StretchTest {
         anyCuts();
         softJoins();
         groupsHold();
+        picturesThatTalk();
         wordsAndMarks();
         System.out.println("StretchTest: " + pass + " passed, " + fail + " failed");
         System.exit(fail == 0 ? 0 : 1);

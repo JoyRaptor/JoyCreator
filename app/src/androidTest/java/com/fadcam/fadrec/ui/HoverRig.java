@@ -227,6 +227,9 @@ final class HoverRig {
     }
 
     /** On the main thread. */
+    /** A picture instead of the plain colour (StoreFanTest). */
+    void floorPicture(android.graphics.drawable.Drawable d) { main(() -> { floor.setBackground(d); return null; }); }
+
     void floorColour(int colour) { if (floor != null) floor.setBackgroundColor(colour); }
 
     void liftFloor() {

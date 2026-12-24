@@ -3409,7 +3409,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         for (HisUndoCard u : undoCards) {
             if (u.card != card || !u.button.isEnabled()) continue;
             String words = undoWords(step.request);
-            card.title.setText("Changed: " + didWords(step));
+            card.title.setText(getString(R.string.chat_changed, didWords(step)));
             u.button.setText(words);
             u.button.setContentDescription(words);
             androidx.appcompat.widget.TooltipCompat.setTooltipText(u.button, words);

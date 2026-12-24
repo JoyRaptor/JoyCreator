@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
 import com.fadcam.FLog;
+import com.fadcam.ui.faditor.model.SpeedSpan;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -187,17 +188,16 @@ public final class HisLog {
     static long length(JSONObject p) {
         JSONObject t = p.optJSONObject("timeline");
         JSONArray a = t == null ? null : t.optJSONArray("clips");
-        double n = 0;
+        long n = 0;
         for (int i = 0; a != null && i < a.length(); i++) {
             JSONObject c = a.optJSONObject(i);
             if (c == null) continue;
             long ms = c.optLong("outPointMs") - c.optLong("inPointMs");
             JSONArray r = c.optJSONArray("removedSpans");
             for (int k = 0; r != null && k < r.length(); k++) if (r.optJSONArray(k) != null) ms -= r.optJSONArray(k).optLong(1) - r.optJSONArray(k).optLong(0);
-            double speed = c.optDouble("speedMultiplier", 1);
-            n += ms / (speed > 0 ? speed : 1);
+            n += SpeedSpan.editorRound(c.optDouble("speedMultiplier", 1), ms);
         }
-        return Math.round(n);
+        return n;
     }
 
     // ── The file ─────────────────────────────────────────────────────────────────────────────────────────────

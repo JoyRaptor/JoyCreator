@@ -19756,7 +19756,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (joybot) {
             android.widget.ImageView face = new android.widget.ImageView(this);
             face.setImageResource(R.drawable.joybot_smile);
-            face.setContentDescription("Joybot");
+            face.setContentDescription(getString(R.string.aboutjoy_wing_joybot));
             android.widget.LinearLayout.LayoutParams faceLp = new android.widget.LinearLayout.LayoutParams((int) (22 * dp), (int) (22 * dp));
             row.addView(face, faceLp);
         }

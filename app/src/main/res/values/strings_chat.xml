@@ -13,6 +13,7 @@
     <string name="chat_recipe_delete_message">Its steps will be gone from My recipes.</string>
     <string name="chat_undo_here_title">Undo Joybot from here?</string>
     <string name="chat_undo_here_message">Put the project back how it was before this? %1$s</string>
+    <string name="chat_changed">Changed: %1$s</string>
     <string name="chat_undo_newer_first">Undo the newer change first</string>
     <string name="chat_key_eye">Hold to show the key</string>
     <string name="chat_label_model">Model:</string>

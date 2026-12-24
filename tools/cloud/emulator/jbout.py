@@ -1042,6 +1042,141 @@ def walk_collage():
     step("after the kill", look=True)
 
 
+def walk_reorder():
+    """Ten layers (one clipped, one masked) dragged into a new order, undone and redone, ended and reopened; then dragged
+    while an animation board plays. JoyBrush has no layer folders, so there are none to drag into."""
+    w, h = size_now
+    bands("/tmp/base.png", 1600, 1200)
+    names = []
+    for i, (pw, ph) in enumerate(((3000, 4000), (4000, 3000), (800, 3200), (3200, 800), (2000, 2000), (640, 480))):
+        bands("/tmp/p%d.png" % i, pw, ph, 3 + i)
+        names.append("p%d.png" % i)
+    for i, c in enumerate(((230, 30, 120), (20, 180, 200), (250, 220, 20))):
+        soft_png("/tmp/s%d.png" % i, 500, 400, c)
+        names.append("s%d.png" % i)
+    for n in ["base.png"] + names:
+        push("/tmp/" + n, n)
+    new_drawing("--es jb_test_picture base.png")
+    sh("am force-stop %s; logcat -c" % PKG)
+    sh("am start -n %s --es jb_test_import %s" % (JB, ",".join(names)))
+    for _ in range(40):
+        time.sleep(3)
+        if re.search(r"placed \d+ of|nothing placed", sh("logcat -d -s JoyBrushImport")):
+            break
+    time.sleep(6)
+    wait_page()
+    check(bool(re.search(r"placed 9 of 9", sh("logcat -d -s JoyBrushImport"))), "all nine pictures are placed")
+    pick_brush("Ink")
+
+    def shut():
+        if find("Done: close the layer options", ui()):
+            tap("Done: close the layer options")
+        if find("Add a layer above", ui()):
+            tap("Layers", None, True)
+
+    def cells():
+        """(name, x, y) of the layer cells on the screen, top one first."""
+        got = [n for n in open_layers() if "tap to paint on it" in n.desc and n.b[3] > n.b[1]]
+        return [(n.desc.split(" — ")[0], n.cx, n.cy) for n in sorted(got, key=lambda n: n.cy)]
+
+    def order():
+        o = [c[0] for c in cells()]
+        shut()
+        return o
+
+    def row(words):
+        open_layers()
+        if not menu_tap("tap again for its options"):
+            shut()
+            return False
+        ok = menu_row(words)
+        time.sleep(1.5)
+        shut()
+        return ok
+
+    check(row("Show this layer only where the layer below has paint"), "the top picture clips to the one below")
+    check(row("Add mask"), "a mask is added")
+    stroke(.2, .45, .8, .55, 600)
+    time.sleep(2)
+
+    def drag(frm, to):
+        c = cells()
+        say("INFO", "drag %s to the place of %s" % (c[frm][0], c[to][0]))
+        sh("input draganddrop %d %d %d %d 900" % (c[frm][1], c[frm][2], c[to][1], c[to][2]))
+        time.sleep(2)
+
+    def undo_all(n, word="Undo (or tap"):
+        for _ in range(n):
+            tap(word, None, False, 2.5)
+
+    start_order = order()
+    start = pixels()
+    step("ten layers before dragging", look=True)
+    c = cells()
+    check(len(c) >= 9, "the column shows the layers (%d)" % len(c))
+    n = len(c)
+    drag(0, 4)          # the clipped, masked top one down into the middle
+    drag(n - 2, 0)      # one from near the bottom to the top
+    drag(2, n - 1)      # one to the very bottom
+    drag(1, 3)
+    shut()
+    moved_order = order()
+    moved = pixels()
+    step("dragged into a new order", look=True)
+    say("INFO", "order before %s" % start_order)
+    say("INFO", "order after  %s" % moved_order)
+    check(moved_order != start_order and sorted(moved_order) == sorted(start_order), "the layers moved and none is missing")
+    undo_all(4)
+    check(order() == start_order, "four Undos give the old order back")
+    d = changed(start, pixels())
+    check(d < .003, "and the old picture, clip and mask with it (%.2f %% different)" % (d * 100))
+    step("after four undos", look=True)
+    undo_all(4, "Redo (or tap")
+    check(order() == moved_order, "four Redos give the new order back")
+    d = changed(moved, pixels())
+    check(d < .003, "and the new picture (%.2f %% different)" % (d * 100))
+
+    key("KEYCODE_HOME")
+    time.sleep(8)
+    check(reopen(), "opens again after being ended")
+    time.sleep(3)
+    check(order() == moved_order, "the new order is there after reopening")
+    d = changed(moved, pixels())
+    check(d < .003, "and the same picture (%.2f %% different)" % (d * 100))
+    step("reopened after the drag", look=True)
+
+    # an animation board over the lot, playing, and a layer dragged meanwhile
+    tap("Tools", None, False, 2)
+    check(menu_tap("Animation board"), "Tools offers an Animation board")
+    swipe(int(w * .25), int(h * .40), int(w * .75), int(h * .62), 700)
+    time.sleep(3)
+    check(tap("Apply", None, True, 4), "the board is made")
+    step("animation board made", look=True)
+    nodes = ui()
+    plays = [x for x in nodes if x.click and re.match(r"(?i)play", x.desc or x.text)]
+    say("INFO", "play controls: %s" % [x.desc or x.text for x in plays])
+    before_play = order()
+    if check(bool(plays), "the board has a Play control"):
+        tap_xy(plays[0].cx, plays[0].cy)
+        time.sleep(2)
+        c = cells()
+        if check(len(c) >= 9, "the layer column opens while it plays (%d)" % len(c)):
+            drag(0, 3)
+            drag(len(c) - 1, 1)
+        during = order()
+        step("dragged while playing", look=True)
+        check(during != before_play and sorted(during) == sorted(before_play), "layers move while it plays, none is missing")
+        undo_all(2)
+        check(order() == before_play, "two Undos after playing give the order back")
+        step("undone after playing", look=True)
+    key("KEYCODE_HOME")
+    time.sleep(8)
+    check(reopen(), "opens again with the board")
+    time.sleep(3)
+    check(order() == before_play, "the order is kept with the board")
+    step("reopened with the board", look=True)
+
+
 def walk_crawl():
     """Every control opened, looked at and left with Back, upright."""
     new_drawing()

@@ -2403,7 +2403,10 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         }
         left.addView(preview, new LinearLayout.LayoutParams(
                 full ? ViewGroup.LayoutParams.MATCH_PARENT : pvW, pvH));
-        left.addView(buildOnionBar(d, full ? ViewGroup.LayoutParams.MATCH_PARENT : pvW));
+        // The bar needs its width up front: left to MATCH_PARENT inside a wrapping column it was measured one
+        // row tall at the full screen width, and the zoom controls on the rows below were cut off.
+        int barW = full ? ViewGroup.LayoutParams.MATCH_PARENT : pvW;
+        left.addView(buildOnionBar(d, barW), new LinearLayout.LayoutParams(barW, ViewGroup.LayoutParams.WRAP_CONTENT));
         cols.addView(left, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 

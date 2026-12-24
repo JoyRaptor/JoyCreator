@@ -208,7 +208,7 @@ def walk_second():
     time.sleep(4)
     shot("editor")
     seen = set()
-    for k in range(16):
+    for k in range(30):
         n = ui()
         for w in ("Tip picture", "Second tip's picture"):
             if w not in seen and find(w, n):
@@ -216,8 +216,11 @@ def walk_second():
                 shot("editor " + w)
         if len(seen) == 2:
             break
+        if k % 5 == 0:
+            shot("editor at %d" % k)
         w, h = j.size()
-        j.swipe(int(w * .5), int(h * .77), int(w * .5), int(h * .57), 600)  # from the words, not from a graph
+        x = (w - 5, int(w * .5), int(w * .3))[k % 3]
+        j.swipe(x, int(h * .92), x, int(h * .76), 500)   # from three places: a slider or a graph may hold one
         time.sleep(1.5)
     for w in ("Tip picture", "Second tip's picture"):
         check(w in seen, "the brush's settings show its " + w.lower())

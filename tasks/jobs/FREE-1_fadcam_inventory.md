@@ -16,6 +16,25 @@
 - **Not done:** Note 9 check (the phone was not on adb at 12:15; nobody held it). The clipping fix (`a79c37a60`, Joybot was cut off at his box edge) is after the emulator run. APK `build/cloud/joycreator-defaultDebug-a79c37a60`.
 - **S10 list refreshed (nothing deleted):** classes with no caller: `WidgetsBottomSheetFragment`, `VideoPlayerSettingsBottomSheetFragment`, `ViewPagerAdapter`, `AdvancedSettingsFragment`, `BehaviorSettingsFragment` (named only in a comment), `MiniAppInfoBottomSheetFragment`, `RecordsOptionsBottomSheet`, `AppIconGridBottomSheet` (its layout is shared), `StreamOrientationBottomSheet`. Of the 10-27 list, `WebViewActivity` is already gone and `LocationPrivacySettingsFragment` now has a Settings row (keep). Unused drawables: `forensics_board_doodles`, `forensics_doodle_pattern`, `forensics_empty_icon_bg` (`fadcam_server_room_bg_rounded` is still used by the web page CSS). New for S10 once the owner has seen Joybot there: the mascot art (`toggle_*` drawables, `ic_sleep_ambiance`, `ic_wake_sun`) and the dead mascot code in `HomeFragment` / `FullscreenPreviewActivity`.
 
+## What is left, block by block (12-24)
+`python tools/fadcam_share.py` counts it (FREE-1's own way since 10-28: lines of ours that git still finds in the fork's last commit). Today
+136,797 of 701,826 lines, 19.5% (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
+
+| Block | FadCam lines | Row | What ends it |
+|---|---|---|---|
+| Players and classic screens | 24,879 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
+| The rest | 24,444 | FR1-rest | settings store, film index, small tools, widgets, picture viewer |
+| Recording engine | 20,766 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
+| Camera Home | 20,226 | FR1-home | Capture does its work; what still leans on it moves, then it goes after the owner's yes |
+| Screen drawing | 14,410 | FLD-f | designed, waits for its build order |
+| Old settings pages | 13,866 | FR1-pages | the last pages, then the kept "old pages" go after the owner's yes |
+| Detection | 8,586 | FR1-detect | the settings pages, then the finder, its list and gallery |
+| Studio | 6,920 | FR1-rest | bits of the fork's first editor |
+| Watch | 2,312 | FR1-rest | the watch app |
+| Remote | 388 | FR1-rest | leftovers of the old server |
+
+Nothing classic is taken out before the owner says so.
+
 ## Why it matters
 The owner wants Joy Creator completely and legally free of FadCam: take the ideas, not the code, and
 rebuild every feature he values with full parity so the tie can be cut. FadCam is licensed under the

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 260 points**
+**Total open: 296 points**
 
 | Wing | Points |
 |---|---|
@@ -29,13 +29,13 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 31 |
+| FadCam freedom | 67 |
 | Library/files/safety | 11 |
 | App-wide UI | 17 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **260** |
+| **Total** | **296** |
 
 **Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 95.
@@ -205,12 +205,17 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (31)
+## FadCam freedom (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
-| FR1-f | Rebuild the remaining FadCam-derived screens (27.4% of app lines still the fork's; Home recorder first; cards: REB-CAM, REB-REC, REB-REMOTE; REB-TRASH store rewritten 12-10; Capture and the player landed 12-10; Note 9 looks owed; REB-REMOTE landed 12-23; full-screen camera and two cameras at once landed 12-23; recorder settings pages landed 12-23; video player, lock and notification pages landed 12-24; left: engine split, a phone that runs both cameras) | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-home | The old camera Home and what hangs on it: `HomeFragment` (12,500 lines), the old screen-recorder home, the full-screen preview, `MainActivity`'s old tabs (20,200 lines). Capture does its work already; left: what still leans on it, then take it out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-detect | Detect: smart detection, Motion lab and forensics (8,600 lines). Settings pages first, then the finder, its list and its gallery | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-pages | Settings pages still FadCam's: shortcuts, appearance, place in films, backup, watermark extras, intro (13,900 lines, the old recorder pages kept as "old page" among them). Films and space waits for the owner's pick of three designs | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-rest | The rest: the settings store, the film index and scanner, small tools (torch, QR), widgets, the picture viewer, the watch app, bits left in Studio (about 34,000 lines) | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the picture stands still 0.5 to 0.8 s at every new file of a long take in the chosen folder (repair built on `claude/free1-nextfile`, green on the emulator, Note 9 check owed), the camera films on the Note 9 (queue 1470), the battery cost of Stay ready | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
@@ -1156,3 +1161,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Hunt without a phone (repair of old recordings, voice clean-up): the repair now stands up to being stopped, no room, linked films and picture in picture; three voice clean-up faults fixed (sides that cancel out made the voice and its transcript vanish, a voice on one side came out 3 dB quieter, the good-mic step failed on a far too loud recording). No rows: 0
 - 2026-12-24 Joybot hunt (no row, points unchanged): he no longer says "Done!" when nothing was done (polite questions, typing slips, rooms with nothing open, 22 languages), asks when a clip name fits two, does both of two orders, and his Undo leaves what the person changed between his steps (`HuntE2E` 255 checks)
 - 2026-12-24 FR1-f: the video player, lock and notification settings are ours and show what they do; our player now obeys sound off, plain line and screen may sleep. Points unchanged at 3: the remaining settings pages and the engine split are what they stand for
+- 2026-12-24 FR1-f split into honest rows (it stood at 3 for 136,797 FadCam lines of 701,826, 19.5%, by `tools/fadcam_share.py`, FREE-1's own counting; it gives the 10-28 audit's 160,576 exactly): FR1-engine 13, FR1-home 5, FR1-detect 5, FR1-classic 5, FR1-pages 3, FR1-rest 8; screen drawing keeps its own row (FLD-f, 5; 14,400 lines): +36. No new work: it was there and not counted

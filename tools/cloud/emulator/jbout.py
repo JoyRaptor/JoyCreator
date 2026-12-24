@@ -853,7 +853,7 @@ def walk_collage():
     global size_now
     size_now = size()
     w, h = size_now
-    bands("/tmp/base.png", 6000, 4000)            # a big photo, lying sideways on a tall phone
+    bands("/tmp/base.png", 1600, 1200)            # sideways on a tall phone; small enough for ten layers on a cheap one
     push("/tmp/base.png", "base.png")
     names = []
     for i, (pw, ph) in enumerate(((3000, 4000), (4000, 3000), (800, 3200), (3200, 800), (2000, 2000), (640, 480))):
@@ -899,11 +899,11 @@ def walk_collage():
     check(row("Show this layer only where the layer below has paint"), "the top picture clips to the one below")
     check(row("Choose how this layer mixes with the ones below", "Blend mode Multiply"), "Multiply is chosen")
     step("clipped and multiplied", look=True)
-    check(row("Add a mask to this layer"), "a mask is added, and painting goes to it")
+    check(row("Add mask"), "a mask is added, and painting goes to it")
     stroke(.2, .45, .8, .55, 600)
     time.sleep(2)
     step("mask painted", look=True)
-    check(row("Merge this layer into the one under it"), "the top two merge")
+    check(row("Merge down"), "the top two merge")
     time.sleep(2)
     merged = pixels()
     step("merged", look=True)
@@ -933,11 +933,11 @@ def walk_collage():
             return
         time.sleep(2)
         n = step("selected " + what, look=True)
-        more = find("More", n, True)
+        more = find("More actions for the selected paint", n)
         if more:
             tap_xy(more.cx, more.cy)
             time.sleep(1.5)
-        check(menu_row("Move each corner on its own"), "[%s] Distort corners is offered" % what)
+        check(menu_tap("Move each corner on its own", 1.5), "[%s] Distort corners is offered" % what)
         time.sleep(1)
         bx, by = int(x0 + (x1 - x0) * .25), int(y0 + (y1 - y0) * .25)
         before = pixels()
@@ -946,8 +946,16 @@ def walk_collage():
         check(changed(before, pixels()) > .0005, "[%s] pulling a corner bends the paint" % what)
         step("distorted " + what, look=True)
 
+    def tick():
+        tap_xy(int(w * .818), int(h * .958))
+        time.sleep(3)
+
     cross()
     distort(-int(w * .08), -int(h * .05), "first")
+    bent = pixels()
+    tick()
+    check(changed(bent, pixels()) < .05, "the tick sets the bent paint down where it was")
+    step("first distort set down", look=True)
     pick_brush("Ink")
     stroke(.3, .5, .7, .5)
     time.sleep(2)
@@ -960,8 +968,7 @@ def walk_collage():
     time.sleep(3)
     step("back with the box open", look=True)
     say("INFO", "coming back with the box open: %.2f %% different" % (changed(open_box, pixels()) * 100))
-    pick_brush("Ink")                               # taking the brush puts the box down
-    time.sleep(3)
+    tick()
     last = pixels()
     step("finished page", look=True)
     a = sent_png("before")

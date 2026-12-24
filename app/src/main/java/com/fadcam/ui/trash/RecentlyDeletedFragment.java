@@ -46,8 +46,15 @@ public class RecentlyDeletedFragment extends BaseFragment {
     public static final String TAG = "recently_deleted";
     private static final String ARG_OVER = "over_another_overlay";
 
+    private static final String ARG_KEY = "show_this";
+
     /** Show Recently deleted over the lobby, or over the overlay screen that is open now. */
     public static void open(@NonNull FragmentActivity activity) {
+        open(activity, null);
+    }
+
+    /** The same, brought to one thing a search found there ({@link TrashEntry#key}). */
+    public static void open(@NonNull FragmentActivity activity, @Nullable String key) {
         if (!com.fadcam.ui.OverlayDoor.admit(activity, TAG)) return;
         View container = activity.findViewById(R.id.overlay_fragment_container);
         boolean over = container != null && container.getVisibility() == View.VISIBLE
@@ -55,6 +62,7 @@ public class RecentlyDeletedFragment extends BaseFragment {
         RecentlyDeletedFragment f = new RecentlyDeletedFragment();
         Bundle b = new Bundle();
         b.putBoolean(ARG_OVER, over);
+        b.putString(ARG_KEY, key);
         f.setArguments(b);
         OverlayNavUtil.show(activity, f, TAG);
     }
@@ -191,7 +199,26 @@ public class RecentlyDeletedFragment extends BaseFragment {
             }
             notice.setVisibility(l.folderUnreachable ? View.VISIBLE : View.GONE);
             render();
+            showAsked();
         });
+    }
+
+    /** Once: scroll to the card a search asked for and light it briefly, as "Show in Library" does. */
+    private void showAsked() {
+        String key = getArguments() == null ? null : getArguments().getString(ARG_KEY);
+        if (key == null) return;
+        getArguments().remove(ARG_KEY);
+        List<TrashEntry> rows = adapter.rows();
+        for (int i = 0; i < rows.size(); i++) {
+            if (!key.equals(rows.get(i).key)) continue;
+            final int at = i;
+            grid.scrollToPosition(at);
+            grid.post(() -> {
+                RecyclerView.ViewHolder h = grid.findViewHolderForAdapterPosition(at);
+                if (h != null) com.fadcam.ui.library.LibraryViews.flash(h.itemView);
+            });
+            return;
+        }
     }
 
     private void render() {

@@ -57,6 +57,8 @@ public final class LibraryFormat {
         if (it.trouble != null) {
             second = c.getString(it.trouble == LibraryItem.Trouble.COPY ? R.string.library_trouble_copy_short
                     : R.string.library_trouble_unreadable_short);
+        } else if (it.why != null) {
+            return c.getString(R.string.library_meta, tag, it.why);   // a search found it by something its name does not say
         } else if (it.needsRestore) {
             second = c.getString(R.string.library_folder_only);
         } else if (it.parentName != null && !it.parentName.isEmpty()) {
@@ -82,6 +84,7 @@ public final class LibraryFormat {
         String s = c.getString(R.string.library_a11y_card, it.name,
                 c.getString(LibraryKindStyle.label(it.kind)), ago(c, it.modified));
         if (it.trouble != null) s += " " + LibraryOpener.troubleWords(c, it);
+        if (it.why != null) s = c.getString(R.string.library_meta, s, it.why);
         return it.sharedIn ? s + " " + c.getString(R.string.library_a11y_shared) : s;
     }
 

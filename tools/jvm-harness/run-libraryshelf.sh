@@ -9,6 +9,6 @@ mkdir -p "$OUT"
 LIB=app/src/main/java/com/fadcam/ui/library
 javac -nowarn -encoding UTF-8 --release 11 -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/FileKind.java \
-  $LIB/LibraryKind.java $LIB/LibraryItem.java $LIB/LibraryShelf.java \
+  $LIB/LibraryKind.java $LIB/Find.java $LIB/LibraryItem.java $LIB/LibraryShelf.java \
   tools/jvm-harness/LibraryShelfTest.java || exit 1
 java -cp "$OUT" LibraryShelfTest

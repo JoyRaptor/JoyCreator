@@ -136,9 +136,9 @@ final class LibraryActions {
         int limit = whole == null ? DEFAULT_LIMIT : (int) Math.max(1L, Math.min((long) MAX_LIMIT, whole));
         String query = a.str("query");
 
-        LibraryFilter filter = new LibraryFilter();
+        LibraryFilter filter = com.fadcam.ui.library.LibraryWords.filter(ctx.app);
         filter.setKind(kind);
-        filter.setQuery(query);
+        com.fadcam.ui.library.LibraryWords.ask(ctx.app, filter, query);
         List<LibraryItem> found = filter.apply(readLibrary(ctx.app));
 
         String scope = (kind == null ? "" : " (" + ctx.app.getString(LibraryKindStyle.label(kind)) + ")")

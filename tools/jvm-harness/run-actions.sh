@@ -34,7 +34,7 @@ javac -nowarn -encoding UTF-8 -cp "$ANDROID_JAR" -d "$OUT2" \
   tools/jvm-harness/stubs/android/content/SharedPreferences.java \
   tools/jvm-harness/stubs/android/content/res/AssetManager.java \
   studiokit/src/main/java/com/fadcam/joyfolder/FileKind.java \
-  app/src/main/java/com/fadcam/ui/library/LibraryItem.java \
+  app/src/main/java/com/fadcam/ui/library/Find.java app/src/main/java/com/fadcam/ui/library/LibraryItem.java \
   app/src/main/java/com/fadcam/ui/library/LibraryKind.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/actions/ActionSpec.java \
   app/src/main/java/com/fadcam/ui/faditor/ai/actions/ActionRegistry.java \

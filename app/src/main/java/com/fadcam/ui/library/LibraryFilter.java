@@ -1,6 +1,5 @@
 package com.fadcam.ui.library;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -17,8 +16,10 @@ import java.util.Map;
  *   <li><b>Kind</b>: one kind, or null for All. All never includes a {@link LibraryKind#hiddenByDefault}
  *       kind; those are reached only through their own chip.</li>
  *   <li><b>Shared in</b>: any, only, or hide (owner ruling b, both directions).</li>
- *   <li><b>Search</b>: every word typed must appear in the name or its project's name; case and
- *       accents do not matter, so "cafe" finds "Café".</li>
+ *   <li><b>Search</b>: every word typed must be found ({@link Find} reads them): in the name, its other name, its
+ *       project's, its tags or its file's name; as its kind ("drawings"); as when it was last changed ("last week");
+ *       or among the words in its titles or spoken in it. Case and accents do not matter, so "cafe" finds "Café".
+ *       Only when nothing at all matches are a slip of the finger and half a kind's word let through.</li>
  *   <li><b>Sort</b>: newest first, or by name with numbers in number order ("Take 2" before
  *       "Take 10").</li>
  * </ul>
@@ -50,7 +51,11 @@ public final class LibraryFilter {
     private Sort sort = Sort.NEWEST;
     private java.util.function.Predicate<LibraryItem> narrowing;
     private String query = "";
-    private String[] words = new String[0];
+    private Find.Query asked = Find.Query.NONE;
+    private Map<LibraryKind, List<String>> kindWords = java.util.Collections.emptyMap();
+    /** Nothing matches what was typed, so slips are let through ({@link #look}). */
+    private boolean loose;
+    private List<LibraryItem> looked;
 
     public LibraryKind kind() { return kind; }
     public Shared shared() { return shared; }
@@ -65,18 +70,42 @@ public final class LibraryFilter {
     /** A further test for the chosen kind alone (the Recordings sub-filter); null for none. */
     public void setNarrowing(java.util.function.Predicate<LibraryItem> p) { narrowing = p; }
     public boolean hasNarrowing() { return narrowing != null; }
-    public void setShared(Shared s) { shared = s == null ? Shared.ANY : s; }
+    public void setShared(Shared s) { shared = s == null ? Shared.ANY : s; looked = null; }
     public void setSort(Sort s) { sort = s == null ? Sort.NEWEST : s; }
 
+    /** The words the phone calls each kind by, folded ("drawings", "drawing", "sketch"); without them no search is by kind. */
+    public void setKindWords(Map<LibraryKind, List<String>> words) {
+        kindWords = words;
+        looked = null;
+    }
+
     public void setQuery(String q) {
+        setQuery(q, Find.read(q, System.currentTimeMillis(), java.util.TimeZone.getDefault(), Locale.getDefault(), null));
+    }
+
+    /** The search with its words already read (in the phone's language, against one clock). */
+    public void setQuery(String q, Find.Query read) {
         query = q == null ? "" : q.trim();
-        String folded = fold(query);
-        words = folded.isEmpty() ? new String[0] : folded.split("\\s+");
+        asked = read;
+        looked = null;
+    }
+
+    /**
+     * Look over everything once for the words typed: whether anything matches them exactly. The lists and counts below do
+     * it themselves; a caller that only asks {@link #passesSharedAndSearch} does it first.
+     */
+    public void look(List<LibraryItem> all) {
+        if (looked == all) return;
+        looked = all;
+        loose = false;
+        if (asked.isEmpty()) return;
+        for (LibraryItem it : all) if (passesSharedAndSearch(it)) return;
+        loose = true;
     }
 
     /** True when anything narrows the list beyond the chosen kind (search or the shared chip). */
     public boolean narrowed() {
-        return words.length > 0 || shared != Shared.ANY;
+        return !asked.isEmpty() || shared != Shared.ANY;
     }
 
     // ── matching ────────────────────────────────────────────────────────────────
@@ -85,13 +114,82 @@ public final class LibraryFilter {
     public boolean passesSharedAndSearch(LibraryItem it) {
         if (shared == Shared.ONLY && !it.sharedIn) return false;
         if (shared == Shared.HIDE && it.sharedIn) return false;
-        if (words.length == 0) return true;
+        return asked.isEmpty() || found(it);
+    }
+
+    /** Every part of the search is found in this item. */
+    public boolean found(LibraryItem it) {
         StringBuilder hay = new StringBuilder(fold(it.name)).append(' ').append(fold(it.parentName))
-                .append(' ').append(fold(it.searchAlias));
+                .append(' ').append(fold(it.searchAlias)).append(' ').append(fold(it.fileName));
         for (String t : it.tags) hay.append(' ').append(fold(t));   // "holiday" finds the projects tagged so
         String h = hay.toString();
-        for (String w : words) if (!h.contains(w)) return false;
+        for (Find.Part p : asked.parts) {
+            // The app's own looks carry the day the app was installed: not a day the person did anything.
+            if (!it.builtIn && p.holds(it.modified)) continue;
+            for (String w : p.words) if (!h.contains(w) && !otherwise(it, w)) return false;
+        }
         return true;
+    }
+
+    private boolean otherwise(LibraryItem it, String w) {
+        if (it.written != null && it.written.has(w) || it.spoken != null && it.spoken.has(w)) return true;
+        List<String> kinds = kindWords.get(it.kind);
+        if (kinds != null && !it.builtIn) {
+            if (kinds.contains(w) || kinds.contains(single(w))) return true;
+            if (loose && (Find.near(w, kinds) || w.length() > 2 && starts(kinds, w))) return true;
+        }
+        return loose && (Find.near(w, Find.words(fold(it.name))) || Find.near(w, Find.words(fold(it.parentName))));
+    }
+
+    /** "drawings" is "drawing"; the word itself when it does not end so. */
+    private static String single(String w) {
+        return w.length() > 3 && w.endsWith("s") ? w.substring(0, w.length() - 1) : w;
+    }
+
+    private static boolean starts(List<String> among, String w) {
+        for (String t : among) if (t.startsWith(w)) return true;
+        return false;
+    }
+
+    // ── why ─────────────────────────────────────────────────────────────────────
+
+    /** Where a search found something its card does not say by itself. */
+    public enum Where { SPOKEN, WRITTEN, TAG, OTHER_NAME, FILE, DAY }
+
+    /** The reason, and the words to show for it ("" for {@link Where#DAY}: the card says the date its own way). */
+    public static final class Why {
+        public final Where where;
+        public final String words;
+
+        Why(Where where, String words) {
+            this.where = where;
+            this.words = words;
+        }
+    }
+
+    /** Why this item was found, or null when its name, its project's or its kind already say so. */
+    public Why why(LibraryItem it) {
+        String shown = fold(it.name) + ' ' + fold(it.parentName);
+        List<String> kinds = kindWords.get(it.kind);
+        Why day = null;
+        for (Find.Part p : asked.parts) {
+            if (!it.builtIn && p.holds(it.modified)) {
+                boolean named = true;
+                for (String w : p.words) named &= shown.contains(w);
+                if (!named) day = new Why(Where.DAY, "");
+                continue;
+            }
+            for (String w : p.words) {
+                if (shown.contains(w)) continue;
+                if (kinds != null && (kinds.contains(w) || kinds.contains(single(w)))) continue;
+                for (String t : it.tags) if (fold(t).contains(w)) return new Why(Where.TAG, t);
+                if (it.written != null && it.written.has(w)) return new Why(Where.WRITTEN, it.written.around(w));
+                if (it.spoken != null && it.spoken.has(w)) return new Why(Where.SPOKEN, it.spoken.around(w));
+                if (fold(it.searchAlias).contains(w)) return new Why(Where.OTHER_NAME, it.searchAlias);
+                if (fold(it.fileName).contains(w)) return new Why(Where.FILE, it.fileName);
+            }
+        }
+        return day;
     }
 
     // ── tags (W1-P082) ──────────────────────────────────────────────────────────
@@ -109,6 +207,7 @@ public final class LibraryFilter {
      * projects carry it, in reading order. A tag nobody carries any more drops out of the row.
      */
     public java.util.LinkedHashMap<String, Integer> tagCounts(List<LibraryItem> all) {
+        look(all);
         Map<String, String> spelling = new java.util.HashMap<>();
         Map<String, Integer> n = new java.util.HashMap<>();
         for (LibraryItem it : all) {
@@ -142,11 +241,12 @@ public final class LibraryFilter {
      * app's own built-in presets, until something is searched for ("Outrun" is then found).
      */
     private boolean inAll(LibraryItem it) {
-        return !it.kind.hiddenByDefault() && !(it.builtIn && words.length == 0);
+        return !it.kind.hiddenByDefault() && !(it.builtIn && asked.isEmpty());
     }
 
     /** The All chip's count: exactly the items All shows under the current search and shared-in settings. */
     public int allCount(List<LibraryItem> all) {
+        look(all);
         int n = 0;
         for (LibraryItem it : all) if (inAll(it) && passesSharedAndSearch(it)) n++;
         return n;
@@ -154,6 +254,7 @@ public final class LibraryFilter {
 
     /** The items to show, filtered and sorted. Never modifies {@code all}. */
     public List<LibraryItem> apply(List<LibraryItem> all) {
+        look(all);
         List<LibraryItem> out = new ArrayList<>();
         for (LibraryItem it : all) if (matches(it)) out.add(it);
         Collections.sort(out, comparator(sort));
@@ -162,6 +263,7 @@ public final class LibraryFilter {
 
     /** How many each chip would show under the current shared-in and search settings. */
     public Map<LibraryKind, Integer> counts(List<LibraryItem> all) {
+        look(all);
         Map<LibraryKind, Integer> out = new EnumMap<>(LibraryKind.class);
         for (LibraryKind k : LibraryKind.values()) out.put(k, 0);
         for (LibraryItem it : all) {
@@ -229,13 +331,6 @@ public final class LibraryFilter {
 
     /** Lower case, accents removed: what search and name order both compare. */
     public static String fold(String s) {
-        if (s == null || s.isEmpty()) return "";
-        String d = Normalizer.normalize(s, Normalizer.Form.NFD);
-        StringBuilder out = new StringBuilder(d.length());
-        for (int k = 0; k < d.length(); k++) {
-            char c = d.charAt(k);
-            if (Character.getType(c) != Character.NON_SPACING_MARK) out.append(c);
-        }
-        return out.toString().toLowerCase(Locale.ROOT);
+        return Find.fold(s);
     }
 }

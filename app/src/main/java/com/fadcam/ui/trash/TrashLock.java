@@ -13,15 +13,19 @@ import com.guardanis.applock.dialogs.UnlockDialogBuilder;
  * The app lock, kept as the classic Trash keeps it: with the lock on, nothing deleted shows until it
  * is unlocked, and cancelling the unlock closes the screen.
  */
-final class TrashLock {
+public final class TrashLock {
 
     private TrashLock() {}
 
+    /** The app lock is on and not yet opened. Same session rule as the Library (LibraryLock): one unlock opens the app until it restarts. */
+    public static boolean locked(@NonNull android.content.Context c) {
+        SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(c);
+        return prefs.isAppLockEnabled() && !prefs.isAppLockSessionUnlocked() && AppLock.isEnrolled(c);
+    }
+
     static void gate(@NonNull FragmentActivity a, @NonNull View content, @NonNull Runnable onCancel) {
         SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(a);
-        // Same session rule as the Library (LibraryLock): one unlock opens the app until it restarts.
-        boolean locked = prefs.isAppLockEnabled() && !prefs.isAppLockSessionUnlocked() && AppLock.isEnrolled(a);
-        if (!locked) {
+        if (!locked(a)) {
             content.setVisibility(View.VISIBLE);
             return;
         }

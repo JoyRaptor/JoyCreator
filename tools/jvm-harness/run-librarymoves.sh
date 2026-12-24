@@ -10,6 +10,6 @@ SEP=":"; CP="$GSON"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";"; CP=$(c
 LIB=app/src/main/java/com/fadcam/ui/library
 javac -nowarn -encoding UTF-8 --release 11 -cp "$GSON" -d "$OUT" \
   studiokit/src/main/java/com/fadcam/joyfolder/*.java \
-  $LIB/LibraryKind.java $LIB/LibraryItem.java $LIB/LibraryMoves.java \
+  $LIB/LibraryKind.java $LIB/Find.java $LIB/LibraryItem.java $LIB/LibraryMoves.java \
   tools/jvm-harness/LibraryMovesTest.java || exit 1
 java -cp "$OUT${SEP}$CP" LibraryMovesTest

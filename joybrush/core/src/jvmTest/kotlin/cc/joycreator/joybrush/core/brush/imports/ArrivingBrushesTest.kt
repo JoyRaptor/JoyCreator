@@ -161,7 +161,7 @@ class ArrivingBrushesTest {
         val dry = lib.one("Dry"); val d = assertNotNull(dry.preset.tip.dual)
         assertEquals(emptyList(), lost(dry.preset))
         assertEquals(0.5f, d.scale); assertEquals(0.5f, d.spacing) // four to a step stand twice as close
-        assertEquals(0.8f, d.scatter, 1e-5f); assertEquals(DualMode.min, d.mode)
+        assertEquals(0.8f, d.scatter, 1e-5f); assertEquals(DualMode.min, d.mode); assertTrue(d.alongStroke)
         assertEquals(setOf(assertNotNull(d.image).image), dry.assets.keys, "its picture travels with the brush")
         val im = ImageIO.read(ByteArrayInputStream(dry.assets.getValue(d.image!!.image)))
         assertEquals(255, im.getRGB(3, 0) ushr 24); assertEquals(0, im.getRGB(1, 0) ushr 24)

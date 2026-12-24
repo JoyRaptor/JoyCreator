@@ -52,6 +52,8 @@ data class Dab(
     val color: cc.joycreator.joybrush.core.brush.ColorDab? = null,
     val sampled: cc.joycreator.joybrush.core.brush.SampledStamp? = null,
     val dual: cc.joycreator.joybrush.core.brush.DualMask? = null,
+    /** v20: where the dab stands on a [dual] that lies still under the stroke; null = the mask rides on the dab. */
+    val dualAt: cc.joycreator.joybrush.core.brush.DualAt? = null,
 )
 
 /**
@@ -91,12 +93,14 @@ data class TipShape(
     val quad: cc.joycreator.joybrush.core.brush.QuadDab? = null,
     val sampled: cc.joycreator.joybrush.core.brush.SampledStamp? = null,
     val dual: cc.joycreator.joybrush.core.brush.DualMask? = null,
+    val dualAt: cc.joycreator.joybrush.core.brush.DualAt? = null,
 )
 
 /** Resolve live contact values; missing channels use the stroke shape. */
 fun Dab.tipShape(fallback: TipShape): TipShape = fallback.copy(
     sampled = sampled ?: fallback.sampled,
     dual = dual ?: fallback.dual,
+    dualAt = dualAt ?: fallback.dualAt,
     minPx = (sampled ?: fallback.sampled)?.minPx ?: fallback.minPx,
     profile = profile ?: fallback.profile,
     profileB = if (quad != null) profileB else fallback.profileB,

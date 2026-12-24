@@ -39,7 +39,7 @@ function fixture(){
       if(!Number.isFinite(c[k]))throw new Error(c.name+': nonfinite '+k);
     if(c.radius<=0||c.minPx<=0||c.flow<=0||c.flow>1||c.cap<=0||c.cap>1||c.period!==d.masks[c.maskIndex].period||c.mode!==d.masks[c.maskIndex].mode)
       throw new Error(c.name+': invalid radius/flow/cap/dual identity');
-    for(const[k,n]of[['lut',256],['quad',8],['quadMeta',4],['ink',3],['coverage',4096],['baseCoverage',4096]])
+    for(const[k,n]of[['lut',256],['quad',8],['quadMeta',4],['ink',3],['still',4],['coverage',4096],['baseCoverage',4096]])
       if(!floats(c[k],n))throw new Error(c.name+': invalid '+k);
     if(c.coverage.some((v,i)=>v<0||v>1||v>c.baseCoverage[i]+1e-6)||c.baseCoverage.some(v=>v<0||v>1)||c.quadMeta[1]<=0)
       throw new Error(c.name+': invalid primary/subtractive coverage');
@@ -59,10 +59,10 @@ function playwright(){
 }
 async function main(){
   const data=fixture(),vert=source('jb_dab.vert'),stamp=source('jb_dab.frag');
-  const call=/    tipCov = jb_dualTipCoverage\(tipCov, contactOffset, t\);/g;
+  const call=/    tipCov = jb_dualTipCoverage\(tipCov, contactOffset, dabOffset, t\);/g;
   const bypass=replaceOnce(stamp,call,'    // Guarded control: bypass the dual operation.','dual call');
   const wrongFlowOrder=replaceOnce(bypass,/    float d = tipCov \* v_flow;/g,
-    '    float d = jb_dualTipCoverage(tipCov * v_flow, contactOffset, t);','dual flow order');
+    '    float d = jb_dualTipCoverage(tipCov * v_flow, contactOffset, dabOffset, t);','dual flow order');
   const interpolated=replaceOnce(stamp,/    if \(\(u_sampleEnabled != 0 && v_sample\.x > 0\.5\) \|\| u_dualMode != 0\) \{/g,
     '    if (u_sampleEnabled != 0 && v_sample.x > 0.5) {','pixel-centre reconstruction');
   const shaders={vert,stamp,bypass,wrongFlowOrder,interpolated,smudge:source('jb_smudge_dab.frag')};
@@ -136,6 +136,7 @@ async function main(){
         gl.uniform3f(loc(p,'u_stampBaseColor'),...c.ink);
         gl.uniform1i(loc(p,'u_dualMode'),mutation==='wrongOff'?0:mutation==='wrongMode'?c.mode%3+1:c.mode);
         gl.uniform1f(loc(p,'u_dualInvPeriod'),(mutation==='wrongPeriod'?1.73:1)/c.period);
+        gl.uniform2f(loc(p,'u_dualStill'),mutation==='wrongRiding'?0:c.still[2],c.still[3]);
         gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,atlas);
         gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,dualTextures[c.maskIndex]);
         const wrap=mutation==='wrongClamp'?gl.CLAMP_TO_EDGE:gl.REPEAT;
@@ -144,15 +145,15 @@ async function main(){
       function dab(c){return{
         prefix:[32,32,c.radius,c.angle,c.flow,c.cap,0,0,c.aspect,c.hardness,0,0,c.anchor,0,0,0,1],
         fade:[c.fade,c.fadeAngle],quad:[...c.quad,...c.quadMeta],color:[...c.ink,1],
-        sample:[c.index+1,c.imageWidth,c.imageHeight,c.minPx],
+        sample:[c.index+1,c.imageWidth,c.imageHeight,c.minPx],still:[c.still[0],c.still[1]],
       };}
       function upload(group,wrong=null){
         gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
         gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([...group.flatMap(d=>d.prefix),...group.flatMap(d=>d.fade),
-          ...group.flatMap(d=>d.quad),...group.flatMap(d=>d.color),...group.flatMap(d=>d.sample)]),gl.STREAM_DRAW);
+          ...group.flatMap(d=>d.quad),...group.flatMap(d=>d.color),...group.flatMap(d=>d.sample),...group.flatMap(d=>d.still)]),gl.STREAM_DRAW);
         const n=group.length;
         for(const[a,count,stride,offset,fault]of[[8,2,8,68*n,'fade'],[9,4,48,76*n,'quad'],[10,4,48,76*n+16,'quad'],
-          [11,4,48,76*n+32,'quad'],[12,4,16,124*n,'rgb'],[13,4,16,140*n,'sample']]){
+          [11,4,48,76*n+32,'quad'],[12,4,16,124*n,'rgb'],[13,4,16,140*n,'sample'],[14,2,8,156*n,'still']]){
           gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,count,gl.FLOAT,false,stride,
             offset-(wrong===fault?(fault==='fade'||fault==='quad'?8:16):0));gl.vertexAttribDivisor(a,1);
         }
@@ -181,7 +182,7 @@ async function main(){
         }
         return{max,rms:Math.sqrt(squares/probes),probes,failures,controlPixels,worst};
       }
-      const controls=Object.fromEntries(['wrongOff','wrongMode','wrongPeriod','wrongClamp','wrongFlowOrder','interpolatedPixels']
+      const controls=Object.fromEntries(['wrongOff','wrongMode','wrongPeriod','wrongClamp','wrongFlowOrder','interpolatedPixels','wrongRiding']
         .map(n=>[n,{relevantCases:0,detectedCases:0,max:0,witnesses:[],required:n!=='interpolatedPixels'}]));
       function control(name,c,pixels){const result=measure(c,pixels),out=controls[name];out.relevantCases++;
         out.max=Math.max(out.max,result.max);if(result.controlPixels){out.detectedCases++;out.witnesses.push({name:c.name,pixels:result.controlPixels,max:result.max});}}
@@ -191,6 +192,7 @@ async function main(){
         const result=measure(c,draw(c));cases.push({name:c.name,...result});max=Math.max(max,result.max);
         squares+=result.rms*result.rms*result.probes;probes+=result.probes;if(result.failures)failedCases++;
         for(const n of['wrongOff','wrongMode','wrongPeriod'])control(n,c,draw(c,n));
+        if(c.still[2]>0)control('wrongRiding',c,draw(c,'wrongRiding'));
         if(c.index===0&&c.quadMeta[3]===0)control('wrongClamp',c,draw(c,'wrongClamp'));
         if(c.mode!==1&&c.flow<1)control('wrongFlowOrder',c,draw(c,null,wrongFlowOrder));
         if(c.index<0)control('interpolatedPixels',c,draw(c,null,interpolated));
@@ -216,7 +218,7 @@ async function main(){
         const coveredPixels=batch[0].reduce((n,v,i)=>n+(i%4===0&&v>0?1:0),0);
         return{pass:differingByAttachment.every(n=>n===0)&&coveredPixels>0&&Object.values(wrongOffsets).every(n=>n>0)&&wrongDrawOrderBytes>0,
           dabs:3,differingByAttachment,wrongOffsetDifferingBytes:wrongOffsets,wrongDrawOrderBytes,coveredPixels,
-          layout:'17n prefix + 2n fade + 12n quad + 4n RGB + 4n sample; dual uniform texture4; identical MRT draw order'};
+          layout:'17n prefix + 2n fade + 12n quad + 4n RGB + 4n sample + 2n still; dual uniform texture4; identical MRT draw order'};
       }
       const transported=transport();
       const pass=failedCases===0&&legacyDisabledDifferingBytes===0&&transported.pass&&

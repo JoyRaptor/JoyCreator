@@ -65,7 +65,7 @@ float jb_contactCoverage() {
     vec2 contactOffset = dabOffset + (live ? v_pen.x : 0.0) * v_radius * vec2(cos(v_angle), sin(v_angle));
     JbTip t = JbTip(v_radius, v_angle, aspect, u_corner, u_taper, hardness, u_minPx);
     float tipCov = jb_sampledTipCoverage(contactOffset, t, v_fade.x, v_fade.y, v_quad01, v_quad23, v_quadMeta);
-    tipCov = jb_dualTipCoverage(tipCov, contactOffset, t);
+    tipCov = jb_dualTipCoverage(tipCov, contactOffset, dabOffset, t);
     float d = tipCov * v_flow;
 
     bool tipOn = u_tipGrainPitchPx > 0.0;

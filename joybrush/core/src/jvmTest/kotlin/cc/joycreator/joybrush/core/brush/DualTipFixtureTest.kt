@@ -35,10 +35,12 @@ class DualTipFixtureTest {
             val dual=DualTips.bake(recipe,seed,if(source==1) secondary else null)
             assertTrue(dual.matches(recipe,seed));assertEquals(256,dual.width);assertEquals(256,dual.height)
             val maskIndex=baked.size;baked+=dual
-            for(variant in 0..3) {
-                val sampled=when(variant){2->SampledStamp(primary,0,1f);3->SampledStamp(primary,1,1f);else->null}
+            // 4 and 5: the same mask lying still under the stroke (v20), the dab some way along it.
+            for(variant in 0..5) {
+                val at=if(variant<4)null else DualAt(37.25f+variant,-19.5f,21f,if(variant==4).3f else 1f)
+                val sampled=when(variant){2->SampledStamp(primary,0,1f);3,5->SampledStamp(primary,1,1f);else->null}
                 val tip=TipShape(
-                    sampled=sampled,dual=dual,
+                    sampled=sampled,dual=dual,dualAt=at,
                     aspect=when(variant){0->.4f;1->.7f;2->.2f;else->-.55f},
                     taper=when(variant){0->.3f;1->.6f;2->.35f;else->.4f},
                     anchor=when(variant){0->.3f;1->.6f;2->.2f;else->.4f},
@@ -50,7 +52,7 @@ class DualTipFixtureTest {
                 )
                 val angle=if(variant==1)-.55f else .36f
                 val radius=if(variant==2)15f else 19f
-                val base=tip.copy(dual=null)
+                val base=tip.copy(dual=null,dualAt=null)
                 val coverage=FloatArray(64*64){i->TipMath.coverage(i%64+.5f-32f,i/64+.5f-32f,radius,angle,tip)}
                 val plain=FloatArray(64*64){i->TipMath.coverage(i%64+.5f-32f,i/64+.5f-32f,radius,angle,base)}
                 assertTrue(coverage.all{it.isFinite()&&it in 0f..1f})
@@ -67,6 +69,7 @@ class DualTipFixtureTest {
                     put("hardness",tip.hardness);put("minPx",1f)
                     put("fade",tip.fadeAmount);put("fadeAngle",tip.fadeAngle)
                     put("flow",if(variant==1).35f else .8f);put("cap",if(variant==2).65f else .9f)
+                    put("still",buildJsonArray{add(at?.x?:0f);add(at?.y?:0f);add(at?.let{1f/it.px}?:0f);add(at?.gain?:1f)})
                     put("ink",buildJsonArray{add(.3f);add(.6f);add(.8f)})
                     put("profile",tip.profile?.kind?.code ?: 0)
                     put("lut",buildJsonArray{(tip.profile?.let(TipProfiles::samples)?:FloatArray(256)).forEach{add(it)}})

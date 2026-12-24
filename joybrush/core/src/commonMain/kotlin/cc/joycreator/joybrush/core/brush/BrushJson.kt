@@ -31,12 +31,15 @@ const val BRUSH_FORMAT = "joybrush.brush"
  *  - **17** added secondary shape/image masks — [VERSION_DUAL_TIP].
  *  - **18** added per-brush stabilizer suggestions — [VERSION_STABILIZER].
  *  - **19** added connected lines, the opt-in `connect` section — [VERSION_CONNECT].
+ *  - **20** added `tip.dual.alongStroke`, a second tip that lies still under the stroke — [VERSION_DUAL_STILL].
  *
  * A word needs the version that introduced it, NOT the newest one: a fill pen is still a version-2
  * file, so a build that predates smudge can open it. [BrushJson.wordsNeedingVersion] carries the
  * per-word number.
  */
-const val BRUSH_VERSION = 19
+const val BRUSH_VERSION = 20
+
+const val VERSION_DUAL_STILL = 20
 
 const val VERSION_CONNECT = 19
 
@@ -208,6 +211,7 @@ object BrushJson {
         if (p.color.dynamics != null) out += VersionedWord("color.dynamics", VERSION_COLOR_DYNAMICS)
         if (p.tip.sampled != null) out += VersionedWord("tip.sampled", VERSION_SAMPLED_TIPS)
         if (p.tip.dual != null) out += VersionedWord("tip.dual", VERSION_DUAL_TIP)
+        if (p.tip.dual?.alongStroke == true) out += VersionedWord("tip.dual.alongStroke", VERSION_DUAL_STILL)
         if (p.stabilizer != null) out += VersionedWord("stabilizer", VERSION_STABILIZER)
         if (p.connect != null) out += VersionedWord("connect", VERSION_CONNECT)
         if (p.tip.fade != null) out += VersionedWord("tip.fade", VERSION_TIP_PROFILE)

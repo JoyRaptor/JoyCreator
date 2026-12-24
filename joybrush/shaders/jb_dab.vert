@@ -51,6 +51,8 @@ layout(location = 12) in vec4 a_color; // resolved straight sRGB, enabled
 flat out vec4 v_color;
 layout(location = 13) in vec4 a_sample; // index+1, native width, native height, minPx
 flat out vec4 v_sample;
+layout(location = 14) in vec2 a_dualAt; // the dab from the stroke's beginning, for a second tip that lies still
+flat out vec2 v_dualAt;
 // The tip's own two axes over the furthest a pixel can lie along each and still take paint; zero = no limit known.
 flat out vec4 v_tight;
 flat out float v_tightShift;             // the same for the anchor's shift, along the first axis
@@ -142,5 +144,6 @@ void main() {
     v_quadMeta = a_quadMeta;
     v_color = a_color;
     v_sample = a_sample;
+    v_dualAt = a_dualAt;
     jb_tightBox(s, ext);
 }

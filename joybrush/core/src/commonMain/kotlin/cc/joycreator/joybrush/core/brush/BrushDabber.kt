@@ -62,6 +62,12 @@ class BrushDabber(val preset: BrushPreset, private val seed: Long, colors: Strok
             ?: throw BrushException("The dual tip needs its prepared frozen mask and stroke seed")
     }
 
+    /** A second tip that lies still is measured from the stroke's first dab, in the brush's own radius. */
+    private val still = preset.tip.dual?.alongStroke == true
+    private val stillPx = max(if (preset.size.base.isFinite()) preset.size.base else 0f, max(preset.tip.minPx, .5f)) / 2f
+    private var startX = 0f
+    private var startY = 0f
+
     private val samples = preset.tip.sampled?.let { spec ->
         sampledTips?.takeIf { it.matches(spec) }
             ?: throw BrushException("The sampled tip needs all its frozen image masks")
@@ -219,6 +225,7 @@ class BrushDabber(val preset: BrushPreset, private val seed: Long, colors: Strok
         val cap = if (buildUp) 1f else unit(Dynamics.eval(preset.opacity, inputs), Float.NaN)
 
         if (dabCount == 0) {
+            startX = sample.x; startY = sample.y
             // A shader uniform out of range draws nothing sensible, and a NaN one poisons the whole
             // batch, so the stroke's two whole-stroke numbers are the ones that get clamped.
             hardness = unit(Dynamics.eval(preset.tip.hardness, inputs), preset.tip.hardness.base)
@@ -240,6 +247,7 @@ class BrushDabber(val preset: BrushPreset, private val seed: Long, colors: Strok
             profileB = quadSpec?.b?.let { it.profile ?: preset.tip.profile }, profileMix = morph,
             quad = quadSpec?.let { TipQuads.interpolate(it.a, it.b, morph) },
             dual = dual,
+            dualAt = if (still) DualAt(sample.x - startX, sample.y - startY, stillPx, DualTips.gainFor(preset.spacing)) else null,
             fadeAmount = fadeAmount, fadeAngle = fadeAngle,
             aspect = quadAspect ?: dynamicAspect ?: Float.NaN,
             anchor = preset.tip.anchorDynamics?.let { unit(Dynamics.eval(it, inputs), 0f) } ?: Float.NaN,

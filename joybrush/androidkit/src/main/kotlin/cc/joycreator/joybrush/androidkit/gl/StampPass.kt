@@ -155,6 +155,8 @@ internal class StampPass(private val grains: GrainSource) {
         }
         gl.uniform1i(loc("u_dualMode"), dual?.mode?.code ?: 0)
         gl.uniform1f(loc("u_dualInvPeriod"), dual?.let { 1f / it.period } ?: 0f)
+        val still = if (dual == null) null else newest.dualAt ?: look.tip.dualAt
+        gl.uniform2f(loc("u_dualStill"), still?.let { 1f / it.px } ?: 0f, still?.gain ?: 1f)
         gl.uniform1i(loc("u_dualMask"), 4)
         gl.bindTexture(4, dualBinding?.texture ?: grains.placeholder)
         if (binding != null) for (i in 0 until binding.size) {
@@ -278,7 +280,8 @@ internal class StampPass(private val grains: GrainSource) {
 
     /** The original interleaved prefix is untouched; the optional tail is a separate attribute. */
     internal fun packForDraw(list: List<Dab>, look: StrokeLook): FloatBuffer =
-        packInternal(list, look, hasFade(list, look), hasQuad(list, look), list.any { it.color != null }, hasSamples(list, look))
+        packInternal(list, look, hasFade(list, look), hasQuad(list, look), list.any { it.color != null }, hasSamples(list, look),
+            hasStill(list, look))
 
     private fun hasSamples(list: List<Dab>, look: StrokeLook): Boolean =
         look.tip.sampled != null || list.any { it.sampled != null }
@@ -286,11 +289,16 @@ internal class StampPass(private val grains: GrainSource) {
     private fun hasQuad(list: List<Dab>, look: StrokeLook): Boolean =
         look.tip.quad != null || list.any { it.quad != null }
 
+    /** A second tip that lies still under the stroke: every dab then says where it stands on it. */
+    private fun hasStill(list: List<Dab>, look: StrokeLook): Boolean =
+        look.tip.dualAt != null || list.any { it.dualAt != null }
+
     private fun hasFade(list: List<Dab>, look: StrokeLook): Boolean =
         look.tip.fadeAmount > 0f || list.any { it.fadeAmount.isFinite() && it.fadeAmount > 0f }
 
-    private fun packInternal(list: List<Dab>, look: StrokeLook, fade: Boolean, quad: Boolean = false, color: Boolean = false, sampled: Boolean = false): FloatBuffer {
-        val need = list.size * (FLOATS + (if (fade) 2 else 0) + (if (quad) 12 else 0) + (if (color) 4 else 0) + (if (sampled) 4 else 0))
+    private fun packInternal(list: List<Dab>, look: StrokeLook, fade: Boolean, quad: Boolean = false, color: Boolean = false, sampled: Boolean = false,
+                             still: Boolean = false): FloatBuffer {
+        val need = list.size * (FLOATS + (if (fade) 2 else 0) + (if (quad) 12 else 0) + (if (color) 4 else 0) + (if (sampled) 4 else 0) + (if (still) 2 else 0))
         if (instanceData.capacity() < need) instanceData = newFloats(need * 2)
         instanceData.clear()
         for (d in list) {
@@ -329,6 +337,10 @@ internal class StampPass(private val grains: GrainSource) {
                 .put(image?.mask?.width?.toFloat() ?: 0f).put(image?.mask?.height?.toFloat() ?: 0f)
                 .put(image?.minPx ?: 0f)
         }
+        if (still) for (d in list) {
+            val at = d.dualAt ?: look.tip.dualAt
+            instanceData.put(at?.x ?: 0f).put(at?.y ?: 0f)
+        }
         instanceData.flip()
         return instanceData
     }
@@ -357,6 +369,13 @@ internal class StampPass(private val grains: GrainSource) {
         val quad = hasQuad(of, look)
         val color = of.any { it.color != null }
         val sampled = hasSamples(of, look)
+        val still = hasStill(of, look)
+        if (still) {
+            val at = list.lastOrNull()?.dualAt ?: look.tip.dualAt
+            require(at != null && list.all { d -> (d.dualAt ?: look.tip.dualAt).let { it != null && it.px == at.px && it.gain == at.gain } }) {
+                "A batch with a second tip that lies still must share its size"
+            }
+        }
         if (sampled) {
             val set = checkNotNull(look.sampledSet) { "Sampled stamps need their frozen image set" }
             val binding = checkNotNull(look.sampledBinding) { "Sampled stamps need their prepared atlas" }
@@ -366,7 +385,7 @@ internal class StampPass(private val grains: GrainSource) {
                     binding.rect(image.index).imageWidth == image.mask.width && binding.rect(image.index).imageHeight == image.mask.height
             }) { "A sampled batch must use one prepared frozen image set" }
         }
-        val data = packInternal(list, look, fade, quad, color, sampled)
+        val data = packInternal(list, look, fade, quad, color, sampled, still)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, vbo)
         GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, data.remaining() * 4, data, GLES30.GL_STREAM_DRAW)
         if (fade) {
@@ -406,9 +425,21 @@ internal class StampPass(private val grains: GrainSource) {
             GLES30.glDisableVertexAttribArray(13)
             GLES30.glVertexAttrib4f(13, 0f, 0f, 0f, 0f)
         }
+        // Only a stroke that uses it touches attribute 14; it is put back off below.
+        if (still) {
+            GLES30.glEnableVertexAttribArray(14)
+            GLES30.glVertexAttribPointer(14, 2, GLES30.GL_FLOAT, false, 8, list.size *
+                (BYTES + (if (fade) 8 else 0) + (if (quad) 48 else 0) + (if (color) 16 else 0) + (if (sampled) 16 else 0)))
+            GLES30.glVertexAttribDivisor(14, 1)
+        }
         try {
             GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, list.size)
         } finally {
+            if (still) {
+                GLES30.glDisableVertexAttribArray(14)
+                GLES30.glVertexAttribDivisor(14, 0)
+                GLES30.glVertexAttrib2f(14, 0f, 0f)
+            }
             GLES30.glDisableVertexAttribArray(13)
             GLES30.glVertexAttribDivisor(13, 0)
             GLES30.glVertexAttrib4f(13, 0f, 0f, 0f, 0f)
@@ -452,7 +483,8 @@ internal class StampPass(private val grains: GrainSource) {
         /** What a batch of stamps must share because it is set once per batch (drawInto, setStrokeUniforms); equal means one batch can hold both. */
         fun batchTip(look: StrokeLook, d: Dab): Any = listOf(d.profile ?: look.tip.profile,
             if (d.quad != null) d.profileB else look.tip.profileB,
-            System.identityHashCode(d.dual ?: look.tip.dual), (d.sampled ?: look.tip.sampled)?.minPx ?: look.tip.minPx)
+            System.identityHashCode(d.dual ?: look.tip.dual), (d.sampled ?: look.tip.sampled)?.minPx ?: look.tip.minPx,
+            (d.dualAt ?: look.tip.dualAt)?.px, (d.dualAt ?: look.tip.dualAt)?.gain)
 
         /** Floats per dab in the instance buffer (S6). */
         const val FLOATS = 17

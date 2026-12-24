@@ -205,5 +205,5 @@ object Scatter {
      * carries no mutable state, so sharing one is safe.
      */
     private fun shifted(dab: Dab, dx: Float, dy: Float): Dab =
-        if (dx == 0f && dy == 0f) dab else dab.copy(x = dab.x + dx, y = dab.y + dy)
+        if (dx == 0f && dy == 0f) dab else dab.copy(x = dab.x + dx, y = dab.y + dy, dualAt = dab.dualAt?.moved(dx, dy))
 }

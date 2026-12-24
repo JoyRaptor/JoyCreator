@@ -1,0 +1,100 @@
+package com.fadcam.ui.faditor.tools;
+
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/**
+ * A low drawer (beside the picture's small window on a phone on its side there is about 200 dp): its name line rides up out of
+ * the way as the tab under it is scrolled, the tab strip stays at the top edge with the close button at its end, and the grip
+ * is one line instead of two. Nothing is laid out again while a finger scrolls: the body lies under the name line from the
+ * start, with that much room above its first row, and the two header lines are only moved.
+ */
+final class DrawerTuck {
+    /** A panel lower than this tucks. */
+    static final int LOW_DP = 280;
+
+    private final LinearLayout nameLine;
+    private final LinearLayout tabLine;
+    private final ViewGroup body;
+    private final View close;
+    private final LinearLayout grip;
+    private final View pill;
+    private final int gripPad;
+    private int height;
+    private boolean on;
+
+    DrawerTuck(@NonNull LinearLayout nameLine, @NonNull LinearLayout tabLine, @NonNull ViewGroup body, @NonNull View close,
+               @NonNull LinearLayout grip, @NonNull View pill) {
+        this.nameLine = nameLine;
+        this.tabLine = tabLine;
+        this.body = body;
+        this.close = close;
+        this.grip = grip;
+        this.pill = pill;
+        gripPad = grip.getPaddingTop();
+        // Bigger letters make the line higher than it was taken for.
+        nameLine.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (on && b > t && b - t != height) v.post(this::again);
+        });
+    }
+
+    boolean on() { return on; }
+
+    /** Room a tab leaves above its first row: the name line's height, 0 in a drawer that does not tuck. */
+    int room() { return on ? height : 0; }
+
+    void set(boolean tuck, @Nullable ScrollView tab) {
+        on = tuck;
+        height = nameLine.getHeight() > 0 ? nameLine.getHeight() : nameLine.getMinimumHeight();
+        ViewGroup home = tuck ? tabLine : nameLine;
+        if (close.getParent() != home || home.indexOfChild(close) != home.getChildCount() - 1) {
+            if (close.getParent() != null) ((ViewGroup) close.getParent()).removeView(close);
+            home.addView(close);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) body.getLayoutParams();
+        if (lp.topMargin != -room()) {
+            lp.topMargin = -room();
+            body.setLayoutParams(lp);
+        }
+        // Over the body, which begins under them: taps on the tabs are the tabs'.
+        nameLine.setTranslationZ(tuck ? 1f : 0f);
+        tabLine.setTranslationZ(tuck ? 1f : 0f);
+        int pad = tuck ? gripPad / 2 : gripPad;
+        grip.setPadding(0, pad, 0, pad);
+        if (!tuck) pill.setVisibility(View.VISIBLE);
+        fit(tab);
+    }
+
+    /** A tab's scrolling body, new or known: its room at the top, and the two lines where its scroll puts them. */
+    void fit(@Nullable ScrollView tab) {
+        if (tab != null && tab.getPaddingTop() != room()) {
+            tab.setClipToPadding(false);
+            tab.setPadding(0, room(), 0, 0);
+        }
+        at(tab == null || body.getVisibility() != View.VISIBLE ? 0 : tab.getScrollY());
+    }
+
+    /** The tab is scrolled this far down. */
+    void at(int scrolled) {
+        int up = Math.max(0, Math.min(scrolled, room()));
+        nameLine.setTranslationY(-up);
+        tabLine.setTranslationY(-up);
+        nameLine.setAlpha(up == 0 ? 1f : 1f - up / (float) height);
+        nameLine.setVisibility(up > 0 && up >= height ? View.INVISIBLE : View.VISIBLE);
+    }
+
+    /** One line at the bottom edge: MORE while there is more, else the grip's pill. */
+    void more(boolean there) {
+        if (on) pill.setVisibility(there ? View.GONE : View.VISIBLE);
+    }
+
+    private void again() {
+        View tab = body.getChildCount() > 0 ? body.getChildAt(body.getChildCount() - 1) : null;
+        set(on, tab instanceof ScrollView ? (ScrollView) tab : null);
+    }
+}

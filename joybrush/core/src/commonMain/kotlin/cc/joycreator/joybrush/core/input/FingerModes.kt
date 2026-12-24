@@ -81,6 +81,8 @@ data class FingerSettings(
     /** Kids: every finger paints, several at once, one Undo for the lot. No other finger gesture exists then. */
     val everyFingerPaints: Boolean = false,
     val holdMs: Int = HOLD_MS,
+    /** How long the pen (or a painting finger) is held still at a stroke's end for the stroke to become a clean shape; 0 = never. */
+    val shapeHoldMs: Int = SHAPE_HOLD_MS,
     /** The pen's pressure range, 0..1: [pressLow] is felt as no pressure, [pressHigh] as full. */
     val pressLow: Float = 0f,
     val pressHigh: Float = 1f,
@@ -97,6 +99,9 @@ data class FingerSettings(
     /** The jobs [m] can have beside the others: a finger that paints keeps painting while it is held, so it can't also select. */
     fun choices(m: FingerMove): List<FingerJob> =
         if (m == FingerMove.ONE_HOLD && job(FingerMove.ONE_DRAG) == FingerJob.PAINT) m.options - FingerJob.SELECT else m.options
+
+    /** [shapeHoldMs], and never while every finger paints: a small child's hand rests a lot. */
+    val shapeHold: Int get() = if (everyFingerPaints) 0 else shapeHoldMs
 
     /** Whether one finger lays paint now. */
     fun oneFingerPaints(penSeen: Boolean): Boolean =
@@ -115,6 +120,9 @@ data class FingerSettings(
         const val HOLD_MS = 450
         const val HOLD_MIN_MS = 200
         const val HOLD_MAX_MS = 1200
+        const val SHAPE_HOLD_MS = 800
+        const val SHAPE_HOLD_MIN_MS = 300
+        const val SHAPE_HOLD_MAX_MS = 2000
         const val PRESS_LOW_MAX = 0.4f
         const val PRESS_HIGH_MIN = 0.6f
         val ERASER_JOBS = listOf(FingerJob.ERASE, FingerJob.PAINT, FingerJob.NOTHING)
@@ -209,6 +217,7 @@ data class FingerModes(val modes: List<FingerMode> = SHIPPED, val currentId: Str
                 put("one finger paints until a pen is used", s.paintUntilPen)
                 put("every finger paints", s.everyFingerPaints)
                 put("hold ms", s.holdMs)
+                put("hold to tidy a shape ms", s.shapeHoldMs)
                 put("pen press from", s.pressLow)
                 put("pen press to", s.pressHigh)
                 put("pen buttons", s.penButtons)
@@ -264,6 +273,8 @@ data class FingerModes(val modes: List<FingerMode> = SHIPPED, val currentId: Str
                 paintUntilPen = o.yes("one finger paints until a pen is used", d.paintUntilPen),
                 everyFingerPaints = o.yes("every finger paints", d.everyFingerPaints),
                 holdMs = ((o["hold ms"] as? JsonPrimitive)?.intOrNull ?: d.holdMs).coerceIn(FingerSettings.HOLD_MIN_MS, FingerSettings.HOLD_MAX_MS),
+                shapeHoldMs = ((o["hold to tidy a shape ms"] as? JsonPrimitive)?.intOrNull ?: d.shapeHoldMs)
+                    .let { if (it <= 0) 0 else it.coerceIn(FingerSettings.SHAPE_HOLD_MIN_MS, FingerSettings.SHAPE_HOLD_MAX_MS) },
                 pressLow = o.num("pen press from", d.pressLow).coerceIn(0f, FingerSettings.PRESS_LOW_MAX),
                 pressHigh = o.num("pen press to", d.pressHigh).coerceIn(FingerSettings.PRESS_HIGH_MIN, 1f),
                 penButtons = PenTricksSettings.decode(o.word("pen buttons") ?: d.penButtons).encode(),

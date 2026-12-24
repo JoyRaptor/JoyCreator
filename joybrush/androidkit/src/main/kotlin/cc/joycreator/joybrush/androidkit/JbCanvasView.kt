@@ -1815,6 +1815,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** A layer change asked for with the pen down is said no to in words; the stroke is never ended to make room for it (R26). */
     private fun penIsDown(): Boolean {
+        if (shapeHold.lifted) shapeHold.finish()
         if (!drawing) return false
         onRefused?.invoke("Lift the pen first.")
         return true
@@ -2011,6 +2012,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         preserveEGLContextOnPause = true
         setRenderer(object : Renderer {
             override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+                quietHistory = false; roughStep = null   // a shape under way when the graphics went is gone with them
                 if (engine.ready) graphicsEpoch += 1
                 // L6: a start that throws (no graphics memory, a refused program) must not end the GL thread, and the app.
                 graphicsStart.newContext()
@@ -2339,6 +2341,73 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     private var exactStroke = false
+
+    // ── hold still and the stroke becomes a clean shape (JB-2.11b) ──
+
+    /** One stroke's own chances, so the same stroke drawn again has the same grain and the same belly colour. */
+    private class StrokeLuck(val seed: Long, val clip: Pair<Float, Float>?) { var mediaAt = 0L; var mediaLast: Int? = null }
+    private var luck: StrokeLuck? = null
+    /** Set while a shape is drawn in place of the hand's stroke: that stroke's luck; nobody is told of a stroke. */
+    private var redrawn: StrokeLuck? = null
+    private var roughStep: cc.joycreator.joybrush.core.paint.UndoLog.Step<Int>? = null   // GL thread
+    private var quietHistory = false   // GL thread
+
+    private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
+        override fun later(ms: Long, run: Runnable) { postDelayed(run, ms) }
+        override fun callOff(run: Runnable) { removeCallbacks(run) }
+        override fun tick() { performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK) }
+        override fun keepRough() = asShape {
+            onGl { quietHistory = true }
+            finishStroke()
+            onGl { roughStep = engine.undo.peekUndo(); if (!engine.takeBackNewest()) roughStep = null }
+        }
+        override fun draw(samples: List<PenSample>, drawn: () -> Unit) {
+            asShape {
+                if (drawing) cancelStroke()
+                startStroke(eraser = false)
+                if (drawing && mediaStroke) feedMediaSamples(samples)
+                else if (drawing) {
+                    val released = ArrayList<PenSample>()
+                    val sm = smoother
+                    if (sm != null || symmetryLanes.isNotEmpty()) for (s in samples) feedOne(sm, s, released)
+                    paint(released)
+                }
+            }
+            onGl { afterFrameWork.addLast { post { drawn() } } }
+        }
+        override fun keepShape() {
+            asShape {
+                if (drawing) finishStroke()
+                onGl {
+                    engine.settleWatercolourFade()
+                    val after = roughStep?.let { engine.undo.stepsAfter(it) } ?: 0
+                    // Nothing was painted after all: the hand's stroke comes back rather than an empty place.
+                    if (after == 1) engine.undoStep() else if (after > 1) engine.undo.mergeNewest(after)
+                    roughStep = null; quietHistory = false
+                    reportHistory()
+                }
+            }
+            onStrokeEnded?.invoke()
+        }
+    })
+
+    private fun asShape(work: () -> Unit) {
+        val was = redrawn; val exact = exactStroke; val clip = clipDownDoc
+        redrawn = was ?: luck; clipDownDoc = redrawn?.clip
+        exactStroke = true
+        try { glTogether(work) } finally { redrawn = was; exactStroke = exact; clipDownDoc = clip }
+    }
+
+    /** The stroke just begun may become a shape: ink, paint and lines do; what fills, smudges, warps or erases does not. */
+    private fun shapeMayCome() {
+        val p = preset
+        val lays = !brush.erase && !mediaErase && !strokeErase && p?.blend != "erase" &&
+            p?.engine != ENGINE_FILL && p?.engine != ENGINE_SMUDGE && p?.engine != cc.joycreator.joybrush.core.brush.ENGINE_PUSH
+        // A guide has already made it clean, and a brush's preview is not a drawing.
+        val ms = if (drawing && lays && snapTo.isEmpty() && !keepDrawnStrokes && !smallMediaPreview) fingerSettings.shapeHold else 0
+        shapeHold.begin(view.zoom, resources.displayMetrics.density, ms.toLong())
+    }
+
     /** The smoothing the next stroke with [p] is drawn with: the person's own, else the brush's; none for a drawn shape. */
     private fun smoothingFor(p: BrushPreset?): Float = if (exactStroke) 0f else if (p != null && !smoothingFromUser) p.smoothing else smoothing
 
@@ -2422,6 +2491,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     private fun touched(ev: MotionEvent): Boolean {
+        // A new touch while the last shape is still settling: it is finished first.
+        if (shapeHold.lifted && ev.actionMasked == MotionEvent.ACTION_DOWN) shapeHold.finish()
         if (eyedropTouch(ev)) return true
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) fingerLands(ev)
         if (toolTouch(ev)) return true
@@ -2449,6 +2520,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 pointerId = ev.getPointerId(0)
                 strokeLands(ev, 0)
                 startStroke(eraser = erases(ev, 0))
+                shapeMayCome()
                 feed(ev)
                 watchForHold(ev, 0)
             } else if (penHovering || SystemClock.uptimeMillis() - penUpAt < PALM_GRACE_MS) {
@@ -2459,6 +2531,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     pointerId = ev.getPointerId(0)
                     strokeLands(ev, 0)
                     startStroke(eraser = false)
+                    shapeMayCome()
                     feed(ev)
                     watchForHold(ev, 0)
                 }
@@ -2468,7 +2541,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         } else if (action == MotionEvent.ACTION_UP) {
             if (drawing) {
                 feed(ev)
-                finishStroke()
+                if (!shapeHold.lift()) finishStroke()
             }
             if (MotionEventSamples.tool(ev, 0) != Tool.FINGER) penUpAt = SystemClock.uptimeMillis()
         } else if (action == MotionEvent.ACTION_CANCEL) {
@@ -2485,6 +2558,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 pointerId = ev.getPointerId(i)
                 strokeLands(ev, i)
                 startStroke(eraser = erases(ev, i))
+                shapeMayCome()
                 feed(ev)
             } else if (drawing && strokeByPen) {
                 return true   // a palm or a resting finger beside the pen: the line goes on
@@ -2497,7 +2571,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             if (drawing && ev.getPointerId(i) == pointerId) {
                 // Android 13 on: a finger the phone found to be a palm lifts "cancelled", and what it painted was no stroke.
                 if (Build.VERSION.SDK_INT >= 33 && !strokeByPen && (ev.flags and MotionEvent.FLAG_CANCELED) != 0) cancelStroke()
-                else { feed(ev); finishStroke() }
+                else { feed(ev); if (!shapeHold.lift()) finishStroke() }
                 if (isPenAt(ev, i)) penUpAt = SystemClock.uptimeMillis()
             }
         }
@@ -3022,7 +3096,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             mediaBegun = true
             val first = out[0]
             val argb = colorArgb ?: brush.argb
-            val now = SystemClock.uptimeMillis()
+            val again = redrawn
+            val now = again?.mediaAt ?: SystemClock.uptimeMillis()
+            if (again != null) lastMediaArgb = again.mediaLast else luck?.let { it.mediaAt = now; it.mediaLast = lastMediaArgb }
             val belly = p.media?.let { m ->
                 MediaBelly.colorFor(m.belly, rgbOf(argb), now.toInt(), last = lastMediaArgb?.let(::rgbOf))?.let(::argbOf)
             }
@@ -3064,7 +3140,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             reportHistory()
         }
         flushPaperVisits()
-        onStrokeEnded?.invoke()
+        if (redrawn == null) onStrokeEnded?.invoke()
     }
 
     private fun cancelMediaStroke() {
@@ -3078,7 +3154,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             reportHistory()
         }
         flushPaperVisits()
-        onStrokeEnded?.invoke()
+        if (redrawn == null) onStrokeEnded?.invoke()
     }
 
     /** GL thread: running water changed the undo stack (a step joined or popped): tell the history buttons. */
@@ -3142,7 +3218,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             setLayerVisible(activeLayer, true)
             onNotice?.invoke("\"$name\" was hidden, so it is shown again for your paint.")
         }
-        onBeforeStroke?.invoke()
+        if (redrawn == null) onBeforeStroke?.invoke()
         val b = brush
         var p = preset
         // New whole-stroke contracts need the recorded lift owner. Historical unmarked
@@ -3173,7 +3249,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             drawing = false; onRefused?.invoke(e.message ?: "The stabilizer settings are unavailable"); return
         }
         // The resolver's dual bake and the dabber/record must share this one contact seed.
-        val contactSeed = watercolourPreviewSeed ?: SystemClock.uptimeMillis()
+        val contactSeed = watercolourPreviewSeed ?: redrawn?.seed ?: SystemClock.uptimeMillis()
+        if (redrawn == null) luck = StrokeLuck(contactSeed, clipDownDoc)
         val contactPngs = try {
             p?.takeIf { cc.joycreator.joybrush.core.brush.BrushAssetPaths.required(it).isNotEmpty() }?.let { brushPngs?.invoke(it) }
         } catch (e: Exception) {
@@ -3604,6 +3681,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private fun feed(ev: MotionEvent) {
         val idx = ev.findPointerIndex(pointerId)
         if (idx < 0) return
+        shapeHold.goes(if (shapeHold.shaping) emptyList() else samplesOf(ev, idx) { x, y -> view.screenToDoc(x, y) }, ev.getX(idx), ev.getY(idx))
+        if (shapeHold.shaping) return
         if (keepDrawnStrokes) {
             val now = drawnNow ?: ArrayList<PenSample>().also { drawnNow = it }
             samplesOf(ev, idx) { x, y -> x to y }.filterTo(now) { it.isPlaceable && !it.predicted }
@@ -3640,6 +3719,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     private fun finishStroke() {
+        if (redrawn == null) {
+            if (shapeHold.shaping) { shapeHold.finish(); return }
+            shapeHold.forget()
+        }
         drawnNow?.let { if (it.size >= 2) drawnStrokes += it }
         drawnNow = null
         if (mediaStroke || mediaErase) {
@@ -3705,7 +3788,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
             }
             fillSamples.clear(); fillPoints.clear()
-            flushPaperVisits(); onStrokeEnded?.invoke(); return
+            flushPaperVisits(); if (redrawn == null) onStrokeEnded?.invoke(); return
         }
         // R9: the lift — a fast one carries on as the bristles leave the paper — and any spatter it throws.
         strokeTuft?.let { t -> paintTuft(t.finish()) }
@@ -3767,11 +3850,16 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             engine.setPendingLines(keptLines, lineBrushes, lineAssets); engine.endStroke(); reportHistory()
         }
         flushPaperVisits()
-        onStrokeEnded?.invoke()
+        if (redrawn == null) onStrokeEnded?.invoke()
         diagnosticResult?.let { (observer, result) -> observer(result) }
     }
 
     private fun cancelStroke() {
+        if (redrawn == null) {
+            // The hand's stroke is in the history already: its shape stays with it.
+            if (shapeHold.shaping) { shapeHold.finish(); return }
+            shapeHold.forget()
+        }
         drawnNow = null
         diagnosticContact?.capture?.cancel()
         diagnosticContact = null
@@ -3794,7 +3882,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         symmetryLanes = emptyList(); symmetryPending = emptyList()
         onGl { engine.cancelStroke() }
         flushPaperVisits()
-        onStrokeEnded?.invoke()
+        if (redrawn == null) onStrokeEnded?.invoke()
     }
 
     private fun paint(points: List<PenSample>) {
@@ -6136,7 +6224,24 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override fun historyChanged() = reportHistory()
     }
 
+    /** Main thread: GL work gathered to run as ONE piece, so no frame shows the half of it. */
+    private var together: ArrayList<() -> Unit>? = null
+
+    private fun glTogether(work: () -> Unit) {
+        if (together != null) { work(); return }
+        val all = ArrayList<() -> Unit>()
+        together = all
+        try { work() } finally { together = null }
+        onGl {
+            for (b in all) try { b() } catch (e: RuntimeException) {
+                android.util.Log.e("JoyBrushCanvas", "a queued canvas command failed", e)
+                noteBenchError("queued command", e)
+            }
+        }
+    }
+
     private fun onGl(allowLost: Boolean = false, block: () -> Unit) {
+        if (!allowLost && together != null && android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) { together?.add(block); return }
         val epoch = graphicsEpoch
         queueEvent {
             frameWork.addLast { if (allowLost || (!contentLost && epoch == graphicsEpoch)) block() }
@@ -6431,6 +6536,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     private fun reportHistory(restorePaperRevision: Long? = null, historyRevision: Long? = null,
                               contentChanged: Boolean = true) {
+        if (quietHistory) return
         val actualTile=engine.tileBoardId
         if(actualTile != tileBoardId) post { tileBoardId=actualTile; onTileBoardChanged?.invoke(actualTile) }
         if (contentChanged) boardContentRevision++

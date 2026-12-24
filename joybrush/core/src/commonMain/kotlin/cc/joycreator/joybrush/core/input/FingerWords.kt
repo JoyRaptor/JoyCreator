@@ -32,6 +32,7 @@ object FingerWords {
         "\"every finger paints\", \"one finger at a time\"",
         "\"the side button nudges\", \"double press the pen button for undo\", \"the eraser end does nothing\"",
         "\"make holding quicker\", \"make holding slower\"",
+        "\"hold longer for shapes\", \"hold shorter for shapes\", \"stop holding for shapes\", \"turn holding for shapes on\"",
         "\"save these finger settings as Lecture\", \"put my fingers back to normal\", \"finger settings\"",
     )
 
@@ -46,6 +47,7 @@ object FingerWords {
         if (drawnFinger(t)) return null
         if (t.has("\\b(finger|pen|gesture|touch)s? (and pen )?(settings?|options|shortcuts?|controls)$|\\bsettings? for (my |the )?(fingers?|pen|gestures?)$") &&
             !t.has("\\b(reset|default|normal|undo)\\b") && known(t.replace(Regex("^(open|show me|find) "), ""))) return Heard(now, "Here are your finger and pen settings.", opens = true)
+        shapeTime(t, now, at)?.let { return it }
         if (!known(t)) return cannot(t, now)
         return lock(t, now, at) ?: everyFinger(t, now, at) ?: back(t, now, at) ?: holdTime(t, now, at) ?: pen(t, now, at) ?: gesture(t, now, at)
     }
@@ -117,6 +119,23 @@ object FingerWords {
         if (!m.shipped) return Heard(now, "${m.name} is your own mode, so there is no first version to go back to. Draw, Present and Kids have one.")
         if (!m.changed) return Heard(now, "${m.name} is already as it came.")
         return Heard(now.reset(m.id, at), "${m.name} is back to how it came.")
+    }
+
+    /** The hold at the end of a stroke that makes it a clean shape. */
+    private fun shapeTime(t: String, now: FingerModes, at: Long): Heard? {
+        if (!t.has("\\bshapes?\\b") || !t.has("\\bhold(s|ing)?\\b")) return null
+        val s = now.settings
+        val less = t.has("\\b(quicker|faster|shorter|sooner|less|quick)\\b")
+        val more = t.has("\\b(slower|longer|later|more|slow)\\b")
+        val off = t.has(NO); val on = t.has("\\b(on|again|allow|enable)\\b")
+        if (!less && !more && !off && !on) return null
+        if (s.everyFingerPaints) return Heard(now, "In ${now.current.name}, holding still never makes a shape, so a resting hand changes nothing.")
+        if (off && !less && !more) return if (s.shapeHoldMs == 0) Heard(now, "Holding still already leaves your stroke as you drew it.")
+            else Heard(now.change(at) { it.copy(shapeHoldMs = 0) }, "Holding still leaves your stroke as you drew it now.")
+        val base = if (s.shapeHoldMs == 0) FingerSettings.SHAPE_HOLD_MS else s.shapeHoldMs
+        val ms = (base + if (less) -200 else if (more) 200 else 0).coerceIn(FingerSettings.SHAPE_HOLD_MIN_MS, FingerSettings.SHAPE_HOLD_MAX_MS)
+        if (ms == s.shapeHoldMs) return Heard(now, if (less) "That's as quick as it goes." else if (more) "That's as slow as it goes." else "It is already on.")
+        return Heard(now.change(at) { it.copy(shapeHoldMs = ms) }, "Hold still for ${ms / 100 / 10.0} seconds at the end of a stroke and it becomes a clean shape.")
     }
 
     private fun holdTime(t: String, now: FingerModes, at: Long): Heard? {

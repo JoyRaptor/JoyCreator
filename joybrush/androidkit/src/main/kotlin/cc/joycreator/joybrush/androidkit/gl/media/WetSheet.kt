@@ -786,6 +786,16 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
             return mark
         }
 
+        /** The state before the step carrying [mark] again, as a new step (its mark), what is there now kept; null: it could not. */
+        fun takeBack(mark: Long): Long? {
+            val was = recs[mark]?.before ?: return null
+            if (was === Was.AsIs || !ready(mark, forward = false)) return null
+            val now = now()
+            if (now === Was.Lost) return null
+            if (!put(was)) { drop(now); return null }
+            return WetSheetMath.strokeMark(++serial).also { recs[it] = Rec(now) }
+        }
+
         /** The undo log undid ([forward] false) or redid the step carrying [mark]. */
         fun moved(mark: Long, forward: Boolean) {
             val rec = recs[mark]
@@ -1022,6 +1032,9 @@ class WetSheet(private val paint: GlPaintEngine, private val shaders: ShaderLibr
 
     /** The undo log undid or redid a step carrying a sheet mark ([GlPaintEngine.onSheetHistory]). */
     fun historyMoved(mark: Long, forward: Boolean) { fineGrid(); history.moved(mark, forward) }
+
+    /** [GlPaintEngine.takeBackNewest]. */
+    fun takeBack(mark: Long): Long? { fineGrid(); return history.takeBack(mark) }
 
     /** [GlPaintEngine.sheetUndoBlocked]: asked before the log moves; everything that could fail is done in it ([History.ready]). */
     fun undoBlocked(mark: Long): Boolean = !history.ready(mark, forward = false)

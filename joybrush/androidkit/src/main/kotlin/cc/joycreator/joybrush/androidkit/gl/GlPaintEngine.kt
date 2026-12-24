@@ -8141,6 +8141,51 @@ class GlPaintEngine(
         return true
     }
 
+    /**
+     * Takes the newest step off the picture as a step of its OWN, so the history still holds the picture with it (JB-2.11b:
+     * a hand-drawn stroke gives way to its shape, and Undo brings it back). The caller joins what it paints next to this
+     * step ([UndoLog.mergeNewest]). False: that step cannot go back this way (it also changed the layers, the paper or the
+     * document) or there was no memory for the copies, and it was simply undone.
+     */
+    fun takeBackNewest(): Boolean {
+        paintWaitingTileStroke()
+        settleLift()
+        settleWatercolourFade()
+        val s = undo.peekUndo() ?: return false
+        val plain = localHistory && recordedScene == null && s.stackBefore == null && s.stackAfter == null && s.paperBefore == null &&
+            s.paperAfter == null && s.documentBefore == null && s.documentAfter == null
+        if (!plain) { undoStep(); return false }
+        // Copies: the step itself keeps the pictures it goes back to.
+        val made = ArrayList<Int>()
+        val changes = ArrayList<UndoLog.TileChange<Int>>()
+        val slabs = ArrayList<UndoLog.SlabChange<Int>>()
+        var mark: Long? = null
+        try {
+            for (c in s.changes) {
+                val store = MediaStores.parse(c.layerId)?.second
+                val copy = c.before?.let { from ->
+                    (if (store == null) newLayerTile() else newPayloadTile(store)).also { made += it; initializeTile(it, from, false) }
+                }
+                changes += UndoLog.TileChange(c.layerId, c.key, c.after, copy, c.celId)
+            }
+            for (c in s.slabs) slabs += UndoLog.SlabChange(c.layerId, c.celId, c.key, c.seq, c.after,
+                c.before?.let { v -> UndoLog.SlabValue(copyOfTile(v.texture).also { made += it }, v.op) })
+            s.sheet?.let { mark = sheetTakeBack?.invoke(it) ?: throw GraphicsMemoryException("the wet sheet kept nothing to go back to") }
+        } catch (e: RuntimeException) {
+            android.util.Log.w("JoyBrushShape", "the hand-drawn stroke could not be kept beside its shape: ${e.message}")
+            made.forEach(::recycleLayerTex)
+            undoStep()
+            return false
+        }
+        val step = UndoLog.Step(changes, lines = s.lines.map { UndoLog.LineChange(it.layerId, it.celId, it.id, it.after, it.before) }, slabs = slabs, sheet = mark)
+        applyNativeLineStep(step, forward = true)
+        changes.forEach { put(it.layerId, it.key, it.after, it.celId) }
+        reconcileAgreements(changes, forward = true)
+        reportMediaRestored(changes)
+        undo.push(step)
+        return true
+    }
+
     fun redoStep(): Boolean {
         paintWaitingTileStroke()
         settleLift()
@@ -9685,6 +9730,9 @@ class GlPaintEngine(
 
     /** Told after a step carrying a sheet mark was undone (forward false) or redone: the sheet puts its own state back. */
     var onSheetHistory: ((mark: Long, forward: Boolean) -> Unit)? = null
+
+    /** The wet sheet goes back to before the step carrying this mark, and answers with the mark of a new step that did it. */
+    var sheetTakeBack: ((mark: Long) -> Long?)? = null
 
     /** Asked before a step carrying a sheet mark is undone: true when the sheet no longer has what going back needs. */
     var sheetUndoBlocked: ((mark: Long) -> Boolean)? = null

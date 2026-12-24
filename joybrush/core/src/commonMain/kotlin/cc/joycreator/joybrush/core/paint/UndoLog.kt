@@ -467,6 +467,13 @@ class UndoLog<T : Any>(
         return true
     }
 
+    /** How many steps came after [step], or -1 when the history no longer holds it. */
+    fun stepsAfter(step: Step<T>): Int {
+        val u = snapshotCursor().undoSteps
+        val at = u.indexOfLast { it === step }
+        return if (at < 0) -1 else u.size - 1 - at
+    }
+
     /** Preserve oldest before / newest after and retire intermediate endpoints only after publication. */
     fun mergeNewest(count: Int) {
         checkWriteAllowed()

@@ -76,6 +76,7 @@ class MediaCanvas(
             try { sheet?.historyMoved(mark, forward) } catch (x: RuntimeException) { android.util.Log.e("JoyBrushMedia", "the wet sheet could not follow the history", x) }
             paint.layerOverlays = listOfNotNull(sheet?.overlay())
         }
+        paint.sheetTakeBack = { mark -> sheet?.takeBack(mark).also { paint.layerOverlays = listOfNotNull(sheet?.overlay()) } }
         paint.sheetUndoBlocked = { mark -> sheet?.undoBlocked(mark) ?: true }
         paint.sheetRedoBlocked = { mark -> sheet?.redoBlocked(mark) ?: false }
         paint.sheetStepLost = { mark, forward -> sheet?.stepLost(mark, forward) ?: !forward }

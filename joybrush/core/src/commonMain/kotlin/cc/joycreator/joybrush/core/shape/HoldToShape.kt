@@ -35,8 +35,10 @@ class HoldToShape(
     private val dp = if (density.isFinite() && density > 0f) density else 1f
 
     private val samples = ArrayList<PenSample>()
-    /** The reading the pen has stayed within [STILL_DP] of. */
+    /** The first reading of the pen's stillness: everything since fits in [STILL_DP]. Judged by the space it all takes and not
+     *  by the way from one reading, or a hand's tremble near the edge would start the wait again. */
     private var anchor = 0
+    private var x0 = 0f; private var y0 = 0f; private var x1 = 0f; private var y1 = 0f
 
     /** The hold has been judged: a shape was found or was not, and there is no second look. */
     var decided = false
@@ -45,8 +47,19 @@ class HoldToShape(
     fun add(s: PenSample) {
         if (decided || holdMs <= 0 || !s.isPlaceable || s.predicted) return
         samples += s
-        val a = samples[anchor]
-        if (hypot(s.x - a.x, s.y - a.y) * zoom > STILL_DP * dp) anchor = samples.lastIndex
+        if (samples.size > 1 && fits(s)) return
+        // It moved: as many of the last readings as still fit are the new stillness.
+        x0 = s.x; x1 = s.x; y0 = s.y; y1 = s.y
+        anchor = samples.lastIndex
+        while (anchor > 0 && fits(samples[anchor - 1])) anchor--
+    }
+
+    /** Takes [s] into the space of the stillness if it fits there. */
+    private fun fits(s: PenSample): Boolean {
+        val a = minOf(x0, s.x); val b = minOf(y0, s.y); val c = maxOf(x1, s.x); val d = maxOf(y1, s.y)
+        if (hypot(c - a, d - b) * zoom > STILL_DP * dp) return false
+        x0 = a; y0 = b; x1 = c; y1 = d
+        return true
     }
 
     /** Milliseconds until the hold is over if the pen stays where it is, or null when nothing is waited for. */
@@ -96,7 +109,8 @@ class HoldToShape(
         /** A wobble smaller than this is the hand, not the drawing. */
         const val WOBBLE_DP = 4f
         const val MAX_DETOUR = 1.25
-        const val STILL_DP = 4f
+        /** 1 mm across: a resting pen trembles in less. */
+        const val STILL_DP = 6f
         /** 11 mm: larger than handwriting, smaller than anything drawn as a shape with a pen on a phone. */
         const val MIN_SIZE_DP = 72f
         /** 9.5 mm a second. A sketched line goes ten times that; a traced one stays below it. */

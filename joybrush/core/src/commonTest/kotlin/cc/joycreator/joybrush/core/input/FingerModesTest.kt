@@ -134,6 +134,23 @@ class FingerWordsTest {
         assertFalse(both.turn || both.zoom)
     }
 
+    @Test fun theHoldForShapes() {
+        val s = FingerSettings()
+        assertEquals(800, s.shapeHold)
+        assertEquals(0, FingerModes.shipped(FingerModes.KIDS)!!.settings.shapeHold, "never in Kids")
+        fun back(ms: Int) = FingerModes.fromJson(FingerModes().change(1) { it.copy(shapeHoldMs = ms) }.toJson())!!.settings.shapeHoldMs
+        assertEquals(1200, back(1200)); assertEquals(0, back(0)); assertEquals(300, back(20)); assertEquals(2000, back(99999))
+        // A file from before there was such a setting.
+        val old = FingerModes().change(1) { it.copy(shapeHoldMs = 1200) }.toJson().lines().filter { "tidy a shape" !in it }.joinToString("\n")
+        assertEquals(800, FingerModes.fromJson(old)!!.settings.shapeHoldMs)
+        assertEquals(1000, hear("hold longer for shapes")?.modes?.settings?.shapeHoldMs)
+        assertEquals(600, hear("hold shorter for shapes")?.modes?.settings?.shapeHoldMs)
+        val off = assertNotNull(hear("stop holding for shapes")).modes
+        assertEquals(0, off.settings.shapeHoldMs)
+        assertEquals(800, hear("turn holding for shapes on", off)?.modes?.settings?.shapeHoldMs)
+        assertEquals(FingerSettings.HOLD_MS, hear("hold longer for shapes")?.modes?.settings?.holdMs, "the other hold is another setting")
+    }
+
     @Test fun gestures() {
         fun job(w: String, g: FingerMove) = hear(w)?.modes?.settings?.job(g)
         assertEquals(FingerJob.HISTORY, job("four fingers up and down for history", FingerMove.FOUR_UP_DOWN))

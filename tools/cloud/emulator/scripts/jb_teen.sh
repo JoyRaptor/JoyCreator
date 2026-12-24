@@ -72,9 +72,10 @@ tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; shot expo
 tap_text "Choose a format" >/dev/null; settle 3; shot formats; listing formats 40; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot chosen; listing chosen 40
 tap_text "Export Animation" >/dev/null || say "STEP no Export button on the sheet"
 # the note about the paper is up for a few seconds only: take its offer as soon as it can be read, then undo
-# uiautomator does not read the banner, so its button is tapped where it sits, as soon as Studio is up
-take() { for i in $(seq 1 40); do dump note; if grep -q "btn_play_pause" /tmp/ui.xml; then sleep 1; shot "$1_note"
-        adb shell input tap $((W * 70 / 100)) $((H * 933 / 1000)); settle 3; shot "$1_tapped"; tap_text btn_undo >/dev/null; settle 4; shot "$1_undone"; return 0; fi
+# the note is up for a few seconds: press its button the moment it can be read, then look, then undo
+take() { for i in $(seq 1 60); do dump note; if grep -q "the paper" /tmp/ui.xml; then
+        tap_text "the paper" >/dev/null; settle 4; listing "$1_listing" 60; shot "$1_tapped"; tap_text btn_undo >/dev/null; settle 4; shot "$1_undone"
+        say "STEP $1: $(adb logcat -d | grep -cE 'drawing paper: (hidden|shown)') paper presses so far"; return 0; fi
     sleep 1; done; return 1; }
 take first || say "STEP no paper note on landing"
 listing after_send 60; probe 06_sent_to_studio

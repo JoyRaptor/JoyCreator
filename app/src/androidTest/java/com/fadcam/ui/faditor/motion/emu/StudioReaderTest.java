@@ -88,6 +88,20 @@ public final class StudioReaderTest {
         assertTrue("" + wrong, wrong.isEmpty());
     }
 
+    /** ACC-1g, 1i, 1j: an item's ends, the transition at a cut, and a layer's eye, lock and sound. */
+    @Test public void trimsTransitionsAndSwitches() throws Exception {
+        project();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            started(sc);
+            words();
+            trims();
+            transitions();
+            switches();
+            shot("end");
+        }
+        assertTrue("" + wrong, wrong.isEmpty());
+    }
+
     /** Three hundred clips: all of them are there to be reached, the last one too, and the headings to skip by. */
     @Test public void longFilm() throws Exception {
         p = new FaditorProject("TEST-reader-long");
@@ -236,6 +250,175 @@ public final class StudioReaderTest {
         agree();
         check("a group is deleted", titles("ONE") == 0 && timeline(a).getAudioClips().isEmpty(), state());
         one("deleting a group", start, steps);
+    }
+
+    private void trims() throws Exception {
+        String start = state();
+        int steps = undos();
+
+        said.clear();
+        ask("TWO", "Start later");
+        check("a title's start a step later", state().contains("TWO=3000-3400"), state());
+        check("and its new time is said", said("Starts at 3 seconds, 0.4 seconds long"), "" + said);
+        one("trimming a title's start", start, steps);
+
+        said.clear();
+        ask("TWO", "End later");
+        check("a title's end a step later", state().contains("TWO=2500-3900"), state());
+        one("trimming a title's end", start, steps);
+
+        said.clear();
+        ask("THREE", "End later");
+        check("a neighbour stops the end", state().equals(start) && said("It cannot go further that way"), state() + said);
+        check("and that is no step", undos() == steps, "" + (undos() - steps));
+
+        said.clear();
+        ask("ONE", "Start later");
+        check("one of a group is trimmed alone", state().contains("ONE=1000-2000") && state().contains("voice=500"), state());
+        one("trimming one of a group", start, steps);
+
+        said.clear();
+        ask("voice", "Start later");
+        check("a sound's start a step later", state().contains("voice=1000"), state());
+        check("the sound got shorter, not moved", said("Starts at 1 second, 1.5 seconds long"), "" + said);
+        one("trimming a sound's start", start, steps);
+        ask("voice", "End earlier");
+        check("a sound's end a step earlier", has(words(), "voice. Starts at 0.5 seconds, 1.5 seconds long"), "" + words());
+        one("trimming a sound's end", start, steps);
+        said.clear();
+        ask("voice", "End later");
+        check("no more sound than its file has", state().equals(start) && said("It cannot go further that way"), state() + said);
+
+        said.clear();
+        ask("Film clip 2 of 3", "End earlier");
+        check("a clip's end a step earlier", has(words(), "beach. Starts at 3 seconds, 2.5 seconds long"), "" + words());
+        check("and said", said("Starts at 3 seconds, 2.5 seconds long"), "" + said);
+        shot("clip-trimmed");
+        one("trimming a clip", start, steps);
+        ask("Film clip 2 of 3", "End later");
+        check("a clip's end a step later", has(words(), "beach. Starts at 3 seconds, 3.5 seconds long"), "" + words());
+        one("making a clip longer", start, steps);
+
+        ask("HAT", "Lock");
+        said.clear();
+        ask("HAT", "Start later");
+        shot("locked-question");
+        check("a locked title asks first", state().equals(start) && !said("Starts at"), state() + said);
+        agree();
+        check("and then it is trimmed", state().contains("HAT=3000-3400"), state());
+        back(start, steps);
+    }
+
+    private void transitions() throws Exception {
+        int steps = undos();
+        check("no transition is told where there is none", !has(words(), "Transition"), "" + words());
+        check("none can be added after the last clip", !offers("Film clip 3 of 3", "Add a transition after it"), "");
+        said.clear();
+        ask("Film clip 1 of 3", "Add a transition after it");
+        String told = "Transition, cross dissolve, 0.6 seconds long, between film clips 1 and 2";
+        check("a transition is added and told", has(words(), told) && said(told), words() + " " + said);
+        List<String> all = words();
+        check("it is read between its two clips", at(all, "Film clip 1 of 3") < at(all, told) && at(all, told) < at(all, "Film clip 2 of 3"), "" + all);
+        check("one step", undos() == steps + 1, "" + (undos() - steps));
+        check("a second is not offered there", !offers("Film clip 1 of 3", "Add a transition after it"), "");
+        shot("transition-added");
+
+        said.clear();
+        ask("Transition", "Longer");
+        check("longer by a tenth", has(words(), "cross dissolve, 0.7 seconds") && said("0.7 seconds"), words() + " " + said);
+        check("one more step", undos() == steps + 2, "" + (undos() - steps));
+        ask("Transition", "Shorter");
+        ask("Transition", "Shorter");
+        check("and shorter", has(words(), "cross dissolve, 0.5 seconds"), "" + words());
+
+        said.clear();
+        ask("Transition", "Change the kind");
+        shot("which-kind");
+        choose("Fade to black");
+        check("another kind, and told", has(words(), "Transition, fade out to black, 0.5 seconds") && said("fade out to black"), words() + " " + said);
+        check("the kind is one step", undos() == steps + 5, "" + (undos() - steps));
+
+        press("Transition");
+        check("it can be picked", selected("Transition") && said("Picked"), "" + said);
+        shot("transition-picked");
+        said.clear();
+        ask("Transition", "Delete");
+        check("it is deleted, the clips stay", !has(words(), "Transition") && said("Deleted") && has(words(), "Film clip 3 of 3"), words() + " " + said);
+        undo();
+        check("Undo brings it back", has(words(), "Transition, fade out to black, 0.5 seconds"), "" + words());
+        while (undos() > steps) undo();
+        check("and Undo takes it all away", !has(words(), "Transition"), "" + words());
+    }
+
+    private void switches() throws Exception {
+        int steps = undos();
+        seek(2700);
+        said.clear();
+        ask("HAT", "Hide");
+        check("a title is hidden, and said", has(words(), "HAT") && words().get(at(words(), "HAT")).contains("Hidden") && said("Hidden"), words() + " " + said);
+        check("its layer says so too", has(words(), "title, 1 item. Hidden"), "" + words());
+        shot("title-hidden");
+        check("one step", undos() == steps + 1, "" + (undos() - steps));
+        undo();
+        check("Undo shows it", !has(words(), "Hidden"), "" + words());
+
+        said.clear();
+        ask("Layer " + layerOf("4 items") + " of 2", "Hide");
+        check("a whole layer is hidden", count("Hidden") == 5 && said("Hidden"), count("Hidden") + " " + words());
+        check("in one step", undos() == steps + 1, "" + (undos() - steps));
+        shot("layer-hidden");
+        ask("Layer " + layerOf("4 items") + " of 2", "Show");
+        check("and shown", count("Hidden") == 0 && said("Shown"), "" + words());
+        undo();
+        undo();
+
+        ask("Layer " + layerOf("4 items") + " of 2", "Lock");
+        check("a whole layer is locked", count("Locked") == 5 && said("Locked"), count("Locked") + " " + words());
+        undo();
+        check("Undo unlocks it", count("Locked") == 0, "" + words());
+
+        check("a layer with no sound cannot be muted", !offers("Layer 1 of 2", "Mute"), "");
+        ask("Sound 1 of 1", "Mute");
+        check("a sound lane is muted", has(words(), "Sound 1 of 1, 1 item. Muted") && said("Muted"), words() + " " + said);
+        shot("sound-muted");
+        check("one step", undos() == steps + 1, "" + (undos() - steps));
+        ask("Sound 1 of 1", "Sound on");
+        check("and heard again", count("Muted") == 0 && said("Sound on"), "" + words());
+        undo();
+        undo();
+        check("a sound cannot be hidden", !offers("voice", "Hide") && offers("voice", "Lock"), "" + labels(thing("voice")));
+    }
+
+    /** The number of the layer that says this. */
+    private int layerOf(String part) {
+        for (String w : words()) if (w.startsWith("Layer ") && w.contains(part)) return w.charAt(6) - '0';
+        return 0;
+    }
+
+    private int count(String part) {
+        int n = 0;
+        for (String w : words()) if (w.contains(part)) n++;
+        return n;
+    }
+
+    private void undo() throws Exception {
+        onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+        Thread.sleep(1500);
+    }
+
+    private void back(String start, int steps) throws Exception {
+        for (int i = 0; i < 5 && undos() > steps; i++) undo();
+        check("Undo takes it back", start.equals(state()), state() + " was " + start);
+    }
+
+    /** A row of the app's own list, pressed as a reader presses it. */
+    private void choose(String row) throws Exception {
+        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
+        List<AccessibilityNodeInfo> found = root == null ? new ArrayList<>() : root.findAccessibilityNodeInfosByText(row);
+        AccessibilityNodeInfo n = found.isEmpty() ? null : found.get(0);
+        while (n != null && !n.isClickable()) n = n.getParent();
+        check("there is a row " + row, n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK), "" + found.size());
+        Thread.sleep(2000);
     }
 
     // ── as a reader ──────────────────────────────────────────────────────────────────────────────────────────────

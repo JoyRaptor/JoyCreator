@@ -575,8 +575,9 @@ def walk_colour():
     for want in ("123456", "050403", "fafbfc"):
         sh("am force-stop " + PKG)
         other = "ff00c000"
-        xml = '<map><string name="recents">ff%s,%s</string></map>' % (want, other)
-        sh("run-as %s sh -c 'mkdir -p shared_prefs; echo \'%s\' > shared_prefs/faditor_color_picker.xml'" % (PKG, xml.replace('"', '\\"')))
+        open("/tmp/colour.xml", "w").write('<map><string name="recents">ff%s,%s</string></map>' % (want, other))
+        adb("push", "/tmp/colour.xml", "/data/local/tmp/colour.xml")
+        sh("run-as %s mkdir -p shared_prefs; run-as %s cp /data/local/tmp/colour.xml shared_prefs/faditor_color_picker.xml" % (PKG, PKG))
         if not check(recents()[:1] == [want], "[%s] the recent colour is in place (%s)" % (want, recents())):
             continue
         sh("touch /sdcard/jbo_mark")

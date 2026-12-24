@@ -71,7 +71,12 @@ adb shell "cat $DIR/*.json" > "$OUT/index.json"; adb shell ls -la "$DIR" > "$OUT
 adb logcat -d > "$OUT/logcat_all.txt"
 ! grep -q "FATAL EXCEPTION" "$OUT/logcat_all.txt"; ok $? "no crash"
 
-adb shell locksettings clear --old 1234; adb shell wm dismiss-keyguard; sleep 2
+adb shell locksettings clear --old 1234
+for i in 1 2 3 4 5 6; do   # clearing the PIN leaves the lock screen up: the phone is unlocked only once it is gone
+  keyguard || break
+  adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2; keyguard && { adb shell input swipe 540 1700 540 400 250; sleep 3; }
+done
+! keyguard; ok $? "the phone is unlocked"
 note; sleep 9; shot unlocked_sketch
 tap_text "Joybot"; sleep 3; dump unlocked; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > "$OUT/unlocked_list.txt"
 grep -qi "Files" "$OUT/unlocked_list.txt"; ok $? "on an unlocked phone it is the whole editor"

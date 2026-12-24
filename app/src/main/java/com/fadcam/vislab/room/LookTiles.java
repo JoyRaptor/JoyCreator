@@ -68,6 +68,7 @@ public final class LookTiles {
         TextView nm = Ui.text(c, name, 13f, on ? Studio.GROUND : Studio.INK, true, 650);
         nm.setSingleLine(true);
         nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(nm, 13f);
         card.addView(nm);
         TextView fam = Ui.text(c, scene.family(), 10.5f, on ? Studio.GROUND : Studio.INK_FAINT, false, 400);
         fam.setPadding(0, Ui.dp(c, 2), 0, Ui.dp(c, 6));

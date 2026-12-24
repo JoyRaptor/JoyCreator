@@ -34,6 +34,14 @@ public final class WordFit {
         });
     }
 
+    /**
+     * For someone who reads with bigger text: the label is as big as they asked for when it fits, else it steps down, but
+     * never below {@code floorDp}. Give the size it is drawn at, and with the usual text nothing changes.
+     */
+    public static void bigWhenItFits(@NonNull TextView tv, float floorDp) {
+        shrinkWhenCut(tv, floorDp / Math.max(1f, tv.getResources().getConfiguration().fontScale));
+    }
+
     /** Step a row's title down until {@code last}, the row's fixed-size last button, is wholly inside the row. */
     public static void shrinkToKeep(@NonNull TextView title, @NonNull View last, float minSp) {
         watch(title, () -> {

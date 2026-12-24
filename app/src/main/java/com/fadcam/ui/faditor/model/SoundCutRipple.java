@@ -21,7 +21,7 @@ import java.util.Set;
  * <p>The gaps of a FILM clip close by the same map ({@link FilmGapCut}).</p>
  *
  * <p>A recording on another lane that plays ACROSS a gap is cut with this one ({@code audio/QuietTogether}); its pieces
- * come here already in their places.</p>
+ * come here already in their places. So is a picture-in-picture that talks ({@code audio/PipsAlong}).</p>
  */
 public final class SoundCutRipple {
 
@@ -79,17 +79,18 @@ public final class SoundCutRipple {
      * the sounds that changed are in place: both answers for every other layer, the timeline left in the default one.
      *
      * @param inPlace what the edit laid itself
+     * @param pips    picture-in-pictures the edit laid itself
      * @param voice   sounds that go with the edited one whatever the layers do, and where to: the rest of its recording
      */
     @NonNull
     static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull SoundCutRipple how, @NonNull List<AudioClip> inPlace,
-                                      @NonNull java.util.Map<AudioClip, Long> voice) {
+                                      @NonNull java.util.Map<AudioClip, Long> voice, @NonNull List<Clip> pips) {
         RippleAnswer.Times start = RippleAnswer.capture(tl);
         for (java.util.Map.Entry<AudioClip, Long> e : voice.entrySet()) e.getKey().setOffsetMs(e.getValue());
         how.moveFades(tl, inPlace);
         RippleAnswer.Times stay = RippleAnswer.capture(tl);
         RippleAnswer.restore(tl, start);
-        how.move(tl, inPlace);
+        how.move(tl, inPlace, pips);
         RippleAnswer.Times go = RippleAnswer.capture(tl);
         boolean moved = layersFollow(tl);
         if (!moved) RippleAnswer.restore(tl, stay);
@@ -99,15 +100,15 @@ public final class SoundCutRipple {
     @NonNull
     public static RippleAnswer.Outcome closeWithout(@NonNull Timeline tl, @NonNull List<long[]> spans,
                                                     @NonNull List<AudioClip> inPlace,
-                                                    @NonNull java.util.Map<AudioClip, Long> voice) {
-        return close(tl, without(spans), inPlace, voice);
+                                                    @NonNull java.util.Map<AudioClip, Long> voice, @NonNull List<Clip> pips) {
+        return close(tl, without(spans), inPlace, voice, pips);
     }
 
     @NonNull
     public static RippleAnswer.Outcome closeOpened(@NonNull Timeline tl, long atMs, long byMs,
                                                    @NonNull List<AudioClip> inPlace,
-                                                   @NonNull java.util.Map<AudioClip, Long> voice) {
-        return close(tl, opened(atMs, byMs), inPlace, voice);
+                                                   @NonNull java.util.Map<AudioClip, Long> voice, @NonNull List<Clip> pips) {
+        return close(tl, opened(atMs, byMs), inPlace, voice, pips);
     }
 
     /** Where the moment {@code t} of the old timeline is now. A moment inside a cut gap lands on its seam. */
@@ -141,7 +142,7 @@ public final class SoundCutRipple {
     @NonNull
     public static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull AudioClip original,
                                              @NonNull List<AudioClip> pieces) {
-        return close(tl, original, pieces, pieces);
+        return close(tl, original, pieces, pieces, java.util.Collections.emptyList());
     }
 
     /**
@@ -149,16 +150,17 @@ public final class SoundCutRipple {
      * and leaves the timeline in the default one.
      *
      * @param inPlace every piece the cut made, of this sound and of those cut with it: they stay where they were laid
+     * @param pips    the same for picture-in-pictures with a sound of their own
      */
     @NonNull
-    public static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull AudioClip original,
-                                             @NonNull List<AudioClip> pieces, @NonNull List<AudioClip> inPlace) {
+    public static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull AudioClip original, @NonNull List<AudioClip> pieces,
+                                             @NonNull List<AudioClip> inPlace, @NonNull List<Clip> pips) {
         SoundCutRipple how = of(original, pieces);
         RippleAnswer.Times start = RippleAnswer.capture(tl);
         how.moveFades(tl, inPlace);
         RippleAnswer.Times stay = RippleAnswer.capture(tl);
         RippleAnswer.restore(tl, start);
-        how.move(tl, inPlace);
+        how.move(tl, inPlace, pips);
         RippleAnswer.Times go = RippleAnswer.capture(tl);
         boolean moved = layersFollow(tl);
         if (!moved) RippleAnswer.restore(tl, stay);
@@ -173,7 +175,7 @@ public final class SoundCutRipple {
         }
     }
 
-    void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces) {
+    void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces, @NonNull List<Clip> cutPips) {
         moveFades(tl, null);
         for (TextOverlayItem o : tl.getTextOverlays()) {
             long s = map(o.getStartMs()), e = mapEnd(o.getStartMs(), s, o.getEndMs());
@@ -201,6 +203,7 @@ public final class SoundCutRipple {
         pips.sort(Comparator.comparingLong(Clip::getOverlayStartMs));
         for (int i = 0; i < pips.size(); i++) {
             Clip c = pips.get(i);
+            if (cutPips.contains(c)) continue;   // cut with the sound: it lies where it belongs
             long old = c.getOverlayStartMs(), s = map(old);
             for (int j = 0; j < i; j++) {
                 Clip b = pips.get(j);

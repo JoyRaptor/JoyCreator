@@ -25929,25 +25929,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 View c = kids.get(i);
                 android.graphics.Rect r = new android.graphics.Rect();
                 c.getHitRect(r);
-                // The two on the ends reach their container's edge; everything between meets
-                // its neighbours halfway. Between them that leaves no pixel of this row that
-                // belongs to nothing.
+                // Neighbours meet halfway. Past an end a control reaches only a little further: that
+                // space is often wide (the tools' group runs up to Undo), and a tap on nothing
+                // there switched gap delete on (ACC-1d).
+                int reach = Math.round(9 * row.getResources().getDisplayMetrics().density);
                 r.left = (i > 0)
                         ? (kids.get(i - 1).getRight() + c.getLeft()) / 2
-                        : 0;
+                        : Math.max(0, c.getLeft() - reach);
                 r.right = (i < kids.size() - 1)
                         ? (c.getRight() + kids.get(i + 1).getLeft()) / 2
-                        : row.getWidth();
-                View hit = c;
+                        : Math.min(row.getWidth(), c.getRight() + reach);
+                // Undo and redo stand over their count: the touch goes to the button itself.
                 View over = overCount(c);
-                if (over != null) {
-                    // Undo and redo stand over their count. Only a little either side of them: the rest of
-                    // this row is the tools' space, and a tap on nothing there must not undo (ACC-1d).
-                    int reach = Math.round(9 * row.getResources().getDisplayMetrics().density);
-                    r.left = Math.max(0, c.getLeft() - reach);
-                    r.right = Math.min(row.getWidth(), c.getRight() + reach);
-                    hit = over;
-                }
+                View hit = over != null ? over : c;
                 r.top = 0;
                 r.bottom = row.getHeight();
                 all.add(new android.view.TouchDelegate(r, hit));

@@ -37,7 +37,7 @@ final class PlayerActions {
                 .help("do: play, pause, restart, jump (at = seconds from the start), skip (at = seconds on, negative = back), sound_on.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the video player's own buttons")
                 .choice("do", true, "What to do", java.util.Arrays.asList("play", "pause", "restart", "jump", "skip", "sound_on"))
-                .number("at", false, "Seconds, for jump and skip")
+                .number("at", false, "Seconds, for jump and skip", -86400.0, 86400.0)
                 .build(), PlayerActions::play);
 
         r.add(ActionSpec.of("player_share", "Share the video")

@@ -36,6 +36,16 @@ object QuickSketchPolicy {
     /** The screen turning off, or Back, ends the locked sketch (it is saved on the way out). */
     fun shouldFinishOnStop(locked: Boolean, changingConfiguration: Boolean): Boolean = locked && !changingConfiguration
 
+    /** Android asks another app for a note, the pen's tap on a locked screen included, only from version 14 on (the notes role). */
+    fun lockScreenCanAsk(sdk: Int): Boolean = sdk >= 34
+
+    /** The menu row's name and what it says, honest about what this phone can do. */
+    fun rowTitle(sdk: Int): String = if (lockScreenCanAsk(sdk)) "Quick sketch from the lock screen" else "Quick sketch shortcut"
+    fun rowAbout(sdk: Int, on: Boolean): String = (if (lockScreenCanAsk(sdk))
+        "Start a sketch with the pen while the phone is locked. The phone stays locked and only the drawing opens; it is saved as \"Quick sketch\" with the date. Also choose Joy Creator as your Notes app in Android settings."
+        else "Hold Joy Creator's icon and choose Quick sketch: a small page opens at once, saved as \"Quick sketch\" with the date. Starting one from the lock screen needs Android 14; this phone's Android is older.") +
+        " Tap to turn " + if (on) "off" else "on"
+
     /** True for the Intent actions this feature answers. */
     fun isNoteRequest(action: String?): Boolean = action == ACTION_CREATE_NOTE
 }

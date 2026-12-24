@@ -2272,9 +2272,9 @@ open class JoyBrushActivity : Activity() {
             // W1-P032: off until switched on. Needs no permission; it only lets the phone's notes button find JoyBrush.
             if (!lockedSketch) {
                 val sketchOn = cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.isOn(this)
-                box.addView(menuRow(if (sketchOn) "Quick sketch from the lock screen  ✓" else "Quick sketch from the lock screen",
-                    "Start a sketch with the pen while the phone is locked. The phone stays locked and only the drawing opens; it is saved as \"Quick sketch\" with the date. " +
-                        "Also choose Joy Creator as your Notes app in Android settings. Tap to turn " + (if (sketchOn) "off" else "on")) {
+                val sketchRow = cc.joycreator.joybrush.android.quicksketch.QuickSketchPolicy
+                val sdk = android.os.Build.VERSION.SDK_INT
+                box.addView(menuRow(sketchRow.rowTitle(sdk) + if (sketchOn) "  ✓" else "", sketchRow.rowAbout(sdk, sketchOn)) {
                     cc.joycreator.joybrush.android.quicksketch.QuickSketchSwitch.set(this, !sketchOn)
                     popovers.close(); moreMenu(anchor)
                 })

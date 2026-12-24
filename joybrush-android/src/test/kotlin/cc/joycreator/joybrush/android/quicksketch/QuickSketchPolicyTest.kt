@@ -60,4 +60,11 @@ class QuickSketchPolicyTest {
         val tokyo = TimeZone.getTimeZone("Asia/Tokyo")
         assertEquals("Quick sketch 2026-12-09 23-05", QuickSketchName.of(1_796_825_130_000L, tokyo))
     }
+
+    @Test fun anOlderPhoneIsNotPromisedTheLockScreen() {
+        assertEquals("Quick sketch shortcut", QuickSketchPolicy.rowTitle(33))
+        assertTrue("Android 14" in QuickSketchPolicy.rowAbout(33, false) && "Hold Joy Creator's icon" in QuickSketchPolicy.rowAbout(33, false))
+        assertEquals("Quick sketch from the lock screen", QuickSketchPolicy.rowTitle(34))
+        assertTrue("Notes app" in QuickSketchPolicy.rowAbout(34, true) && QuickSketchPolicy.rowAbout(34, true).endsWith("turn off"))
+    }
 }

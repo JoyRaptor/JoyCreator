@@ -467,10 +467,10 @@ joybrush_adjust	Highlights	joybrush-android/src/main/kotlin/cc/joycreator/joybru
 joybrush_clone	Spot heal	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/heal/CloneSettingsView.kt	val words = listOf("Clone", "Heal", "Spot heal"
 joybrush_distort	Distort corners	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectController.kt	if (on) "Distort corners:
 joybrush_distort	Bend	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/select/SelectController.kt	if (on) "Bend:
-joybrush_quick_sketch	Quick sketch from the lock screen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	if (sketchOn) "Quick sketch from the lock screen 
+joybrush_quick_sketch	Quick sketch from the lock screen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/quicksketch/QuickSketchPolicy.kt	"Quick sketch from the lock screen"
 joybrush_quick_sketch	Joy Creator	app/src/main/res/values/strings.xml	<string name="app_name" translatable="false">Joy Creator<
 joybrush_quick_sketch	Joybot	app/src/main/res/values/strings_lobby_v2.xml	<string name="lobbyv2_joybot">Joybot<
-joybrush_screen_on	Quick sketch from the lock screen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	"Quick sketch from the lock screen 
+joybrush_screen_on	Quick sketch from the lock screen	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/quicksketch/QuickSketchPolicy.kt	"Quick sketch from the lock screen"
 joybrush_brush_drag	Editable lines	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushSettingsView.kt	text = "Editable lines"
 joybrush_brush_drag	Unibrush	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/BrushDrawerView.kt	BrushShelf.Kind.UNIBRUSH -> "Unibrush"
 joybrush_zoom	Zoom	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/ZoomReadoutView.kt	contentDescription = "Zoom.

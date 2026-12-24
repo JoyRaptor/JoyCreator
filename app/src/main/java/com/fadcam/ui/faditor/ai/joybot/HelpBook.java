@@ -1553,10 +1553,11 @@ public final class HelpBook {
                     "joybrush", null),
             new Topic("joybrush_quick_sketch", "quick sketch|sketch from the lock screen|draw from the lock screen"
                     + "|lock screen sketch|sketch on the lock screen|without unlocking|notes button|notes app shortcut",
-                    "In JoyBrush, open Joybot's menu, Pen, and tick Quick sketch from the lock screen. Then the phone's "
+                    "In JoyBrush, open Joybot's menu, Fingers and pen, and tick Quick sketch from the lock screen. Then the phone's "
                             + "notes button (choose Joy Creator as your Notes app in Android settings) starts a drawing while "
                             + "the phone stays locked. Only the drawing opens, it is saved as Quick sketch with the date, and "
-                            + "it ends when the screen goes off.",
+                            + "it ends when the screen goes off. That needs Android 14. On an older phone the row is called Quick "
+                            + "sketch shortcut: hold Joy Creator's icon and choose Quick sketch.",
                     "joybrush", null),
             new Topic("joybrush_screen_on", "screen stay on|screen stays on|screen turn off|screen go dark|screen going dark"
                     + "|screen timeout in joybrush|screen goes off while i draw|keep the screen on|screen sleep while drawing",

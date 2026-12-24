@@ -56,7 +56,8 @@ object JbMenuGroups {
     fun rowsOf(g: Group): List<String> = ROWS.filterValues { it == g }.keys.toList()
 
     /** The tiles laid out in rows of [perRow] (four on a phone). */
-    fun tileRows(perRow: Int = 4): List<List<Group>> = Group.values().toList().chunked(perRow)
+    fun tileRows(perRow: Int = 4, locked: Boolean = false): List<List<Group>> =
+        Group.values().filter { !locked || it != Group.FILES }.chunked(perRow)   // a sketch over the lock screen has no files (W1-P032)
 
     /** A stored group id back to its group; anything unknown opens Brush. */
     fun of(id: String?): Group = Group.values().firstOrNull { it.id == id } ?: Group.BRUSH

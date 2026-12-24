@@ -44,6 +44,7 @@ N=$(ink "$(last sketch_open)" "$(last sketch_drawn)"); echo "pixels changed by t
 
 tap_text "Joybot"; sleep 3; shot joybot; dump joybot; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -60 > "$OUT/joybot_list.txt"
 grep -qi "Files:" "$OUT/joybot_list.txt"; [ $? != 0 ]; ok $? "no Files group in the menu"
+! grep -qi "Ask Joybot" "$OUT/joybot_list.txt"; ok $? "no way into Joybot's chat"
 adb shell input keyevent 4; sleep 3; shot after_back_1
 top | grep -q JoyBrushActivity && { adb shell input keyevent 4; sleep 5; }
 shot after_back_2

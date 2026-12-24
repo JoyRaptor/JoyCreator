@@ -2142,6 +2142,7 @@ class JoyBrushActivity : Activity() {
 
     /** Opens Joybot's chat, with [starter] words in its message box (nothing is sent). */
     private fun openJoybotChat(starter: String? = null) {
+        if (refuseWhileLocked()) return
         val i = Intent().setClassName(packageName, "com.fadcam.ui.faditor.ai.ChatAssistantActivity").putExtra("chat_room", "JOYBRUSH")
         if (!starter.isNullOrBlank()) i.putExtra("chat_starter_text", starter)
         val chat = roomChat
@@ -2220,8 +2221,9 @@ class JoyBrushActivity : Activity() {
         val wetSheet = prefs.getBoolean(PREF_WET_SHEET, DEFAULT_WET_SHEET)
         // UI-JBRAND (owner, 12-04): Joybot's panel. The group tiles on top (four to a row, the chosen one inverts), the
         // chosen group's rows under them, and the ask box at the foot. Every row of the old ⋯ menu has one home here.
+        if (lockedSketch && menuGroup == cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.FILES) menuGroup = cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group.BRUSH
         val open = menuGroup
-        box.addView(cc.joycreator.joybrush.android.chrome.MenuTilesView(kit, open) { g ->
+        box.addView(cc.joycreator.joybrush.android.chrome.MenuTilesView(kit, open, lockedSketch) { g ->
             menuGroup = g
             prefs.edit().putString(PREF_MENU_GROUP, g.id).apply()
             popovers.close(); moreMenu(anchor)
@@ -2506,7 +2508,7 @@ class JoyBrushActivity : Activity() {
                 outer.addView(advanced, LinearLayout.LayoutParams(MATCH, WRAP).apply { marginStart = dp(8) })
             }
         }
-        addAskBox(box)
+        if (!lockedSketch) addAskBox(box)   // the chat holds what was said before: not for whoever picks up a locked phone
         popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 288f)
     }
 

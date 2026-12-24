@@ -14,7 +14,7 @@ import cc.joycreator.joybrush.android.chrome.JbMenuGroups.Group
  * dab, or the gradient disc) and its icon takes the mark's ink; the others are grey icons with no fill.
  */
 @SuppressLint("ViewConstructor")
-class MenuTilesView(private val kit: ChromeKit, chosen: Group, private val onPick: (Group) -> Unit) : LinearLayout(kit.context) {
+class MenuTilesView(private val kit: ChromeKit, chosen: Group, locked: Boolean = false, private val onPick: (Group) -> Unit) : LinearLayout(kit.context) {
 
     private val tiles = LinkedHashMap<Group, Pair<FrameLayout, ImageView>>()
     var chosen: Group = chosen
@@ -22,9 +22,10 @@ class MenuTilesView(private val kit: ChromeKit, chosen: Group, private val onPic
 
     init {
         orientation = VERTICAL
-        for (row in JbMenuGroups.tileRows()) {
+        for (row in JbMenuGroups.tileRows(locked = locked)) {
             val line = LinearLayout(context).apply { orientation = HORIZONTAL }
             for (g in row) line.addView(tile(g), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            repeat(4 - row.size) { line.addView(android.widget.Space(context), LayoutParams(0, 0, 1f)) }   // the last row keeps its columns
             addView(line, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         }
         paint()

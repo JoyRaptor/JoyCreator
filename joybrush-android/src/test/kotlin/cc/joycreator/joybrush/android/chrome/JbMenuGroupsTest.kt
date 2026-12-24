@@ -19,6 +19,10 @@ class JbMenuGroupsTest {
         assertTrue(rows.all { it.size == 4 })
     }
 
+    @Test fun aLockedPhoneHasNoFiles() {
+        assertEquals(Group.values().toList() - Group.FILES, JbMenuGroups.tileRows(locked = true).flatten())
+    }
+
     @Test fun everyGroupHasSomethingAndTheTiltPadLeftPen() {
         for (g in Group.values()) assertTrue(g.title, JbMenuGroups.rowsOf(g).isNotEmpty())
         assertEquals(Group.TILT, JbMenuGroups.ROWS["tilt.pad"])

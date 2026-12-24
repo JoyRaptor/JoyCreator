@@ -6,11 +6,11 @@ here="$(cygpath -m "$(cd "$(dirname "$0")" && pwd)")"; play="$(cygpath -m "$1")"
 sdk="$(cygpath -m "$LOCALAPPDATA")/Android/Sdk"; bt="$sdk/build-tools/36.0.0"; jar="$sdk/platforms/android-36/android.jar"
 key="$(cygpath -m "$HOME")/.android/debug.keystore"
 w="$(cygpath -m "$(mktemp -d)")"; mkdir -p "$w/assets" "$w/classes"
-cp "$here/../../cloud/emulator/assets/sh1b/TEST_speech.mp4" "$w/assets/"
+cp "$here/../../cloud/emulator/assets/sh1b/TEST_speech.mp4" "$here/../../../app/src/debug/assets/ptk/synthetic-face.mp4" "$w/assets/"
 ffmpeg -v error -y -f lavfi -i color=c=black:s=320x240:r=15 -f lavfi -i anullsrc=r=44100:cl=mono -t 4 \
     -c:v libx264 -pix_fmt yuv420p -c:a aac "$w/assets/TEST_silence.mp4"
 "$bt/aapt2" link -o "$w/check.apk" -I "$jar" --manifest "$here/AndroidManifest.xml" -A "$w/assets"
-javac -nowarn -source 8 -target 8 -cp "$jar" -d "$w/classes" "$here/SpeechCheck.java"
+javac -nowarn -source 8 -target 8 -cp "$jar" -d "$w/classes" "$here"/*.java
 java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 --lib "$jar" --output "$w" "$w"/classes/cc/joycreator/speechcheck/*.class
 (cd "$w" && python -c "import zipfile; zipfile.ZipFile('check.apk','a').write('classes.dex')")
 sign() {

@@ -3,5 +3,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cc.joycreator.speechcheck">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
     <instrumentation android:name="cc.joycreator.speechcheck.SpeechCheck" android:targetPackage="cc.joycreator.app.sh1b" />
+    <instrumentation android:name="cc.joycreator.speechcheck.FaceCheck" android:targetPackage="cc.joycreator.app.sh1b" />
+    <instrumentation android:name="cc.joycreator.speechcheck.FolderCheck" android:targetPackage="cc.joycreator.app.sh1b" />
+    <instrumentation android:name="cc.joycreator.speechcheck.BetaFolderCheck" android:targetPackage="com.fadcam.beta" />
     <application android:label="TEST speech check" android:hasCode="true" />
 </manifest>

@@ -126,3 +126,42 @@ per file: old path, new path, hash, state, so any file can be found or put back 
 lists what it would move and changes nothing; test only against a copy on the Note 9, never the Note 20. (d) Any
 failed check stops and keeps the old file; no technical error is ever shown to the person.
 Translations: the 13 locale files say `Downloads/FadCam` too; they change with 1.
+
+## After the restart (2026-12-24, remote-freedom)
+
+Covers FR2-d, FR2-b, SH1-b, FLD-a, FLD-c, FLD-g. Nothing of this lane was left running.
+
+**Must join the queue: 12-25, not before 07:50 local.** All 32 films were copied by about 07:39 on 12-24 and a real 24 hours must pass
+(the script checks the phone's clock and stops without opening the app when it is too early):
+
+```powershell
+.\tools\phone-queue-add.ps1 -Script C:\Temp\phone-queue\apk\fr2d-move\fr2d4-dayafter-note9.ps1 -Name 1459-fr2d4-dayafter-note9 -Device note9
+```
+
+Needed, and all outside any temp folder: `C:\Temp\phone-queue\apk\fr2d-move\` (scripts, `fr2d4_audit.py`, `new\` = the build of fcfb148b5,
+SHA-256 begins 816a9436f556) and the PC copy `C:\Temp\Note 9 recordings, copied before the move 2026-12-23 (KEEP)` (32 films,
+fingerprints.txt, two tars). Keep the PC copy until the orchestrator says it can go. The originals stay inside the app until then.
+
+**Done**
+- FR2-d step 4: 32 of 32 films moved on the Note 9, whole; 1361 project files compared, no wrong link. Six kept a later date; mended in
+  fcfb148b5 (tests failing first), to be proven on the phone by the day-after check.
+- The check tools for the camera and the Play copy are on joy-creator (84bb285040).
+- REM-fleet, REM-trust, FLD-e: steps on the owner checklist, rows marked owner.
+
+**Half done**
+- FR2-d: branch `claude/recordings-move`, c7c32d6cf8 (pushed, not landed; `REAL_TAKES = false` is the hold and stays). Suites green on
+  fcfb148b5 (run 51589421786); what came after is the plan only.
+- Queued for the Note 9, not run yet: `fld-field-takes-note9` (FLD-a, c, g; build 85383a620) and `fld-playcopy-face-folder-note9`
+  (SH1-b, FR2-b). Results in `C:\Temp\phone-queue\results\<name>\result.txt`. Spare copies of both scripts: `apk\fr2d-move\sources\`.
+- On the emulator, loud marks fail (run 51582935442): marks were put in the wrong places. The phone run tells whether that is real.
+
+**Next**
+1. Read the two `fld-` results, mend what fails, close or adjust the rows.
+2. 12-25: queue the line above. Then `python fr2d4_audit.py <before.tar> <after.tar> <log.txt> <fingerprints.txt>` for projects and folder,
+   with the before tars from `results\1459-fr2d4-move-note9` (`before-projects.tar`, `before-folder.tar`).
+3. If it passes: results into the plan, rebase `claude/recordings-move`, full suites on that version, land with the hold on.
+4. Clean up: `apk\fr2d-move`, `apk\fld-field`, `apk\playcopy` and their lines in `disk-care-keep.txt`; delete the remote branch
+   `claude/play-copy-throwaway-20261224` (never merge it). The Note 20 is not touched.
+
+Cloud runs, all finished: 51594899799 (suites on 85383a620: one red, the recorder lane's, fixed by 2c9f39511f; that check rerun green),
+51594979162 (its build), 51588380143 (build of fcfb148b5).

@@ -51,9 +51,11 @@ public final class MomentRepair {
         MomentRules.PictureName n = MomentRules.PictureName.read(f.getName());
         if (n == null || listed.contains(n.picture)) return false;
         AiEventEntity e = db.aiEventDao().findByUid(n.moment);
-        if (e == null) return false;
-        byte[] jpeg = read(f);
-        if (jpeg == null || !MomentRules.wholeJpeg(jpeg)) return false;
+        byte[] jpeg = e == null ? null : read(f);
+        if (jpeg == null || !MomentRules.wholeJpeg(jpeg)) {
+            FLog.w("MomentRepair", "Not listed, " + (e == null ? "its moment is not known: " : "not a whole picture: ") + f.getName());
+            return false;
+        }
         AiEventSnapshotEntity s = new AiEventSnapshotEntity();
         s.snapshotUid = n.picture;
         s.eventUid = e.eventUid;

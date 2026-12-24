@@ -248,7 +248,14 @@ final class DetectHardProbe {
         int half = 0, lost = 0, none = 0, rows = 0;
         for (File f : pics) {
             if (!whole(f)) half++;
-            else if (count("SELECT COUNT(*) FROM ai_event_snapshot WHERE image_uri=?", link(f)) == 0) lost++;
+            else if (count("SELECT COUNT(*) FROM ai_event_snapshot WHERE image_uri=?", link(f)) == 0) {
+                lost++;
+                String[] n = f.getName().replace(".jpg", "").split("_");
+                Log.i(TAG, "CHECK-note unlisted " + f.getName() + ", " + f.length() + " bytes, written "
+                        + (System.currentTimeMillis() - f.lastModified()) / 1000 + " s ago; its moment known: "
+                        + count("SELECT COUNT(*) FROM ai_event WHERE event_uid=?", n[0]) + ", its id listed: "
+                        + count("SELECT COUNT(*) FROM ai_event_snapshot WHERE snapshot_uid=?", n[n.length - 1]));
+            }
         }
         try (Cursor q = db.getOpenHelper().getReadableDatabase().query("SELECT image_uri FROM ai_event_snapshot")) {
             while (q.moveToNext()) {

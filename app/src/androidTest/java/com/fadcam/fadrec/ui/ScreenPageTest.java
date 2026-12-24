@@ -151,7 +151,12 @@ public class ScreenPageTest extends HoverCase {
         float film = saved.getWidth() / (float) saved.getHeight(), phone = screen.getWidth() / (float) screen.getHeight();
         boolean sides = film > phone;
         boolean black = sides ? black(saved, saved.getWidth() / 50, saved.getHeight() / 4) : black(saved, saved.getWidth() / 2, saved.getHeight() / 100);
-        if (bars != black) wrong.add(what + ": the page says " + said + ", black there in the film: " + black);
+        if (bars != black) {
+            wrong.add(what + ": the page says " + said + ", black there in the film: " + black);
+            java.nio.file.Files.copy(mine().iterator().next().toPath(), new File(rig.app.getFilesDir(), "avatar-emu/hover/screen_" + what + "_"
+                    + System.currentTimeMillis() % 100_000 + ".film").toPath());      // to look at; not called .mp4
+            PageTouch.save(rig.app.getFilesDir(), "screen_" + what + "_as_it_was", screen);
+        }
         for (File f : mine()) f.delete();
     }
 

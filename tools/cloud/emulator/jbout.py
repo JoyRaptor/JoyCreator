@@ -1066,6 +1066,9 @@ def walk_reorder():
     time.sleep(6)
     wait_page()
     check(bool(re.search(r"placed 9 of 9", sh("logcat -d -s JoyBrushImport"))), "all nine pictures are placed")
+    tap_xy(int(w * .818), int(h * .958))       # the tick: the box from bringing pictures in would dim the page
+    time.sleep(3)
+    check(not find("More actions for the selected paint"), "the box from bringing the pictures in is put down")
     pick_brush("Ink")
 
     def shut():

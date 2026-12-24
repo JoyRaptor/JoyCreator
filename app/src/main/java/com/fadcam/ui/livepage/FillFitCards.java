@@ -37,7 +37,7 @@ final class FillFitCards extends LinearLayout {
         ScreenLookView small = new ScreenLookView(c, 6);
         dress.accept(small);
         small.fill(fill);
-        small.setBackground(plate(Studio.GROUND, 11));
+        small.setBackground(plate(0xFF34343C, 11));       // light enough to tell the film's own black from it
         card.addView(small, new LayoutParams(-1, dp(96)));
 
         words(card, c.getString(fill ? R.string.screen_page_fill : R.string.screen_page_fit), 14f, on ? Studio.ON_GO : Studio.INK, Type.BOLD, 8);

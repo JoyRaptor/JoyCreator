@@ -106,9 +106,11 @@ final class ScreenLookView extends View {
 
     @Override protected void onDraw(@NonNull Canvas c) {
         float edge = SheetKit.dp(getContext(), edgeDp), corner = SheetKit.dp(getContext(), Math.min(8f, edgeDp * 0.8f));
+        // On the page its words stand under it, or they would hide what is cut off there.
+        float low = getHeight() - (edgeDp >= 10 ? SheetKit.dp(getContext(), 42) : edge);
         boolean cuts = cuts();
         if (cuts) {
-            fit(screen, screenW, screenH, edge, edge, getWidth() - edge, getHeight() - edge);
+            fit(screen, screenW, screenH, edge, edge, getWidth() - edge, low);
             fit(film, filmW, filmH, screen.left, screen.top, screen.right, screen.bottom);
             round.reset();
             round.addRoundRect(screen, corner, corner, Path.Direction.CW);
@@ -119,7 +121,7 @@ final class ScreenLookView extends View {
             c.restore();
             c.restore();
         } else {
-            fit(film, filmW, filmH, edge, edge, getWidth() - edge, getHeight() - edge);
+            fit(film, filmW, filmH, edge, edge, getWidth() - edge, low);
             fit(screen, screenW, screenH, film.left, film.top, film.right, film.bottom);
         }
         c.save();

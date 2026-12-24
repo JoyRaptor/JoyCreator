@@ -127,7 +127,11 @@ public class FilmTruthTest extends CameraRoomCase {
             String size = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH) + "x"
                     + r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);
             assertEquals("no turn is left to the player", "0", r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
-            saved = r.getFrameAtTime();
+            // A stalled emulator writes the film's end seconds after the take has stopped.
+            for (long late = System.currentTimeMillis() + 30_000; (saved = r.getFrameAtTime()) == null && System.currentTimeMillis() < late; ) {
+                sleep(1000);
+                r.setDataSource(f.getAbsolutePath());
+            }
             r.release();
             f.delete();
             Log.i(TAG, name + " film " + size);

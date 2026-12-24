@@ -48,6 +48,8 @@ Joybot's voice are all written on the screen too.
   later (half a second), split at the playhead, delete; on the playhead: a second either way, next and previous cut and
   bookmark. It edits nothing itself: the editor's own movers do, so locks, questions and Undo are theirs.
   Proof: `StudioReaderTest` on the emulator (failed without it), with a film of 300 clips.
+- **Avatar:** Blink or Talk held by a reader's double tap stayed held when the app was left; it lets go now
+  (`AvatarHoldLetsGoTest`, failed before).
 - **Message bars** stay, their Undo with them, for someone who has asked the phone for more time (`access_more_time`).
 - **Sprite Lab, MusicScape, TitleScreen, the whole first run** walked at the biggest text (`access_sprite`,
   `access_music`, `access_title`, `access_first`). [Before and after](../screens/access-20261223/labs_before_after.png):

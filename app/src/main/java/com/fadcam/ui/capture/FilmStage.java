@@ -189,6 +189,11 @@ final class FilmStage implements FilmLook.Host {
         place();
     }
 
+    /** What lies over the picture shows one of its own: words in its place would peep out behind it. */
+    void covered(boolean by) {
+        words.setAlpha(by ? 0f : 1f);
+    }
+
     /** The live picture, or null while there is none. */
     @androidx.annotation.Nullable TextureView live() {
         return look.state() == FilmLook.State.LIVE && big.isAvailable() ? big : null;
@@ -299,6 +304,7 @@ final class FilmStage implements FilmLook.Host {
     @Override public void onLook(@NonNull FilmLook.State state) {
         boolean take = state == FilmLook.State.TAKE, ask = state == FilmLook.State.NOT_ALLOWED, busy = state == FilmLook.State.BUSY;
         words.setVisibility(take || ask || busy ? View.VISIBLE : View.GONE);
+        if (!take) covered(false);
         wordsIcon.setText(take ? "fiber_manual_record" : ask ? "no_photography" : "videocam_off");
         wordsIcon.setTextColor(take ? Studio.DANGER : Studio.INK_DIM);
         wordsText.setText(take ? R.string.camera_page_take : ask ? R.string.camera_page_ask : R.string.camera_page_busy);

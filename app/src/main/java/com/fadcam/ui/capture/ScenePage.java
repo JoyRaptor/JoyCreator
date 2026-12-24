@@ -137,6 +137,7 @@ abstract class ScenePage extends BaseFragment implements FilmStage.Host, SceneWa
         if (page == null || !isAdded()) return;
         if (s.frame != null) seen.lies(lies());
         seen.show(s);
+        stage.covered(s.frame != null);
         said.setText(words(s));
         if (meter != null) meter.show(s);
     }

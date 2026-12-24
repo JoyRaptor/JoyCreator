@@ -219,6 +219,12 @@ public class ExportService extends Service {
     @Nullable private volatile String runningProjectId;
     /** The project copy of the running (or last) export. */
     @Nullable private volatile String runningSnapshot;
+    /**
+     * A project whose id begins so was made by a room for this one film and is saved nowhere (MusicScape's Share a video):
+     * its notices lead to the room and to the Library, never to Studio, which has nothing to open.
+     */
+    public static final String ROOM_FILM = "room-film-";
+    private volatile boolean roomFilm;
 
     /**
      * Keeps the CPU running while an export is in flight. A foreground service keeps the
@@ -677,7 +683,8 @@ public class ExportService extends Service {
 
         terminal = false;
         finalizing = false;
-        runningProjectId = project.getId();
+        roomFilm = project.getId().startsWith(ROOM_FILM);
+        runningProjectId = roomFilm ? null : project.getId();
         runningSnapshot = request.snapshotPath;
         recordExportStarted(runningProjectId);   // STU-1n (a queued one too: it starts now)
         // Show initial foreground notification. C2: guarded. A queued export starts while the
@@ -1439,7 +1446,14 @@ public class ExportService extends Service {
      * "No video selected". When the editor is already open it simply comes to the front.
      */
     @NonNull
-    private PendingIntent openEditorPendingIntent() {
+    private PendingIntent openEditorPendingIntent(boolean finished) {
+        if (roomFilm) {
+            Intent to = finished
+                    ? new Intent(this, com.fadcam.MainActivity.class).putExtra("open_overlay", "library")
+                    : new Intent(this, com.fadcam.vislab.room.VisLabActivity.class);
+            to.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            return PendingIntent.getActivity(this, 0, to, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
         Intent openIntent = new Intent(this, FaditorEditorActivity.class);
         openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (runningProjectId != null) {
@@ -1457,7 +1471,7 @@ public class ExportService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         // Tap to open editor
-        PendingIntent openPi = openEditorPendingIntent();
+        PendingIntent openPi = openEditorPendingIntent(false);
 
         String title = getString(R.string.faditor_export_notif_title);
         String text;
@@ -1516,7 +1530,7 @@ public class ExportService extends Service {
     private void showCompletionNotification(boolean audioOnly, @Nullable String outputPath,
                                             boolean copyFailed) {
         // Tap to open editor
-        PendingIntent openPi = openEditorPendingIntent();
+        PendingIntent openPi = openEditorPendingIntent(true);
 
         // FIX-7: terminal notices go to the DEFAULT-importance alerts channel (the old
         // channel is frozen at LOW on this device) and name the finished file.

@@ -37,11 +37,12 @@ public final class StudioLayerOrder {
 
     /**
      * A film a room makes without a stop in Studio, in the same order (MusicScape's Share a video). It is handed to the export
-     * and saved nowhere, so it is not the person's first project.
+     * and saved nowhere, so it is not the person's first project; its id says so to the export's notices.
      */
     @NonNull
     public static FaditorProject roomFilm(@NonNull String name) {
-        var project = new FaditorProject(name);
+        long now = System.currentTimeMillis();
+        var project = new FaditorProject(com.fadcam.ui.faditor.export.ExportService.ROOM_FILM + java.util.UUID.randomUUID(), name, now, now);
         project.setTrueLayerOrder(true);
         return project;
     }

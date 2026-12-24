@@ -38,13 +38,12 @@ data class StrokeLaneFrame(val rotation: Double = 0.0, val mirrorAxis: Double? =
             axis == null -> 0.0 to (turn - rotation) / 2                 // turn - (a + r)
             else -> turn - 2 * axis to null                              // turn - (2m - a)
         }
-        // A mirror axis is a line, so half a turn is the same axis. Rounding must not leave a frame that says nothing.
-        val kept = StrokeLaneFrame(near0(wrap(r, 2 * PI)), a?.let { near0(wrap(it, PI)) }, flipAcross != mirrored)
+        // A mirror axis is a line, so half a turn is the same axis: kept in 0 until PI. Rounding must not leave a frame that says nothing.
+        val kept = StrokeLaneFrame(near0(r - 2 * PI * floor(r / (2 * PI) + 0.5)), a?.let { near0(it - PI * floor((it + 1e-9) / PI)) }, flipAcross != mirrored)
         return if (kept.rotation == 0.0 && kept.mirrorAxis == null && !kept.flipAcross) null else kept
     }
 
     private fun near0(x: Double) = if (abs(x) < 1e-9) 0.0 else x
-    private fun wrap(x: Double, period: Double): Double = x - period * floor(x / period + 0.5)
 
     companion object {
         /**

@@ -164,6 +164,8 @@ public class ScenePagesTest extends CameraRoomCase {
         until("the recorder says what it sees", 15_000, () -> !said().equals(before));
         sleep(1500);
         rig.shot("motion_page_take");
-        assertTrue("the page never takes the camera from a take", prefs.isRecordingInProgress());
+        // A take that waits for something to move is paused, and the app keeps that apart from "in progress".
+        assertTrue("the page never takes the camera from a take", prefs.isRecordingInProgress()
+                || prefs.sharedPreferences.getLong(com.fadcam.Constants.PREF_RECORDING_PAUSE_STARTED_AT, 0L) > 0L);
     }
 }

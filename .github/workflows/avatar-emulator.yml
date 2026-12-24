@@ -234,7 +234,7 @@ jobs:
       - name: Install the app and the tests from this run
         run: |
           set -euo pipefail
-          APK=$(find app/build/outputs/apk/default/debug -name '*arm64-v8a*.apk' -print -quit)
+          APK=$(find app/build/outputs/apk/default/debug -name '*x86_64*.apk' -print -quit)
           [ -n "$APK" ] || APK=$(find app/build/outputs/apk/default/debug -name '*universal*.apk' -print -quit)
           TAPK=$(find app/build/outputs/apk/androidTest -name '*.apk' -print -quit)
           echo "app: $APK"; echo "tests: $TAPK"

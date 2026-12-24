@@ -47,6 +47,13 @@ public class LongTakeTest {
         assertTrue("nobody was told: " + t.rig.heard(), t.heard("record_folder_unreachable_kept_inside"));
     }
 
+    /** The same for the screen, which keeps to the choice it began with: the folder cannot be reached when the next file is due. */
+    @Test public void theScreensFolderGoesAway() throws Exception {
+        t.rig.prefs.setCustomStorageUri(null);
+        t.rig.prefs.setStorageMode(SharedPreferencesManager.STORAGE_MODE_CUSTOM);
+        many(t, false, 60, 3, "record_folder_unreachable_kept_inside");
+    }
+
     /** A file takes no more in the middle of a take (its card is out, or it is as big as the card allows): on in another one. */
     @Test public void theCamerasFileTakesNoMore() throws Exception { fileGone(true); }
 
@@ -75,6 +82,10 @@ public class LongTakeTest {
 
     /** Films so long and stops; every file of it, each with picture and sound and nothing lost. */
     static List<TakeTrouble.Piece> many(TakeTrouble t, boolean camera, int seconds, int files) throws Exception {
+        return many(t, camera, seconds, files, "nothing");
+    }
+
+    private static List<TakeTrouble.Piece> many(TakeTrouble t, boolean camera, int seconds, int files, String says) throws Exception {
         t.pieces(camera ? 3 : 1);
         t.go(camera, true);
         t.filming();
@@ -95,7 +106,7 @@ public class LongTakeTest {
             assertTrue("a hole in the sound of " + p, p.soundHole < 0.3);
         }
         assertTrue("LOST: " + TakeTrouble.seconds(all) + " s kept of " + asked, TakeTrouble.seconds(all) > asked - 3);
-        assertEquals("nothing to say", "nothing", t.rig.heard());
+        assertEquals("what it says", says, t.rig.heard());
         return all;
     }
 }

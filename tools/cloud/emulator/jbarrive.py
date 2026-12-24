@@ -1,6 +1,6 @@
 """BRA-1: someone arrives in JoyBrush with their brushes from Photoshop, Procreate and Krita.
 
-  python3 jbarrive.py <walk> [<walk> ...]    walks: sets, twice, broken, find, big
+  python3 jbarrive.py <walk> [<walk> ...]    walks: sets, twice, broken, find, big, second
 
 The files are ours (tools/make_arrival_brushes.py), read from the checkout's test resources. They go in through the debug
 door the picker's answer takes, so no system picker is touched. Pictures of the Imported shelf are the evidence: each row is
@@ -183,6 +183,44 @@ def walk_big():
     down("big", 6)
     m = [x.strip() for x in sh("dumpsys meminfo " + j.PKG).split("\n") if "TOTAL" in x or "Java Heap" in x]
     say("INFO", "memory after scrolling: " + " / ".join(m[:3]))
+    check(j.in_jb(), "JoyBrush is still in front")
+
+
+def walk_second():
+    """BRA-c, PRV-a: a tip alone and with a second tip, stroke beside stroke; the pictures it is made of, in its settings."""
+    j.new_drawing()
+    subprocess.run([sys.executable, HERE + "/../../make_arrival_brushes.py", "/tmp/arr"], check=True)
+    s = bring("Second tips.abr", "/tmp/arr/Second tips.abr")
+    check(s.startswith("Added 6"), "the set with second tips comes in: " + s)
+    check("second tip" not in s, "no second tip is said to be left behind")
+    if not find("Find a brush", ui()):
+        shelf()
+    down("second", 5)
+    for _ in range(6):
+        n = ui()
+        if find("B leaf, grit darkens", n):
+            break
+        rows = [x for x in n if "Scroll" in x.cls and x.b[3] - x.b[1] > 200]
+        b = max(rows, key=lambda x: x.b[2] - x.b[0]).b
+        j.swipe((b[0] + b[2]) // 2, b[1] + 80, (b[0] + b[2]) // 2, b[3] - 60, 700)
+        time.sleep(2)
+    hold("B leaf, grit darkens", ui())
+    time.sleep(4)
+    shot("editor")
+    seen = set()
+    for k in range(16):
+        n = ui()
+        for w in ("Tip picture", "Second tip's picture"):
+            if w not in seen and find(w, n):
+                seen.add(w)
+                shot("editor " + w)
+        if len(seen) == 2:
+            break
+        w, h = j.size()
+        j.swipe(int(w * .8), int(h * .85), int(w * .8), int(h * .62), 600)
+        time.sleep(1.5)
+    for w in ("Tip picture", "Second tip's picture"):
+        check(w in seen, "the brush's settings show its " + w.lower())
     check(j.in_jb(), "JoyBrush is still in front")
 
 

@@ -56,6 +56,13 @@ public class ForensicIntelligenceFragment extends Fragment {
         statCountView = view.findViewById(R.id.text_lab_stat_count);
         statSizeView = view.findViewById(R.id.text_lab_stat_size);
 
+        // The menu and close signs are 24 dp; a finger gets 48 dp round them, the drawing unchanged (ACC-1d).
+        android.view.View header = view.findViewById(R.id.header_bar);
+        if (header instanceof android.view.ViewGroup) {
+            com.fadcam.ui.TouchDelegates.growTo((android.view.ViewGroup) header, 48,
+                    closeSelectionButton, view.findViewById(R.id.lab_header_action_slot));
+        }
+
         if (menuButton != null) {
             menuButton.setOnClickListener(v -> {
                 LabSidebarFragment sidebar = LabSidebarFragment.newInstance(RESULT_KEY);

@@ -25882,6 +25882,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         });
     }
 
+    /** The button of an undo or redo column (the button over its step count), else null. */
+    @Nullable
+    private static View overCount(@NonNull View column) {
+        if (!(column instanceof android.widget.LinearLayout) || column.isClickable()) return null;
+        android.widget.LinearLayout l = (android.widget.LinearLayout) column;
+        if (l.getOrientation() != android.widget.LinearLayout.VERTICAL || l.getChildCount() == 0) return null;
+        View top = l.getChildAt(0);
+        return top.isClickable() ? top : null;
+    }
+
     private void growTransportTargets(android.view.ViewGroup row) {
         if (row == null) return;
         // Rebuilt on every layout pass, not posted once. Posting once raced the first layout
@@ -25910,7 +25920,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // delegate pointing at something that cannot be tapped, which is the same as
                 // leaving it dead. Measured at 411dp that cost snap and ripple about 6dp
                 // each. Skipping them lets their neighbours split the gap instead.
-                if (c.getVisibility() == View.VISIBLE && c.getWidth() > 0 && c.isClickable()) {
+                if (c.getVisibility() == View.VISIBLE && c.getWidth() > 0
+                        && (c.isClickable() || overCount(c) != null)) {
                     kids.add(c);
                 }
             }
@@ -25927,9 +25938,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 r.right = (i < kids.size() - 1)
                         ? (c.getRight() + kids.get(i + 1).getLeft()) / 2
                         : row.getWidth();
+                View hit = c;
+                View over = overCount(c);
+                if (over != null) {
+                    // Undo and redo stand over their count. Only a little either side of them: the rest of
+                    // this row is the tools' space, and a tap on nothing there must not undo (ACC-1d).
+                    int reach = Math.round(9 * row.getResources().getDisplayMetrics().density);
+                    r.left = Math.max(0, c.getLeft() - reach);
+                    r.right = Math.min(row.getWidth(), c.getRight() + reach);
+                    hit = over;
+                }
                 r.top = 0;
                 r.bottom = row.getHeight();
-                all.add(new android.view.TouchDelegate(r, c));
+                all.add(new android.view.TouchDelegate(r, hit));
                 any = true;
             }
             row.setTouchDelegate(any ? all : null);

@@ -31,17 +31,18 @@ adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --e
 settle 20
 pen $(px 30) $(py 42) $(px 70) $(py 50) 350; settle 3; shot 01_board
 open_export() { tap_text "Joybot" >/dev/null; settle 4; tap_text "Files:" >/dev/null || tap_text "Files" >/dev/null; settle 3; tap_text "Export…" >/dev/null || say "STEP no Export row"; settle 4; }
-take() { for i in $(seq 1 90); do dump note; if grep -q "the paper" /tmp/ui.xml; then shot "$1_note"; listing "$1_listing" 60
-        tap_text "the paper" >/dev/null; settle 5; shot "$1_tapped"; tap_text btn_undo >/dev/null; settle 5; shot "$1_undone"
+# $1 name, $2 the button's words
+take() { for i in $(seq 1 90); do rm -f /tmp/ui.xml; dump note; if grep -q "text=\"$2\"" /tmp/ui.xml 2>/dev/null; then
+        tap_text "=$2"; settle 5; shot "$1_tapped"; listing "$1_after" 60; tap_text btn_undo >/dev/null; settle 5; shot "$1_undone"
         say "STEP $1: $(adb logcat -d | grep -cE 'drawing paper: (hidden|shown)') paper presses, $(adb logcat -d | grep -cE 'Undone \(action\): (Hide|Show) the paper') undone"; return 0; fi
     sleep 1; done; shot "$1_none"; say "STEP $1: no paper note"; return 1; }
 open_export; tap_text "Choose a format" >/dev/null; settle 3; tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio"; settle 3; shot 02_sheet
 tap_text "Export Animation" >/dev/null || say "STEP no Export button on the sheet"
-take first
+take first "Hide the paper"
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null; settle 15
 has "Open saved drawing" && { tap_text "Open saved drawing" >/dev/null; settle 8; }
 open_export; tap_text "Whole drawing" >/dev/null || say "STEP no Whole drawing"; settle 3
 tap_text "Send to Studio" >/dev/null || say "STEP no Send to Studio row"; settle 12; shot 03_where
-tap_text "Animation" >/dev/null || say "STEP no project to choose"
-take second
+shot 04_list; listing where 40; tap_text "=Animation" >/dev/null || say "STEP no project to choose"
+take second "Show the paper"
 say "DONE paper"

@@ -256,3 +256,5 @@ Limits, on purpose or left:
 - Projects have no colour anywhere in the app, so there is none to find by. Giving them one is the owner's choice (FIND-a).
 - Words written inside a JoyBrush drawing, and the text of documents, are not searched.
 - When other things match too, the Library only tells how many are in Trash on its count line; the lobby's search has the row to touch.
+
+**12-24 DR2-d closed (front door + files):** walk `dr2d_fold_open` runs the cover check at the opened Fold's own size (1812x2176, density 420): the stat line starts right of CREATOR, and a project holding only a picture fills the hero with that picture (51567423934, looked at). It is an emulator at that size; the Fold itself was not used.

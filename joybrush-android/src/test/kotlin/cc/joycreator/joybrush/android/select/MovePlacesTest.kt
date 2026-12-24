@@ -197,6 +197,28 @@ class MovePlacesTest {
         assertEquals("the second one here beside the first", Homography.translate(116.0, 116.0).m.toList(), placed.last().words!!.place)
     }
 
+    /** On a tiled board (12-24): lines from elsewhere land in the tile, whole repeats away, and a cut at its edge is said. */
+    @Test fun linesPastedOnATiledBoardLandInTheTile() {
+        val canvas = views.first()
+        fun put(name: String, value: Any?) = JbCanvasView::class.java.getDeclaredField(name).also { it.isAccessible = true }.set(canvas, value)
+        val board = cc.joycreator.joybrush.core.doc.Board("tile", "Pattern", cc.joycreator.joybrush.core.doc.BoardKind.CANVAS,
+            cc.joycreator.joybrush.core.doc.RectPx(0, 0, 200, 100))
+        put("retainedContents", cc.joycreator.joybrush.androidkit.io.JbContents(
+            cc.joycreator.joybrush.core.doc.JbDocument(id = "d", name = "D", boards = listOf(board), layers = emptyList()), emptyMap(), emptyMap(), null))
+        put("tileBoardId", "tile")
+        fun pasted(x: Float, y: Float): Pair<Float, Float> {
+            assertTrue(LineSelectionClipboard.accept(canonicalCopyPayload(listOf(lineRecord("a", 1, x0 = x, y = y)))))
+            LineSelectionClipboard.fromPage = false
+            select.pasteCopiedLines()
+            return (rig.canvas.submitted.last().first as LineEdit.Add).records.single().record.samples.first().let { it.x to it.y }
+        }
+        assertEquals("inside already", 100f to 50f, pasted(100f, 50f))
+        assertTrue("nothing to say", !toast().contains("tiled"))
+        assertEquals("two repeats along, one down", 30f to 40f, pasted(430f, 140f))
+        pasted(190f, 60f)
+        assertTrue(toast(), toast().contains("tiled"))
+    }
+
     /** Two canvases (the first drawing's screen closed, the next one's opened) are never taken for the same drawing. */
     @Test fun everyDrawingOpenedIsAnother() {
         val next = JbCanvasView(RuntimeEnvironment.getApplication()).also { views += it }

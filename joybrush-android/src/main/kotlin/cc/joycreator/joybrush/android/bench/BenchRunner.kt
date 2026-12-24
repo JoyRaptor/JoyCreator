@@ -380,6 +380,18 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             }
             runProof(); return
         }
+        if ("tiledLines" in spec.cases) {
+            fun look() {
+                if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ look() }, 200); return }
+                canvas.runTiledLinesProbe { result ->
+                    val report = org.json.JSONObject(result)
+                    Log.i(TAG, "tiledLines TOTAL ran=${report.optInt("ran")} failed=${report.optInt("failed")} passed=${report.optBoolean("passed")} ${report.optString("error")}")
+                    Log.i(TAG, "done")
+                    onDone()
+                }
+            }
+            look(); return
+        }
         if ("mergeLook" in spec.cases) {
             fun look() {
                 if (!canvas.surfaceReady || canvas.width == 0) { ui.postDelayed({ look() }, 200); return }

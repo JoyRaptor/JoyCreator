@@ -4,6 +4,7 @@ import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.ENGINE_FILL
 import cc.joycreator.joybrush.core.brush.ENGINE_MEDIA
 import cc.joycreator.joybrush.core.brush.ENGINE_SMUDGE
+import cc.joycreator.joybrush.core.brush.ENGINE_WATERCOLOUR
 import cc.joycreator.joybrush.core.brush.LineStyleSpec
 import cc.joycreator.joybrush.core.brush.Param
 import cc.joycreator.joybrush.core.brush.TipSpec
@@ -45,7 +46,7 @@ class LineAdmissionTest {
         // Any other blend is painted as plain fill, so its line would redraw differently: it stays pixels.
         assertEquals("the multiply fill can't be kept as a line yet", refusal(pen(ENGINE_FILL, blend = "multiply")))
         // The reasons of the moment still hold for it.
-        assertEquals("lines don't work on a tiled board yet", refusal(pen(ENGINE_FILL), tiled = true))
+        assertEquals("a line can't repeat round a tiled board, so it is kept as paint", refusal(pen(ENGINE_FILL), tiled = true))
         assertEquals("it already holds realistic paint", refusal(pen(ENGINE_FILL), realistic = true))
         assertEquals("the smoothing setting is out of range", refusal(pen(ENGINE_FILL), smoothing = 2f))
     }
@@ -56,7 +57,7 @@ class LineAdmissionTest {
         assertTrue(refusal(pen(ENGINE_MEDIA))!!.contains("realistic"))
         assertTrue(refusal(pen(tip = TipSpec(source = "image", image = "tip.png")))!!.contains("picture-tip"))
         assertTrue(refusal(pen(blend = "overlay"))!!.contains("overlay"))
-        assertEquals("lines don't work on a tiled board yet", refusal(pen(), tiled = true))
+        assertEquals("a line can't repeat round a tiled board, so it is kept as paint", refusal(pen(), tiled = true))
         assertEquals("it already holds realistic paint", refusal(pen(), realistic = true))
         assertEquals("the smoothing setting is out of range", refusal(pen(), smoothing = Float.NaN))
         assertEquals("the smoothing setting is out of range", refusal(pen(), zoom = 0f))
@@ -68,9 +69,11 @@ class LineAdmissionTest {
             assertNull(LineAdmission.slabRefusal(p, tiledBoard = false), "stroke with ${p?.engine} blend ${p?.blend}")
     }
 
-    @Test fun realisticMediaAndATiledBoardStayRefusedOnALayerThatHoldsItems() {
+    /** 12-24: paint over lines on a tiled board is kept among them (clipped to the tile); only smudge can't follow round the edge. */
+    @Test fun realisticMediaAndSmudgeRoundATileStayRefusedOnALayerThatHoldsItems() {
         assertTrue(LineAdmission.slabRefusal(pen(ENGINE_MEDIA), tiledBoard = false)!!.contains("realistic"))
-        assertEquals("lines don't work on a tiled board yet", LineAdmission.slabRefusal(pen(), tiledBoard = true))
+        for (p in listOf(null, pen(), pen(ENGINE_FILL), pen(ENGINE_WATERCOLOUR), pen(blend = "erase"))) assertNull(LineAdmission.slabRefusal(p, tiledBoard = true))
+        assertTrue(LineAdmission.slabRefusal(pen(ENGINE_SMUDGE), tiledBoard = true)!!.contains("tiled"))
     }
 
     @Test fun theSentenceNamesTheLayerAndSaysWhatToDo() {

@@ -5342,6 +5342,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** Lines copied, pasted, changed and painted over on a tiled board (a throwaway engine). */
+    fun runTiledLinesProbe(ready: (String) -> Unit) {
+        if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {
+            ready("{\"passed\":false,\"error\":\"Tiled lines probe is debug only\"}")
+            return
+        }
+        onGl {
+            val report = try { cc.joycreator.joybrush.androidkit.gl.TiledLinesProbe.run().toString() }
+                catch (e: Throwable) { org.json.JSONObject().put("passed", false).put("error", e.toString()).toString() }
+            post { ready(report) }
+        }
+    }
+
     /** Debug adapter arithmetic check on a throwaway engine; it never reads/writes the drawing. */
     fun runAnimationClipsProbe(ready: (String) -> Unit) {
         if (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) {

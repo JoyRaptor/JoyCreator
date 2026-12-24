@@ -50,6 +50,7 @@ public class JustAddedTest {
         }
 
         void scrub(long ms) { playhead = ms; spot.playheadMoved(); }
+        void play(long to) { spot.played(tl, playhead); playhead = to; }
 
         String order() {
             StringBuilder s = new StringBuilder();
@@ -165,6 +166,60 @@ public class JustAddedTest {
         f.scrub(14_000);
         f.add("C");
         eq(f.order(), "ABC_", "a scrub into the black: still before it");
+
+        // 8b. Playing what was just added is looking at it: the next one still goes after it (owner's rule, 12-23)
+        f = new Film("ABC");
+        f.spot.opened(f.tl);
+        f.scrub(6_000);
+        f.add("x");
+        f.play(6_000);
+        f.add("y");
+        eq(f.order(), "AxyBC", "played its first second: after it, not before it");
+        f.play(12_000);
+        f.play(14_900);
+        f.add("z");
+        eq(f.order(), "AxyzBC", "played twice, still on it: after it");
+        f.play(20_000);
+        f.add("w");
+        eq(f.order(), "AxyzwBC", "played exactly to its end: after it");
+        f.play(28_500);
+        f.add("v");
+        eq(f.order(), "AxyzwBvC", "played on past it, late into the next: the nearest cut");
+        f = new Film("ABC");
+        f.spot.opened(f.tl);
+        f.scrub(6_000);
+        f.add("x");
+        f.play(13_000);
+        f.play(6_000);
+        f.add("y");
+        eq(f.order(), "AyxBC", "played past it and round again into its first second: the playhead decides");
+        f = new Film("ABC");
+        f.spot.opened(f.tl);
+        f.scrub(6_000);
+        f.add("x");
+        f.play(6_000);
+        f.scrub(5_500);
+        f.add("y");
+        eq(f.order(), "AyxBC", "played, then scrubbed: the playhead decides");
+        f = new Film("AB");
+        f.spot.opened(f.tl);
+        f.scrub(6_000);
+        f.addAll("xyz");
+        f.playhead = 5_100;
+        f.play(6_000);
+        f.add("w");
+        eq(f.order(), "AxyzwB", "several added, the first of them looked at: after the last");
+        f = new Film("ABC");
+        f.spot.opened(f.tl);
+        f.scrub(6_000);
+        f.add("x");
+        f.play(6_000);
+        y = f.add("y");
+        f.play(11_000);
+        y.undo();
+        f.playhead = 10_000;
+        f.add("z");
+        eq(f.order(), "AxzBC", "add, look, add, look, undo, add: after the add that still stands");
 
         // 9. Joybot: the same spot; with no playhead known, the end; else the editor's playhead
         f = new Film("ABC");

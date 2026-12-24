@@ -560,7 +560,7 @@ def step(p, want, words):
 def walk_steps():
     """The rule for a new clip in steps the size of a hand's: add one, look, add another, move the playhead, add another."""
     global MORE
-    MORE = (("cat", "0x2FA84F", 3), ("fox", "0xE0B020", 2))
+    MORE = (("cat", "0x2FA84F", 3), ("fox", "0xE0B020", 2), ("owl", "0x8040C0", 14))
     p = person("steps")
     new_film(p, ["beach"])
     shot("look_one_clip")       # not in a file yet: it is first saved with the first change
@@ -598,6 +598,19 @@ def walk_steps():
     step(p, ["beach", "dog", "fox", "cat"], "two Undos")
     add_video(p, ["cat.mp4"])
     step(p, ["beach", "cat", "dog", "fox", "cat"], "the tap still counts after Undo: beside the playhead")
+    p.goal("add a long one in the middle, play its start to look at it, add another")
+    undo()
+    scrub()
+    p.at(W // 2 + int(3.5 * 98), y, "tap the first clip", wait=3)
+    add_video(p, ["owl.mp4"])
+    step(p, ["beach", "owl", "dog", "fox", "cat"], "a long one in the middle")
+    n = by_id("btn_play_pause")
+    p.at(n.cx, n.cy, "Play", wait=1)
+    n = by_id("btn_play_pause")
+    p.at(n.cx, n.cy, "Pause", wait=2)
+    step(p, ["beach", "owl", "dog", "fox", "cat"], "played its start")
+    add_video(p, ["fox.mp4"])
+    step(p, ["beach", "owl", "fox", "dog", "fox", "cat"], "looked at by playing it, the next one still goes after it")
     p.done()
 
 

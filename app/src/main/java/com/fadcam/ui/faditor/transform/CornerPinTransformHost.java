@@ -79,10 +79,22 @@ public final class CornerPinTransformHost implements TransformOverlayView.Host {
      */
     private boolean hadPinKeys;
 
+    @NonNull private final Runnable beforeReset;
+
     public CornerPinTransformHost(@NonNull TextOverlayItem item,
                                   @NonNull PreviewHandlesOverlay.Target target,
                                   @NonNull Playhead playhead,
                                   @NonNull Runnable onChanged) {
+        this(item, target, playhead, onChanged, () -> { });
+    }
+
+    /** @param beforeReset runs before a reset takes the bend away, for what follows its points */
+    public CornerPinTransformHost(@NonNull TextOverlayItem item,
+                                  @NonNull PreviewHandlesOverlay.Target target,
+                                  @NonNull Playhead playhead,
+                                  @NonNull Runnable onChanged,
+                                  @NonNull Runnable beforeReset) {
+        this.beforeReset = beforeReset;
         this.item = item;
         this.target = target;
         this.playhead = playhead;
@@ -698,6 +710,7 @@ public final class CornerPinTransformHost implements TransformOverlayView.Host {
      */
     @Override
     public void resetObjectGeometry() {
+        beforeReset.run();
         item.clearCornerPin();
         // SPEC G: the mirror is geometry too — a reset that left the picture mirrored would
         // read as the reset not working. No tracks to remove: the flags are static.

@@ -74,6 +74,40 @@ public class LinkNamesTest {
         return true;
     }
 
+    /** "Reset" takes a hand bend away: what follows one of its points stays where it is (12-23). */
+    static void resetBend(boolean letGoFirst) {
+        FaditorProject p = new FaditorProject("Bend");
+        Timeline tl = p.getTimeline();
+        SpriteOverlayItem dino = SpriteOverlayItem.create("sheet-1");
+        dino.setCenter(0.3f, 0.4f);
+        dino.setTimeRange(0, 4000);
+        MeshWarpSpec bend = MeshWarpSpec.lattice(2);
+        bend.handles()[0] = 0.25f;
+        dino.setMesh(bend);
+        tl.addSpriteOverlay(dino);
+        TextOverlayItem hat = picture(tl, "Hat", 0);
+        LinkPose pin = new LinkNames(tl, WORDS).byId(dino.getId() + MeshPinLink.MARK + 0).pose;
+        com.fadcam.ui.faditor.links.LinkProps all = new com.fadcam.ui.faditor.links.LinkProps();
+        ObjectLinks.link(tl, hat, pin, all, 500, 1f);
+        tl.resolveSpaceLinks();
+        float[] was = at(hat, 500);
+        check(PinNames.isBend(dino), "a hand bend's points are a bend's");
+        ObjectLinks.Change gone = letGoFirst ? ObjectLinks.pinGoes(tl, dino.getId(), -1, 500) : null;
+        dino.setMesh(null);
+        dino.setCenter(0.5f, 0.5f);
+        tl.resolveSpaceLinks();
+        if (!letGoFirst) { check(!same(at(hat, 500), was), "(control: without it the follower jumps)"); return; }
+        check(same(at(hat, 500), was) && hat.getSpaceLink() == null, "a bend reset lets its follower go where it stands");
+        dino.setMesh(bend.copy());
+        dino.setCenter(0.3f, 0.4f);
+        gone.undo.run();
+        tl.resolveSpaceLinks();
+        check(same(at(hat, 500), was) && hat.getSpaceLink() != null, "Undo: it follows the point again, and nothing moved");
+        dino.setCenter(0.4f, 0.4f);
+        tl.resolveSpaceLinks();
+        check(Math.abs(at(hat, 500)[0] - was[0] - 0.1f) < 1e-3f, "and goes along with it");
+    }
+
     static FaditorProject reopen(FaditorProject p) {
         final java.io.File root = new java.io.File(System.getProperty("java.io.tmpdir"), "linknames-test");
         root.mkdirs();
@@ -84,6 +118,8 @@ public class LinkNamesTest {
     }
 
     public static void main(String[] a) throws Exception {
+        resetBend(false);
+        resetBend(true);
         FaditorProject p = new FaditorProject("Names");
         Timeline tl = p.getTimeline();
         TextOverlayItem bob = picture(tl, "Bob", 0), ann = picture(tl, "Ann", 100), hat = picture(tl, "Hat", 200);

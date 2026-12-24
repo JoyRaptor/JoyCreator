@@ -17,6 +17,30 @@ public final class LiveLanesTest {
 
     static final double UNIT = 1.0 / (1 << 20);
 
+    /** The few milliseconds at a join, as FilePieceSound asks for them, block by block, and as the export's step does. */
+    static void joins() {
+        long length = SR * 3L;
+        double off = 0, step = 0;
+        float before = 0;
+        boolean asked = true;
+        for (long at = 0; at < length + 960; at += 480) {
+            boolean t = com.fadcam.ui.faditor.sound.JoinRamp.touches(at, 480, SR, 8, 8, length);
+            for (int i = 0; i < 480; i++) {
+                float g = com.fadcam.ui.faditor.sound.JoinRamp.at(at + i, SR, 8, 8, length);
+                if (!t) asked &= g == 1f;
+                if (at + i < length) {
+                    off = Math.max(off, Math.abs(g - com.fadcam.ui.faditor.sound.JoinRamp.gain(at + i, SR, 8, 8, 3000)));
+                    step = Math.max(step, Math.abs(g - before));
+                    before = g;
+                }
+            }
+        }
+        check(off < 1e-6 && asked, "the preview's soft joins are the export's, and only the blocks at a join are touched");
+        check(step < 0.003 && before < 0.003, "they rise and fall without a step (" + step + ")");
+        check(com.fadcam.ui.faditor.sound.JoinRamp.at(0, SR, 0, 0, length) == 1f && com.fadcam.ui.faditor.sound.JoinRamp.at(length - 1, SR, 0, 0, length) == 1f, "a plain split is left alone");
+        check(com.fadcam.ui.faditor.sound.JoinRamp.at(length + 5, SR, 8, 8, length) == 1f, "a sound carried on past its end for a moment, while another is opened, is not silenced");
+    }
+
     /** A phone: its time, its decoders, and how many are open. */
     static final class Phone {
         long now;
@@ -268,6 +292,7 @@ public final class LiveLanesTest {
         float[] out = new float[960];
         m.mix(out, 480);
         check(Math.abs(out[401] / (UNIT * 1000) - 1) < 1e-3 && m.missed() == 0, "a sound that cannot be read leaves the others playing");
+        joins();
         System.out.println("LiveLanesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

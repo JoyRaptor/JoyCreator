@@ -218,8 +218,16 @@ public final class JoyBanner {
         card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
                 .setInterpolator(new PathInterpolator(.3f, 1.5f, .5f, 1f)).start();
         card.announceForAccessibility(words);
-        MAIN.postDelayed(() -> dismiss(layer), under ? Math.max(ms, ACTION2_MS)
-                : action != null ? Math.max(ms, ACTION_MS) : ms);
+        MAIN.postDelayed(() -> dismiss(layer), stays(a, under ? Math.max(ms, ACTION2_MS)
+                : action != null ? Math.max(ms, ACTION_MS) : ms, under || action != null));
+    }
+
+    /** Longer for someone who has asked their phone for more time to read or to take action. */
+    private static long stays(@NonNull Activity a, long ms, boolean buttons) {
+        android.view.accessibility.AccessibilityManager am = a.getSystemService(android.view.accessibility.AccessibilityManager.class);
+        if (am == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return ms;
+        return am.getRecommendedTimeoutMillis((int) ms, android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT
+                | (buttons ? android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS : 0));
     }
 
     /**

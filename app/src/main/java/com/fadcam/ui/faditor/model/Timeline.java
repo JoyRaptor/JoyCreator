@@ -541,9 +541,9 @@ public class Timeline {
 
         Clip clipB = new Clip(original);
         clipB.setInPointMs(splitPointMs);
-        // EQ-1b: the sound cards' keys keep their place on the sound in the second half
-        if (clipB.getAudioFx() != null)
-            clipB.getAudioFx().moveKeys(SpeedSpan.editor(original.getSpeedMultiplier(), splitPointMs - original.getInPointMs()));
+        // Every kind of key carries on across the cut on its own footage, and the cut itself does not fade.
+        ClipKeys.piece(original, clipA);
+        ClipKeys.piece(original, clipB);
 
         // Partition removed spans and transcript words by the split point so each
         // half only carries what falls in its own source range. Without this both

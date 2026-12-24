@@ -247,6 +247,44 @@ public final class ItemOps {
         return moved(k, 0, k.timeMs.length, frontMs);
     }
 
+    /** Keys after the object's speed changed: a moment that was at {@code t} is at {@code t * ratio} (old speed / new speed). */
+    public static Keys keysScaled(Keys k, double ratio) {
+        if (k.timeMs.length == 0 || ratio == 1d) return k;
+        long[] t = new long[k.timeMs.length];
+        for (int i = 0; i < t.length; i++) t[i] = Math.round(k.timeMs[i] * ratio);
+        return new Keys(t, k.value.clone());
+    }
+
+    /**
+     * A split healed: the left piece's keys up to the cut, then the right piece's. The key at the right piece's start is
+     * kept only when the curve would not pass through it anyway (a cut puts one there), or when it was changed there.
+     */
+    public static Keys keysJoined(Keys left, Keys right, long cutAtMs) {
+        if (right.timeMs.length == 0) return left;
+        final int most = left.timeMs.length + right.timeMs.length;
+        long[] t = new long[most];
+        float[] v = new float[most];
+        int n = 0;
+        for (int i = 0; i < left.timeMs.length && left.timeMs[i] <= cutAtMs; i++) { t[n] = left.timeMs[i]; v[n++] = left.value[i]; }
+        final int seam = n;
+        for (int i = 0; i < right.timeMs.length; i++) {
+            if (right.timeMs[i] <= 0 && seam > 0) continue;
+            t[n] = right.timeMs[i] + cutAtMs; v[n++] = right.value[i];
+        }
+        if (seam == 0 || right.timeMs[0] > 0) return new Keys(java.util.Arrays.copyOf(t, n), java.util.Arrays.copyOf(v, n));
+        final Keys without = new Keys(java.util.Arrays.copyOf(t, n), java.util.Arrays.copyOf(v, n));
+        if (Math.abs(valueAt(without, cutAtMs) - right.value[0]) < 0.002f) return without;
+        final int at = t[seam - 1] == cutAtMs ? seam - 1 : seam;       // the same moment holds one key: the right piece's
+        if (at == seam) {
+            System.arraycopy(t, seam, t, seam + 1, n - seam);
+            System.arraycopy(v, seam, v, seam + 1, n - seam);
+            n++;
+        }
+        t[at] = cutAtMs;
+        v[at] = right.value[0];
+        return new Keys(java.util.Arrays.copyOf(t, n), java.util.Arrays.copyOf(v, n));
+    }
+
     /**
      * Keys {@code from..to} moved earlier by {@code byMs}. Those that land before 0 are replaced by one key at 0
      * holding the curve's height there.

@@ -199,6 +199,14 @@ public final class AudioFxCard {
         }
     }
 
+    /** The clip's speed changed: a key that was at {@code t} is at {@code t * ratio} (old speed / new speed), on the same sound. */
+    public void retimeKeys(double ratio) {
+        if (ratio == 1d || !(ratio > 0d) || keys.isEmpty()) return;
+        java.util.TreeMap<Long, Map<String, Float>> was = new java.util.TreeMap<>(keys);
+        keys.clear();
+        for (Map.Entry<Long, Map<String, Float>> e : was.entrySet()) keys.put(Math.round(e.getKey() * ratio), e.getValue());
+    }
+
     void copyKeys(@NonNull AudioFxCard from) {
         keys.clear();
         for (Map.Entry<Long, Map<String, Float>> e : from.keys.entrySet()) keys.put(e.getKey(), new LinkedHashMap<>(e.getValue()));

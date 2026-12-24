@@ -2982,6 +2982,7 @@ public class AIToolExecutor {
         if (it.clip != null && it.spine) {
             // A spine clip's place is set by the clips before it; trim its own source instead.
             Clip c = it.clip;
+            com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(c);
             if (hasEnd) {
                 long local = Math.max(50, end - it.timelineStart);
                 if (local > c.getVisualDurationMs()) return "Error: a clip can't end later than its footage; it already ends at "
@@ -2992,6 +2993,7 @@ public class AIToolExecutor {
             if (hasStart && start > it.timelineStart) {
                 c.setInPointMs(c.mapToSourceMs(start - it.timelineStart));
             }
+            keys.follow(c);
         } else if (it.clip != null) {
             // A floating video: its length is the FINAL end minus the FINAL start (audit J11).
             Clip c = it.clip;
@@ -3250,7 +3252,9 @@ public class AIToolExecutor {
         if (clip == null) return "Error: clip not found: " + clipId;
         float asked = speed;
         speed = Math.max(0.25f, Math.min(4f, speed));
+        com.fadcam.ui.faditor.model.ClipKeys keys = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
         clip.setSpeedMultiplier(speed);
+        keys.follow(clip);
         storage.save(proj);
         AIChatState.signalModified(projectId);
         return "Speed set to " + speed + "x for clip " + clipId

@@ -60,7 +60,15 @@ public final class EditActions {
             this.oldOut = oldOut;
             this.newIn = newIn;
             this.newOut = newOut;
+            // The drag has written its new ends by now, but not touched the keys: they are still counted from the old start.
+            this.keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip, oldIn, oldOut, clip.getSpeedMultiplier());
         }
+
+        /** The clip's keys before the trim: they keep their place on the footage, and Undo gives them back exactly. */
+        private final com.fadcam.ui.faditor.model.ClipKeys keysBefore;
+
+        /** The trim itself is on the clip already (a drag writes it live): move its keys to match. */
+        public void followKeys() { keysBefore.follow(clip); }
 
         /** Apply a bounds change and carry the riders with it, as the live edit paths do. */
         private void retrim(long in, long out) {
@@ -79,8 +87,8 @@ public final class EditActions {
             timeline.endStructural(before);
         }
 
-        @Override public void execute() { retrim(newIn, newOut); }
-        @Override public void undo() { retrim(oldIn, oldOut); }
+        @Override public void execute() { retrim(newIn, newOut); keysBefore.follow(clip); }
+        @Override public void undo() { retrim(oldIn, oldOut); keysBefore.restore(clip); }
         /**
          * Shown to the user now (the undo toast and the history popup), so it reads in clock time
          * rather than raw milliseconds. Says which EDGE moved and by how much, because that is what
@@ -165,7 +173,20 @@ public final class EditActions {
             this.clip = clip;
             this.oldSpeed = oldSpeed;
             this.newSpeed = newSpeed;
+            this.keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip, clip.getInPointMs(), clip.getOutPointMs(), oldSpeed);
         }
+
+        /** @param keysBefore the clip's keys as they were at {@code oldSpeed} (a slider has moved them since) */
+        public SpeedAction(@NonNull Clip clip, float oldSpeed, float newSpeed,
+                           @NonNull com.fadcam.ui.faditor.model.ClipKeys keysBefore) {
+            this.timeline = null;
+            this.clip = clip;
+            this.oldSpeed = oldSpeed;
+            this.newSpeed = newSpeed;
+            this.keysBefore = keysBefore;
+        }
+
+        private final com.fadcam.ui.faditor.model.ClipKeys keysBefore;
 
         /** Apply a speed change and carry the riders with it, as the live edit paths do. */
         private void apply(float speed) {
@@ -178,8 +199,8 @@ public final class EditActions {
             timeline.endStructural(before);
         }
 
-        @Override public void execute() { apply(newSpeed); }
-        @Override public void undo() { apply(oldSpeed); }
+        @Override public void execute() { apply(newSpeed); keysBefore.follow(clip); }
+        @Override public void undo() { apply(oldSpeed); keysBefore.restore(clip); }
         @NonNull @Override public String getDescription() {
             return "Speed " + oldSpeed + "x → " + newSpeed + "x";
         }
@@ -190,14 +211,29 @@ public final class EditActions {
         private final AudioClip clip;
         private final float oldSpeed, newSpeed;
 
+        private final com.fadcam.ui.faditor.model.ItemOpsBind.SoundState keysBefore;
+
         public AudioSpeedAction(@NonNull AudioClip clip, float oldSpeed, float newSpeed) {
+            this(clip, oldSpeed, newSpeed, com.fadcam.ui.faditor.model.ItemOpsBind.state(clip));
+        }
+
+        /** @param keysBefore the sound as it was at {@code oldSpeed}: its keys stay on the sound they were put on */
+        public AudioSpeedAction(@NonNull AudioClip clip, float oldSpeed, float newSpeed,
+                                @NonNull com.fadcam.ui.faditor.model.ItemOpsBind.SoundState keysBefore) {
+            this.keysBefore = keysBefore;
             this.clip = clip;
             this.oldSpeed = oldSpeed;
             this.newSpeed = newSpeed;
         }
 
-        @Override public void execute() { clip.setSpeed(newSpeed); }
-        @Override public void undo() { clip.setSpeed(oldSpeed); }
+        @Override public void execute() {
+            clip.setSpeed(newSpeed);
+            com.fadcam.ui.faditor.model.ItemOpsBind.followSpeed(clip, keysBefore, oldSpeed);
+        }
+        @Override public void undo() {
+            clip.setSpeed(oldSpeed);
+            com.fadcam.ui.faditor.model.ItemOpsBind.restoreKeys(clip, keysBefore);
+        }
         @NonNull @Override public String getDescription() {
             return "Sound speed " + oldSpeed + "x → " + newSpeed + "x";
         }

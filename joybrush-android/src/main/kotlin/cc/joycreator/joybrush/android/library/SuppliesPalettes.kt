@@ -23,7 +23,7 @@ import org.json.JSONObject
 object SuppliesPalettes {
     private const val TAG = "JoyBrushSupplies"
     /** More would not fit a row worth scanning; the rest of a huge file is left out. */
-    const val MAX_COLOURS = 48
+    const val MAX_COLOURS = com.fadcam.joyfolder.PaletteFile.MAX_COLOURS
 
     /** One colour set: its [name], the [from] line (the pack's name, or null for the person's own), opaque ARGB colours. */
     class Palette(val name: String, val from: String?, val colours: List<Int>, val rel: String)

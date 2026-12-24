@@ -576,7 +576,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     // ── colour (JB-2.03a) ────────────────────────────────────────────────────
 
     /** The colour strokes are drawn in, or null for the brush's own. UI thread. Read when a stroke begins. */
+    /** Always solid: how see-through paint is belongs to the brush's opacity (paint ignores a colour's alpha; lines and fills would not). */
     @Volatile var colorArgb: Int? = null
+        set(value) { field = value?.let { it or OPAQUE_BLACK } }
     /** Secondary palette color; absent palette information explicitly falls back to white. */
     @Volatile override var secondaryColorArgb: Int? = null
     private var contactColors: cc.joycreator.joybrush.core.brush.StrokeColors? = null

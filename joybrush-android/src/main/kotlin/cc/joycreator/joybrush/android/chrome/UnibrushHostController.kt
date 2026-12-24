@@ -249,7 +249,7 @@ class UnibrushHostController(
     private fun chooseSecondaryColour(epoch:Long) {
         if (destroyed||epoch!=sheetRevision) return
         val choice=secondaryInk.begin{!destroyed&&epoch==sheetRevision}
-        com.fadcam.ui.faditor.tools.ColorPickerDialog.show(activity,"Second colour",choice.initialArgb,false,
+        com.fadcam.ui.faditor.tools.ColorPickerDialog.showSolid(activity,"Second colour",choice.initialArgb,
             {live->if(live!=null){choice.preview(live);redrawPreview(epoch)}},
             {picked->if(picked!=null)try{choice.confirm(picked);redrawPreview(epoch)}catch(error:Exception){say(error)}},
             null,{choice.cancel();redrawPreview(epoch)})

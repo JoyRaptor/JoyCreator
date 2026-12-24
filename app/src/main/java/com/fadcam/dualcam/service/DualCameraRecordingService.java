@@ -1737,6 +1737,8 @@ public class DualCameraRecordingService extends Service {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         try {
             String channelName = prefs.getNotificationChannelName();
+            // Without a name there is no channel, and Android ends an app whose recorder has none.
+            if (channelName == null) channelName = getString(R.string.notification_channel_recording, getString(R.string.app_name));
             android.app.NotificationChannel channel = new android.app.NotificationChannel(
                     CHANNEL_ID, channelName, android.app.NotificationManager.IMPORTANCE_LOW);
             channel.setSound(null, null);

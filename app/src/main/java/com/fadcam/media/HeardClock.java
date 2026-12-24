@@ -10,8 +10,15 @@ public final class HeardClock {
     private static final long JUMP = 25_000_000L, STALE = 2_500_000_000L, FRESH = 250_000_000L, LATENCY = 40_000_000L;
 
     private final int rate;
-    /** Samples read since the microphone was last started, and since it was opened: Android counts one way or the other. */
-    private long since, all;
+    /** Samples read since the microphone was last started. */
+    private long since;
+    /**
+     * What Android's count has that ours has not: nothing for a microphone just opened. One that was stopped and started goes on
+     * counting, with the samples it threw away when it stopped; then it is found again by how far behind the count a reader
+     * who has emptied the microphone always is ({@link #behind}, learned while the count was sure).
+     */
+    private double extra, behind = Double.NaN, least = Double.MAX_VALUE;
+    private boolean sure = true;
     /** When sample 0 (of {@link #since}) was heard; {@link #known} = there is one. */
     private double zero;
     private boolean known, told;
@@ -25,12 +32,19 @@ public final class HeardClock {
         since = 0;
         known = false;
         told = false;
+        unsure();
     }
 
     /** Another microphone. */
     public void reopened() {
         restarted();
-        all = 0;
+        sure = true;
+        extra = 0;
+    }
+
+    private void unsure() {
+        sure = false;
+        least = Double.MAX_VALUE;
     }
 
     private double nanos(double frames) { return frames * 1e9 / rate; }
@@ -44,11 +58,19 @@ public final class HeardClock {
      */
     public long heard(int n, long now, boolean fresh, long position, long when) {
         long last = since + n;
-        double said = Double.NaN;
-        if (when > 0) {
-            for (long count : new long[]{last, all + n}) {
-                double z = when + nanos(count - position);   // when the last of them was heard
-                if (z <= now + 5e6 && z >= now - STALE && !(fresh && z < now - FRESH) && !(z < said)) said = z;
+        double said = Double.NaN;       // when the last of them was heard
+        if (when > 0 && when <= now + 5_000_000L && when >= now - STALE) {
+            double ahead = position + (now - when) * (rate / 1e9) - last;
+            if (sure && fresh && ahead * 1e9 / rate > FRESH) unsure();      // it threw samples away: nobody read for too long
+            if (sure) {
+                if (fresh && !(ahead >= behind)) behind = ahead;
+            } else if (fresh) {
+                least = Math.min(least, ahead);
+                extra = least - (Double.isNaN(behind) ? rate / 50.0 : behind);
+            }
+            if (sure || least < Double.MAX_VALUE) {
+                double z = when + nanos(last + extra - position);
+                if (z <= now + 5e6 && z >= now - STALE) said = z;
             }
         }
         if (!Double.isNaN(said)) {
@@ -64,7 +86,6 @@ public final class HeardClock {
         long first = Math.round(zero + nanos(since));
         first = Math.max(first, floor);
         since = last;
-        all += n;
         ends(first, n);
         return first;
     }
@@ -83,6 +104,7 @@ public final class HeardClock {
         known = false;
         told = false;
         since = 0;
+        unsure();
         return first;
     }
 }

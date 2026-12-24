@@ -7813,40 +7813,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         regionChipLabel.setContentDescription(tip);
         androidx.appcompat.widget.TooltipCompat.setTooltipText(regionChipLabel, tip);
         if (regionChipCancel != null) regionChipCancel.setVisibility(pending ? View.VISIBLE : View.GONE);
-        if (regionChip.getVisibility() == View.GONE) regionChip.setVisibility(View.VISIBLE);
+        regionChip.setVisibility(View.VISIBLE);
         regionChip.bringToFront();
         placeRegionChip();
     }
 
-    /** What the marks chip steps aside for: the open drawers and the caption strip, which it would otherwise sit on top of. */
-    private static final int[] OVER_MARKS_CHIP = {R.id.volume_drawer, R.id.opacity_drawer, R.id.loop_drawer,
-            R.id.move_drawer, R.id.visualizer_drawer, R.id.caption_keyframe_drawer, R.id.word_scrub_drawer,
-            R.id.transition_panel, R.id.transcript_panel, R.id.caption_style_bar};
-
-    private boolean marksChipCoversADrawer() {
-        android.graphics.Rect chip = onScreen(regionChip);
-        if (objectDrawer != null && objectDrawer.isShowing()
-                && android.graphics.Rect.intersects(chip, onScreen(objectDrawer))) return true;
-        for (int id : OVER_MARKS_CHIP) {
-            View v = findViewById(id);
-            if (v != null && v.isShown() && android.graphics.Rect.intersects(chip, onScreen(v))) return true;
-        }
-        return false;
-    }
-
-    @NonNull
-    private static android.graphics.Rect onScreen(@NonNull View v) {
-        int[] at = new int[2];
-        v.getLocationOnScreen(at);
-        return new android.graphics.Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
-    }
-
     /** The marks chip sits just above the timeline, over the preview's lower edge, never on a timeline row. */
     private void placeRegionChip() {
-        if (regionChip == null || regionChip.getVisibility() == View.GONE) return;
-        // INVISIBLE keeps its place, so it knows when that place is free again.
-        int want = marksChipCoversADrawer() ? View.INVISIBLE : View.VISIBLE;
-        if (regionChip.getVisibility() != want) regionChip.setVisibility(want);
+        if (regionChip == null || regionChip.getVisibility() != View.VISIBLE) return;
         View root = findViewById(android.R.id.content);
         View anchor = findViewById(R.id.timeline_grab_bar);
         if (anchor == null || !anchor.isShown()) anchor = editorTimeline;
@@ -38764,7 +38738,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
             objectDrawer.setHeightListener(h -> {
                 objectDrawerHeightPx = h;
-                placeRegionChip();
                 if (masterMeter != null) syncMasterMeterVisibility(masterMeter);
                 if (objectDrawer.side() != 0) reflowBesidePanel(h > 0);
                 else reflowPreviewUnderDrawer(h);

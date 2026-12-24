@@ -69,6 +69,7 @@ public class WebcamEncoderPipeline {
     private Surface encoderInputSurface;
     private MediaCodec audioEncoder;
     private FragmentedMp4MuxerWrapper muxer;
+    private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
     private volatile Runnable writeFailureListener;
 
     /** Ask to be told when the webcam file can no longer be written (work-loss audit F5). */
@@ -224,17 +225,17 @@ public class WebcamEncoderPipeline {
     private void changeOver(Output next) {
         try {
             muxer.stop();
-            muxer.release();
+            muxer.releaseLater();
         } catch (Exception e) {
             FLog.e(TAG, "Error finishing a webcam part", e);
         }
-        run(closeCurrentOutput);
+        final Runnable close = closeCurrentOutput;
+        files.then(() -> run(close));
         closeCurrentOutput = next.close;
         muxerStarted = false;
         try {
-            muxer = next.fd != null
-                    ? new FragmentedMp4MuxerWrapper(next.fd)
-                    : new FragmentedMp4MuxerWrapper(next.path);
+            muxer = new FragmentedMp4MuxerWrapper(files, () -> next.fd != null
+                    ? new java.io.FileOutputStream(next.fd) : new java.io.FileOutputStream(next.path));
             muxer.goesOn();
             muxer.setWriteFailureListener(writeFailureListener);
             if (orientationHint != 0) {
@@ -274,8 +275,8 @@ public class WebcamEncoderPipeline {
 
     private void initializeMuxer() throws IOException {
         muxer = outputFd != null
-                ? new FragmentedMp4MuxerWrapper(outputFd)
-                : new FragmentedMp4MuxerWrapper(outputFilePath);
+                ? new FragmentedMp4MuxerWrapper(outputFd).on(files)
+                : new FragmentedMp4MuxerWrapper(outputFilePath).on(files);
         muxer.follows(clock.zero());
         muxer.setWriteFailureListener(writeFailureListener);
         if (orientationHint != 0) {

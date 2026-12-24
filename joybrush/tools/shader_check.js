@@ -90,6 +90,9 @@ S.paperFixtures = ['paper-raster-fixture.json', 'paper-raster-large-fixture.json
     gl.uniformMatrix3fv(u(commit, 'u_docToClip'), false, new Float32Array([s,0,0, 0,s,0, -1,-1,1]));
     gl.uniform2f(u(commit, 'u_tileOrigin'), 0, 0); gl.uniform1f(u(commit, 'u_tileSize'), N);
     gl.uniform1i(u(commit, 'u_layer'), 0); gl.uniform1i(u(commit, 'u_stroke'), 1);
+    // SEL-c: no selection, so a commit may paint everywhere. A unit of its own: every commit below keeps it.
+    const every = gl.createTexture(); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D,every);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.uniform1i(u(commit, 'u_select'), 7); gl.activeTexture(gl.TEXTURE0);
     gl.uniform3f(u(commit, 'u_color'), 1, 0, 0); gl.uniform1f(u(commit, 'u_strokeScale'), 1);
     gl.uniform1i(u(commit, 'u_erase'), 0); gl.uniform1f(u(commit, 'u_layerOpacity'), 1);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, layer);
@@ -180,10 +183,13 @@ S.paperFixtures = ['paper-raster-fixture.json', 'paper-raster-large-fixture.json
     }
     out.paperSurfaceCorrelation = correlation(0); out.paperSurfaceControlCorrelation = correlation(1);
     // Fill the same strip with a paper-on dab using the production fragment shader.
-    const paperDabV = `#version 300 es\nprecision highp float; layout(location=0) in vec2 a;
-      out vec2 v_offset; out vec2 v_dabCentre; out float v_radius; out float v_angle; out float v_flow; out float v_cap; flat out vec2 v_travel; flat out vec4 v_contact; flat out vec4 v_pen; flat out float v_live; flat out vec2 v_fade; flat out vec4 v_quad01; flat out vec4 v_quad23; flat out vec4 v_quadMeta; flat out vec4 v_color; flat out vec4 v_sample;
-      void main(){gl_Position=vec4(a,0,1);v_offset=a*vec2(1024,128);v_dabCentre=vec2(1024,128);
-        v_radius=2048.0;v_angle=0.0;v_flow=1.0;v_cap=1.0;v_travel=vec2(0);v_contact=vec4(0);v_pen=vec4(0);v_live=0.0;v_fade=vec2(0);v_quad01=vec4(0);v_quad23=vec4(0);v_quadMeta=vec4(0);v_color=vec4(0);v_sample=vec4(0);}`;
+    // Every value the production vertex hands on, set to 0 and read from its own source, so a new one cannot break this strip;
+    // then the few that matter here: one huge upright dab over the whole strip.
+    const handed = [...S['jb_dab.vert'].matchAll(/^\s*(?:flat\s+)?out\s+(float|vec[234])\s+(v_\w+)\s*;/gm)];
+    if (handed.length < 10) throw new Error('jb_dab.vert: its outputs were not found');
+    const paperDabV = `#version 300 es\nprecision highp float; layout(location=0) in vec2 a;\n${handed.map(m => m[0].trim()).join('\n')}
+      void main(){${handed.map(m => `${m[2]}=${m[1]}(0.0);`).join('')}
+        gl_Position=vec4(a,0,1);v_offset=a*vec2(1024,128);v_dabCentre=vec2(1024,128);v_radius=2048.0;v_flow=1.0;v_cap=1.0;}`;
     function dabControlFragment(source) {
       const pattern = /\bhPaper\s*=\s*jb_(?:paperGrainHeight|tilePaperHeight)\s*\(\s*docPx\s*\)\s*;/g;
       const matches = source.match(pattern) || [];

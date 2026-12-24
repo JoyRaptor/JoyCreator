@@ -1,0 +1,189 @@
+import com.fadcam.markdoc.*;
+
+import java.util.List;
+
+/**
+ * DOC-1 (12-24): documents that are not tidy. A very long one, broken marks, broken and very wide tables, pictures that are
+ * not there. Nothing may vanish, hang, or run off the page. Pure Java.
+ */
+public class MarkdocHardTest {
+    static int pass, fail;
+
+    static void check(boolean ok, String what) {
+        if (ok) pass++; else { fail++; System.out.println("FAIL " + what); }
+    }
+
+    static final TextMeasurer FAKE = new TextMeasurer() {
+        @Override public float width(String text, Font f) { return text.length() * f.size * (f.mono ? 0.6f : (f.bold ? 0.55f : 0.5f)); }
+        @Override public float lineHeight(Font f) { return f.size * 1.25f; }
+    };
+
+    static DocStyle style() {
+        DocStyle s = new DocStyle();
+        s.base = 20;
+        s.margin = 10;
+        return s;
+    }
+
+    static String kinds(List<Block> b) {
+        StringBuilder k = new StringBuilder();
+        for (Block x : b) k.append(x.kind).append(x.kind == Block.Kind.BULLET_ITEM || x.kind == Block.Kind.ORDERED_ITEM ? x.level + "" : "").append(' ');
+        return k.toString().trim();
+    }
+
+    static String all(List<Block> b) {
+        StringBuilder s = new StringBuilder();
+        for (Block x : b) {
+            s.append(x.text()).append('\n');
+            for (String l : x.lines) s.append(l).append('\n');
+            for (List<Span> c : x.header) s.append(Inline.text(c)).append(" | ");
+            for (List<List<Span>> r : x.rows) for (List<Span> c : r) s.append(Inline.text(c)).append(" | ");
+        }
+        return s.toString();
+    }
+
+    static String repeat(String s, int n) {
+        StringBuilder b = new StringBuilder(s.length() * n);
+        for (int i = 0; i < n; i++) b.append(s);
+        return b.toString();
+    }
+
+    /** Runs {@code r} with a small stack, as a phone's thread has; ms, or -1 when it threw, -2 when it is still at it after {@code limit}. */
+    static long time(long limit, Runnable r) {
+        Throwable[] threw = {null};
+        Thread t = new Thread(null, r, "doc", 512 * 1024);
+        t.setDaemon(true);
+        t.setUncaughtExceptionHandler((x, e) -> threw[0] = e);
+        long at = System.nanoTime();
+        t.start();
+        try { t.join(limit); } catch (InterruptedException ignored) { }
+        if (t.isAlive()) return -2;
+        if (threw[0] != null) { System.out.println("     threw " + threw[0].getClass().getSimpleName()); return -1; }
+        return (System.nanoTime() - at) / 1_000_000;
+    }
+
+    static void quick(String what, String doc) {
+        long ms = time(4000, () -> DocLayout.of(MdParser.parse(doc), 600, style(), FAKE));
+        check(ms >= 0, what + ": " + (ms == -1 ? "crashed" : "still busy after 4 s"));
+    }
+
+    static void inPage(String what, String doc, float width) {
+        DocLayout l = DocLayout.of(MdParser.parse(doc), width, style(), FAKE);
+        float worst = 0;
+        int letters = 0, runs = 0;
+        for (DocLayout.Line x : l.lines) for (DocLayout.Run r : x.runs) {
+            worst = Math.max(worst, r.x + FAKE.width(r.text, r.font));
+            if (r.text.trim().isEmpty()) continue;
+            letters += r.text.length();
+            runs++;
+        }
+        check(worst <= width - style().margin + 0.5f, what + " stays on the page: reaches " + worst + " of " + (width - style().margin));
+        check(runs == 0 || letters / (float) runs > 1.6f, what + " is not one letter to a line: " + letters + " letters in " + runs + " pieces");
+    }
+
+    static void longOnes() {
+        String line = "The quick brown fox jumps over the lazy dog, and then it sits down for a while.\n";
+        quick("a 2 MB script with no empty line in it", repeat(line, 25000));
+        quick("a 2 MB document of paragraphs", repeat(line + "\n", 25000));
+        quick("2 MB of loose stars", repeat("a *b c ", 280000));
+        quick("2 MB of loose backticks", repeat("a ` b `` c ", 180000));
+        quick("300 KB of open brackets", repeat("[", 300000));
+        quick("300 KB of ![[ with no end", repeat("![[ a ", 50000));
+        quick("300 KB of == and ~~ and %% with no end", repeat("==a ~~b %%c ", 25000) + "x");
+        quick("marks inside marks inside marks", repeat("*_", 20000) + "a" + repeat("_*", 20000));
+        quick("links inside links", repeat("[", 20000) + "a" + repeat("](b)", 20000));
+        quick("a million > signs", repeat(">", 1000000) + " deep");
+        quick("callouts inside callouts", callouts(300));
+        quick("a table of 5000 rows", "| a | b | c |\n|---|---|---|\n" + repeat("| one | two words | three more words |\n", 5000));
+        quick("a word of a million letters", repeat("x", 1000000));
+        quick("50,000 comments never closed", repeat("<!-- a\n\n", 50000));
+        quick("50,000 lines of %%", repeat("%% \n\nb\n\n", 25001));
+    }
+
+    static String callouts(int depth) {
+        StringBuilder b = new StringBuilder();
+        for (int d = 1; d <= depth; d++) b.append(repeat("> ", d)).append("[!note] Box ").append(d).append('\n');
+        return b.toString();
+    }
+
+    static void brokenMarks() {
+        List<Block> b = MdParser.parse("```just this```\n\nThe rest of the page.\n\n# And a title");
+        check(kinds(b).equals("PARAGRAPH PARAGRAPH HEADING") && b.get(0).spans.get(0).code, "```words``` on one line are code, and the page goes on: " + kinds(b));
+        b = MdParser.parse("<!-- to self --> Words after it.\n\nMore.");
+        check(all(b).contains("Words after it.") && !all(b).contains("to self"), "words after a comment on its line stay: " + all(b).trim());
+        b = MdParser.parse("Before <!-- to self --> after");
+        check(!all(b).contains("self") && all(b).contains("Before") && all(b).contains("after"), "a comment inside a line is hidden: " + all(b).trim());
+
+        List<Span> s = Inline.parse("See [Mercury](https://en.wikipedia.org/wiki/Mercury_(planet)) now");
+        check(s.size() == 3 && "https://en.wikipedia.org/wiki/Mercury_(planet)".equals(s.get(1).link) && s.get(2).text.equals(" now"),
+                "a link with brackets in its address is whole: " + s);
+        s = Inline.parse("[a](<my notes.md>)");
+        check(s.size() == 1 && "my notes.md".equals(s.get(0).link), "an address in < >: " + s);
+        s = Inline.parse("[a](b \"the title\") [c](d 'e')");
+        check(s.size() == 3 && "b".equals(s.get(0).link) && "d".equals(s.get(2).link), "a link's title is dropped: " + s);
+        s = Inline.parse("a [b](c\nd) e");
+        check(Inline.text(s).contains("d) e"), "a link that never closed on its line does not swallow the next: " + s);
+        s = Inline.parse("one<br>two<br/>three<BR />four");
+        check(Inline.text(s).equals("one\ntwo\nthree\nfour"), "<br> breaks the line: " + s);
+        for (String odd : new String[]{"**a", "a**", "**a*", "*a**", "`a", "~~a~", "==a=", "[a", "[a]", "[a](", "[[a", "[[a]", "![", "![[]]", "<br", "%%a", "**", "* * *a", "_", "a]b", "](x)"}) {
+            String t = Inline.text(Inline.parse(odd));
+            String words = odd.replaceAll("[^a-z]", "");
+            check(!t.isEmpty() && t.contains(words.isEmpty() ? "" : words.substring(0, 1)), "nothing vanishes from " + odd + ": '" + t + "'");
+        }
+
+        b = MdParser.parse("- one\n\t- two\n\t\t- three\n- four\n    - five\n\n1. six\n   - seven\n      1. eight");
+        check(kinds(b).equals("BULLET_ITEM0 BULLET_ITEM1 BULLET_ITEM2 BULLET_ITEM0 BULLET_ITEM1 ORDERED_ITEM0 BULLET_ITEM1 ORDERED_ITEM2"),
+                "a tab, three or four spaces are one step in: " + kinds(b));
+        b = MdParser.parse("- a\n  - b\n    - c\n  - d\n- e");
+        check(kinds(b).equals("BULLET_ITEM0 BULLET_ITEM1 BULLET_ITEM2 BULLET_ITEM1 BULLET_ITEM0"), "two spaces too, and back out: " + kinds(b));
+        StringBuilder deep = new StringBuilder();
+        for (int i = 0; i < 12; i++) deep.append(repeat("  ", i)).append("- some words here\n");
+        inPage("a list twelve deep", deep.toString(), 260);
+        inPage("a quote thirty deep", repeat(">", 30) + " some words here", 260);
+    }
+
+    static void tables() {
+        List<Block> b = MdParser.parse("A title with a | in it\n---\n\nWords");
+        check(kinds(b).equals("HEADING PARAGRAPH"), "a line with a bar over --- is a title, not a table: " + kinds(b));
+        b = MdParser.parse("| Name | Qty | Note |\n|---|---|\n| Apple | 3 | red |\n| Kiwi | 12 | green | and more |");
+        check(all(b).contains("red") && all(b).contains("Name") && all(b).contains("Note"), "a table short of a dash cell keeps its words: " + all(b));
+        check(all(b).contains("and more"), "a row with a cell too many keeps its words: " + all(b));
+        b = MdParser.parse("| a | b |\n| 1 | 2 |\n");
+        check(all(b).contains("| a | b |") && all(b).contains("| 1 | 2 |"), "a table with no dashes stays as typed: " + all(b));
+        b = MdParser.parse("| a | b |\n|---|---|");
+        check(kinds(b).equals("TABLE") && b.get(0).rows.isEmpty(), "a table of only a header");
+        b = MdParser.parse("| a | b |\n|---|---|\n| one<br>two | [[Note\\|words]] |");
+        check(Inline.text(b.get(0).rows.get(0).get(0)).equals("one\ntwo") && Inline.text(b.get(0).rows.get(0).get(1)).equals("words"), "a break and a note link in cells");
+
+        StringBuilder head = new StringBuilder("|"), dash = new StringBuilder("|"), row = new StringBuilder("|");
+        for (int i = 0; i < 12; i++) { head.append(" Column ").append(i).append(" |"); dash.append("---|"); row.append(" words here |"); }
+        inPage("a table of twelve columns", head + "\n" + dash + "\n" + row, 420);
+        inPage("a table with one very long word", "| a | b |\n|---|---|\n| " + repeat("abcdefghij", 12) + " | some words here |", 420);
+    }
+
+    static void pictures() {
+        String t = Inline.text(Inline.parse("Look ![](pics/cat.png) here"));
+        check(t.equals("Look pics/cat.png here"), "a picture in a line with no words shows its name: " + t);
+        t = Inline.text(Inline.parse("Look ![[cat.png|300]] here"));
+        check(t.equals("Look cat.png here"), "and never its size: " + t);
+        t = Inline.text(Inline.parse("Look ![cat|300](cat.png) here"));
+        check(t.equals("Look cat here"), "nor beside its words: " + t);
+        List<Block> b = MdParser.parse("![the cat](my pictures/cat 1.png)");
+        check(kinds(b).equals("PICTURE") && "my pictures/cat 1.png".equals(b.get(0).src), "a picture's name with spaces: " + kinds(b) + " " + b.get(0).src);
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < 300; i++) many.append("![[missing ").append(i).append(".png]]\n\n");
+        DocLayout l = DocLayout.of(MdParser.parse(many.toString()), 600, style(), FAKE, src -> null);
+        check(l.lines.size() == 300, "300 missing pictures are 300 names: " + l.lines.size());
+        l = DocLayout.of(MdParser.parse("![[a.png]]\n\nWords"), 600, style(), FAKE, src -> new float[]{0, 0});
+        check(l.height > 0 && l.lines.size() == 2, "a picture of no size is as one that is not there");
+    }
+
+    public static void main(String[] a) {
+        longOnes();
+        brokenMarks();
+        tables();
+        pictures();
+        System.out.println(fail == 0 ? "MarkdocHardTest: all " + pass + " passed" : "MarkdocHardTest: " + fail + " FAILED of " + (pass + fail));
+        System.exit(fail == 0 ? 0 : 1);
+    }
+}

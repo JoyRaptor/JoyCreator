@@ -124,7 +124,7 @@ public final class DocLayout {
             int start = out.size();
             switch (b.kind) {
                 case HEADING: {
-                    heads.add(new Heading(bi, b.level, b.text(), y));
+                    heads.add(new Heading(bi, b.level, b.text().replace('\n', ' '), y));
                     y = flow(out, bi, b.spans, left, right, y, m, sp -> st.heading(b.level, sp), null, 0);
                     break;
                 }
@@ -132,15 +132,16 @@ public final class DocLayout {
                     y = flow(out, bi, b.spans, left, right, y, m, st::body, null, 0);
                     break;
                 case QUOTE: {
-                    float in = st.quoteIndent * b.level;
+                    int deep = Math.max(1, Math.min(b.level, (int) ((right - left) * 0.4f / Math.max(1f, st.quoteIndent))));   // the words keep most of the page
+                    float in = Math.min(st.quoteIndent * deep, (right - left) / 2f);
                     boolean rtl = startsRtl(b.spans);
                     y = flow(out, bi, b.spans, rtl ? left : left + in, rtl ? right - in : right, y, m, sp -> st.body(new Span("", sp != null && sp.bold, true, sp != null && sp.code,
-                            sp != null && sp.strike, sp == null ? null : sp.link, false)), null, b.level);
+                            sp != null && sp.strike, sp == null ? null : sp.link, false)), null, deep);
                     break;
                 }
                 case BULLET_ITEM:
                 case ORDERED_ITEM: {
-                    float in = st.listIndent * (b.level + 1);
+                    float in = Math.min(st.listIndent * (b.level + 1), (right - left) / 2f);
                     boolean rtl = startsRtl(b.spans);
                     String marker = b.checked != null ? (b.checked ? "☑" : "☐")
                             : b.kind == Block.Kind.ORDERED_ITEM ? (rtl ? "." + b.number : b.number + ".") : (b.level % 2 == 0 ? "•" : "◦");
@@ -380,7 +381,7 @@ public final class DocLayout {
             }
             boolean sp = c == ' ';
             if (inSpace != null && sp != inSpace) {
-                out.add(cur.toString());
+                out.add(inSpace && cur.length() == 1 ? " " : cur.toString());           // one space, shared: half a book's pieces are it
                 cur.setLength(0);
             }
             cur.append(c);
@@ -422,34 +423,35 @@ public final class DocLayout {
     private static float table(List<Line> out, int bi, Block b, float left, float right, float y, DocStyle st, TextMeasurer m) {
         int n = b.header.size();
         if (n == 0) return y;
-        float avail = right - left, pad = st.cellPad;
-        float[] natural = new float[n], least = new float[n];
+        float avail = right - left, pad = Math.min(st.cellPad, avail / n * 0.15f);
         List<List<List<Span>>> all = new ArrayList<>();
         all.add(b.header);
         all.addAll(b.rows);
-        for (int r = 0; r < all.size(); r++) {
-            for (int c = 0; c < n; c++) {
-                List<Span> cell = all.get(r).get(c);
-                float w = 0, word = 0;
-                for (Span sp : cell) {
-                    TextMeasurer.Font f = r == 0 ? st.tableHead(sp) : st.body(sp);
-                    for (String tok : tokens(sp.text)) {
-                        float tw = m.width(tok, f);
-                        w += tw;
-                        if (!tok.trim().isEmpty()) word = Math.max(word, tw);
-                    }
-                }
-                natural[c] = Math.max(natural[c], w + 2 * pad);
-                least[c] = Math.max(least[c], word + 2 * pad);
-            }
-        }
+        float[] natural = new float[n], least = new float[n];
+        needs(all, natural, least, pad, 1f, st, m);
+        float need = sum(least);
+        final float k = need <= avail ? 1f : Math.max(SMALLEST_TABLE, avail / need);       // too many columns: smaller letters before broken words
+        if (k < 1f) needs(all, natural, least, pad, k, st, m);
         float[] cw = new float[n];
-        float sumNat = 0, sumLeast = 0;
-        for (int c = 0; c < n; c++) { sumNat += natural[c]; sumLeast += least[c]; }
+        float sumNat = sum(natural), sumLeast = sum(least);
         if (sumNat <= avail) {
             System.arraycopy(natural, 0, cw, 0, n);
-        } else if (sumLeast >= avail) {                                                  // even the widest words do not fit: scale down
-            for (int c = 0; c < n; c++) cw[c] = least[c] * avail / sumLeast;
+        } else if (sumLeast >= avail) {                                                  // even the widest words do not fit: the wide columns give way
+            float room = avail;
+            int left0 = n;
+            boolean[] done = new boolean[n];
+            for (boolean more = true; more; ) {
+                more = false;
+                float fair = left0 == 0 ? 0 : room / left0;
+                for (int c = 0; c < n; c++) {
+                    if (done[c] || least[c] > fair) continue;
+                    cw[c] = least[c];
+                    room -= least[c];
+                    left0--;
+                    done[c] = more = true;
+                }
+            }
+            for (int c = 0; c < n; c++) if (!done[c]) cw[c] = room / left0;
         } else {
             float spare = avail - sumLeast, want = sumNat - sumLeast;
             for (int c = 0; c < n; c++) cw[c] = least[c] + (want <= 0 ? 0 : spare * (natural[c] - least[c]) / want);
@@ -467,7 +469,7 @@ public final class DocLayout {
                 final boolean head = r == 0;
                 List<Line> cellLines = new ArrayList<>();
                 flow(cellLines, bi, all.get(r).get(c), cols[c] + pad, cols[c + 1] - pad, 0, m,
-                        sp -> head ? st.tableHead(sp) : st.body(sp), null, 0);
+                        sp -> cellFont(st, sp, head, k), null, 0);
                 float cellH = 0;
                 Block.Align al = c < b.align.size() ? b.align.get(c) : Block.Align.LEFT;
                 for (Line cl : cellLines) {
@@ -486,5 +488,42 @@ public final class DocLayout {
             y += rowH;
         }
         return y;
+    }
+
+    /** A table that does not fit is drawn with letters down to this share of the page's own. */
+    private static final float SMALLEST_TABLE = 0.6f;
+
+    private static TextMeasurer.Font cellFont(DocStyle st, Span sp, boolean head, float k) {
+        TextMeasurer.Font f = head ? st.tableHead(sp) : st.body(sp);
+        return k == 1f ? f : new TextMeasurer.Font(f.size * k, f.bold, f.italic, f.mono, f.face);
+    }
+
+    /** What each column would like (its longest line) and the least it can do with (its widest word). */
+    private static void needs(List<List<List<Span>>> all, float[] natural, float[] least, float pad, float k, DocStyle st, TextMeasurer m) {
+        java.util.Arrays.fill(natural, 0);
+        java.util.Arrays.fill(least, 0);
+        for (int r = 0; r < all.size(); r++) {
+            for (int c = 0; c < natural.length; c++) {
+                float w = 0, longest = 0, word = 0;
+                for (Span sp : all.get(r).get(c)) {
+                    TextMeasurer.Font f = cellFont(st, sp, r == 0, k);
+                    for (String tok : tokens(sp.text)) {
+                        if (tok.equals("\n")) { w = 0; continue; }
+                        float tw = m.width(tok, f);
+                        w += tw;
+                        longest = Math.max(longest, w);
+                        if (!tok.trim().isEmpty()) word = Math.max(word, tw);
+                    }
+                }
+                natural[c] = Math.max(natural[c], longest + 2 * pad);
+                least[c] = Math.max(least[c], word + 2 * pad);
+            }
+        }
+    }
+
+    private static float sum(float[] v) {
+        float t = 0;
+        for (float x : v) t += x;
+        return t;
     }
 }

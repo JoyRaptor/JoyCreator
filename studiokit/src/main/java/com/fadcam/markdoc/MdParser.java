@@ -19,17 +19,32 @@ public final class MdParser {
         List<Block> out = new ArrayList<>();
         StringBuilder para = null;
         int i = afterProperties(raw);
+        boolean noPercent = false, noComment = false;                              // a comment that never closes is looked for once
+        List<Integer> steps = new ArrayList<>();                                   // how far in each open list stands
         while (i < raw.length) {
             String line = tabs(raw[i]);
             String t = line.trim();
             // a comment on lines of its own: %% ... %% or <!-- ... -->
-            String end = t.equals("%%") ? "%%" : t.startsWith("<!--") ? "-->" : null;
-            if (end != null) {
-                int j = end.equals("-->") && t.contains(end) ? i : i + 1;
-                while (j < raw.length && !raw[j].contains(end)) j++;
+            if (t.equals("%%") && !noPercent) {
+                int j = i + 1;
+                while (j < raw.length && !raw[j].contains("%%")) j++;
                 if (j < raw.length) { para = close(para, out); i = j + 1; continue; }
+                noPercent = true;
+            }
+            if (t.startsWith("<!--") && !noComment) {
+                int j = i;
+                while (j < raw.length && !raw[j].contains("-->")) j++;
+                if (j < raw.length) {
+                    String after = raw[j].substring(raw[j].indexOf("-->") + 3);
+                    if (after.trim().isEmpty()) { para = close(para, out); i = j + 1; continue; }
+                    raw[j] = after;                                                 // words after it on its line are the page's
+                    i = j;
+                    continue;
+                }
+                noComment = true;
             }
             if (t.isEmpty()) { para = close(para, out); i++; continue; }
+            if (indent(line) == 0 && !isItem(t)) steps.clear();                     // back at the page's edge: the list is over
 
             // fenced code
             String fence = fenceOf(t);
@@ -39,7 +54,7 @@ public final class MdParser {
                 b.lang = t.substring(fence.length()).trim();
                 int indent = line.indexOf(fence.charAt(0));
                 i++;
-                while (i < raw.length && !raw[i].trim().startsWith(fence)) {
+                while (i < raw.length && !closes(raw[i].trim(), fence)) {
                     String l = tabs(raw[i]);
                     int cut = 0;
                     while (cut < indent && cut < l.length() && l.charAt(cut) == ' ') cut++;
@@ -77,20 +92,30 @@ public final class MdParser {
                 continue;
             }
             // table: a | row followed by an alignment row
-            if (t.contains("|") && i + 1 < raw.length && isAlignRow(raw[i + 1].trim())) {
+            if (t.contains("|") && i + 1 < raw.length && isAlignRow(raw[i + 1].trim())
+                    && (raw[i + 1].contains("|") || cells(t).size() == 1)) {              // a | b over a bare --- is a title
                 para = close(para, out);
                 Block tb = new Block(Block.Kind.TABLE);
-                List<String> head = cells(t);
-                for (String c : head) tb.header.add(Inline.parse(c));
-                for (String a : cells(raw[i + 1].trim())) tb.align.add(alignOf(a));
-                while (tb.align.size() < head.size()) tb.align.add(Block.Align.LEFT);
+                List<String> head = cells(t), dashes = cells(raw[i + 1].trim());
+                List<List<String>> body = new ArrayList<>();
+                int wide = Math.max(head.size(), dashes.size());
                 i += 2;
-                while (i < raw.length && raw[i].trim().contains("|") && !raw[i].trim().isEmpty()) {
+                while (i < raw.length && raw[i].trim().contains("|")) {
                     List<String> cs = cells(raw[i].trim());
-                    List<List<Span>> row = new ArrayList<>();
-                    for (int k = 0; k < head.size(); k++) row.add(Inline.parse(k < cs.size() ? cs.get(k) : ""));
-                    tb.rows.add(row);
+                    int used = cs.size();
+                    while (used > 0 && cs.get(used - 1).isEmpty()) used--;
+                    wide = Math.max(wide, used);                                    // a cell too many gets a column: its words are kept
+                    body.add(cs);
                     i++;
+                }
+                for (int k = 0; k < wide; k++) {
+                    tb.header.add(Inline.parse(k < head.size() ? head.get(k) : ""));
+                    tb.align.add(k < dashes.size() ? alignOf(dashes.get(k)) : Block.Align.LEFT);
+                }
+                for (List<String> cs : body) {
+                    List<List<Span>> row = new ArrayList<>();
+                    for (int k = 0; k < wide; k++) row.add(Inline.parse(k < cs.size() ? cs.get(k) : ""));
+                    tb.rows.add(row);
                 }
                 out.add(tb);
                 continue;
@@ -110,23 +135,20 @@ public final class MdParser {
                     callout(call.group(1), call.group(2).trim(), in.toString(), out);
                     continue;
                 }
-                int depth = 0;
-                String q = t;
-                while (q.startsWith(">")) { depth++; q = q.substring(1).trim(); }
-                StringBuilder body = new StringBuilder(q);
+                int depth = quoted(t);
+                StringBuilder body = new StringBuilder(unquoted(t));
                 i++;
                 while (i < raw.length && raw[i].trim().startsWith(">")) {           // more lines of the same quote
                     String r = raw[i].trim();
-                    int d = 0;
-                    while (r.startsWith(">")) { d++; r = r.substring(1).trim(); }
-                    if (d != depth) break;
+                    if (quoted(r) != depth) break;
+                    r = unquoted(r);
                     if (r.isEmpty()) { body.append('\n'); } else body.append(body.length() == 0 || body.charAt(body.length() - 1) == '\n' ? "" : "\u2028").append(r);
                     i++;
                 }
                 for (String part : body.toString().split("\n")) {
                     if (part.trim().isEmpty()) continue;
                     Block b = new Block(Block.Kind.QUOTE);
-                    b.level = depth;
+                    b.level = Math.min(depth, 9);
                     b.spans = Inline.parse(part.trim().replace('\u2028', '\n'));
                     out.add(b);
                 }
@@ -136,6 +158,10 @@ public final class MdParser {
             Block item = listItem(line);
             if (item != null) {
                 para = close(para, out);
+                int in = indent(line);
+                while (!steps.isEmpty() && in < steps.get(steps.size() - 1)) steps.remove(steps.size() - 1);
+                if (steps.isEmpty() || in > steps.get(steps.size() - 1) + 1) steps.add(in);
+                item.level = Math.min(steps.size() - 1, 8);                          // one step in, however many spaces (or a tab) it is
                 StringBuilder body = new StringBuilder(item.text().isEmpty() ? "" : rawBody(line));
                 int contentIndent = contentIndent(line);
                 i++;
@@ -159,9 +185,11 @@ public final class MdParser {
             // paragraph: a line stays a line (trailing spaces or a backslash, CommonMark's own mark for that, are dropped)
             if (para == null) para = new StringBuilder();
             else {
-                String p = para.toString();
-                para.setLength(0);
-                para.append(p.endsWith("\\") ? p.substring(0, p.length() - 1) : p.replaceAll(" +$", "")).append('\n');
+                int end = para.length();                                             // in place: a page can be one long paragraph
+                if (end > 0 && para.charAt(end - 1) == '\\') end--;
+                else while (end > 0 && para.charAt(end - 1) == ' ') end--;
+                para.setLength(end);
+                para.append('\n');
             }
             para.append(line.replaceAll("^\\s+", ""));
             i++;
@@ -200,18 +228,18 @@ public final class MdParser {
     /** A line that is one picture and nothing else, as its own block; null for any other line. */
     private static Block picture(String t) {
         if (!t.startsWith("![")) return null;
-        List<Span> sp = Inline.parse(t);
+        List<Span> sp = Inline.parse(t, true);
         if (sp.size() != 1 || !sp.get(0).image) return null;
         Block b = new Block(Block.Kind.PICTURE);
         b.src = sp.get(0).link == null ? "" : sp.get(0).link;
         String words = sp.get(0).text;
         int bar = words.lastIndexOf('|');                                                // ![words|300](file), ![[file|300]]
         String size = bar >= 0 ? words.substring(bar + 1) : words;
-        if (size.matches("\\d{1,5}(x\\d{1,5})?")) {
+        if (Inline.isSize(size)) {
             b.askedWidth = Integer.parseInt(size.split("x")[0]);
-            words = bar >= 0 ? words.substring(0, bar) : b.src;
+            words = bar >= 0 ? words.substring(0, bar) : "";
         }
-        b.spans.add(new Span(words.isEmpty() ? b.src : words, false, false, false, false, b.src, true));
+        b.spans.add(new Span(words.trim().isEmpty() ? Inline.pictureName(b.src) : words, false, false, false, false, b.src, true));
         return b;
     }
 
@@ -233,7 +261,6 @@ public final class MdParser {
     }
 
     private static Block listItem(String line) {
-        int ind = indent(line);
         String t = line.trim();
         Block b = null;
         if (t.length() >= 2 && "-*+".indexOf(t.charAt(0)) >= 0 && t.charAt(1) == ' ') {
@@ -251,7 +278,6 @@ public final class MdParser {
         }
         if (b == null && t.length() == 1 && "-*+".indexOf(t.charAt(0)) >= 0) b = new Block(Block.Kind.BULLET_ITEM);
         if (b == null) return null;
-        b.level = Math.min(ind / 2, 8);
         String body = rawBody(line);
         if (body.matches("^\\[[ xX]\\](\\s.*)?$")) b.checked = body.charAt(1) != ' ';
         b.spans = Inline.parse(body);
@@ -275,8 +301,36 @@ public final class MdParser {
         return ind + k + 1;
     }
 
+    /** Cheaply: does this line begin a list item? */
+    private static boolean isItem(String t) {
+        char c = t.charAt(0);
+        if ("-*+".indexOf(c) >= 0) return t.length() == 1 || t.charAt(1) == ' ';
+        int d = 0;
+        while (d < t.length() && d < 9 && Character.isDigit(t.charAt(d))) d++;
+        return d > 0 && d < t.length() && (t.charAt(d) == '.' || t.charAt(d) == ')') && (d + 1 == t.length() || t.charAt(d + 1) == ' ');
+    }
+
+    /** How many > a line begins with, and where its own words start. */
+    private static int quoted(String t) {
+        int d = 0;
+        for (int i = 0; i < t.length() && (t.charAt(i) == '>' || Character.isWhitespace(t.charAt(i))); i++) if (t.charAt(i) == '>') d++;
+        return d;
+    }
+
+    private static String unquoted(String t) {
+        int i = 0;
+        while (i < t.length() && (t.charAt(i) == '>' || Character.isWhitespace(t.charAt(i)))) i++;
+        return t.substring(i);
+    }
+
+    /** A closing fence is its marks and nothing after them. */
+    private static boolean closes(String t, String fence) {
+        return t.startsWith(fence) && count(t, fence.charAt(0)) == t.length();
+    }
+
+    /** The marks that open a code block, or null. ```words``` on one line are words in code, not a block that never ends. */
     private static String fenceOf(String t) {
-        if (t.startsWith("```")) return t.substring(0, count(t, '`'));
+        if (t.startsWith("```")) return t.indexOf('`', count(t, '`')) >= 0 ? null : t.substring(0, count(t, '`'));
         if (t.startsWith("~~~")) return t.substring(0, count(t, '~'));
         return null;
     }

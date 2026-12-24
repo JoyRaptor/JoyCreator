@@ -31,6 +31,7 @@ object PaperResources {
         fun texture(file: String?): PaperTexture? {
             if (file == null) return null
             val texture = try { readTexture(file) } catch (_: Exception) { null }
+                catch (_: OutOfMemoryError) { null }     // PAP-c: a big paper on a full phone shows its plain colour, it never closes the app
             if (texture == null) warnings += "Paper $file could not be loaded; exported the flat base colour."
             return texture
         }
@@ -57,10 +58,8 @@ object PaperResources {
     private fun decode(file: String): PaperTexture? {
         val bitmap = GrainTextures.loadPackagedBitmap("paper", file) ?: return null
         return try {
-            val pixels = IntArray(bitmap.width * bitmap.height)
-            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
             PaperTexture(bitmap.width, bitmap.height,
-                GrainTextures.expandSurface(file, GrainTextures.rgbaBytes(pixels), bitmap.width, bitmap.height))
+                GrainTextures.expandSurface(file, GrainTextures.rgbaBytes(bitmap), bitmap.width, bitmap.height))
         } finally { bitmap.recycle() }
     }
 }

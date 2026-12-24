@@ -70,7 +70,7 @@ async function main() {
         const value = loc(p, name); if (value === null) throw Error('Production uniform missing: ' + name); return value;
       };
       requireUniform(stamp, 'u_stampBaseColor'); requireUniform(commit, 'u_coloredStroke');
-      requireUniform(commit, 'u_colorMoments');
+      requireUniform(commit, 'u_colorMoments'); requireUniform(commit, 'u_select');
       function texture(bytes, width = side, height = side) {
         const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, bytes);
@@ -80,6 +80,7 @@ async function main() {
       }
       gl.activeTexture(gl.TEXTURE0);
       const white = texture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      const nowhere = texture(new Uint8Array([0, 0, 0, 255]), 1, 1);
       const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       const mask = texture(null), moments = texture(null);
       const both = [gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1];
@@ -204,13 +205,14 @@ async function main() {
       const target = texture(null); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, target, 0);
       gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw Error('Commit framebuffer incomplete');
-      function renderCommit(p, backdrop, k, blend, layerOpacity, colored = 1) {
+      function renderCommit(p, backdrop, k, blend, layerOpacity, colored = 1, select = white) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, commitFbo); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
         gl.disable(gl.BLEND); gl.useProgram(p); gl.bindVertexArray(tileVao);
         gl.activeTexture(gl.TEXTURE0); const background = texture(new Uint8Array(backdrop), 1, 1);
         gl.uniform1i(loc(p, 'u_layer'), 0);
         gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, mask); gl.uniform1i(loc(p, 'u_stroke'), 1);
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, moments); gl.uniform1i(loc(p, 'u_colorMoments'), 2);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, select); gl.uniform1i(loc(p, 'u_select'), 3);
         gl.uniform1i(loc(p, 'u_coloredStroke'), colored); gl.uniform1i(loc(p, 'u_erase'), blend === 'erase' ? 1 : 0);
         gl.uniform1i(loc(p, 'u_blend'), blend === 'multiply' ? 1 : blend === 'screen' ? 2 : 0);
         gl.uniform3fv(loc(p, 'u_color'), base); gl.uniform1f(loc(p, 'u_strokeScale'), k);
@@ -220,13 +222,16 @@ async function main() {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         const bytes = read(gl.COLOR_ATTACHMENT0); gl.deleteTexture(background); checkError('commit'); return bytes;
       }
-      let commitCases = 0, maxCommitError = 0, wrongMomentAlphaDetected = 0, wrongSelectorDetected = 0;
+      let commitCases = 0, maxCommitError = 0, wrongMomentAlphaDetected = 0, wrongSelectorDetected = 0, outsideSelectionChanged = 0;
       const commitFailures = [];
       for (const backdrop of [[0, 0, 0, 0], [51, 102, 153, 255]]) for (const k of [1, .4]) {
         for (const blend of ['normal', 'multiply', 'screen', 'erase']) for (const layerOpacity of [1, .65]) {
           const output = renderCommit(commit, backdrop, k, blend, layerOpacity);
           const wrongA = renderCommit(wrongCommit, backdrop, k, blend, layerOpacity);
           const wrongSelector = renderCommit(commit, backdrop, k, blend, layerOpacity, 0);
+          // SEL-c: where nothing is selected, the layer stays as it was.
+          const kept = renderCommit(commit, backdrop, k, blend, layerOpacity, 1, nowhere);
+          if (kept.some((v, i) => Math.abs(v - backdrop[i % 4] * layerOpacity) > 1)) outsideSelectionChanged++;
           let error = 0;
           for (let at = 0; at < output.length; at += 4) {
             const alpha = actual[0][at] / 255 * k;
@@ -249,11 +254,11 @@ async function main() {
       const pass = fullCoverage && maxAccumulationError <= tolerance && maxFallbackError <= tolerance &&
         splitDifferentBytes === 0 && flatDifferentBytes === 0 && wrongBlendDifferentBytes > 0 &&
         transport.batchedVersusIndividualBytes === 0 && transport.genericOracleDifferentBytes === 0 &&
-        transport.wrongOffsetDifferentBytes > 0 && commitFailures.length === 0 &&
+        transport.wrongOffsetDifferentBytes > 0 && commitFailures.length === 0 && outsideSelectionChanged === 0 &&
         wrongMomentAlphaDetected >= 16 && wrongSelectorDetected >= 16;
       return { pass, productionShaders: ['jb_dab.vert + jb_dab.frag', 'jb_tile.vert + jb_commit.frag'],
         format: 'RGBA8 MRT; ONE/ONE_MINUS_SRC_ALPHA', prefixFloats: 17, colorAttribute: 12, fullCoverage,
-        maxAccumulationError, maxFallbackError, splitDifferentBytes, flatDifferentBytes, transport, commitCases, maxCommitError,
+        maxAccumulationError, maxFallbackError, splitDifferentBytes, flatDifferentBytes, transport, commitCases, maxCommitError, outsideSelectionChanged,
         controls: { wrongBlendDifferentBytes, wrongMomentAlphaDetected, wrongSelectorDetected,
           guardedProductionMutations: 3 }, commitFailures, drawBuffers: gl.getParameter(gl.MAX_DRAW_BUFFERS), glError: gl.getError() };
     }, { shaders });

@@ -34,7 +34,7 @@ export async function loadCatalogue(roots) {
 
 async function loadBitmap(url) {
   const b64 = globalThis.__LAB_BUNDLE && globalThis.__LAB_BUNDLE.files[url];
-  const blob = b64 ? new Blob([Uint8Array.from(atob(b64), ch => ch.charCodeAt(0))], { type: 'image/png' })
+  const blob = b64 ? new Blob([Uint8Array.from(atob(b64), ch => ch.charCodeAt(0))], { type: /\.jpe?g$/i.test(url) ? 'image/jpeg' : 'image/png' })
     : await (await fetch(url)).blob();
   // A = h², not opacity: never let the browser premultiply or colour-manage it.
   return createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });

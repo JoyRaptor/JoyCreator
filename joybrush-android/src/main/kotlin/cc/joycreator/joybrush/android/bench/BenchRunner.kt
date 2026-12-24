@@ -566,6 +566,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             // docexport <path to a .joybrush>: the first document board in it is exported as a PNG with and without its page under
             // the paint (DOC-1h), and the two pictures are compared; the page's words must be what differs.
             "docexport" -> benchDocExport(arg)
+            // papers [folder] (PAP-c): every paper's grey picture as this phone reads it, then a drawing on one saved, opened and exported.
+            "papers" -> { PaperBench(canvas, arg) { ui.postDelayed({ runThen(ops, onEnd) }, 1_000) }.start(); return }
             // bigcanvas (PP-c): a 4096 x 4096 drawing of 8 layers (an ink stroke on each), a watercolour stroke and a fill,
             // each step timed with the heap; follow with `savefile` for the save and reopen of it.
             "bigcanvas" -> { delay = 60_000L; benchBigCanvas() }

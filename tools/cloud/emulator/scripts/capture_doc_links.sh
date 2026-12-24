@@ -98,8 +98,10 @@ film zzMixed; shot mix_1_start
 drag 80 30; shot mix_2
 if adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -q "Teleprompter:"; then say "PASS a drag to the left on the ticker stays in Capture"; else say "FAIL a drag to the left on the ticker changes the room"; fi
 drag 80 30; shot mix_3; drag 80 30; shot mix_4; drag 80 30; shot mix_5; drag 80 30; shot mix_6
-tap_text "Look, size and mirror" >/dev/null 2>&1; settle 3
-tap_text "=Mirror" >/dev/null 2>&1 || tap_text "Mirror" >/dev/null 2>&1; settle 2; key 4; settle 3; shot mix_7_mirrored
+mirror() { tap_text "Look, size and mirror"; settle 4; shot "$1_sheet"; tap_text "Mirror the words"; settle 2; key 4; settle 3; }
+mirror mix_7; shot mix_8_mirrored; drag 30 80; shot mix_9_mirrored_back
+film zzIvrit; shot he_7_mirrored; drag 80 30; shot he_8_mirrored_on
+mirror he_9; shot he_9_straight_again
 adb logcat -d -s Prompter:I | tail -12
 
 # ---- JoyBrush: pictures in the document's Look menu

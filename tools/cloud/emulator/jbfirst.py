@@ -109,6 +109,9 @@ def to_lobby(p, look=False):
             time.sleep(3)
     time.sleep(3)
     if not check("com.fadcam.MainActivity" in front(), "%s: the lobby is reached (front: %s)" % (p.who, front())):
+        p.done()                # what was pressed on the way, the last picture and its words
+        shot("not in the lobby")
+        say("INFO", "on the screen: " + " | ".join(str(n.text or n.desc) for n in ui() if n.text or n.desc)[:900])
         j.finish()
 
 

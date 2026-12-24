@@ -282,3 +282,7 @@ nobody has driven on a phone. Built-but-unproven is where one-star reviews come 
 - 2026-12-23 Note 9 `1440-stu-exptime-sizes-note9`, 40 s in two pieces, twice each: 4K 36 and 39 s, 4K made 1080p 21 and 23 s, 1080p 14 and 15 s.
 - 2026-12-23 the motion workflow's `order` cases build for the emulator's own processor: the ARM translation crashed in the first case, so the 27 cases checked nothing. Now 22 pass, 1 needs an arm64 phone, 4 fail (STU-1tn, STU-1to, STU-1tp).
 - 2026-12-23 left open: STU-1tn to STU-1tq. A film under 12 minutes is made in one go, so after its process dies it starts from the beginning.
+- 2026-12-24 STU-1tn closed. Two faults: the live preview kept captions past the clip's trim (landed in 629524350), and `GlCaptionEffect` handed its Canvas pictures over as if their colour were not yet multiplied by their alpha (the fault STU-1g fixed for text). `order` now compares the words alone: 26.5% off before, 4.4% after.
+- 2026-12-24 STU-1to closed: SwiftShader's own GL draws a TextLab look wrong; on ANGLE and on the Note 9 preview and film are the same. STU-1tp (lyrics) matched on the Note 9 too, but the emulator is unsteady about it: 1449b looks again.
+- 2026-12-24 STU-1tc closed: `FaditorEditorActivity.startActivityForResult` answers a missing picker with a word and a cancelled result, for every place in Studio that asks for one.
+- 2026-12-24 Note 9 `1447`: a 15 minute film whose process is ended after its first part finishes by itself, 900.000 s long, 279 s (217 s unbroken). STU-1tq keeps the hour and the export behind another app.

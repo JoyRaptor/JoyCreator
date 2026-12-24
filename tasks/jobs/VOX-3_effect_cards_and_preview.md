@@ -212,3 +212,5 @@ piece stands in the next piece's start; checked on 16 of 16 flashes in four take
 one into Studio, offer to put the pictures right on a copy, say what it does, never do it silently, and point to nudging the sound.
 Built 12-24: `OldTakeTimes` (a film counts as an old one only if the old writer, given the times worked out, would have written every
 number in it) and `OldRecordings`; the note does not mention the sound yet.
+- 2026-12-24 AUD-slow closed: Media3 counts a speed from a piece's first frame; `SpeedFromCutEffect` counts it from the cut. `sound_sync_slow`: four pieces 29 to 65 ms early before, none after.
+- 2026-12-24 AUD-first closed: `OnTimeAudioEncoder` tells the last run-up packet it drops, `LeadPacket` puts it back in front of the finished file (new index behind everything, the old one freed last in one small write). Found on the way: the silence behind the sound was all stamped with one time, so the last three packets had no length; each has its own now, and `sound_sync` checks that the sound lasts as long as the film.

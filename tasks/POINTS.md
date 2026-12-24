@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 279 points**
+**Total open: 273 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 42 |
+| Studio | 36 |
 | JoyBrush | 68 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 12 |
-| **Total** | **279** |
+| **Total** | **273** |
 
 **Owner (needs the owner): 164 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 115.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 109.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (42)
+## Studio (36)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -77,14 +77,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | VOX-3f | Final icons for the sound cards and the Before / After switch. **Owner picked 12-22; the 16 drawables are in studiokit** (`ic_fx_noise`, `ic_fx_wind`, `ic_fx_room_echo`, `ic_fx_hum`, `ic_fx_mic_polish`, `ic_fx_do_it_all`, `ic_fx_loudness`, `ic_fx_eq`, `ic_fx_tone`, `ic_fx_echo`, `ic_fx_reverb`, `ic_fx_bleep`, `ic_fx_speed`, `ic_fx_fade`, `ic_fx_before_after`, `ic_fx_rendering`); Bleep and Before / After are redraws from his notes (picture `tasks/design/icons-sound-setup/redraws-20261222.png`), not yet seen by him. `ic_fx_rendering` is now cut from his own sketch of 12-22 (the earlier moving `ic_fx_rendering_anim` is gone). **The Rendering animation traced from that sketch: he picked Lively 12-22** ("put it in once those rough spots are fixed"). Fixed: each sprocket hole rides its row whole. **Movement redone 12-23 (a498eef30)** because the fix had lost the story: one piece at a time tumbles out of its place, speeds up toward the mouth, is still two thirds of its size at the lip, is squashed thin through it and pops up in the frame coming out; a new one grows where it was. A moving piece carries a thin gap of ground round its edge (2 dp at 200 dp wide) so it passes in front of what it crosses (`film/check.py` measures every step: nothing cut by the edge, no two resting pieces touching, one mover at a time, never over anything without that gap; `film/preview/follow_star_12.png` follows one piece). One shared view, `RenderingFilmView` in studiokit (landed 12d20d35d): about 20 frames a second, the still when the phone's animations are off, stops when hidden. Seen moving on the emulator's look screen (51194692924) and on Studio's real export screen (51198643758, pictures `film/preview/export_screen_emulator.png`, `export_done_emulator.png`); Studio suite 406/0 with it in. **On the export screens since 12-23** (Studio export, which MusicScape and Avatar exports use; the player's quick edits; TextLab's video export): it also takes its size again when the phone is turned during an export. Seen on the phone and tablet emulators (51283907656, walk `rendering_places`, all pass): the percentage and Cancel stay in place upright and turned, a still when the phone's animations are off, nothing drawn behind the home screen, the tick in its place when done. Seen on the Note 9, moving, in the player while a quick edit is made and in TextLab's video export box (queue 1360, `film/preview/note9_player.png`, `note9_textlab.png`); Studio's own export screen on the Note 9 only through the debug export. **Note 9 export cost** with the new movement (queue 1361, a 60 s 1080p film, four exports of each): with it 19.86 s, without 19.65 s, +1.1%, under the 2% limit and inside what like runs differ by (the earlier movement: +0.6%, queue 1346); it stays at 20 frames a second asked (about 15 drawn). Left on the Note 9 by these checks, because the delete guard refuses them: six empty `TEST-vox3f-N` Studio projects and `/data/local/tmp/vox3f_clip.mp4` (91 MB). **Left:** the studio-voice lane swaps them in for the placeholder glyphs in the sound drawer (told 12-22), then a Note 9 look **Wired 12-22 (0ed8e9919)** at 20 dp: picker, cards, preview, Before / After, Bleep; Speed and Fade have no card to wear theirs. Left: a phone look | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that begin a piece within the same two seconds, each deep inside a long MP3: up to 2.7 s late once in some minutes | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| AUD-first | The first hundredth of a second of an exported film is nearly silent (the sound encoder comes up from nothing at 0:00 only; every cut is right). Heard only when a film opens on a sharp sound | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
-| AUD-slow | A slowed clip's PICTURE is up to one frame early in an export: 33 ms at half speed, up to 100 ms at quarter speed, steady, never growing (Media3 slows it from its first frame, not from the cut; measured on the Note 9 12-22). Its sound is in place | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1tc | Studio stops when Add, Image is tapped on a phone with no file picker at all (seen only on the emulator with the picker switched off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1tn | Captions of the clip going out stay clearly visible in the paused preview during an overlap, while the exported film has them almost gone (`order` test, caption fade; passes on the code of 12-16, so it broke since) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1to | A title with a TextLab look shows as plain white letters in the paused preview; the exported film has the look (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tp | The emulator now and then draws a Lyric Flight look late or not at all in the paused preview, and the still loop's repeat over a black film (joy-creator without this work does the same, 12-24); lyrics matched on the Note 9 on the build before. Being looked at again there, seven cases (queued as 1449b) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tq | Exports still to see on the Note 9: a full hour timed, and 15 minutes with another app in front (queued as 1490 to 1492). A real phone with its screen off is the owner's one try: export something long, press the side button, come back later. The 15 minute film whose process is ended finished whole (1447) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
 ## JoyBrush (68)
 
@@ -1150,3 +1145,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 AUD-old closed: a screen recording from before 12-24 brought into Studio is noticed and offered to be put right in a copy (one button, one Undo; the recording is untouched). The true picture times are worked out from the numbers in the file: 30 of 30 made-up films and four real ones from the Note 9 (16 of 16 flashes within 2 ms of the phone's clock, 10 or 11 before); no film of today's writer is taken for an old one (`run-oldtaketimes.sh`; in the real editor on the Note 9, `OldRecordingTest`, queue 1377): -3
 - 2026-12-24 KBD-r2 closed: all 7 rows settled. 59 and 61 (Remote's battery and password boxes) and 67 (Records options sheet) are no longer in the app; 69 and 84 green in `kbd_shell_s` (51565380293) and `kbd_shell_t` (51570388229); 64 and 71 need a lamp and two cameras, so `KeyboardSheetsTest` (motion emulator, `kbdsheets`, 4a9932266d) opens those two sheets: box and answers above the keyboard: -1. DLG-f closed: messages pictured on the Note 9 (queue 1454b): Joybot stands clear of the first word; information messages go without him by design: -1. -2. Also fixed: a button that greys itself out when pressed was lit up again by its own press animation (Joybot's used Undo, app-wide).
 - 2026-12-24 jb-lines on the Note 9 (queue 1460): all 18 pen button and remote checks pass; the lock-screen sketch opens over the real lock from a cold start and Back leads to the lock. The script stopped there (its own fault), so drawing and keeping that sketch rest on the emulator's 18 of 18. W1-P030 2 -> 1, W1-P031 3 -> 1, W1-P032 3 -> 1: -5, each now one try with the owner's own pen. Totals re-added by script
+- 2026-12-24 STU-1tn closed, and the film was wrong too: the preview showed the outgoing captions twice in an overlap, and every exported caption was faded twice, so a word at a quarter came out at a sixteenth (any caption fade, its shadow, a see-through box). Words alone, preview against film: 26.5% different, now 4.4%: -1
+- 2026-12-24 STU-1to closed: the emulator's graphics, not the app. A TextLab title matches its film on the Note 9 (1448b, 1.1% off) and on the emulator's other graphics, which the `order` run now uses: -1. STU-1tp stays open until its second look on the Note 9 (1449b): 0
+- 2026-12-24 STU-1tc closed: with nothing on the phone to choose files with, Studio says so and stays open (walk `studio_no_picker`; the old build stops): -1
+- 2026-12-24 AUD-slow closed: a slowed piece's picture is counted from its cut (up to 65 ms early before, in its place in every piece now; `sound_sync_slow`): -2
+- 2026-12-24 AUD-first closed: a film's first moment of sound is whole (first 12 ms 4.6 to 8 dB too quiet before, within 0.5 dB now), and its last packets have a time of their own (`sound_sync`, `firstsound`): -1

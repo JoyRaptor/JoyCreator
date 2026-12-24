@@ -1318,7 +1318,9 @@ public final class MotionOrderParityTest {
         File song = new File(app.getCacheDir(), "motion-emu-lyric-tone.wav");
         // 16:9, the shape the preview grab expects, and the size of a real film: a 320 x 180 one is too small for the
         // stars' thin streaks, so it had none where the preview had them (12-24, Note 9 1449b and the emulator).
-        solid(black, Color.BLACK, 1280, 720);
+        // The emulator's encoder fails at that size ("Error in extractGraphicBuffer"); at 640 the streaks are there too.
+        boolean emulator = android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish");
+        solid(black, Color.BLACK, emulator ? 640 : 1280, emulator ? 360 : 720);
         tone(song, 6);
         File dir = MotionEmu.dir(name);
         FaditorProject p = lyricProject(black, song, true);

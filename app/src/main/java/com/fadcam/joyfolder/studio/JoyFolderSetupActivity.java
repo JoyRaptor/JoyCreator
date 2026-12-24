@@ -340,8 +340,9 @@ public class JoyFolderSetupActivity extends AppCompatActivity {
             final String err = problem;
             runOnUiThread(() -> {
                 busy = false;
-                StringBuilder sb = new StringBuilder("Done. ");
-                sb.append(r.projects == 1 ? "1 project is" : r.projects + " projects are").append(" in your folder.");
+                // How many projects the folder holds is said once, above (refresh): this counted only the app's own, and
+                // "0 projects are in your folder" stood beside "1 project is kept here" (DR3-n).
+                StringBuilder sb = new StringBuilder("Done.");
                 if (back > 0) sb.append(back == 1 ? " 1 project was brought back from it." : " " + back + " projects were brought back from it.");
                 if (r.filesCopied > 0) sb.append(" Copied ").append(r.filesCopied).append(r.filesCopied == 1 ? " file (" : " files (")
                         .append(Formatter.formatShortFileSize(this, r.bytesCopied)).append(").");

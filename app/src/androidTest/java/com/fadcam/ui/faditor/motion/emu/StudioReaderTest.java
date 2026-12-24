@@ -242,13 +242,30 @@ public final class StudioReaderTest {
     /** Everything the timeline offers, in the order it is read. */
     private List<AccessibilityNodeInfo> things() {
         List<AccessibilityNodeInfo> out = new ArrayList<>();
-        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
-        if (root == null) return out;
-        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId(a.getPackageName() + ":id/editor_timeline_view")) {
-            for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) out.add(n.getChild(i));
-        }
+        AccessibilityNodeInfo n = timelineNode();
+        if (n == null) return out;
+        for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) out.add(n.getChild(i));
         return out;
     }
+
+    /** The timeline as the reader finds it: by walking the window from its top, as a reader does. */
+    private AccessibilityNodeInfo timelineNode() {
+        AccessibilityNodeInfo root = ui().getRootInActiveWindow();
+        java.util.ArrayDeque<AccessibilityNodeInfo> todo = new java.util.ArrayDeque<>();
+        if (root != null) todo.add(root);
+        StringBuilder met = new StringBuilder();
+        while (!todo.isEmpty()) {
+            AccessibilityNodeInfo n = todo.poll();
+            String id = String.valueOf(n.getViewIdResourceName());
+            if (id.endsWith("/editor_timeline_view")) return n;
+            if (met.length() < 3000) met.append(id.substring(id.indexOf('/') + 1)).append('(').append(n.getChildCount()).append(") ");
+            for (int i = 0; i < n.getChildCount(); i++) if (n.getChild(i) != null) todo.add(n.getChild(i));
+        }
+        if (!lost) MotionEmu.log("INFO  no timeline in " + (root == null ? "no window" : root.getPackageName()) + ": " + met);
+        lost = true;
+        return null;
+    }
+    private boolean lost;
 
     private List<String> words() {
         List<String> out = new ArrayList<>();
@@ -315,7 +332,7 @@ public final class StudioReaderTest {
     /** The app's own question, if there is one: its Delete. */
     private void agree() throws Exception {
         AccessibilityNodeInfo root = ui().getRootInActiveWindow();
-        if (root == null || !root.findAccessibilityNodeInfosByViewId(a.getPackageName() + ":id/editor_timeline_view").isEmpty()) return;
+        if (root == null || timelineNode() != null) return;
         for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText("Delete")) {
             if (n.isClickable() && "delete".equalsIgnoreCase(String.valueOf(n.getText()))) {
                 n.performAction(AccessibilityNodeInfo.ACTION_CLICK);

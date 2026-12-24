@@ -903,11 +903,6 @@ public class ScreenRecordingPipeline {
         // FLog.d(TAG, "Screen recording started");
     }
     
-    /**
-     * Follow the screen turning: each time its shape stops (or starts again) matching the file's, the capture is resized
-     * to the screen's shape at the file's own pixels and laid sideways into the file. Needs the GL renderer (the direct
-     * path cannot turn a picture); without it the old behaviour stays.
-     */
     private static final long STILL_MS = 1000L;
 
     /**
@@ -917,7 +912,8 @@ public class ScreenRecordingPipeline {
     private final Runnable stillScreen = new Runnable() {
         @Override public void run() {
             GLWatermarkRenderer r = glWatermarkRenderer;
-            if (isStopped || !isRecording || r == null) return;
+            Handler h = glRenderHandler;       // the take may be stopped, and both let go of, while this draws
+            if (isStopped || !isRecording || r == null || h == null) return;
             long still = recordingClock.sinceDrawnMs();
             if (still >= STILL_MS && !recordingClock.isPaused()) {
                 try {
@@ -927,10 +923,15 @@ public class ScreenRecordingPipeline {
                 }
                 still = 0;
             }
-            glRenderHandler.postDelayed(this, Math.max(100, STILL_MS - still));
+            h.postDelayed(this, Math.max(100, STILL_MS - still));
         }
     };
 
+    /**
+     * Follow the screen turning: each time its shape stops (or starts again) matching the file's, the capture is resized
+     * to the screen's shape at the file's own pixels and laid sideways into the file. Needs the GL renderer (the direct
+     * path cannot turn a picture); without it the old behaviour stays.
+     */
     private void startFollowingTurns() {
         if (!glInitialized || glRenderHandler == null || glWatermarkRenderer == null) {
             FLog.w(TAG, "Turned screen: no GL renderer, a turned screen will be fitted as before");

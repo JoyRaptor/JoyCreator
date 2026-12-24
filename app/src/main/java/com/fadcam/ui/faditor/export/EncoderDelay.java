@@ -29,11 +29,22 @@ import java.util.concurrent.ConcurrentHashMap;
  * answer. Done once for each encoder and layout, then remembered until the phone's software changes. 0 = could not tell: the
  * export then goes on as it always did.
  */
-final class EncoderDelay {
+public final class EncoderDelay {
     private static final String TAG = "EncoderDelay";
     private static final ConcurrentHashMap<String, Integer> KNOWN = new ConcurrentHashMap<>();
 
     private EncoderDelay() {}
+
+    /**
+     * What is known already, without measuring: a recorder that is about to begin has no time for that. Android's own encoder
+     * is the same on every phone; another one is known once an export measured it; else 0.
+     */
+    public static int known(@NonNull Context app, @NonNull String encoder, int rate, int channels) {
+        if (encoder.contains(".android.aac") || encoder.contains(".google.aac")) return 2048;
+        String key = encoder + "|" + rate + "|" + channels + "|" + Build.VERSION.INCREMENTAL;
+        Integer had = KNOWN.get(key);
+        return had != null ? had : Math.max(0, app.getSharedPreferences("encoder_delay", Context.MODE_PRIVATE).getInt(key, 0));
+    }
 
     @WorkerThread
     static synchronized int of(@NonNull Context app, @NonNull String encoder, int rate, int channels, int bitrate) {

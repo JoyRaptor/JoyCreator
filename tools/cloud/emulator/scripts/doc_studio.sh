@@ -45,7 +45,7 @@ tap_text "Record, or bring in a sound" >/dev/null 2>&1 || { shot no_blank; echo 
 settle 10
 
 # Add > Document
-tap_text "=Add" >/dev/null 2>&1; settle 3
+tap_text "tool_add_asset" >/dev/null 2>&1; settle 3      # the button: its word is reported off the edge in the full-screen editor
 shot add_sheet; listing add_sheet 40
 verdict add-row "Document"
 tap_text "=Document" >/dev/null 2>&1 || tap_text "Document" >/dev/null 2>&1; settle 6

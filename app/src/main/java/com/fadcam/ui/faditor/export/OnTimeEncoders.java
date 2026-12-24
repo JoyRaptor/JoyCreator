@@ -40,13 +40,23 @@ final class OnTimeEncoders implements Codec.EncoderFactory {
                 : new MixTap(onTime, mix, as.sampleRate, as.channelCount);
     }
 
+    /** Where {@link LeadPacket} keeps its packets. */
+    @NonNull static java.io.File leads(@NonNull Context app) { return new java.io.File(app.getCacheDir(), "aac-lead"); }
+
     private Codec onTime(Codec c) throws ExportException {
         if (!MimeTypes.AUDIO_AAC.equals(c.getConfigurationFormat().sampleMimeType)) return c;
         Format in = c.getInputFormat();
         if (in.pcmEncoding != C.ENCODING_PCM_16BIT && in.pcmEncoding != Format.NO_VALUE) return c;
         int delay = EncoderDelay.of(app, c.getName(), in.sampleRate, in.channelCount, bitrate);
         FLog.i("OnTimeEncoders", c.getName() + ": " + delay + " samples of run-up taken off the export's sound");
-        return delay <= 0 ? c : new OnTimeAudioEncoder(c, delay, in.sampleRate, Util.getPcmFrameSize(C.ENCODING_PCM_16BIT, in.channelCount));
+        return delay <= 0 ? c : new OnTimeAudioEncoder(c, delay, in.sampleRate, Util.getPcmFrameSize(C.ENCODING_PCM_16BIT, in.channelCount),
+                (first, lead) -> {
+                    try {
+                        LeadPacket.keep(leads(app), first, lead);
+                    } catch (java.io.IOException e) {   // the film then opens as it always did
+                        FLog.w("OnTimeEncoders", "the run-up packet was not kept: " + e);
+                    }
+                });
     }
 
     @NonNull

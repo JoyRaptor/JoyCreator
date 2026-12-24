@@ -3578,6 +3578,7 @@ public class ExportManager {
                 if (needsPass) {
                     applyLoudnessPass(new File(outputPath), target, cleanAudio);
                 }
+                putLeadBack(outputPath);
                 // If exported to temp for SAF, copy to custom storage now
                 if (pendingSafCopy) {
                     finishingStep(FinishingSteps.SAVE, 0, 0);   // STU-8k
@@ -3625,6 +3626,25 @@ public class ExportManager {
                 }
             }
         }, "faditor-loudness-finalize").start();
+    }
+
+    /** AUD-first: the film's first moment of sound, whole ({@link LeadPacket}). Never fails an export: at worst the film stays as it is. */
+    private void putLeadBack(@NonNull String outputPath) {
+        try {
+            DirectFolderOutput direct = directOutput;
+            File leads = OnTimeEncoders.leads(context), film = new File(outputPath);
+            String why;
+            if (pendingSafCopy && direct != null && direct.isDirect() && direct.stagingPath().equals(stagingPathFor(outputPath))) {
+                why = direct.putLeadBack(leads);
+            } else if (film.isFile()) {
+                try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(film, "rw")) {
+                    why = LeadPacket.putBack(f.getChannel(), f.getChannel(), leads);
+                }
+            } else why = "no file";
+            FLog.i(TAG, why == null ? "FIRST_SOUND whole" : "FIRST_SOUND left as it is: " + why);
+        } catch (Exception | LinkageError e) {
+            FLog.w(TAG, "FIRST_SOUND left as it is", e);
+        }
     }
 
     /** STU-8k: tell the listener a finishing step (or its next pass) starts. Never throws. */

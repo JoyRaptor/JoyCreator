@@ -113,3 +113,14 @@ and JoyBrush requests are not resumable. The bench runs 53 tasks with a fake mod
   his first tool line; add_marker stopped with "The project changed while I was working". **BOT3-d** request sizes read
   (live): 42,364 to 48,488 characters a request, the tool list about 33,600 of them (33,945 with clips+text+audio, a little
   over the 33,484 budget), system about 10,300; the conversation grows by about 500 characters a turn.
+
+## After the restart (2026-12-24, Joybot hunt)
+
+- **Done and landed:** the hunt (`dc2d15e8e6` on `joy-creator`): no untrue "Done!" (polite orders, typing slips, rooms with
+  nothing open, 22 languages), a clip name that fits two is asked about, both of two orders, his Undo keeps what the person did
+  between his steps. Proof: `HuntE2E` 255/0 (143 red before), cloud `joybot,studio` run 51618452243 green, `undonames` 6/6,
+  the landed version builds.
+- **Half done:** nothing. No work in progress, no branch of its own left, no cloud run to read, no phone entry waiting.
+- **Next step:** none ordered. Open ends, small: two shelf characters with one name are not asked about (`CharacterActions.add`
+  takes the last); the words of the 22 languages (`HonestTongue`) want a native reader; not tried on a phone or with a live model.
+- BOT3-a and BOT6-d untouched.

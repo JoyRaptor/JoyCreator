@@ -4418,7 +4418,7 @@
     <string name="sprite_editor_saved">تم حفظ لوحة الشخصيات</string>
     <string name="sprite_editor_save_failed">تعذر الحفظ — حاول مرة أخرى</string>
     <string name="sprite_editor_import_failed">تعذر استيراد هذه الصورة</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">نقطة الارتكاز</string>
     <string name="sprite_editor_auto">تلقائي</string>

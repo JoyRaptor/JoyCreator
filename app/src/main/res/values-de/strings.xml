@@ -2650,7 +2650,7 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="sprite_editor_saved">Sprite-Blatt gespeichert</string>
     <string name="sprite_editor_save_failed">Speichern fehlgeschlagen — versuche es nochmal</string>
     <string name="sprite_editor_import_failed">Das Bild ließ sich nicht importieren</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Drehpunkt</string>
     <string name="sprite_editor_auto">Auto</string>

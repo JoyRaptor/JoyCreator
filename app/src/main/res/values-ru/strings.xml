@@ -3396,7 +3396,7 @@ Joy Creator использует фрагментированный формат
     <string name="sprite_editor_saved">Спрайт-лист сохранён</string>
     <string name="sprite_editor_save_failed">Не удалось сохранить — попробуй ещё раз</string>
     <string name="sprite_editor_import_failed">Не получилось импортировать эту картинку</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Опора</string>
     <string name="sprite_editor_auto">Авто</string>

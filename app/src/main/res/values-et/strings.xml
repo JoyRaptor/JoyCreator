@@ -2716,7 +2716,7 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="sprite_editor_saved">Spraidileht salvestatud</string>
     <string name="sprite_editor_save_failed">Salvestamine ebaõnnestus — proovi uuesti</string>
     <string name="sprite_editor_import_failed">Seda pilti ei saanud importida</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Pöördepunkt</string>
     <string name="sprite_editor_auto">Auto</string>

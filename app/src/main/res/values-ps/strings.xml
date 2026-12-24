@@ -2713,7 +2713,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="sprite_editor_saved">د سپرایټ پاڼه خوندي شوه</string>
     <string name="sprite_editor_save_failed">خوندي کول ونه شول — بیا هڅه وکړئ</string>
     <string name="sprite_editor_import_failed">دا انځور ونه راوړل شو</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">محور</string>
     <string name="sprite_editor_auto">اتومات</string>

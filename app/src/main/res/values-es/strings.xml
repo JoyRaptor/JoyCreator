@@ -2819,7 +2819,7 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="sprite_editor_saved">Hoja de sprites guardada</string>
     <string name="sprite_editor_save_failed">No se pudo guardar — inténtalo otra vez</string>
     <string name="sprite_editor_import_failed">No se pudo importar esa imagen</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Pivote</string>
     <string name="sprite_editor_auto">Auto</string>

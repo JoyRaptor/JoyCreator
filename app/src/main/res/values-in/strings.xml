@@ -2919,7 +2919,7 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="sprite_editor_saved">Sprite sheet tersimpan</string>
     <string name="sprite_editor_save_failed">Gagal menyimpan — coba lagi</string>
     <string name="sprite_editor_import_failed">Gambar itu tidak bisa diimpor</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Poros</string>
     <string name="sprite_editor_auto">Otomatis</string>

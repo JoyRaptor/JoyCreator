@@ -2774,7 +2774,7 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="sprite_editor_saved">Το φύλλο sprite αποθηκεύτηκε</string>
     <string name="sprite_editor_save_failed">Η αποθήκευση δεν πέτυχε — δοκίμασε ξανά</string>
     <string name="sprite_editor_import_failed">Δεν μπόρεσα να εισαγάγω αυτή την εικόνα</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Άξονας</string>
     <string name="sprite_editor_auto">Αυτόματα</string>

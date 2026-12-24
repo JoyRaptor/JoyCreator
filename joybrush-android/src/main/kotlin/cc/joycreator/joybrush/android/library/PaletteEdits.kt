@@ -89,7 +89,7 @@ object PaletteEdits {
 
     /** A name a file can carry. */
     private fun safe(name: String): String =
-        name.replace(Regex("[/\\\\:*?\"<>|\\p{Cntrl}]"), " ").trim().trimStart('.').take(40).trim().ifEmpty { NEW_NAME }
+        name.replace(Regex("[/\\\\:*?\"<>|\\p{Cntrl}]"), " ").replace(Regex("\\s+"), " ").trim().trimStart('.').take(40).trim().ifEmpty { NEW_NAME }
 
     private fun hex(c: Int) = "#%06X".format(c and 0xFFFFFF)
 

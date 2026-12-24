@@ -74,7 +74,7 @@ class PaletteEditsTest {
     @Test fun renamingKeepsTheColoursAndUndoes() {
         val rel = PaletteEdits.create(jf, "Old", listOf(red, green)).rel!!
         val renamed = PaletteEdits.rename(jf, rel, "New: name")!!
-        assertEquals(listOf("New  name" to listOf(red, green)), sets())
+        assertEquals(listOf("New name" to listOf(red, green)), sets())
         renamed.undo()
         assertEquals(listOf("Old" to listOf(red, green)), sets())
         assertNull(PaletteEdits.rename(jf, rel, "  "))

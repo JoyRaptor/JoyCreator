@@ -80,6 +80,7 @@ final class LookStrip extends HorizontalScrollView {
             TextView name = Ui.text(c, s.name(), 12.5f, Studio.INK, true, 650);
             name.setSingleLine(true);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            com.fadcam.ui.WordFit.bigWhenItFits(name, 12.5f);   // the biggest text read "Soun...", "Disco..."
             card.addView(name);
             TextView fam = Ui.text(c, s.family(), 10.5f, Studio.INK_FAINT, false, 400);
             fam.setPadding(0, Ui.dp(c, 3), 0, Ui.dp(c, 6));

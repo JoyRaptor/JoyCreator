@@ -57,6 +57,9 @@ final class LobbyTight {
         ScrollView middle = new ScrollView(c);
         middle.setId(R.id.lobby_middle);
         middle.setVerticalFadingEdgeEnabled(true);
+        // The lobby lets its rows draw past their edges (the glows), and the scrolled part then lay over the picture and the row.
+        middle.setOutlineProvider(android.view.ViewOutlineProvider.BOUNDS);
+        middle.setClipToOutline(true);
         LinearLayout inside = new LinearLayout(c);
         inside.setOrientation(LinearLayout.VERTICAL);
         middle.addView(inside);

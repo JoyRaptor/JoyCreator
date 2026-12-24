@@ -2753,6 +2753,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
             ic.setLayoutParams(ilp);
             com.fadcam.ui.faditor.util.GlyphArt.show(ic, art, glyph);
         }
+        com.fadcam.ui.WordFit.capAt(ic, 1.15f);   // twice as large it left its word three letters
         cell.addView(ic);
 
         TextView tv = new TextView(requireContext());
@@ -2766,7 +2767,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
         tv.setMaxLines(1);
         tv.setSingleLine(true);
         tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        com.fadcam.ui.WordFit.shrinkWhenCut(tv, 6f);   // the biggest text size read "Det..." and "Re..."
+        com.fadcam.ui.WordFit.shrinkWhenCut(tv, Math.min(6f, 8.5f / Math.max(1f, getResources().getConfiguration().fontScale)));   // the biggest text size read "Det..." and "Re..."
         cell.addView(tv);
 
         cell.setContentDescription(label + ". " + hover);

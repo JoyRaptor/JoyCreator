@@ -963,6 +963,10 @@ public final class PerformPanel extends LinearLayout {
             if (!hasTake) {                                               // nothing recorded yet: the words in the middle (two lines when one cannot hold them)
                 String t = getContext().getString(in.recorder.recording() ? R.string.avatar_take_recording : R.string.avatar_no_take);
                 String[] lines = lines(t, p, w - 20 * dp);
+                while (String.join("", lines).contains("\u2026") && p.getTextSize() > com.fadcam.ui.faditor.SheetKit.DESC_SP * dp) {
+                    p.setTextSize(p.getTextSize() * .94f);                // bigger text, as long as every word is there
+                    lines = lines(t, p, w - 20 * dp);
+                }
                 if (lines.length == 1) c.drawText(lines[0], 10 * dp, h / 2 + 4 * dp, p);
                 else for (int k = 0; k < lines.length; k++) c.drawText(lines[k], 10 * dp, h / 2 - 3 * dp + 15 * dp * k, p);
             } else {

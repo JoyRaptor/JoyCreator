@@ -779,6 +779,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         topName.setTextSize(TypedValue.COMPLEX_UNIT_SP, RoomLook.TOP_NAME_SP);
         topName.setSingleLine(true);
         topName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        com.fadcam.ui.WordFit.bigWhenItFits(topName, 10f);
         com.fadcam.ui.type.Type.display(topName, com.fadcam.ui.type.Type.BOLD);
         // the whole name where the bar has room for it: the words come down to 11 sp before they end in dots ("New scene 1 · Topps"
         // in a phone's 126 dp, look ruling 12-11). The box takes the width the bar leaves, so the size can fit it.
@@ -1218,7 +1219,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             TooltipCompat.setTooltipText(t, getString(STAGE_HOVER[i]));
             t.setContentDescription(getString(STAGE_HOVER[i]));
             t.setOnClickListener(v -> selectStage(idx));
-            com.fadcam.ui.WordFit.bigWhenItFits(t, RoomLook.RAIL_SP);   // "Arrange" and "Motion" ran into each other
+            if (getResources().getConfiguration().fontScale > 1.1f) t.setPadding(px(3), 0, px(3), 0);
+            com.fadcam.ui.WordFit.bigWhenItFits(t, 11f);   // "Arrange" and "Motion" ran into each other
             stageTabs[i] = t;
             row.addView(t, new LinearLayout.LayoutParams(0, px(36), 1f));
         }

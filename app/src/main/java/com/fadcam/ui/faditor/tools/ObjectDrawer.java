@@ -990,13 +990,13 @@ public final class ObjectDrawer extends LinearLayout {
         if (tabs.isEmpty()) return;
         final String kind = tabs.get(0).title;
         final String[] now = {com.fadcam.ui.faditor.model.ItemLabel.clean(current)};
+        pencilView.setVisibility(VISIBLE);   // first: the name is fitted into what the pencil leaves
         showRenameTitle(now[0], kind);
         titleView.setContentDescription(getContext().getString(com.fadcam.R.string.drawer_rename_hint));
         titleView.setClickable(true);
         // Holding the name renames too, like the project title.
         titleView.setOnLongClickListener(v -> { v.performClick(); return true; });
         // The pencil does exactly what the header does (STU-8s).
-        pencilView.setVisibility(VISIBLE);
         Kit.describe(pencilView, getContext().getString(com.fadcam.R.string.drawer_name_pencil));
         pencilView.setClickable(true);
         pencilView.setOnClickListener(v -> titleView.performClick());

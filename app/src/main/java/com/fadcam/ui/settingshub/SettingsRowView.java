@@ -56,6 +56,10 @@ final class SettingsRowView extends LinearLayout {
         eLp.bottomMargin = SettingsViews.dp(c, 4);
         col.addView(eyebrow, eLp);
         title = SettingsViews.line(c, 14f, Studio.INK, false, Type.MEDIUM);
+        if (getResources().getConfiguration().fontScale > 1.1f) {   // big letters: the whole name, on two lines if it must
+            title.setSingleLine(false);
+            title.setMaxLines(3);
+        }
         col.addView(title, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         line = SettingsViews.line(c, 12f, Studio.INK_FAINT, false, Type.REGULAR);
         line.setSingleLine(false);

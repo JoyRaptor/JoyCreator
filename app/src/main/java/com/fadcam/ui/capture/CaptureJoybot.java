@@ -18,17 +18,15 @@ import com.fadcam.R;
  */
 final class CaptureJoybot {
 
-    static final String TAG = "capture_joybot";
 
     private CaptureJoybot() { }
 
     /** Adds the orb to {@code top} once. */
     static void add(@NonNull Fragment f, @NonNull LinearLayout top) {
-        if (top.findViewWithTag(TAG) != null) return;
+        if (top.findViewWithTag(com.fadcam.ui.lobby.arrival.JoybotOpen.BUTTON_TAG) != null) return;
         Context c = top.getContext();
         float d = c.getResources().getDisplayMetrics().density;
         ImageView joy = new ImageView(c);
-        joy.setTag(TAG);
         joy.setImageResource(R.drawable.joybot_neutral);
         joy.setBackgroundResource(R.drawable.joybot_orb);
         joy.setImageTintList(android.content.res.ColorStateList.valueOf(com.fadcam.ui.faditor.Studio.INK));

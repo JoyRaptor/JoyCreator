@@ -208,13 +208,7 @@ public class WebcamEncoderPipeline {
         }
         Output overtaken = segments.ask(next);
         if (overtaken != null) run(overtaken.close);
-        try {
-            android.os.Bundle sync = new android.os.Bundle();
-            sync.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
-            videoEncoder.setParameters(sync);
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not ask for a key frame; the next regular one will do", e);
-        }
+        askForWhole();
     }
 
     private static void run(@Nullable Runnable r) {
@@ -241,6 +235,7 @@ public class WebcamEncoderPipeline {
             muxer = next.fd != null
                     ? new FragmentedMp4MuxerWrapper(next.fd)
                     : new FragmentedMp4MuxerWrapper(next.path);
+            muxer.goesOn();
             muxer.setWriteFailureListener(writeFailureListener);
             if (orientationHint != 0) {
                 muxer.setOrientationHint(orientationHint);
@@ -281,6 +276,7 @@ public class WebcamEncoderPipeline {
         muxer = outputFd != null
                 ? new FragmentedMp4MuxerWrapper(outputFd)
                 : new FragmentedMp4MuxerWrapper(outputFilePath);
+        muxer.follows(clock.zero());
         muxer.setWriteFailureListener(writeFailureListener);
         if (orientationHint != 0) {
             muxer.setOrientationHint(orientationHint);
@@ -336,6 +332,7 @@ public class WebcamEncoderPipeline {
 
             audioEncoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC);
             audioEncoder.configure(audioFormat, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            soundRunUpUs = com.fadcam.ui.faditor.export.EncoderDelay.known(null, audioEncoder.getName(), audioSampleRate, 1) * 1_000_000L / audioSampleRate;
             FLog.d(TAG, "Webcam audio encoder initialized: AAC " + audioSampleRate + "Hz");
         } catch (Exception e) {
             throw new IOException("Failed to initialize webcam audio encoder", e);
@@ -355,9 +352,6 @@ public class WebcamEncoderPipeline {
         if (enableAudio && audioEncoder != null) {
             audioEncoder.start();
         }
-        // Anchor this stream's wall-clock baseline. Pause state stays owned by the
-        // screen pipeline through the shared clock — this pipeline never mutates it.
-        stream.start();
         isRecording = true;
         isStopped = false;
         startVideoEncodingLoop();
@@ -380,6 +374,21 @@ public class WebcamEncoderPipeline {
                 }
             }
         });
+    }
+
+    /** Samples the sound encoder puts in front: taken off, or the sound is late by them. In microseconds. */
+    private long soundRunUpUs;
+    /** Pictures were left out in a pause: what follows them can be shown only from the next whole one on. */
+    private boolean needsWhole;
+
+    private void askForWhole() {
+        try {
+            android.os.Bundle sync = new android.os.Bundle();
+            sync.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+            videoEncoder.setParameters(sync);
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "Could not ask for a key frame; the next regular one will do", e);
+        }
     }
 
     private void drainVideoEncoder(boolean endOfStream) {
@@ -408,13 +417,19 @@ public class WebcamEncoderPipeline {
                     if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
                         bufferInfo.size = 0;
                     }
-                    if (bufferInfo.size > 0 && muxerStarted && !clock.isPaused()) {
-                        bufferInfo.presentationTimeUs = stream.videoPtsUs(bufferInfo.presentationTimeUs);
+                    boolean whole = (bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0;
+                    long at = bufferInfo.size > 0 && muxerStarted ? stream.videoPtsUs(bufferInfo.presentationTimeUs) : -1;
+                    if (at >= 0 && needsWhole && !whole) {
+                        askForWhole();
+                        at = -1;
+                    } else if (at >= 0) needsWhole = false;
+                    else if (bufferInfo.size > 0) needsWhole = true;
+                    if (at >= 0) {
+                        bufferInfo.presentationTimeUs = at;
                         outputBuffer.position(bufferInfo.offset);
                         outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
                         synchronized (muxerLock) {
-                            Output next = segments.takeAt(
-                                    (bufferInfo.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0);
+                            Output next = segments.takeAt(whole);
                             if (next != null) changeOver(next);
                             if (muxerStarted) muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
                         }
@@ -435,19 +450,12 @@ public class WebcamEncoderPipeline {
      * (Decision 4). Called synchronously from the screen audio loop's tap; the
      * buffer is consumed before this returns.
      */
-    public void queueAudioData(ByteBuffer pcm, int size) {
+    public void queueAudioData(ByteBuffer pcm, int size, long heardAt) {
         if (!enableAudio || audioEncoder == null || !isRecording || isStopped) {
             return;
         }
         try {
-            int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
-            if (inputBufferIndex >= 0) {
-                ByteBuffer inputBuffer = audioEncoder.getInputBuffer(inputBufferIndex);
-                inputBuffer.clear();
-                inputBuffer.put(pcm);
-                long ptsUs = stream.audioPtsUs();
-                audioEncoder.queueInputBuffer(inputBufferIndex, 0, size, ptsUs, 0);
-            }
+            ScreenRecordingPipeline.feedSound(audioEncoder, pcm, size, heardAt, audioSampleRate, clock, () -> isRecording && !isStopped);
         } catch (Exception e) {
             FLog.w(TAG, "Webcam queueAudioData failed", e);
         }
@@ -497,8 +505,8 @@ public class WebcamEncoderPipeline {
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
                     bufferInfo.size = 0;
                 }
-                if (bufferInfo.size > 0 && muxerStarted && !clock.isPaused()) {
-                    // Audio PTS was already computed at queue time; keep the encoder's value.
+                if (bufferInfo.size > 0 && muxerStarted) {
+                    bufferInfo.presentationTimeUs = Math.max(0, bufferInfo.presentationTimeUs - soundRunUpUs);
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
                     synchronized (muxerLock) {

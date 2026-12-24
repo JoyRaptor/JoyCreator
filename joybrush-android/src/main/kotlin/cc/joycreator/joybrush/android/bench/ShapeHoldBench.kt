@@ -33,6 +33,8 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
     private val fingers = canvas.fingerSettings
     private val editable = canvas.editableLines
     private val refused = canvas.onRefused
+    private val ended = canvas.onStrokeEnded
+    private var penDown = false
     private val heard = ArrayList<String>()
     private var active = true
     private var failed = 0
@@ -45,7 +47,7 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
     private fun cleanup() {
         active = false; ui.removeCallbacksAndMessages(null)
         dot?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        canvas.fingerSettings = fingers; canvas.editableLines = editable; canvas.onRefused = refused; canvas.symmetryGuide = null
+        canvas.fingerSettings = fingers; canvas.editableLines = editable; canvas.onRefused = refused; canvas.onStrokeEnded = ended; canvas.symmetryGuide = null
     }
     private fun later(ms: Long, then: () -> Unit) { ui.postDelayed({ if (active) then() }, ms) }
 
@@ -77,7 +79,9 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
             val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_STYLUS })
             val coords = arrayOf(MotionEvent.PointerCoords().apply { x = q.x + at[0]; y = q.y + at[1]; pressure = .35f + .3f * sin(minOf(1f, dt / ms.toFloat()) * PI).toFloat(); size = .02f })
             val e = MotionEvent.obtain(t0, t0 + dt, action, 1, props, coords, 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_STYLUS or InputDevice.SOURCE_TOUCHSCREEN, 0)
+            penDown = i < all.lastIndex
             try { canvas.rootView.dispatchTouchEvent(e) } finally { e.recycle() }
+            if (i == 0 && !canvas.strokeInProgress) heard += "the touch began no stroke; it went to ${taker(coords[0].x, coords[0].y)}, tool ${canvas.tool?.javaClass?.simpleName}"
             dot?.let { it.alpha = if (action == MotionEvent.ACTION_UP) 0f else .8f; it.x = coords[0].x - it.width / 2f; it.y = coords[0].y - it.height / 2f }
             if (i == all.lastIndex) settled(then)
         } }, t0 + dt) }
@@ -85,6 +89,19 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
 
     /** The ink has gone the whole of its way, however slow the phone. */
     private fun settled(then: () -> Unit) { later(300) { if (canvas.strokeInProgress) settled(then) else later(900, then) } }
+
+    /** Who holds the touch now, down through the window. */
+    private fun taker(x: Float, y: Float): String {
+        var v: View = canvas.rootView; val path = ArrayList<String>(); var px = x; var py = y
+        while (true) {
+            path += v.javaClass.simpleName
+            val g = v as? ViewGroup ?: break
+            px += g.scrollX; py += g.scrollY
+            val c = (g.childCount - 1 downTo 0).map { g.getChildAt(it) }.firstOrNull { it.visibility == View.VISIBLE && px >= it.x && px < it.x + it.width && py >= it.y && py < it.y + it.height } ?: break
+            px -= c.x; py -= c.y; v = c
+        }
+        return path.takeLast(4).joinToString(" > ")
+    }
 
     private fun page(then: (BenchPage) -> Unit) = canvas.benchState { s, why -> if (active) {
         if (s == null) heard += "could not read the page: $why"
@@ -147,6 +164,10 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
 
     fun start() {
         canvas.onRefused = { heard += it; refused?.invoke(it) }
+        canvas.onStrokeEnded = {
+            if (penDown) heard += "ended under the pen by " + Throwable().stackTrace.filter { "joycreator" in it.className }.drop(1).take(7).joinToString(" < ") { it.methodName + ":" + it.lineNumber }
+            ended?.invoke()
+        }
         val all = BrushLibrary.builtIn()
         val ink = all.first { it.id == "joybrush.ink" }
         val drag = path(20) { P(.10f * w * it, .05f * h * it) }

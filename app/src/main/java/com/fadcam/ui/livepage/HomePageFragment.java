@@ -265,12 +265,7 @@ public final class HomePageFragment extends Fragment {
         v.setImageResource(res);
         int p = SheetKit.dp(c, 6);
         v.setPadding(p, p, p, p);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setCornerRadius(SheetKit.dp(c, 14));
-        g.setColor(on ? 0x3324D4F0 : Studio.RAISED);
-        if (on) g.setStroke(SheetKit.dp(c, 2), Studio.ARMED);
-        v.setBackground(g);
-        v.setSelected(on);
+        LivePage.chosen(v, on);
         SheetKit.label(v, name);
         SheetKit.press(v);
         v.setOnClickListener(tap);

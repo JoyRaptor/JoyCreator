@@ -39,7 +39,7 @@ function Invoke-Build([string]$name, [string]$apk, [string]$tapk) {
         if ($have -ne $want) { Add-Result "FAIL ${name}: $($p[0]) on the phone is not the queued build; not run"; return }
     }
     Invoke-Sh "cmd media_session volume --stream 3 --set 0" | Out-Null
-    foreach ($r in @("aLyricLookAfterASeekShowsAsInItsExport", "aLyricLookAfterPlayingShowsAsInItsExport")) {
+    foreach ($r in @("aLyricLookAfterASeekShowsAsInItsExport", "aLyricLookAfterPlayingShowsAsInItsExport", "aLyricLookJumpedToHasTheStarsOfThePlayedOne", "aPausedLookHearsItsSongOnceTheSoundIsReady")) {
         & $adb -s $ser logcat -c
         $o = & $ph adb shell "am instrument -w -r -e class $test#$r $runner"
         $o | Set-Content (Join-Path $Out "instrument-$name-$r.txt")
@@ -54,16 +54,16 @@ function Invoke-Build([string]$name, [string]$apk, [string]$tapk) {
     }
 }
 
-Invoke-Build "fixed" "C:\Temp\phone-queue\apk\1449c-stu-lyrics-note9\app-default-arm64-v8a-debug.apk" "C:\Temp\phone-queue\apk\1449c-stu-lyrics-note9\app-default-debug-androidTest.apk"
+Invoke-Build "fixed" "C:\Temp\phone-queue\apk\1449d-stu-lyrics-note9\app-default-arm64-v8a-debug.apk" "C:\Temp\phone-queue\apk\1449d-stu-lyrics-note9\app-default-debug-androidTest.apk"
 New-Item -ItemType Directory -Force (Join-Path $Out "pictures") | Out-Null
 foreach ($f in (Invoke-Sh "run-as com.fadcam.beta find files/motion-emu -name '*.png' -mmin -60")) {
-    $f = "$f".Trim(); if ($f -notmatch "order-parity") { continue }
+    $f = "$f".Trim(); if ($f -notmatch "order-parity|lyric-") { continue }
     $b = (Invoke-Sh "run-as com.fadcam.beta base64 $f") -join ""
     try { [IO.File]::WriteAllBytes((Join-Path $Out ("pictures\" + ($f -replace "^files/motion-emu/", "" -replace "/", "__"))), [Convert]::FromBase64String($b)) } catch { Add-Result "INFO picture $f not read" }
 }
 $bad = @(Get-Content $result | Where-Object { $_ -match "^RESULT" -and $_ -notmatch "the same$" }).Count
 $ran = @(Get-Content $result | Where-Object { $_ -match "^RESULT" }).Count
-if ($ran -eq 2 -and $bad -eq 0) { Add-Result "PASS all previews are their exports" } else { Add-Result "FAIL $bad of $ran previews are not their exports" }
+if ($ran -eq 4 -and $bad -eq 0) { Add-Result "PASS all previews are their exports" } else { Add-Result "FAIL $bad of $ran previews are not their exports" }
 & $ph key 3 | Out-Null
 exit 0
 

@@ -305,3 +305,10 @@ Read from the phone with nothing changed (`1454-filec-list4`). Every file and na
 | Test clips in Download | 52 MB | Stay: Download is the owner's |
 
 - [x] Listed. - [ ] The queued passes run (running since the Note 9 was unlocked, 12-24 09:34). - [x] The rest is left on purpose (orchestrator, 12-24): the phone is not short of room.
+
+## After the restart, 2026-12-24 11:11 (front door + files)
+- **Done and landed on joy-creator:** FIRST10-a, FILE-b, HYG3-a, HYG5-b, DR2-d; disk-care stores long logs compressed (live in `C:\Temp\phone-queue\disk-care.ps1`, today's old one beside it as `disk-care.before-20261224.ps1`).
+- **Half done:** FILE-c. 15 of the 494 named test projects are in the app's Trash. No pass was running at the stop; each pass goes on from `assets-filec\done.txt`.
+- **Next step:** the queue runs `1990-filec-clean-a` to `-h` on the Note 9 (`STOP-note9` is set and the runner is off; the orchestrator restarts it). When 494 are done, close the row (POINTS, this card). Start the disk check again: tell everyone under 40 GB.
+- **Branch and commit:** worktree `happy-pike-f2b933`, `claude/happy-pike-edges`, nothing unlanded, no work in progress. No cloud run is going.
+- **Just before the restart (11:10):** C: 62.9 GB free (64,365 MB); memory file 34.6 GB, 5.3 GB of it in use (it was 41.8 GB at 09:46).

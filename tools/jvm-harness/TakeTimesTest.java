@@ -105,6 +105,60 @@ public final class TakeTimesTest {
         check(hear(h, n, 200, 2048, true, 0, 1, back) < 2 && !back[0], "one that was opened again is right from its first block");
     }
 
+    // ── into the encoder ──
+
+    /** An encoder that takes 1000 samples at a time and now and then has no room; it writes down what stands where. */
+    static final class Encoder implements SoundFeed.Into {
+        final Random r = new Random(2);
+        final List<long[]> pieces = new ArrayList<>();      // at, samples, first sample's mark
+        ByteBuffer b;
+        @Override public ByteBuffer room() { b = r.nextInt(4) == 0 ? null : ByteBuffer.allocate(2000); return b; }
+        @Override public void give(int bytes, long at) { pieces.add(new long[]{at, bytes / 2, b.getShort(0)}); }
+        long samples() { long n = 0; for (long[] p : pieces) n += p[1]; return n; }
+    }
+
+    static ByteBuffer hum(int n) { ByteBuffer b = ByteBuffer.allocate(n * 2); for (int i = 0; i < n; i++) b.putShort(i * 2, (short) 7); return b; }
+
+    static void feed() {
+        TakeClock c = new TakeClock();
+        c.start(S);
+        Encoder e = new Encoder();
+        SoundFeed f = new SoundFeed(e, 48000, 1, c);
+        long at = S;
+        for (int i = 0; i < 100; i++, at += 2048 * S / 48000) f.feed(hum(2048), 4096, at, () -> true);
+        check(e.samples() == 204_800, "an encoder with no room for a moment loses nothing (" + e.samples() + " of 204800)");
+        // a pause of 5 s; the microphone threw its last 100 ms away
+        c.pause(at + 100 * MS);
+        c.resume(at + 5_100 * MS);
+        long back = at + 5_100 * MS;
+        for (int i = 0; i < 100; i++, back += 2048 * S / 48000) f.feed(hum(2048), 4096, back - 30 * MS, () -> true);
+        long silent = 0, off = 0, sum = 0;
+        for (long[] p : e.pieces) {
+            if (p[2] == 0) silent += p[1];
+            off = Math.max(off, Math.abs(p[0] - sum * 1_000_000 / 48000));
+            sum += p[1];
+        }
+        check(Math.abs(silent - 4800) < 100, "what the microphone threw away at a pause is silence (" + silent * 1000 / 48000 + " ms)");
+        check(off < 1000, "so every sample stands where its count says, for a player that runs straight on (" + off + " us)");
+        check(Math.abs(sum - (409_600 + 4800 - 1440)) < 100, "and what was heard in the pause is left out (" + sum + ")");
+        e = new Encoder();
+        f = new SoundFeed(e, 48000, 1, c = new TakeClock());
+        c.start(S);
+        at = S;
+        for (int i = 0; i < 3000; i++, at += 2048 * S / 48000 + 5_000) f.feed(hum(2048), 4096, at, () -> true);
+        silent = 0;
+        for (long[] p : e.pieces) if (p[2] == 0) silent += p[1];
+        check(silent == 0 && Math.abs(e.pieces.get(e.pieces.size() - 1)[0] - (at - S) / 1000) < 60_000, "two clocks that drift apart are no hole; the stamps follow");
+        int[] calls = {0};
+        SoundFeed full = new SoundFeed(new SoundFeed.Into() {
+            @Override public ByteBuffer room() { calls[0]++; try { Thread.sleep(10); } catch (InterruptedException x) { throw new RuntimeException(x); } return null; }
+            @Override public void give(int bytes, long us) { }
+        }, 48000, 1, c);
+        long t = System.nanoTime();
+        full.feed(hum(2048), 4096, S, () -> true);
+        check(System.nanoTime() - t < 3 * S && calls[0] > 50, "an encoder that takes nothing for two seconds is given up on, not waited for for ever");
+    }
+
     // ── one 0 ──
 
     static final class File implements TakeZero.Out {
@@ -206,6 +260,7 @@ public final class TakeTimesTest {
     public static void main(String[] a) throws Exception {
         clock();
         heard();
+        feed();
         zero();
         System.out.println("TakeTimesTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

@@ -28,7 +28,7 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.model.TrackKind;
+import com.fadcam.ui.faditor.layers.TrackKind;
 import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.player.TransitionPreviewCardView;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
@@ -128,9 +128,9 @@ public final class StudioTransitionTapTest {
         check("looking changes nothing", undos() == steps, "" + (undos() - steps));
 
         // the card: another kind
-        onMain(() -> invoke(a, "insertTransitionAtPlayhead", new Class<?>[]{Transition.Type.class, String.class}, Transition.Type.FADE_OUT_BLACK, null));
+        onMain(() -> invoke(a, "insertTransitionAtPlayhead", new Class<?>[]{Transition.Type.class, String.class}, Transition.Type.FADE_OUT_TO_BLACK, null));
         Thread.sleep(500);
-        check("a kind tapped in its card changes it", kinds().equals("FADE_OUT_BLACK 600 at 0"), kinds());
+        check("a kind tapped in its card changes it", kinds().equals("FADE_OUT_TO_BLACK 600 at 0"), kinds());
         check("in one step", undos() == steps + 1, "" + (undos() - steps));
         onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
         Thread.sleep(700);

@@ -1,8 +1,10 @@
 """The app for someone who sees, hears or moves differently: room by room, what a screen reader is told, words cut off at
 the biggest text, and buttons too small for a shaky hand.
 
-  python3 access.py <walk> [font]     walks: rooms, first, labs, sprite, music, title, capture, studio_tools, studio_drawers, joybrush.
+  python3 access.py <walk> [font] [small]     walks: rooms, first, labs, sprite, music, title, capture, studio_tools, studio_drawers, joybrush.
                                       font: Android's text size, 1.0 (usual) or 2.0 (the biggest; the default).
+                                      small: a small phone with Android's largest display size as well, 320 x 569 dp.
+                                      cards:<room>,<room>  those rooms and what their first buttons open.
 
 Every picture gets the app's own access dump beside it (access/NNN_name.xml, ViewTreeDump with "access"). access_faults.py
 reads those afterwards, on any computer. Animations are off throughout, as run.sh sets it. Emulator only.
@@ -69,6 +71,54 @@ def clear_notes():
             return
 
 
+def small_phone(half=False):
+    """The least room Android gives an app: a 360 dp phone on its largest display size is 320 dp wide."""
+    import lobfirst
+    w, h, d = (540, 960, 270) if half else (1080, 1920, 540)
+    sh("wm size %dx%d; wm density %d" % (w, h, d))
+    time.sleep(4)
+    j.size_now, j.DENSITY = (w, h), d / 160.
+    lobfirst.W, lobfirst.H = w, h
+    open(DIR + "/dpwide.txt", "w").write("320")         # access_faults.py measures by it
+
+
+LEAVE = "back|close|undo|redo|delete|remove|erase|sign|uninstall"
+
+
+def cards(name, door=None, most=9, wait=8):
+    """The room, all of it, then each of its first buttons pressed, pictured and left with Back."""
+    import re
+    room(name, door, wait)
+    if most and any("Scroll" in n.cls or "Recycler" in n.cls for n in quick()):
+        room(name, door, wait, 0)                       # from the top again
+    home, met = j.front(), set()
+
+    def look():
+        return [(m.text, m.b) for m in quick()]
+    while len(met) < most:
+        now = quick()
+        todo = [n for n in now if n.click and n.words() and n.words() not in met and not re.search(LEAVE, n.words(), re.I)
+                and 0 < n.cx < j.size_now[0] and 0 < n.cy < j.size_now[1] and n.b[3] - n.b[1] < j.size_now[1] * .6]
+        if not todo:
+            return
+        n = todo[0]
+        met.add(n.words())
+        before = [(m.text, m.b) for m in now]
+        j.tap_xy(n.cx, n.cy)
+        time.sleep(3)
+        if look() == before and j.front() == home:
+            continue
+        j.crashes(name + " " + n.words()[:30])
+        shot("%s to %s" % (name, re.sub("[^A-Za-z0-9 ]+", " ", n.words())[:28].strip()))
+        for _ in range(2):
+            if j.PKG not in j.front() or (j.front() == home and look() == before):
+                break
+            j.back()
+            time.sleep(1)
+        if j.front() != home or look() != before:
+            room(name, door, wait, 0)
+
+
 def pages(name, most):
     """The screen, and what is further down it."""
     j.crashes(name)
@@ -77,7 +127,8 @@ def pages(name, most):
         before = quick()
         if not any("Scroll" in n.cls or "Recycler" in n.cls for n in before):
             return
-        j.swipe(540, 1650, 540, 750, 500)
+        w, h = j.size_now
+        j.swipe(w // 2, h * 3 // 4, w // 2, h // 3, 500)
         time.sleep(1.5)
         if [(n.text, n.b) for n in quick()] == [(n.text, n.b) for n in before]:
             return
@@ -180,8 +231,14 @@ def main():
     sh("logcat -G 8M")
     say("INFO", "access walk %s, text size %s" % (what, size))
     font(size)
+    small = "small" in sys.argv[3:]
+    if small:
+        small_phone(what == "labs")
     try:
-        if what.startswith("studio_"):
+        if what.startswith("cards:"):
+            for r in what[6:].split(","):
+                cards(r)
+        elif what.startswith("studio_"):
             studio(what[7:], size)
         else:
             {"rooms": rooms, "first": first, "labs": labs, "capture": capture, "joybrush": j.walk_crawl,
@@ -189,6 +246,8 @@ def main():
              "title": lambda: main_job("mtfirst", "title_pro")}[what]()
     finally:
         font("1.0")
+        if small:
+            sh("wm size 1080x2220; wm density 315")
     j.finish()
 
 

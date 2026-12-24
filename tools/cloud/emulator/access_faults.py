@@ -8,6 +8,7 @@ FINGER   only a finger works it: a screen reader's double tap does nothing there
 CHOSEN   one of a row is lit, and the screen reader isn't told which
 CUT      words cut off: end = three dots, below = lines that don't fit, side = wider than its room, edge = under an edge
 SMALL    a button under 32 dp one way (Google asks for 48; those between are counted, not listed)
+REACH    a button half or more off the screen (or under its parent's edge) with nothing to scroll it into view
 FAINT    words with less than 3:1 between them and what is behind them (4.5:1 is Google's line for small words)
 
 Each fault is said once, with the first picture that shows it. A list to look at with the pictures, not a verdict.
@@ -22,6 +23,7 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 DP = 315 / 160.0
+WIDE = 1080 / DP            # the screen's narrow side in dp; a walk on another phone leaves access/dpwide.txt
 
 
 class V:
@@ -137,9 +139,16 @@ def lit(c):
 def faults(path, picture):
     global DP
     im = Image.open(picture).convert("RGB")
-    DP = 315 / 160.0 * min(im.size) / 1080              # some walks halve the screen's size and its density
-    vs = [v for v in front(read(path), im.width, im.height) if v.visible()]
+    DP = min(im.size) / WIDE              # some walks halve the screen's size and its density
+    every = front(read(path), im.width, im.height)
+    vs = [v for v in every if v.visible()]
     out, middling = [], 0
+    for v in every:
+        a, b, c, d = v.seen
+        c, d = min(c, im.width), min(d, im.height)
+        if v.press and v.able and v.w > 8 and v.h > 8 and v.said() and not v.unseen \
+                and not any(u.unseen or u.scrolls for u in v.ups()) and max(0, c - a) * max(0, d - b) < v.w * v.h / 2:
+            out.append(("REACH", v.id or v.cls, v.said()[:50], v))
     for v in vs:
         deaf = v.hidden or any(u.hidden for u in v.ups())
         page = v.w >= im.width * .95 and v.h >= im.height * .6
@@ -184,7 +193,10 @@ def faults(path, picture):
 
 
 def main():
+    global WIDE
     sys.stdout.reconfigure(encoding="utf-8")
+    if os.path.exists(sys.argv[1] + "/access/dpwide.txt"):
+        WIDE = float(open(sys.argv[1] + "/access/dpwide.txt").read())
     folder, kinds = sys.argv[1], [k.upper() for k in sys.argv[2:]]
     seen, count, mid = {}, collections.Counter(), 0
     for path in sorted(glob.glob(folder + "/access/*.xml")):
@@ -199,7 +211,7 @@ def main():
             if key not in seen:
                 seen[key] = (name, v.b, what)
                 count[kind] += 1
-    for kind in ("NONAME", "SIGN", "FINGER", "CHOSEN", "CUT", "SMALL", "FAINT"):
+    for kind in ("NONAME", "SIGN", "FINGER", "CHOSEN", "CUT", "REACH", "SMALL", "FAINT"):
         if kinds and kind not in kinds:
             continue
         print("== %s: %d" % (kind, count[kind]))

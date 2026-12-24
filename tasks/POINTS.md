@@ -1166,3 +1166,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 VOX-3a closed: a 7-minute clean-up shows its percentage and time left on the Note 9 (1402): -1
 - 2026-12-24 VOX-3f closed: the sound cards' icons, lit and unlit, Bleep and Before / After seen on the Note 9 (1402): -1
 - 2026-12-24 VOX-3d checked on the Note 9 (1402) and stays 1: the estimate and the time left are wrong: 0
+- 2026-12-24 Detect used hard (FOLD-1): faults proven on the emulator first, then fixed. No row was open for it: 0. Proposal for splitting FR1-detect (5 today, 24 by piece): [DETECT_REBUILD_ORDER](specs/DETECT_REBUILD_ORDER.md)

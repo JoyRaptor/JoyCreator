@@ -20,7 +20,8 @@ then delete the old one in the same change.
 | 8 | **The two settings pages** (Smart Detection, Motion Lab) | 820 | Already on FREE-1's list; use the settings rows everyone has. Do not count twice | 2 |
 | 9 | **The events list** | 880 | Nothing in the app opens it (checked today). Ask the owner whether to finish it or fold it into the gallery; do not rebuild it blind. Move its two extras' names (`EXTRA_OPEN_AT_MS`, `EXTRA_OPEN_PAUSED`), which the players read | 1 |
 
-Together 24 points. Pieces 1, 2 and 3 can each land alone with nothing visible changing. 4 waits for picks; 5 and 7 are safe
+Together 24 points. POINTS has one row for all of it today, FR1-detect at 5, which puts the settings pages and the finder first;
+this is a proposal to split it, for free1-screens to take or leave. Pieces 1, 2 and 3 can each land alone with nothing visible changing. 4 waits for picks; 5 and 7 are safe
 fillers. Pieces 1 and 2 touch the same files, so not at the same time.
 
 **Must never change by accident**

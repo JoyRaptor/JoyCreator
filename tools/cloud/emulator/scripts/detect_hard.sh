@@ -70,6 +70,20 @@ adb logcat -d | grep "MomentRepair" | tail -5 | cut -c1-200
 step 60 kept
 verdict "nothing lost by the kill" "$([ "$(sql "select count(*) from ai_event_snapshot")" -ge "$LOST" ] && echo yes)" "$LOST before, $(sql "select count(*) from ai_event_snapshot") after"
 
+echo "--- killed a dozen times, at any instant"
+for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    start_step feed
+    sleep "$((2 + k % 3)).$((k * 7 % 10))"
+    P=$(alive); [ -n "$P" ] && adb shell "kill -9 $P"
+    sleep 1
+done
+FILES=$(adb shell "find /sdcard/Android/data/$PKG/files/FadCam/Forensics/Snapshots -name '*.jpg' | wc -l" | tr -d '\r')
+echo "after the kills: $FILES pictures, $(sql "select count(*) from ai_event_snapshot") listed"
+adb logcat -c
+fresh_detect 25
+adb logcat -d | grep "MomentRepair" | tail -8 | cut -c1-220
+step 60 kept
+
 echo "--- hundreds, deleted at once"
 step 300 many --ei count 600
 adb logcat -c

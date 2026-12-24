@@ -157,3 +157,14 @@ tracks). Design page: [UI-Remote-fleet-and-second-camera-options](../design/UI-R
   sound. The angle tiles play side by side on top; tap one while it plays to cut to it. A "Cut" lane below collects
   the cuts, with the sound running under it. One undo per cut. The originals are never trimmed: re-cut any time.
 - **The switcher belongs to Studio, not the Remote screen.** It shows whenever the project holds a multi-angle take.
+
+## 12-24 Detect as someone really uses it
+Walks `detect_hard` and `storyboard_detect` on the emulator, with the app's own recorder and index fed what the detector would
+give them. Old code: 15 of 25 checks failed (1,745 moments for one stirring cat, 46 for 6 people, half pictures on a full phone,
+a renamed film's moments lost, deletions still on screen, nothing back in Detect from Trash) and Studio opened on a film that was
+gone. The same checks pass on the fixed code.
+- [x] Fixed: see the STATE row "Detect holds up in real use".
+- [ ] free1-screens: `digitalForensicsEventRecorder.onNextFile(...)` where a take moves to its next file (asked 12-24).
+- [ ] A real night on a phone. Nothing here was seen with a real camera.
+- [ ] One early walk left 1 of 681 pictures unlisted after a kill. Cause not found; if it returns, look for "MomentRepair: Not listed" in the log.
+- What to rebuild of FadCam's Detect, and in which order: [DETECT_REBUILD_ORDER](../specs/DETECT_REBUILD_ORDER.md).

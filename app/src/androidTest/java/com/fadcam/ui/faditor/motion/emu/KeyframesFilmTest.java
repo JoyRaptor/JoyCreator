@@ -129,7 +129,7 @@ public final class KeyframesFilmTest {
     }
 
     /** The project through Studio's own film export (in one piece: joining parts needs FFmpeg, which this emulator cannot run). */
-    private static File export(Context app, FaditorProject p) throws Exception {
+    static File export(Context app, FaditorProject p) throws Exception {
         HandlerThread thread = new HandlerThread("keyframes-export");
         thread.start();
         CountDownLatch done = new CountDownLatch(1);

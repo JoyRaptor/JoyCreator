@@ -109,7 +109,8 @@ final class TakeTrouble {
 
     /** One file of the take. */
     static final class Piece {
-        File file;
+        String name;
+        long bytes;
         int pictures, sounds;
         double pictureFrom, pictureTo, soundFrom, soundTo, pictureHole, soundHole;
 
@@ -117,7 +118,7 @@ final class TakeTrouble {
 
         @Override public String toString() {
             return String.format(Locale.US, "%s: %d pictures %.1f to %.1f s (hole %.1f), %d sounds %.1f to %.1f s (hole %.2f), %d kB",
-                    file.getName(), pictures, pictureFrom, pictureTo, pictureHole, sounds, soundFrom, soundTo, soundHole, file.length() / 1024);
+                    name, pictures, pictureFrom, pictureTo, pictureHole, sounds, soundFrom, soundTo, soundHole, bytes / 1024);
         }
     }
 
@@ -142,12 +143,19 @@ final class TakeTrouble {
     }
 
     private static Piece read(File f) {
+        return read(f.getName(), f.length(), x -> x.setDataSource(f.getAbsolutePath()));
+    }
+
+    interface Source { void into(MediaExtractor x) throws java.io.IOException; }
+
+    static Piece read(String name, long bytes, Source film) {
         Piece p = new Piece();
-        p.file = f;
+        p.name = name;
+        p.bytes = bytes;
         for (int i = 0; i < 2; i++) {
             MediaExtractor x = new MediaExtractor();
             try {
-                x.setDataSource(f.getAbsolutePath());
+                film.into(x);
                 if (i >= x.getTrackCount()) continue;
                 String mime = x.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
                 x.selectTrack(i);
@@ -172,7 +180,7 @@ final class TakeTrouble {
                     p.soundHole = hole;
                 }
             } catch (java.io.IOException e) {
-                Log.w(TAG, "does not open: " + f.getName());
+                Log.w(TAG, "does not open: " + name);
             } finally {
                 x.release();
             }

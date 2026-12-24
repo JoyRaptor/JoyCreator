@@ -11207,6 +11207,8 @@ if (sd.clip.hasVolumeKeyframes()) {
             return true;
         }
         lastTransitionTapSeam = -1;     // anything else in between: the next tap on a transition is a first one
+        // The tap's own seek selects the clip under the playhead; with a transition selected, a tap on a clip still chooses it.
+        final boolean transitionWasSelected = selectedTransitionIndex >= 0;
         Drag last = activeDrag;
         float scrolledX = x + scrollOffsetPx;
 
@@ -11353,12 +11355,12 @@ if (sd.clip.hasVolumeKeyframes()) {
                     } else if (marqueeListener != null && tappedSd != null && tappedSd.clipId != null
                             && marqueeListener.onThingTapped(tappedSd.clipId)) {
                         lastMasterTapClipId = null;     // kept together with others: they are all picked
-                    } else if (layerItemSelected()) {
+                    } else if (transitionWasSelected || layerItemSelected()) {
                         // Under a layer selection (a song, a text...) the film clip was only
                         // the fallback, never drawn as chosen: a tap CHOOSES it, and the layer
                         // item lets go, so one thing is selected. It used to toggle the hidden
                         // film selection OFF, or leave both selected (STU-4, 10-28).
-                        layerGestureController.clearSelection();
+                        if (layerItemSelected()) layerGestureController.clearSelection();
                         selectedIndex = downSegIndex;
                         invalidate();
                         if (listener != null) listener.onSegmentSelected(downSegIndex);

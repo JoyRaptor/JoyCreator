@@ -183,7 +183,7 @@ public class TransitionPreviewCardView extends View {
     @Override
     public void onVisibilityAggregated(boolean isVisible) {
         // Not only the window's: these cards wait in a closed bar for the whole time Studio is open, and moving there they
-        // had the phone draw every frame of a screen that stood still (12-24).
+        // had the phone work out every frame of a screen that stood still (12-24).
         super.onVisibilityAggregated(isVisible);
         if (isVisible) startAnim(); else stopAnim();
     }

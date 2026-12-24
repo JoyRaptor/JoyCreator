@@ -38,7 +38,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **291** |
 
 **Owner (needs the owner): 165 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 95.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 126.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -74,7 +74,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that begin a piece within the same two seconds, each deep inside a long MP3: up to 2.7 s late once in some minutes | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1tp | The emulator now and then draws a Lyric Flight look late or not at all in the paused preview, and the still loop's repeat over a black film (joy-creator without this work does the same, 12-24); lyrics matched on the Note 9 on the build before. Being looked at again there, seven cases (queued as 1449b) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, and 15 minutes with another app in front (queued as 1490 to 1492). A real phone with its screen off is the owner's one try: export something long, press the side button, come back later. The 15 minute film whose process is ended finished whole (1447) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
 ## JoyBrush (63)
@@ -1168,3 +1168,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 VOX-3d checked on the Note 9 (1402) and stays 1: the estimate and the time left are wrong: 0
 - 2026-12-24 Detect used hard (FOLD-1): faults proven on the emulator first, then fixed. No row was open for it: 0. Proposal for splitting FR1-detect (5 today, 24 by piece): [DETECT_REBUILD_ORDER](specs/DETECT_REBUILD_ORDER.md)
 - 2026-12-24 JoyBrush collage walk on the cloud phone (31 pass): ten photos, clip, blend, mask, merge and Undo, two distorts, leaving mid-job, reopen and export; a mirrored sideways photo on Android 7 and 8 fixed (test first). Points unchanged: found and closed the same day
+- 2026-12-24 STU-1tp: two faults, both the app's and both fixed. After a jump, a VisLab look's stars were numbered from the jump and flew at that moment's loudness (jumped against played: 10.5% of the picture different, now 0.09%); and a look drawn before its song's sound copy was ready stayed as in silence (3.87%, now 0.0%). Preview and film show the same stars. Stays 1 until the Note 9 has shown it: 0
+- 2026-12-24 found and fixed the same day: paused with no film, or past the film's end, a small picture stayed at an earlier moment after a jump, a scrub or Undo; the "3 marks" stepper lay on top of an open drawer, and its arrows were blue emoji on Samsung phones. The Note 9's look is queued (1503): 0

@@ -25,7 +25,7 @@ tap_text "Blank audio project" >/dev/null 2>&1 || { shot no_blank; echo "VERDICT
 settle 10
 adb shell pm enable com.android.documentsui >/dev/null 2>&1 || true
 tap_text "=Add" >/dev/null 2>&1; settle 3
-tap_text "Audio" >/dev/null 2>&1; settle 5
+tap_text "Music or sound" >/dev/null 2>&1; settle 5
 dump picker
 if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "p019_stereo" | grep -qv '^0$'; then
     tap_text "Show roots" >/dev/null 2>&1; settle 2
@@ -34,7 +34,7 @@ fi
 tap_text "p019_stereo" >/dev/null 2>&1 || { shot sound_not_found; echo "VERDICT FAIL setup: test sound not found"; exit 1; }
 settle 6
 # the first sound added asks when to analyse waveforms; answer it so it does not cover the export sheet
-tap_text "=Lazily" >/dev/null 2>&1 || tap_text "Lazily" >/dev/null 2>&1; settle 3
+tap_text "=When opened" >/dev/null 2>&1 || tap_text "When opened" >/dev/null 2>&1; settle 3
 shot project_with_sound
 
 # Wait for one export to finish (the Done screen), then list the files written since the marker.

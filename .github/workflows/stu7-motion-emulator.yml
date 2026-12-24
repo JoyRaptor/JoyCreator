@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), stillshade (StillHoldShadeTest, STU-8ab) or vislook (the order class's visualizer cases, STU-8o)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
         required: false
         default: all
       fault:
@@ -128,6 +128,10 @@ jobs:
 
       - name: Gradle (with caching)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          # Never saved from a run that failed: a "this file does not exist" remembered in an outage broke every later build
+          # (12-23). job.status is read again when the job ends. Branches only read the cache, as the action does by itself.
+          cache-read-only: ${{ job.status != 'success' || github.ref_name != github.event.repository.default_branch }}
 
       - name: Gradle settings for this runner
         run: |
@@ -144,10 +148,11 @@ jobs:
 
       - name: Build the debug app and its instrumented tests
         env:
-          X86: ${{ inputs.tests == 'screenturn' && '1' || '' }}
+          X86: ${{ contains(fromJSON('["screenturn","order","captionfade","pushslide","textlabtitle"]'), inputs.tests) && '1' || '' }}
         run: |
           # Android 13's emulator image has no ARM translation: the screen test's run builds x86_64 instead (in the
-          # runner's checkout only, as emulator.yml does).
+          # runner's checkout only, as emulator.yml does). So do the order cases (12-23): Android 11's translation died
+          # on an ARM instruction in the player (SIGILL in libndk_translation.so) before the first of them ended.
           if [ -n "$X86" ]; then
             sed -i 's/abiFilters += listOf("arm64-v8a")/abiFilters += listOf("x86_64")/; s/include("armeabi-v7a", "arm64-v8a")/include("x86_64")/' app/build.gradle.kts
           fi
@@ -166,7 +171,9 @@ jobs:
           # STU-8ac: "<tests>+swangle" boots on ANGLE over SwiftShader Vulkan instead of SwiftShader GL (the GL one
           # segfaults in its own worker threads in some Lyric Flight exports)
           GPU=swiftshader
-          case "$TESTS_IN" in *+swangle) GPU=swangle_indirect ;; esac
+          # vislook always: on SwiftShader GL it died in 5 runs (run 49821235311: core RenderThread sig11); on SwANGLE
+          # its 4 cases pass (run 49825979280)
+          case "$TESTS_IN" in *+swangle|vislook) GPU=swangle_indirect ;; esac
           echo "emulator gpu: $GPU"
           sudo chmod a+rw /dev/kvm
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-home"
@@ -196,6 +203,7 @@ jobs:
           adb -e shell settings put global window_animation_scale 0
           adb -e shell settings put global transition_animation_scale 0
           adb -e shell settings put global animator_duration_scale 0
+          adb -e shell settings put global hide_error_dialogs 1   # "Pixel Launcher is not responding" covered a dialog under test
           adb -e shell svc power stayon true
           adb -e shell input keyevent 82 || true
           echo "abi: $(adb -e shell getprop ro.product.cpu.abilist | tr -d '\r')"
@@ -235,11 +243,23 @@ jobs:
             entrance) CLASSES=com.fadcam.ui.faditor.motion.emu.TextEntranceParityTest ;;
             undo) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioUndoPreviewTest ;;
             drawertoggle) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioDrawerToggleUndoTest ;;
+            outside) CLASSES=com.fadcam.ui.faditor.motion.emu.OutsideWorldTest ;;
+            doors) CLASSES=com.fadcam.joyfolder.studio.OtherAppsDoorsTest ;;
+            longday) CLASSES=com.fadcam.ui.faditor.motion.emu.JoybotLongDayTest ;;
+            webcards) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioWebCardsTest ;;
             soundspeed) CLASSES=com.fadcam.ui.faditor.motion.emu.SoundSpeedExportTest ;;
             screenturn) CLASSES=com.fadcam.ui.faditor.motion.emu.ScreenTurnRecordingTest ;;
             framezoom) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFrameZoomTest ;;
             editbracket) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEditBracketTest ;;
+            relink) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioRelinkTest ;;
+            stripaside) CLASSES=com.fadcam.ui.faditor.motion.emu.FilmstripStepsAsideTest ;;
+            soundonly) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest ;;
+            sounddesk) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSoundDeskTest ;;
+            holds) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioHoldsTogetherTest ;;
+            flick) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFlickTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
+            pictureshade) CLASSES=com.fadcam.ui.faditor.motion.emu.PictureShadeTest,com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
+            speedframe) CLASSES=com.fadcam.ui.faditor.motion.emu.SpeedFrameTimingTest ;;
             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
             captionfade) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#anOutgoingClipsCaptionsFadeAcrossAnOverlap ;;
             snapfail) CLASSES=com.fadcam.ui.faditor.motion.emu.ExportSnapshotFailTest ;;

@@ -48,7 +48,7 @@ if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$NAME" | grep -qv '^0$'; then
 fi
 if python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "$NAME" | grep -qv '^0$'; then
     ok "the lobby shows a card for the look"
-    python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "VISLAB LOOK" | grep -qv '^0$' && ok "the card says VISLAB LOOK" || bad "the card does not say VISLAB LOOK"
+    python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "MUSICSCAPE LOOK" | grep -qv '^0$' && ok "the card says MUSICSCAPE LOOK" || bad "the card does not say MUSICSCAPE LOOK"
     F=$(ls -t "$OUT"/*.png | head -1)
     python3 - "$F" "$NAME" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
@@ -74,12 +74,12 @@ PY
         sleep 2; dump vislab
         TITLE=$(python3 - "$NAME" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-seen = False   # the room's title is the first text after the word "VisLab" in the top bar
+seen = False   # the room's title is the first text after the word "MusicScape" in the top bar
 for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
     t = n.get('text', '').strip()
     if not t: continue
     if seen: print(t); break
-    if t == 'VisLab': seen = True
+    if t == 'MusicScape': seen = True
 PY
 )
         [ "$TITLE" = "$NAME" ] && break
@@ -93,12 +93,12 @@ PY
     sleep 90; dump vislab_later; shot vislab_later
     LATER=$(python3 - <<'PY'
 import re, xml.etree.ElementTree as ET
-seen = False   # the room's title is the first text after the word "VisLab" in the top bar
+seen = False   # the room's title is the first text after the word "MusicScape" in the top bar
 for n in ET.parse('/tmp/ui.xml').getroot().iter('node'):
     t = n.get('text', '').strip()
     if not t: continue
     if seen: print(t); break
-    if t == 'VisLab': seen = True
+    if t == 'MusicScape': seen = True
 PY
 )
     adb logcat -d | grep -a "VisLabRoom\|VisLabSession" | tail -4

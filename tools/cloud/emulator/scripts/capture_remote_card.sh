@@ -28,12 +28,14 @@ if has remote_card_off "Allow location" || adb shell dumpsys activity activities
 if has remote_card_off "Cameras"; then say "PASS the lens row draws (Cameras)"; else say "FAIL no lens row (remote_card_off.png)"; fi
 if has remote_card_off "Trust this Wi-Fi"; then say "PASS the Trust this Wi-Fi tick box is there"; else say "FAIL no Trust this Wi-Fi tick box"; fi
 
+if has remote_card_off "Others on the same Wi-Fi could see what Remote sends"; then say "PASS says before the ring is tapped that others on the Wi-Fi could see it"; else say "FAIL does not say that others on the Wi-Fi could see it (remote_card_off.png)"; fi
 # The ring: on.
 tap_text "Turn Remote on" >/dev/null 2>&1; settle 8
 shot remote_card_on
 if has_soon remote_card_on "Turn Remote off"; then say "PASS the ring turned Remote on (now says Turn Remote off)"; else say "FAIL the ring did not turn Remote on (remote_card_on.png)"; fi
 if has remote_card_on "http://"; then say "PASS the address shows"; else say "FAIL no address (remote_card_on.png)"; fi
 if has remote_card_on "Pairing code"; then say "PASS the pairing code shows"; else say "FAIL no pairing code (remote_card_on.png)"; fi
+if has remote_card_on "Others on the same Wi-Fi could see what Remote sends"; then say "PASS still says it while Remote is on"; else say "FAIL does not say it while Remote is on (remote_card_on.png)"; fi
 say "LOOK the ring is three arcs (battery, storage, memory) around a cyan disc: read remote_card_on.png"
 
 # Trust: tick it.

@@ -160,7 +160,7 @@ shot player_delete_chat
 echo "after Delete: $(front)"
 settle 4
 shot player_delete
-if has player_delete "Recently deleted?"; then say "PASS Delete asks first, on the player"; else say "FAIL Delete did not ask (player_delete.png; front $(front))"; fi
+if has player_delete "to Trash?"; then say "PASS Delete asks first, on the player"; else say "FAIL Delete did not ask (player_delete.png; front $(front))"; fi
 tap_text "Cancel" >/dev/null 2>&1; settle 2
 adb shell ls "$REC/$NAME" >/dev/null 2>&1 && say "PASS cancelling keeps the video" || say "FAIL the video went after Cancel"
 

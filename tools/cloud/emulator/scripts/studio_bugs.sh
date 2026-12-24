@@ -51,7 +51,7 @@ settle 4
 if tap_text "Blank audio project" >/dev/null 2>&1; then
     settle 10
     tap_text "=Add" >/dev/null 2>&1; settle 3
-    tap_text "Audio" >/dev/null 2>&1; settle 5
+    tap_text "Music or sound" >/dev/null 2>&1; settle 5
     dump audio_picker
     if ! python3 "$HERE_LIB/uia.py" count /tmp/ui.xml "sound_only" | grep -qv '^0$'; then
         tap_text "Show roots" >/dev/null 2>&1; settle 2
@@ -59,8 +59,6 @@ if tap_text "Blank audio project" >/dev/null 2>&1; then
     fi
     tap_text "sound_only" >/dev/null 2>&1 || shot sound_not_found
     settle 6
-    # the "Analyze audio waveforms" question comes up a little after the sound lands: answer it when it does
-    for i in 1 2 3 4 5 6; do tap_text "Eagerly" >/dev/null 2>&1 && break; settle 2; done
     settle 6
     show sound_only_timeline
     dump sound_only_timeline

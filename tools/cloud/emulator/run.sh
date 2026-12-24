@@ -9,6 +9,8 @@ mkdir -p "$OUT"
 exec > >(tee "$OUT/run.log") 2>&1
 
 PKG=com.fadcam.beta
+# SH1-a: a Play build names its own package (cc.joycreator.app), written by the workflow beside the APK
+[ -s apk/pkg.txt ] && PKG=$(tr -d '\r\n ' < apk/pkg.txt)
 export PKG
 adb() { command timeout "${ADB_TIMEOUT:-60}" adb "$@"; }
 echo "profile=${EMU_PROFILE} script=${EMU_SCRIPT}"
@@ -26,6 +28,38 @@ adb shell wm size; adb shell wm density
 adb root >/dev/null 2>&1 || true
 sleep 3
 adb wait-for-device
+# The app's memory (12-23). The workflow asks for 512 MB, but now and then Android starts before the emulator has handed it
+# that setting, and every app on that boot gets the bare default of 16 MB: whatever such a run says is worthless (run
+# 51344008896: cut and copy "failed"). The setting can also arrive late and read well, so what Android's parent process
+# really got is measured (its heap is mapped at up to twice the limit). A short one is restarted with the setting in place.
+heap_mapped_mb() {
+    adb shell 'cat /proc/$(pidof zygote64 | cut -d" " -f1)/maps' 2>/dev/null | tr -d '\r' | python3 -c '
+import sys
+mb = 0
+for l in sys.stdin:
+    if "dalvik-main space" in l:
+        a, b = l.split()[0].split("-"); mb += (int(b, 16) - int(a, 16)) >> 20
+print(mb)'
+}
+restart_with_memory() {   # one shell call: the framework going down must not take the "start" with it
+    adb shell "setprop dalvik.vm.heapgrowthlimit $1; setprop dalvik.vm.heapsize $1; setprop sys.boot_completed 0; stop; start"
+    local i
+    for i in $(seq 1 60); do
+        [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && adb shell service check package | grep -q ': found' && break
+        sleep 3
+    done
+    sleep 15
+    adb shell wm dismiss-keyguard || true; adb shell input keyevent 82 || true; sleep 3
+}
+MAPPED=$(heap_mapped_mb)
+echo "app memory: heap mapped ${MAPPED:-0} MB, setting '$(adb shell getprop dalvik.vm.heapsize | tr -d '\r')'"
+if [ "${MAPPED:-0}" -gt 0 ] && [ "$MAPPED" -lt 400 ]; then
+    echo "app memory: far below a phone's; restarting Android with 512 MB"
+    restart_with_memory 512m
+    MAPPED=$(heap_mapped_mb)
+    echo "app memory: heap mapped ${MAPPED:-0} MB after the restart"
+    if [ "${MAPPED:-0}" -lt 400 ]; then echo "BAD EMULATOR: apps get too little memory, nothing was tested. Start the run again."; exit 1; fi
+fi
 # No system file picker, so the app's required "choose the Joy Creator folder" step is skipped (the app skips it on
 # a device with no folder picker). Harmless if the package is absent.
 adb shell pm disable-user --user 0 com.android.documentsui 2>&1 || true
@@ -56,7 +90,8 @@ for NAME in "${NAMES[@]}"; do
     echo "=== script $NAME ==="
     START=$(date +%s)
     code=0
-    timeout "${SCRIPT_TIMEOUT:-1200}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
+    own="$(sed -n 's/^# limit: \([0-9][0-9]*\).*/\1/p' "$SCRIPT" | head -1)"   # a long walk says so itself
+    timeout "${own:-${SCRIPT_TIMEOUT:-1200}}" bash -c ". '$HERE/lib.sh'; . '$SCRIPT'" || code=$?
     echo "script $NAME exit=$code after $(( $(date +%s) - START )) s"
     [ "$code" -ne 0 ] && FINAL=$code
     OUT="$OUT_BASE"; export OUT

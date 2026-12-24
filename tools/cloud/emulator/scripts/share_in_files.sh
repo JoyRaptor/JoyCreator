@@ -49,18 +49,18 @@ share_one() {
 echo "######## 1: a Joy Brush drawing"
 share_one "Dino walk.joybrush" application/octet-stream sharein_drawing
 echo "== top of the folder:"; adb shell "ls -p $F"
-tap_text "Open in Joy Brush" >/dev/null 2>&1; settle 8; shot sharein_drawing_opened
+tap_text "Open in JoyBrush" >/dev/null 2>&1; settle 8; shot sharein_drawing_opened
 adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
 
 echo "######## 2: a VisLab look"
 share_one "Neon sign.vis.json" application/json sharein_vislab
 echo "== Supplies/Looks:"; adb shell "ls $F/Supplies/Looks"
-tap_text "Open in VisLab" >/dev/null 2>&1; settle 8; shot sharein_vislab_opened
+tap_text "Open in MusicScape" >/dev/null 2>&1; settle 8; shot sharein_vislab_opened
 adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
 
 echo "######## 3: a TextLab look"
 share_one "Pink tube.text.json" application/json sharein_textlab
-tap_text "Open in TextLab" >/dev/null 2>&1; settle 8; shot sharein_textlab_opened
+tap_text "Open in TitleScreen" >/dev/null 2>&1; settle 8; shot sharein_textlab_opened
 adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity"
 
 echo "######## 4: a colour grade look (no room of its own)"

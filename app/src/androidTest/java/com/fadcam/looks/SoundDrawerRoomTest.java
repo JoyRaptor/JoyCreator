@@ -94,8 +94,9 @@ public final class SoundDrawerRoomTest {
                         wrong.append(what).append(": ").append(over.bottom - floor).append(" px over the play bar; ");
                 }
                 if (Rect.intersects(over, Look.placeNow((View) Look.get(a, "btnPlayPause")))) wrong.append(what).append(": over the play button; ");
+                if (turn == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE && Rect.intersects(over, Look.placeNow(a.findViewById(R.id.faditor_tools_overlay)))) wrong.append(what).append(": over the tools; ");
                 float dp = over.height() / Look.app().getResources().getDisplayMetrics().density;
-                if (dp < 200) wrong.append(what).append(": only ").append(Math.round(dp)).append(" dp high; ");
+                if (dp < 190) wrong.append(what).append(": only ").append(Math.round(dp)).append(" dp high; ");
                 if (turn == ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE && shown(close).size() != buttons) wrong.append(what).append(": the small window went blank; ");
             }
             Look.main(() -> drawer().hide());

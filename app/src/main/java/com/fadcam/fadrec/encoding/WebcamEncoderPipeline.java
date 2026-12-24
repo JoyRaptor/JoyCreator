@@ -80,8 +80,7 @@ public class WebcamEncoderPipeline {
     private int videoTrackIndex = -1;
     private int audioTrackIndex = -1;
     private volatile boolean muxerStarted = false;
-    /** Guards the muxer: both drain threads write to it and a rollover replaces it. */
-    private final Object muxerLock = new Object();
+    private final TakeFile file = new TakeFile();
     private final WebcamSegments.Switch<Output> segments = new WebcamSegments.Switch<>();
     private MediaFormat videoFormat;
     private MediaFormat audioFormat;
@@ -220,7 +219,7 @@ public class WebcamEncoderPipeline {
         }
     }
 
-    /** Finishes the current part and begins {@code next}; called under {@link #muxerLock}. */
+    /** Finishes the current part and begins {@code next}; called under {@link TakeFile#lock}. */
     private void changeOver(Output next) {
         try {
             muxer.stop();
@@ -414,10 +413,13 @@ public class WebcamEncoderPipeline {
             while (true) {
                 int idx = videoEncoder.dequeueOutputBuffer(bufferInfo, 0);
                 if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    synchronized (muxerLock) {
+                    file.lock.lock();
+                    try {
                         videoFormat = videoEncoder.getOutputFormat();
                         videoTrackIndex = muxer.addTrack(videoFormat);
                         tryStartMuxer();
+                    } finally {
+                        file.lock.unlock();
                     }
                 } else if (idx >= 0) {
                     ByteBuffer outputBuffer = videoEncoder.getOutputBuffer(idx);
@@ -435,10 +437,13 @@ public class WebcamEncoderPipeline {
                         bufferInfo.presentationTimeUs = at;
                         outputBuffer.position(bufferInfo.offset);
                         outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
-                        synchronized (muxerLock) {
+                        file.lock.lock();
+                        try {
                             Output next = segments.takeAt(whole);
                             if (next != null) changeOver(next);
                             if (muxerStarted) muxer.writeSampleData(videoTrackIndex, outputBuffer, bufferInfo);
+                        } finally {
+                            file.lock.unlock();
                         }
                     }
                     videoEncoder.releaseOutputBuffer(idx, false);
@@ -483,6 +488,10 @@ public class WebcamEncoderPipeline {
         });
     }
 
+    private void writeSound(ByteBuffer data, MediaCodec.BufferInfo info) {
+        if (muxerStarted) muxer.writeSampleData(audioTrackIndex, data, info);
+    }
+
     private void drainAudioEncoder(boolean endOfStream) {
         if (audioEncoder == null) {
             return;
@@ -502,10 +511,13 @@ public class WebcamEncoderPipeline {
         while (true) {
             int idx = audioEncoder.dequeueOutputBuffer(bufferInfo, 0);
             if (idx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                synchronized (muxerLock) {
+                file.lock.lock();
+                try {
                     audioFormat = audioEncoder.getOutputFormat();
                     audioTrackIndex = muxer.addTrack(audioFormat);
                     tryStartMuxer();
+                } finally {
+                    file.lock.unlock();
                 }
             } else if (idx >= 0) {
                 ByteBuffer outputBuffer = audioEncoder.getOutputBuffer(idx);
@@ -516,9 +528,7 @@ public class WebcamEncoderPipeline {
                     bufferInfo.presentationTimeUs = Math.max(0, bufferInfo.presentationTimeUs - soundRunUpUs);
                     outputBuffer.position(bufferInfo.offset);
                     outputBuffer.limit(bufferInfo.offset + bufferInfo.size);
-                    synchronized (muxerLock) {
-                        if (muxerStarted) muxer.writeSampleData(audioTrackIndex, outputBuffer, bufferInfo);
-                    }
+                    file.sound(outputBuffer, bufferInfo, this::writeSound);
                 }
                 audioEncoder.releaseOutputBuffer(idx, false);
                 if ((bufferInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
@@ -551,6 +561,7 @@ public class WebcamEncoderPipeline {
         drainVideoEncoder(true);
         if (enableAudio && audioEncoder != null) {
             drainAudioEncoder(true);
+            file.end(this::writeSound);
         }
         release();
         FLog.d(TAG, "Webcam recording stopped");

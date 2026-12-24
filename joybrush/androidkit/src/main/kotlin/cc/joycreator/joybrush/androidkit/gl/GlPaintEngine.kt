@@ -7294,9 +7294,7 @@ class GlPaintEngine(
         settleLift()
         requireLocalPaint()
         beforeLayerWrite?.invoke(layerId)
-        mediaTrace("JB.paint.begin") {
-            beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed, liquify = liquify)
-        }
+        beginStrokeBuffer(layerId, argb, opacity, accumulate, blend, tip, grain, smudge, tuft, watercolour, watercolourSeed, liquify = liquify)
         strokeClip = paintClip?.takeUnless { it.isEmpty }
     }
 

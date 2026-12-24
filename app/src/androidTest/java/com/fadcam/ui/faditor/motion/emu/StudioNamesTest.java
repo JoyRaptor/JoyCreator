@@ -72,7 +72,7 @@ public final class StudioNamesTest {
 
             arm(hatId);
             shot("asks");
-            check("Link asks with a bar", field(a, "linkPickBar") != null, "none");
+            check("Link asks with a bar", bar() != null, "none");
             press(a.getString(R.string.links_pick_bar_list_desc), 0);
             Thread.sleep(1500);
             shot("list");
@@ -100,7 +100,7 @@ public final class StudioNamesTest {
             check("the hat follows the hand", (bobId + "#pin1").equals(to), to);
             check("nothing moved", same(was, at()), "moved");
             check("linking is one step", undos() == steps + 2, undos() + " steps");
-            check("the bar is gone", field(a, "linkPickBar") == null, "still there");
+            check("the bar is gone", bar() == null, "still there");
 
             // The pin goes: the hat stays where it is, and one Undo brings both back.
             onMain(() -> {
@@ -125,7 +125,7 @@ public final class StudioNamesTest {
             Thread.sleep(700);
             back();
             Thread.sleep(700);
-            check("Back means never mind", field(a, "linkPickBar") == null && !a.isFinishing(), "still asking");
+            check("Back means never mind", bar() == null && !a.isFinishing(), "still asking");
 
             onMain(() -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             Thread.sleep(4000);
@@ -185,6 +185,14 @@ public final class StudioNamesTest {
     private void undo() throws Exception {
         onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
         Thread.sleep(1200);
+    }
+
+    private Object bar() {
+        try {
+            Field f = FaditorEditorActivity.class.getDeclaredField("linkPickBar");
+            f.setAccessible(true);
+            return f.get(a);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
     }
 
     private void put(String name, Object v) {

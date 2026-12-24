@@ -41,19 +41,36 @@ public final class LinkPickBar extends LinearLayout {
         addView(no);
     }
 
-    /** Along the top of the picture, in the editor's own frame: the picture may be zoomed, and this must not be. */
+    /**
+     * Along the top of the picture, in the editor's own frame: the picture may be zoomed, and this must not be. It goes
+     * along when the picture gets another place or size (the phone turned, a drawer opened).
+     */
     public void showOver(@NonNull FrameLayout editor, @NonNull View picture) {
-        Context c = getContext();
+        setElevation(SheetKit.dp(getContext(), 13));
+        editor.addView(this, new FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT));
+        place(editor, picture);
+        View.OnLayoutChangeListener moved = (v, l, t, r, b, ol, ot, or, ob) -> post(() -> place(editor, picture));
+        picture.addOnLayoutChangeListener(moved);
+        addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(@NonNull View v) { }
+            @Override public void onViewDetachedFromWindow(@NonNull View v) { picture.removeOnLayoutChangeListener(moved); }
+        });
+    }
+
+    private void place(FrameLayout editor, View picture) {
+        if (getParent() != editor || !(picture.getParent() instanceof View)) return;
         int[] in = new int[2], at = new int[2];
         editor.getLocationInWindow(in);
         ((View) picture.getParent()).getLocationInWindow(at);
-        int side = SheetKit.dp(c, 8);
-        int w = Math.min(picture.getWidth() - 2 * side, SheetKit.dp(c, 400));
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.START);
-        lp.leftMargin = at[0] - in[0] + picture.getLeft() + (picture.getWidth() - w) / 2;
-        lp.topMargin = Math.max(0, at[1] - in[1] + picture.getTop()) + side;
-        setElevation(SheetKit.dp(c, 13));
-        editor.addView(this, lp);
+        int side = SheetKit.dp(getContext(), 8);
+        int w = Math.min(picture.getWidth() - 2 * side, SheetKit.dp(getContext(), 400));
+        int left = at[0] - in[0] + picture.getLeft() + (picture.getWidth() - w) / 2;
+        int top = Math.max(0, at[1] - in[1] + picture.getTop()) + side;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
+        if (lp.width == w && lp.leftMargin == left && lp.topMargin == top) return;
+        lp.width = w;
+        lp.leftMargin = left;
+        lp.topMargin = top;
+        setLayoutParams(lp);
     }
 }

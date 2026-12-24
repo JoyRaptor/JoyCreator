@@ -44765,6 +44765,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         View editorRoot = findViewById(R.id.editor_root);
         if (child == null || playerContainer == null || editorRoot == null
                 || !(editorRoot.getParent() instanceof FrameLayout)) return;
+        dismissGestureCoachMark();      // the first-time tip stands in the same place
         linkPickBar = new com.fadcam.ui.faditor.links.LinkPickBar(this, linkName(child), this::showLinkList,
                 () -> { if (linkTool != null) linkTool.disarm(); });
         linkPickBar.showOver((FrameLayout) editorRoot.getParent(), playerContainer);

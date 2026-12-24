@@ -124,15 +124,22 @@ def first():
 def main_job(module, walk):
     """A room's main job as its own walk does it (spfirst, mtfirst), each step with what a screen reader is told."""
     import importlib
+    import jbfirst
     m = importlib.import_module(module)
-    find = m.find
+    find = j.find
 
     def seen_on_screen(words, nodes=None, exact=False):
-        """A room's name past the edge is in the list but not under a finger: with big text most of them are."""
-        w, h = j.size_now if getattr(j, "size_now", None) else (1080, 2220)
-        nodes = [n for n in (nodes if nodes is not None else j.ui()) if 0 < n.cx < w and 0 < n.cy < h]
-        return find(words, nodes, exact)
-    m.find = seen_on_screen
+        """With big text a room's name is often half past the edge: only what shows counts, and that is where to press."""
+        w, h = getattr(j, "size_now", None) or (1080, 2220)
+        shown = []
+        for n in (nodes if nodes is not None else j.ui()):
+            a, b = max(0, n.b[0]), min(w, n.b[2])
+            if b - a > w // 12 or (0 < n.cx < w and 0 < n.cy < h):
+                if b > a:
+                    n.b = (a, n.b[1], b, n.b[3])
+                shown.append(n)
+        return find(words, shown, exact)
+    m.find = jbfirst.find = seen_on_screen
     getattr(m, "walk_" + walk)()
 
 

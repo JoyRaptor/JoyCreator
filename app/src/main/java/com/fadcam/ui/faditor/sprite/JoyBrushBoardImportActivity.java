@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import com.fadcam.ui.dialogkit.DialogKind;
+import cc.joycreator.joybrush.android.handoff.StudioPaper;
 
 /**
  * Internal receiver: make the existing SpriteLab/Studio model durable before opening either editor.
@@ -123,7 +124,8 @@ public final class JoyBrushBoardImportActivity extends Activity {
             if(!stage.getParentFile().equals(getCacheDir().getCanonicalFile()) || !stage.getName().startsWith("jb-board-export-"))
                 throw new IllegalArgumentException("Invalid board bundle");
             ownsStage=true;
-            File[] files=stage.listFiles();
+            File onPaper=onPaperIn(stage);
+            File[] files=stage.listFiles((dir,n) -> !n.endsWith(StudioPaper.ON_PAPER));
             if(files == null || files.length != 1 || !files[0].getName().endsWith(".png")) throw new IllegalArgumentException("Incomplete board picture");
             File png=files[0];
             android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
@@ -134,12 +136,22 @@ public final class JoyBrushBoardImportActivity extends Activity {
             final FaditorProject existing=targetId == null ? null : storage.load(targetId);
             if(targetId != null && existing == null) throw new IllegalStateException("That project could not be opened");
             final String projectId;
+            // Which of the two goes in: a choice made by hand, else by whether there is a film or picture to go over.
+            final boolean papered=onPaper != null && StudioPaper.onPaper(getIntent().getStringExtra(StudioPaper.EXTRA_PICK),somethingUnder(existing,null));
+            final File shown=papered ? onPaper : png;
+            final File other=onPaper == null ? null : papered ? png : onPaper;
+            Uri shownUri=null, otherUri=null;
             if(existing != null) {
                 // Pictures left here by earlier sends have been copied into their projects long since.
                 File[] old=getCacheDir().listFiles((dir,n) -> n.startsWith("jb-board-image-") && n.endsWith(".png"));
                 if(old != null) for(File f: old) if(System.currentTimeMillis()-f.lastModified() > 24L*60*60*1000) f.delete();
                 File keep=new File(getCacheDir(),"jb-board-image-"+UUID.randomUUID()+".png");
-                copySynced(png,keep);
+                copySynced(shown,keep);
+                if(other != null) {
+                    File second=new File(getCacheDir(),"jb-board-image-"+UUID.randomUUID()+".png");
+                    copySynced(other,second);
+                    shownUri=Uri.fromFile(keep); otherUri=Uri.fromFile(second);
+                }
                 // W1-P027: back from painting one picture layer, it takes that picture's place (the editor checks it is
                 // still there, else adds it as a layer); otherwise a new layer as before.
                 if(returnItem != null && existing.getId().equals(returnTo))
@@ -153,7 +165,12 @@ public final class JoyBrushBoardImportActivity extends Activity {
                 File assets=new File(projectDir,"assets");
                 if(!assets.isDirectory() && !assets.mkdirs()) throw new IllegalStateException("Could not create board assets");
                 File picture=new File(assets,"picture-"+UUID.randomUUID()+".png");
-                copySynced(png,picture);
+                copySynced(shown,picture);
+                if(other != null) {
+                    File second=new File(assets,"picture-"+UUID.randomUUID()+".png");
+                    copySynced(other,second);
+                    shownUri=Uri.fromFile(picture); otherUri=Uri.fromFile(second);
+                }
                 Clip clip=new Clip(Uri.fromFile(picture),STILL_MS);
                 clip.setImageClip(true); clip.setAudioMuted(true); clip.setDisplayName(name);
                 project.getTimeline().addClip(clip);
@@ -164,6 +181,7 @@ public final class JoyBrushBoardImportActivity extends Activity {
                 projectId=project.getId();
                 ownProject=null;
             }
+            if(otherUri != null) com.fadcam.ui.faditor.ai.AIChatState.putPaperChoice(projectId,shownUri.toString(),otherUri.toString(),papered);
             final Intent intent=new Intent(this,FaditorEditorActivity.class).putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID,projectId);
             // DOOR-4: going back, the editor that opened JoyBrush is still underneath: bring it forward (JoyBrush closes)
             // rather than open a second editor on the same project over it.
@@ -185,6 +203,19 @@ public final class JoyBrushBoardImportActivity extends Activity {
             if(ownProject != null) deleteOwned(ownProject);
         }
     }
+    private static File onPaperIn(File stage) {
+        File[] found=stage.listFiles((dir,n) -> n.endsWith(StudioPaper.ON_PAPER));
+        return found == null || found.length != 1 ? null : found[0];
+    }
+    /** Is there a film or a picture in the project for the drawing to go over? The black this receiver lays is none. */
+    private static boolean somethingUnder(FaditorProject project,String sheetId) {
+        if(project == null) return false;
+        Timeline t=project.getTimeline();
+        for(int i=0;i<t.getClipCount();i++) if(!"Canvas".equals(t.getClip(i).getDisplayName())) return true;
+        for(com.fadcam.ui.faditor.model.TextOverlayItem o: t.getTextOverlays()) if(o.isImage()) return true;
+        for(SpriteOverlayItem o: t.getSpriteOverlays()) if(sheetId == null || !sheetId.equals(o.getSheetId())) return true;
+        return false;
+    }
     private static void copySynced(File from,File to) throws java.io.IOException {
         try(FileInputStream in=new FileInputStream(from);FileOutputStream out=new FileOutputStream(to)) {
             byte[] buffer=new byte[65536]; int n; while((n=in.read(buffer)) != -1) out.write(buffer,0,n);
@@ -204,7 +235,8 @@ public final class JoyBrushBoardImportActivity extends Activity {
             if(!stage.getParentFile().equals(getCacheDir().getCanonicalFile()) || !stage.getName().startsWith("jb-board-export-"))
                 throw new IllegalArgumentException("Invalid board bundle");
             ownsStage=true;
-            File[] files=stage.listFiles();
+            File onPaper=onPaperIn(stage);
+            File[] files=stage.listFiles((dir,n) -> !n.endsWith(StudioPaper.ON_PAPER));
             if(files == null || files.length != 2) throw new IllegalArgumentException("Incomplete board bundle");
             File png=null,sidecar=null;
             for(File f: files) {
@@ -226,6 +258,11 @@ public final class JoyBrushBoardImportActivity extends Activity {
             // adds nothing, a changed picture updates its sheet in place (never a second copy of the file or layer).
             BoardAttachPlan.Resend resend=null;
             SpriteSheet heldSheet=null;
+            // Which of the two goes in: a choice made by hand, else by whether there is a film or picture to go over.
+            final boolean papered=studio && onPaper != null && StudioPaper.onPaper(getIntent().getStringExtra(StudioPaper.EXTRA_PICK),
+                    somethingUnder(existing,metadata.has("id") ? metadata.get("id").getAsString() : null));
+            final File otherSheet=!studio || onPaper == null ? null : papered ? png : onPaper;
+            if(papered) png=onPaper;
             if(existing != null) {
                 java.util.Map<String,String> prints=new java.util.HashMap<>();
                 for(SpriteSheet s: existing.getSpriteSheets()) prints.put(s.getId(),printOf(s.getSheetUri()));
@@ -304,7 +341,13 @@ public final class JoyBrushBoardImportActivity extends Activity {
                 project.getTimeline().addSpriteOverlay(item);
                 arriving=item.getId();
             }
+            File second=null;
+            if(otherSheet != null) {
+                second=new File(assets,"sheet-"+UUID.randomUUID()+".png");
+                copySynced(otherSheet,second);
+            }
             if(!storage.save(project)) throw new IllegalStateException("The board project could not be saved");
+            if(second != null) com.fadcam.ui.faditor.ai.AIChatState.putPaperChoice(project.getId(),sheet.getSheetUri(),Uri.fromFile(second).toString(),papered);
             // Loading the saved model proves IDs and asset registration before launching the editor.
             FaditorProject saved=storage.load(project.getId());
             if(saved == null || saved.spriteSheetById(sheet.getId()) == null) throw new IllegalStateException("The saved board could not be reopened");

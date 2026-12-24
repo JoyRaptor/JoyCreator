@@ -250,6 +250,21 @@ public class AIChatState {
         return l == null ? new java.util.ArrayList<>() : l;
     }
 
+    // ── A drawing just sent from JoyBrush, with its other version: see-through or on its paper ──
+    private static final java.util.Map<String, java.util.List<String[]>> PAPER_CHOICES = new java.util.HashMap<>();
+
+    public static synchronized void putPaperChoice(String projectId, String shown, String other, boolean onPaper) {
+        java.util.List<String[]> l = PAPER_CHOICES.get(projectId);
+        if (l == null) PAPER_CHOICES.put(projectId, l = new java.util.ArrayList<>());
+        l.add(new String[]{shown, other, onPaper ? "1" : ""});
+    }
+
+    /** Each {shown uri, other uri, "1" when the shown one is on paper}. */
+    public static synchronized java.util.List<String[]> takePaperChoices(String projectId) {
+        java.util.List<String[]> l = PAPER_CHOICES.remove(projectId);
+        return l == null ? new java.util.ArrayList<>() : l;
+    }
+
     // ── W1-P027: a picture painted in JoyBrush coming back IN PLACE OF the picture layer it was painted from ──
     private static final java.util.Map<String, java.util.List<String[]>> PICTURE_REPLACES = new java.util.HashMap<>();
 

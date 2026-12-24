@@ -227,6 +227,29 @@ public final class LivePage extends LinearLayout {
         v.setClipToOutline(true);
     }
 
+    public static float corner(@NonNull Context c) {
+        return SheetKit.dp(c, CORNER_DP);
+    }
+
+    /** What a film leaves out is shown this strong: as Studio shows what hangs over its canvas. */
+    public static final int CUT_ALPHA = com.fadcam.ui.faditor.overlay.TextOverlayLayer.OVERHANG_ALPHA;
+
+    /** The page's print as it lies behind {@code on}, a view on the stage. */
+    public static void print(@NonNull View on, @NonNull Canvas canvas) {
+        int x = 0, y = 0;
+        View v = on;
+        while (!(v instanceof LivePage)) {
+            x += v.getLeft();
+            y += v.getTop();
+            if (!(v.getParent() instanceof View)) return;
+            v = (View) v.getParent();
+        }
+        canvas.save();
+        canvas.translate(-x, -y);
+        ((LivePage) v).print(canvas);
+        canvas.restore();
+    }
+
     /** The same, on the part {@code seen} of a view larger than what shows of it. */
     public static void round(@NonNull View v, @NonNull Rect seen) {
         int r = SheetKit.dp(v.getContext(), CORNER_DP);
@@ -262,6 +285,10 @@ public final class LivePage extends LinearLayout {
     /** The print runs from edge to edge behind the picture, as on Studio's canvas; never behind the choices. */
     @Override protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
+        print(canvas);
+    }
+
+    private void print(Canvas canvas) {
         boolean wide = halves.getOrientation() == HORIZONTAL;
         int w = wide ? stage.getRight() + dp(4) : getWidth(), h = wide ? halves.getHeight() : stage.getBottom() + dp(6);
         if (w <= 0 || h <= 0) return;

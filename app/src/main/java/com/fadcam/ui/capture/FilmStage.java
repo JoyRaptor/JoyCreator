@@ -59,6 +59,8 @@ final class FilmStage implements FilmLook.Host {
     private final TextureView big, second;
     /** The dark film under each live picture: while a camera opens, no print shows through it. */
     private final View bigFilm, secondFilm;
+    /** Fades what the camera sees and the film leaves out. */
+    private final CutVeil veil;
     /** The part of the big picture that shows: all of it, or the stamp's corner close up. */
     private final Rect seen = new Rect();
     private final LinearLayout words, twoNames;
@@ -81,6 +83,7 @@ final class FilmStage implements FilmLook.Host {
         prefs = SharedPreferencesManager.getInstance(c);
 
         bigFilm = film(c);
+        bigFilm.setId(R.id.camera_page_film);
         s.addView(bigFilm);
         secondFilm = film(c);
         secondFilm.setVisibility(View.GONE);
@@ -89,6 +92,10 @@ final class FilmStage implements FilmLook.Host {
         big.setId(R.id.camera_page_picture);
         LivePage.round(big, seen);
         s.addView(big);
+        veil = new CutVeil(c);
+        veil.setId(R.id.camera_page_veil);
+        veil.setVisibility(View.GONE);
+        s.addView(veil);
         second = new TextureView(c);
         second.setId(R.id.camera_page_second);
         LivePage.round(second);
@@ -195,9 +202,9 @@ final class FilmStage implements FilmLook.Host {
         boolean two = FilmLook.twoFiles(prefs);
         int half = two ? (w - dp(4)) / 2 : w;
         int screen = window().getDefaultDisplay().getRotation() * 90;
-        int[] f = film.seen(screen);
-        float fit = Math.min(half / (float) f[0], h / (float) f[1]);
-        int fw = Math.round(f[0] * fit), fh = Math.round(f[1] * fit);
+        int[] f = film.seen(screen), all = stamp ? f : film.all(screen);
+        float fit = Math.min(half / (float) all[0], h / (float) all[1]);
+        int fw = Math.round(f[0] * fit), fh = Math.round(f[1] * fit), aw = Math.round(all[0] * fit), ah = Math.round(all[1] * fit);
         if (close && !two) {
             // The words are a fiftieth of the film's width tall, in the corner that is its upper left.
             float k = Math.max(1f, 1.6f * w / (film.turned(screen) % 180 == 0 ? fw : fh));
@@ -210,14 +217,17 @@ final class FilmStage implements FilmLook.Host {
             lay(big, fw, fh, right ? w - sideX - fw : sideX, low ? h - sideY - fh : sideY);
             lay(bigFilm, sw, sh, right ? w - sideX - sw : sideX, low ? h - sideY - sh : sideY);
         } else {
-            show(0, 0, fw, fh);
-            lay(big, fw, fh, (half - fw) / 2, (h - fh) / 2);
-            lay(bigFilm, fw, fh, (half - fw) / 2, (h - fh) / 2);
+            show(0, 0, aw, ah);
+            int x = (half - aw) / 2, y = (h - ah) / 2, fx = (half - fw) / 2, fy = (h - fh) / 2;
+            lay(big, aw, ah, x, y);
+            lay(bigFilm, fw, fh, fx, fy);
+            veil.around(x, y, x + aw, y + ah, fx, fy, fx + fw, fy + fh);
         }
         twoNames.setVisibility(two ? View.VISIBLE : View.GONE);
         // With words in its place an old picture says nothing. One that never drew must stay, or it never starts.
         boolean told = words.getVisibility() == View.VISIBLE;
         big.setVisibility(told && big.isAvailable() ? View.INVISIBLE : View.VISIBLE);
+        veil.setVisibility(!two && (aw - fw > 2 || ah - fh > 2) ? big.getVisibility() : View.GONE);
         second.setVisibility(!two ? View.GONE : told && second.isAvailable() ? View.INVISIBLE : View.VISIBLE);
         secondFilm.setVisibility(two ? View.VISIBLE : View.GONE);
         if (!two) return;

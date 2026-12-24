@@ -90,6 +90,7 @@ public class ScreenPageTest extends HoverCase {
         until("and auto", 3000, () -> prefs.getScreenRecordingBitrate() == 0);
 
         film("full_hd", R.id.screen_page_quality, "FHD");
+        film("full_hd_fit", R.id.screen_page_quality, "FHD", R.id.screen_page_fit);
         film("half", R.id.screen_page_quality, "½");
         prefs.setScreenRecordingOrientation("landscape");     // set on the old page: the film still plays as the screen was
         film("forced_sideways", R.id.screen_page_quality, "½");
@@ -110,9 +111,24 @@ public class ScreenPageTest extends HoverCase {
     }
 
     private void film(String what, int setting, String choice) throws Exception {
+        film(what, setting, choice, "FHD".equals(choice) ? R.id.screen_page_fill : 0);
+    }
+
+    /** @param fillOrFit the card to tap, for a size of another shape than the screen */
+    private void film(String what, int setting, String choice, int fillOrFit) throws Exception {
         if (!shown(byId(R.id.screen_page))) page();
         open(setting);
         chip(choice);
+        if (fillOrFit != 0) {
+            View card = byId(fillOrFit);
+            main(() -> card.requestRectangleOnScreen(new android.graphics.Rect(0, 0, card.getWidth(), card.getHeight()), true));
+            sleep(400);
+            tap(byId(fillOrFit));
+            until("the card is chosen", 4000, () -> byId(fillOrFit).isSelected());
+            assertEquals("and kept", fillOrFit == R.id.screen_page_fill, prefs.isScreenFilmFill());
+        } else {
+            assertTrue("the screen's own shape needs no choice", !shown(byId(R.id.screen_page_fill)));
+        }
         sleep(1200);
         rig.shot("screen_3_" + what);
         String said = main(() -> ((TextView) byId(R.id.screen_page_said)).getText().toString());
@@ -149,6 +165,8 @@ public class ScreenPageTest extends HoverCase {
         Log.i("ScreenPage", what + ": the page says " + said + ", the film is " + is + ", the screen " + screen.getWidth() + "x" + screen.getHeight());
         if (!said.startsWith(is)) wrong.add(what + ": the page says " + said + ", the film is " + is);
         boolean bars = said.contains("black");
+        assertEquals("Fill says what is cut, Fit what is black: " + said, fillOrFit == R.id.screen_page_fill, said.contains("cut at"));
+        assertEquals("only Fit leaves black", fillOrFit == R.id.screen_page_fit, bars);
         float film = saved.getWidth() / (float) saved.getHeight(), phone = screen.getWidth() / (float) screen.getHeight();
         boolean sides = film > phone;
         boolean black = sides ? black(saved, saved.getWidth() / 50, saved.getHeight() / 4) : black(saved, saved.getWidth() / 2, saved.getHeight() / 100);

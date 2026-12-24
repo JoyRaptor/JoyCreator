@@ -4,6 +4,10 @@
     <item name="livepage_back" type="id" />
     <item name="livepage_stage" type="id" />
     <item name="livepage_joybot" type="id" />
+    <item name="screen_page_fill" type="id" />
+    <item name="screen_page_fit" type="id" />
+    <item name="camera_page_film" type="id" />
+    <item name="camera_page_veil" type="id" />
     <item name="camera_page" type="id" />
     <item name="camera_page_picture" type="id" />
     <item name="camera_page_second" type="id" />
@@ -94,7 +98,8 @@
     <string name="camera_page_shape_full">Fills this phone\'s screen from edge to edge.</string>
     <string name="camera_page_shape_odd">A shape only this camera has.</string>
     <string name="camera_page_whole">You get all the camera sees.</string>
-    <string name="camera_page_cut">It is cut from the middle: %1$d%% of what the camera sees.</string>
+    <string name="camera_page_cut">The faded parts are cut off. You keep the middle: %1$d%% of what the camera sees.</string>
+    <string name="camera_page_cut_both">It is cut from the middle: %1$d%% of what the camera sees.</string>
     <string name="camera_page_way">Way up</string>
     <string name="camera_page_upright">Upright</string>
     <string name="camera_page_sideways">Sideways</string>
@@ -209,12 +214,21 @@
     <string name="screen_page_yours">Your screen</string>
     <string name="screen_page_numbers">%1$d × %2$d</string>
     <string name="screen_page_take">Recording now. What you pick is for the next one.</string>
+    <string name="screen_page_cut_sides">cut at the sides, %1$d%% stays</string>
+    <string name="screen_page_cut_ends">cut at the top and bottom, %1$d%% stays</string>
+    <string name="screen_page_fill">Fill</string>
+    <string name="screen_page_fill_hint">Edge to edge. What doesn\'t fit is cut off.</string>
+    <string name="screen_page_fill_about">Fill the film; what does not fit is cut off</string>
+    <string name="screen_page_fit">Fit</string>
+    <string name="screen_page_fit_hint">All of your screen, with black around it.</string>
+    <string name="screen_page_fit_about">Fit all of the screen in the film, with black around it</string>
+    <string name="screen_page_other_cut">The shape of TVs and YouTube. Your screen has another shape: the faded parts are cut off, and %1$d%% stays.</string>
     <string name="screen_page_bars_sides">black at the sides</string>
     <string name="screen_page_bars_ends">black above and below</string>
     <string name="screen_page_size">Size</string>
     <string name="screen_page_whole">Whole screen</string>
     <string name="screen_page_whole_hint">Every dot of your screen, edge to edge. The sharpest, and the biggest files.</string>
-    <string name="screen_page_part_hint">Your screen\'s own shape, smaller. Smaller files, no black edges.</string>
+    <string name="screen_page_part_hint">Your screen\'s own shape, smaller. Smaller files, and nothing is cut off.</string>
     <string name="screen_page_other_hint">The shape of TVs and YouTube. Your screen has another shape, so the rest stays black.</string>
     <string name="screen_page_rate_60">Smooth, for games and scrolling.</string>
     <string name="screen_page_rate_30">Fine for showing how something works. Smaller files.</string>

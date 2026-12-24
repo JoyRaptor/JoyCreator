@@ -1103,6 +1103,7 @@ public class RecordingService extends Service {
             recordingState = RecordingState.NONE;
             sensesForPicture = intent.getBooleanExtra(EXTRA_STAMP_SENSES, false);
             if (sensesForPicture) startStampSenses();
+            allForPicture = intent.getBooleanExtra(EXTRA_SHOW_ALL, false);
             ensurePreviewOnlyGlPipeline();
             openCamera();
             broadcastOnPreviewOnlyStarted();
@@ -3160,6 +3161,9 @@ public class RecordingService extends Service {
 
     /** An idle picture asked for with this shows the whole stamp, its speed, compass, noise and weather too. */
     public static final String EXTRA_STAMP_SENSES = "STAMP_SENSES";
+    /** The picture before a take shows all the camera sees, with the film in the middle of it. */
+    public static final String EXTRA_SHOW_ALL = "SHOW_ALL";
+    private boolean allForPicture;
     private boolean sensesForPicture;
 
     private boolean stampNeedsPlace() {
@@ -4111,6 +4115,9 @@ public class RecordingService extends Service {
     private Size cameraSizeForFilm(@Nullable String cameraId) {
         Size film = new Size(glRecordingPipeline.getVideoWidth(), glRecordingPipeline.getVideoHeight());
         Size draws = com.fadcam.media.CameraSizes.fit(this, cameraId, film.getWidth(), film.getHeight());
+        boolean all = previewOnlyActive && allForPicture;       // never while filming: the film's own size is the sharpest
+        if (all) draws = com.fadcam.media.CameraSizes.all(this, cameraId, draws);
+        glRecordingPipeline.setShowAll(all);
         glRecordingPipeline.setCameraSize(draws.getWidth(), draws.getHeight());
         return draws;
     }

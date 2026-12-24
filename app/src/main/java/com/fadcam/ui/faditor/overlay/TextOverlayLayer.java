@@ -486,7 +486,7 @@ public class TextOverlayLayer extends FrameLayout {
      * costs the second draw. Never exported — the export path has no canvas to
      * overhang, exactly as the rendered frame has no area outside the canvas.</p>
      */
-    private static final int OVERHANG_ALPHA = 128; // half-transparent overhang
+    public static final int OVERHANG_ALPHA = 128; // half-transparent overhang
 
     @Override
     protected void dispatchDraw(@NonNull android.graphics.Canvas canvas) {

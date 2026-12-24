@@ -493,6 +493,11 @@ public final class PrompterView extends View {
         if (listener != null) listener.onSettled(progress());
     }
 
+    /** The ticker is dragged sideways: such a drag is the words', never a change of room (MainActivity asks first). */
+    public boolean goesSideways() {
+        return shape == Prompter.Shape.TICKER && page != null;
+    }
+
     // ── the finger (DOC-1q): scrub with momentum, fling sets the speed ─────────
 
     @SuppressLint("ClickableViewAccessibility")

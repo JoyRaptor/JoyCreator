@@ -85,6 +85,12 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             if (!fm.isStateSaved()) fm.popBackStackImmediate(null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
             hideOverlayIfNoFragments();
             switchFragment(0, true);
+            // Capture was already the page under the Library: nothing tells it that it is back, so it is told here
+            getWindow().getDecorView().post(() -> {
+                for (androidx.fragment.app.Fragment f : fm.getFragments()) {
+                    if (f instanceof com.fadcam.ui.capture.CaptureFragment) ((com.fadcam.ui.capture.CaptureFragment) f).filmAsked();
+                }
+            });
         });
     }
 
@@ -1045,6 +1051,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             if (current instanceof com.google.android.material.chip.ChipGroup) return true;
             if (current instanceof BottomNavigationView) return true;
             if (current.getId() == R.id.capture_both_box) return true;
+            if (current instanceof com.fadcam.ui.capture.prompter.PrompterView
+                    && ((com.fadcam.ui.capture.prompter.PrompterView) current).goesSideways()) return true;
             if (current.getId() == R.id.textureView || current.getId() == R.id.fullscreenTextureView) return true;
             if (current instanceof RecyclerView) {
                 RecyclerView rv = (RecyclerView) current;

@@ -464,13 +464,13 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         else enter();
     }
 
-    /** DOC-1v: a document asked to be filmed: Capture comes up in Camera mode, not the one last used. */
-    private static boolean filming;
+    /** DOC-1v: the document asked to be filmed, until Capture shows it: it comes up in Camera mode, not the one last used. */
+    @Nullable private static String filming;
 
     /** "Film this" on a document: the Capture screen, its teleprompter open on {@code rel}. */
     public static void film(@NonNull android.app.Activity a, @NonNull String rel) {
         Prompter.ready(a, rel);
-        filming = true;
+        filming = rel;
         if (a instanceof com.fadcam.MainActivity) {
             ((com.fadcam.MainActivity) a).openCaptureFromOverlay();
             return;
@@ -480,10 +480,20 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
                 .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
+    /** Still waiting to be filmed while this page never went away (it lay under the Library): come in again. */
+    public void filmAsked() {
+        if (filming == null || !isResumed() || isHidden() || prompter == null) return;
+        String rel = filming;
+        leave();                                                       // keeps the place in the script that was showing
+        prompter.forget();
+        Prompter.ready(requireContext(), rel);
+        enter();
+    }
+
     private void enter() {
         Context c = requireContext();
-        if (filming) {
-            filming = false;
+        if (filming != null) {
+            filming = null;
             if (mode != Mode.CAMERA && CaptureRule.canSwitchMode(anyLive())) {
                 if (mode == Mode.AUDIO && voice != null) voice.onHidden();
                 mode = Mode.CAMERA;

@@ -133,7 +133,10 @@ public final class DocReadView extends android.view.View {
 
     /** Show these words; the same words again keep the place. */
     public void setText(@NonNull String rel, @NonNull String body) {
-        if (body.equals(text)) return;
+        if (body.equals(text)) {
+            layOut();                                                  // back from Edit with nothing changed: the page was let go
+            return;
+        }
         this.rel = rel;
         java.util.List<com.fadcam.markdoc.Block> blocks = com.fadcam.markdoc.MdParser.parse(body);
         if (com.fadcam.doc.DocPictures.wanted(blocks)) {
@@ -168,6 +171,7 @@ public final class DocReadView extends android.view.View {
 
     /** Give the drawer's strips back (the editor went to Edit or closed). */
     public void releaseStrips() {
+        if (page != null) startAt = progress();                        // Read again opens where it was left
         drawer.release();
         laidOutWidth = -1;
         page = null;

@@ -176,6 +176,11 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         FLog.i(TAG, "ready " + rel);
     }
 
+    /** The next words are read in afresh, at the place kept for them. */
+    public void forget() {
+        loaded = null;
+    }
+
     /** The screen take never started (Android's consent was refused): the words come back. */
     public void onTakeAbandoned() {
         if (take.live() || !take.hiddenThisTake()) return;

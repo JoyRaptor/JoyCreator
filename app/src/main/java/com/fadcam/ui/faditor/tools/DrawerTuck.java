@@ -23,20 +23,23 @@ final class DrawerTuck {
     private final ViewGroup body;
     private final View close;
     private final LinearLayout grip;
+    private final View more;
     private final View pill;
-    private final int gripPad;
+    private final int gripPad, gripLeast;
     private int height;
     private boolean on;
 
     DrawerTuck(@NonNull LinearLayout nameLine, @NonNull LinearLayout tabLine, @NonNull ViewGroup body, @NonNull View close,
-               @NonNull LinearLayout grip, @NonNull View pill) {
+               @NonNull LinearLayout grip, @NonNull View more, @NonNull View pill) {
         this.nameLine = nameLine;
         this.tabLine = tabLine;
         this.body = body;
         this.close = close;
         this.grip = grip;
+        this.more = more;
         this.pill = pill;
         gripPad = grip.getPaddingTop();
+        gripLeast = grip.getMinimumHeight();
         // Bigger letters make the line higher than it was taken for.
         nameLine.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (on && b > t && b - t != height) v.post(this::again);
@@ -66,7 +69,12 @@ final class DrawerTuck {
         tabLine.setTranslationZ(tuck ? 1f : 0f);
         int pad = tuck ? gripPad / 2 : gripPad;
         grip.setPadding(0, pad, 0, pad);
-        if (!tuck) pill.setVisibility(View.VISIBLE);
+        // As high with the pill as with MORE: the tab takes what it leaves, and MORE coming after that was cut by the edge.
+        int any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        more.measure(any, any);
+        grip.setMinimumHeight(tuck ? Math.max(gripLeast, more.getMeasuredHeight() + 2 * pad) : gripLeast);
+        if (tuck) grip.measure(any, any);
+        else pill.setVisibility(View.VISIBLE);
         fit(tab);
     }
 

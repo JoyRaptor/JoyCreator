@@ -118,14 +118,34 @@ final class FilmChoices {
     int turned(int screen) {
         Size f = film();
         int[] s = FilmShape.watched(f.getWidth(), f.getHeight(), upright());
-        boolean wide = false;
+        return FilmTurn.shown(wide(), s[0] > s[1], PhoneHold.inUse(), screen);
+    }
+
+    /** {across, down} of all the camera sees, on the screen now, for a film of {@link #seen}; the film itself when it is all. */
+    @NonNull int[] all(int screen) {
+        int[] f = seen(screen);
+        if (!showsAll()) return f;
+        Size film = film(), z = CameraSizes.all(c, id, film);
+        int[] s = FilmShape.watched(film.getWidth(), film.getHeight(), upright());
+        float ratio = Math.max(z.getWidth(), z.getHeight()) / (float) Math.min(z.getWidth(), z.getHeight());
+        float[] k = FilmTurn.keeps(ratio, wide(), s[0] / (float) s[1], PhoneHold.inUse());
+        boolean lies = turned(screen) % 180 != 0;
+        return new int[]{Math.round(f[0] / k[lies ? 1 : 0]), Math.round(f[1] / k[lies ? 0 : 1])};
+    }
+
+    /** One camera's picture can show more than is filmed; two at once are asked for no more than the film. */
+    boolean showsAll() {
+        return !prefs.getCameraSelection().isDual();
+    }
+
+    private boolean wide() {
         try {
             Integer sensor = CameraSizes.about(c, id).get(CameraCharacteristics.SENSOR_ORIENTATION);
-            wide = sensor != null && sensor % 180 == 0;
+            return sensor != null && sensor % 180 == 0;
         } catch (Exception e) {
             FLog.w(TAG, "sensor: " + e);
+            return false;
         }
-        return FilmTurn.shown(wide, s[0] > s[1], PhoneHold.inUse(), screen);
     }
 
     @Nullable FilmShape.Shape shape() {

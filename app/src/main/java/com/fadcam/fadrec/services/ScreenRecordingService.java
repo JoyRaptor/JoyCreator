@@ -131,6 +131,8 @@ public class ScreenRecordingService extends Service {
     // Display metrics
     private int screenWidth;
     private int screenHeight;
+    /** A film of another shape than the screen is filled, and what does not fit is cut off; else black stands around it. */
+    private boolean screenFill;
     private int screenDensity;
     
     // Notification update
@@ -179,6 +181,7 @@ public class ScreenRecordingService extends Service {
             android.util.Size res = prefs.getScreenRecordingResolution();
             screenWidth = res.getWidth();
             screenHeight = res.getHeight();
+            screenFill = prefs.isScreenFilmFill();
             FLog.d(TAG, String.format("Screen recording resolution: %dx%d (device: %dx%d @%ddpi)",
                     screenWidth, screenHeight, metrics.widthPixels, metrics.heightPixels, screenDensity));
         }
@@ -659,6 +662,7 @@ public class ScreenRecordingService extends Service {
         try {
             ScreenRecordingPipeline.Builder pipelineBuilder = new ScreenRecordingPipeline.Builder(this)
                 .setScreenDimensions(videoWidth, videoHeight, screenDensity)
+                .setFill(screenFill)
                 .setVideoConfig(fps, finalBitrate)
                 .setEnableAudio(enableAudio)
                 .setAudioSource(audioSource)

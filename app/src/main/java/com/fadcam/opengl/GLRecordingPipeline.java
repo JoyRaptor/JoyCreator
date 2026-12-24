@@ -2487,6 +2487,11 @@ public class GLRecordingPipeline {
         if (glRenderer != null) glRenderer.setCameraSize(w, h);
     }
 
+    /** The live picture shows all the camera sees, the film in the middle of it. */
+    public void setShowAll(boolean all) {
+        if (glRenderer != null) glRenderer.setShowAll(all);
+    }
+
     /** The same for the second camera. */
     public void setSecondCameraSize(int w, int h) {
         if (glRenderer != null) glRenderer.setSecondCameraSize(w, h);

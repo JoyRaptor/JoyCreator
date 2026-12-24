@@ -75,16 +75,19 @@ listing after_send 60; probe 06_sent_to_studio
 
 # ---- a title and a song
 tap_text "=Got it" >/dev/null; settle 1
-tap_text "=Add" >/dev/null || say "STEP no Add in Studio"; settle 4; listing add_menu 60; probe 07_add_menu
-tap_text "Add title" >/dev/null || tap_text "Add text" >/dev/null || tap_text "Title" >/dev/null || say "STEP no title row"; settle 6
-listing title_room 60; adb shell input text "My%sfirst%scartoon" ; settle 2; probe 08_title_typing
-tap_text "=Done" >/dev/null || key 4; settle 4; probe 09_titled
-tap_text "=Add" >/dev/null; settle 4
-tap_text "Add audio" >/dev/null || tap_text "Add music" >/dev/null || tap_text "Add sound" >/dev/null || tap_text "Audio" >/dev/null || say "STEP no audio row"; settle 4
-listing audio_menu 60; probe 10_audio_menu
+# Studio draws full screen, so uiautomator's bounds are cut off there: the Add button is tapped by position.
+add() { adb shell input tap $((W * 7 / 100)) $((H - 110)); settle 4; }
+add; listing add_menu 80; probe 07_add_menu
+tap_text "Music or sound" >/dev/null || say "STEP no Music or sound"; settle 5; listing audio_menu 60; probe 10_audio_menu
 tap_text "=Files" >/dev/null || tap_text "From files" >/dev/null || tap_text "Import" >/dev/null; settle 6
 if ! has "teen_song_TEST"; then tap_text "Show roots" >/dev/null; settle 2; tap_text "Downloads" >/dev/null; settle 3; fi
-tap_text "teen_song_TEST" >/dev/null || say "STEP song not found in the picker"; settle 10; probe 11_song_added
+tap_text "teen_song_TEST" >/dev/null || say "STEP song not found in the picker"; settle 10; listing after_song 60; probe 11_song_added
+# the title: the Text tool on the bottom row, after letting go of the clip
+adb shell input tap $((W / 2)) $((H * 8 / 100)); settle 2; listing toolbar 60
+for i in 1 2 3; do has "=Text" && break; adb shell input swipe $((W * 85 / 100)) $((H - 110)) $((W * 25 / 100)) $((H - 110)) 300; settle 2; done
+tap_text "=Text" >/dev/null || say "STEP no Text tool"; settle 5; listing title_room 60
+adb shell input text "My%sfirst%scartoon"; settle 3; probe 08_title_typing
+tap_text "=Done" >/dev/null || tap_text "=Add" >/dev/null || key 4; settle 4; listing titled 60; probe 09_titled
 
 # ---- export and share
 tap_text btn_export >/dev/null || tap_text "=Export" >/dev/null || say "STEP no export button"; settle 6; listing export_dialog 60; probe 12_export_dialog

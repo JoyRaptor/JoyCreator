@@ -91,7 +91,8 @@
                         android:text="speed"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -128,7 +129,8 @@
                         android:text="bolt"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -165,7 +167,8 @@
                         android:text="replay_10"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -202,7 +205,8 @@
                         android:text="timer"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -239,7 +243,8 @@
                         android:text="history"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -282,7 +287,8 @@
                         android:text="videocam"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -325,7 +331,8 @@
                         android:text="visibility"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -362,7 +369,8 @@
                         android:text="play_circle"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -399,7 +407,8 @@
                         android:text="timer"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -469,7 +478,8 @@
                         android:text="volume_off"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -506,7 +516,8 @@
                         android:text="graphic_eq"
                         android:textSize="20sp"
                         android:textColor="@color/s_ink_dim"
-                        android:fontFamily="@font/materialicons" />
+                        android:fontFamily="@font/materialicons"
+                        android:importantForAccessibility="no" />
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"

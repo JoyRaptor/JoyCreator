@@ -94,14 +94,14 @@ def box(name, vs=None):
     return None
 
 
-def play(frames):
+def play(frames, at_once=False):
     """Touch frames in screen places, turned to the panel's own way up."""
     w, h = j.size_now
     turned = [{k: ((h - y, x, p) if j.side_now == 1 else (x, y, p)) for k, (x, y, p) in fr.items()} for fr in frames]
     if j.side_now == 1:
         j.size_now = (h, w)
     try:
-        f.fingers(turned, tool=pen)
+        f.fingers(turned, tool=pen, at_once=at_once)
     finally:
         j.size_now = (w, h)
 
@@ -111,8 +111,9 @@ def touch(x, y):
 
 
 def dtap(x, y, gap=3):
-    # both taps inside the app's 320 ms; a frame is slower than 10 ms on a busy emulator
-    play([{0: (x, y, .6)}] * 2 + [{}] * gap + [{0: (x, y, .6)}] * 2)
+    # both taps inside the app's 320 ms; a frame is slower than 10 ms on a busy emulator (a tablet's took 60 and more: the two
+    # taps were too far apart five times running, 12-24), so gap 0 sends the whole pair in one go
+    play([{0: (x, y, .6)}] * 2 + [{}] * max(1, gap) + [{0: (x, y, .6)}] * 2, at_once=gap == 0)
     time.sleep(4)
 
 
@@ -313,7 +314,7 @@ def drawers(side):
             continue
         touch(*at)                  # picked first, as the second tap of a pair belongs to the picked thing
         time.sleep(2)
-        for gap in (3, 2, 4, 5, 1):
+        for gap in (3, 1, 0, 0):
             dtap(*at, gap=gap)
             if box("ObjectDrawer"):
                 break

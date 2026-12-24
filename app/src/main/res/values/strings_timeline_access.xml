@@ -124,4 +124,6 @@
     <string name="tla_said_split">Split in two</string>
     <string name="tla_said_deleted">Deleted</string>
     <string name="tla_said_no_more">No more that way</string>
+    <!-- A transition's length in seconds: "0.25 s" -->
+    <string name="transition_length">%1$s s</string>
 </resources>

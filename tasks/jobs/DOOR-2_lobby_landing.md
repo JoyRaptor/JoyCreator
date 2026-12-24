@@ -232,3 +232,27 @@ What held it back, and what was done:
 Old 51493916887, new 51507271042; Android 13 old 51506300862, new 51506248999. These are separate cloud computers of uneven speed (an earlier new run was slower: 1.0 to 1.2 s seen, up to 4.6 s to answer), so the
 fair comparison is the Note 9's, old and new in one entry (FIRST10-a). On the 2 GB emulator the lobby did NOT come sooner (old 1.8, 1.9 s; new 2.1, 2.3 s, runs 51503120116 and 51503060705): it comes whole instead of half empty.
 Rooms: timed, not changed. On the emulator, coming back from MusicScape or TitleScreen can take many seconds; its graphics are done in software, so the Note 9 decides whether that is real.
+
+## 2026-12-24: finding a thing again (front door + files)
+
+The lobby's search (the magnifier) and the Library's, tried the way people look. Walk: `tools/cloud/emulator/find_way.py`; old app 20 checks failed (51531871549), new app 46/46 (51547934201).
+
+| Typed | Before | Now |
+|---|---|---|
+| half a word (`hou`), a name in Hebrew | found | found; Hebrew also with its points |
+| a slip (`huose`) | lobby only | both; one slip in a word, and only when nothing matches exactly |
+| a day (`today`, `last week`, a month, a year) | nothing | both; the phone's own language, and English |
+| a kind (`drawings`, `photos`, also sketch, film, music) | lobby in part | both |
+| words said in a project's recording, or in its titles | nothing | both, with the sentence shown under the name |
+| Arabic as it is typed (`اغنيه` for `أغنية`) | nothing | both |
+| a thing now in Trash | nothing | lobby: a last row, "In Trash", opens Trash at it; Library: "1 in Trash" on the count line and a button when nothing else matches |
+
+Touches from the lobby to the open file: two and the words (magnifier, row). By the Library: it carries the words over now; before, "Search the Library for ..." opened an empty search.
+It says why it matched when the name does not: said "...", title "...", a tag, the file's name, or the day. No new look.
+Found on the way and fixed: with the app lock on, the lobby's search listed recordings and photos and opened them without the unlock. It leaves them, and Trash, out until the Library is unlocked.
+
+Limits, on purpose or left:
+- A recording has words only once it was transcribed in a project; one never transcribed is found by name, day and kind.
+- Projects have no colour anywhere in the app, so there is none to find by. Giving them one is the owner's choice (FIND-a).
+- Words written inside a JoyBrush drawing, and the text of documents, are not searched.
+- When other things match too, the Library only tells how many are in Trash on its count line; the lobby's search has the row to touch.

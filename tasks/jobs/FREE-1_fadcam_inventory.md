@@ -407,26 +407,71 @@ Pictures, FadCam's beside ours: `tasks/screens/settings-pages-20261224/before_af
 **Left:** a look on a real phone. Not rebuilt: storage (three designs drawn for the owner: `tasks/screens/settings-pages-20261224/films-and-space-options.png`),
 shortcuts, appearance, motion lab, smart detection, place in films, settings backup.
 
-## After the restart, 2026-12-24 11:50 (free1-ui1)
-**Done and landed (f6eb543616):** the video player, lock and notification pages; 54/54 on the emulator. No cloud run is open, nothing runs on the PC.
-**Next, ahead of FR1-f: Fill and Fit on the recorder pages** (owner's order of 12-24 through the orchestrator; not started, no code, no branch):
-"I personally hate black bars. But if it's only an option, that's fine. There should also be the option to instead clip so that there's no black
-bars, and we would give the same treatment that we do in the studio, showing the overlapping stuff that would get cropped at half opacity, bleeding
-over onto the canvas. That way it's clear to the user that that is not going to be a part that's used."
-1. Screen page: a size of another shape than the screen offers two equals, as small pictures with a line of help: Fill (edges cut off, the default)
-   and Fit (all of it, black around). A size already saved keeps what it has until changed. Whole screen stays the overall default.
-2. The film itself is cut, in the middle, sharp, not stretched; also after a pause, in a new file, and when the phone turns halfway.
-3. The page's picture: the film at full strength, what is cut at half strength, spilling over the page around it, with Studio's own values. Look at
-   Studio first, judge side by side.
-4. Camera page: the same for every shape that cuts, with what the camera really sees beyond the film, not the zoomed copy drawn there now. No
-   dropped pictures while filming.
-5. Words: what is cut in plain English, with the share kept; no "black" anywhere when Fill is on.
-Recordings that exist are untouched. A failing test first: a made-up screen with coloured edges; Fill has no black at the film's border, Fit still
-does. Hover contract green throughout. Then one before/after picture of both pages to the orchestrator.
-Where: `ScreenPageFragment` (strings screen_page_bars_sides, screen_page_bars_ends, screen_page_other_hint), `CameraPageFragment` (camera_page_cut),
-the recorder's `ScreenRecordingPipeline`, `ScreenRecordingService`.
-**Waiting for the Note 9:** the freeze fix, `claude/free1-nextfile` at f7b4bf1cb3, green on the emulator. Queue entries `1400-free1ui-lecture-note9`
-(the 8-minute take; renamed from 1471) and `1401-free1ui-films-note9` (from 1470) are first in line; the runner stopped at 11:05. When 1400 passes
-(hole under 0.3 s): rebase, land, close REC-rest's freeze part. Both branches touch `ScreenRecordingPipeline`: land the freeze fix first if it can be.
-**Waiting for the owner:** the films-and-space design (one home, pick a place, all in one), the watermark logo, the Fan or the small bar.
-**After that, FR1-f:** shortcuts, appearance, motion lab, smart detection, place in films, settings backup.
+## 12-24 Fill and Fit (owner: "I personally hate black bars")
+A screen recording in another shape than the screen (FHD, HD, 480p) had black bars and no choice. Now two equals, drawn as this screen in
+this film: **Fill** (the default for such a size: edge to edge, what does not fit is cut off) and **Fit** (all of the screen, black around it).
+The film itself is cut, in the middle, sharp and not stretched, also after a pause, in a new file and when the phone turns halfway.
+
+### Scoreboard: Fill and Fit
+| Job | FadCam | Ours |
+|---|---|---|
+| A film without black bars, in a TV's shape | not there | 0, it is what you get |
+| Keep all of the screen | the only way | 1 |
+| See what will be cut off | not there | 0: half strength, over the page, with Studio's own value |
+| The same for the camera | words | 0: what the camera sees beyond the film, live; nothing extra is drawn while a take runs |
+
+Somebody who had such a size before keeps their bars until they pick again. Films that exist are untouched.
+**Found on the way:** with nothing ever chosen the recorder filmed 1920x1080 (so, with bars) while the page said Whole screen. It is the whole screen now.
+**Left on purpose:** a whole-screen film whose width is no multiple of 16 has a black hairline of 4 pixels at each side (1080 is stored as 1088);
+with two cameras at once the page shows only the film.
+Pictures: `tasks/screens/fill-and-fit-20261224/before_after.jpg`. **Proof:** emulator, Android 11: `FillFitTest` 5/5, `ScreenPageTest` 1/1, `CameraPageTest` 7/7, `FilmTruthTest` 3/3, `ScreenTurnRecordingTest` 1/1; hover widget `HoverMenuTest` 18/18, `FanMenuTest` 25/25, `HoverPanelsTest` 10/10, contract 118 lines. Two faults found by the tests and mended: on Android 12 and older a screen turned during a take was squeezed into half of the film with black beside it, and a slow phone could fall back to plain filming, bars and all, when the drawing part took over 3 seconds to start. **Left:** a look on a real phone.
+
+## 12-24 Four more pages: Motion Lab, Smart Detection, Shortcuts, Appearance
+Each shows the thing itself on top and changes it as you touch. Every old page is one tap away ("The old page").
+
+### Scoreboard: Motion Lab
+| Job | FadCam | Ours |
+|---|---|---|
+| Set how easily it starts | row, sheet, second sheet, type a number, OK (5), then film to find out | 1 slide, with the live camera, a glow where something moves and the mark where filming starts |
+| How long it films on, looks a second, the wait | 5 each | 2 each |
+| Know why it did not film | not said: 60 pictures a second or two cameras switched it off in silence | said on the page |
+| Film a little before the movement | a setting that did nothing | left out |
+
+### Scoreboard: Smart Detection
+| Job | FadCam | Ours |
+|---|---|---|
+| See what it knows | a made-up moving picture | frames and names on your own live camera |
+| Which kinds are kept | 2 to 3 | 2 |
+| Names in the film | promised by the page, only ever on the live picture | said as it is |
+
+### Scoreboard: Shortcuts
+| Job | FadCam | Ours |
+|---|---|---|
+| Put a button on the home screen | 1 | 1 for the first, 2 for another; seen on a home screen first |
+| Its name, its picture | row, sheet, type or pick, OK (4 to 5) | 3, and buttons already on the home screen follow |
+| The clock's date and look | a list under the page, 2 to 3 each | 1 to 2 each, on the real clock |
+| The pictures | FadCam's, with "FADREC" on one | ours: `tools/art/home_buttons.py`, they take the phone's own icon shape |
+
+### Scoreboard: Appearance
+| Job | FadCam | Ours |
+|---|---|---|
+| Theme, language, icon | 2 to 3 each, names in a sheet | 1 to 2 each, seen as cards |
+| After the change | the app starts again somewhere else | it comes back to this page |
+| The icon | for a moment the app had no way in | the new one opens before the old one shuts |
+| Languages | flags (French with another island's) | each in its own words |
+
+**Also fixed:** on a computer-type processor (some Chromebooks) smart detection could end the app in the middle of a take; there it is off and says so.
+Pictures: `tasks/screens/fadcam-pages-20261224/`. **Proof:** emulator, Android 11: `ScenePagesTest` 4/4, `HomePageTest` 3/3, `LookPageTest` 4/4, `SettingsPagesTest` 5/5, `LivePagesTest` 6/6. **Left:** a look on a real phone.
+
+## 12-24 A new file no longer stops the picture
+Writing, closing and opening files happens on a line of its own, for the camera, the screen and the webcam. Note 9, 8 minutes, four files in the
+chosen folder: the longest hole is 0.12 s in the picture and 0.02 s in the sound (it was 0.5 to 0.8 s), and nothing is missing between two files.
+A screen take whose folder cannot be reached goes on inside the app. **Proof:** Note 9, queue entry 1405, measured from the four files themselves; emulator `SlowCardTest` 2/2.
+
+## Where it stands, 2026-12-24 (free1-ui1)
+**Waiting for the owner:** the films-and-space page (one home, pick a place, all in one; with it place in films and settings backup), the watermark
+logo, the Fan or the small bar, and taking out the Classic screens. **Next that needs nobody:** the FR1 rows in POINTS, one block each.
+**Small, once `claude/detect-hard` is on joy-creator** (asked by the Cloud jobs session): where a camera take really moves on to its next file, call
+`digitalForensicsEventRecorder.onNextFile(currentSegmentUriString, getEffectiveTimelineMs())` in `RecordingService` (never for the first file), so
+Detect's moments point at the right place in the second file and later.
+

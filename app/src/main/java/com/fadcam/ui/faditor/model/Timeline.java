@@ -266,6 +266,11 @@ public class Timeline {
         adjustmentLayers.add(layer);
     }
 
+    /** Back at its place in the drawing order (undo of a delete). */
+    public void addAdjustmentLayer(int index, @NonNull AdjustmentLayer layer) {
+        adjustmentLayers.add(index < 0 ? adjustmentLayers.size() : Math.min(index, adjustmentLayers.size()), layer);
+    }
+
     public boolean removeAdjustmentLayer(@NonNull AdjustmentLayer layer) {
         return adjustmentLayers.remove(layer);
     }

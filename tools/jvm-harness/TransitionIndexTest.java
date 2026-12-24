@@ -123,6 +123,20 @@ public class TransitionIndexTest {
                         && rs.paramOverrides.get("strength") == 0.8f,
                 "snapshot preserves duration/fuzziness/glId and deep-copies paramOverrides");
 
+        // 8. A restore brings back the transitions themselves, with their old values: an older undo step holds the one it
+        //    changed, and must still find it after a cut was undone.
+        List<Transition> film = lst(0, 3);
+        Transition held = film.get(1);
+        List<Transition> beforeCut = TransitionIndex.snapshot(film);
+        TransitionIndex.shiftAfterSplit(film, 1);
+        held.durationMs = 900;
+        TransitionIndex.restore(film, beforeCut);
+        check(film.indexOf(held) == 1 && held.clipIndex == 3 && held.durationMs == beforeCut.get(1).durationMs,
+                "restore puts back the same transition with its old values");
+        TransitionIndex.shiftAfterSplit(film, 1);
+        TransitionIndex.restore(film, beforeCut);
+        check(film.get(1) == held && held.clipIndex == 3, "and again the second time");
+
         System.out.println(fails == 0 ? "\nALL PASS" : "\n" + fails + " FAILURE(S)");
         if (fails > 0) System.exit(1);
     }

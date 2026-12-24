@@ -63,6 +63,9 @@ public class Transition {
      */
     public boolean squeeze = false;
 
+    /** In a snapshot: the transition this was copied from, which a restore puts back ({@link TransitionIndex#restore}). */
+    @Nullable transient Transition of;
+
     /**
      * Duration clamp: 50ms (a few frames) to 10s. The old 2s ceiling here silently
      * clobbered longer durations on every load round-trip — the "handles snap back"
@@ -98,6 +101,17 @@ public class Transition {
         t.squeeze = squeeze;
         if (paramOverrides != null) t.paramOverrides = new java.util.HashMap<>(paramOverrides);
         return t;
+    }
+
+    /** Every value of {@code o}. */
+    void take(@NonNull Transition o) {
+        type = o.type;
+        durationMs = o.durationMs;
+        clipIndex = o.clipIndex;
+        fuzziness = o.fuzziness;
+        glTransitionId = o.glTransitionId;
+        squeeze = o.squeeze;
+        paramOverrides = o.paramOverrides == null ? null : new java.util.HashMap<>(o.paramOverrides);
     }
 
     /** True if this is a directional wipe/push transition. */

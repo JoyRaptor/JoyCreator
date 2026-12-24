@@ -8926,7 +8926,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Close the bracket on the failure path too. Nothing moved, so the shift is a no-op — but
         // an OPEN bracket makes every later edit look nested, and nested edits defer their shift.
         if (demoted == null) { endStructuralEdit(anchorsBefore, "demoteToLayer:declined"); return null; }
-        endStructuralEdit(anchorsBefore, "demoteToLayer");
+        Timeline.AnchorShiftResult left = endStructuralEdit(anchorsBefore, "demoteToLayer");
 
         final long landedAt = demoted.getOverlayStartMs();
         undoManager.recordAction(new EditActions.LambdaAction(
@@ -8945,6 +8945,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     timeline.restoreTransitions(transBefore);
                     afterSpineLayerMove(0L);
                 }));
+        // What rode the clip rides the film under it now, or it would never again move with the film. Part of this step.
+        if (left != null && !left.orphanedOverlayIds.isEmpty()) reanchorOrphans(new java.util.ArrayList<>(left.orphanedOverlayIds));
 
         selectSegment(Math.min(idx, timeline.getClipCount() - 1));
         afterSpineLayerMove(landedAt);
@@ -23116,8 +23118,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (plan.hasAuto()) {
             Clip existing = timeline.getClip(plan.autoIndex);
             if (Math.abs(existing.getTrimmedDurationMs() - neededMs) < 100) return false;
+            existing.setSourceDurationMs(neededMs);   // first: an end is never past the source, so a tail that grew stayed short
             existing.setOutPointMs(neededMs);
-            existing.setSourceDurationMs(neededMs);
             FLog.i(TAG, "Auto-blank resized to " + neededMs + "ms");
             return true;
         }
@@ -36621,13 +36623,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     refreshAfterMarqueeBatchDelete();
                                     syncAdjustmentPreview(
                                             Math.max(0, lastPlayheadAbsoluteMs)); },
-                            () -> { java.util.List<com.fadcam.ui.faditor.model.AdjustmentLayer>
-                                            list = project.getTimeline().getAdjustmentLayers();
-                                    if (atIndex >= 0 && atIndex <= list.size()) {
-                                        list.add(atIndex, a);
-                                    } else {
-                                        project.getTimeline().addAdjustmentLayer(a);
-                                    }
+                            () -> { project.getTimeline().addAdjustmentLayer(atIndex, a);
                                     refreshAfterMarqueeBatchDelete();
                                     syncAdjustmentPreview(
                                             Math.max(0, lastPlayheadAbsoluteMs)); }));

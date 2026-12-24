@@ -20,6 +20,8 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import com.fadcam.MainActivity;
 import com.fadcam.R;
@@ -58,6 +60,21 @@ public final class KeyboardSheetsTest {
         sh("settings put secure show_ime_with_hard_keyboard 1");
         main = (MainActivity) MotionEmu.ins().startActivitySync(new Intent(app, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         SystemClock.sleep(6000);
+        // A phone with no Joy Creator folder yet is asked for one first: that screen steps aside.
+        for (int i = 0; i < 6 && !front(); i++) {
+            MotionEmu.ins().runOnMainSync(() -> {
+                for (android.app.Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))
+                    if (a != main) a.finish();
+            });
+            SystemClock.sleep(2500);
+        }
+        check(front(), "the app stands in front");
+    }
+
+    private boolean front() {
+        AtomicReference<Boolean> yes = new AtomicReference<>(false);
+        MotionEmu.ins().runOnMainSync(() -> yes.set(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).contains(main)));
+        return yes.get();
     }
 
     @After public void tidy() throws Exception {

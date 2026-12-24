@@ -644,6 +644,167 @@ def walk_colour():
         check(count.get(want, 0) > 200, "[%s] the exported picture holds it exactly (%d of the sampled pixels; most common %s)" % (want, count.get(want, 0), top))
 
 
+def seed_recents(*colours):
+    """Puts the app's recent colours (rrggbb, newest first) in place; the app must be stopped."""
+    open("/tmp/colour.xml", "w").write('<map><string name="recents">%s</string></map>' % ",".join("ff" + c for c in colours))
+    adb("push", "/tmp/colour.xml", "/data/local/tmp/colour.xml")
+    sh("run-as %s mkdir -p shared_prefs; run-as %s cp /data/local/tmp/colour.xml shared_prefs/faditor_color_picker.xml" % (PKG, PKG))
+
+
+def eyedrop_at(x, y, dens, what):
+    """The finger eyedropper from the swatch to (x, y): what it takes must be what the screen shows there."""
+    w, h, px = pixels()
+    o = (y * w + x) * 4
+    shown = "%02x%02x%02x" % (px[o], px[o + 1], px[o + 2])
+
+    def drag(tx, ty):
+        sw = find("tap to pick, or drag", ui())
+        sh("input motionevent DOWN %d %d" % (sw.cx, sw.cy))
+        for _ in range(3):
+            sh("input motionevent MOVE %d %d" % (tx, ty))
+            time.sleep(.5)
+        sh("input motionevent UP %d %d" % (tx, ty))
+        time.sleep(2)
+    drag(x, y)
+    if recents()[:1] != [shown]:        # a finger samples above its tip
+        drag(x, y + int(76 * dens))
+    check(recents()[:1] == [shown], "[%s] the eyedropper takes what is shown, %s (took %s)" % (what, shown, recents()[:1]))
+
+
+def chips(name):
+    return [n for n in ui() if n.desc.startswith("Use this colour from %s" % name)]
+
+
+def walk_palette():
+    """A colour set made, added to, thinned, renamed, deleted, sent in by Share; picking from a photo and through layers."""
+    global size_now
+    size_now = size()
+    w, h = size_now
+    dens = int(re.findall(r"\d+", sh("wm density"))[-1]) / 160.0
+
+    def panel():
+        tap("tap to pick, or drag", wait=3)
+
+    def heading(name):
+        n = find("%s: rename or delete" % name, ui())
+        if n:
+            tap_xy(n.cx, n.cy)
+            time.sleep(2)
+        return bool(n)
+
+    sh("am force-stop " + PKG)
+    seed_recents("123456", "c04000")
+    new_drawing()
+    tap("1 of 2")
+    panel()
+    check(menu_tap("Make a colour set"), "a new set can be made")
+    check(len(chips("My colours")) == 1, "it holds the colour in hand (%d chips)" % len(chips("My colours")))
+    step("set made", look=True)
+    back()
+    tap("2 of ")
+    panel()
+    check(menu_tap("Add the colour in hand"), "the set ends in a +")
+    check(len(chips("My colours")) == 2, "the + adds a colour (%d chips)" % len(chips("My colours")))
+    step("colour added", look=True)
+    c = chips("My colours")
+    if c:
+        swipe(c[0].cx, c[0].cy, c[0].cx, c[0].cy, 900)
+        time.sleep(2)
+    check(len(chips("My colours")) == 1, "a held chip is taken out (%d chips)" % len(chips("My colours")))
+    step("colour taken out", look=True)
+    check(tap("Undo", None, True, 3), "and offers Undo")
+    if not find("Make a colour set", ui()):
+        panel()
+    check(len(chips("My colours")) == 2, "Undo puts it back (%d chips)" % len(chips("My colours")))
+    check(heading("My colours"), "the set's name opens its choices")
+    step("set choices", look=True)
+    check(tap("Rename", None, True), "Rename is there")
+    sh("input text Dusk")
+    time.sleep(1)
+    step("rename", look=True)
+    tap("Rename", None, True, 3)
+    if not find("Make a colour set", ui()):
+        panel()
+    check(len(chips("Dusk")) == 2, "renamed to Dusk with both colours (%d)" % len(chips("Dusk")))
+    step("renamed", look=True)
+    heading("Dusk")
+    check(tap("Delete set", None, True, 3), "Delete set is there")
+    if not find("Make a colour set", ui()):
+        panel()
+    check(not chips("Dusk"), "the set is gone")
+    step("deleted", look=True)
+    check(tap("Undo", None, True, 3), "and offers Undo")
+    if not find("Make a colour set", ui()):
+        panel()
+    check(len(chips("Dusk")) == 2, "Undo brings the set back (%d)" % len(chips("Dusk")))
+    step("set back", look=True)
+    back()
+
+    # brought in by Share
+    open("/tmp/Sunset.palette.json", "w").write('{"name":"Sunset","colours":["#FF7A00","#C2185B","#4A148C"]}')
+    push("/tmp/Sunset.palette.json", "Sunset.palette.json")
+    sh("am start -n %s/com.fadcam.joyfolder.studio.ShareInActivity -a android.intent.action.SEND -t application/json "
+       "--eu android.intent.extra.STREAM file://%s/Sunset.palette.json" % (PKG, FILES))
+    time.sleep(6)
+    n = step("shared set arrives", look=True, expect_jb=False)
+    check(bool(find("colour set", n)), "a shared set is taken in and said to be a colour set")
+    tap("Done", n, True)
+    reopen()
+    panel()
+    check(len(chips("Sunset")) == 3, "the shared set is under the wheel (%d chips)" % len(chips("Sunset")))
+    step("both sets", look=True)
+    back()
+
+    # picking what is shown
+    bands("/tmp/photo.png", 1200, 1600)
+    push("/tmp/photo.png", "photo.png")
+    new_drawing("--es jb_test_picture photo.png")
+    step("photo", look=True)
+    x, y = int(w * .5), int(h * .5)
+    eyedrop_at(x, y, dens, "photo")
+    seed = "ff3020"
+    sh("am force-stop " + PKG)
+    seed_recents(seed, "00c000")
+    check(reopen(False), "the photo drawing comes back")
+    tap("1 of 2")
+    check(tap("Add a layer above", open_layers()), "a layer above the photo")
+    back()
+    pick_brush("Ink")
+    swipe(int(w * .25), y, int(w * .85), y, 900)
+    time.sleep(3)
+    n = layer_menu()
+    bar = [x_ for x_ in n if x_.desc.startswith("Opacity") or x_.text == "Opacity"]
+    sliders = [x_ for x_ in n if x_.cls == "SeekBar"]
+    if check(bool(sliders), "the layer's opacity slider is there (%d, %d labels)" % (len(sliders), len(bar))):
+        b = sliders[0].b
+        tap_xy((b[0] + b[2]) // 2, (b[1] + b[3]) // 2)
+        time.sleep(1.5)
+    step("half layer", look=True)
+    tap("Done: close the layer options")
+    if find("Add a layer above", ui()):
+        tap("Layers", None, True)
+    eyedrop_at(int(w * .6), y, dens, "a see-through layer")
+    n = layer_menu()
+    if check(menu_tap("Blend: "), "the layer's blend list opens"):
+        check(menu_tap("Blend mode Multiply"), "Multiply is there")
+    step("multiply", look=True)
+    tap("Done: close the layer options")
+    back()
+    if find("Add a layer above", ui()):
+        tap("Layers", None, True)
+    step("under multiply", look=True)
+    eyedrop_at(int(w * .4), y, dens, "under Multiply")
+
+
+def menu_tap(words, wait=3):
+    n = find(words, ui())
+    if not n:
+        return False
+    tap_xy(n.cx, n.cy)
+    time.sleep(wait)
+    return True
+
+
 def walk_crawl():
     """Every control opened, looked at and left with Back, upright."""
     new_drawing()

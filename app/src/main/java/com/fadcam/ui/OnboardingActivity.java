@@ -83,6 +83,8 @@ public class OnboardingActivity extends AppIntro {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // AppIntro hides the phone's bars, but only after the first picture: the page is as tall as the screen from the start, so it does not slide when they go.
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         // TAB-1: the permissions and consent pages keep a centred column on a wide window.
         com.fadcam.ui.size.ContentColumn.watch(getSupportFragmentManager());
 

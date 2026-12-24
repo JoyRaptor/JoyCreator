@@ -437,6 +437,10 @@ def measure(path, planfile, quiet=False):
         said.append(("PASS " if ok else "FAIL ") + f"{plan['name']} {kind}: {len(late)} places, {late.min():+.1f} to {late.max():+.1f} ms, start {np.median(late[:half]):+.1f}, end {np.median(late[-half:]):+.1f}"
                     + f", {int((np.abs(late) > LIMIT).sum())} over {LIMIT:.0f} ms" + (f", {lost} not heard" if lost else "")
                     + (f"; first 12 ms after a cut {np.median(dips):+.1f} dB, worst {min(dips):+.1f}" if len(dips) > 2 else ""))
+    opens = [r["dip"] for r in rows if "dip" in r and r["at"] == 0]   # the film's very first 12 ms (AUD-first)
+    if opens:
+        bad |= min(opens) < -3
+        said.append(("FAIL " if min(opens) < -3 else "PASS ") + f"{plan['name']} opening: its first 12 ms are {min(opens):+.1f} dB against the source")
     off = [r["off"] for r in rows if r["kind"] == "picture"]
     if off:
         said.append(f"INFO {plan['name']} picture: {len(off)} pieces off their place, {min(off):+.0f} to {max(off):+.0f} ms (the film's sound is judged against the picture)")

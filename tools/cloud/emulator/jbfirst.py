@@ -85,7 +85,8 @@ def fresh():
 
 def to_lobby(p, look=False):
     p.goal("open the app to the lobby")
-    for i in range(20):         # (the biggest text and Android 13's folder page make it up to 14 steps)
+    up = False
+    for i in range(30):         # (the biggest text and Android 13's folder page make it up to 14 steps)
         if "com.fadcam.MainActivity" in front():
             break
         nodes = seen("intro %d" % (i + 1)) if look else ui()
@@ -99,9 +100,11 @@ def to_lobby(p, look=False):
                 p.count(w.strip("="))
                 tap_xy(n.cx, n.cy)
                 time.sleep(4)
+                up = False
                 break
         else:
-            swipe(900, 1200, 150, 1200, 300)
+            up = not up         # a page taller than the screen has its button below: up first, then on to the next page
+            swipe(*((540, 1400, 540, 500, 400) if up else (900, 1200, 150, 1200, 300)))
             p.count("swipe")
             time.sleep(3)
     time.sleep(3)

@@ -249,7 +249,7 @@ class BrushDrawerView(
         box.addView(clear, FrameLayout.LayoutParams(kit.dpi(34f), FrameLayout.LayoutParams.MATCH_PARENT, Gravity.END))
         row.addView(box, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         if (onImport != null) row.addView(TextView(context).apply {
-            text = "Import…"
+            text = if (kit.tight) "" else "Import…"   // its picture alone: the finder read "F"
             textSize = 13f
             gravity = Gravity.CENTER
             setSingleLine()

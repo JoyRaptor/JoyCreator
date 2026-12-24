@@ -208,8 +208,8 @@ class PaperSheetView(
     private fun addPickRows() {
         val picks = picks ?: return
         val here = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        here.addView(thisPaper.apply { kit.label(this, "The paper you are painting on; flag it with the buttons beside it") },
-            LayoutParams(0, WRAP, 1f))
+        kit.label(thisPaper, "The paper you are painting on; flag it with the buttons beside it")
+        if (kit.tight) addView(thisPaper, LayoutParams(MATCH, WRAP)) else here.addView(thisPaper, LayoutParams(0, WRAP, 1f))
         for (flag in PaperFlag.values()) {
             val chip = UnibrushSheetChip(kit, flagSign(flag) + " " + when (flag) {
                 PaperFlag.KEEP -> "Keep"; PaperFlag.PACK -> "Pack?"; PaperFlag.CUT -> "Don't like" },

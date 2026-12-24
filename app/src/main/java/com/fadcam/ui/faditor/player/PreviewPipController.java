@@ -192,6 +192,34 @@ public class PreviewPipController {
         if (pipShell != null && pipShell.getTranslationY() == tyWith) pipShell.setTranslationY(tyBefore);
     }
 
+    private float homeTy, steppedTy;
+    private boolean stepped;
+
+    /**
+     * An open drawer reaches down to {@code bottomPx}: the small picture steps below it instead of covering its buttons,
+     * and goes back when the drawer closes (0), unless it was dragged since. The keyboard leaves it no room there: then it stays.
+     */
+    public void stepBelow(int bottomPx) {
+        LinearLayout shell = pipShell;
+        if (!promoted || shell == null || dockedEdge != 0 || shell.getHeight() == 0) return;
+        if (stepped && under == null && shell.getTranslationY() != steppedTy) stepped = false;   // dragged: that is its place now
+        float home = stepped ? homeTy : shell.getTranslationY();
+        androidx.core.view.WindowInsetsCompat in = androidx.core.view.ViewCompat.getRootWindowInsets(rootFrame);
+        int keys = in == null ? 0 : in.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom;
+        float lowest = rootFrame.getHeight() - keys - shell.getHeight() - shell.getTop();
+        float want = Math.min(lowest, bottomPx + 4 * density - shell.getTop());
+        boolean step = bottomPx > 0 && want > home;
+        if (under != null) {   // Puppet's buttons stand under it and put it back themselves
+            if (!step && stepped) { tyBefore = home; stepped = false; }
+            return;
+        }
+        if (!step && !stepped) return;
+        homeTy = home;
+        steppedTy = step ? want : home;
+        stepped = step;
+        shell.setTranslationY(steppedTy);
+    }
+
     public boolean isPromoted() {
         return promoted;
     }
@@ -621,7 +649,8 @@ public class PreviewPipController {
             giveBackUnder();
             LinearLayout shell = pipShell;
             lastPipTx = shell.getTranslationX();
-            lastPipTy = shell.getTranslationY();
+            lastPipTy = stepped && shell.getTranslationY() == steppedTy ? homeTy : shell.getTranslationY();
+            stepped = false;
             shell.removeView(playerContainer);
             rootFrame.removeView(shell);
             pipShell = null;

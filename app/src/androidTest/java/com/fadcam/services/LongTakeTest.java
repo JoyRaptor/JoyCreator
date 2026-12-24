@@ -26,13 +26,13 @@ public class LongTakeTest {
 
     @After public void back() { if (t != null) t.back(); }
 
-    @Test public void cameraInManyFiles() throws Exception { many(true, 220); }
+    @Test public void cameraInManyFiles() throws Exception { many(true, 200); }
 
     @Test public void screenInManyFiles() throws Exception { many(false, 100); }
 
     /** The chosen folder goes away (a card pulled out) before the second file: the first stays whole and the take goes on. */
     @Test public void theFolderGoesAway() throws Exception {
-        t.pieces(3);
+        t.pieces(2);
         t.go(true, true);
         t.filming();
         long began = SystemClock.elapsedRealtime();
@@ -74,7 +74,7 @@ public class LongTakeTest {
     }
 
     private void many(boolean camera, int seconds) throws Exception {
-        t.pieces(camera ? 4 : 1);
+        t.pieces(camera ? 3 : 1);
         t.go(camera, true);
         t.filming();
         long began = SystemClock.elapsedRealtime();
@@ -87,7 +87,7 @@ public class LongTakeTest {
         t.go(camera, false);
         SystemClock.sleep(15_000);
         List<TakeTrouble.Piece> all = t.kept();
-        assertTrue("it was not split: " + all, all.size() >= (camera ? 2 : 3));      // the camera makes less film than it is allowed
+        assertTrue("it was not split: " + all, all.size() >= 3);
         for (TakeTrouble.Piece p : all) {
             assertTrue("no picture in " + p, p.pictures > 0);
             assertTrue("no sound in " + p, p.sounds > 0);

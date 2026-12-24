@@ -892,7 +892,7 @@ public class AnnotationView extends View {
             if (event.getAction() == MotionEvent.ACTION_DOWN && getContext() != null) {
                 JoyToast.warn(
                     getContext(), 
-                    "⚠️ Canvas hidden! Show canvas or switch to a pinned layer to draw", 
+                    getContext().getString(com.fadcam.R.string.annotation_hidden_no_drawing), 
                     android.widget.Toast.LENGTH_SHORT
                 ).show();
             }

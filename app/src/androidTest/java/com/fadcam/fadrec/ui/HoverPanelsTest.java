@@ -297,6 +297,39 @@ public class HoverPanelsTest extends HoverCase {
         sleep(500);
     }
 
+    /** Another drawing is opened: the menu shows that one's board and pen, not the last one's. */
+    @Test @Covers("J7") public void toolsFollowTheDrawing() {
+        rig.drawingOn();
+        rig.press(C.BOARD_BLACK);
+        rig.press(C.ERASER);
+        rig.press(C.THICK);
+        until("saved", 8000, () -> saved().length == 1);
+        sleep(1500);
+        list();
+        tap(byId(R.id.btnNewProject));
+        until("a new one", 8000, () -> saved().length == 2);
+        tools("the new one", R.id.iconBoardNone, R.id.iconPenTool, R.id.iconBoardBlack, R.id.iconEraserTool);
+        list();
+        tap(allById(R.id.txtProjectName).get(1));
+        until("the older one, on its black board", 6000, () -> HoverRig.firstOf(AnnotationView.class).isBlackboardMode());
+        tools("the older one", R.id.iconBoardBlack, HoverRig.firstOf(AnnotationView.class).getState().isEraserMode() ? R.id.iconEraserTool
+                : R.id.iconPenTool, R.id.iconBoardNone);
+    }
+
+    private void tools(String of, int board, int tool, int... off) {
+        sleep(500);
+        if (rig.fan) return;                // it reads them from the page itself
+        assertTrue("LOST: " + of + ": its board shows as chosen", chosen(board));
+        assertTrue("LOST: " + of + ": its tool shows as chosen", chosen(tool));
+        for (int o : off) assertTrue("LOST: " + of + ": the other is not chosen", !chosen(o));
+    }
+
+    private boolean chosen(int icon) {
+        android.graphics.drawable.Drawable d = byId(icon).getBackground();
+        return d != null && d.getConstantState() == androidx.core.content.ContextCompat.getDrawable(byId(icon).getContext(),
+                R.drawable.annotation_tool_selected_bg).getConstantState();
+    }
+
     @Test @Covers({"J3", "J4", "J5"}) public void projectList() {
         rig.drawingOn();
         rig.stroke(0.15f, 0.2f, 0.75f, 0.2f);

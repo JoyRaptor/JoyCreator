@@ -49,6 +49,12 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 public class HoverMenuTest extends HoverCase {
+    /** When this test began: the phone's log drops its oldest lines, so a count over all of it can go down. */
+    private static long since;
+
+    {
+        since = System.currentTimeMillis();     // JUnit makes one of these for each test
+    }
 
     @After public void settingsBack() {
         SharedPreferencesManager s = SharedPreferencesManager.getInstance(rig.app);
@@ -404,10 +410,11 @@ public class HoverMenuTest extends HoverCase {
 
     // ---- helpers
 
-    /** How often the recorder has said this. */
+    /** How often the recorder has said this in this test. */
     static int heard(String words) {
         int n = 0;
-        for (String l : HoverRig.shell("logcat -d -s ScreenRecordingService").split("\n")) if (l.contains(words)) n++;
+        String from = String.format(java.util.Locale.ROOT, "%d.%03d", since / 1000, since % 1000);
+        for (String l : HoverRig.shell("logcat -d -T " + from + " -s ScreenRecordingService").split("\n")) if (l.contains(words)) n++;
         return n;
     }
 

@@ -34,4 +34,15 @@ public final class StudioLayerOrder {
         com.fadcam.ui.lobby.JoybotFirsts.reached(context, com.fadcam.ui.lobby.JoybotFirsts.FIRST_PROJECT);   // BOT5-d: once ever
         return project;
     }
+
+    /**
+     * A film a room makes without a stop in Studio, in the same order (MusicScape's Share a video). It is handed to the export
+     * and saved nowhere, so it is not the person's first project.
+     */
+    @NonNull
+    public static FaditorProject roomFilm(@NonNull String name) {
+        var project = new FaditorProject(name);
+        project.setTrueLayerOrder(true);
+        return project;
+    }
 }

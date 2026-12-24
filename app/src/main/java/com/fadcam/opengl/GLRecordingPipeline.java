@@ -2348,8 +2348,7 @@ public class GLRecordingPipeline {
             watermarkUpdateHandler.removeCallbacks(updateWatermarkRunnable);
         }
 
-        // Pause audio recording if enabled (sound-triggered capture keeps listening)
-        if (audioRecordingEnabled && audioRecord != null && soundListener == null) {
+        if (audioRecordingEnabled && audioRecord != null && !listensInPause()) {
             try {
                 if (audioRecord.getRecordingState() == android.media.AudioRecord.RECORDSTATE_RECORDING) {
                     audioRecord.stop();
@@ -2363,6 +2362,15 @@ public class GLRecordingPipeline {
         FLog.d(TAG, "Recording paused successfully");
     }
     
+    /**
+     * The microphone stays open in a pause and what it hears is thrown away, as the screen recorder does it: one that was
+     * stopped has lost count of its samples, and the sound after the pause stood 30 to 100 ms off (AUD-rec). Before
+     * Android 10 an open microphone is one no other app can have, so there it is let go of.
+     */
+    private boolean listensInPause() {
+        return soundListener != null || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q;
+    }
+
     /**
      * Prepares for a camera switch by setting the appropriate flags.
      * Call this before pauseRecording() when switching cameras.
@@ -2863,7 +2871,7 @@ public class GLRecordingPipeline {
         if (old != null) old.release();
         android.media.AudioRecord fresh = openMic(any);
         audioRecord = fresh;
-        if (!isPaused || soundListener != null) fresh.startRecording();
+        if (!isPaused || listensInPause()) fresh.startRecording();
         return fresh;
     }
 
@@ -2897,12 +2905,17 @@ public class GLRecordingPipeline {
                     com.fadcam.gadgets.CaptureGadgets meterTap = gadgets;
                     boolean meterWants = meterTap != null && meterTap.wantsPcm();
                     int readSize = readBuffer.length;
-                    if (isPaused && ear != null) {
-                        // Waiting for a sound: listen, keep nothing.
+                    if (isPaused && listensInPause()) {
+                        // Listen, keep nothing, but for what was heard just before the pause: the feeder knows it by its time.
+                        mic.muted = true;       // a call that takes the microphone in a pause is nobody's trouble
                         int heard = mic.read(readBuffer, readSize, () -> audioThreadRunning && isPaused);
-                        if (heard > 0) ear.onSound(readBuffer, heard);
+                        if (heard > 0) {
+                            if (ear != null) ear.onSound(readBuffer, heard);
+                            feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, heard), heard, mic.heardAt(), () -> audioThreadRunning);
+                        }
                         continue;
                     }
+                    mic.muted = false;
                     if (isPaused) {
                         // During pause, don't read audio - just wait
                         mic.rest();
@@ -2918,7 +2931,7 @@ public class GLRecordingPipeline {
                     if (read > 0) {
                         if (ear != null) ear.onSound(readBuffer, read);
                         if (meterWants) meterTap.onPcm(readBuffer, read);
-                        feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, read), read, mic.heardAt(), () -> audioThreadRunning && !isPaused);
+                        feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, read), read, mic.heardAt(), () -> audioThreadRunning);
                     }
                 }
                 if (mic.endedInSilence()) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);

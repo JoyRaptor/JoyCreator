@@ -2279,6 +2279,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             @Override public void closeWords() { showTranscriptPanel(false); }
             @Override public float closeUpElevation() { return CLOSE_UP_STACK_DP * getResources().getDisplayMetrics().density; }
+            @Override public void makeRoom() { closeUpUnderTopDrawers(); }
             @Override public void turns(@NonNull AudioClip clip, @NonNull List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn> people,
                                         @NonNull androidx.core.util.Consumer<List<com.fadcam.ui.faditor.audio.fx.VoiceTurns.Turn>> then,
                                         @NonNull Runnable failed) {
@@ -39079,8 +39080,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** A drawer over the top opened, closed or changed height: the title bar gives way, and the transcript starts below it (or steps aside). */
     private void makeRoomUnderTopDrawers() {
         setTopBarHiddenForDrawer(objectDrawerOnTop || wordBarOnTop() || transitionBarOnTop());
+        closeUpUnderTopDrawers();
         if (!transcriptPanelOpen) return;
         com.fadcam.ui.faditor.transcript.WordBarRoom.give(transcriptPanel, dp(160),
+                objectDrawerOnTop ? objectDrawer : null,
+                wordBarOnTop() ? wordScrubDrawer : transitionBarOnTop() ? transitionPanel : null);
+    }
+
+    /** The close-up of a sound has buttons of its own: like the transcript it starts below such a drawer, or steps aside. */
+    private void closeUpUnderTopDrawers() {
+        if (soundDesk == null) return;
+        com.fadcam.ui.faditor.transcript.WordBarRoom.give(soundDesk.closeUp(), dp(160),
                 objectDrawerOnTop ? objectDrawer : null,
                 wordBarOnTop() ? wordScrubDrawer : transitionBarOnTop() ? transitionPanel : null);
     }
@@ -39580,6 +39590,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // STU-8v: the merged Move tab (lanes within the sound band, time, line up); a locked clip's buttons say it is
         // locked. The phone's sound delay stays one tap away under it.
         tabs.add(moveTab(null, com.fadcam.ui.faditor.layers.TimedItem.ofAudioClip(ac)).withFooter(this::soundLateLink));
+        // Like the visualizer's drawer, never down over the play bar (owner, 2026-10-16); the rest scrolls.
+        final View soundFloor = findViewById(R.id.timeline_grab_bar);
+        for (com.fadcam.ui.faditor.tools.ObjectDrawer.Tab t : tabs) t.fitAbove(soundFloor);
         java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle> toggles = new java.util.ArrayList<>();
         // JoyRaptor 2026-08-23: the ⇤/⇥ range CHIPS moved out of the bottom peek sheet and up here,
         // "on the left side of the mute button ... start here, end here, break, mute, shield".

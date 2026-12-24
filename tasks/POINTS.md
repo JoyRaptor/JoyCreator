@@ -18,27 +18,27 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 312 points**
+**Total open: 315 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 46 |
-| JoyBrush | 74 |
+| JoyBrush | 76 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
-| Lobby/first-run | 19 |
+| Lobby/first-run | 20 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
 | App-wide UI | 32 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **312** |
+| **Total** | **315** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 157.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 160.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -88,11 +88,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | A Lyric Flight look is empty in the paused preview, after a seek and after playing; the exported film has it (`order` test, emulator; not checked on a phone) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | Exports still to see on the Note 9: a full hour timed, 15 minutes with the screen off, and a 15 minute film whose process is ended once finishing whole (queued as 1445 and 1490 to 1492) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (74)
+## JoyBrush (76)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | BRD-chips | On a 1080-wide phone a new animation board opens with its name cut off and its side buttons (export, frame number, lock) under the tool strip (emulator); Export still works through Joybot, Files | 1 | [ROADMAP](ROADMAP.md) | worker |
+| BRD-sheet | On a 1080-wide phone the board's export sheet has the tool strip over it and is see-through enough that the frame strip shows through (emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| INT-savenote | "The last save didn't finish" shows on coming back to a busy drawing although nothing was lost: the save on leaving ran past its 15 seconds (small-phone emulator; seen before 12-23 too) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | REC-ref | A pinned reference picture is only a link; if it cannot be read it disappears without a word (read, not run) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
@@ -196,10 +198,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FX1-a | Owner look at the carry-between-rooms show; his say on VisLab and TextLab routes | 1 | [FX-1](jobs/FX-1_joybot_carries_it_between_rooms.md) | owner |
 | PTK-o | Owner tries the player toolkit on his own recordings | 1 | [PTK-1](jobs/PTK-1_joybot_player_toolkit.md) | owner |
 
-## Lobby/first-run (19)
+## Lobby/first-run (20)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
+| DR3-n | The folder screen says "Done. 0 projects are in your folder." beside "1 project is kept here." (small-phone emulator) | 1 | [ROADMAP](ROADMAP.md) | worker |
 | DR2-a | S18: pick front-door parts, or say "build the reels" | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DR2-b | Lobby redesign / room reels built and phone-verified | 8 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
 | DR2-c | Device rest: VisLab look card with a real folder. **Emulator done 12-11** (`dr2c_vislab_look_card`, real Joy Creator folder: VISLAB LOOK card with a picture; the tap opened Sound City for minutes on a fresh folder, fixed by reading the tapped file ahead, 6/0, old build FAIL at 20 s). **Phone done 12-11** (Note 9, queue dr2c-vislab-look-card-fix, portable): the TEST look's card (VISLAB LOOK) in the lobby, its tap opened VisLab with the look's name in the top bar | 0 | [DOOR-2](jobs/DOOR-2_lobby_landing.md) | worker |
@@ -1139,3 +1142,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-lines JB-2.11b landed: hold still at the end of a stroke and it settles into a clean shape, with every brush; suites green (core 3450, androidkit 1718, jb-android 1110), emulator `jb_shape_hold`, `jb_rest_bench` and `select_bench` with no failure (the last for the first time: four of its checks judged the app by rules it no longer has, all were the checks' faults). 0 until the Note 9 run
 - 2026-12-24 jb-tools DOC-1v closed (5ff9d5b67b): a tapped link opens its note, its heading, or offers to start it, with Back to the same place; "Film this" on a document in the Library; Hebrew in its own order on the ticker, with English in it, in English and mirrored; pictures in JoyBrush's Look menu. Found on the way and fixed: a drag on the ticker changed the room (every script); Read was blank after Edit and back. Emulator capture_doc_links 51514663988 14/14 (before: 10 failures, 51506125267), capture_prompter 44/0, library_doc all; suites jb-core 3463, androidkit 1718, studio 431, jb-android 1107, 0 failed: -4. DOC-1w opened: +2
 - 2026-12-23 ACC-1a closed (-5): Studio's timeline read out: playhead, clips, layers and sounds by name, time and length, with pick, earlier, later, split and delete, one Undo each. Left out on purpose and opened as rows: ACC-1g trims, ACC-1h keyframes, ACC-1i transitions, ACC-1j a layer's switches: +5. ACC-1f: Sprite Lab, MusicScape, TitleScreen and the whole first run walked at the biggest text, sound told in writing checked by reading the code; plain faults fixed: -1
+- 2026-12-24 jb-checks teenager's evening (small-phone emulator: ten layers, twelve frames, a tween, Studio with a song and a title, export, share, back; no crash, no restart): a drawing sent to Studio now comes on its paper where nothing is under it and see-through over a film, with the other one tap away and Undo (it arrived black on black); the note waits for Joybot's arrival, which took its tap; the add-frame button and an export refused by a line, fixed earlier. Rows added: BRD-sheet, INT-savenote, DR3-n: +3

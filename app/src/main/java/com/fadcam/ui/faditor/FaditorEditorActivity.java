@@ -13911,8 +13911,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (jumps.isEmpty()) { pendingSkipSeekTarget = -1; return false; }
         int ci = tl.indexOfClip(clip);
         if (ci < 0) return false;
-        long clipStart = 0L;
-        for (int i = 0; i < ci; i++) clipStart += tl.getClip(i).getVisualDurationMs();
+        long clipStart = tl.getClipStartMs(ci);
         double speed = Math.max(0.1f, clip.getSpeedMultiplier());
         boolean visualClock = clip.hasLoopExtension() && clip.getLoopMode() == Clip.LOOP_MODE_NORMAL
                 && playerManager.isGapless();
@@ -16256,18 +16255,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // observed at the engine (mediaId-distinct windows), and this is the safety
             // reconciliation for the 9-48ms overshoot window and for any residual
             // same-source continuous-window case, using timelineMs not a fraction.
-            int segAtTimeline = -1;
-            long cumul = 0;
-            for (int i = 0; i < tl.getClipCount(); i++) {
-                long span = tl.getClip(i).hasLoopExtension()
-                        ? tl.getClip(i).getVisualDurationMs()
-                        : tl.getClip(i).getTrimmedDurationMs();
-                if (timelineMs < cumul + span || i == tl.getClipCount() - 1) {
-                    segAtTimeline = i;
-                    break;
-                }
-                cumul += span;
-            }
+            int segAtTimeline = PreviewClock.clipAt(tl, timelineMs);
             if (segAtTimeline >= 0 && segAtTimeline != selectedClipIndex) {
                 syncSelectedIndexToSegment(segAtTimeline);
             }
@@ -20211,21 +20199,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void refreshPreviewSurfaceAfterUndoRedo() {
         Timeline tl = project.getTimeline();
         long abs = Math.max(0L, lastPlayheadAbsoluteMs);
-        Clip clip = null;
-        long segStart = 0L;
-        int count = tl.getClipCount();
-        for (int i = 0; i < count; i++) {
-            Clip c = tl.getClip(i);
-            if (c == null) continue;
-            long dur = c.getTrimmedDurationMs();
-            if (abs < segStart + dur || i == count - 1) { clip = c; break; }
-            segStart += dur;
-        }
-        if (clip == null) {
+        // The selected clip, seated a moment ago, when it holds the playhead: inside a blend two clips do.
+        int at = selectedClipIndex;
+        if (at < 0 || at >= tl.getClipCount() || abs < tl.getClipStartMs(at)
+                || abs >= tl.getClipStartMs(at) + tl.getClipSpanMs(at)) at = PreviewClock.clipAt(tl, abs);
+        if (at < 0) {
             hideSlidePreview();
             hideImagePreview();
             return;
         }
+        Clip clip = tl.getClip(at);
+        long segStart = tl.getClipStartMs(at);
         long localMs = Math.max(0L, Math.min(abs - segStart, clip.getTrimmedDurationMs() - 1));
 
         if (clip.isGeneratedSlide()) {
@@ -60347,7 +60331,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (sel.size() == 1) selectPicked(sel.get(0).item);
         if (sel.size() < 2) return false;
         final Timeline timeline = project.getTimeline();
-        final java.util.List<Runnable> undos = new java.util.ArrayList<>();
+        final java.util.List<Runnable> adds = new java.util.ArrayList<>(), undos = new java.util.ArrayList<>();
+        final java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> lanesBefore =
+                new java.util.ArrayList<>(timeline.getExtraLayerTracks());
         int made = 0, lockedCount = 0, skipped = 0;
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : sel) {
             com.fadcam.ui.faditor.layers.TimedItem it = h.item;
@@ -60362,6 +60348,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.TEXT, "Text"));
                 timeline.addTextOverlay(copy);
+                adds.add(() -> timeline.addTextOverlay(copy));
                 undos.add(() -> timeline.removeTextOverlay(copy));
                 made++;
             } else if (it.getSprite() != null) {
@@ -60370,6 +60357,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.SPRITE, "Sprite"));
                 timeline.addSpriteOverlay(copy);
+                adds.add(() -> timeline.addSpriteOverlay(copy));
                 undos.add(() -> timeline.removeSpriteOverlay(copy));
                 made++;
             } else if (it.getAdjustment() != null) {
@@ -60379,6 +60367,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.ADJUSTMENT, "Adjustment"));
                 timeline.addAdjustmentLayer(copy);
+                adds.add(() -> timeline.addAdjustmentLayer(copy));
                 undos.add(() -> timeline.removeAdjustmentLayer(copy));
                 made++;
             } else if (it.getClip() != null && it.getClip().isOverlayClip()) {
@@ -60387,6 +60376,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         copy.getOverlayStartMs() + Math.max(0, copy.getTrimmedDurationMs()),
                         com.fadcam.ui.faditor.layers.TrackKind.LAYER, "Layer"));
                 timeline.addOverlayClip(copy);
+                adds.add(() -> timeline.addOverlayClip(copy));
                 undos.add(() -> { timeline.removeOverlayClip(copy); syncTimelineOverlays(); });
                 made++;
             } else {
@@ -60403,14 +60393,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         syncTimelineOverlays();
         final int madeFinal = made;
+        final Runnable lanesBack = newLanesOf(timeline, lanesBefore, true), lanesGone = newLanesOf(timeline, lanesBefore, false);
         undoManager.recordAction(new EditActions.LambdaAction(
                 getResources().getQuantityString(R.plurals.studio_duplicate_undo_label, made, made),
-                () -> { refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
+                () -> {
+                    lanesBack.run();
+                    for (Runnable add : adds) add.run();
+                    refreshAfterMarqueeBatchDelete();
+                    scheduleAutoSave();
+                },
                 () -> {
                     // REVERSE order. Each undo removes one object, and createLayerTrack appended a
                     // lane per copy; unwinding forwards would leave the lane pruning walking a list
                     // it had already shortened.
                     for (int i = undos.size() - 1; i >= 0; i--) undos.get(i).run();
+                    lanesGone.run();
                     refreshAfterMarqueeBatchDelete();
                     scheduleAutoSave();
                 }));
@@ -60533,6 +60530,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         String selectedId = editorTimeline.getSelectedLayerItemId();
         if (selectedId == null) return false;
         Timeline timeline = project.getTimeline();
+        final java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> lanesBefore =
+                new java.util.ArrayList<>(timeline.getExtraLayerTracks());
 
         // Each payload copies through its OWN deep copy, never a field-by-field one written
         // here: the class that knows which of its references may be shared is the class that
@@ -60547,7 +60546,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         com.fadcam.ui.faditor.layers.TrackKind.TEXT, "Text");
                 copy.setLayerId(lane);
                 timeline.addTextOverlay(copy);
-                finishDuplicate(() -> timeline.removeTextOverlay(copy));
+                finishDuplicate(lanesBefore, () -> timeline.addTextOverlay(copy), () -> timeline.removeTextOverlay(copy));
             });
             return true;
         }
@@ -60560,7 +60559,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         com.fadcam.ui.faditor.layers.TrackKind.SPRITE, "Sprite");
                 copy.setLayerId(lane);
                 timeline.addSpriteOverlay(copy);
-                finishDuplicate(() -> timeline.removeSpriteOverlay(copy));
+                finishDuplicate(lanesBefore, () -> timeline.addSpriteOverlay(copy), () -> timeline.removeSpriteOverlay(copy));
             });
             return true;
         }
@@ -60574,7 +60573,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         com.fadcam.ui.faditor.layers.TrackKind.ADJUSTMENT, "Adjustment");
                 copy.setLayerId(lane);
                 timeline.addAdjustmentLayer(copy);
-                finishDuplicate(() -> timeline.removeAdjustmentLayer(copy));
+                finishDuplicate(lanesBefore, () -> timeline.addAdjustmentLayer(copy), () -> timeline.removeAdjustmentLayer(copy));
             });
             return true;
         }
@@ -60595,22 +60594,36 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 copy.setLayerId(lane);
                 timeline.addOverlayClip(copy);
                 syncTimelineOverlays();
-                finishDuplicate(() -> {
-                    timeline.removeOverlayClip(copy);
-                    syncTimelineOverlays();
-                });
+                finishDuplicate(lanesBefore, () -> timeline.addOverlayClip(copy), () -> timeline.removeOverlayClip(copy));
             });
             return true;
         }
         return false;
     }
 
+    /** Puts back, or takes away, the lanes made since {@code before}: a copy's own new lane goes and comes with it. */
+    @NonNull
+    private static Runnable newLanesOf(@NonNull Timeline tl,
+            @NonNull java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> before, boolean back) {
+        final java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> made = new java.util.ArrayList<>(tl.getExtraLayerTracks());
+        made.removeAll(before);
+        return () -> {
+            for (com.fadcam.ui.faditor.layers.LayerTrackDef d : made) {
+                if (!back) tl.removeLayerTrackDef(d.getId());
+                else if (tl.getLayerTrackDef(d.getId()) == null) tl.restoreLayerTrackDef(d);
+            }
+        };
+    }
+
     /** Shared tail of {@link #duplicateSelectedObject}: one undo step, repaint, save, tell. */
-    private void finishDuplicate(@NonNull Runnable undo) {
+    private void finishDuplicate(@NonNull java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> lanesBefore,
+                                 @NonNull Runnable add, @NonNull Runnable remove) {
+        final Timeline timeline = project.getTimeline();
+        final Runnable lanesBack = newLanesOf(timeline, lanesBefore, true), lanesGone = newLanesOf(timeline, lanesBefore, false);
         undoManager.recordAction(new EditActions.LambdaAction(
                 getString(R.string.studio_tail_duplicate),
-                () -> { refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { undo.run(); refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
+                () -> { lanesBack.run(); add.run(); refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
+                () -> { remove.run(); lanesGone.run(); refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         saveProjectNow();
         JoyToast.done(this, R.string.studio_duplicate_new_lane_toast,

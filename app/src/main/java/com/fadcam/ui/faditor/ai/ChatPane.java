@@ -970,20 +970,10 @@ public final class ChatPane extends android.content.ContextWrapper {
                 } else {
                     // Walk the spine the way the timeline does: each clip occupies its VISUAL
                     // duration (trim + loop extension), and the playhead lands in exactly one.
-                    int idx = -1;
-                    long acc = 0, localMs = 0;
-                    for (int i = 0; i < tl.getClipCount(); i++) {
-                        com.fadcam.ui.faditor.model.Clip c = tl.getClip(i);
-                        if (c == null) continue;
-                        long dur = Math.max(1, c.getVisualDurationMs());
-                        if (playheadMs < acc + dur || i == tl.getClipCount() - 1) {
-                            idx = i;
-                            localMs = Math.max(0, Math.min(dur - 1, playheadMs - acc));
-                            break;
-                        }
-                        acc += dur;
-                    }
+                    int idx = com.fadcam.ui.faditor.model.PreviewClock.clipAt(tl, playheadMs);
                     com.fadcam.ui.faditor.model.Clip clip = idx < 0 ? null : tl.getClip(idx);
+                    long localMs = clip == null ? 0 : Math.max(0, Math.min(
+                            Math.max(1, clip.getVisualDurationMs()) - 1, playheadMs - tl.getClipStartMs(idx)));
                     if (clip == null || clip.getSourceUri() == null) {
                         problem = "I couldn't find a clip at the playhead.";
                     } else {
@@ -4082,13 +4072,7 @@ public final class ChatPane extends android.content.ContextWrapper {
     private static int clipIndexAt(@NonNull com.fadcam.ui.faditor.model.FaditorProject p, long ms) {
         if (ms < 0) return -1;
         com.fadcam.ui.faditor.model.Timeline tl = p.getTimeline();
-        long acc = 0;
-        for (int i = 0; i < tl.getClipCount(); i++) {
-            long d = Math.max(1, tl.getClip(i).getVisualDurationMs());
-            if (ms < acc + d) return i;
-            acc += d;
-        }
-        return -1;
+        return ms < tl.getVideoTrackDurationMs() ? com.fadcam.ui.faditor.model.PreviewClock.clipAt(tl, ms) : -1;
     }
 
     private void askSlide() {

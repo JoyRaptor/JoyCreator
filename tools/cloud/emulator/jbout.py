@@ -604,34 +604,35 @@ def walk_colour():
         # the finger eyedropper, dragged off the swatch: it samples above the fingertip
         sw = find("tap to pick, or drag", ui())
         if check(bool(sw), "[%s] the colour swatch is there" % want):
-            # A real finger samples above its tip; this emulator's swipe may count as no finger, and samples under it.
-            swipe(sw.cx, sw.cy, x, y, 900)
-            time.sleep(2)
-            if recents()[:1] != [want]:
+            # Moved there and lifted there, event by event: the app samples the last move, and `input swipe` may stop short of
+            # its end. A real finger samples above its tip, this emulator's may count as no finger and sample under it.
+            def drag(tx, ty):
                 sw = find("tap to pick, or drag", ui())
-                swipe(sw.cx, sw.cy, x, y + int(76 * dens), 900)
+                sh("input motionevent DOWN %d %d" % (sw.cx, sw.cy))
+                for _ in range(3):
+                    sh("input motionevent MOVE %d %d" % (tx, ty))
+                    time.sleep(.5)
+                sh("input motionevent UP %d %d" % (tx, ty))
                 time.sleep(2)
+            drag(x, y)
+            if recents()[:1] != [want]:
+                drag(x, y + int(76 * dens))
             check(recents()[:1] == [want], "[%s] the eyedropper takes it back as %s" % (want, recents()[:1]))
+        # "Send to Studio" writes the board's picture into the app's own folder: the same exporter, with no system picker.
         menu_row("Export…", files_menu())
-        if not (menu_row("Export  ›") or menu_row("Choose a format  ›")):
-            step("no export row " + want)
         time.sleep(3)
+        check(tap("Send to Studio", ui(), True, 3), "[%s] the export sheet offers Send to Studio" % want)
         buttons = [x for x in ui() if x.desc.startswith("Export Board")]
-        if buttons:             # a new drawing is one board: its own sheet, whose button is the lowest "Export"
-            low = max(buttons, key=lambda x: x.cy)
-            tap_xy(low.cx, low.cy)
-            time.sleep(4)
-        step("export picker " + want, expect_jb=False)
-        for _ in range(20):             # the system picker starts slowly the first time
-            if tap("Save", ui(), True, 8):
-                break
-            time.sleep(2)
-        if not in_jb():
-            back()
-        new = [f for f in sh("find /sdcard -newer /sdcard/jbo_mark -type f -name '*.png' 2>/dev/null").split("\n") if f.startswith("/")]
-        if not check(bool(new), "[%s] a PNG was written (%s)" % (want, new[:3])):
+        if buttons:
+            tap_xy(max(buttons, key=lambda x: x.cy).cx, max(buttons, key=lambda x: x.cy).cy)
+        time.sleep(15)
+        step("sent " + want, expect_jb=False)
+        new = [f for f in sh("run-as %s sh -c 'find . -name \\*.png -newer shared_prefs/faditor_color_picker.xml' 2>/dev/null" % PKG).split("\n") if f.startswith("./") and "thumb" not in f.lower()]
+        say("INFO", "[%s] pictures written: %s" % (want, new[:6]))
+        if not check(bool(new), "[%s] a PNG was written" % want):
             continue
-        adb("pull", new[-1], "%s/export_%s.png" % (OUT, want), timeout=60)
+        got = adb("exec-out", "run-as", PKG, "cat", new[-1], raw=True)
+        open("%s/export_%s.png" % (OUT, want), "wb").write(got)
         ew, eh, ch, body = decode_png(open("%s/export_%s.png" % (OUT, want), "rb").read())
         count = {}
         for o in range(0, len(body), ch * 7):

@@ -1919,7 +1919,7 @@
                         android:layout_width="64dp"
                         android:layout_height="64dp"
                         android:gravity="center"
-                        android:text="◀"
+                        android:text="◀︎"
                         android:textColor="@color/s_ink"
                         android:textSize="28sp"
                         android:background="@drawable/transition_preview_push_bg" />

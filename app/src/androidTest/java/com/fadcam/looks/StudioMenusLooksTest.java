@@ -75,7 +75,7 @@ public final class StudioMenusLooksTest {
 
         open();
         look.step("effects", () -> {
-            tool("Adjust");
+            tool("Adjustment");
             look.shot("effects");
             look.tree("effects");
         });
@@ -137,8 +137,15 @@ public final class StudioMenusLooksTest {
             Look.back();
         });
         look.step("word-drawer", () -> {
-            look.hold(look.waitFor("a transcript word", v -> v instanceof TextView
-                    && ((TextView) v).getText().toString().startsWith("this"), 8000), 900, null);
+            // the words are one line of text: hold on its first word, at the left
+            View line = look.waitFor("the transcript's line", v -> v instanceof TextView
+                    && ((TextView) v).getText().toString().contains("was the test"), 8000);
+            Rect r = Look.placeNow(line);
+            float x = r.left + 24, y = r.exactCenterY();
+            long t = android.os.SystemClock.uptimeMillis();
+            Look.touch(t, android.view.MotionEvent.ACTION_DOWN, x, y);
+            sleep(900);
+            Look.touch(t, android.view.MotionEvent.ACTION_UP, x, y);
             sleep(1500);
             look.shot("word-drawer");
             Look.back();
@@ -166,10 +173,14 @@ public final class StudioMenusLooksTest {
         look.step("caption-keyframes-drawer", () -> {
             sleep(3000);
             look.shot("caption-on-picture");
-            Rect p = Look.placeNow(look.waitFor("the picture", v -> byId(a, "player_view") == v, 5000));
+            View words = look.waitFor("the caption on the picture",
+                    v -> v.getClass().getSimpleName().equals("CaptionOverlayView")
+                            && !((android.graphics.RectF) Look.get(v, "blockRect")).isEmpty(), 8000);
+            android.graphics.RectF block = (android.graphics.RectF) Look.get(words, "blockRect");
+            Rect at = Look.placeNow(words);
             View drawer = null;
             for (int i = 0; i < 3 && drawer == null; i++) {
-                Look.doubleTapAt(p.exactCenterX(), p.top + 0.774f * p.height());
+                Look.doubleTapAt(at.left + block.centerX(), at.top + block.centerY());
                 sleep(2500);
                 View[] hit = new View[1];
                 main(() -> hit[0] = Look.first(v -> byId(a, "caption_kf_prev") == v));

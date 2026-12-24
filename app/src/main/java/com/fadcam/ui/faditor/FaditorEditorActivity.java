@@ -3987,6 +3987,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // The image-clip base bitmap goes back through the GL trash queue, not a direct recycle.
         if (imageBaseStills != null) imageBaseStills.release();
         audioExecutor.shutdownNow();
+        if (oldRecordings != null) oldRecordings.close();
         assetImportExecutor.shutdownNow();
         // These three were never shut down, so their non-daemon threads kept running stale
         // jobs after the editor exited. Unlike transcription (deliberately left running above)
@@ -32996,6 +32997,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 overlay.setOverlayTransform(kf);
 
                 project.getTimeline().addOverlayClip(overlay);
+                oldRecordings().cameIn(videoUri);
                 syncTimelineOverlays();
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_video_overlay),
                         () -> { project.getTimeline().addOverlayClip(overlay); syncTimelineOverlays(); },
@@ -57687,9 +57689,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         .action(getString(R.string.old_rec_fix), putRight).show();
             }
 
-            @Override public void swap(@NonNull Uri was, @NonNull Uri now) { if (!gone()) swapFilm(was, now); }
+            @Override public boolean swap(@NonNull Uri was, @NonNull Uri now) { return !gone() && swapFilm(was, now); }
 
-            @Override public void working(boolean on) { if (!gone()) { if (on) showRemuxProgress(); else hideRemuxProgress(); } }
+            @Override public void working(int percent) {
+                if (gone()) return;
+                if (percent == 0) showRemuxProgress();
+                if (percent < 0) hideRemuxProgress();
+                if (remuxProgressText != null) remuxProgressText.setText(percent < 0 || percent == 100 ? getString(R.string.faditor_remuxing) : getString(R.string.old_rec_working, percent));
+            }
 
             @Override public void failed(boolean noRoom) {
                 if (!gone()) JoyToast.error(FaditorEditorActivity.this, noRoom ? R.string.old_rec_no_room : R.string.old_rec_failed, Toast.LENGTH_LONG).show();
@@ -57701,31 +57708,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         });
     }
 
-    /** Every clip of the film made from {@code was} plays {@code now}; what was done to them, and what follows them, stays. One Undo. */
-    private void swapFilm(@NonNull Uri was, @NonNull Uri now) {
-        final Timeline tl = project.getTimeline();
-        final java.util.Map<Integer, Clip> old = new java.util.LinkedHashMap<>(), fresh = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < tl.getClipCount(); i++) {
-            Clip c = tl.getClip(i);
-            if (!was.equals(c.getSourceUri())) continue;
-            Clip n = c.relinked(now);
-            n.setDisplayName(c.getDisplayName());
-            old.put(i, c);
-            fresh.put(i, n);
-        }
-        if (old.isEmpty()) return;      // taken out again meanwhile
+    /** Every piece made from {@code was} plays {@code now} (oldfilm/FilmSwap), one Undo. False when none is left. */
+    private boolean swapFilm(@NonNull Uri was, @NonNull Uri now) {
+        final com.fadcam.ui.faditor.oldfilm.FilmSwap swap = com.fadcam.ui.faditor.oldfilm.FilmSwap.of(project.getTimeline(), was, now);
+        if (swap == null) return false;
         java.util.Map<String, Long> anchors = beginStructuralEdit();
         try {
-            for (java.util.Map.Entry<Integer, Clip> e : fresh.entrySet()) { tl.removeClip(e.getKey()); tl.addClip(e.getKey(), e.getValue()); }
-            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.old_rec_undo),
-                    () -> { for (java.util.Map.Entry<Integer, Clip> e : fresh.entrySet()) { tl.removeClip(e.getKey()); tl.addClip(e.getKey(), e.getValue()); } },
-                    () -> { for (java.util.Map.Entry<Integer, Clip> e : old.entrySet()) { tl.removeClip(e.getKey()); tl.addClip(e.getKey(), e.getValue()); } }));
+            swap.apply();
+            undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.old_rec_undo), swap::apply, swap::back));
         } finally {
             endStructuralEdit(anchors, "oldRecording");
         }
         refreshEditorAfterUndoRedo();
+        syncTimelineOverlays();
         saveProjectNow();
         JoyToast.done(this, R.string.old_rec_fixed, Toast.LENGTH_LONG).show();
+        return true;
     }
 
     /** This screen was made again by Android (unfolded, dark mode): not a fresh opening of the project. */

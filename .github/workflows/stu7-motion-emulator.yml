@@ -182,8 +182,7 @@ jobs:
           mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name motion \
             --package "$IMAGE" --device "$DEVICE"
-          HEAP=512; case "$TESTS_IN" in soundlong*) HEAP=256 ;; esac   # W1-P014: a 20 minute talk, on an app memory half a phone's
-          printf "hw.ramSize=3072\nvm.heapSize=$HEAP\n"'disk.dataPartition.size=4G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/motion.avd/config.ini"
+          printf 'hw.ramSize=3072\nvm.heapSize=512\ndisk.dataPartition.size=4G\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/motion.avd/config.ini"
           # STU-8ac: the emulator itself crashes (Ubuntu's crash handler apport was always running after a death, the
           # process gone, nothing in the kernel log). Keep its core for a backtrace and write down how it ended.
           ulimit -c unlimited
@@ -199,6 +198,13 @@ jobs:
             sleep 2
           done
           timeout 400 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          # W1-P014: a 20 minute talk, on an app memory half a phone's (the emulator gives 576 MB whatever vm.heapSize says)
+          case "$TESTS_IN" in soundlong*)
+            adb -e root; sleep 3; adb -e wait-for-device
+            adb -e shell 'stop; setprop dalvik.vm.heapsize 256m; setprop dalvik.vm.heapgrowthlimit 256m; setprop sys.boot_completed 0; start'
+            timeout 300 bash -c 'until [ "$(adb -e shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+            echo "heap: $(adb -e shell getprop dalvik.vm.heapsize)" ;;
+          esac
           # steadier taps and screenshots: no animations, screen stays on, portrait
           adb -e shell settings put global window_animation_scale 0
           adb -e shell settings put global transition_animation_scale 0

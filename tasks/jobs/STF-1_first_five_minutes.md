@@ -102,5 +102,5 @@ Walk `stfirst_steps`, 16 of 16 (run 51461102228, [every step](../screens/studio-
 to its end, add: last. A nudge back over the join, add: into the join. Add again, untouched: right after that one. Tap late in the
 first clip, add: after it. Two Undos by hand, add: beside the playhead, where the tap left it.
 
-One doubt, from the rule itself (read in `JustAdded`, not walked): playing counts as moving the playhead. Who adds a clip, plays only
-its first second and adds the next gets that one *before* the clip just added. The note then says where it went and offers Move it to the end.
+Settled 12-24 (07f648f024): playing keeps "just added" as long as the playhead comes to rest inside that clip, so adding one, watching
+its start and adding the next keeps their order. Scrubbing, tapping elsewhere or playing on past it ends it.

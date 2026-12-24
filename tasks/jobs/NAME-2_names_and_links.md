@@ -12,7 +12,7 @@ they can be renamed and Joybot can see them and I can wire things".
 - [x] Two things of one name are told apart: Hat (1), Hat (2).
 - [x] One call for Joybot: `links/StudioLinks` list, find, link, unlink, namePin; each says in words what Undo takes back.
 - [x] Titles: they already took a name of their own in the drawer; it now shows in Link too, and a title is found by its words as well.
-- [x] Avatar: name the picked pin, one Undo, shown wherever the pin is offered (NAME-2b, 12-24: `AvatarPinNamesTest` 10 of 10 on the emulator, pictures looked at).
+- [x] Avatar: name the picked pin, one Undo, shown wherever the pin is offered (NAME-2b, 12-24: landed 0f51cdfaef, `AvatarPinNamesTest` 10 of 10 on the emulator, [pictures](../screens/avatar-pin-names-20261224/pins.png)).
 - [x] Joybot wires by voice or words (12-24): "make the hat follow Bob", "unlink the hat", "what is linked", with or without an AI (`LinkActions`, `LinkTalk`); two hats: he asks which; Undo reads "Undo Joybot's link “Hat follows Bob”".
 - [x] The walk on the Note 9: 18 of 18, pictures looked at (queue 1444, build dfef5d093, the same link code before it was joined with main).
 
@@ -33,5 +33,5 @@ Found on the way and fixed:
 ## Files and traps
 - `links/PinNames` knows whether a picture's pins are its puppet's or its bend's; ask it, never the mesh.
 - A link stores a pin by number (`id#pin2`). Whoever takes a pin away must call `ObjectLinks.pinGoes` while it is still there.
-- "Reset" on a bent picture or sprite takes the bend away and leaves links to its points; those then sit on the picture's middle.
+- "Reset" on a bent picture or sprite lets its followers go where they stand, in the same Undo step (07f648f024), as a deleted pin does.
 - `StudioLinks` saves nothing itself.

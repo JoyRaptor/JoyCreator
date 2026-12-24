@@ -2696,7 +2696,7 @@
     <string name="sprite_editor_saved">Sprite sheet salvata</string>
     <string name="sprite_editor_save_failed">Salvataggio non riuscito — riprova</string>
     <string name="sprite_editor_import_failed">Non riesco a importare quell\'immagine</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">Perno</string>
     <string name="sprite_editor_auto">Auto</string>

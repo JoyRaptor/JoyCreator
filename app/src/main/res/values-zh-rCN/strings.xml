@@ -4548,7 +4548,7 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="sprite_editor_saved">精灵图集已保存</string>
     <string name="sprite_editor_save_failed">保存失败，请再试一次</string>
     <string name="sprite_editor_import_failed">无法导入这张图片</string>
-    <string name="sprite_editor_play">▶</string>
+    <string name="sprite_editor_play">▶︎</string>
     <string name="sprite_editor_stop">■</string>
     <string name="sprite_editor_pivot">轴心</string>
     <string name="sprite_editor_auto">自动</string>

@@ -799,3 +799,10 @@ Owner rule 12-09: nobody waits idle for the phone; queue device checks and keep 
 | Silence, an hour of music, 24-bit, 32-bit and float recordings, microphone refused three times | fine | fine |
 | One letter, a full stop, emoji, family emoji, Hebrew, Arabic, mixed, 300 letters as pictures | fine | fine |
 - Opening MusicScape stops music another app is playing, because its demo song starts by itself. In Microphone the other music goes on.
+
+**Share a video, interrupted (12-24, Note 9, queue 1458, `ShareInterruptedTest`):**
+- Its notice led to Studio, which has nothing of it: now it comes back to the room as it was, the card still up.
+- A song moved or deleted since it was picked: the card names it, says it can't be read any more, and offers Pick a song.
+- Fine already: Android makes the screen again half way, Stop, another one at once.
+- The one FAIL on that run was the check's own (it looked for words in the middle of a sentence); the picture shows them. The
+  corrected check has not run on a phone again. On the emulator MusicScape stops answering before the end, so this runs on a phone only.

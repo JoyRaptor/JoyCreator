@@ -203,5 +203,5 @@ Claude's in `icons`), and [icons-build/preview.html](../design/icons-build/previ
 - Wired: `LobbyFragment.addFloorWord` takes the word's art (Bits and Packs keep their glyphs); `SettingsCatalog` rows SPACE and
   RECENTLY_DELETED. Hover labels and spoken descriptions are unchanged.
 - Seen on the cloud emulator, run 51094801281: [lobby floor](../screens/icon-b-20261222/lobby_floor.jpg),
-  [Settings hub](../screens/icon-b-20261222/settings_hub.jpg). Owed: a Note 9 look. The two link rows in the old Storage settings screen
+  [Settings hub](../screens/icon-b-20261222/settings_hub.jpg). Note 9 look 12-24 (queue 1458): [all five](../screens/icon-b-20261222/note9.png). The two link rows in the old Storage settings screen
   have no icon and were left as they are.

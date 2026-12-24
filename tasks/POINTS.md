@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 297 points**
+**Total open: 296 points**
 
 | Wing | Points |
 |---|---|
@@ -31,11 +31,11 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 19 |
 | FadCam freedom | 35 |
 | Library/files/safety | 11 |
-| App-wide UI | 26 |
+| App-wide UI | 25 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 17 |
-| **Total** | **297** |
+| **Total** | **296** |
 
 **Owner (needs the owner): 157 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 140.
@@ -263,7 +263,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (26)
+## App-wide UI (25)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -277,7 +277,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ~~STF-b~~ | A flick along the film that starts on an end took time off the clip. **Fixed a213555208** for clips, titles, sounds, transitions and slides' rests: a flick looks along, a trim starts within a tenth of a second, shows its new length on the ruler ([picture](screens/studio-flick-20261223/trim_length.png)) and is one Undo | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | ~~NAME-2~~ | Things and pins have names, and Link offers them as a list. **Studio landed b68ecd0238**: every object with its pins and small pictures, a pin named right there, two hats told apart ([picture](screens/studio-names-20261223/link_by_name.png)) | 0 | [NAME-2](jobs/NAME-2_names_and_links.md) | worker |
 | STF-c | Owner picks three small things of a first film: a title wider than the picture, where the playhead rests after a voice, how long the long song's note stays ([one picture](screens/studio-joint-20261223/film_choices.png)) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
-| ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Owner picked 12-22, built and wired:** the lobby floor's Detect, Remote and Setup and the Settings hub's Space and Recently deleted rows wear `ic_nav_*` from studiokit, hover labels unchanged. Seen on the cloud emulator (run 51094801281, pictures in [screens/icon-b-20261222](screens/icon-b-20261222/)). **Left:** a Note 9 look | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
 | UI1-d | About "View source" link call | 1 | [UI-1](jobs/UI-1_app_ui_leftovers.md) | owner |
 | STY-a | Owner's call on the Joybot-thumb switch | 1 | [STYLE-1](jobs/STYLE-1_tickbox_and_palette.md) | owner |
@@ -1148,3 +1147,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 AUD-rec closed: films from our own recorders are in step from the first second to the last, through pauses and split files (Note 9; before: 45 to 60 ms early on the camera with half the clicks lost, 1.2 s late in later files, 0.2 s late and wandering on the screen; now steady, 35 to 65 ms with a microphone and within 8 ms from inside the phone), and Android's own reader no longer has a still screen's pictures end long before the sound: -2. AUD-old opened: offer to put old screen recordings right when they are brought into Studio: +3
 - 2026-12-24 W1-P006 closed: Joybot's narrative proposal on a sound clip, tried with real transcripts (two clips written down on the Note 9 by both of the phone's speech engines; one part dropped, the rest in a new order; queue 1374): the pieces lie as planned, and the exported films, written down again on the PC, have every word (42 of 42, 37 of 37): -1
 - 2026-12-24 ACC-1g, ACC-1i, ACC-1j closed (-3, a1c2321bee): by a screen reader an item's start and end are trimmed a step at a time, the transition at a cut is heard, added, changed and taken away, and a layer or one thing in it is hidden, locked or muted, one Undo each (`StudioReaderTest`, run 51571746972). ACC-1h keyframes: store-legal. Totals by script
+- 2026-12-24 edge-hunt: ICON-b closed (-1): Detect, Remote and Setup on the lobby floor, Space and Trash in Settings seen on the Note 9 (queue 1458, [picture](screens/icon-b-20261222/note9.png)). No row: Share a video, interrupted (notice, screen made again, Stop, a song deleted while it plays) checked on the same run, pictures looked at. Totals re-added by script

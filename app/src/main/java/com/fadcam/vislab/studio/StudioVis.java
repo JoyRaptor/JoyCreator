@@ -71,6 +71,8 @@ public final class StudioVis {
     private final Map<String, Request> pending = new HashMap<>(); // guarded by itself
     /** The last moment the preview asked for, per item (guarded by {@link #pending}). */
     private final Map<String, Request> asked = new HashMap<>();
+    /** What the preview asked to be told, per item (guarded by {@link #pending}). */
+    private final Map<String, Runnable> tell = new HashMap<>();
     /** Per key, the look VisLab could not draw at all (never drew; no ES 3). Guarded by itself. */
     private final Map<String, String> cannotDraw = new HashMap<>();
     private static final int COST_FRAMES = 120;
@@ -117,6 +119,8 @@ public final class StudioVis {
         @Nullable Uri uri;
         @Nullable SoundClock sound;
         final Features silence = new Features();
+        /** Its last picture was made before its sound could be read. */
+        boolean drewDeaf;
         double lastTime = Double.NaN;
         long usedAt;
         /** The clip's transcript words for the look's Words layers (S5), and their key. */
@@ -326,6 +330,7 @@ public final class StudioVis {
                 }
             }
             asked.put(key, want);
+            if (onReady != null) tell.put(key, onReady);
             queue = !pending.containsKey(key);
             pending.put(key, want);
         }
@@ -369,6 +374,16 @@ public final class StudioVis {
         }
     }
 
+    /** An item's sound can be read now: its paused picture was drawn deaf, so the same moment is asked for again. */
+    private void soundReady(@NonNull String key) {
+        Runnable again;
+        synchronized (pending) {
+            asked.remove(key);
+            again = tell.get(key);
+        }
+        if (again != null) main.post(again);
+    }
+
     /** {@link #releasePreview} if VisLab has drawn in Studio at all (never starts its GL thread). */
     public static void releasePreviewIfRunning() {
         StudioVis s;
@@ -392,6 +407,7 @@ public final class StudioVis {
         synchronized (pending) {
             pending.keySet().removeIf(k -> k.startsWith("preview:"));
             asked.keySet().removeIf(k -> k.startsWith("preview:"));
+            tell.keySet().removeIf(k -> k.startsWith("preview:"));
         }
         synchronized (latest) {
             latest.keySet().removeIf(k -> k.startsWith("preview:"));
@@ -490,12 +506,15 @@ public final class StudioVis {
             }
             if (!java.util.Objects.equals(r.uri, it.uri)) {
                 it.uri = r.uri;
-                it.sound = r.uri != null ? new SoundClock(app, r.uri) : null;
+                it.sound = r.uri != null ? new SoundClock(app, r.uri, () -> soundReady(key)) : null;
                 it.renderer.setHitCounter(it.sound);
                 it.renderer.setTickSound(it.sound);
             }
             if (it.sound != null) it.sound.setRate(r.ctl.rate);
             Features f = it.sound != null ? it.sound.at(r.sourceMs / 1000.0) : it.silence;
+            boolean deaf = it.sound != null && !it.sound.listening();
+            if (it.drewDeaf && !deaf) it.renderer.forget();   // its stars flew in silence: fly them again, hearing
+            it.drewDeaf = deaf;
             double t = r.timelineMs / 1000.0;
             double dt = Double.isNaN(it.lastTime) ? 1.0 / 30 : Math.max(0, Math.min(0.1, t - it.lastTime));
             it.lastTime = t;

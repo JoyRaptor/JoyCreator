@@ -1118,10 +1118,12 @@ def walk_share_paint():
     in the recent apps. Needs the folder chosen first (the script does)."""
     bands("/tmp/shared.png", 600, 800)
     push("/tmp/shared.png", "shared.png")
+    # from a public place, as another app's file would be: the app's own folder is refused from outside (OutsideDoor)
+    sh("cp /sdcard/Android/data/%s/files/shared.png /sdcard/Download/shared.png" % PKG)
     sh("am force-stop " + PKG)
     time.sleep(2)
     sh("am start -n %s/com.fadcam.joyfolder.studio.ShareInActivity -a android.intent.action.SEND -t image/png "
-       "--eu android.intent.extra.STREAM file:///sdcard/Android/data/%s/files/shared.png" % (PKG, PKG))
+       "--eu android.intent.extra.STREAM file:///sdcard/Download/shared.png" % PKG)
     for _ in range(20):
         time.sleep(2)
         if find("Paint in JoyBrush"):

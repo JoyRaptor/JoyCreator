@@ -9,7 +9,8 @@ note() { adb shell am start -a android.intent.action.CREATE_NOTE -n "$ALIAS" 2>&
 locked() { adb shell dumpsys trust | grep -m1 -o "deviceLocked=[01]" | grep -q 1; }
 keyguard() { adb shell dumpsys activity activities | grep -q "KeyguardShowing=true"; }
 top() { adb shell dumpsys activity activities | grep -m1 -E "mResumedActivity|topResumedActivity" | tr -d '\r'; }
-sketches() { adb shell "grep -o 'Quick sketch 20[0-9 -]*' $DIR/*.json 2>/dev/null | sort -u | wc -l" | tr -d '\r '; }
+# Drawings with ink in them (an empty one is under 1 KB); two sketches of one minute share a name, so names do not count.
+sketches() { adb shell "find $DIR -maxdepth 1 -name 'drawing-*.joybrush' -size +4000c 2>/dev/null | wc -l" | tr -d '\r '; }
 lock() { adb shell input keyevent 223; sleep 3; adb shell input keyevent 224; sleep 2; }
 bench() { adb logcat -c; adb shell am start -W -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench "$1" >/dev/null; sleep 8; adb logcat -d -s JoyBrushPerf:I | grep "quickSketch switch"; adb shell input keyevent 3; sleep 2; }
 draw() { adb shell input stylus swipe $((W / 4)) $((H * 4 / 10)) $((W * 3 / 4)) $((H / 2)) 700; sleep 2; }

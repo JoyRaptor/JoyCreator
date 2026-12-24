@@ -112,7 +112,13 @@ public final class OnboardingWelcomeFragment extends Fragment {
         TextView name = v.findViewById(R.id.welcome_wordmark);
         View stage = v.findViewById(R.id.welcome_stage);
         // Room for the status bar over the name on the page that scrolls.
-        if (getResources().getConfiguration().fontScale > 1.3f) stage.setMinimumHeight(Math.round(116 * getResources().getDisplayMetrics().density));
+        // And below: AppIntro's dots and arrow stood on the words of "Start creating".
+        if (getResources().getConfiguration().fontScale > 1.3f) {
+            float dp = getResources().getDisplayMetrics().density;
+            stage.setMinimumHeight(Math.round(116 * dp));
+            View words = (View) name.getParent();
+            words.setPadding(words.getPaddingLeft(), words.getPaddingTop(), words.getPaddingRight(), Math.round(64 * dp));
+        }
         View joybot = v.findViewById(R.id.welcome_bot);
         stage.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
             // The words are pulled up over the stage; with no room above them Joybot stood on the name, so he sits this one out.

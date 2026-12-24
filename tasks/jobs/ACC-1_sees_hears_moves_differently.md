@@ -97,6 +97,8 @@ Text at 2.0 and the largest display size together: 320 x 569 dp. Every room's ma
   drawers (their tabs take a second line when even a short name would not fit), Edit and Joybot in MusicScape and TitleScreen, "More
   colours" and Import in JoyBrush, Library's Choose several, the lobby's bottom row with Setup. Studio's small floating picture steps
   below an open drawer.
+- **Could not be reached at all:** "Start creating" on the welcome page (it did not scroll), and every room but Studio by swiping the
+  lobby's names (the strip sprang back unless half a name, as wide as the screen, went by).
 - **Words that broke or ran together:** Avatar's first cards, tabs, menu and name; Story Board's title; Settings' row names.
 - **How:** `WordFit` (`bigWhileKeeping`, `wholeWords`, `capAt`), `LobbyTight`. With the usual text nothing changes.
 - **Found on the way:** opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`).

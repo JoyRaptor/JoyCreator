@@ -2886,11 +2886,10 @@ public class GLRecordingPipeline {
                 final com.fadcam.media.MicReader mic = new com.fadcam.media.MicReader(audioRecord, audioSampleRate,
                         audioChannelCount, this::reopenMic, com.fadcam.media.RecorderSays.microphone(context));
                 // Use a large byte[] buffer and feed encoder in sane chunks aligned to frames
-                final int bytesPerFrame = audioChannelCount * 2; // 16-bit PCM
-                final int aacFrameSize = 1024 * bytesPerFrame; // 1024 PCM frames per AAC frame
+                final int aacFrameSize = 1024 * audioChannelCount * 2; // 1024 PCM frames of 16 bits per AAC frame
                 // Short reads: a long one held a second of sound back, and left it nowhere to go when the encoder was full.
                 byte[] readBuffer = new byte[aacFrameSize * 2];
-                long lastPtsUs = 0L;
+                final com.fadcam.media.SoundFeed feed = new com.fadcam.media.SoundFeed(audioEncoder, audioSampleRate, audioChannelCount, take);
                 
                 while (audioThreadRunning) {
                     // Check if we're paused - wait for resume
@@ -2919,40 +2918,7 @@ public class GLRecordingPipeline {
                     if (read > 0) {
                         if (ear != null) ear.onSound(readBuffer, read);
                         if (meterWants) meterTap.onPcm(readBuffer, read);
-                        long heardAt = mic.heardAt();
-                        int offset = 0;
-                        long busySince = 0;
-                        while (offset < read && audioThreadRunning && !isPaused) {
-                            // What was heard in a pause is no part of the film; what was heard just before one is.
-                            long heard = heardAt + offset / bytesPerFrame * 1_000_000_000L / audioSampleRate, from = take.nextIn(heard);
-                            if (from == Long.MAX_VALUE) break;
-                            if (from > heard) {
-                                offset += (int) Math.min(read - offset, (from - heard) * audioSampleRate / 1_000_000_000L * bytesPerFrame + bytesPerFrame);
-                                continue;
-                            }
-                            int inputBufferIndex = audioEncoder.dequeueInputBuffer(10000);
-                            if (inputBufferIndex < 0) {
-                                // The encoder is full: the microphone keeps a second for us, so it is waited for. Giving
-                                // up at once lost a piece of sound every now and then.
-                                long now = android.os.SystemClock.elapsedRealtime();
-                                if (busySince == 0) busySince = now;
-                                if (now - busySince < 2000) continue;
-                                FLog.w(TAG, "The sound encoder takes nothing: " + (read - offset) + " bytes lost");
-                                break;
-                            }
-                            busySince = 0;
-                            ByteBuffer codecInput = audioEncoder.getInputBuffer(inputBufferIndex);
-                            if (codecInput == null) {
-                                break;
-                            }
-                            codecInput.clear();
-                            int toCopy = Math.min(codecInput.remaining(), read - offset);
-                            toCopy -= toCopy % bytesPerFrame;
-                            codecInput.put(readBuffer, offset, toCopy);
-                            lastPtsUs = Math.max(take.at(heard), lastPtsUs + 1);
-                            audioEncoder.queueInputBuffer(inputBufferIndex, 0, toCopy, lastPtsUs, 0);
-                            offset += toCopy;
-                        }
+                        feed.feed(java.nio.ByteBuffer.wrap(readBuffer, 0, read), read, mic.heardAt(), () -> audioThreadRunning && !isPaused);
                     }
                 }
                 if (mic.endedInSilence()) com.fadcam.media.RecorderSays.warn(context, com.fadcam.R.string.mic_gave_nothing);
@@ -2964,7 +2930,7 @@ public class GLRecordingPipeline {
                 while (eosRetries > 0 && !eosQueued) {
                     int inputBufferIndex = audioEncoder.dequeueInputBuffer(50000); // 50ms timeout per retry
                     if (inputBufferIndex >= 0) {
-                        long eosPtsUs = Math.max(take.at(System.nanoTime()), lastPtsUs);
+                        long eosPtsUs = Math.max(take.at(System.nanoTime()), feed.last());
                         audioEncoder.queueInputBuffer(inputBufferIndex, 0, 0, eosPtsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
                         FLog.d(TAG, "Audio EOS queued at " + eosPtsUs + " us");
                         eosQueued = true;

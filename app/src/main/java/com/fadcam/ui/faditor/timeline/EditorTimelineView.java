@@ -648,6 +648,7 @@ public class EditorTimelineView extends View {
     private final Runnable itemPickupRunnable = new Runnable() {
         @Override
         public void run() {
+            android.util.Log.d("TWOTAPS", "hold timer, pending " + m7ItemPendingDown);
             if (!m7ItemPendingDown || layerGestureController == null || isScaling) return;
             String held = layerGestureController.getActiveItemId();
             if (holdPicks && held != null && inClosedGroup(held)) {
@@ -8581,6 +8582,9 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
+        android.util.Log.d("TWOTAPS", "touch " + e.getActionMasked() + " at " + e.getX() + "," + e.getY() + " made " + e.getEventTime() + " heard "
+                + android.os.SystemClock.uptimeMillis() + " cut " + touchCutShort + " scaling " + isScaling + " pending " + m7ItemPendingDown
+                + " item " + m7ItemGestureActive + " drag " + activeDrag + " picking " + picked.isPicking());
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) touchCutShort = false;
         else if (touchCutShort) return true;
         if (seamTap(e)) return true;

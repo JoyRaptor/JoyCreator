@@ -573,6 +573,7 @@ public final class LayerGestureController {
             if (hadSelection) callback.onItemSelectionChanged(null, null);
             return DownResult.MISS;
         }
+        android.util.Log.d("TWOTAPS", "down on " + hit.item.getId() + " zone " + hit.zone + " selected " + selectedItemId);
         activeTrack = hit.track;
         activeItem = hit.item;
         dragStartX = x;
@@ -2867,6 +2868,7 @@ public final class LayerGestureController {
             // tap on the SAME item within the window is the express lane to that object's
             // type editor — reported via onItemDoubleTapped; the single tap fires nothing.
             long now = liftedAtMs;
+            android.util.Log.d("TWOTAPS", "tap on " + item.getId() + " last " + lastTapItemId + " apart " + (now - lastTapUpMs));
             if (callback.onItemTapped(item)) {
                 lastTapItemId = null;
             } else if (item.getId().equals(lastTapItemId) && now - lastTapUpMs <= DOUBLE_TAP_WINDOW_MS) {

@@ -1,9 +1,9 @@
 # Another app hands over too much (12-23): a .joy that swells far past its own size is asked about and a no keeps nothing
 # of it; one with no room for it is refused in plain words; 200 photos go straight in with the buttons still on the screen;
-# 620 files get one question first. The last three are shared the way another app does (ACTION_SEND_MULTIPLE).
+# 620 files get one question first.
 . "$HERE_LIB/lib_app.sh"
 F=/sdcard/Documents/JoyCreatorTest
-S=/sdcard/Android/media/share_test
+S=/sdcard/Download/share_test
 R="$OUT/result.txt"
 ok() { if [ "$1" = 0 ]; then echo "PASS $2" | tee -a "$R"; else echo "FAIL $2${3:+: $3}" | tee -a "$R"; fi; }
 words() { dump "$1" >/dev/null; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml > /tmp/words.txt; cat /tmp/words.txt | head -12; }
@@ -62,17 +62,15 @@ sees 400 "isn.t room for it" endless_no; ok $? "no room: said in plain words" "$
 settle 6; NOW=$(adb shell df /data | tail -1 | awk '{print $4}')
 [ "$(projects)" = "$N" ] && [ "$(incoming)" = 0 ] && [ $((FREE - NOW)) -lt 200000 ]; ok $? "and the phone's room is back" "$FREE KB free before, $NOW after"
 
-# send_photos <how many>
+# send_photos <how many>: the debug door shares them at once
 send_photos() {
     adb shell am force-stop "$PKG"; settle 2
-    local list; list=$(python3 -c "print(','.join('file://$S/photos/IMG_%04d.jpg' % i for i in range($2, $2 + $1)))")
-    echo "am start -n $PKG/com.fadcam.joyfolder.studio.ShareInActivity -a android.intent.action.SEND_MULTIPLE -t image/jpeg --eual android.intent.extra.STREAM $list" > /tmp/send.sh
-    adb push /tmp/send.sh /data/local/tmp/send.sh >/dev/null; adb shell sh /data/local/tmp/send.sh | tail -1
+    adb shell am start -n "$PKG/com.fadcam.ui.RoomDoorActivity" -e room share-many --es from "$S/photos" --ei count "$1" >/dev/null
 }
-send_photos 200 0; sees 240 "200 files saved" photos200; ok $? "200 photos: all saved, nothing asked" "$(head -3 /tmp/words.txt)"; shot photos200
+send_photos 200; sees 240 "200 files saved" photos200; ok $? "200 photos: all saved, nothing asked" "$(head -3 /tmp/words.txt)"; shot photos200
 grep -qi "and 194 more" /tmp/words.txt; ok $? "200 photos: a few named, the rest counted"
 python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "=Done" | grep -q .; ok $? "200 photos: the buttons are on the screen"
-send_photos 620 0; sees 60 "620 files at once" photos620; ok $? "620 files: one question first" "$(head -3 /tmp/words.txt)"; shot photos620
+send_photos 620; sees 60 "620 files at once" photos620; ok $? "620 files: one question first" "$(head -3 /tmp/words.txt)"; shot photos620
 tap_text "Save all 620" >/dev/null; sees 400 "620 files saved" photos620_in; ok $? "620 files: yes saves them all" "$(head -3 /tmp/words.txt)"; shot photos620_in
 adb logcat -d -b crash 2>/dev/null | grep -aq "$PKG"; [ $? != 0 ]; ok $? "no crash"
 echo "script done: $(grep -c ^PASS "$R") passed, $(grep -c ^FAIL "$R") failed"

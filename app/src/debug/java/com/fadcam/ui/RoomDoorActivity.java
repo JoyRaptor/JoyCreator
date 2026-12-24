@@ -109,6 +109,16 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        if ("share-many".equals(room)) {
+            // --es from <folder> --ei count <n>: its first n files shared into Joy Creator at once (a phone shell can only share one).
+            java.io.File[] in = new java.io.File(String.valueOf(getIntent().getStringExtra("from"))).listFiles();
+            java.util.ArrayList<android.net.Uri> all = new java.util.ArrayList<>();
+            if (in != null) for (java.io.File f : in) if (all.size() < getIntent().getIntExtra("count", 0)) all.add(android.net.Uri.fromFile(f));
+            startActivity(new Intent(Intent.ACTION_SEND_MULTIPLE).setClass(this, com.fadcam.joyfolder.studio.ShareInActivity.class)
+                    .setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM, all));
+            finish();
+            return;
+        }
         Intent open = intentFor(room);
         Intent in = getIntent();
         // Fold lobby tap bisect (12-11): --es chat_frost on|off, --es chat_place panel|card, --es chat_nav on|off

@@ -118,8 +118,10 @@ public final class Motion {
                     break;
                 case android.view.MotionEvent.ACTION_UP:
                 case android.view.MotionEvent.ACTION_CANCEL:
-                    view.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                            .setDuration(PRESS).setInterpolator(EASE_OUT).start();
+                    // Only what the press changed: a button its own click greys out must not be lit up again.
+                    android.view.ViewPropertyAnimator back = view.animate().scaleX(1f).scaleY(1f);
+                    if (noScale) back.alpha(1f);
+                    back.setDuration(PRESS).setInterpolator(EASE_OUT).start();
                     break;
                 default:
                     break;

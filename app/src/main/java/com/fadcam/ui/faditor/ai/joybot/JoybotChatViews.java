@@ -131,6 +131,9 @@ public final class JoybotChatViews {
             for (int i = 0; i < buttons.getChildCount(); i++) {
                 View b = buttons.getChildAt(i);
                 b.setEnabled(false);
+                b.animate().cancel();   // the press still springing back
+                b.setScaleX(1f);
+                b.setScaleY(1f);
                 b.setAlpha(0.35f);
             }
         }

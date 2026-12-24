@@ -40,11 +40,23 @@ public final class BitmapPics implements Pics {
         return new BitmapPics(reader, character);
     }
 
+    private final java.util.Set<String> tried = new java.util.HashSet<>();
+
     private BitmapPics(Reader reader, JSONObject character) {
+        add(reader, character);
+    }
+
+    /** The same character after an edit: a drawing put in its hand, or swapped for another, is read now; the ones read before stay as they are. */
+    public void catchUp(JSONObject character) {
+        add((id, src) -> decode(src, null), character);
+    }
+
+    private void add(Reader reader, JSONObject character) {
         JSONObject pics = character.optJSONObject("pictures"), fine = character.optJSONObject("fine");
         if (pics == null) return;
         for (Iterator<String> it = pics.keys(); it.hasNext(); ) {
             String id = it.next();
+            if (!tried.add(id)) continue;
             Bitmap b;
             try {
                 b = reader.read(id, pics.optString(id, ""));

@@ -40,7 +40,8 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
 
     // handed over by the UI thread
     private volatile JSONObject pendingCharacter;
-    private volatile boolean pendingNewPictures;
+    private boolean pendingNewPictures;
+    private final Object handOver = new Object();
     private volatile Signals signals = new Signals();
     private volatile java.util.List<String> lastOrder = new java.util.ArrayList<>();
     private volatile Map<String, double[]> lastAnchor = new HashMap<>(), lastTips = new HashMap<>();
@@ -105,8 +106,11 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
      * the textures made from them) are kept. The solver gets a copy of what it reads, so an edit in the room never races it.
      */
     public void setCharacter(CharacterDoc d, boolean samePictures) {
-        pendingNewPictures = !samePictures;
-        pendingCharacter = snapshot(d.json);
+        JSONObject own = snapshot(d.json);
+        synchronized (handOver) {
+            pendingNewPictures |= !samePictures;                // (another character, then an edit of it before it was drawn: still another's pictures)
+            pendingCharacter = own;
+        }
         heroName = d.name;
         requestRender();
     }
@@ -133,7 +137,14 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
             for (Iterator<String> it = j.keys(); it.hasNext(); ) {
                 String k = it.next();
                 Object v = j.opt(k);
-                if (k.equals("pictures") || k.equals("fine") || k.equals("take")) s.put(k, v);
+                if (k.equals("pictures") && v instanceof JSONObject) {       // (a list of its own: the room adds to its one while this one is read)
+                    JSONObject own = new JSONObject(), all = (JSONObject) v;
+                    for (Iterator<String> p = all.keys(); p.hasNext(); ) {
+                        String id = p.next();
+                        own.put(id, all.opt(id));
+                    }
+                    s.put(k, own);
+                } else if (k.equals("fine") || k.equals("take")) s.put(k, v);
                 else if (v instanceof JSONObject) s.put(k, new JSONObject(v.toString()));
                 else if (v instanceof org.json.JSONArray) s.put(k, new org.json.JSONArray(v.toString()));
                 else s.put(k, v);
@@ -439,14 +450,20 @@ public final class SolverStage extends GLSurfaceView implements GLSurfaceView.Re
     public void onDrawFrame(GL10 g) {
         if (broken || gl == null) return;
         try {
-            JSONObject next = pendingCharacter;
-            if (next != null) {
+            JSONObject next;
+            boolean newPictures;
+            synchronized (handOver) {
+                next = pendingCharacter;
+                newPictures = pendingNewPictures;
                 pendingCharacter = null;
+                if (next != null) pendingNewPictures = false;
+            }
+            if (next != null) {
                 blurPrev = null;                                   // (a new character: nothing of the old one to smear from)
-                if (pics == null || pendingNewPictures) {
+                if (pics == null || newPictures) {
                     pics = new BitmapPics(next, null);
                     gl.forget();
-                }
+                } else pics.catchUp(next);
                 synchronized (solverLock) {
                     solver = new CharacterSolver(next, pics);
                 }

@@ -36,7 +36,6 @@ import com.fadcam.ui.faditor.transcript.NamedTranscript;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
 
-import org.junit.Assume;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -60,7 +59,7 @@ public final class StudioSoundLongTest {
     private static FaditorProject talk(String name) throws Exception {
         File dir = new File(MotionEmu.ins().getTargetContext().getFilesDir(), "TEST_p014_long");
         File talk = new File(dir, "talk.m4a"), said = new File(dir, "talk.tsv");
-        Assume.assumeTrue("the talk is on the phone", talk.exists() && said.exists());
+        if (!talk.exists() || !said.exists()) made(dir, talk = new File(dir, "talk.wav"), said);
         AudioClip v = new AudioClip(Uri.fromFile(talk), LEN);
         v.setLabel("voice");
         v.setLayerId("v");
@@ -72,9 +71,83 @@ public final class StudioSoundLongTest {
             }
         }
         v.addTranscript(new NamedTranscript("TEST", "test", words));
+        // The wave an added sound gets, as the editor's own import does it.
+        java.util.concurrent.CountDownLatch in = new java.util.concurrent.CountDownLatch(1);
+        new com.fadcam.ui.faditor.util.AudioExtractor(MotionEmu.ins().getTargetContext()).generateWaveform(v.getSourceUri(),
+                new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
+                    @Override public void onWaveformReady(int[] w) { v.setWaveform(w); in.countDown(); }
+                    @Override public void onError(Exception e) { in.countDown(); }
+                });
+        assertTrue("its wave", in.await(10, java.util.concurrent.TimeUnit.MINUTES) && v.getWaveform() != null);
         FaditorProject p = new FaditorProject(name);
         p.getTimeline().addAudioClip(v, false);
         return p;
+    }
+
+    /** Where no talk was put: 20 minutes of a voice that says ten words and is quiet for a second, again and again. */
+    private static void made(File dir, File talk, File said) throws Exception {
+        dir.mkdirs();
+        int rate = 16_000;
+        try (java.io.DataOutputStream o = new java.io.DataOutputStream(new java.io.BufferedOutputStream(new java.io.FileOutputStream(talk), 1 << 16));
+             java.io.PrintWriter w = new java.io.PrintWriter(said, "UTF-8")) {
+            int n = (int) (LEN * rate / 1000);
+            java.nio.ByteBuffer h = java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            h.put("RIFF".getBytes("US-ASCII")).putInt(36 + n * 2).put("WAVEfmt ".getBytes("US-ASCII")).putInt(16).putShort((short) 1).putShort((short) 1)
+                    .putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes("US-ASCII")).putInt(n * 2);
+            o.write(h.array());
+            for (int i = 0; i < n; i++) {
+                long ms = i * 1000L / rate;
+                boolean says = ms % 4000 < 3000;
+                short v = (short) ((says ? 9000 + 4000 * Math.sin(ms / 60.0) : 30) * Math.sin(2 * Math.PI * 180 * i / rate));
+                o.writeByte(v & 255);
+                o.writeByte(v >> 8);
+            }
+            for (long at = 0; at + 300 < LEN; at += 300) {
+                if (at % 4000 < 2800) w.println(at + "\t" + (at + 280) + "\t" + (at % 24_000 < 300 ? "um" : "word" + at / 300));
+            }
+        }
+    }
+
+    /** Fifty cuts by hand, each its own Undo step, and all of them taken back. */
+    @Test public void fifty() throws Exception {
+        FaditorProject p = talk("p014-long-fifty");
+        Held held = new Held();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
+            until("the close-up is there", 60_000, () -> desk(a).isShown());
+            SoundDesk.Host host = (SoundDesk.Host) field(desk(a), "host");
+            until("the wave is read", 600_000, () -> host.tape(clip(a, "voice")) != null);
+            held.take();
+            memory("before the fifty");
+            for (int i = 0; i < 50; i++) {
+                long at = 15_000 + i * 20_000L;
+                String[] was = new String[1];
+                onMain(() -> { was[0] = places(a, "voice"); invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, at); });
+                Thread.sleep(900);
+                CloseUpView w = closeUp(a);
+                sweep(w, w.getWidth() * 0.55f, w.getWidth() * 0.75f, w.getHeight() * 0.3f);
+                Thread.sleep(300);
+                long t0 = SystemClock.uptimeMillis();
+                press(a, "Cut");
+                until("cut " + i, 60_000, () -> !places(a, "voice").equals(was[0]));
+                settle();
+                if (i % 10 == 9) { step("hand cut " + (i + 1), t0, held); memory("after " + (i + 1) + " cuts"); }
+            }
+            shot(p, "9-fifty");
+            long t0 = SystemClock.uptimeMillis();
+            for (int i = 0; i < 50; i++) {
+                onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+                Thread.sleep(250);
+            }
+            settle();
+            step("fifty Undos", t0, held);
+            memory("after fifty Undos");
+            onMain(() -> assertEquals("whole again", "0:0-" + LEN, places(a, "voice")));
+        } finally {
+            held.stop();
+        }
     }
 
     @Test public void editing() throws Exception {
@@ -89,7 +162,7 @@ public final class StudioSoundLongTest {
             onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
             until("the close-up is there", 60_000, () -> desk(a).isShown());
             SoundDesk.Host host = (SoundDesk.Host) field(desk(a), "host");
-            until("the wave is read", 300_000, () -> host.tape(clip(a, "voice")) != null);
+            until("the wave is read", 600_000, () -> host.tape(clip(a, "voice")) != null);
             step("the wave is read and drawn", t0, held);
             shot(p, "1-open");
             memory("open");
@@ -125,6 +198,7 @@ public final class StudioSoundLongTest {
             onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
             settle();
             step("Undo of them all", t0, held);
+            memory("undone");
             onMain(() -> assertEquals("one Undo", "0:0-" + LEN, places(a, "voice")));
             Thread.sleep(2500);
             held.take();
@@ -132,6 +206,7 @@ public final class StudioSoundLongTest {
             onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
             settle();
             step("Redo", t0, held);
+            memory("redone");
             onMain(() -> assertEquals("Redo", cut[0], places(a, "voice")));
             Thread.sleep(2500);
 
@@ -182,7 +257,7 @@ public final class StudioSoundLongTest {
             onMain(() -> ((EditorTimelineView) field(a, "editorTimeline")).selectLayerItemById(clip(a, "voice").getId()));
             until("the close-up is there", 60_000, () -> desk(a).isShown());
             SoundDesk.Host host = (SoundDesk.Host) field(desk(a), "host");
-            until("the wave is read", 300_000, () -> host.tape(clip(a, "voice")) != null);
+            until("the wave is read", 600_000, () -> host.tape(clip(a, "voice")) != null);
             t0 = SystemClock.uptimeMillis();
             press(a, "Tidy");
             Thread.sleep(1500);
@@ -222,6 +297,7 @@ public final class StudioSoundLongTest {
         Held() {
             Thread t = new Thread(() -> {
                 while (on) {
+                    PEAK = Math.max(PEAK, heap());
                     long at = SystemClock.uptimeMillis();
                     java.util.concurrent.CountDownLatch in = new java.util.concurrent.CountDownLatch(1);
                     main.post(() -> { synchronized (this) { worst = Math.max(worst, SystemClock.uptimeMillis() - at); } in.countDown(); });
@@ -254,10 +330,19 @@ public final class StudioSoundLongTest {
         MotionEmu.log("P014 long " + what + ": " + (SystemClock.uptimeMillis() - since) + " ms, held " + held.take() + " ms");
     }
 
+    private static volatile long PEAK;
+
+    private static long heap() { return (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576; }
+
     private static void memory(String when) {
         android.os.Debug.MemoryInfo m = new android.os.Debug.MemoryInfo();
         android.os.Debug.getMemoryInfo(m);
-        MotionEmu.log("P014 long memory " + when + ": " + m.getTotalPss() / 1024 + " MB");
+        long peak = PEAK;
+        Runtime.getRuntime().gc();
+        SystemClock.sleep(300);
+        MotionEmu.log("P014 long memory " + when + ": " + m.getTotalPss() / 1024 + " MB; the app's own " + heap() + " MB, at most " + peak
+                + " since the last, of " + Runtime.getRuntime().maxMemory() / 1048576);
+        PEAK = 0;
     }
 
     /** The main thread has done all it was asked to. */

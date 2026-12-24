@@ -1,5 +1,5 @@
-"""FIRST10-a: opening the app, a room, and putting it away does not start the recorder; Capture still brings it up, and it hears the
-app go away and come back. Emulator only. python3 quiet_open.py"""
+"""FIRST10-a: opening the app, a room, and putting it away does not start the recorder; Capture still brings it up, and a
+take hears the app go away and come back. Emulator only. python3 quiet_open.py"""
 import sys
 import time
 
@@ -32,13 +32,26 @@ def walk():
     time.sleep(10)
     j.shot("capture")
     check(recorder(), "Capture brings the recorder up")
+    sh("input keyevent KEYCODE_HOME")
+    time.sleep(4)
+    sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
+    time.sleep(8)
+    j.shot("capture_again")
+    check(recorder(), "away and back: Capture's recorder is up again")
+    sh("am start -n %s/com.fadcam.RecordingStartActivity" % j.PKG)
+    time.sleep(8)
+    sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
+    time.sleep(4)
     sh("logcat -c")
     sh("input keyevent KEYCODE_HOME")
-    time.sleep(3)
-    check("Received ACTION_APP_BACKGROUND" in sh("logcat -d"), "put away from Capture: the recorder is told")
+    time.sleep(4)
+    check(recorder() and "Received ACTION_APP_BACKGROUND" in sh("logcat -d"), "put away during a take: it goes on, and the recorder is told")
     sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
     time.sleep(5)
-    check("Received ACTION_APP_FOREGROUND" in sh("logcat -d"), "back again: the recorder is told")
+    check("Received ACTION_APP_FOREGROUND" in sh("logcat -d"), "back during the take: the recorder is told")
+    j.shot("back_during_take")
+    sh("am start -n %s/com.fadcam.RecordingStopActivity" % j.PKG)
+    time.sleep(8)
     j.crashes("quiet")
 
 

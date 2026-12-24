@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What stands on the screen from the tap on the icon until the app's first picture. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/black" />
+    <item android:width="@dimen/splash_logo" android:height="@dimen/splash_logo" android:gravity="center">
+        <bitmap android:src="@drawable/joy_creator_splash" android:gravity="fill" />
+    </item>
+</layer-list>

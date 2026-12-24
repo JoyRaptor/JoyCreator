@@ -57,8 +57,8 @@
 
     <!-- Splash theme leveraging AndroidX SplashScreen attributes (Fix Start Theme.FadCam.Splash) -->
     <style name="Theme.FadCam.Splash" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Solid dark background -->
-        <item name="android:windowBackground">@color/black</item>
+        <!-- The logo on black, drawn by Android itself the moment the icon is tapped (Android 12 on draws the icon below instead) -->
+        <item name="android:windowBackground">@drawable/splash_window</item>
         <!-- SplashScreen API attrs -->
         <item name="windowSplashScreenBackground">@color/black</item>
         <!-- Splash shows the app's own launcher mark (was the FadSec flag — de-politicize A1) -->

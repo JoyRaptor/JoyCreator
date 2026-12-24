@@ -22866,11 +22866,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         spacer.setAudioMuted(true);
         spacer.setDisplayName("Gap"); // TODO(strings)
 
-        timeline.removeClip(index);
-        timeline.addClip(index, spacer);
-        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_delete_clip_gap),
-                () -> { timeline.removeClip(index); timeline.addClip(index, spacer); },
-                () -> { timeline.removeClip(index); timeline.addClip(index, original); }));
+        // What rode the clip stays where it is in time, so it rides the gap from now on, and the clip again after Undo.
+        final Runnable gone = () -> {
+            timeline.removeClip(index);
+            timeline.addClip(index, spacer);
+            timeline.reanchorAfterJoin(spacer.getId(), original.getId());
+        };
+        gone.run();
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_delete_clip_gap), gone,
+                () -> {
+                    timeline.removeClip(index);
+                    timeline.addClip(index, original);
+                    timeline.reanchorAfterJoin(original.getId(), spacer.getId());
+                }));
 
         editorTimeline.setTimeline(timeline, index);
         selectSegment(index);
@@ -59675,6 +59683,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (c != null && c.getId().equals(clip.getId())) { playheadIdx = i; break; }
             }
             if (playheadIdx < 0) return;
+            // Two clips hold the playhead where they overlap at a transition: the selected one is the one meant. And the
+            // clip measured is the clip cut: with the other one still selected, the cut landed in it, at this one's moment.
+            Timeline cutTl = project.getTimeline();
+            long cutHead = editorTimeline.getPlayheadPositionMs();
+            if (selectedClipIndex >= 0 && selectedClipIndex < cutTl.getClipCount() && cutHead >= cutTl.getClipStartMs(selectedClipIndex)
+                    && cutHead < cutTl.getClipStartMs(selectedClipIndex) + cutTl.getClipSpanMs(selectedClipIndex)) {
+                playheadIdx = selectedClipIndex;
+                clip = cutTl.getClip(playheadIdx);
+            } else {
+                selectedClipIndex = playheadIdx;
+            }
 
             pauseOnPicture();
 

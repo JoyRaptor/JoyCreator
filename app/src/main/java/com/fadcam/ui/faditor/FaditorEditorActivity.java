@@ -8947,6 +8947,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }));
         // What rode the clip rides the film under it now, or it would never again move with the film. Part of this step.
         if (left != null && !left.orphanedOverlayIds.isEmpty()) reanchorOrphans(new java.util.ArrayList<>(left.orphanedOverlayIds));
+        enforceLaneInvariantUndoably();   // another layer may be in that lane at that time
 
         selectSegment(Math.min(idx, timeline.getClipCount() - 1));
         afterSpineLayerMove(landedAt);
@@ -11574,6 +11575,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
         tl.moveClip(from, to);
         endStructuralEdit(anchorsBefore, "reorder");
+        enforceLaneInvariantUndoably();
         selectSegment(to);
         editorTimeline.setTimeline(tl, to);
         editorTimeline.scrollToSegment(to);
@@ -20448,9 +20450,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 resolvingOpenEnds = true;
                 try { resolveSequenceOpenEnds(); } finally { resolvingOpenEnds = false; }
             }
+            applyDefaultAudioCollapseOnce(tl);
+            // G5: attached visualizers re-derive their windows from their hosts' CURRENT
+            // spans. Every edit path funnels through this sync, so time-riding is one call.
+            tl.resyncAttachedVisualizers();
+            // G9: host/rider link groups re-derive rider times; peer TIME groups propagate
+            // single-mover deltas (G9e lives inside resyncLinkGroups — one write-point).
+            tl.resyncLinkGroups();
+            // G9c: refresh the preset view + feed every linked member id to the row
+            // renderer so linked items wear the chain badge.
             // The spine is the base every visual object composites onto, so an object hanging
             // past the last clip needs black under it or it cannot render or export. Placed
             // AFTER open-end resolution so it measures the lengths items actually settled on.
+            // And after the groups above: a sound that went with its clip left the black at its old length (12-24).
             // Guarded because it mutates the spine, and mutating the spine can re-enter here.
             if (!syncingTrailingBlank) {
                 syncingTrailingBlank = true;
@@ -20462,15 +20474,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                 } finally { syncingTrailingBlank = false; }
             }
-            applyDefaultAudioCollapseOnce(tl);
-            // G5: attached visualizers re-derive their windows from their hosts' CURRENT
-            // spans. Every edit path funnels through this sync, so time-riding is one call.
-            tl.resyncAttachedVisualizers();
-            // G9: host/rider link groups re-derive rider times; peer TIME groups propagate
-            // single-mover deltas (G9e lives inside resyncLinkGroups — one write-point).
-            tl.resyncLinkGroups();
-            // G9c: refresh the preset view + feed every linked member id to the row
-            // renderer so linked items wear the chain badge.
             tl.synthesizeG5PresetLinkGroups();
             // Fed AFTER the resyncs above: they mutate item start times (attached visualizers,
             // link-group propagation), so feeding the below surfaces first would have rendered
@@ -38226,6 +38229,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     () -> {
                         half.restore();
                         timeline.addTextOverlay(right);
+                        timeline.carryLinks(left.getId(), right.getId());
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
@@ -38264,6 +38268,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     () -> {
                         half.restore();
                         timeline.addSpriteOverlay(right);
+                        timeline.carryLinks(left.getId(), right.getId());
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
@@ -38307,6 +38312,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     () -> {
                         com.fadcam.ui.faditor.model.ItemOpsBind.restore(left, leftAfter);
                         timeline.addOverlayClip(right);
+                        timeline.carryLinks(left.getId(), right.getId());
                         refreshAfterMarqueeBatchDelete();
                         scheduleAutoSave();
                     },
@@ -38365,6 +38371,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     left.setStartMs(beforeStart);
                     left.setDurationMs(cut - beforeStart);
                     project.getTimeline().addAdjustmentLayer(right);
+                    project.getTimeline().carryLinks(left.getId(), right.getId());
                     refreshAfterMarqueeBatchDelete();
                     scheduleAutoSave();
                 },
@@ -59937,6 +59944,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Timeline.linkClips(masterB, right);
             // REDO must reproduce the split's index shift too (revert restored the old list).
             timeline.shiftTransitionsAfterSplit(originalIndex);
+            timeline.reanchorAfterManualSplit(originalMaster.getId(), originalIndex);
+            timeline.carryLinks(originalMaster.getId(), masterA.getId(), masterB.getId());
             syncTimelineOverlays();
             if (editorTimeline != null) editorTimeline.invalidate();
         };
@@ -59949,6 +59958,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             timeline.addOverlayClip(partner);
             Timeline.linkClips(originalMaster, partner);
             timeline.restoreTransitions(transitionsBefore);
+            timeline.reanchorAfterJoin(originalMaster.getId(), masterA.getId(), masterB.getId());
             syncTimelineOverlays();
             if (editorTimeline != null) editorTimeline.invalidate();
         };
@@ -60129,6 +60139,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             timeline.removeClip(selectedClipIndex);
             timeline.removeTransitionsForDeletedClip(deletedIndex);
             handleOrphanedAnchors(endStructuralEdit(anchorsBefore, "delete"));
+            enforceLaneInvariantUndoably();   // what moved up may now lie on what stayed
 
             int newIndex = Math.min(selectedClipIndex, timeline.getClipCount() - 1);
             selectSegment(newIndex);
@@ -60226,6 +60237,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     apply.run();
                     undoManager.recordAction(new EditActions.LambdaAction(
                             getString(R.string.studio_tail_delete_linked_pair), apply, revert));
+                    enforceLaneInvariantUndoably();
                     saveProjectNow();
                     JoyToast.done(this, R.string.studio_toast_linked_pair_deleted, Toast.LENGTH_SHORT).show();
                 })

@@ -806,6 +806,196 @@ def menu_tap(words, wait=3):
     return True
 
 
+def soft_png(path, w, h, rgb):
+    """A see-through picture: a round patch of rgb fading to nothing."""
+    raw = b""
+    for y in range(h):
+        row = bytearray()
+        for x in range(w):
+            d = ((x - w / 2) ** 2 + (y - h / 2) ** 2) ** .5 / (min(w, h) / 2)
+            row += bytes(rgb) + bytes([max(0, min(255, int(255 * (1.2 - d) * 1.4)))])
+        raw += b"\x00" + bytes(row)
+
+    def chunk(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    open(path, "wb").write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+                           + chunk(b"IDAT", zlib.compress(raw, 1)) + chunk(b"IEND", b""))
+
+
+def sent_png(what):
+    """The page as JoyBrush exports it (Send to Studio writes into the app's own folder): its bytes, or None."""
+    sh("run-as %s touch jbo_sent_mark" % PKG)
+    time.sleep(1)
+    menu_row("Export…", files_menu())
+    time.sleep(2)
+    if not menu_row("Choose a format  ›"):
+        return None
+    time.sleep(2)
+    tap("Send to Studio", ui(), True, 2)
+    buttons = [x for x in ui() if x.desc.startswith("Export Board")]
+    if buttons:
+        low = max(buttons, key=lambda x: x.cy)
+        tap_xy(low.cx, low.cy)
+    time.sleep(20)
+    step("sent " + what, expect_jb=False)
+    new = [f for f in sh("run-as %s find . -name '*.png' -newer jbo_sent_mark -size +40k" % PKG).split() if "thumb" not in f.lower()]
+    say("INFO", "[%s] pictures written: %s" % (what, new[:6]))
+    got = adb("exec-out", "run-as", PKG, "cat", new[-1], raw=True) if new else None
+    if not in_jb():
+        sh("am start -n " + JB)
+        wait_page()
+    return got
+
+
+def walk_collage():
+    """Ten photos on one page (big, sideways, see-through), a mask, a clip, a blend, a merge and Undo, distort, paint,
+    distort again, leaving in the middle: reopened and exported, the page is the same."""
+    global size_now
+    size_now = size()
+    w, h = size_now
+    bands("/tmp/base.png", 6000, 4000)            # a big photo, lying sideways on a tall phone
+    push("/tmp/base.png", "base.png")
+    names = []
+    for i, (pw, ph) in enumerate(((3000, 4000), (4000, 3000), (800, 3200), (3200, 800), (2000, 2000), (640, 480))):
+        bands("/tmp/p%d.png" % i, pw, ph, 3 + i)
+        names.append("p%d.png" % i)
+    for i, c in enumerate(((230, 30, 120), (20, 180, 200), (250, 220, 20))):
+        soft_png("/tmp/s%d.png" % i, 500, 400, c)
+        names.append("s%d.png" % i)
+    for n in names:
+        push("/tmp/" + n, n)
+    new_drawing("--es jb_test_picture base.png")
+    sh("am force-stop %s; logcat -c" % PKG)
+    sh("am start -n %s --es jb_test_import %s" % (JB, ",".join(names)))
+    for _ in range(40):
+        time.sleep(3)
+        if re.search(r"placed \d+ of|nothing placed", sh("logcat -d -s JoyBrushImport")):
+            break
+    time.sleep(6)
+    wait_page()
+    say("INFO", " / ".join(x.split("):")[-1].strip() for x in sh("logcat -d -v brief -s JoyBrushImport").split("\n") if "placed" in x)[:300])
+    step("nine pictures on the photo", look=True)
+    check(bool(re.search(r"placed 9 of 9", sh("logcat -d -s JoyBrushImport"))), "all nine pictures are placed")
+
+    def shut():
+        if find("Done: close the layer options", ui()):
+            tap("Done: close the layer options")
+        if find("Add a layer above", ui()):
+            tap("Layers", None, True)
+
+    def row(words, then=None):
+        open_layers()
+        if not menu_tap("tap again for its options"):
+            shut()
+            return False
+        ok = menu_row(words)
+        time.sleep(1.5)
+        if ok and then:
+            ok = menu_row(then)
+            time.sleep(1.5)
+        shut()
+        return ok
+
+    check(row("Show this layer only where the layer below has paint"), "the top picture clips to the one below")
+    check(row("Choose how this layer mixes with the ones below", "Blend mode Multiply"), "Multiply is chosen")
+    step("clipped and multiplied", look=True)
+    check(row("Add a mask to this layer"), "a mask is added, and painting goes to it")
+    stroke(.2, .45, .8, .55, 600)
+    time.sleep(2)
+    step("mask painted", look=True)
+    check(row("Merge this layer into the one under it"), "the top two merge")
+    time.sleep(2)
+    merged = pixels()
+    step("merged", look=True)
+    check(tap("Undo (or tap", None, False, 2.5), "Undo is there")
+    step("merge undone", look=True)
+    check(tap("Redo (or tap", None, False, 2.5), "Redo is there")
+    d = changed(merged, pixels())
+    check(d < .003, "Undo and Redo of the merge give the merged page back (%.2f %% different)" % (d * 100))
+
+    open_layers()
+    tap("Add a layer above")
+    time.sleep(1.5)
+    shut()
+    x0, y0, x1, y1 = page_box(w, h)
+
+    def cross():
+        pick_brush("Ink")
+        stroke(.25, .25, .75, .75, 600)
+        stroke(.75, .25, .25, .75, 600)
+        time.sleep(2)
+
+    def distort(dx, dy, what):
+        tap("Select — tap a line", None, False, 2)
+        if not find("Select all paint", ui()):
+            tap("Select — tap a line", None, False, 2)
+        if not check(menu_row("Select all paint"), "[%s] the layer's paint is selected" % what):
+            return
+        time.sleep(2)
+        n = step("selected " + what, look=True)
+        more = find("More", n, True)
+        if more:
+            tap_xy(more.cx, more.cy)
+            time.sleep(1.5)
+        check(menu_row("Move each corner on its own"), "[%s] Distort corners is offered" % what)
+        time.sleep(1)
+        bx, by = int(x0 + (x1 - x0) * .25), int(y0 + (y1 - y0) * .25)
+        before = pixels()
+        swipe(bx, by, bx + dx, by + dy, 700)
+        time.sleep(3)
+        check(changed(before, pixels()) > .0005, "[%s] pulling a corner bends the paint" % what)
+        step("distorted " + what, look=True)
+
+    cross()
+    distort(-int(w * .08), -int(h * .05), "first")
+    pick_brush("Ink")
+    stroke(.3, .5, .7, .5)
+    time.sleep(2)
+    step("painted after the distort", look=True)
+    distort(int(w * .06), int(h * .03), "second")
+    open_box = pixels()                             # leave with the box still open
+    key("KEYCODE_HOME")
+    time.sleep(8)
+    check(comeback(), "the recent apps bring the open distort back")
+    time.sleep(3)
+    step("back with the box open", look=True)
+    say("INFO", "coming back with the box open: %.2f %% different" % (changed(open_box, pixels()) * 100))
+    pick_brush("Ink")                               # taking the brush puts the box down
+    time.sleep(3)
+    last = pixels()
+    step("finished page", look=True)
+    a = sent_png("before")
+    key("KEYCODE_HOME")
+    time.sleep(8)
+    check(reopen(), "the collage opens again after a kill")
+    time.sleep(3)
+    d = changed(last, pixels())
+    step("reopened collage", look=True)
+    check(d < .003, "the reopened page is the page that was left (%.2f %% different)" % (d * 100))
+    b = sent_png("after")
+    if check(bool(a) and bool(b), "the page is exported before and after reopening"):
+        open(OUT + "/sent_before.png", "wb").write(a)
+        open(OUT + "/sent_after.png", "wb").write(b)
+        same = a == b
+        if not same:
+            ea, eb = decode_png(a), decode_png(b)
+            off = sum(1 for o in range(0, min(len(ea[3]), len(eb[3])), 37) if abs(ea[3][o] - eb[3][o]) > 3)
+            say("INFO", "export sizes %sx%s / %sx%s, sampled bytes off: %d" % (ea[0], ea[1], eb[0], eb[1], off))
+            same = ea[:3] == eb[:3] and off == 0
+        check(same, "the exported picture is the same before and after reopening")
+
+    distort(int(w * .05), -int(h * .04), "killed")    # killed with a fresh pull still open
+    held = pixels()
+    key("KEYCODE_HOME")
+    time.sleep(8)
+    check(reopen(), "opens after being killed with the box open")
+    time.sleep(3)
+    say("INFO", "killed with the box open: %.2f %% from the box as it was, %.2f %% from before it" %
+        (changed(held, pixels()) * 100, changed(last, pixels()) * 100))
+    check(changed(last, pixels()) < .02 or changed(held, pixels()) < .02, "a kill with the box open keeps the paint, before or after the pull")
+    step("after the kill", look=True)
+
+
 def walk_crawl():
     """Every control opened, looked at and left with Back, upright."""
     new_drawing()

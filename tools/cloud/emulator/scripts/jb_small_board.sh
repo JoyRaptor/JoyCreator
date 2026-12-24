@@ -18,12 +18,13 @@ clear_of_strip() {   # <name> <description> : the strip is 69 dp wide with its m
 }
 through_intro; settle 3
 for kind in animation sprite image; do
+    case $kind in animation) go="Export: the whole";; sprite) go="Export the sheet";; *) go="Export this board";; esac
     adb shell am force-stop "$PKG"
     adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" --es jb_new_kind $kind --es jb_ratio 4:3 >/dev/null
     settle 18; shot "${kind}_board"; dump "${kind}_board"
     clear_of_strip "$kind name" "The board's name"
-    clear_of_strip "$kind export" "Export"
-    tap_text "Export" >/dev/null || say "FAIL $kind: no export button to tap"
+    clear_of_strip "$kind export" "$go"
+    tap_text "$go" >/dev/null || say "FAIL $kind: no export button to tap"
     settle 5; shot "${kind}_sheet"; dump "${kind}_sheet"
     grep -q "memory budget" /tmp/ui.xml && say "PASS $kind sheet is open" || say "FAIL $kind sheet did not open"
     adb shell input keyevent KEYCODE_BACK; settle 3; shot "${kind}_closed"; dump "${kind}_closed"

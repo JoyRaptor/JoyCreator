@@ -134,7 +134,7 @@ const G = {   // slot: [words, fingers, kind, jobs it may have]
   v4: ['Four fingers, up and down', 4, 'v', DR], s4: ['Four fingers, sideways', 4, 's', DR]
 };
 const base = {d1: 'select', t1: 'nothing', h1: 'colour', t2: 'undo', h2: 'nothing', t3: 'redo', h3: 'nothing', v3: 'pan', s3: 'pan',
-  t4: 'hide', h4: 'nothing', v4: 'size', s4: 'history', zoom: true, turn: true, first: true, all: false, hold: .4, p0: 0, p1: 100, b0: 'select', b1: 'knife', b2: 'nothing', ee: 'erase'};
+  t4: 'hide', h4: 'nothing', v4: 'size', s4: 'history', zoom: true, turn: true, first: true, all: false, hold: .4, tidy: .8, p0: 0, p1: 100, b0: 'select', b1: 'knife', b2: 'nothing', ee: 'erase'};
 const F = {
   draw: {n: 'Draw', i: 'draw', a: 'Your pen draws. One finger selects; two fingers move, zoom and turn the page.', s: base},
   present: {n: 'Present', i: 'present', a: 'For recording or showing: the page can’t turn or zoom, and one finger slides it.',
@@ -335,7 +335,8 @@ const group = n => {
   return top.map(row).join('') + (rest.length ? `<button class="more" data-more="${n}" aria-expanded="${!!open[n]}" title="Gestures that do nothing yet">More gestures (${rest.length})</button>` + (open[n] ? rest.map(row).join('') : '') : '');
 };
 const tick = (k, t) => `<button class="tick" role="checkbox" aria-checked="${s()[k]}" data-t="${k}" title="${t}">${t}</button>`;
-const sl = (k, t, a, b, step, u) => `<label class="sl"><span>${t}</span><span id="v${k}">${s()[k]}${u}</span><input type="range" id="r${k}" data-r="${k}" data-u="${u}" min="${a}" max="${b}" step="${step}" value="${s()[k]}"></label>`;
+const val = (k, v, u) => k === 'tidy' && !+v ? 'Off' : v + u;
+const sl = (k, t, a, b, step, u) => `<label class="sl"><span>${t}</span><span id="v${k}">${val(k, s()[k], u)}</span><input type="range" id="r${k}" data-r="${k}" data-u="${u}" min="${a}" max="${b}" step="${step}" value="${s()[k]}"></label>`;
 function paint() {
   const o = s(), m = M[cur], keep = [...document.querySelectorAll('.row')].map(r => [r.firstElementChild.dataset.k, r.scrollLeft]);
   $('chip').innerHTML = S(I[m.i], 22) + esc(m.n) + (cur === 'kids' && hinting ? '<small style="font-weight:400">hold to leave</small>' : '') + '<i></i>'; $('chip').title = cur === 'kids' ? 'Hold for two seconds to leave Kids' : 'Mode: tap for the next one';
@@ -351,7 +352,7 @@ function paint() {
     <h2>Three fingers</h2>${group(3)}<h2>Four fingers</h2>${group(4)}`) +
     `<h2>Pen</h2>` + [['b0', 'Side button, held while you draw', ['select', 'nudge', 'nothing']], ['b1', 'Side button, one press', ['knife', 'tool', 'last', 'undo', 'nothing']], ['b2', 'Side button, two quick presses', ['tool', 'last', 'knife', 'undo', 'nothing']], ['ee', 'Eraser end', ['erase', 'paint', 'nothing']]].map(([k, t, l]) =>
       `<div class="g">${head(S('<path d="M5 19l2-6L17 3l4 4-10 10z"/>' + (k === 'ee' ? '<path d="M16 4l4 4" stroke-width="4"/>' : '<path d="M11 11l3-3" stroke-width="4"/>'), 30), t, J[o[k]][1])}${jobs(k, l)}</div>`).join('') +
-    `<div class="g">${sl('p0', 'Lightest touch that marks', 0, 40, 1, '%')}${sl('p1', 'Press for full strength', 60, 100, 1, '%')}${sl('hold', 'How long a hold takes', .2, 1.2, .05, ' s')}</div>`;
+    `<div class="g">${sl('p0', 'Lightest touch that marks', 0, 40, 1, '%')}${sl('p1', 'Press for full strength', 60, 100, 1, '%')}${sl('hold', 'How long a hold takes', .2, 1.2, .05, ' s')}${o.all ? '' : sl('tidy', 'Hold at a stroke’s end to tidy a shape (try it in the app)', 0, 2, .1, ' s')}</div>`;
   for (const [k, l] of keep) { const r = document.querySelector(`.row [data-k="${k}"]`); if (r) r.parentElement.scrollLeft = l; }
 }
 const change = f => { const k = cur, was = cp(s()); f(s()); save(); paint(); draw(); return () => { if (M[k]) M[k].s = was; save(); paint(); draw(); }; };
@@ -371,7 +372,7 @@ sheet.onclick = e => {
   if (d.a === 'del') { const k = cur, o = M[k]; delete M[k]; naming = null; $('name').style.display = 'none'; go('draw', 1); say('“' + o.n + '” is deleted.', 'Undo', () => { M[k] = o; go(k); }); }
 };
 $('name').onsubmit = e => { e.preventDefault(); const v = $('nm').value.trim(); if (v && M[naming]) { M[naming].n = v; save(); } naming = null; $('name').style.display = 'none'; paint(); };
-sheet.oninput = e => { const k = e.target.dataset.r; if (!k) return; s()[k] = +e.target.value; $('v' + k).textContent = e.target.value + e.target.dataset.u; save(); };
+sheet.oninput = e => { const k = e.target.dataset.r; if (!k) return; let v = +e.target.value; if (k === 'tidy' && v && v < .3) e.target.value = v = v < .15 ? 0 : .3; s()[k] = v; $('v' + k).textContent = val(k, v, e.target.dataset.u); save(); };
 shown(); let kt, left = 0; const chip = $('chip'), stop = () => { clearTimeout(kt); const i = chip.querySelector('i'); i.style.transition = ''; i.style.width = 0; };
 chip.onpointerdown = () => { left = 0; if (cur !== 'kids') return; const i = chip.querySelector('i'); i.style.transition = 'width 2s linear'; i.style.width = '100%'; kt = setTimeout(() => { left = 1; go('draw'); }, 2000); };
 chip.onpointerup = chip.onpointerleave = chip.onpointercancel = stop; chip.oncontextmenu = e => e.preventDefault();

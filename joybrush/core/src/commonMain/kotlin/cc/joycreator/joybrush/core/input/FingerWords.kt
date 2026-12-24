@@ -32,7 +32,7 @@ object FingerWords {
         "\"every finger paints\", \"one finger at a time\"",
         "\"the side button nudges\", \"double press the pen button for undo\", \"the eraser end does nothing\"",
         "\"make holding quicker\", \"make holding slower\"",
-        "\"hold longer for shapes\", \"hold shorter for shapes\", \"stop holding for shapes\", \"turn holding for shapes on\"",
+        "\"hold longer for shapes\", \"hold shorter for shapes\", \"stop holding for shapes\", \"turn holding for shapes on\"; also \"tidy shapes\" on, off, quicker, slower",
         "\"save these finger settings as Lecture\", \"put my fingers back to normal\", \"finger settings\"",
     )
 
@@ -123,7 +123,9 @@ object FingerWords {
 
     /** The hold at the end of a stroke that makes it a clean shape. */
     private fun shapeTime(t: String, now: FingerModes, at: Long): Heard? {
-        if (!t.has("\\bshapes?\\b") || !t.has("\\bhold(s|ing)?\\b")) return null
+        // "Hold" beside a shape, or tidying shapes in general. One shape to be put right is about the picture.
+        val tidy = "(tidy|tidies|tidying|straighten|straightens|straightening)"
+        if (!(t.has("\\bhold(s|ing)?\\b") && t.has("\\b(shapes?|$tidy)\\b")) && !t.has("\\b$tidy (up )?(my |the )?shapes\\b|\\bshape $tidy\\b")) return null
         val s = now.settings
         val less = t.has("\\b(quicker|faster|shorter|sooner|less|quick)\\b")
         val more = t.has("\\b(slower|longer|later|more|slow)\\b")

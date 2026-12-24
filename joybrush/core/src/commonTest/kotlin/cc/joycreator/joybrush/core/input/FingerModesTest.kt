@@ -149,6 +149,13 @@ class FingerWordsTest {
         assertEquals(0, off.settings.shapeHoldMs)
         assertEquals(800, hear("turn holding for shapes on", off)?.modes?.settings?.shapeHoldMs)
         assertEquals(FingerSettings.HOLD_MS, hear("hold longer for shapes")?.modes?.settings?.holdMs, "the other hold is another setting")
+        val plain = assertNotNull(hear("hold longer")).modes.settings
+        assertEquals(800, plain.shapeHoldMs, "plain words about holding move the other hold alone"); assertTrue(plain.holdMs > FingerSettings.HOLD_MS)
+        for ((w, ms) in listOf("tidy shapes quicker" to 600, "tidy shapes slower" to 1000, "tidy shapes off" to 0, "stop tidying shapes" to 0, "turn shape tidying off" to 0,
+            "don't straighten my shapes" to 0, "hold longer to straighten" to 1000, "hold less to tidy" to 600)) assertEquals(ms, hear(w)?.modes?.settings?.shapeHoldMs, w)
+        assertEquals(800, hear("tidy shapes on", off)?.modes?.settings?.shapeHoldMs)
+        // Asking for one shape to be put right is about the picture.
+        for (w in listOf("tidy this shape", "straighten this shape more", "the shape is still off")) assertEquals(null, hear(w), w)
     }
 
     @Test fun gestures() {

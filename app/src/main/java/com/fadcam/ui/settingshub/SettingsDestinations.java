@@ -20,7 +20,6 @@ import com.fadcam.ui.DigitalForensicsSettingsFragment;
 import com.fadcam.ui.MotionLabSettingsFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.PrefsBackupBottomSheetFragment;
-import com.fadcam.ui.ShortcutsSettingsFragment;
 import com.fadcam.ui.StorageSettingsFragment;
 
 /**
@@ -85,7 +84,7 @@ final class SettingsDestinations {
             case NOTIFICATIONS:      over(a, new com.fadcam.ui.livepage.NoticePageFragment()); break;
             case SECURITY:           over(a, new com.fadcam.ui.livepage.LockPageFragment()); break;
             // ── shortcuts and tools ──
-            case SHORTCUTS:          over(a, new ShortcutsSettingsFragment()); break;
+            case SHORTCUTS:          over(a, new com.fadcam.ui.livepage.HomePageFragment()); break;
             case TORCH:              OverlayNavUtil.show(a, com.fadcam.ui.miniapps.TorchToolFragment.newInstance(), "torch_tool"); break;
             case QR_SCANNER:         a.startActivity(new Intent(a, com.fadcam.ui.miniapps.QRScannerActivity.class)); break;
             // ── labs ──

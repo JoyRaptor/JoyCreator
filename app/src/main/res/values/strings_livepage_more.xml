@@ -183,4 +183,48 @@
     <string name="detect_page_names">Names on the live picture</string>
     <string name="detect_page_names_hint">While you film. They are never in the film itself.</string>
     <string name="detect_page_open">See what it found</string>
+    <!-- Shortcuts -->
+    <item name="home_page" type="id" />
+    <item name="home_page_look" type="id" />
+    <item name="home_page_clock" type="id" />
+    <item name="home_page_does" type="id" />
+    <item name="home_page_put" type="id" />
+    <item name="home_page_name" type="id" />
+    <item name="home_page_name_words" type="id" />
+    <item name="home_page_picture" type="id" />
+    <item name="home_page_picture_pick" type="id" />
+    <item name="home_page_hours" type="id" />
+    <item name="home_page_date" type="id" />
+    <item name="home_page_date_way" type="id" />
+    <item name="home_page_islamic" type="id" />
+    <item name="home_page_islamic_way" type="id" />
+    <item name="home_page_dark" type="id" />
+    <item name="home_page_mark" type="id" />
+    <string name="home_page_title">Shortcuts</string>
+    <string name="home_page_film_back">One tap films with the back camera.</string>
+    <string name="home_page_film_front">One tap films with the front camera.</string>
+    <string name="home_page_film_last">One tap films with the camera you used last.</string>
+    <string name="home_page_film_both">One tap films with both cameras at once.</string>
+    <string name="home_page_stop">One tap stops the take.</string>
+    <string name="home_page_photo">One tap takes a photo with the back camera, into your Joy Creator folder.</string>
+    <string name="home_page_selfie">One tap takes a photo with the front camera, into your Joy Creator folder.</string>
+    <string name="home_page_screen">One tap takes a picture of the screen. It needs Joy Creator allowed under Accessibility in the phone\'s settings.</string>
+    <string name="home_page_light">One tap turns the phone\'s light on or off.</string>
+    <string name="home_page_clock_does">A clock with today\'s date. A tap on it opens this page.</string>
+    <string name="home_page_put">Put it on the home screen</string>
+    <string name="home_page_cannot">This home screen takes no buttons from apps. Hold a finger on it and look under Widgets.</string>
+    <string name="home_page_name">Name</string>
+    <string name="home_page_name_hint">Leave it empty for its usual name.</string>
+    <string name="home_page_picture">Picture</string>
+    <string name="home_page_picture_usual">Its own</string>
+    <string name="home_page_picture_yours">Yours</string>
+    <string name="home_page_picture_pick">A picture of yours…</string>
+    <string name="home_page_picture_failed">That picture could not be read. Try another one.</string>
+    <string name="home_page_hours">Time</string>
+    <string name="home_page_date">Date</string>
+    <string name="home_page_date_way">Written as</string>
+    <string name="home_page_islamic">Islamic date</string>
+    <string name="home_page_islamic_way">Islamic date as</string>
+    <string name="home_page_dark">Dark behind it</string>
+    <string name="home_page_mark">Joy Creator\'s mark</string>
 </resources>

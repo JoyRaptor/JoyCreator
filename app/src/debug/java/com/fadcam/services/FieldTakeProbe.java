@@ -189,6 +189,7 @@ public final class FieldTakeProbe {
             double[] v = track(f, "video/"), a = track(f, "audio/");
             say(String.format(Locale.US, "film | %s | %d bytes | pictures %d from %.2f to %.2f s | sound %d from %.2f to %.2f s | dir %s", f.getName(),
                     f.length(), (int) v[0], v[1], v[2], (int) a[0], a[1], a[2], f.getParentFile().getName()));
+            ffprobe(f);
             if (a[0] == 0) continue;
             WaveformData d = new WaveformExtractor(app).extractCached(Uri.fromFile(f), 8);
             int loud = 0;
@@ -201,6 +202,26 @@ public final class FieldTakeProbe {
                     s.length() == 0 ? " none" : s));
         }
         say("films " + all.size());
+    }
+
+    /** The same by ffprobe: Android 10's own reader can miss sound that is in the film (emulator, 12-24). Not on an x86 emulator. */
+    private static void ffprobe(File f) {
+        try {
+            String all = com.arthenica.ffmpegkit.FFprobeKit.execute("-v error -show_entries packet=codec_type,pts_time -of csv=p=0 \""
+                    + f.getAbsolutePath() + "\"").getOutput();
+            int pics = 0, snd = 0;
+            double picEnd = 0, sndEnd = 0;
+            for (String l : all.split("\n")) {
+                String[] c = l.trim().split(",");
+                if (c.length < 2 || c[1].isEmpty() || c[1].equals("N/A")) continue;
+                double t = Double.parseDouble(c[1]);
+                if (c[0].equals("video")) { pics++; picEnd = Math.max(picEnd, t); }
+                if (c[0].equals("audio")) { snd++; sndEnd = Math.max(sndEnd, t); }
+            }
+            say(String.format(Locale.US, "ffprobe | %s | pictures %d to %.2f s | sound %d to %.2f s", f.getName(), pics, picEnd, snd, sndEnd));
+        } catch (Throwable e) {
+            say("ffprobe cannot run here");
+        }
     }
 
     /** {how many, when the first, when the last (s)}; all 0 when there is no such track. */

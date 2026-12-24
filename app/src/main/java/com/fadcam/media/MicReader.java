@@ -126,7 +126,7 @@ public final class MicReader {
     private int heard(int got, boolean fresh) {
         if (got <= 0) return got;
         long position = 0, when = 0;
-        AudioRecord m = mic;
+        AudioRecord m = feedForTest != null && com.fadcam.BuildConfig.DEBUG ? null : mic;
         try {
             if (m != null && m.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS) {
                 position = stamp.framePosition;

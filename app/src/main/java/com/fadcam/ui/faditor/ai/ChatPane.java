@@ -1820,7 +1820,7 @@ public final class ChatPane extends android.content.ContextWrapper {
      */
     /** An account other than OpenRouter with no model of its own chosen yet. */
     private boolean needsModelPick() {
-        return AiService.isCustom(this) && (model == null || model.isEmpty() || model.equals(DEFAULT_MODEL));
+        return !AiService.hasStandIn() && AiService.isCustom(this) && (model == null || model.isEmpty() || model.equals(DEFAULT_MODEL));
     }
 
     private void askAgent(@NonNull String text, @Nullable String imageDataUrl, int imgW, int imgH) {

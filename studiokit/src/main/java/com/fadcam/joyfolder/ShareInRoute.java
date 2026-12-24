@@ -87,6 +87,19 @@ public final class ShareInRoute {
         return what == null ? null : Placement.dirFor(what, h == Home.MEDIA ? workRel : null, null, kindOf(h), roles).dir;
     }
 
+    /** Above this many files at once the share screen asks before it copies them all. A day's photos are well under it. */
+    static final int MANY = 500;
+    /** How many saved files are named one by one; the rest are counted. */
+    private static final int NAMED = 6;
+
+    public static boolean askFirst(int files) { return files > MANY; }
+
+    /** The names of what was saved, one a line: a few, then "and 194 more", so the buttons under them stay on the screen. */
+    public static String named(java.util.List<String> lines) {
+        if (lines.size() <= NAMED + 1) return String.join("\n", lines);
+        return String.join("\n", lines.subList(0, NAMED)) + "\nand " + (lines.size() - NAMED) + " more";
+    }
+
     /** The endings of brush files JoyBrush imports: Photoshop, Procreate, Krita, MyPaint. */
     private static final String[] BRUSH_ENDINGS = {".abr", ".brush", ".brushset", ".kpp", ".bundle", ".myb"};
 
@@ -102,8 +115,10 @@ public final class ShareInRoute {
     public static String leftAloneWords(java.util.List<String> names) {
         boolean brush = false;
         for (String n : names) if (isBrushFile(n)) brush = true;
+        String which = names.size() <= NAMED + 1 ? String.join(", ", names)
+                : String.join(", ", names.subList(0, NAMED)) + " and " + (names.size() - NAMED) + " more";
         String words = "Joy Creator keeps pictures, clips, sounds, drawings, looks and documents (.md, .txt), so these were left alone: "
-                + String.join(", ", names);
+                + which;
         return brush ? words + ". Brush files come in from JoyBrush: open Brushes, then Import." : words;
     }
 }

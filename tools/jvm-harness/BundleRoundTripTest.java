@@ -2,6 +2,7 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.ProjectBundle;
 import com.fadcam.ui.faditor.project.ProjectConsolidator;
+import com.fadcam.ui.faditor.project.ProjectIntake;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
 import java.io.File;
@@ -112,6 +113,57 @@ public class BundleRoundTripTest {
         File projects = new File(root, "faditor/projects");
         check(!new File(projects.getParentFile(), "escaped.txt").exists() && !new File(root, "escaped.txt").exists(),
                 "a path out of the folder wrote nothing outside it");
+
+        // A project that is very large, or a small zip that swells: asked about, counted as it is unpacked, never the end of the phone.
+        final long mb = 1024L * 1024;
+        File swells = new File(root, "out/swells.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(swells))) {
+            zos.putNextEntry(new ZipEntry("project.json"));
+            zos.write(text(new File(dir, "project.json")).getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+            zos.putNextEntry(new ZipEntry("media/nothing.bin"));
+            byte[] zeros = new byte[1024 * 1024];
+            for (int i = 0; i < 40; i++) zos.write(zeros);
+            zos.closeEntry();
+        }
+        check(swells.length() < mb, "40 MB of nothing in a zip of " + swells.length() + " bytes");
+        int before = projects.list().length;
+        android.net.Uri small = android.net.Uri.fromFile(swells);
+        ProjectBundle.ImportResult r = ProjectBundle.importFromZip(ctx, small, new ProjectIntake(swells.length(), 20 * mb, null, 2048 * mb));
+        check(!r.ok && !r.saidNo && r.error != null && r.error.contains("room"), "no room for what comes out of it: " + r.error);
+        final List<String> asked = new ArrayList<>();
+        ProjectIntake.Ask no = (bytes, atLeast, free) -> { asked.add(bytes / mb + (atLeast ? "+" : "")); return false; };
+        ProjectIntake.Ask yes = (bytes, atLeast, free) -> { asked.add(bytes / mb + (atLeast ? "+" : "")); return true; };
+        r = ProjectBundle.importFromZip(ctx, small, new ProjectIntake(swells.length(), 900 * mb, no, 32 * mb));
+        check(!r.ok && r.saidNo && asked.toString().equals("[8+]"), "asked at once when it swells; no: " + asked + " " + r.error);
+        String[] left = new File(root, "faditor/incoming").list();
+        check(projects.list().length == before && (left == null || left.length == 0), "and nothing of it is kept");
+        asked.clear();
+        r = ProjectBundle.importFromZip(ctx, small, new ProjectIntake(swells.length(), 900 * mb, yes, 32 * mb));
+        check(r.ok && asked.size() == 1, "yes: asked once, and it is in: " + asked + " " + r.error);
+        asked.clear();
+        r = ProjectBundle.importFromZip(ctx, small, new ProjectIntake(3000 * mb, 9000 * mb, yes, 2048 * mb));
+        check(r.ok && asked.toString().equals("[3000]"), "a large file is asked about before it is unpacked: " + asked);
+        r = ProjectBundle.importFromZip(ctx, small, new ProjectIntake(3000 * mb, 2000 * mb, yes, 2048 * mb));
+        check(!r.ok && r.error.contains("2.9 GB") && asked.size() == 1, "one that can't fit isn't asked about: " + r.error);
+        asked.clear();
+        r = ProjectBundle.importFromZip(ctx, android.net.Uri.fromFile(zip), new ProjectIntake(zip.length(), 300 * mb, no, 2048 * mb));
+        check(r.ok && asked.isEmpty(), "an ordinary project comes in unasked, on a nearly full phone too: " + r.error);
+        File cut = new File(root, "faditor/incoming/cut-short/media");
+        cut.mkdirs();
+        write(new File(cut, "half.mp4"), "half");
+        ProjectBundle.importFromFile(ctx, zip);
+        check(!cut.exists(), "what an import cut short left behind is cleared by the next one");
+        File many = new File(root, "out/many.zip");
+        try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(many))) {
+            for (int i = 0; i < 50_100; i++) zos.putNextEntry(new ZipEntry("d/"));
+        } catch (java.util.zip.ZipException sameName) {
+            try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(many))) {
+                for (int i = 0; i < 50_100; i++) { zos.putNextEntry(new ZipEntry("backups/" + i)); zos.closeEntry(); }
+            }
+        }
+        r = ProjectBundle.importFromZip(ctx, android.net.Uri.fromFile(many), new ProjectIntake(many.length(), 9000 * mb, yes, 2048 * mb));
+        check(!r.ok && r.error.contains("50000 files"), "tens of thousands of files are no project: " + r.error);
 
         System.out.println("BundleRoundTripTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails == 0 ? 0 : 1);

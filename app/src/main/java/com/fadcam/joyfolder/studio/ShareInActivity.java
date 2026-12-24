@@ -161,26 +161,61 @@ public class ShareInActivity extends AppCompatActivity {
         String source = sourceAppLabel();
         JoyFolderHome.io().execute(() -> {
             int big = 0;
-            long bigBytes = 0;
+            long bigBytes = 0, all = 0;
             for (Uri u : shared) {
-                if (homeOf(u) != ShareInRoute.Home.MEDIA) continue;   // a drawing or look is always copied in
                 long s = sizeOf(u);
+                all += Math.max(0, s);
+                if (homeOf(u) != ShareInRoute.Home.MEDIA) continue;   // a drawing or look is always copied in
                 if (s > LARGE_BYTES) {
                     big++;
                     bigBytes += s;
                 }
             }
-            if (big == 0) {
-                save(shared, source, BringInDialog.Choice.COPY);
-            } else {
-                final int n = big;
-                final long bytes = bigBytes;
-                runOnUiThread(() -> askAboutLarge(shared, source, n, bytes));
-            }
+            final int n = big;
+            final long bytes = bigBytes, total = all;
+            if (ShareInRoute.askFirst(shared.size())) runOnUiThread(() -> askAboutMany(shared, source, total, n, bytes));
+            else if (n == 0) save(shared, source, BringInDialog.Choice.COPY);
+            else runOnUiThread(() -> askAboutLarge(shared, source, n, bytes));
         });
     }
 
+    /** Far more files than anyone picks by hand: one question before they all go into the folder. */
+    private void askAboutMany(List<Uri> shared, String source, long total, int big, long bigBytes) {
+        if (isFinishing() || isDestroyed()) return;
+        buttons.removeAllViews();
+        show(getString(R.string.receive_many_title, shared.size()), getString(R.string.receive_many,
+                source == null ? getString(R.string.receive_many_app) : source, Formatter.formatShortFileSize(this, total)), null);
+        addButton(getString(R.string.receive_many_yes, shared.size()), true, v -> {
+            if (big == 0) startSaving(shared, source, BringInDialog.Choice.COPY);
+            else askAboutLarge(shared, source, big, bigBytes);
+        });
+        addButton("Cancel", false, v -> finish());
+    }
+
     // ── A project sent from another device (BAK-1) ───────────────────────
+
+    /** On the import's own thread: a very large project is the person's to say yes to. Closing the card is a no. */
+    private boolean askAboutProject(long bytes, boolean atLeast, long free) {
+        java.util.concurrent.ArrayBlockingQueue<Boolean> answer = new java.util.concurrent.ArrayBlockingQueue<>(1);
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            show(getString(R.string.receive_project_large_title), getString(atLeast ? R.string.receive_project_larger
+                    : R.string.receive_project_large, Formatter.formatShortFileSize(this, bytes), Formatter.formatShortFileSize(this, free)), null);
+            addButton(getString(R.string.receive_project_large_yes), true, v -> {
+                buttons.removeAllViews();
+                show(getString(R.string.receive_project_reading), "", null);
+                answer.offer(true);
+            });
+            addButton(getString(R.string.receive_project_large_no), false, v -> finish());
+        });
+        try {
+            Boolean said = null;
+            while (said == null && !isFinishing() && !isDestroyed()) said = answer.poll(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+            return said != null && said;
+        } catch (InterruptedException e) {
+            return false;
+        }
+    }
 
     private void importProject(Uri u) {
         show(getString(R.string.receive_project_reading), "", null);
@@ -188,7 +223,7 @@ public class ShareInActivity extends AppCompatActivity {
         new Thread(() -> {
             com.fadcam.ui.faditor.project.ProjectBundle.ImportResult r;
             try {
-                r = com.fadcam.ui.faditor.project.ProjectBundle.importFromZip(app, u);
+                r = com.fadcam.ui.faditor.project.ProjectBundle.importFromZip(app, u, this::askAboutProject);
             } catch (RuntimeException | OutOfMemoryError e) {
                 r = new com.fadcam.ui.faditor.project.ProjectBundle.ImportResult();
                 r.error = e.getMessage();
@@ -490,8 +525,10 @@ public class ShareInActivity extends AppCompatActivity {
             addButton("Close", true, v -> finish());
             return;
         }
-        StringBuilder sb = new StringBuilder();
+        List<String> lines = new ArrayList<>();
+        int noted = 0;
         for (Saved s : saved) {
+            StringBuilder sb = new StringBuilder();
             sb.append(s.already ? "Already in your folder: " : "").append(s.name).append('\n');
             if (s.linked) {
                 sb.append("   Large file, left where it is: linked, not copied, so your folder doesn't protect it.\n");
@@ -503,7 +540,11 @@ public class ShareInActivity extends AppCompatActivity {
             } else if (s.home == ShareInRoute.Home.LOOK && openLookIn(s) == null) {
                 sb.append("   A look: find it in your Library under Supplies.\n");
             }
+            String line = sb.toString().trim();
+            if (line.indexOf('\n') < 0) lines.add(line);
+            else lines.add(noted++, line);   // one with something to say is not among the "194 more"
         }
+        StringBuilder sb = new StringBuilder(ShareInRoute.named(lines)).append('\n');
         if (problem != null) sb.append("\nNote: ").append(problem).append('.');
         boolean allLinked = true;
         for (Saved s : saved) allLinked &= s.linked;

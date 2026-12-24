@@ -26256,8 +26256,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void doBundleImport(@NonNull Uri zip) {
         new Thread(() -> {
-            ProjectBundle.ImportResult r = ProjectBundle.importFromZip(this, zip);
+            ProjectBundle.ImportResult r = ProjectBundle.importFromZip(this, zip, (bytes, atLeast, free) ->
+                    com.fadcam.joyfolder.studio.LargeProjectAsk.ask(this, bytes, atLeast, free));
             runOnUiThread(() -> {
+                if (r.saidNo) return;
                 if (!r.ok) JoyToast.error(this, getString(R.string.studio_fmt_import_failed_1_s, r.error), android.widget.Toast.LENGTH_LONG).show();
                 else {
                     JoyToast.done(this, getString(R.string.studio_d3_imported_project, r.project.getName()), android.widget.Toast.LENGTH_LONG).show();

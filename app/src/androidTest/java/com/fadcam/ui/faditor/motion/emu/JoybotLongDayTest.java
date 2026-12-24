@@ -42,7 +42,11 @@ public final class JoybotLongDayTest {
     private final SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(app);
     private final List<String> made = new ArrayList<>();
 
+    /** A person's phone has their own AI: these talks must not reach it. */
+    @org.junit.Before public void noAi() { com.fadcam.ui.faditor.ai.AiService.standIn(""); }
+
     @After public void tidy() {
+        com.fadcam.ui.faditor.ai.AiService.standIn(null);
         AIChatState.clearModified();
         for (String id : made) { AIChatState.drainSteps(id); storage.delete(id); }
     }

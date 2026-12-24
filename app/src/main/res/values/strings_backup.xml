@@ -58,6 +58,15 @@
     <string name="send_project_outside">“%1$s” uses pictures, clips or sounds kept outside it. To travel to another device they are copied into the project (your originals stay where they are).</string>
     <string name="send_project_copy_and_send">Copy in and send</string>
     <string name="receive_project_reading">Bringing in the project…</string>
+    <string name="receive_project_large_title">This is a large project</string>
+    <string name="receive_project_large">It takes %1$s, and the phone has %2$s free. It would be added as a new project.</string>
+    <string name="receive_project_larger">It has unpacked to %1$s so far and there is more to come. The phone has %2$s free.</string>
+    <string name="receive_project_large_yes">Bring it in</string>
+    <string name="receive_project_large_no">Don\'t bring it in</string>
+    <string name="receive_many_title">%1$d files at once</string>
+    <string name="receive_many">%1$s is sharing all of these, %2$s in all. They would be copied into your Joy Creator folder.</string>
+    <string name="receive_many_app">An app</string>
+    <string name="receive_many_yes">Save all %1$d</string>
     <string name="receive_project_done_title">“%1$s” is in your projects</string>
     <string name="receive_project_done">It was added as a new project. Nothing you had was replaced.</string>
     <string name="receive_project_open">Open in Studio</string>

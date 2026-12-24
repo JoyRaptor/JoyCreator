@@ -98,6 +98,10 @@ public final class RoomDoorActivity extends Activity {
             finish();
             return;
         }
+        // --es ai_standin none | http://127.0.0.1:<port>/v1: until the app is closed Joybot has no AI, or a pretend one on this
+        // phone; the person's own key is neither read nor sent.
+        String pretend = getIntent() == null ? null : getIntent().getStringExtra("ai_standin");
+        if (pretend != null) com.fadcam.ui.faditor.ai.AiService.standIn("none".equals(pretend) ? "" : pretend);
         if (backupDoor(room)) return;
         if ("studio-cleanup-test".equals(room)) {
             // --es project "TEST ...": every project of exactly that TEST name goes to Trash (StudioTestSeed).

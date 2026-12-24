@@ -1225,6 +1225,13 @@ public final class JoyFolderTests {
     static void shareInRoutes() {
         ShareInRoute.Home d = ShareInRoute.Home.DRAWING, l = ShareInRoute.Home.LOOK, m = ShareInRoute.Home.MEDIA;
         // drawings, by name, whatever type the sender declared
+        // An app sharing very many files at once: 200 photos on purpose go straight in, and the list stays short.
+        eq(false, ShareInRoute.askFirst(200));
+        eq(true, ShareInRoute.askFirst(501));
+        java.util.List<String> photos = new java.util.ArrayList<>();
+        for (int i = 1; i <= 200; i++) photos.add("p" + i);
+        eq("p1\np2\np3\np4\np5\np6\nand 194 more", ShareInRoute.named(photos));
+        eq("p1\np2\np3\np4\np5\np6\np7", ShareInRoute.named(photos.subList(0, 7)));
         eq(d, ShareInRoute.of("Dino walk.joybrush", "application/octet-stream"));
         eq(d, ShareInRoute.of("Dino walk.JOYBRUSH", "application/zip"));
         eq(d, ShareInRoute.of("1000004521.joybrush", null));

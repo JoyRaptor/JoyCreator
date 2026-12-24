@@ -168,6 +168,7 @@ public final class AiAccounts {
     }
 
     private static void write(@NonNull Context c, @NonNull List<Account> all, @NonNull String activeId) {
+        if (AiService.hasStandIn()) return;
         JSONArray a = new JSONArray();
         try {
             for (Account x : all) {

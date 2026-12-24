@@ -59,7 +59,7 @@ public final class AiKey {
     /** The saved key, or "" when none. */
     @NonNull
     public static synchronized String get(@NonNull Context context) {
-        return clean(rawGet(context));
+        return AiService.hasStandIn() ? "" : clean(rawGet(context));
     }
 
     @NonNull
@@ -86,6 +86,7 @@ public final class AiKey {
 
     /** Save {@code key}; empty clears it. */
     public static synchronized void set(@NonNull Context context, @NonNull String key) {
+        if (AiService.hasStandIn()) return;
         key = clean(key);
         SharedPreferencesManager.getInstance(context).sharedPreferences.edit().remove(LEGACY).apply();
         if (key.isEmpty()) {

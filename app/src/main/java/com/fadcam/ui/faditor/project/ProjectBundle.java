@@ -56,6 +56,8 @@ public final class ProjectBundle {
     /** Result of an import. */
     public static class ImportResult {
         public boolean ok = false;
+        /** The person was asked and said no: nothing went wrong. */
+        public boolean saidNo = false;
         public String newProjectId;
         public String error;
         public FaditorProject project;
@@ -221,23 +223,64 @@ public final class ProjectBundle {
         }
     }
 
-    /** Import a bundle zip (from picker) into a NEW project id and return it. */
+    /**
+     * Import a bundle zip (from picker) into a NEW project id and return it. {@code ask} is asked, on this thread, before a
+     * very large one is brought in ({@link ProjectIntake}).
+     */
     @NonNull
-    public static ImportResult importFromZip(@NonNull Context ctx, @NonNull Uri zipUri) {
+    public static ImportResult importFromZip(@NonNull Context ctx, @NonNull Uri zipUri, @Nullable ProjectIntake.Ask ask) {
+        return importFromZip(ctx, zipUri, new ProjectIntake(sizeOf(ctx, zipUri), ctx.getFilesDir().getUsableSpace(), ask));
+    }
+
+    private static long sizeOf(@NonNull Context ctx, @NonNull Uri zip) {
+        try (android.os.ParcelFileDescriptor fd = ctx.getContentResolver().openFileDescriptor(zip, "r")) {
+            return fd == null ? -1 : fd.getStatSize();
+        } catch (Exception e) {
+            return -1;   // what is unpacked is counted anyway
+        }
+    }
+
+    /** Folders being unpacked now, so that what an import cut short left behind can be told from them. */
+    private static final java.util.Set<String> UNPACKING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    @NonNull
+    public static ImportResult importFromZip(@NonNull Context ctx, @NonNull Uri zipUri, @NonNull ProjectIntake intake) {
+        String newId = UUID.randomUUID().toString();
+        UNPACKING.add(newId);
+        // Unpacked beside the projects, and one of them only once it is whole.
+        File incoming = new File(ctx.getFilesDir(), "faditor/incoming"), newDir = new File(incoming, newId);
+        try {
+            File[] left = incoming.listFiles();
+            if (left != null) for (File f : left) if (!UNPACKING.contains(f.getName())) deleteRecursive(f);
+            return unpack(ctx, zipUri, intake, newId, newDir);
+        } catch (OutOfMemoryError e) {
+            FLog.e(TAG, "Import ran out of memory", e);
+            ImportResult res = new ImportResult();
+            res.error = "It is too large for this phone to open.";
+            return res;
+        } finally {
+            deleteRecursive(newDir);   // moved away when it went well
+            UNPACKING.remove(newId);
+        }
+    }
+
+    @NonNull
+    private static ImportResult unpack(@NonNull Context ctx, @NonNull Uri zipUri, @NonNull ProjectIntake intake,
+                                       @NonNull String newId, @NonNull File newDir) {
         ImportResult res = new ImportResult();
         ProjectStorage storage = new ProjectStorage(ctx);
-        String newId = UUID.randomUUID().toString();
-        File newDir = new File(new File(ctx.getFilesDir(), "faditor/projects"), newId);
         if (!newDir.mkdirs()) {
             res.error = "Could not create project dir";
             return res;
         }
         try (InputStream raw = ctx.getContentResolver().openInputStream(zipUri)) {
             if (raw == null) { res.error = "Could not open zip"; return res; }
+            intake.open();
             try (ZipInputStream zis = new ZipInputStream(raw)) {
                 ZipEntry entry;
                 while ((entry = zis.getNextEntry()) != null) {
                     String name = entry.getName();
+                    intake.file();
                     if (BundleRules.unsafePath(name) || BundleRules.notPartOfABundle(name)) { zis.closeEntry(); continue; }
                     if (entry.isDirectory()) {
                         new File(newDir, name).mkdirs();
@@ -248,16 +291,24 @@ public final class ProjectBundle {
                         try (OutputStream outS = new FileOutputStream(out)) {
                             byte[] buf = new byte[64 * 1024];
                             int n;
-                            while ((n = zis.read(buf)) > 0) outS.write(buf, 0, n);
+                            long ofFile = 0;
+                            boolean page = out.getName().equals("project.json");
+                            while ((n = zis.read(buf)) > 0) {
+                                intake.adding(n, ofFile += n, page);
+                                outS.write(buf, 0, n);
+                            }
                         }
                     }
                     zis.closeEntry();
                 }
             }
-        } catch (Exception e) {
+        } catch (ProjectIntake.Stop e) {
             res.error = e.getMessage();
+            res.saidNo = e.saidNo;
+            return res;
+        } catch (Exception e) {
+            res.error = com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) ? "The phone ran out of room." : e.getMessage();
             FLog.e(TAG, "Import failed", e);
-            deleteRecursive(newDir);
             return res;
         }
 
@@ -265,7 +316,6 @@ public final class ProjectBundle {
         File projFile = new File(newDir, "project.json");
         if (!projFile.exists()) {
             res.error = "Bundle has no project.json";
-            deleteRecursive(newDir);
             return res;
         }
         try {
@@ -284,14 +334,20 @@ public final class ProjectBundle {
             // itself over the original (work-loss audit 2026-11-11).
             FLog.e(TAG, "Could not rewrite imported project id", e);
             res.error = "Imported project could not be given its own identity";
-            deleteRecursive(newDir);
             return res;
         }
 
+        File home = new File(new File(ctx.getFilesDir(), "faditor/projects"), newId);
+        //noinspection ResultOfMethodCallIgnored
+        home.getParentFile().mkdirs();
+        if (!newDir.renameTo(home)) {
+            res.error = "Could not create project dir";
+            return res;
+        }
         FaditorProject loaded = storage.load(newId);
         if (loaded == null || !newId.equals(loaded.getId())) {
             res.error = "Imported project could not be loaded";
-            deleteRecursive(newDir);
+            deleteRecursive(home);
             return res;
         }
         res.ok = true;
@@ -304,7 +360,7 @@ public final class ProjectBundle {
     /** Import from a plain File zip (for tests). */
     @NonNull
     public static ImportResult importFromFile(@NonNull Context ctx, @NonNull File zipFile) {
-        return importFromZip(ctx, Uri.fromFile(zipFile));
+        return importFromZip(ctx, Uri.fromFile(zipFile), (ProjectIntake.Ask) null);
     }
 
     @NonNull

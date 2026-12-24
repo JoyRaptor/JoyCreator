@@ -282,6 +282,7 @@ public class ExportService extends Service {
     private void recordTerminalResult(@NonNull String status, @Nullable String outputPath,
                                       @Nullable String errorMessage,
                                       @Nullable String errorClass) {
+        ExportSpace.letGo(getFilesDir());   // room to write this down on a full phone
         try {
             getSharedPreferences("faditor_export", MODE_PRIVATE).edit()
                     .putString("last_export_status", status)
@@ -440,6 +441,7 @@ public class ExportService extends Service {
             // refusal for space). So the notification goes up first, on every start request.
             if (!isExporting) ensureForeground();
             if (!isExporting) recordExportStarted(null);   // STU-1n: a death from here on is caught
+            ExportSpace.hold(getFilesDir());
             ExportCarryOn.add(this, intent);
             String loudName = intent.getStringExtra("extra_loudness_target");
             if (loudName == null) {

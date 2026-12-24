@@ -1,5 +1,6 @@
 import com.fadcam.ui.faditor.audio.AudioSilenceCut;
 import com.fadcam.ui.faditor.audio.Ducker;
+import com.fadcam.ui.faditor.audio.PipsAlong;
 import com.fadcam.ui.faditor.audio.QuietTogether;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -131,7 +132,7 @@ public class SoundCutTest {
             tl.insertAudioClips(at, e.getValue());
             in.addAll(e.getValue());
         }
-        SoundCutRipple.close(tl, voice, p.cuts.get(voice), in);
+        SoundCutRipple.close(tl, voice, p.cuts.get(voice), in, new ArrayList<>());
         eq(t.getStartMs(), 8500, "the title follows");
         eq(p.cuts.get(mic).get(1).getOffsetMs(), 3000, "the mic's pieces are not moved a second time");
     }
@@ -201,7 +202,7 @@ public class SoundCutTest {
             List<AudioClip> own = p.cuts.get(mic);
             film.swapIn(); film.swapIn();
             tl.removeAudioClip(mic); tl.insertAudioClips(0, own);
-            RippleAnswer.Outcome o = film.close(own);
+            RippleAnswer.Outcome o = film.close(own, new ArrayList<>());
             check(o.moved == ripple, mode + ": the project's own answer");
             eq(tl.getClipCount(), 4, mode + ": three pieces and the next clip");
             eq(tl.getTransitions().get(0).clipIndex, 2, mode + ": the transition is still on the way to the next clip");
@@ -243,12 +244,53 @@ public class SoundCutTest {
         QuietTogether.Plan p = QuietTogether.plan(s, Arrays.asList(new long[]{0, 4000}, new long[]{8000, 20_000}), new LinkedHashMap<>());
         FilmGapCut film = new FilmGapCut(tl, 1, s, p.cuts.get(s));
         film.swapIn();
-        film.close(new ArrayList<>());
+        film.close(new ArrayList<>(), new ArrayList<>());
         eq(t.getStartMs(), 10_000, "2x: a 4 s gap of the file is 2 s on the timeline");
+    }
+
+    /** The screen and the webcam filmed as one: the webcam's words keep a gap open, and it is cut with the film. */
+    static void webcamWithTheFilm() {
+        tl = new Timeline();
+        tl.setRippleMode("ripple");
+        Clip screen = filmed(10_000, 10_000), cam = filmed(10_000, 10_000);
+        tl.addClip(screen);
+        cam.setLayerId("cam");
+        cam.setOverlayAudioEnabled(true);
+        cam.setAudioMuted(false);
+        tl.addOverlayClip(cam);
+        Timeline.linkClips(screen, cam);
+        eq(PipsAlong.heard(tl, false).sounds().size(), 0, "webcam: it stays with its film when only a sound is cut");
+        PipsAlong pips = PipsAlong.heard(tl, true);
+        AudioClip stand = FilmGapCut.standIn(tl, 0), voice = pips.sounds().get(0);
+        check(QuietTogether.across(stand, KEEP, pips.among(tl.getAudioClips())).contains(voice), "webcam: it is listened to");
+        Map<AudioClip, List<long[]>> heard = new LinkedHashMap<>();
+        heard.put(voice, Arrays.asList(new long[]{0, 2000}, new long[]{3000, 10_000}));
+        eq(QuietTogether.plan(stand, KEEP, heard).gaps, 1, "webcam: a gap it talks through stays");
+        heard.put(voice, KEEP);
+        QuietTogether.Plan p = QuietTogether.plan(stand, KEEP, heard);
+        eq(p.gaps, 2, "webcam: both gaps go");
+        PipsAlong.Swap pictures = pips.cut(tl, p.cuts.keySet(), p.spans);
+        FilmGapCut film = new FilmGapCut(tl, 0, stand, p.cuts.get(stand));
+        film.swapIn();
+        pictures.in(tl);
+        film.close(new ArrayList<>(), pictures.made);
+        eq(tl.getOverlayClips().size(), 3, "webcam: three pieces");
+        for (int i = 0; i < 3; i++) {
+            Clip f = tl.getClip(i), c = tl.getOverlayClips().get(i);
+            eq(c.getOverlayStartMs(), tl.getClipStartMs(i), "webcam: piece " + i + " begins with the film's");
+            eq(c.getInPointMs(), f.getInPointMs(), "webcam: on the same moment");
+            eq(c.getOutPointMs(), f.getOutPointMs(), "webcam: to the same moment");
+            check(tl.findLinkedClip(f) == c && tl.findLinkedClip(c) == f, "webcam: and they are still one, piece " + i);
+        }
+        film.swapOut();
+        pictures.out(tl);
+        check(tl.getOverlayClips().size() == 1 && tl.getOverlayClips().get(0) == cam && tl.findLinkedClip(screen) == cam
+                && tl.findLinkedClip(cam) == screen, "webcam: Undo gives both back as one");
     }
 
     public static void main(String[] args) {
         filmGaps();
+        webcamWithTheFilm();
         // ── every lane follows ─────────────────────────────────────────────────────────
         project();
         TextOverlayItem before = text(1500, 2500), in2nd = text(5000, 6000), inGap = text(3200, 3600), across = text(2000, 8000),

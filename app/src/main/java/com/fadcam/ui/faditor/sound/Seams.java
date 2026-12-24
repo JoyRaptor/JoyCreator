@@ -20,7 +20,7 @@ import java.util.Objects;
 public final class Seams {
 
     /** Two pieces count as touching when they are this close (whole milliseconds at a changed speed). */
-    static final long TOUCH_MS = 3;
+    public static final long TOUCH_MS = 3;
     /** Less than this missing is rounding, not a cut. */
     private static final long LEAST_GONE_MS = 5;
 

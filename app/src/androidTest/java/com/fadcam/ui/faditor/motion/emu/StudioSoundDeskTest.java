@@ -425,6 +425,65 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** Somebody filmed while they talk, small over the sound: the picture is cut with the voice, and comes back with it. */
+    @Test public void aPictureThatTalksIsCutWithTheVoice() throws Exception {
+        File film = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_p014_cam.mp4");
+        MotionFootageTransitionTest.film(film, 640, 360, 300);
+        FaditorProject p = new FaditorProject("p014-talking-picture");
+        p.getTimeline().addAudioClip(voice(), false);
+        Clip cam = new Clip(Uri.fromFile(film), 10_000);
+        cam.setLayerId("cam");
+        cam.setAudioMuted(false);
+        cam.setOverlayAudioEnabled(true);
+        cam.getTranscripts().addAll(voice().getTranscripts());   // it is known to talk
+        p.getTimeline().addOverlayClip(cam);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(5000);
+            choose(a, "voice");
+            seek(a, 4500);
+            Thread.sleep(2500);
+            shot(p, "1-before");
+            onMain(() -> desk(a).focus().pick(3500, 4500));
+            Thread.sleep(600);
+            tap("Cut");
+            Thread.sleep(4000);
+            shot(p, "2-cut");
+            onMain(() -> assertEquals("the picture is in the same pieces as the voice", places(a, "voice"), pictures(a)));
+            onMain(() -> assertEquals("two of them", 2, timeline(a).getOverlayClips().size()));
+            String[] cut = new String[1];
+            onMain(() -> cut[0] = pictures(a));
+            MotionEmu.log("P014 the picture " + cut[0]);
+            seek(a, 6000);
+            Thread.sleep(2500);
+            shot(p, "3-after-the-cut");   // the film's own 7.0 s
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("one Undo", "0:0-10000", pictures(a)));
+            onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+            Thread.sleep(1500);
+            onMain(() -> assertEquals("Redo", cut[0], pictures(a)));
+            onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, 3500L));
+            Thread.sleep(2500);
+            CloseUpView w = closeUp(a);
+            float d = w.getResources().getDisplayMetrics().density;
+            touch(w, w.getWidth() / 2f, w.getHeight() - 54 * d - 11 * d);   // the seam's +
+            Thread.sleep(2500);
+            shot(p, "4-back");
+            onMain(() -> assertEquals("the voice is whole", "0:0-10000", places(a, "voice")));
+            onMain(() -> assertEquals("the picture shows all of it again", "0:0-4500 4500:4500-10000", pictures(a)));
+        }
+    }
+
+    /** Each picture-in-picture as "start:in-out", in order. */
+    private static String pictures(FaditorEditorActivity a) {
+        java.util.List<Clip> in = new java.util.ArrayList<>(timeline(a).getOverlayClips());
+        in.sort(java.util.Comparator.comparingLong(Clip::getOverlayStartMs));
+        StringBuilder b = new StringBuilder();
+        for (Clip c : in) b.append(b.length() == 0 ? "" : " ").append(c.getOverlayStartMs()).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs());
+        return b.toString();
+    }
+
     /** Ums, gaps: everything is marked first, a tap keeps one, one button cuts the rest, one Undo. */
     @Test public void umsAndGapsAreMarkedThenCut() throws Exception {
         FaditorProject p = new FaditorProject("p014-find");

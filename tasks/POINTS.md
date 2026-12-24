@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 289 points**
+**Total open: 288 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 67 |
 | Library/files/safety | 11 |
-| App-wide UI | 17 |
+| App-wide UI | 16 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **289** |
+| **Total** | **288** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 123.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 122.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -253,7 +253,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (17)
+## App-wide UI (16)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -275,7 +275,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
-| DOC-1w | Documents, small things left by DOC-1v: a Hebrew list's bullets and a Hebrew quote's bar still stand on the left; links open only from Read in the Library, not from the JoyBrush board, Studio's drawer or the prompter; the screen reader does not name the links; a Note 9 look at the ticker | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
+| DOC-1w | A Note 9 look at documents: a Hebrew page on Read and on the ticker, and the untidy ones (queue 1506 waits for the phone). Built and landed 12-24: Hebrew bullets and quote bars on the right, links from the JoyBrush board and Studio, links named for the screen reader | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 
@@ -1172,3 +1172,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 found and fixed the same day: paused with no film, or past the film's end, a small picture stayed at an earlier moment after a jump, a scrub or Undo; the "3 marks" stepper lay on top of an open drawer, and its arrows were blue emoji on Samsung phones. The Note 9's look is queued (1505): 0
 - 2026-12-24 STU-1tq: an hour of 1080p exported on the Note 9 in 984 s (3.66 times faster than it plays), 3.85 GB, 108,000 frames, whole (1490). Left: 15 minutes behind another app (1492): 0
 - 2026-12-24 jb-tools PAP-c 3 -> 1: the phone reads all 69 paper pictures and a grey JPEG height exactly as the PC, and a drawing on each saves, reopens and exports the same (emulator jb_paper_decode 51657019170); left is the owner's picks: -2. No points: the 11 JoyBrush shader checks are true again and run in the cloud (suite jb-gl; the paint was right, four checks were out of date); untidy documents (DOC-1) no longer freeze, lose letters or fall apart (emulator library_doc_hard)
+- 2026-12-24 jb-tools DOC-1w 2 -> 1: its code is landed and seen on the emulator; the Note 9 look is left (queue 1465 saw the second-tip brushes right on the phone, but looked for the document before the Library had listed it; 1506 waits longer): -1

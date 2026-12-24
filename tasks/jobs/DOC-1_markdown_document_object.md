@@ -506,3 +506,7 @@ in Library, Capture, JoyBrush and Studio. Script `capture_doc_walk.sh`; pictures
 - **Missing pictures** say their words or their name. **Old files** (Windows-1252, UTF-16) keep their letters, read and saved; before, they were destroyed on save.
 - **Checks:** `MarkdocHardTest` 79, `DocTextTests` 74, emulator `library_doc_hard`; the folder tests and the shader checks now run in the cloud (`joyfolder`, `jb-gl`).
 - **Not done:** a bare web address is not a link; a picture written inside the text itself (`data:`) shows as the word "picture".
+- **The Note 9 look (DOC-1w, 1 point left):** queue 1465 ran at 15:51. Its brush half passed; its document half looked before the Library had
+  listed the page. `1506-jbtools-docs-note9` (built from 25b5ed6df1) waits up to 100 s, and also opens the untidy page, the book, the long script and
+  the old Windows file. The phone went off the network at 17:05. **Next:** read `C:\Temp\phone-queue\results\1506-jbtools-docs-note9\result.txt`, look at
+  the pictures, close DOC-1w, delete `apk\jbtools-docs-note9.apk`.

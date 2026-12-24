@@ -66,6 +66,7 @@ public class FadRecHomeFragment extends HomeFragment {
     // MediaProjection permission handling
     private MediaProjectionHelper mediaProjectionHelper;
     private ActivityResultLauncher<Intent> screenCapturePermissionLauncher;
+    private boolean askingForScreen;   // Android's question is on its way or open
     private ActivityResultLauncher<String> audioPermissionLauncher;
     private ActivityResultLauncher<Intent> overlayPermissionLauncher;
     
@@ -155,6 +156,7 @@ public class FadRecHomeFragment extends HomeFragment {
         screenCapturePermissionLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(),
             result -> {
+                askingForScreen = false;
                 int resultCode = result.getResultCode();
                 Intent data = result.getData();
                 // FLog.d(TAG, "Screen capture result: resultCode=" + resultCode + 
@@ -1213,9 +1215,11 @@ public class FadRecHomeFragment extends HomeFragment {
             return;
         }
 
+        if (askingForScreen) return;   // a second tap before Android's question covers the button asked it twice
         try {
             Intent permissionIntent = mediaProjectionHelper.createScreenCaptureIntent();
             if (permissionIntent != null) {
+                askingForScreen = true;
                 screenCapturePermissionLauncher.launch(permissionIntent);
             } else {
                 JoyToast.error(requireContext(), 
@@ -1223,6 +1227,7 @@ public class FadRecHomeFragment extends HomeFragment {
                     Toast.LENGTH_SHORT).show();
             }
         } catch (Exception e) {
+            askingForScreen = false;
             FLog.e(TAG, "Error requesting screen recording permission", e);
             JoyToast.error(requireContext(), 
                 "Error starting screen recording", 

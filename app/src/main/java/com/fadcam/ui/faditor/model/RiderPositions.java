@@ -27,6 +27,8 @@ public final class RiderPositions {
     /** start, end (or duration for adjustment layers), host offset; host id kept apart. */
     private final Map<String, long[]> times = new HashMap<>();
     private final Map<String, String> textHosts = new HashMap<>();
+    /** Its lane: a layer pushed onto another in its lane goes to a lane of its own, and Undo brings it back (12-24). */
+    private final Map<String, String> lanes = new HashMap<>();
 
     private RiderPositions() { }
 
@@ -36,18 +38,23 @@ public final class RiderPositions {
         for (TextOverlayItem t : tl.getTextOverlays()) {
             p.times.put(t.getId(), new long[]{t.getStartMs(), t.getEndMs(), t.getHostOffsetMs()});
             p.textHosts.put(t.getId(), t.getHostClipId());
+            p.lanes.put(t.getId(), t.getLayerId());
         }
         for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
             p.times.put(s.getId(), new long[]{s.getStartMs(), s.getEndMs(), 0L});
+            p.lanes.put(s.getId(), s.getLayerId());
         }
         for (Clip c : tl.getOverlayClips()) {
             p.times.put(c.getId(), new long[]{c.getOverlayStartMs(), 0L, 0L});
+            p.lanes.put(c.getId(), c.getLayerId());
         }
         for (AudioClip a : tl.getAudioClips()) {
             p.times.put(a.getId(), new long[]{a.getOffsetMs(), 0L, 0L});
+            p.lanes.put(a.getId(), a.getLayerId());
         }
         for (AdjustmentLayer al : tl.getAdjustmentLayers()) {
             p.times.put(al.getId(), new long[]{al.getStartMs(), al.getDurationMs(), 0L});
+            p.lanes.put(al.getId(), al.getLayerId());
         }
         for (WaveformOverlayInstance w : tl.getWaveformOverlays()) {
             if (w.getAttachedClipId() != null) continue;
@@ -107,7 +114,18 @@ public final class RiderPositions {
             if (w.getStartMs() != v[0] || w.getEndMs() != v[1]) { w.moveTimeRange(v[0], v[1]); moved++; }
         }
         if (moved > 0) tl.rebaselineLinkOffsets();
+        restoreLanes(tl);
         return moved;
+    }
+
+    private void restoreLanes(@NonNull Timeline tl) {
+        for (TextOverlayItem t : tl.getTextOverlays()) if (lanes.containsKey(t.getId())) t.setLayerId(lanes.get(t.getId()));
+        for (com.fadcam.ui.faditor.sprite.SpriteOverlayItem s : tl.getSpriteOverlays()) {
+            if (lanes.containsKey(s.getId())) s.setLayerId(lanes.get(s.getId()));
+        }
+        for (Clip c : tl.getOverlayClips()) if (lanes.containsKey(c.getId())) c.setLayerId(lanes.get(c.getId()));
+        for (AudioClip a : tl.getAudioClips()) if (lanes.containsKey(a.getId())) a.setLayerId(lanes.get(a.getId()));
+        for (AdjustmentLayer al : tl.getAdjustmentLayers()) if (lanes.containsKey(al.getId())) al.setLayerId(lanes.get(al.getId()));
     }
 
     /** Debug aid: the recorded start of one object, or null. */

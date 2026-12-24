@@ -113,8 +113,9 @@ public final class StudioMessyFilmTest {
             here(sc);
             settle(4000);
             Map<String, String> opened = state();
-            opened.keySet().removeIf(k -> k.endsWith("/displayName"));   // a nameless clip gets its file's name on opening
-            left.keySet().removeIf(k -> k.endsWith("/displayName"));
+            // A nameless clip gets its file's name on opening, and a film's sounds open folded together the first time.
+            opened.keySet().removeIf(k -> k.endsWith("/displayName") || k.endsWith("/collapsed"));
+            left.keySet().removeIf(k -> k.endsWith("/displayName") || k.endsWith("/collapsed"));
             same("opened again", left, opened);
             int steps = undos();
             MotionEmu.log("INFO  " + name + " opened again with " + steps + " steps");

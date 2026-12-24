@@ -1832,6 +1832,11 @@ public final class LayerRowRenderer {
                 // marker (drawn above) — do NOT draw a second copy of the item here.
                 continue;
             }
+            if (!lifted && !item.getId().equals(selectedItemId) && !item.getId().equals(trimmingItemId)
+                    && offScreen(item, totalMs, timeToX)) {
+                readAhead(item);
+                continue;
+            }
             // F-COLOR: per-ITEM colour. This used to hoist baseColorFor(t.getKind()) out of the
             // loop, so every object on a row wore its LANE's colour — the neutral substrate made
             // that wrong (a text object on a VIDEO/LAYER lane read blue). The badge and the
@@ -1853,6 +1858,29 @@ public final class LayerRowRenderer {
                     selectedItemId);
         }
     }
+
+    /**
+     * Whether nothing of this item can be seen, with room for what an item draws past its own ends. A talk whose
+     * gaps were cut is hundreds of pieces, and drawing them all was most of every frame while scrolling (W1-P014).
+     * The selected, lifted and trimmed items are always drawn: their drawing also says where they are.
+     */
+    private boolean offScreen(@NonNull TimedItem item, long totalMs, @NonNull TimeToX timeToX) {
+        if (lastWidthPx <= 0f) return false;
+        float room = 48f * density;
+        float x0 = timeToX.map(item.getTimelineStartMs());
+        if (x0 > lastHScrollOffsetPx + lastWidthPx + room) return true;
+        return Math.max(x0, timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs)))
+                < lastHScrollOffsetPx - room;
+    }
+
+    /** A sound off the screen is still read, so its wave is there when it is scrolled to; asked for only until it is. */
+    private void readAhead(@NonNull TimedItem item) {
+        com.fadcam.ui.faditor.model.AudioClip a = item.getAudioClip();
+        if (a == null || tapeProvider == null || tapeRead.contains(item.getId())) return;
+        if (tapeProvider.get(a) != null) tapeRead.add(item.getId());
+    }
+
+    private final java.util.Set<String> tapeRead = new java.util.HashSet<>();
 
     /**
      * SPEC_PIP_AUDIO slice D: draw the lane's open audio shelf — each opted-in PiP on this row
@@ -1877,6 +1905,7 @@ public final class LayerRowRenderer {
             if (clip == null || !clip.isOverlayClip() || !clip.isOverlayAudioEnabled()) continue;
             com.fadcam.ui.faditor.waveform.BandedTimelineWaveformCache.Shaped tape =
                     laneTapeProvider.get(clip);
+            if (offScreen(item, totalMs, timeToX)) continue;
             if (tape == null) continue; // still extracting
             float x0 = timeToX.map(item.getTimelineStartMs());
             float x1 = Math.max(x0 + 2f * density,

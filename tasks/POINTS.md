@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 315 points**
+**Total open: 316 points**
 
 | Wing | Points |
 |---|---|
@@ -31,14 +31,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Lobby/first-run | 18 |
 | FadCam freedom | 35 |
 | Library/files/safety | 14 |
-| App-wide UI | 36 |
+| App-wide UI | 37 |
 | Play build | 6 |
 | Store and legal | 23 |
 | Wave 1 | 19 |
-| **Total** | **315** |
+| **Total** | **316** |
 
 **Owner (needs the owner): 155 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 160.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 161.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -264,7 +264,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (36)
+## App-wide UI (37)
 
 | ID | Item | Points | Source | Who |
 | KBD-r2 | Keyboard-route emulator scripts: the 7 rows of the old `kbd_shell_*` set that never reached their text box on the emulator (59 Remote Studio battery, 61 Remote password, 64 torch timer, 67 Records options sheet, 69 classic Trash empty, 71 dual-camera margin, 84 name a multi-clip project): the screens' ids or labels moved since the scripts were written (runs 48854486609..48855925018 read the screenshots); re-find each route from a fresh screenshot, add a script, run it green (KBD-r 12-11) | 1 | [HYG-3](jobs/HYG-3_cleanup.md) | dialog-keyboard lane |
@@ -276,6 +276,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ~~TAB-f~~ | Puppet's four buttons on a sideways phone: under the picture, two by two (the orchestrator's call, 12-23). **Built.** Upright, the drawer no longer grows over the pinned picture either ([picture](screens/studio-joint-20261223/puppet_upright_first_pin.png)) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ~~STF-b~~ | A flick along the film that starts on an end took time off the clip. **Fixed a213555208** for clips, titles, sounds, transitions and slides' rests: a flick looks along, a trim starts within a tenth of a second, shows its new length on the ruler ([picture](screens/studio-flick-20261223/trim_length.png)) and is one Undo | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
+| ~~NAME-2~~ | Things and pins have names, and Link offers them as a list. **Studio landed b68ecd0238**: every object with its pins and small pictures, a pin named right there, two hats told apart ([picture](screens/studio-names-20261223/link_by_name.png)) | 0 | [NAME-2](jobs/NAME-2_names_and_links.md) | worker |
+| NAME-2b | Avatar: name the picked pin, with one Undo, and show the name wherever the pin is offered | 1 | [NAME-2](jobs/NAME-2_names_and_links.md) | worker |
 | STF-c | Owner picks three small things of a first film: a title wider than the picture, where the playhead rests after a voice, how long the long song's note stays ([one picture](screens/studio-joint-20261223/film_choices.png)) | 1 | [STF-1](jobs/STF-1_first_five_minutes.md) | owner |
 | ICON-b | The missing icons (Setup, Remote, Detect, Space, Recently deleted). **Owner picked 12-22, built and wired:** the lobby floor's Detect, Remote and Setup and the Settings hub's Space and Recently deleted rows wear `ic_nav_*` from studiokit, hover labels unchanged. Seen on the cloud emulator (run 51094801281, pictures in [screens/icon-b-20261222](screens/icon-b-20261222/)). **Left:** a Note 9 look | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | worker |
 | ICON-c | Owner look at the icons on a phone | 1 | [ICON-1](jobs/ICON-1_icons_rooms_tools_boards.md) | owner |
@@ -1124,3 +1126,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-23 STU-1tm closed: every frame before a cut is kept, in the preview and the exported film (Note 9 `1442-stu-cliplast-note9`): -1
 - 2026-12-23 exports that vanished when Android ended them, asked for far too much room, or did not name a full phone: found and closed the same day on the emulator: 0. What the Note 9 still has to show is STU-1tq: +1
 - 2026-12-23 STU-1tn, STU-1to and STU-1tp opened: the `order` test checks again and finds three places where the paused preview is not the exported film: +3
+- 2026-12-23 NAME-2 new ask (owner: names for objects, wiring by name): +3. Studio's half landed the same day (b68ecd0238): -2. Avatar's half is NAME-2b. Found and fixed on the way: a pin taken off a puppet handed its followers to the pin beside it; a puppet nobody had bent yet offered no pins at all; Timing did nothing when a pin was followed

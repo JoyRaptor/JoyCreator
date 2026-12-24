@@ -196,7 +196,7 @@
                 android:fontFamily="@font/materialicons" />
 
             <SeekBar
-                android:id="@+id/webcamRoundnessSeek"
+                android:id="@+id/webcamRoundnessSeek" android:contentDescription="@string/webcam_hv_roundness"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

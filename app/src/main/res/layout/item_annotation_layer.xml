@@ -43,7 +43,7 @@
 
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/lx_item_annotation_layer_opacity" android:textSize="12sp" android:textColor="@color/s_ink_faint" />
 
-        <SeekBar android:id="@+id/seekOpacity" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="100" android:layout_marginHorizontal="8dp" />
+        <SeekBar android:id="@+id/seekOpacity" android:contentDescription="@string/lx_item_annotation_layer_opacity" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:max="100" android:progress="100" android:layout_marginHorizontal="8dp" />
 
         <TextView android:id="@+id/txtOpacity" android:layout_width="40dp" android:layout_height="wrap_content" android:text="100%" android:textSize="12sp" android:textColor="@color/s_ink" android:gravity="end" />
     </LinearLayout>

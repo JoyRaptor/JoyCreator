@@ -37,9 +37,14 @@ public class FragmentedMp4MuxerWrapper {
     private static final String TAG = "FragmentedMp4MuxerWrap";
 
     private final FragmentedMp4Muxer muxer;
-    private final FileOutputStream fileOutputStream;
+    /** With a {@link #line} this and the writer belong to its thread, and are null until the file is open. */
+    @Nullable private volatile FileOutputStream fileOutputStream;
     /** Writes the pieces to the file and keeps it playable if a write fails (audit F5). */
-    private final FragmentFileWriter fileWriter;
+    @Nullable private volatile FragmentFileWriter fileWriter;
+    /** Where the file is written, closed and opened; null: on the thread that films. */
+    @Nullable private FileLine line;
+    /** The file did not open, and nobody was told yet. */
+    private volatile boolean noFile;
     /** Told once when the file can no longer be written (disk full, storage removed). */
     private volatile Runnable writeFailureListener;
     /** Whether Remote's page shows this recording: only the camera's recorder asks for it ({@link #showOnRemote}). */
@@ -135,6 +140,43 @@ public class FragmentedMp4MuxerWrapper {
         // FLog.d(TAG, "Created FragmentedMp4Muxer with 1s fragments and live streaming callback for file descriptor");
     }
 
+    /** Opens the file a take goes on in. */
+    public interface Opening { @NonNull FileOutputStream open() throws IOException; }
+
+    /** The next file of a take: filming goes on at once, the file is opened in its turn on {@code line}. */
+    public FragmentedMp4MuxerWrapper(@NonNull FileLine line, @NonNull Opening opening) {
+        this.line = line;
+        this.muxer = new FragmentedMp4Muxer.Builder(this::handleProcessedSegment).setFragmentDurationMs(2000).build();
+        line.then(() -> {
+            try {
+                if (FileLine.slowOpenForTest > 0) android.os.SystemClock.sleep(FileLine.slowOpenForTest);
+                FileOutputStream out = opening.open();
+                fileWriter = newFileWriter(out);
+                fileOutputStream = out;
+            } catch (IOException | RuntimeException e) {
+                FLog.e(TAG, "The next file of the take did not open", e);
+                noFile = true;
+                tellNoFile();
+            }
+        });
+    }
+
+    /** Once, whichever comes first: the listener or the news. */
+    private void tellNoFile() {
+        Runnable l;
+        synchronized (this) {
+            l = noFile ? writeFailureListener : null;
+            if (l != null) noFile = false;
+        }
+        if (l != null) l.run();
+    }
+
+    /** The first file of a take is written on {@code line} too. Before {@link #start}. */
+    @NonNull public FragmentedMp4MuxerWrapper on(@NonNull FileLine line) {
+        this.line = line;
+        return this;
+    }
+
     /** This is the camera: browsers signed in to Remote may watch it. Ask before the first sample is written. */
     public void showOnRemote() {
         onRemote = true;
@@ -156,7 +198,9 @@ public class FragmentedMp4MuxerWrapper {
      */
     public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
-        if (listener != null && fileWriter.hasFailed()) listener.run();
+        FragmentFileWriter now = fileWriter;
+        if (listener != null && now != null && now.hasFailed()) listener.run();
+        tellNoFile();
     }
 
     /**
@@ -251,7 +295,7 @@ public class FragmentedMp4MuxerWrapper {
             // CRITICAL: Force flush to disk so moov atom is written immediately
             // This makes the file streamable right away
             try {
-                fileOutputStream.flush();
+                if (line == null) fileOutputStream.flush();
                 FLog.i(TAG, "✅ [MEDIA3-FIX] Muxer initialized with " + trackCount + 
                            " tracks. ALL fragments will use tfhd.DEFAULT_BASE_IS_MOOF for proper offset calculation");
             } catch (IOException e) {
@@ -367,6 +411,15 @@ public class FragmentedMp4MuxerWrapper {
      * Releases resources used by the muxer.
      */
     public void release() {
+        release(true);
+    }
+
+    /** The same in the middle of a take: the file is finished on the line while filming goes on. */
+    public void releaseLater() {
+        release(false);
+    }
+
+    private void release(boolean wait) {
         synchronized (muxerLock) {
             if (released) {
                 return;
@@ -382,19 +435,47 @@ public class FragmentedMp4MuxerWrapper {
                         FLog.e(TAG, "Error closing muxer", e);
                     }
                 }
-                // CRITICAL: Flush BEFORE closing to ensure all data (including moov box) is written to disk
-                try {
-                    fileOutputStream.flush();
-                    FLog.d(TAG, "FileOutputStream flushed successfully");
-                } catch (IOException e) {
-                    FLog.w(TAG, "Failed to flush FileOutputStream", e);
-                }
-                fileOutputStream.close();
-                FLog.d(TAG, "Muxer released and file closed");
-            } catch (IOException e) {
-                FLog.e(TAG, "Error releasing muxer", e);
+            } finally {
+                if (line == null) closeFile(); else line.then(this::closeFile);
             }
         }
+        if (line != null && wait && !line.settle(30_000)) FLog.e(TAG, "The storage did not finish the file in time");
+    }
+
+    private void closeFile() {
+        FileOutputStream out = fileOutputStream;
+        if (out == null) return;
+        try {
+            out.flush();
+        } catch (IOException e) {
+            FLog.w(TAG, "Failed to flush the file", e);
+        }
+        try {
+            out.close();
+            FLog.d(TAG, "Muxer released and file closed");
+        } catch (IOException e) {
+            FLog.e(TAG, "Error closing the file", e);
+        }
+    }
+
+    private void save(@NonNull byte[] data) {
+        if (line == null) toFile(data); else line.bytes(data.length, () -> toFile(data));
+    }
+
+    private void toFile(@NonNull byte[] data) {
+        FileOutputStream out = fileOutputStream;
+        FragmentFileWriter to = fileWriter;
+        if (out == null || to == null) return;       // it did not open, and whoever films was told
+        try {
+            if (!out.getFD().valid()) {
+                FLog.e(TAG, "The recording file was closed before it was finished");
+                return;
+            }
+        } catch (IOException e) {
+            FLog.e(TAG, "The recording file cannot be told", e);
+            return;
+        }
+        to.write(data);
     }
 
     /**
@@ -647,24 +728,6 @@ public class FragmentedMp4MuxerWrapper {
                 return;
             }
             try {
-            // Defensive check: catch an invalid FileDescriptor early with a clear log message
-            // rather than letting it surface as a cryptic EBADF inside fileOutputStream.write().
-            // An invalid fd here means the ParcelFileDescriptor was closed prematurely —
-            // most likely the deferred-close path ran too early on this device.
-            if (fileOutputStream != null) {
-                try {
-                    java.io.FileDescriptor fd = fileOutputStream.getFD();
-                    if (fd == null || !fd.valid()) {
-                        FLog.e(TAG, "handleProcessedSegment: FileDescriptor is INVALID — skipping write. " +
-                                "This indicates the ParcelFileDescriptor was closed before the muxer finished. " +
-                                "segment.isInit=" + segment.isInitSegment);
-                        return;
-                    }
-                } catch (IOException e) {
-                    FLog.e(TAG, "handleProcessedSegment: Could not retrieve FileDescriptor — skipping write", e);
-                    return;
-                }
-            }
             // Extract bytes from Media3's payload buffer without mutating it.
             // Some Media3 versions leave the buffer in write-mode (position at end, limit=capacity),
             // while others provide it already ready for reading (position=0, limit=dataSize).
@@ -693,8 +756,8 @@ public class FragmentedMp4MuxerWrapper {
                 initSegmentSent = true;
                 
                 // Write to file only if STREAM_AND_SAVE mode
-                if (shouldSaveToDisk && fileOutputStream != null) {
-                    fileWriter.write(data);
+                if (shouldSaveToDisk) {
+                    save(data);
                     // FLog.d(TAG, "✅ Init segment written to file (STREAM_AND_SAVE mode)");
                 } else {
                     // FLog.d(TAG, "⏭️ Init segment NOT written to file (STREAM_ONLY mode)");
@@ -715,8 +778,8 @@ public class FragmentedMp4MuxerWrapper {
                 }
                 
                 // Write to file only if STREAM_AND_SAVE mode
-                if (shouldSaveToDisk && fileOutputStream != null) {
-                    fileWriter.write(data);
+                if (shouldSaveToDisk) {
+                    save(data);
                     FLog.d(TAG, "✅ Fragment #" + segment.segmentNr + " written to file (STREAM_AND_SAVE mode)");
                 } else {
                     // FLog.d(TAG, "⏭️ Fragment #" + segment.segmentNr + " NOT written to file (STREAM_ONLY mode)");

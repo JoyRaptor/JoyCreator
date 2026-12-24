@@ -58,6 +58,7 @@ public class GLRecordingPipeline {
     private MediaCodec videoEncoder;
     // Use FragmentedMp4MuxerWrapper for fMP4 streaming
     private FragmentedMp4MuxerWrapper mediaMuxer;
+    private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
     /** Told once when the recording file can no longer be written (work-loss audit F5). */
     private volatile Runnable writeFailureListener;
     private Surface encoderInputSurface;
@@ -133,8 +134,8 @@ public class GLRecordingPipeline {
     private long maxFileSizeBytes = Long.MAX_VALUE;
     private int segmentNumber = 1;
     private SegmentCallback segmentCallback;
-    private String currentOutputFilePath;
-    private FileDescriptor currentOutputFd;
+    private volatile String currentOutputFilePath;
+    private volatile FileDescriptor currentOutputFd;
     private boolean muxerStarted = false;
     // --- Dashcam splitting additions ---
     private volatile long segmentBytesWritten = 0L; // Bytes written in current segment (video+audio)
@@ -1424,10 +1425,13 @@ public class GLRecordingPipeline {
         // Use FragmentedMp4MuxerWrapper for fMP4 streaming
         // Native Android MediaMuxer does NOT support fragmented MP4 output!
         // We must use Media3's FragmentedMp4Muxer
-        if (currentOutputFd != null) {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd);
+        if (goesOn) {
+            final int next = segmentNumber;
+            mediaMuxer = new FragmentedMp4MuxerWrapper(files, () -> nextFile(next));
+        } else if (currentOutputFd != null) {
+            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd).on(files);
         } else {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath);
+            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath).on(files);
             // FLog.d(TAG, "Created FragmentedMp4Muxer with path: " + currentOutputFilePath + " (fMP4 for streaming)");
         }
         mediaMuxer.showOnRemote();
@@ -1853,6 +1857,18 @@ public class GLRecordingPipeline {
         return false; // Actual rollover scheduled inside drainEncoder after keyframe
     }
 
+    /** On the files' line, once the file before it is closed: the callback says where the take goes on. */
+    private java.io.FileOutputStream nextFile(int number) throws IOException {
+        // Without the old one: opening it again when there is no next file would wipe what it holds.
+        currentOutputFilePath = null;
+        currentOutputFd = null;
+        if (segmentCallback != null) segmentCallback.onSegmentRollover(number);
+        FileDescriptor fd = currentOutputFd;
+        String path = currentOutputFilePath;
+        if (fd == null && path == null) throw new IOException("There is no next file");
+        return fd != null ? new java.io.FileOutputStream(fd) : new java.io.FileOutputStream(path);
+    }
+
     private void rolloverSegment() {
         try {
             FLog.i(TAG, "Auto-splitting: segment size limit reached, rolling over to next segment");
@@ -1866,7 +1882,8 @@ public class GLRecordingPipeline {
             segmentNumber++;
             FLog.d(TAG, "Increment segment number to: " + segmentNumber);
 
-            // Stop and release the current muxer BEFORE invoking the segment callback.
+            // The current file is finished BEFORE the callback is asked for the next one: both on the files' own line, in
+            // this order (setupMuxer), so the picture does not stand still meanwhile.
             //
             // SAMSUNG SAF FIX: On Samsung Galaxy devices, the SAF ExternalStorageProvider
             // invalidates a newly-opened ParcelFileDescriptor ("w") when any other fd for
@@ -1880,11 +1897,9 @@ public class GLRecordingPipeline {
             if (mediaMuxer != null) {
                 try {
                     if (muxerStarted) {
-                        FLog.d(TAG, "Stopping current muxer before segment callback");
                         mediaMuxer.stop();
                     }
-                    FLog.d(TAG, "Releasing current muxer before segment callback");
-                    mediaMuxer.release();
+                    mediaMuxer.releaseLater();
                 } catch (Exception e) {
                     FLog.e(TAG, "Error releasing muxer during rollover", e);
                 }
@@ -1894,26 +1909,6 @@ public class GLRecordingPipeline {
 
             // Reset track indices
             audioTrackIndex = -1;
-
-            // Now invoke the callback. The old muxer is fully stopped, so the callback
-            // may safely close the old PFD and open a fresh one without any concurrent-open
-            // conflict on Samsung (or any other SAF provider).
-            // Without the old one: opening it again when there is no next file would wipe what it holds.
-            currentOutputFilePath = null;
-            currentOutputFd = null;
-            if (segmentCallback != null) {
-                FLog.d(TAG, "Calling segment callback for next segment");
-                segmentCallback.onSegmentRollover(segmentNumber);
-            } else {
-                FLog.e(TAG, "Segment callback is null, cannot continue rollover");
-                throw new IllegalStateException("Segment callback is null");
-            }
-
-            // Check if callback set the new output
-            if (currentOutputFilePath == null && currentOutputFd == null) {
-                FLog.e(TAG, "Segment callback did not set new output path or descriptor");
-                throw new IllegalStateException("No output path or descriptor set after callback");
-            }
 
             try {
                 // Create new muxer for the next segment
@@ -1965,9 +1960,7 @@ public class GLRecordingPipeline {
                     }
                 }
 
-                FLog.i(TAG, "Started new segment: " + segmentNumber +
-                        (currentOutputFilePath != null ? " at path: " + currentOutputFilePath
-                                : " with file descriptor"));
+                FLog.i(TAG, "Started new segment: " + segmentNumber);
                 rolloverInProgress = false;
             } catch (Exception e) {
                 FLog.e(TAG, "Error setting up muxer for new segment", e);

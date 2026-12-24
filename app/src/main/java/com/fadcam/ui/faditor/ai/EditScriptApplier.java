@@ -1094,13 +1094,9 @@ public class EditScriptApplier {
      */
     @Nullable
     private int[] locateClipAtTimeline(@NonNull Timeline tl, long timelineMs) {
-        long cumul = 0;
         for (int i = 0; i < tl.getClipCount(); i++) {
-            long dur = tl.getClip(i).getVisualDurationMs();
-            if (timelineMs <= cumul + dur) {
-                return new int[]{i, (int) (timelineMs - cumul)};
-            }
-            cumul += dur;
+            long start = tl.getClipStartMs(i);
+            if (timelineMs <= start + tl.getClip(i).getVisualDurationMs()) return new int[]{i, (int) (timelineMs - start)};
         }
         return null;
     }

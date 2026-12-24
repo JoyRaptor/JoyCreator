@@ -44,6 +44,21 @@ public final class PreviewClock {
         return start + (speed > 0f ? (long) (mediaPosMs / speed) : mediaPosMs);
     }
 
+    /**
+     * The master clip at a timeline moment: the first one that has not ended yet, so inside a blend, where clips overlap,
+     * the outgoing one (as in seeking). At or past the film's end the last one; -1 when there is none. A running sum of
+     * the clips' lengths, as six places had it, is late by every overlap before the moment.
+     */
+    public static int clipAt(@NonNull Timeline tl, long editorMs) {
+        int n = tl.getClipCount();
+        long lengths = 0L;
+        for (int i = 0; i < n; i++) {
+            lengths += tl.getClipSpanMs(i);
+            if (editorMs < lengths - tl.overlapBeforeClipMs(i)) return i;
+        }
+        return n - 1;
+    }
+
     /** The inverse of {@link #editorMs}: a timeline time to a media position in clip {@code idx}. */
     public static long clipMediaMs(@NonNull Timeline tl, int idx, long editorMs) {
         if (idx < 0 || idx >= tl.getClipCount()) return Math.max(0L, editorMs);

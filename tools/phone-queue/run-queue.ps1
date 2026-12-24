@@ -49,9 +49,10 @@ function Test-InstrumentBelow([int]$rootPid) {
   return $false
 }
 # Disk care (owner/orchestrator 12-11: C: fell to 3 GB). Every loop: LOW-DISK.txt in the queue folder while C: has under 15 GB free.
-# Once an hour (shared stamp, so the three runners do not all sweep): delete APK folders/files under apk\, apks\ and the sibling
-# phone-queue-apk folder that no pending*, staging*, or held entry mentions by name and that are over 6 h old. door-e24ec6719 (the
-# Note 20 install build) is never touched. Freed GB goes to diskcare.log.
+# Once an hour (shared stamp, so the three runners do not all start it): disk-care.ps1 -Apply, in the background, because a full look
+# takes about five minutes and a check must not wait for it. It replaced the 6-hour APK sweep here on 12-22. What it may remove, and
+# every refusal, is in that script (a copy of tools\disk-care.ps1); names to leave alone go in disk-care-keep.txt; it logs to
+# disk-care.log, and its last full list is disk-care-last.txt.
 function Invoke-DiskCare {
   $free = [math]::Round((Get-PSDrive C).Free / 1GB, 1)
   $low = Join-Path $root 'LOW-DISK.txt'
@@ -60,30 +61,11 @@ function Invoke-DiskCare {
   $stamp = Join-Path $root 'diskcare.stamp'
   if ((Test-Path $stamp) -and ((Get-Date) - (Get-Item $stamp).LastWriteTime).TotalMinutes -lt 60) { return }
   (Get-Date).ToString('s') | Out-File $stamp -Encoding ascii
+  $care = Join-Path $root 'disk-care.ps1'
+  if (-not (Test-Path $care)) { return }
   try {
-    $texts = @()
-    foreach ($d in (Get-ChildItem $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'pending*' -or $_.Name -like 'staging*' -or $_.Name -eq 'held' })) {
-      $texts += Get-ChildItem $d.FullName -Recurse -File -Include *.ps1,*.txt,*.cmd -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }
-    }
-    $texts += Get-ChildItem $root -File -Filter 'staging*' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue }
-    $all = ($texts -join "`n").ToLowerInvariant()
-    $freedBytes = 0; $gone = @()
-    foreach ($base in @((Join-Path $root 'apk'), (Join-Path $root 'apks'), (Join-Path (Split-Path $root -Parent) 'phone-queue-apk'))) {
-      if (-not (Test-Path $base)) { continue }
-      foreach ($it in (Get-ChildItem $base -Force -ErrorAction SilentlyContinue)) {
-        if ($it.Name -like '*door-e24ec6719*' -or $it.Name -eq 'filler-current') { continue }   # filler-current = the lobby filler's APK (sweep\lobby-sweep.ps1)
-        $files = if ($it.PSIsContainer) { @(Get-ChildItem $it.FullName -Recurse -File -Force -ErrorAction SilentlyContinue) } else { @($it) }
-        $newest = if ($files.Count) { ($files | Measure-Object LastWriteTime -Maximum).Maximum } else { $it.LastWriteTime }
-        if (((Get-Date) - $newest).TotalHours -lt 6) { continue }
-        $key = [IO.Path]::GetFileNameWithoutExtension($it.Name).ToLowerInvariant()
-        if ($all.Contains($key) -or $all.Contains($it.Name.ToLowerInvariant())) { continue }
-        $sz = ($files | Measure-Object Length -Sum).Sum
-        try { Remove-Item -LiteralPath $it.FullName -Recurse -Force -ErrorAction Stop; $freedBytes += $sz; $gone += "$(Split-Path $base -Leaf)\$($it.Name)" } catch { }
-      }
-    }
-    "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] freed $([math]::Round($freedBytes / 1GB, 2)) GB in $($gone.Count) items; C: free $([math]::Round((Get-PSDrive C).Free / 1GB, 1)) GB" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8
-    if ($gone.Count) { "   removed: $($gone -join ', ')" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8 }
-  } catch { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] diskcare error: $($_.Exception.Message)" | Add-Content (Join-Path $root 'diskcare.log') -Encoding utf8 }
+    Start-Process powershell -WindowStyle Hidden -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$care`"", '-Apply', '-CloudLive', '-Report', "`"$(Join-Path $root 'disk-care-last.txt')`"" -RedirectStandardError (Join-Path $root 'disk-care-errors.txt')
+  } catch { "$(Get-Date -Format 'yyyy-MM-dd HH:mm') [$Slot] disk-care did not start: $($_.Exception.Message)" | Add-Content (Join-Path $root 'disk-care.log') -Encoding utf8 }
 }
 function Get-EntryTags([string]$file) {
     $head = @(Get-Content -LiteralPath $file -TotalCount 15 -ErrorAction SilentlyContinue)
@@ -132,6 +114,31 @@ function ChooserUp {
   $s = Serial; if (-not $s) { return $false }
   $f = (& $adb -s $s shell dumpsys window 2>$null | Select-String 'mCurrentFocus|mFocusedApp') -join ' '
   return ($f -match 'ResolverActivity|ChooserActivity|resolver_list')
+}
+# LOCKED PHONE (12-24: an entry turned the Note 9's screen off, its fingerprint lock closed, and the entries behind it ran against a
+# locked phone). Only the owner can open that lock, so nothing is pressed here: the phone is only asked. True = locked. A phone that
+# gives no answer is taken to be as it was last time (at the start: open), so an Android without the answer works as before.
+$script:phoneLocked = $false
+function Test-PhoneLocked {
+  if (-not (DeviceUp)) { return $false }   # off adb: the loop's own offline handling waits and reconnects
+  $s = Serial
+  # One line per user; the locked state of a work profile or Secure Folder does not matter, only that of the user in front.
+  $l = & $adb -s $s shell dumpsys trust 2>$null | Select-String '\(current\).*deviceLocked=([01])' | Select-Object -First 1
+  if ($l) { $script:phoneLocked = $l.Matches[0].Groups[1].Value -eq '1' }
+  return $script:phoneLocked
+}
+function Wait-WhileLocked {
+  $mine = (Test-Path $blockedFile) -and ((Get-Content $blockedFile -Raw) -match '^LOCKED')
+  if (-not (Test-PhoneLocked)) {
+    if ($mine -and (DeviceUp)) { Remove-Item $blockedFile -Force -ErrorAction SilentlyContinue; Log "$Slot is unlocked again; carrying on" | Out-Null }
+    return $false
+  }
+  if (-not (Test-Path $blockedFile)) {
+    "LOCKED: $Slot shows its lock screen since $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'). Only the owner can unlock it. No entry is taken or spent meanwhile; the runner goes on by itself, and this file is removed." | Out-File $blockedFile -Encoding utf8
+    Log "$Slot is locked: taking no entry until the owner unlocks it (nothing pressed)" | Out-Null
+  }
+  Start-Sleep -Seconds 60
+  return $true
 }
 # A stray picture-in-picture window (a stray tap once left a video app floating) spoils every screenshot as a green box.
 # Report only: the SUMMARY line gets "WARN stray pinned window: <package>"; nothing is closed.
@@ -292,6 +299,7 @@ while (-not (Test-Path (Join-Path $root 'STOP')) -and -not (Test-Path (Join-Path
   Clear-MyRunning
   Update-Idle
   Invoke-DiskCare
+  if (Wait-WhileLocked) { continue }   # before an entry is chosen: one from the shared bucket stays there for the other phones
   $fromAny = $false
   Move-Superseded $pending; Move-Superseded $pendingAny
   $next = Get-ChildItem $pending -Filter *.ps1 | Sort-Object Name | Select-Object -First 1

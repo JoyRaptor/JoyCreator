@@ -207,6 +207,22 @@ public final class LiveLanesTest {
         slow.runsOn = true;
         h = play(lanes(4, 25, 13, false, 15), 4, late(0, 0.06), 12, slow, null, 15, 60, 8);
         check(h.within(20) > 99 && h.silent < h.blocks * 0.02, "a phone that needs 2.4 s to open a file, four lanes of 25 touching pieces: " + say(h));
+        // four lanes of music and talk from deep inside a long MP3, all changing within two seconds: 2.7 s to get there (Note 9, 12-24)
+        List<LanePiece> deep = new ArrayList<>();
+        for (int l = 0; l < 4; l++) for (int i = 0; i < 5; i++) {
+            long from = i == 0 ? 0 : Math.round((i * 12 + l * 0.5) * SR), to = Math.round((i == 4 ? 60 : (i + 1) * 12 + l * 0.5) * SR);
+            deep.add(piece("l" + l + "p" + i, from, to - from, null));
+        }
+        h = play(deep, 4, late(0, 0.06), 55, new Phone(2_700, 40, 1_100), null, 21, 60, 8);
+        check(h.within(20) > 99.5 && h.silent == 0 && h.missed == 0 && h.most <= LaneMixer.AT_ONCE, "four lanes that change within two seconds, 2.7 s to open each: " + say(h) + ", missed " + h.missed * 1000 / SR + " ms");
+        OpeningTime o = new OpeningTime();
+        for (int i = 0; i < 9; i++) o.took("a.m4a", 0, 60);
+        o.took("long.mp3", 900_000, 2_700);
+        o.took("a.m4a", 900_000, 70);
+        check(Math.abs(o.of("long.mp3", 900_000) - 2_700) < 5 && o.of("long.mp3", 0) < 90 && o.of("long.mp3", 300_000) < 1_100 && o.of("a.m4a", 900_000) < 90 && o.of("new.mp3", 900_000) < 90,
+                "what a sound takes to open is learnt for each file and how deep it begins");
+        o.took("long.mp3", 900_000, 60_000);
+        check(o.of("long.mp3", 1_200_000) <= 6_000, "  and a phone that stalls once does not make it wait for ever");
         // a phone that needs half a second to open a file, and pieces hardly longer: two at once, and nothing is lost
         h = play(lanes(3, 25, 13, false, 12), 3, late(0, 0.06), 12, new Phone(450, 60, 500), null, 12, 60);
         check(h.within(20) > 99 && h.silent < h.blocks * 0.02 && h.most <= LaneMixer.AT_ONCE, "a very slow phone, 25 pieces from all over on each of three lanes: " + say(h));

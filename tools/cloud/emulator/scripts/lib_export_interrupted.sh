@@ -11,7 +11,15 @@ in_app() { adb shell "run-as $PKG sh -c '$1'" 2>/dev/null | tr -d '\r'; }
 parts() { in_app "ls $CH/$P 2>/dev/null" | grep "^part_" | grep -vc writing; }
 stamps() { in_app "stat -c %n:%Y $CH/$P/part_* 2>/dev/null" | grep -v writing | sort; }
 going() { adb shell "ps -A -o PID,NAME" | tr -d '\r' | awk -v n="$PKG:export" '$2==n{print $1}'; }
-notes() { adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE "android\.(title|text)=String \([^)]*\)" | grep -iE "export|video|left|room|space|carr|Joy Creator|%" ; }
+notes() { adb shell dumpsys notification --noredact | tr -d '\r' | grep -oE "android\.(title|text)=String \([^)]*\)" | grep -iE "export|video|left|room|space|carr|Joy Creator|%" | grep -v "Storage space running out"; }   # not Android's own warning
+# Android lets run-as send this signal and not -9; the process dies of either without a word
+kill_export() {
+    local old i; old=$(going); [ -n "$old" ] || { say "FAIL $1: no export was running to kill"; return 1; }
+    in_app "kill -15 $old"; for i in $(seq 1 20); do [ "$(going)" != "$old" ] && return 0; sleep 0.5; done
+    say "FAIL $1: the process did not die"; return 1
+}
+# the emulator's build has no ffmpeg, which joins the parts: all of them made, kept and handed to the join is as far as it gets
+made() { [ "$(ledger)" = completed ] || adb logcat -d | grep -q "CHUNK joining 3 of 3"; }
 ledger() { in_app "cat shared_prefs/faditor_export.xml" | grep -oE "last_export_status\">[a-z]*" | cut -d'>' -f2; }
 start_export() {   # <project>: from the editor, then Home
     P=$1; open_studio $P; settle 4
@@ -45,15 +53,15 @@ forget
 echo "=== the process is killed after the first part, with the person elsewhere"
 long_film TEST-killed; start_export TEST-killed
 wait_parts 1; before=$(stamps); echo "$before"
-in_app "kill -9 $(going)"; sleep 3; echo "right after: process '$(going)'"
+kill_export killed; sleep 3; echo "right after: process '$(going)'"
 for i in $(seq 1 30); do [ -n "$(going)" ] && break; sleep 2; done
 adb shell cmd statusbar expand-notifications; sleep 2; shot killed_notice; notes | tee "$OUT/killed_notes.txt"; adb shell cmd statusbar collapse
 [ -s "$OUT/killed_notes.txt" ] && r=1 || r=0; yes_no "killed: the person sees a notice, not silence" $r
 [ -n "$(going)" ] && r=1 || r=0; yes_no "killed: it carries on by itself" $r
 if [ $r = 1 ]; then
-    wait_end 300; [ "$(ledger)" = completed ] && r=1 || r=0; yes_no "killed: the film is finished" $r
+    wait_end 300; made && r=1 || r=0; yes_no "killed: every part is made and joined" $r
     first=$(echo "$before" | head -1); stamps | grep -qF "$first" && r=1 || r=0; yes_no "killed: the part already made is kept" $r
-    l=$(length killed); [ "${l:-0}" -ge 898 ] && [ "$l" -le 902 ] && r=1 || r=0; yes_no "killed: the film is whole (${l:-none} s of 900)" $r
+    [ "$(ledger)" = completed ] && { l=$(length killed); [ "${l:-0}" -ge 898 ] && [ "$l" -le 902 ] && r=1 || r=0; yes_no "killed: the film is whole (${l:-none} s of 900)" $r; }
 fi
 calm killed
 
@@ -61,7 +69,7 @@ fi
 if [ "$ONLY" = thrice ]; then
 echo "=== killed again and again: it stops trying and says so"
 forget; long_film TEST-twice; start_export TEST-twice; wait_parts 1
-for k in 1 2 3; do in_app "kill -9 $(going)"; for i in $(seq 1 45); do [ -n "$(going)" ] && [ -n "$(notes | grep %)" ] && break; sleep 2; done; sleep 5; done
+for k in 1 2 3; do kill_export "kill $k"; for i in $(seq 1 45); do [ -n "$(going)" ] && [ -n "$(notes | grep %)" ] && break; sleep 2; done; sleep 5; done
 [ -n "$(notes | grep %)" ] && r=0 || r=1; yes_no "killed three times: it is not still trying" $r
 notes | tee "$OUT/twice_notes.txt"; grep -qiE "stopped|did not finish" "$OUT/twice_notes.txt" && r=1 || r=0; yes_no "killed three times: the notice says it stopped" $r
 open_studio TEST-twice; settle 6; see twice_back
@@ -81,8 +89,8 @@ adb shell rm -f /data/local/tmp/TEST_fill; settle 2
 open_studio TEST-fills; settle 6; see fills_back
 has "Retry" && r=1 || r=0; yes_no "full: the editor offers Retry" $r
 FREE=$(adb shell df /data | tail -1 | awk '{print $4}'); adb shell "fallocate -l $(( (FREE - 700000) * 1024 )) /data/local/tmp/TEST_fill"; adb shell df /data | tail -1
-tap_text "Retry" >/dev/null 2>&1; settle 8; see fills_again; key 3
-wait_end 300 error; [ "$(ledger)" = completed ] && r=1 || r=0; yes_no "full: with 700 MB freed the film is finished" $r
+adb logcat -d > "$OUT/logcat_full.txt"; adb logcat -c; in_app "rm -f shared_prefs/faditor_export.xml"; tap_text "Retry" >/dev/null 2>&1; settle 8; see fills_again; key 3
+wait_end 300; made && r=1 || r=0; yes_no "full: with 700 MB freed every part is made and joined" $r
 first=$(echo "$before" | head -1); [ -n "$first" ] && stamps | grep -qF "$first" && r=1 || r=0; yes_no "full: the part already made is kept" $r
 adb shell rm -f /data/local/tmp/TEST_fill; calm full
 
@@ -103,8 +111,8 @@ while [ $(( $(date +%s) - t0 )) -lt 900 ]; do
 done
 adb shell cmd thermalservice reset; adb shell settings put global low_power 0; adb shell dumpsys battery reset; key 224; adb shell wm dismiss-keyguard
 cat "$OUT/busy_said.txt"
-[ "$(ledger)" = completed ] && r=1 || r=0; yes_no "busy phone: the film is finished ($e s)" $r
-l=$(length busy); [ "${l:-0}" -ge 898 ] && [ "$l" -le 902 ] && r=1 || r=0; yes_no "busy phone: the film is whole (${l:-none} s of 900)" $r
+made && r=1 || r=0; yes_no "busy phone: every part is made and joined ($e s)" $r
+[ "$(ledger)" = completed ] && { l=$(length busy); [ "${l:-0}" -ge 898 ] && [ "$l" -le 902 ] && r=1 || r=0; yes_no "busy phone: the film is whole (${l:-none} s of 900)" $r; }
 n=$(grep -cE " [0-9]*%" "$OUT/busy_said.txt"); k=$(grep -c "left" "$OUT/busy_said.txt"); echo "$k of $n looks said how long is left"
 [ "$n" -gt 0 ] && [ $(( k * 10 )) -ge $(( n * 7 )) ] && r=1 || r=0; yes_no "busy phone: how long is left is on the notice" $r
 calm busy

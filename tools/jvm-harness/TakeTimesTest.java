@@ -73,7 +73,7 @@ public final class TakeTimesTest {
 
     static void heard() {
         boolean[] back = {false};
-        double worst = 0, noStamps = 0, liar = 0, cumulative = 0;
+        double worst = 0, noStamps = 0, liar = 0, cumulative = 0, first = 0;
         for (int s = 0; s < 20; s++) {
             worst = Math.max(worst, hear(new HeardClock(48000), new Mic(s * S + 1, s), 1500, 2048, true, 0, 1, back));
             noStamps = Math.max(noStamps, hear(new HeardClock(48000), new Mic(s * S + 1, s), 1500, 2048, false, 0, 30, back));
@@ -83,16 +83,17 @@ public final class TakeTimesTest {
         check(noStamps < 60, "without any, to within what a microphone needs to answer (" + noStamps + " ms)");
         check(liar < 60, "stamps that jump about are not believed (" + liar + " ms)");
         // stopped and started again: Android goes on counting, or begins at 0
-        for (int way = 0; way < 2; way++) {
+        for (int way = 0; way < 4; way++) {
             HeardClock h = new HeardClock(48000);
             Mic a = new Mic(S, 4);
             hear(h, a, 200, 2048, true, 0, 1, back);
             Mic b = new Mic(a.now + 4 * S, 5);
-            if (way == 1) b.offset = a.read;
+            if (way > 0) b.offset = a.read + (way - 1) * 2400;      // with what it had when it was stopped, 0, 50 or 100 ms
             h.restarted();
+            first = Math.max(first, hear(h, b, 14, 2048, true, 0, 1, back));
             cumulative = Math.max(cumulative, hear(h, b, 400, 2048, true, 0, 1, back));
         }
-        check(cumulative < 2, "after a pause it is as exact, whichever way Android counts (" + cumulative + " ms)");
+        check(cumulative < 8 && first < 40, "after a pause too, whichever way Android counts and whatever it threw away: " + cumulative + " ms off at most, " + first + " in the first half second");
         check(!back[0], "and it never runs backwards");
         HeardClock h = new HeardClock(48000);
         Mic m = new Mic(S, 9);

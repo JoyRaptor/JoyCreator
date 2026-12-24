@@ -261,8 +261,10 @@ public final class DeepFilterNetTest {
                         .equals("bandreject=f=60:t=q:w=10," + VoiceCleanChains.MIC_POLISH)
                         && VoiceCleanChains.filters(VoiceCleanChains.MIC, "x").equals(VoiceCleanChains.MIC_POLISH),
                 "notches before the mic polish; the mic button ignores notches");
-        int mics = VoiceCleanChains.MIC_POLISH.split(",").length;
+        String polish = VoiceCleanChains.MIC_POLISH, guard = VoiceCleanChains.OVER_THE_TOP;
+        int mics = polish.replace(guard, "").split(",").length;
         check(mics == 8, "the mic polish is the eight steps its explainer lists (" + mics + ")");
+        check(polish.contains(guard + ",deesser="), "and a guard nobody hears, right before the de-esser, for sound over full scale");
     }
 
     // ── helpers ──

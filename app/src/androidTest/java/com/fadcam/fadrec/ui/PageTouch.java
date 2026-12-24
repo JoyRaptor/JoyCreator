@@ -92,8 +92,11 @@ final class PageTouch {
         java.nio.ByteBuffer room = java.nio.ByteBuffer.allocate(8 << 20);
         android.media.MediaCodec.BufferInfo one = new android.media.MediaCodec.BufferInfo();
         int mislabelled = 0;
+        kinds.setLength(0);
         for (int n; (n = in.readSampleData(room, 0)) >= 0; in.advance()) {
             boolean whole = whole(room, n, String.valueOf(f.getString(android.media.MediaFormat.KEY_MIME)).endsWith("hevc"));
+            kinds.append(whole ? "W" : "p").append((in.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0 ? "+" : "-")
+                    .append(in.getSampleTime() / 1000).append('/').append(n).append(' ');
             if (whole != ((in.getSampleFlags() & android.media.MediaExtractor.SAMPLE_FLAG_SYNC) != 0)) mislabelled++;
             one.set(0, n, in.getSampleTime(), whole ? android.media.MediaCodec.BUFFER_FLAG_KEY_FRAME : 0);
             out.writeSampleData(track, room, one);
@@ -102,8 +105,29 @@ final class PageTouch {
         out.release();
         in.release();
         if (mislabelled > 0) android.util.Log.w("PageTouch", film.getName() + ": " + mislabelled + " pictures said to be whole that are not, or the reverse");
+        // As it was recorded, in case its picture turns out broken: green() says where it is kept.
+        asRecorded = new File(to.getParentFile(), "as_recorded.mp4");
+        java.nio.file.Files.copy(film.toPath(), asRecorded.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         if (!film.delete()) throw new AssertionError("could not take the film away");
         return to;
+    }
+
+    /** W or p: whole by the video itself or not; + or -: said to be whole or not; then its time and size. */
+    static final StringBuilder kinds = new StringBuilder();
+    private static File asRecorded;
+
+    /** A picture almost all green is one decoded without the picture it builds on: keeps the film and says what is in it. */
+    static boolean green(File files, Bitmap b, String name) throws Exception {
+        int n = 0;
+        for (int i = 0; i < 1024; i++) {
+            int c = b.getPixel((i % 32) * b.getWidth() / 32, (i / 32) * b.getHeight() / 32);
+            if ((c >> 16 & 255) < 40 && (c & 255) < 40 && (c >> 8 & 255) > 90) n++;
+        }
+        if (n < 512) return false;
+        File keep = new File(files, "avatar-emu/hover/" + name + "_green.mp4");
+        java.nio.file.Files.copy(asRecorded.toPath(), keep.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        android.util.Log.w("PageTouch", name + " is green; its pictures: " + kinds);
+        return true;
     }
 
     /** Whether a picture can be shown without the ones before it, read from the picture itself. */

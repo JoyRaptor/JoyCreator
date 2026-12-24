@@ -268,6 +268,7 @@ public class CameraPageTest extends CameraRoomCase {
         Bitmap saved = frame(PageTouch.aside(only()));
         save(rig.app.getFilesDir(), what + "_shown", seen);
         save(rig.app.getFilesDir(), what + "_saved", saved);
+        if (PageTouch.green(rig.app.getFilesDir(), saved, what)) wrong.add(what + ": a broken picture in the film");
         same(what, saved, seen);
         page();
     }

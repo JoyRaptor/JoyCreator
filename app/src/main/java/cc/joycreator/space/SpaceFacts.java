@@ -70,6 +70,8 @@ final class SpaceFacts {
     /** Films that lie only inside the app, and go with it. */
     int inside;
     long insideBytes;
+    /** Bringing those into the folder: what can go, what waits. */
+    RecordingsMoveRun.Status move;
     /** A folder was chosen and does not answer: its part is not in the numbers. */
     boolean away;
 
@@ -85,6 +87,7 @@ final class SpaceFacts {
         for (TrashItem t : trash) f.parts.add(Part.TRASH, TrashRoom.size(c, t));
         StorageInfoCache.StorageInfo room = StorageInfoCache.calculateAndCacheStorageInfo(c, prefs);
         if (room != null) f.parts.add(Part.FREE, room.availableBytes);
+        f.move = RecordingsMoveRun.status(c);
         last = f;
         return f;
     }

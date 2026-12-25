@@ -100,11 +100,7 @@ public final class ReturningDrawingLooksTest {
         Look.sleep(6000);
         look.shot("photo-being-placed");
         look.tree("photo-being-placed");
-        View[] tick = new View[1];
-        Look.main(() -> tick[0] = Look.first(v -> v.isShown() && (Look.says(v, "Done", true)
-                || Look.says(v, "Put it down", false) || Look.says(v, "Apply", true))));
-        if (tick[0] != null) look.tap(tick[0]);
-        else look.info("no tick found by its words; the photo may still be in hand");
+        look.tap(look.wantPart("Done: let go of the selection", 8000));   // the tick
         Look.sleep(3000);
         look.shot("photo-put-down");
     }
@@ -163,6 +159,9 @@ public final class ReturningDrawingLooksTest {
         Look.sleep(2000);
         look.shot("send-to-studio-chosen");
         clickLowest("Export");      // the sheet's own button stands under everything else that says Export
+        Look.sleep(3000);
+        look.shot("where-to");
+        look.tap(look.want("New project", 30_000));
         long end = System.currentTimeMillis() + 60_000;
         while (!(Look.resumed() instanceof FaditorEditorActivity) && System.currentTimeMillis() < end) Look.sleep(1000);
         Look.sleep(6000);

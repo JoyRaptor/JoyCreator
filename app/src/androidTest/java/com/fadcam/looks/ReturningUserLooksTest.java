@@ -197,6 +197,12 @@ public final class ReturningUserLooksTest {
         Look.sleep(4000);
         // (the Library's own pictures may show the owner's films: this shot stays with the phone results)
         look.shot("library");
+        // the Library may stand A to Z with many films: ours is searched for, as a person would
+        look.tap(look.waitFor("the Library's search", v -> v.isShown() && Look.says(v, "Search", false), 10_000));
+        Look.sleep(1500);
+        Look.ins().sendStringSync(stamp);
+        Look.sleep(3000);
+        look.shot("library-searched");
         // the film, not the project of the same name that stands beside it
         View card = look.waitFor("our film's card", v -> v.isShown() && Look.says(v, stamp, false) && inList(v)
                 && v.getParent() instanceof View
@@ -250,12 +256,19 @@ public final class ReturningUserLooksTest {
         Look.sleep(20_000);
         look.shot("captions-after");
         look.tree("captions-after");
+        View[] cancel = new View[1];
+        Look.main(() -> cancel[0] = Look.first(v -> v.isShown() && Look.says(v, "Cancel", true)));
+        if (cancel[0] != null) look.tap(cancel[0]);     // no speech model is asked for by a walk
+        Look.sleep(1500);
+        Look.back();                                    // the transcript drawer
+        Look.sleep(1500);
         backToTimeline();
     }
 
     private void musicLook() throws Exception {
         studio();
-        tool("Visualizer");
+        Look.call(studio(), "addWaveformVisualizer");   // what its tool runs
+        Look.sleep(3000);
         look.shot("music-look-picker");
         look.tree("music-look-picker");
         backToTimeline();
@@ -285,7 +298,8 @@ public final class ReturningUserLooksTest {
         Activity a = studio();
         Look.call(a, "selectSegment", 0);
         Look.sleep(2000);
-        tool("Speed");
+        Look.call(a, "showSpeedSlider");               // what its tool runs
+        Look.sleep(2000);
         look.shot("speed-open");
         look.tree("speed-open");
         View[] half = new View[1];

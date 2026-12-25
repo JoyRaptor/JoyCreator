@@ -61,7 +61,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     private void next(int window, double mediaMs) {
         Bound b = bound;
         if (b == null) return;
-        double ms = (mediaMs - b.inMs) / b.speed;
+        double ms = com.fadcam.ui.faditor.model.PreviewClock.editorSpanExact(b.speed, mediaMs - b.inMs);
         soundMs = Math.max(0, b.startMs + Math.round(ms));
         cards.nextFrom(Math.max(0, ms), b.speed);
         pan.at(b.pan, ms);

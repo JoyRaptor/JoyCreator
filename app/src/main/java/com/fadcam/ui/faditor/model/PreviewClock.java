@@ -196,6 +196,9 @@ public final class PreviewClock {
         return SpeedSpan.mediaRoundF(speed, timelineMs);
     }
 
+    /** As {@link #editorSpanRound}, not rounded: for sound, where a sample is far shorter than a millisecond. */
+    public static double editorSpanExact(double speed, double mediaMs) { return speed > 0 ? mediaMs / speed : mediaMs; }
+
     /** Timeline ms of a film span, rounded UP: {@code (long) Math.ceil(mediaMs / speed)} (enough timeline for it). */
     public static long editorSpanCeil(double speed, double mediaMs) {
         return SpeedSpan.editorCeil(speed, mediaMs);

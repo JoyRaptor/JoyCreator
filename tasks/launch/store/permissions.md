@@ -52,6 +52,11 @@ notification. Record on a test phone: Record a clip (camera + microphone), Captu
 (mediaProjection), play a video and turn the screen off (mediaPlayback), export a Studio project, turn Remote on and off (dataSync), draw on
 screen while recording and float a MusicScape look (specialUse). Upload as unlisted videos; paste the links.
 
+**Filmed 12-25** with the Play build on the cloud emulator, with a made-up video and nobody's face: `foreground-service-camera`, `-microphone`,
+`-mediaProjection`, `-dataSync`, `-mediaPlayback`, `-specialUse` (.mp4; words under the picture, a ring on each tap). Each shows the start, the notification
+and, except for the floating controls, the end. Make them again with `tools/cloud/emulator/scripts/capture_fgs_films.sh`; one alone with `FILMS=<name>`.
+Not uploaded: that is the owner's step.
+
 **Android 15 note:** dataSync services may run 6 hours a day at most; an export longer than that would be stopped, and Remote
 turns itself off (`RemoteStreamService.onTimeout`).
 Not a Play form question.

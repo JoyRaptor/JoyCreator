@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 291 points**
+**Total open: 289 points**
 
 | Wing | Points |
 |---|---|
@@ -33,9 +33,9 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 9 |
 | App-wide UI | 14 |
 | Play build | 3 |
-| Store and legal | 21 |
+| Store and legal | 19 |
 | Wave 1 | 12 |
-| **Total** | **291** |
+| **Total** | **289** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 122.
@@ -295,7 +295,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (21)
+## Store and legal (19)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -305,7 +305,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
 | SH2-c | The owner gives his contact address and approves the policy; then two commands put them in the app, the policy and the site (`tools/play/contact.py set <address>`, `policy "<date>"`; without arguments it says what is missing). He turns on GitHub Pages | 1 | [checklist A3-A4](launch/store/release-checklist.md) | owner |
 | SH2-e | Play Console forms filled: app created, listing, app content, data safety, content rating, target audience, photo/video and foreground-service declarations | 3 | [checklist D](launch/store/release-checklist.md) | owner |
-| SH2-f | Foreground-service demo videos (camera, microphone, screen, playback, export, specialUse), uploaded unlisted | 3 | [permissions 2b](launch/store/permissions.md) | worker |
+| SH2-f | Foreground-service demo videos: all six are filmed (12-25); upload them unlisted and paste the links | 1 | [permissions 2b](launch/store/permissions.md) | owner |
 | SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); **12-24:** seven phone pictures and five tablet screens made anew with today's app, drafts for the owner to choose from: [store-drafts](show/store-drafts/README.md). The banner (three drafts) and the icon (two, from the app's own) are there too. Left: his choice | 1 | [listing](launch/store/store-listing.md) | owner |
 | SH2-h | Sign the playRelease bundle (password for the tool), upload to internal then closed testing, Play App Signing accepted | 2 | [checklist B5, C](launch/store/release-checklist.md) | worker |
 | SH2-i | Owner backs up the upload key (PLAY_UPLOAD_KEY.md) | 1 | [key steps](launch/PLAY_UPLOAD_KEY.md) | owner |
@@ -1254,3 +1254,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 jb-lines: FLD-f step 2 landed (4 to 3): the recorder draws through a door that another canvas can stand behind; nothing looks or acts differently (104 contract tests green after, pictures laid beside yesterday's). Also landed, never rows: Join, Smooth and Move to layer for drawn lines; a 300-frame strip lays out only the frames that show; the cloud phone tests no longer call a run with a failure and a skip a pass. Emulator; not on a phone: -1
 - 2026-12-25 jb-tools: DAY-7 and DAY-8 closed (-6). An arrow drawn in one stroke and held becomes a clean one; paint on every layer inside a loop moves, sizes, turns and deletes together with one Undo. Found on the way and fixed: after any paint move the faded area lay as far off again. Suites run 51807807945: 36 of 37 green (core 3525); the 37th, studio / app-names, fails the same without this work (the words debug_log_older). Emulator run 51821084730: two photos on two layers moved, undone and deleted as one 14 of 14; loops added and cut, the rest, the colour tap 12 of 12. Run 51798801703: the arrow 8 of 8. Run 51807810638: the highlighter, the + and the page crop. Not on a phone.
 - 2026-12-25 jb-tools: DAY-12, DAY-13 and DAY-phone added (+3): two faults jb-checks read in the new parts, and the phone walk still owed. Paused at the owner's word.
+- 2026-12-25 store lane: SH2-f 3 to 1 and now the owner's: the six films Google asks for are made with the Play build (run 51799869253 four, 51822698402 floating controls, 51825092218 playback). Play build walked: every permission refused twice, offline from the first second, an update over the 19 December version ([card](jobs/SHOW-1_play_build.md)): -2

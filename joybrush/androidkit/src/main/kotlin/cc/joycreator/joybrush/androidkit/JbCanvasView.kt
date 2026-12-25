@@ -3065,7 +3065,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val info = android.app.ActivityManager.MemoryInfo()
         am.getMemoryInfo(info)
         val heldMediaBytes = mediaCanvas.heldBytes
-        if (!LayerBudget.windowFits(info.availMem, info.threshold, wet, haveBytes = heldMediaBytes)) {
+        if (!cc.joycreator.joybrush.androidkit.gl.media.PaintRoom.find {
+                am.getMemoryInfo(info); LayerBudget.windowFits(info.availMem, info.threshold, wet, haveBytes = heldMediaBytes) }) {
             android.util.Log.w("JoyBrushMediaMemory",
                 "refused stage=ui wet=$wet available=${info.availMem} threshold=${info.threshold} held=$heldMediaBytes")
             drawing = false

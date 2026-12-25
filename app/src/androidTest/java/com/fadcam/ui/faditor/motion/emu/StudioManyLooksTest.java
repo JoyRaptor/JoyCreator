@@ -45,9 +45,6 @@ public final class StudioManyLooksTest {
             "halo-lyrics", "lyric-flight", "spiral-banner", "tunnel-ticker", "smoke-words", "weaving-ribbon", "neon-drive",
             "written-in-stars", "firework-words", "northern-lights", "outrun", "phosphor", "mandala", "neon-bars", "hypno"};
 
-    /** Scanlines and glow are so many pixels, whatever the picture's size (VIS-size): the preview's is not the film's. */
-    private static final List<String> BY_SIZE = java.util.Arrays.asList("outrun", "phosphor");
-
     private final Context app = MotionEmu.ins().getTargetContext();
 
     @Test public void twentyLooksOnOneFilm() throws Exception {
@@ -63,6 +60,7 @@ public final class StudioManyLooksTest {
             AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
             sc.onActivity(ed::set);
             Thread.sleep(5000);
+            hearAll(p, ed.get());
             heap0 = android.os.Debug.getNativeHeapAllocatedSize();
             for (int i = 0; i < LOOKS.length; i++) {
                 final long ms = i * 1000L + 500;
@@ -97,7 +95,7 @@ public final class StudioManyLooksTest {
             String line = LOOKS[i] + ": covers " + pct(inFilm) + "% of the film, " + pct(inSeen) + "% of the preview; "
                     + pct(apart) + "% apart at quarter size";
             MotionEmu.log("LOOKS " + line);
-            if (inFilm < 0.005 || apart > (BY_SIZE.contains(LOOKS[i]) ? 0.06 : 0.03) || Math.abs(inSeen - inFilm) > Math.max(0.03, 0.35 * inFilm)) wrong.add(line);
+            if (inFilm < 0.005 || apart > 0.03 || Math.abs(inSeen - inFilm) > Math.max(0.03, 0.35 * inFilm)) wrong.add(line);
         }
         MotionEmu.log("LOOKS native memory over twenty looks: " + heap0 / 1048576 + " -> " + heap1 / 1048576 + " MB");
         MotionEmu.log("LOOKS not filmed, too slow for the emulator: " + tooSlow);
@@ -160,6 +158,17 @@ public final class StudioManyLooksTest {
                 Thread.sleep(3000);
             }
         }
+    }
+
+    /** Until the first look can hear its song: a slow emulator takes many seconds, and draws it deaf before that. */
+    private static void hearAll(FaditorProject p, FaditorEditorActivity ed) throws Exception {
+        android.net.Uri song = p.getTimeline().getAudioClips().get(0).getSourceUri();
+        java.lang.reflect.Method ready = Class.forName("com.fadcam.vislab.studio.SoundHits").getDeclaredMethod("ready", android.net.Uri.class);
+        ready.setAccessible(true);
+        MotionEmu.ins().runOnMainSync(() -> MotionOrderParityTest.seek(ed, 500));
+        for (int i = 0; i < 90 && !(Boolean) ready.invoke(null, song); i++) Thread.sleep(1000);
+        assertTrue("the song is heard", (Boolean) ready.invoke(null, song));
+        Thread.sleep(2000);
     }
 
     private static void handlesOff(View v) {

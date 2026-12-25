@@ -15,10 +15,12 @@ on:
       - 'claude/*-land'
       - 'claude/*-land-*'
     paths:
-      - 'app/src/main/java/com/fadcam/ui/faditor/**'
+      # 12-25: any app code (settings, Capture and the words started nothing, and a broken settings test lay unseen for 15 days)
+      - 'app/src/main/**'
       - 'studiokit/**'
       - 'tools/jvm-harness/**'
       - 'tools/cloud/**'
+      - 'tools/*-tests/**'
       - '.github/workflows/studio-tests.yml'
       - '.github/workflows/build.yml'
 
@@ -40,5 +42,5 @@ jobs:
     with:
       ref: ${{ github.sha }}
       variant: tests
-      suites: studio
+      suites: studio,joybot,joyfolder
       request_id: studio-auto

@@ -76,11 +76,12 @@ final class TrashDock {
         stop.setBackground(LibraryViews.pressable(Studio.RAISED, LibraryViews.dp(c, 99)));
         stop.setOnClickListener(v -> l.onStopChoosing());
         choose.addView(stop, new LinearLayout.LayoutParams(LibraryViews.dp(c, 42), LibraryViews.dp(c, 42)));
-        choose.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1f));
+        com.fadcam.ui.library.PillRow pills = new com.fadcam.ui.library.PillRow(c);     // Restore was off the edge at large text
+        choose.addView(pills, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         delete = TrashSheets.dangerPill(c, c.getString(R.string.trash_delete_forever), v -> l.onDeleteForever());
-        choose.addView(delete, pill(c));
+        pills.add(delete, 42);
         restore = SheetKit.pillButton(c, c.getString(R.string.trash_restore), true, v -> l.onRestore());
-        choose.addView(restore, pill(c));
+        pills.add(restore, 42);
         choose.setVisibility(View.GONE);
         body.addView(choose);
     }
@@ -93,14 +94,6 @@ final class TrashDock {
         r.setMinimumHeight(LibraryViews.dp(c, 50));
         r.setPadding(LibraryViews.dp(c, 12), LibraryViews.dp(c, 8), LibraryViews.dp(c, 12), 0);
         return r;
-    }
-
-    @NonNull
-    private static LinearLayout.LayoutParams pill(@NonNull Context c) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                LibraryViews.dp(c, 42));
-        lp.setMarginStart(LibraryViews.dp(c, 8));
-        return lp;
     }
 
     void setRule(@NonNull String words) {

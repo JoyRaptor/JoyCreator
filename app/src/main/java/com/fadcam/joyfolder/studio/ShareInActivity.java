@@ -146,8 +146,15 @@ public class ShareInActivity extends AppCompatActivity {
         buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.VERTICAL);
         buttons.setPadding(0, dp(14), 0, 0);
-        card.addView(title);
-        card.addView(body);
+        // A small screen or large text: the words scroll and the buttons stay, or Done could not be reached (LIB-SMALL, 12-24).
+        LinearLayout words = new LinearLayout(this);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(title);
+        words.addView(body);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(words);
+        card.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));     // the weight only takes away: the card wraps
         card.addView(buttons);
         setContentView(scrim);
 

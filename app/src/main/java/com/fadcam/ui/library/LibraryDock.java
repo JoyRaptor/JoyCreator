@@ -191,6 +191,24 @@ final class LibraryDock {
         LinearLayout.LayoutParams jLp = new LinearLayout.LayoutParams(LibraryViews.dp(c, 42), LibraryViews.dp(c, 42));
         jLp.setMarginStart(LibraryViews.dp(c, 8));
         controls.addView(joy, jLp);
+        controls.addOnLayoutChangeListener((v, a, b, d, e, f, g, h, i) -> {
+            if (d - a != controlsWidth) {
+                controlsWidth = d - a;
+                controls.post(this::fitShared);
+            }
+        });
+    }
+
+    private int controlsWidth;
+
+    /** Shared in shows its icon alone when its words would leave the search field no room (a small screen, large text). */
+    private void fitShared() {
+        if (controlsWidth <= 0) return;
+        Context c = shared.getContext();
+        float words = sharedLabel.getPaint().measureText(sharedLabel.getText().toString());
+        float glyph = sharedGlyph.getPaint().getTextSize();
+        float room = controlsWidth - LibraryViews.dp(c, 24 + 8 + 11 + 6 + 13 + 50 + 50) - glyph - words;
+        sharedLabel.setVisibility(room < LibraryViews.dp(c, 96) ? View.GONE : View.VISIBLE);
     }
 
     /**
@@ -272,6 +290,7 @@ final class LibraryDock {
         int tip = s == LibraryFilter.Shared.ONLY ? R.string.library_shared_only_tip
                 : s == LibraryFilter.Shared.HIDE ? R.string.library_shared_hide_tip : R.string.library_shared_any_tip;
         sharedLabel.setText(label);
+        fitShared();
         SheetKit.label(shared, c.getString(tip));
     }
 

@@ -123,11 +123,40 @@ public final class KitSheet {
             int up = Math.max(0, px - frame.getPaddingBottom());     // the bars are already padded for
             if (lp.bottomMargin == up) return;
             lp.bottomMargin = up;
-            floor.post(() -> floor.setLayoutParams(lp));
-            if (up > 0 && dialog instanceof BottomSheetDialog) {
-                ((BottomSheetDialog) dialog).getBehavior().setState(
-                        com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            floor.post(() -> {
+                floor.setLayoutParams(lp);
+                if (up > 0 && dialog instanceof BottomSheetDialog) openFully((BottomSheetDialog) dialog, floor);
+            });
+        });
+    }
+
+    /**
+     * Opens the sheet once its floor has been laid out at its new height. Before that, "open" still means the place the
+     * taller floor gave it: a sheet that had just grown shorter (Rename turns the Library's rows into one field) slid to
+     * that place, under the keyboard, and the name was typed unseen (LIB-SMALL, 12-24). Laying out again when it comes to
+     * rest puts right a sheet that changed height on its way.
+     */
+    private static void openFully(@NonNull BottomSheetDialog dialog, @NonNull View floor) {
+        final com.google.android.material.bottomsheet.BottomSheetBehavior<android.widget.FrameLayout> b = dialog.getBehavior();
+        floor.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int btm, int ol, int ot, int or, int ob) {
+                floor.removeOnLayoutChangeListener(this);
+                floor.post(() -> {
+                    b.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+                    floor.requestLayout();
+                });
             }
+        });
+        b.addBottomSheetCallback(new com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback() {
+            @Override public void onStateChanged(@NonNull View sheet, int state) {
+                if (state != com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED) return;
+                sheet.post(() -> {
+                    b.removeBottomSheetCallback(this);
+                    sheet.requestLayout();
+                });
+            }
+
+            @Override public void onSlide(@NonNull View sheet, float at) { }
         });
     }
 

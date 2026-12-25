@@ -217,7 +217,7 @@ public final class StanceCard {
         box.setPadding(0, Math.round(4 * dp), 0, Math.round(2 * dp));
         TooltipCompat.setTooltipText(box, hover);
         box.setContentDescription(label + ": " + hover);
-        return box;
+        return CardHands.slider(box, label, min, max, step, value, fmt.of(value), commit::to);
     }
 
     private static View chip(Context c, String text, boolean on, String hover, float dp, View.OnClickListener tap) {

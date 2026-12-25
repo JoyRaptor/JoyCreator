@@ -1,18 +1,27 @@
 package cc.joycreator.avatar;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import cc.joycreator.avatar.file.CharacterAssets;
+import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.file.CharacterStore;
+import cc.joycreator.avatar.file.StarterSet;
 import cc.joycreator.avatar.perform.JoybotReach;
+import cc.joycreator.avatar.studio.StudioScene;
+import cc.joycreator.avatar.ui.SceneHands;
+import cc.joycreator.avatar.ui.SceneStore;
 
 import com.fadcam.joyfolder.android.JoyFolderHome;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -218,6 +227,245 @@ public final class AvatarRoom {
     @NonNull
     public static String mic(boolean on) throws Refused {
         return onUi(a -> a.joybotMic(on));
+    }
+
+    // ── R-AV1 to R-AV4: the rest of the room, through its own hands ──
+
+    /** What was done, and whether it made a step of the room's Undo. */
+    public static final class Did {
+        public final String words;
+        public final boolean step;
+
+        Did(String words, boolean step) {
+            this.words = words;
+            this.step = step;
+        }
+    }
+
+    private static Did did(Function<AvatarHands, String> act) throws Refused {
+        return onUi(a -> {
+            AvatarHands h = a.joybotHands();
+            String words = act.apply(h);
+            return new Did(words, h.stepped());
+        });
+    }
+
+    private static String told(Function<AvatarHands, String> ask) throws Refused {
+        return onUi(a -> ask.apply(a.joybotHands()));
+    }
+
+    /** Everything the card on screen can set, and how it is set; the part and the stage are gone to first. */
+    @NonNull
+    public static String card(@Nullable String part, @Nullable String stage) throws Refused {
+        return told(h -> h.card(part, stage));
+    }
+
+    @NonNull
+    public static Did control(@NonNull String name, @Nullable String section, @Nullable String value, @Nullable String part, @Nullable String stage) throws Refused {
+        return did(h -> h.control(name, section, value, part, stage));
+    }
+
+    @NonNull
+    public static String partName(@Nullable String part) throws Refused {
+        return told(h -> h.partName(part));
+    }
+
+    @NonNull
+    public static Did part(@NonNull String how, @Nullable String part, @Nullable String to) throws Refused {
+        return did(h -> how.equals("rename") ? h.renamePart(part, to) : how.equals("kind") ? h.partKind(part, to) : h.removePart(part));
+    }
+
+    @NonNull
+    public static String stanceName(@Nullable String name) throws Refused {
+        return told(h -> h.stanceName(name));
+    }
+
+    @NonNull
+    public static Did stance(@NonNull String how, @Nullable String name, @Nullable String kind, @Nullable String to) throws Refused {
+        return did(h -> h.stance(how, name, kind, to));
+    }
+
+    @NonNull
+    public static String coloursName(@Nullable String name) throws Refused {
+        return told(h -> h.coloursName(name));
+    }
+
+    @NonNull
+    public static Did colours(@NonNull String how, @Nullable String name, @Nullable String to, @Nullable List<int[]> changes) throws Refused {
+        return did(h -> h.colours(how, name, to, changes));
+    }
+
+    @NonNull
+    public static String lookName(@Nullable String name) throws Refused {
+        return told(h -> h.lookName(name));
+    }
+
+    @NonNull
+    public static Did look(@NonNull String how, @Nullable String name, @Nullable String to) throws Refused {
+        return did(h -> h.look(how, name, to));
+    }
+
+    @NonNull
+    public static Did take(@NonNull String how) throws Refused {
+        return did(h -> h.take(how));
+    }
+
+    // ── scenes ──
+
+    /** The scene on the stage in words, and the ones in the folder. */
+    @NonNull
+    public static String scenes() throws Refused {
+        String now = told(AvatarHands::sceneNow);
+        List<String> names = new ArrayList<>();
+        for (SceneStore.Entry e : sceneFiles()) names.add(e.name);
+        return now + "\nIn the folder: " + (names.isEmpty() ? "no scenes yet" : String.join(", ", names)) + ".";
+    }
+
+    private static List<SceneStore.Entry> sceneFiles() throws Refused {
+        final Context app = app();
+        return onFolder(() -> SceneStore.list(app));
+    }
+
+    private static Context app() throws Refused {
+        AvatarRoomActivity a = AvatarRoomActivity.current();
+        if (a == null) throw new Refused("The Avatar Studio room isn't open (open_room avatar opens it).");
+        return a.getApplicationContext();
+    }
+
+    private static <T> T onFolder(Callable<T> job) throws Refused {
+        try {
+            return JoyFolderHome.io().submit(job).get(20, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Refused("Interrupted.");
+        } catch (Exception e) {
+            throw new Refused("The Joy Creator folder could not be read just now; try again in a moment.");
+        }
+    }
+
+    @NonNull
+    public static String openScene(@NonNull String asked) throws Refused {
+        List<SceneStore.Entry> all = sceneFiles();
+        List<String> names = new ArrayList<>();
+        for (SceneStore.Entry e : all) names.add(e.name);
+        JoybotReach.Pick p = JoybotReach.pick(asked, names);
+        if (p.index < 0) {
+            throw new Refused(p.several ? "More than one scene fits " + asked + ": " + JoybotReach.orList(p.close) + ". Which one?"
+                    : "No scene called " + asked + "." + (names.isEmpty() ? " There are none yet." : " There are: " + String.join(", ", names) + "."));
+        }
+        final CountDownLatch open = new CountDownLatch(1);
+        onUi(a -> {
+            a.sceneRoom.open(all.get(p.index).path, open::countDown);
+            return Boolean.TRUE;
+        });
+        try {
+            if (!open.await(30, TimeUnit.SECONDS)) throw new Refused("The scene did not open (the Joy Creator folder may not be reachable).");
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Refused("Interrupted.");
+        }
+        if (!names.get(p.index).equals(onUi(a -> a.sceneRoom.scene() == null ? null : a.sceneRoom.scene().name())))
+            throw new Refused("The scene " + names.get(p.index) + " could not be opened.");
+        return "Opened the scene " + names.get(p.index) + ".\n" + told(AvatarHands::sceneNow);
+    }
+
+    /** Makes a scene and opens it; answers its uid. */
+    @NonNull
+    public static String makeScene(@Nullable String set, @NonNull String name) throws Refused {
+        return told(h -> h.makeScene(set, name));
+    }
+
+    /** The scene {@code uid} goes to the folder's Trash, open or not. */
+    public static void trashScene(@NonNull String uid) throws Refused {
+        AvatarRoomActivity a = AvatarRoomActivity.current();
+        if (a == null) throw new Refused("Open Avatar Studio first, then take the scene back.");
+        boolean gone = onUi(r -> {
+            if (r.sceneRoom == null || !uid.equals(r.sceneRoom.uidNow())) return Boolean.FALSE;
+            r.sceneRoom.joybotDelete();
+            return Boolean.TRUE;
+        });
+        if (gone) return;
+        final Context app = app();
+        if (!onFolder(() -> {
+            String path = SceneStore.byUid(app, uid);
+            return path == null || SceneStore.delete(app, path);
+        })) throw new Refused("The scene couldn't be put in the Trash.");
+    }
+
+    @NonNull
+    public static String closeScene() throws Refused {
+        return onUi(a -> a.joybotHands().closeScene()) ? "The scene is saved and closed; the character stands alone again." : "No scene is open.";
+    }
+
+    /** One of the open scene's own acts. */
+    @NonNull
+    public static Did scene(@NonNull Function<SceneHands, String> act) throws Refused {
+        return did(h -> h.scene(act));
+    }
+
+    /** A character by name, brought into the open scene. */
+    @NonNull
+    public static Did bringIn(@NonNull String asked) throws Refused {
+        final Context app = app();
+        List<String> names = new ArrayList<>(), ids = new ArrayList<>();
+        List<Boolean> builtIn = new ArrayList<>();
+        for (StarterSet.Entry e : CharacterAssets.set(app).characters()) {
+            names.add(CharacterAssets.name(app, e));
+            ids.add(e.id);
+            builtIn.add(Boolean.TRUE);
+        }
+        for (CharacterStore.Entry e : onFolder(() -> CharacterStore.list(app))) {
+            names.add(e.name);
+            ids.add(e.path);
+            builtIn.add(Boolean.FALSE);
+        }
+        JoybotReach.Pick p = JoybotReach.pickCharacter(asked, names, builtIn);
+        if (p.index < 0) {
+            throw new Refused(p.several ? "More than one character fits " + asked + ": " + JoybotReach.orList(p.close) + ". Which one? (say built-in or my to choose)"
+                    : "No character called " + asked + "." + (p.close.isEmpty() ? " avatar_characters lists them." : " Did you mean " + JoybotReach.orList(p.close) + "?"));
+        }
+        final String name = names.get(p.index), id = ids.get(p.index);
+        final boolean stock = builtIn.get(p.index);
+        final String uid = stock ? null : onFolder(() -> {
+            CharacterDoc d = CharacterStore.read(app, id);
+            return d == null ? "" : d.json.optString("uid", "");
+        });
+        if (uid != null && uid.isEmpty()) throw new Refused(name + " could not be read from the folder.");
+        return scene(s -> s.add(name, uid, stock ? id : null));
+    }
+
+    // ── export ──
+
+    /** What goes to Studio: the open scene kept as a file, else the character's place on the shelf. */
+    public static final class Export {
+        public final String name;
+        @Nullable public final File scene;
+        @Nullable public final String character;
+
+        Export(String name, File scene, String character) {
+            this.name = name;
+            this.scene = scene;
+            this.character = character;
+        }
+    }
+
+    @NonNull
+    public static Export export() throws Refused {
+        final Context app = app();
+        final Callable<String> text = onUi(a -> a.sceneRoom != null && a.sceneRoom.isOpen() ? a.sceneRoom.studioText() : null);
+        if (text != null) {
+            String name = onUi(a -> a.sceneRoom.scene().name());
+            try {
+                return new Export(name, StudioScene.stash(app, text.call()), null);
+            } catch (Exception | OutOfMemoryError e) {
+                android.util.Log.w("AvatarRoom", "scene not sent", e);
+                throw new Refused("The scene couldn't be made ready for Studio.");
+            }
+        }
+        save();
+        String path = onUi(AvatarRoomActivity::joybotPath);
+        if (path == null) throw new Refused("The character isn't saved yet, so Studio can't take it.");
+        return new Export(onUi(AvatarRoomActivity::characterName), null, path);
     }
 
     private static <T> T onUi(@NonNull Function<AvatarRoomActivity, T> job) throws Refused {

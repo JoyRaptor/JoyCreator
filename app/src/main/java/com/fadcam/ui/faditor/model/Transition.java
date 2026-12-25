@@ -159,10 +159,12 @@ public class Transition {
      * Whether the editor draws this transition with the export's own shader (the live two-picture blend, the paused
      * shader view, the GL chain), as it does every GL Transitions.org pick. Push and Wipe too since STU-1m (12-16): a
      * slide moves the outgoing picture as well, which the one-picture overlay painter cannot draw, and the squeeze it
-     * painted never matched the export's either.
+     * painted never matched the export's either. Every other type since 12-25, for the same reason: Radial, Mirror wipe,
+     * Glitch, TV channel and the fades were painted here with something the film never showed. Only a plain dissolve is
+     * still mixed without its shader, which is the same sum.
      */
     public boolean drawsWithShader() {
-        return isGlShader() || isDirectional();
+        return type != Type.CROSS_DISSOLVE || glTransitionId != null;
     }
 
     /** True if this transition uses a GL Transitions.org shader. */
@@ -217,14 +219,14 @@ public class Transition {
             case WIPE_UP:    return "WipeUp";
             case WIPE_DOWN:  return "WipeDown";
             case GLITCH:     return "FadcamGlitch";
-            case RADIAL:     return "Radial";
+            case RADIAL:     return "RadialReveal";          // a growing circle, as the tile shows (was the sweep Radial, 12-25)
             case CROSS_DISSOLVE: return "cross_dissolve";
             case FADE_IN_FROM_BLACK:
             case FADE_OUT_TO_BLACK: return "FadeBlack";      // a dip through black, as the tile shows (was HSVfade, 12-09)
             case FADE_IN_FROM_WHITE:
             case FADE_OUT_TO_WHITE: return "FadeWhite";      // a dip through white (was Overexposure)
-            case LINEAR_MIRROR_WIPE: return "StereoViewer";
-            case TV_CHANNEL: return "FilmBurn";
+            case LINEAR_MIRROR_WIPE: return "MirrorWipe";    // opens from the centre line (was StereoViewer, 12-25)
+            case TV_CHANNEL: return "TvChannel";             // a channel change (was FilmBurn, 12-25)
             case GL_SHADER: return null;  // caller must set glTransitionId
             default:        return "CrossZoom";
         }

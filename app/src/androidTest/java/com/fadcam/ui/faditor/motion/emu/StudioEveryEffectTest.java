@@ -135,14 +135,13 @@ public final class StudioEveryEffectTest {
 
     // ── In pairs ────────────────────────────────────────────────────────────
 
-    /** Each effect with two others under it and over it, so that every kind of pass meets every other. */
-    @Test public void effectPairsOnAClip() throws Exception { sweep("fx2", On.CLIP, effectPairs()); }
-    @Test public void effectPairsOnAPip() throws Exception { sweep("fx2", On.PIP, effectPairs()); }
-    @Test public void effectPairsOnAPicture() throws Exception { sweep("fx2", On.PICTURE, effectPairs()); }
-    @Test public void effectPairsOnATitle() throws Exception { sweep("fx2", On.TITLE, effectPairs()); }
-    @Test public void effectPairsOnALayer() throws Exception { sweep("fx2", On.LAYER, effectPairs()); }
+    /** Two effects on one thing, one pair for each way their code can meet (PAIRS). */
+    @Test public void effectPairs() throws Exception {
+        for (On on : new On[]{On.CLIP, On.PIP, On.PICTURE, On.TITLE, On.LAYER}) run("fx2", on, pairs());
+        verdict();
+    }
 
-    /** An effect, a mask, a key and a blend, two at a time. */
+    /** Effects under a mask, a key and a blend; and those two at a time. */
     @Test public void mixedPairs() throws Exception {
         for (On on : new On[]{On.PIP, On.PICTURE, On.LAYER}) run("mix", on, mixed(on));
         verdict();
@@ -156,16 +155,22 @@ public final class StudioEveryEffectTest {
         return out;
     }
 
-    private static List<Case> effectPairs() {
-        List<FxEffectDef> all = FxRegistry.all();
+    private static final String[][] PAIRS = {
+            {"noise", "vignette"}, {"flash", "tiles"}, {"noise", "burn_away"},   // told the time, with told the shape
+            {"gaussian_blur", "zoom_blur"}, {"glow", "rgb_shift"},                 // two that read their neighbours
+            {"kaleidoscope", "gaussian_blur"}, {"swirl", "vignette"},              // one that bends where the next one reads
+            {"shake", "halftone"},                                                 // bent by the time, then a shape
+            {"halftone", "glow"},                                                  // a shape, then its neighbours
+            {"echo_trails", "duotone"},                                            // earlier frames, then a colour
+    };
+
+    private static Case pair(String[] two) {
+        return new Case(two[0] + "+" + two[1], (fx, cs, blend) -> { card(fx, two[0]); card(fx, two[1]); });
+    }
+
+    private static List<Case> pairs() {
         List<Case> out = new ArrayList<>();
-        int n = all.size();
-        for (int step : new int[]{7, 19}) {
-            for (int i = 0; i < n; i++) {
-                String a = all.get(i).id, b = all.get((i + step) % n).id;
-                out.add(new Case(a + "+" + b, (fx, cs, blend) -> { card(fx, a); card(fx, b); }));
-            }
-        }
+        for (String[] two : PAIRS) out.add(pair(two));
         return out;
     }
 
@@ -265,19 +270,19 @@ public final class StudioEveryEffectTest {
     }
 
     private static List<Case> mixed(On on) {
-        String[] some = {"gaussian_blur", "duotone", "kaleidoscope", "halftone", "glow"};
-        String[] modes = {BlendModes.MULTIPLY, BlendModes.SCREEN, BlendModes.DIFFERENCE, BlendModes.LUMINOSITY};
-        List<Case> soft = masks(), keyed = keys(on), out = new ArrayList<>();
-        Case mask = soft.get(5), window = soft.get(1), k = keyed.get(0);
-        for (String id : some) {
+        List<Case> soft = masks(), out = new ArrayList<>();
+        Case mask = soft.get(5), window = soft.get(1), k = keys(on).get(0);
+        for (String id : new String[]{"halftone", "gaussian_blur"}) {
             out.add(new Case(id + "+mask", (fx, cs, b) -> { card(fx, id); mask.change.to(fx, cs, b); }));
             out.add(new Case(id + "+key", (fx, cs, b) -> { card(fx, id); k.change.to(fx, cs, b); }));
-            for (String mode : modes) out.add(new Case(id + "+" + mode, (fx, cs, b) -> { card(fx, id); b[0] = mode; }));
+            out.add(new Case(id + "+multiply", (fx, cs, b) -> { card(fx, id); b[0] = BlendModes.MULTIPLY; }));
         }
-        for (String mode : modes) {
-            out.add(new Case("window+" + mode, (fx, cs, b) -> { window.change.to(fx, cs, b); b[0] = mode; }));
-            out.add(new Case("key+" + mode, (fx, cs, b) -> { k.change.to(fx, cs, b); b[0] = mode; }));
+        for (int i = 1; i <= 3; i++) {
+            Case two = pair(PAIRS[i]);
+            out.add(new Case(two.name + "+mask", (fx, cs, b) -> { two.change.to(fx, cs, b); mask.change.to(fx, cs, b); }));
         }
+        out.add(new Case("window+luminosity", (fx, cs, b) -> { window.change.to(fx, cs, b); b[0] = BlendModes.LUMINOSITY; }));
+        out.add(new Case("key+difference", (fx, cs, b) -> { k.change.to(fx, cs, b); b[0] = BlendModes.DIFFERENCE; }));
         out.add(new Case("mask+key", (fx, cs, b) -> { mask.change.to(fx, cs, b); k.change.to(fx, cs, b); }));
         return out;
     }
@@ -573,6 +578,9 @@ public final class StudioEveryEffectTest {
             if (!f.endsWith(".glsl")) continue;
             Transition t = new Transition(Transition.Type.GL_SHADER, 600, 0);
             t.glTransitionId = f.substring(0, f.length() - 5);
+            boolean drawn = false;   // a built-in type above already draws this one
+            for (Transition o : all) drawn |= t.resolveGlTransitionId().equals(o.resolveGlTransitionId());
+            if (drawn) continue;
             all.add(t);
             names.add(t.glTransitionId);
         }

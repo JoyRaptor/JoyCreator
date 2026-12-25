@@ -16608,31 +16608,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // incoming clip RAW over the layers above. The chain blends it in itself with the export's
         // own shader for this transition, before those layers. Shader transitions only while
         // paused: playing, they run their own live two-decoder blend.
-        boolean colourFade = transition.type == Transition.Type.FADE_IN_FROM_BLACK
-                || transition.type == Transition.Type.FADE_IN_FROM_WHITE
-                || transition.type == Transition.Type.FADE_OUT_TO_BLACK
-                || transition.type == Transition.Type.FADE_OUT_TO_WHITE;
-        if (fxLivePreview != null && fxLivePreview.isRouted() && !colourFade
+        if (fxLivePreview != null && fxLivePreview.isRouted()
                 && (!transition.drawsWithShader() || transitionExactFrames)) {
             transitionPreviewOverlay.setVisibility(View.GONE);
             if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
             if (playerView != null) playerView.setAlpha(1f);
             Bitmap incoming = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
                     previewWidth(), previewHeight());
-            boolean painted = !transition.drawsWithShader() && transition.type != Transition.Type.CROSS_DISSOLVE;
-            // A wipe, push, radial...: the editor's own painter draws it (it matches the export),
-            // into a layer the chain lays over the picture. A shader transition or a dissolve
-            // hands over the frame itself.
-            dissolveFrame = painted && incoming != null
-                    ? paintTransitionLayer(incoming, transition, progress, incoming.getWidth(), incoming.getHeight())
-                    : incoming;
-            dissolveProgress = painted ? 1f : progress;
+            dissolveFrame = incoming;
+            dissolveProgress = progress;
             dissolveTransition = transition;
             syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
             return;
         }
         clearDissolveFrame();
-        int color = transitionColor(transition);
         if (transition.drawsWithShader()) {
             transitionPreviewOverlay.setVisibility(View.GONE);
             if (playerView != null) playerView.setAlpha(1f);
@@ -16660,36 +16649,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
             return;
         }
-        if (transition.type == Transition.Type.FADE_IN_FROM_BLACK || transition.type == Transition.Type.FADE_IN_FROM_WHITE) {
-            transitionPreviewOverlay.renderColor(color, 1f - progress);
-            // Veil drives the fade; keep the player opaque or it double-darkens.
-            if (playerView != null) playerView.setAlpha(1f);
-            return;
-        }
-        if (transition.type == Transition.Type.FADE_OUT_TO_BLACK || transition.type == Transition.Type.FADE_OUT_TO_WHITE) {
-            transitionPreviewOverlay.renderColor(color, progress);
-            if (playerView != null) playerView.setAlpha(1f);
-            return;
-        }
-        if (transition.type == Transition.Type.CROSS_DISSOLVE) {
-            transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
-            // STU-8y: the incoming clip goes OVER the outgoing one at the blend's strength, and that is the whole
-            // mix. The outgoing clip was faded out as well, so part-way the picture was darker than the export's
-            // (half-way by a quarter; blue to green measured 31 122 60 playing against 42 137 105 paused). The frame
-            // is boxed onto the canvas's own shape (this layer is laid out to the canvas, as the player is), so
-            // where the incoming clip has bars the outgoing one dims under them as it does in the export.
-            int[] box = glTransitionFrameDims();
-            Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                    box[0], box[1], true);
-            if (frame != null) {
-                transitionPreviewOverlay.renderBitmap(frame, transition, progress);
-            }
-            if (playerView != null) playerView.setAlpha(1f);
-            return;
-        }
         transitionPreviewOverlay.renderColor(Color.TRANSPARENT, 0f);
+        // STU-8y: the incoming clip goes OVER the outgoing one at the blend's strength, and that is the whole
+        // mix. The outgoing clip was faded out as well, so part-way the picture was darker than the export's
+        // (half-way by a quarter; blue to green measured 31 122 60 playing against 42 137 105 paused). The frame
+        // is boxed onto the canvas's own shape (this layer is laid out to the canvas, as the player is), so
+        // where the incoming clip has bars the outgoing one dims under them as it does in the export.
+        int[] box = glTransitionFrameDims();
         Bitmap frame = decodeTransitionFrame(next, transitionNextSourceMs(transition, next, progress),
-                previewWidth(), previewHeight());
+                box[0], box[1], true);
         if (frame != null) {
             transitionPreviewOverlay.renderBitmap(frame, transition, progress);
         }
@@ -17769,14 +17737,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int dh = Math.max(1, Math.round(sh * scale));
         if (dw == sw && dh == sh) return src;
         return Bitmap.createScaledBitmap(src, dw, dh, true);
-    }
-
-    private int transitionColor(@NonNull Transition transition) {
-        if (transition.type == Transition.Type.FADE_IN_FROM_WHITE
-                || transition.type == Transition.Type.FADE_OUT_TO_WHITE) {
-            return Color.WHITE;
-        }
-        return Color.BLACK;
     }
 
     private int previewWidth() {
@@ -37144,27 +37104,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private float dissolveProgress;
     /** STU-5k: the transition {@link #dissolveFrame} belongs to; the chain runs its export shader. */
     @Nullable private Transition dissolveTransition;
-    /** STU-5k: an off-screen copy of the transition painter, for the chain's painted layer. */
-    @Nullable private com.fadcam.ui.faditor.player.TransitionPreviewOverlayView transitionLayerPainter;
-
-    /**
-     * STU-5k: what {@link #transitionPreviewOverlay} would paint for this transition (the incoming
-     * frame revealed, pushed, ... on transparent), as a w x h layer for the GL chain. Painted at the
-     * frame's own size, so the chain fits it exactly as it fits a dissolve's frame.
-     */
-    @Nullable
-    private Bitmap paintTransitionLayer(@NonNull Bitmap frame, @NonNull Transition t, float progress, int w, int h) {
-        if (w <= 0 || h <= 0) return null;
-        if (transitionLayerPainter == null) transitionLayerPainter = new com.fadcam.ui.faditor.player.TransitionPreviewOverlayView(this);
-        com.fadcam.ui.faditor.player.TransitionPreviewOverlayView painter = transitionLayerPainter;
-        painter.renderBitmap(frame, t, progress);
-        painter.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
-        painter.layout(0, 0, w, h);
-        Bitmap layer = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        painter.draw(new android.graphics.Canvas(layer));
-        return layer;
-    }
     /** STU-5i: a paused (scrub) transition decodes the exact frame, as the export draws it. */
     private boolean transitionExactFrames;
 

@@ -51,6 +51,31 @@ class SharpPictureTest {
         assertTrue("$said", said.isEmpty())
     }
 
+    private val half = Homography(doubleArrayOf(.25, 0.0, 0.0, 0.0, .25, 0.0, 0.0, 0.0, 1.0))
+    private val back = Homography(doubleArrayOf(4.0, 0.0, 0.0, 0.0, 4.0, 0.0, 0.0, 0.0, 1.0))
+
+    /** Made small, let go, [between], picked up again and made as large as it was: how much of the stripes is left. */
+    private fun smallAndBack(between: (FakePaintGl) -> Unit): Int {
+        val large = PictureImport.fromBitmap(stripes, "s", cell, sharp = true).clip!!
+        val gl = FakePaintGl()
+        val all = cc.joycreator.joybrush.core.select.SelectionMask.rect(RectPx(0, 0, 800, 400))
+        val first = PaintLift.paste(gl, "L", PaintClip(large.tiles, large.cover), Homography.IDENTITY) { error(it) }
+        first.setTransform(half); first.commit(); first.release()
+        between(gl)
+        val steps = gl.steps
+        val again = PaintLift.lift(gl, "L", all, keepSource = false) { error(it) }
+        assertEquals("picking up writes nothing", steps, gl.steps)
+        again.setTransform(back); again.commit()
+        assertEquals(steps + 1, gl.steps)
+        return gl.contrast(200, 300..340)
+    }
+
+    @Test fun letGoAndPickedUpAgainItIsAsSharpUnlessItWasPaintedOn() {
+        assertTrue("sized from the large one", smallAndBack {} > 200)
+        val touched = smallAndBack { gl -> gl.tiles.getValue(Tiles.key(0, 0)).let { t -> t[0] = 77; t[3] = -1 } }
+        assertTrue("what was painted since is what counts: $touched", touched < 120)
+    }
+
     @Test fun howLargeItIsReadGoesByThePlaceAndTheMemory() {
         val place = RectPx(0, 0, 1000, 700)
         assertEquals(2000, PicturePlacement.sharpSide(place, 5000, 4L shl 30, PaintLift.PLAN_BYTES_PER_TILE))

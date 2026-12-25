@@ -27,14 +27,31 @@ class PaintFloat private constructor(
     private val base: HashMap<Long, ByteArray?>,
     private var cover: Map<Long, ByteArray>,
     written: Set<Long>,
-    private val liftedFromLayer: Boolean = false,
+    liftedFromLayer: Boolean = false,
+    sourceCover: Map<Long, ByteArray>? = null,
 ) {
     /**
      * SEL-b: the selection's coverage where the paint was lifted FROM, when it was taken off the layer (empty for a paste
      * or a Duplicate, which leave the layer as it was). A layer whose tiles editable lines cross clears its paint items
      * there instead of writing a composed tile.
      */
-    val sourceCover: Map<Long, ByteArray> = if (liftedFromLayer) cover else emptyMap()
+    val sourceCover: Map<Long, ByteArray> = sourceCover ?: if (liftedFromLayer) cover else emptyMap()
+
+    /** DAY-6: this holds more than the layer shows of it: it lies there smaller, turned or slanted, not only moved. */
+    fun sharperThanItLies(): Boolean = placed.m.let { m ->
+        kotlin.math.abs(m[0] - 1) + kotlin.math.abs(m[1]) + kotlin.math.abs(m[3]) + kotlin.math.abs(m[4] - 1) + kotlin.math.abs(m[6]) + kotlin.math.abs(m[7]) > 1e-9
+    }
+
+    /**
+     * DAY-6: this paint, just lifted, is all that [old] put on the layer, to the byte: the same float again, holding
+     * [old]'s paint where it lies. Null = it is not (painted on since, cut, undone, other paint beside it).
+     */
+    fun madeFrom(old: PaintFloat): PaintFloat? {
+        if (!isIdentity(placed) || !aloneOnItsTiles()) return null
+        val was = old.paintNow().filterValues { !allZero(it) }
+        if (was.keys != floating.keys || was.any { (k, t) -> !t.contentEquals(floating[k]) }) return null
+        return PaintFloat(old.floating, base, old.cover, written, sourceCover = sourceCover).also { it.placed = old.placed }
+    }
 
     /** Where the float is now, from where it was lifted. */
     var placed: Homography = Homography.IDENTITY

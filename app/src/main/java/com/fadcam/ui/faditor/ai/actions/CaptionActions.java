@@ -12,19 +12,22 @@ import com.fadcam.ui.faditor.transcript.CaptionStyleStore;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The caption look and placement family (gap F2): the caption drawer's Style, Fit and Motion rows,
  * and each caption track's position, size, box width and alignment.
  *
  * <p>Look edits follow the drawer exactly ({@code FaditorEditorActivity.tweakCaptionStyle}, ~L23459):
- * each caption track gets its OWN working style, saved as {@code customdraft_<clipId>_b<track>}, so a
+ * each caption track gets its OWN working style, saved as {@code customdraft_<clipId>_b<track>_<change>}, so a
  * change to one track never restyles another, and the shared presets and saved styles are never
- * edited. Picking a style is the style chip ({@code applyCaptionStyle}, ~L23664): it sets the track's
+ * edited. Each change is a new one: the project only says which style a track wears, so a style changed in
+ * place could not be brought back by Undo. Picking a style is the style chip ({@code applyCaptionStyle}, ~L23664): it sets the track's
  * style id with no copy. Motion belongs to the clip, as in the drawer; size and position belong to the
  * track, as on the preview.</p>
  *
@@ -37,7 +40,7 @@ final class CaptionActions {
 
     private static final String FAMILY = "captions";
     private static final String CLIP_HELP =
-            "Which clip: its id, its name, or \"all\" for every clip that has captions";
+            "Which clip or sound: its id, its name, or \"all\" for everything that has captions";
     private static final String DRAFT_PREFIX = "customdraft_";
     /** Studio.alpha(Studio.GROUND, 0xCC): the drawer's default colour for a new box. */
     private static final int DEFAULT_BOX_COLOUR = 0xCC000000;
@@ -144,11 +147,11 @@ final class CaptionActions {
         String detail = "Style ids: " + ids + ".";
         if (a.has("clip")) {
             StringBuilder wear = new StringBuilder();
-            for (Clip c : clips(ctx, a.str("clip"))) {
-                List<Clip.CaptionBinding> bs = c.getCaptionBindings();
+            for (CaptionOwner c : clips(ctx, a.str("clip"))) {
+                List<Clip.CaptionBinding> bs = c.tracks;
                 for (int i = 0; i < bs.size(); i++) {
                     Clip.CaptionBinding b = bs.get(i);
-                    wear.append(wear.length() > 0 ? "; " : "").append(label(c)).append(" track ")
+                    wear.append(wear.length() > 0 ? "; " : "").append(c.label()).append(" track ")
                             .append(i + 1).append(b.enabled ? "" : " (hidden)").append(" wears ")
                             .append(styleLabel(b.styleId));
                 }
@@ -171,23 +174,23 @@ final class CaptionActions {
                     + " motion...");
         }
 
-        List<Clip> clips = clips(ctx, a.str("clip"));
+        List<CaptionOwner> clips = clips(ctx, a.str("clip"));
         int only = a.has("track") ? a.whole("track").intValue() : 0;
 
         // Plan every clip first, so a problem with one changes nothing.
-        List<Clip> work = new ArrayList<>();
+        List<CaptionOwner> work = new ArrayList<>();
         List<List<Integer>> plan = new ArrayList<>();
         List<String> skipped = new ArrayList<>();
-        for (Clip c : clips) {
-            List<Clip.CaptionBinding> bs = c.getCaptionBindings();
+        for (CaptionOwner c : clips) {
+            List<Clip.CaptionBinding> bs = c.tracks;
             List<Integer> tracks = new ArrayList<>();
             if (only > 0) {
                 if (only > bs.size()) {
                     if (clips.size() == 1) {
-                        throw new ActionError(label(c) + " has " + bs.size() + " caption track"
+                        throw new ActionError(c.label() + " has " + bs.size() + " caption track"
                                 + (bs.size() == 1 ? "" : "s") + ", so there is no track " + only + ".");
                     }
-                    skipped.add(label(c));
+                    skipped.add(c.label());
                     continue;
                 }
                 tracks.add(only - 1);
@@ -195,10 +198,10 @@ final class CaptionActions {
                 for (int i = 0; i < bs.size(); i++) if (bs.get(i).enabled) tracks.add(i);
                 if (tracks.isEmpty()) {
                     if (clips.size() == 1) {
-                        throw new ActionError("Every caption track on " + label(c) + " is hidden. Name the track"
+                        throw new ActionError("Every caption track on " + c.label() + " is hidden. Name the track"
                                 + " with track to change it, or turn captions on first.");
                     }
-                    skipped.add(label(c));
+                    skipped.add(c.label());
                     continue;
                 }
             }
@@ -211,8 +214,8 @@ final class CaptionActions {
         int changedTracks = 0, shown = 0;
         List<String> ids = new ArrayList<>();
         for (int k = 0; k < work.size(); k++) {
-            Clip c = work.get(k);
-            List<Clip.CaptionBinding> bs = c.getCaptionBindings();
+            CaptionOwner c = work.get(k);
+            List<Clip.CaptionBinding> bs = c.tracks;
             for (int i : plan.get(k)) {
                 Clip.CaptionBinding b = bs.get(i);
                 if (!b.enabled) shown++;
@@ -220,9 +223,9 @@ final class CaptionActions {
                 b.enabled = true;
                 if (style != null) b.styleId = style;
                 if (hasLookEdit(a)) {
-                    String draftId = DRAFT_PREFIX + c.getId() + "_b" + i;
+                    String draftId = DRAFT_PREFIX + c.id + "_b" + i + "_" + UUID.randomUUID().toString().substring(0, 8);
                     CaptionStyle base = CaptionStyle.byId(b.styleId);
-                    CaptionStyle working = base.id.equals(draftId) ? base : base.copyAs(draftId, base.label);
+                    CaptionStyle working = base.copyAs(draftId, base.label);
                     editLook(working, a, font);
                     CaptionStyleStore.put(working);
                     b.styleId = draftId;
@@ -232,11 +235,11 @@ final class CaptionActions {
             }
             // Motion is per clip in the drawer (captionAnimTarget, ~L24043), so it is set once here.
             if (hasMotion(a)) setMotion(c, a);
-            c.syncLegacyFromBindings();
-            ids.add(c.getId());
+            c.done();
+            ids.add(c.id);
         }
 
-        String what = work.size() == 1 ? label(work.get(0)) : work.size() + " clips";
+        String what = work.size() == 1 ? work.get(0).label() : work.size() + " clips";
         String sum = "Changed the captions on " + what + (said.isEmpty() ? "" : " (" + join(said) + ")") + ".";
         StringBuilder det = new StringBuilder(changedTracks + " caption track(s) changed.");
         if (shown > 0) det.append(' ').append(shown).append(" hidden track(s) shown again.");
@@ -300,12 +303,12 @@ final class CaptionActions {
     }
 
     /** Motion per clip: applyCaptionAnimPreset / applyCaptionAnimGranularity (~L24270, ~L24308). */
-    private static void setMotion(@NonNull Clip c, @NonNull Args a) {
-        float in = c.getCaptionAnimInPct();
-        float out = c.getCaptionAnimOutPct();
+    private static void setMotion(@NonNull CaptionOwner c, @NonNull Args a) {
+        float in = c.animIn();
+        float out = c.animOut();
         if (a.has("motion")) {
             CaptionAnimator.Preset p = CaptionAnimator.parsePreset(a.choice("motion", PRESETS));
-            c.setCaptionAnimPreset(p.name());
+            c.animPreset(p.name());
             // Choosing a motion with no room for it seeds half the entrance, as the picker does.
             if (p != CaptionAnimator.Preset.NONE && in <= 0f && out <= 0f
                     && !a.has("motionIn") && !a.has("motionOut")) {
@@ -313,11 +316,11 @@ final class CaptionActions {
             }
         }
         if (a.has("motionBy")) {
-            c.setCaptionAnimGranularity(CaptionAnimator.parseGranularity(a.choice("motionBy", GRANULARITIES)).name());
+            c.animBy(CaptionAnimator.parseGranularity(a.choice("motionBy", GRANULARITIES)).name());
         }
         if (a.has("motionIn")) in = a.num("motionIn").floatValue() / 100f;   // range control, ~L24082
         if (a.has("motionOut")) out = a.num("motionOut").floatValue() / 100f;
-        if (a.has("motion") || a.has("motionIn") || a.has("motionOut")) c.setCaptionAnimZones(in, out);
+        if (a.has("motion") || a.has("motionIn") || a.has("motionOut")) c.animZones(in, out);
     }
 
     private static boolean hasLookEdit(@NonNull Args a) {
@@ -364,28 +367,32 @@ final class CaptionActions {
 
     /** Clips to change: "all" (every clip with captions), an id, or a name. Plain words on failure. */
     @NonNull
-    private static List<Clip> clips(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
-        List<Clip> all = ctx.project.getTimeline().getClips();
+    private static List<CaptionOwner> clips(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
+        List<CaptionOwner> all = CaptionOwner.all(ctx.project);
         String r = ref.trim();
         if ("all".equalsIgnoreCase(r)) {
-            List<Clip> withCaps = new ArrayList<>();
-            for (Clip c : all) if (!c.getCaptionBindings().isEmpty()) withCaps.add(c);
+            List<CaptionOwner> withCaps = new ArrayList<>();
+            for (CaptionOwner c : all) if (!c.tracks.isEmpty()) withCaps.add(c);
             if (withCaps.isEmpty()) throw new ActionError("No clip has captions yet. Turn captions on for a clip first.");
             return withCaps;
         }
-        for (Clip c : all) {
-            if (r.equals(c.getId())) return one(captioned(c));
-        }
+        return Collections.singletonList(captioned(find(all, r)));
+    }
+
+    /** One clip or sound by its id or its name. */
+    @NonNull
+    static CaptionOwner find(@NonNull List<CaptionOwner> all, @NonNull String r) throws ActionError {
+        for (CaptionOwner c : all) if (r.equals(c.id)) return c;
         String want = r.toLowerCase(Locale.ROOT);
-        List<Clip> exact = new ArrayList<>(), part = new ArrayList<>();
-        for (Clip c : all) {
-            String n = c.getDisplayName() == null ? "" : c.getDisplayName().trim().toLowerCase(Locale.ROOT);
+        List<CaptionOwner> exact = new ArrayList<>(), part = new ArrayList<>();
+        for (CaptionOwner c : all) {
+            String n = c.name.toLowerCase(Locale.ROOT);
             if (n.isEmpty()) continue;
             if (n.equals(want)) exact.add(c);
             else if (!want.isEmpty() && n.contains(want)) part.add(c);
         }
-        List<Clip> hit = !exact.isEmpty() ? exact : part;
-        if (hit.size() == 1) return one(captioned(hit.get(0)));
+        List<CaptionOwner> hit = !exact.isEmpty() ? exact : part;
+        if (hit.size() == 1) return hit.get(0);
         if (hit.isEmpty()) {
             throw new ActionError("No clip is called \"" + r + "\". The clips are: " + listClips(all) + ".");
         }
@@ -394,16 +401,16 @@ final class CaptionActions {
     }
 
     @NonNull
-    private static Clip captioned(@NonNull Clip c) throws ActionError {
-        if (c.getCaptionBindings().isEmpty()) {
-            throw new ActionError(label(c) + " has no captions yet. Turn captions on for it first.");
+    private static CaptionOwner captioned(@NonNull CaptionOwner c) throws ActionError {
+        if (c.tracks.isEmpty()) {
+            throw new ActionError(c.label() + " has no captions yet. Turn captions on for it first.");
         }
         return c;
     }
 
     /** A saved or built-in style id, or its name; plain words listing the choices otherwise. */
     @NonNull
-    private static String styleId(@NonNull String name) throws ActionError {
+    static String styleId(@NonNull String name) throws ActionError {
         String want = name.trim();
         for (CaptionStyle p : CaptionStyle.presets()) {
             if (p.id.equals(want) || p.label.equalsIgnoreCase(want)) return p.id;
@@ -418,7 +425,7 @@ final class CaptionActions {
     }
 
     @NonNull
-    private static String styleLabel(@NonNull String id) {
+    static String styleLabel(@NonNull String id) {
         for (CaptionStyle p : CaptionStyle.presets()) if (p.id.equals(id)) return p.label;
         for (CaptionStyle m : CaptionStyleStore.listed()) if (m.id.equals(id)) return m.label;
         return id;
@@ -451,30 +458,15 @@ final class CaptionActions {
 
     // ── small helpers ────────────────────────────────────────────────────────
 
-    @NonNull
-    private static List<Clip> one(@NonNull Clip c) {
-        List<Clip> l = new ArrayList<>();
-        l.add(c);
-        return l;
-    }
-
-    /** A clip's name in words for the person; a clip that was never renamed has none. */
-    @NonNull
-    private static String label(@NonNull Clip c) {
-        String n = c.getDisplayName() == null ? "" : c.getDisplayName().trim();
-        return n.isEmpty() ? "a clip" : "\"" + n + "\"";
-    }
-
     /** "\"Beach\" (id a1b2)" for each, so the model can ask which one. */
     @NonNull
-    private static String listClips(@NonNull List<Clip> cs) {
+    private static String listClips(@NonNull List<CaptionOwner> cs) {
         StringBuilder sb = new StringBuilder();
         int n = 0;
-        for (Clip c : cs) {
+        for (CaptionOwner c : cs) {
             if (n++ == 12) { sb.append(", … ").append(cs.size() - 12).append(" more"); break; }
-            String name = c.getDisplayName() == null || c.getDisplayName().trim().isEmpty()
-                    ? "unnamed clip" : "\"" + c.getDisplayName().trim() + "\"";
-            sb.append(sb.length() > 0 ? ", " : "").append(name).append(" (id ").append(c.getId()).append(')');
+            String name = c.name.isEmpty() ? "unnamed clip" : "\"" + c.name + "\"";
+            sb.append(sb.length() > 0 ? ", " : "").append(name).append(" (id ").append(c.id).append(')');
         }
         return sb.toString();
     }

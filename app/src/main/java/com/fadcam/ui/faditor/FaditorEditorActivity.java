@@ -17510,14 +17510,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             advanceToSegment(seam + 1, true);
         }
         if (liveRan && playerManager != null && !overlap) {
-            long bOffsetMs = (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier()));
+            long bOffsetMs = com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(project.getTimeline(), seam + 1);
             // A transition can be LONGER than the clip it hands off to, in which case this offset addresses a
             // position past the end of B. Measured on the Note 9: a 600ms blend into a 500ms clip (SEEKRANGE
             // "rel=600 window=500"), which parks B at its out point with play still on: the same "wants to play,
-            // will never play" park as LEDGER section 2a, reached by a different road. Clamp to B's own length, a
-            // frame short of the end so it still has something to play.
-            long bTrimmedMs = Math.max(0L, next.getTrimmedDurationMs());
-            bOffsetMs = Math.min(bOffsetMs, Math.max(0L, bTrimmedMs - 40L));
+            // will never play" park as LEDGER section 2a, reached by a different road. headMediaMs stays inside B's own
+            // footage, a frame short of its end so it still has something to play.
             // Trim-relative; queued as a pending seek if B isn't READY yet.
             playerManager.seekInClip(next, bOffsetMs);
         }
@@ -17526,9 +17524,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** Where in the incoming clip's file the blend is: over as long as the blend really lasts, which a short clip cuts down. */
     private long transitionNextSourceMs(@NonNull Transition transition, @NonNull Clip next, float progress) {
-        long transitionSourceDuration = Math.max(1L,
-                (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier())));
+        if (progress <= 0f) return next.getInPointMs();
+        long transitionSourceDuration = Math.max(1L, com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(next.getSpeedMultiplier(),
+                com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(project.getTimeline(), transition, transition.clipIndex)));
         long local = (long) (transitionSourceDuration * progress);
         return Math.max(next.getInPointMs(), Math.min(next.getOutPointMs(), next.getInPointMs() + local));
     }

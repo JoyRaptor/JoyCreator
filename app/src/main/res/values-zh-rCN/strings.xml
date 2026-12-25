@@ -1903,37 +1903,26 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="forensics_evidence_details">证据详情</string>
 
 <!-- forensics_export_action -->
-<string name="forensics_export_action">导出证据包</string>
 
 <!-- forensics_export_done -->
-<string name="forensics_export_done">证据导出已保存到：%1$s</string>
 
 <!-- forensics_export_no_path -->
-<string name="forensics_export_no_path">尚未选择导出目标。</string>
 
 <!-- forensics_export_pick_path -->
-<string name="forensics_export_pick_path">选择导出目标</string>
 
 <!-- forensics_export_pick_path_first -->
-<string name="forensics_export_pick_path_first">请先选择导出目标。</string>
 
 <!-- forensics_export_running -->
-<string name="forensics_export_running">正在构建证据导出…</string>
 
 <!-- forensics_export_selected_path -->
-<string name="forensics_export_selected_path">目标：%1$s</string>
 
 <!-- forensics_export_source_warning -->
-<string name="forensics_export_source_warning">包含源视频链接以实现可追溯性。如果媒体从原始位置移动或删除，播放链接可能失效，快照将作为主要证据保留。</string>
 
 <!-- forensics_export_stats -->
-<string name="forensics_export_stats">准备导出：%1$d 个快照 • %2$s</string>
 
 <!-- forensics_export_subtitle -->
-<string name="forensics_export_subtitle">从保存的取证证据创建JSON元数据+快照包。</string>
 
 <!-- forensics_export_title -->
-<string name="forensics_export_title">导出中心</string>
 
 <!-- forensics_filter_all -->
 <string name="forensics_filter_all">全部</string>
@@ -4031,7 +4020,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 
 <!-- watermark_weather_title -->
 <string name="watermark_weather_title">天气</string>
-    <string name="export_center">导出中心</string>
     <string name="remote_server_status">服务器状态</string>
     <string name="remote_server_endpoints">服务器端点</string>
     <string name="remote_get_requests">GET 请求</string>
@@ -4416,13 +4404,12 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="trash_cannot_access_dir">无法访问回收站目录。</string>
     <string name="trash_error_opening">打开文件出错。</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">未指定导出目标</string>
     <string name="generic_delete_failed">删除失败</string>
     <string name="generic_save_failed">保存失败</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">导出失败</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">实时预览仅适用于前置/后置摄像头</string>

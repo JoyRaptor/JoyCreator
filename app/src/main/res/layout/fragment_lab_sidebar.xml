@@ -115,7 +115,7 @@
                     style="@style/DetectRowTitle"
                     android:layout_width="0dp"
                     android:layout_weight="1"
-                    android:text="@string/export_center" />
+                    android:text="@string/detect_export_title" />
 
                 <ImageView
                     android:layout_width="14dp"

@@ -90,7 +90,7 @@ public class ForensicIntelligenceFragment extends Fragment {
             String action = bundle.getString("action", "");
             switch (action) {
                 case "open_export":
-                    OverlayNavUtil.show(requireActivity(), new ForensicsExportCenterFragment(), "forensics_export");
+                    OverlayNavUtil.show(requireActivity(), new MomentExportFragment(), "forensics_export");
                     break;
                 case "open_info":
                     ForensicsGalleryFragment gallery = findGallery();

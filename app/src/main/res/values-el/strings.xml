@@ -1497,23 +1497,12 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="forensics_info_line_2">Τα στιγμιότυπα παραμένουν ως αυτόνομες αποδείξεις.</string>
     <string name="forensics_info_line_3">Χρησιμοποιήστε το Κέντρο Εξαγωγής.</string>
     <string name="forensics_gallery_sort_event_type">Τύπος συμβάντος</string>
-    <string name="forensics_export_title">Κέντρο Εξαγωγής</string>
     <string name="forensics_gallery_empty">Καμία απόδειξη.</string>
     <string name="forensics_gallery_empty_title">Καθαρός Πίνακας</string>
     <string name="forensics_gallery_empty_subtitle_no_data">Οι ανιχνευμένες εικόνες θα εμφανιστούν εδώ</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Καμία απόδειξη.</string>
-    <string name="forensics_export_action">Εξαγωγή πακέτου αποδείξεων</string>
-    <string name="forensics_export_subtitle">Δημιουργεί πακέτο JSON + στιγμιότυπα.</string>
-    <string name="forensics_export_source_warning">Οι σύνδεσμοι βίντεο περιλαμβάνονται για ιχνηλασιμότητα.</string>
-    <string name="forensics_export_done">Εξαγωγή αποδείξεων σε: %1$s</string>
-    <string name="forensics_export_running">Δημιουργία εξαγωγής…</string>
     <string name="forensics_gallery_source_missing">Το βίντεο λείπει.</string>
     <string name="forensics_gallery_stats">Στοιχεία: %1$d • Αποθήκευση: %2$s</string>
-    <string name="forensics_export_stats">Έτοιμο προς εξαγωγή: %1$d στιγμιότυπα • %2$s</string>
-    <string name="forensics_export_pick_path">Επιλέξτε προορισμό εξαγωγής</string>
-    <string name="forensics_export_pick_path_first">Επιλέξτε πρώτα προορισμό.</string>
-    <string name="forensics_export_no_path">Δεν επιλέχθηκε προορισμός.</string>
-    <string name="forensics_export_selected_path">Προορισμός: %1$s</string>
     <string name="forensics_open_source_video">Άνοιγμα πηγαίου βίντεο</string>
     <string name="forensics_evidence_details">Λεπτομέρειες απόδειξης</string>
     <string name="forensics_detected_label">Ανιχνεύθηκε: %1$s</string>
@@ -2154,7 +2143,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="mini_apps_planned_shortcuts_title">Προγραμματισμένο: Συντομεύσεις &amp; Αυτοματισμός</string>
     <string name="mini_apps_planned_shortcuts_desc">Συντομεύσεις στην αρχική οθόνη για άμεση πρόσβαση σε οποιαδήποτε Μίνι Εφαρμογή χωρίς να ανοίξεις πρώτα το Joy Creator.\n\nΥποστήριξη αυτοματισμών με intents (Tasker, MacroDroid κ.λπ.) για να ενεργοποιείς Μίνι Εφαρμογές προγραμματιστικά — χρησιμοποίησε σάρωση QR, φακό και άλλα από τις αυτοματοποιημένες ροές σου.</string>
 
-    <string name="export_center">Κέντρο Εξαγωγής</string>
 
     <string name="remote_server_status">Κατάσταση Διακομιστή</string>
 
@@ -2641,13 +2629,12 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="trash_cannot_access_dir">Δεν είναι δυνατή η πρόσβαση στον κατάλογο του κάδου.</string>
     <string name="trash_error_opening">Σφάλμα ανοίγματος αρχείου.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Δεν καθορίστηκε προορισμός εξαγωγής</string>
     <string name="generic_delete_failed">Η διαγραφή απέτυχε</string>
     <string name="generic_save_failed">Η αποθήκευση απέτυχε</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Η εξαγωγή απέτυχε</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Η ζωντανή προεπισκόπηση είναι διαθέσιμη μόνο για Μπροστινή/Πίσω κάμερα</string>

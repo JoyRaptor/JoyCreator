@@ -2488,17 +2488,6 @@ Joy Creator использует фрагментированный формат
     <string name="forensics_detected_label">Обнаружено: %1$s</string>
     <string name="forensics_event_proof_frame">Кадр доказательства события</string>
     <string name="forensics_evidence_details">Детали улик</string>
-    <string name="forensics_export_action">Экспортировать пакет улик</string>
-    <string name="forensics_export_done">Экспорт улик сохранён в: %1$s</string>
-    <string name="forensics_export_no_path">Место экспорта ещё не выбрано.</string>
-    <string name="forensics_export_pick_path">Выберите место экспорта</string>
-    <string name="forensics_export_pick_path_first">Сначала выберите место экспорта.</string>
-    <string name="forensics_export_running">Сборка экспорта улик…</string>
-    <string name="forensics_export_selected_path">Назначение: %1$s</string>
-    <string name="forensics_export_source_warning">Ссылки на исходное видео включены для отслеживаемости. Если медиафайл перемещён или удалён из исходного расположения, ссылки воспроизведения могут не работать, а снимки остаются основными уликами.</string>
-    <string name="forensics_export_stats">Готово к экспорту: %1$d снимков • %2$s</string>
-    <string name="forensics_export_subtitle">Создаёт пакет JSON метаданных + снимков из сохранённых форензика-улик.</string>
-    <string name="forensics_export_title">Центр экспорта</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Листайте кадры для предпросмотра моментов</string>
     <string name="forensics_frames_hint_fallback">Резервный предпросмотр (точные ключевые кадры могут отличаться)</string>
@@ -2884,7 +2873,6 @@ Joy Creator использует фрагментированный формат
     <string name="watermark_utm_off">Выкл</string>
     <string name="watermark_utm_on">Вкл — координаты универсальной поперечной проекции Меркатора</string>
     <string name="watermark_utm_helper">UTM делит Землю на 60 зон и конвертирует широту/долготу в восточное и северное смещение в метрах. Используется военными, геодезистами и топографическими картами для точного позиционирования.\n\nКак читать: «Зона 42N — 372 684 м E, 3 512 334 м N» = Зона 42 в Северном полушарии, 372 684 метра восточного смещения, 3 512 334 метра северного смещения.</string>
-    <string name="export_center">Центр экспорта</string>
     <string name="remote_server_status">Статус сервера</string>
     <string name="remote_server_endpoints">Конечные точки сервера</string>
     <string name="remote_get_requests">GET-запросы</string>
@@ -3263,13 +3251,12 @@ Joy Creator использует фрагментированный формат
     <string name="trash_cannot_access_dir">Не удалось получить доступ к каталогу корзины.</string>
     <string name="trash_error_opening">Ошибка открытия файла.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Не указано место экспорта</string>
     <string name="generic_delete_failed">Удаление не удалось</string>
     <string name="generic_save_failed">Сохранение не удалось</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Экспорт не удался</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Живой предпросмотр доступен только для фронтальной/задней камеры</string>

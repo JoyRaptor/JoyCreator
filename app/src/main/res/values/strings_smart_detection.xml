@@ -63,4 +63,19 @@
         <item quantity="one">%1$d picture</item>
         <item quantity="other">%1$d pictures</item>
     </plurals>
+    <!-- The export page (MomentExportFragment) -->
+    <item name="detect_export" type="id" />
+    <item name="detect_export_words" type="id" />
+    <item name="detect_export_save" type="id" />
+    <string name="detect_export_title">Export pictures</string>
+    <string name="detect_export_counting">Counting\u2026</string>
+    <string name="detect_export_nothing">No pictures yet</string>
+    <string name="detect_export_save">Save as one file</string>
+    <string name="detect_export_saving">Saving %1$d of %2$d</string>
+    <string name="detect_export_about">All of Detect\'s pictures in one ZIP file, with a list of what was seen, when, and in which video. The videos themselves are not in it.</string>
+    <string name="detect_export_not">The file could not be saved. Is there room for it?</string>
+    <plurals name="detect_export_saved">
+        <item quantity="one">Saved with %1$d picture</item>
+        <item quantity="other">Saved with %1$d pictures</item>
+    </plurals>
 </resources>

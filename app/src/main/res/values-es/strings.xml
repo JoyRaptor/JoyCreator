@@ -1560,23 +1560,12 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="forensics_info_line_2">Si el video se altera o elimina, las instantáneas permanecen disponibles como evidencia independiente.</string>
     <string name="forensics_info_line_3">Usa el Centro de exportación para empaquetar instantáneas y metadatos en un archivo.</string>
     <string name="forensics_gallery_sort_event_type">Tipo de evento</string>
-    <string name="forensics_export_title">Centro de exportación</string>
     <string name="forensics_gallery_empty">No hay instantáneas de evidencia para los filtros actuales.</string>
     <string name="forensics_gallery_empty_title">La junta de evidencia está limpia</string>
     <string name="forensics_gallery_empty_subtitle_no_data">Los marcos detectados por IA de tus grabaciones aparecerán aquí</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Ninguna evidencia coincide con este filtro</string>
-    <string name="forensics_export_action">Exportar paquete de evidencia</string>
-    <string name="forensics_export_subtitle">Crea paquete de metadatos JSON + instantáneas de evidencia forense guardada.</string>
-    <string name="forensics_export_source_warning">Los enlaces de video de origen se incluyen para trazabilidad. Si el medio se mueve o elimina de la ubicación original, los enlaces de reproducción pueden fallar y las instantáneas permanecen como evidencia principal.</string>
-    <string name="forensics_export_done">Exportación de evidencia guardada en: %1$s</string>
-    <string name="forensics_export_running">Construyendo exportación de evidencia…</string>
     <string name="forensics_gallery_source_missing">Falta video: solo hay evidencia de instantánea disponible.</string>
     <string name="forensics_gallery_stats">Elementos: %1$d • Almacenamiento de instantáneas: %2$s</string>
-    <string name="forensics_export_stats">Listo para exportar: %1$d instantáneas • %2$s</string>
-    <string name="forensics_export_pick_path">Elegir destino de exportación</string>
-    <string name="forensics_export_pick_path_first">Elige destino de exportación primero.</string>
-    <string name="forensics_export_no_path">Aún no se seleccionó destino de exportación.</string>
-    <string name="forensics_export_selected_path">Destino: %1$s</string>
     <string name="forensics_open_source_video">Abrir video de origen</string>
     <string name="forensics_evidence_details">Detalles de evidencia</string>
     <string name="forensics_detected_label">Detectado: %1$s</string>
@@ -2264,7 +2253,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="mini_apps_planned_shortcuts_desc">Accesos directos en pantalla de inicio para acceso instantáneo a cualquier Mini App sin abrir Joy Creator primero.\n\nSoporte de automatización basada en intents (Tasker, MacroDroid, etc.) para activar Mini Apps programáticamente — usa escaneo QR, linterna y más desde tus flujos de trabajo automatizados.</string>
 
     <!-- Export Center -->
-    <string name="export_center">Centro de exportación</string>
 
     <!-- Remote Server -->
     <string name="remote_server_status">Estado del servidor</string>
@@ -2686,13 +2674,12 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="trash_cannot_access_dir">No se puede acceder al directorio de papelera.</string>
     <string name="trash_error_opening">Error al abrir archivo.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">No se especificó destino de exportación</string>
     <string name="generic_delete_failed">Eliminación fallida</string>
     <string name="generic_save_failed">Guardado fallido</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Exportación fallida</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">La vista previa en vivo solo está disponible para la cámara frontal/trasera</string>

@@ -1483,23 +1483,12 @@ Soovitatav: 192000 bps, 48000 Hz enamikele kasutajatele.</string>
     <string name="forensics_info_line_2">Kui video on muudetud või eemaldatud, jäävad hetktõmmised iseseisvate tõenditena alles.</string>
     <string name="forensics_info_line_3">Kasuta ekspordikeskust, et pakkida hetktõmmised ja metaandmed arhiivi.</string>
     <string name="forensics_gallery_sort_event_type">Sündmuse tüüp</string>
-    <string name="forensics_export_title">Ekspordikeskus</string>
     <string name="forensics_gallery_empty">Praeguste filtrite jaoks tõendite hetktõmmiseid pole.</string>
     <string name="forensics_gallery_empty_title">Tõendite tahvel on tühi</string>
     <string name="forensics_gallery_empty_subtitle_no_data">AI tuvastatud kaadrid sinu salvestistest ilmuvad siia</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Selle filtriga tõendeid ei leitud</string>
-    <string name="forensics_export_action">Ekspordi tõendite pakett</string>
-    <string name="forensics_export_subtitle">Loob JSON metaandmete + hetktõmmiste paketi salvestatud kohtuekspertiisi tõenditest.</string>
-    <string name="forensics_export_source_warning">Lähtevideote lingid on lisatud jälgitavuse tagamiseks. Kui meediat teisaldatakse või kustutatakse algsest asukohast, võivad esituslingid nurjuda ja hetktõmmised jäävad esmasteks tõenditeks.</string>
-    <string name="forensics_export_done">Tõendite eksport salvestatud: %1$s</string>
-    <string name="forensics_export_running">Tõendite ekspordi koostamine…</string>
     <string name="forensics_gallery_source_missing">Video puudub: ainult hetktõmmise tõend on saadaval.</string>
     <string name="forensics_gallery_stats">Elemente: %1$d • Hetktõmmiste maht: %2$s</string>
-    <string name="forensics_export_stats">Valmis eksportimiseks: %1$d hetktõmmist • %2$s</string>
-    <string name="forensics_export_pick_path">Vali ekspordi sihtkoht</string>
-    <string name="forensics_export_pick_path_first">Vali esmalt ekspordi sihtkoht.</string>
-    <string name="forensics_export_no_path">Ekspordi sihtkohta pole veel valitud.</string>
-    <string name="forensics_export_selected_path">Sihtkoht: %1$s</string>
     <string name="forensics_open_source_video">Ava lähtevideo</string>
     <string name="forensics_evidence_details">Tõendi üksikasjad</string>
     <string name="forensics_detected_label">Tuvastatud: %1$s</string>
@@ -2095,7 +2084,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="mini_apps_planned_shortcuts_title">Planeeritud: Otseteed ja automatiseerimine</string>
     <string name="mini_apps_planned_shortcuts_desc">Avalehe otseteed koheseks juurdepääsuks mis tahes mini-rakendusele ilma Joy Creator\'i esmalt avamata.\n\nIntent-põhine automatiseerimistugi (Tasker, MacroDroid jne) mini-rakenduste programmeeritavaks käivitamiseks — kasuta QR-skannimist, taskulampi ja muud oma automatiseeritud töövoogudest.</string>
 
-    <string name="export_center">Ekspordikeskus</string>
 
     <string name="remote_server_status">Serveri olek</string>
 
@@ -2582,13 +2570,12 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="trash_cannot_access_dir">Prügikasti kataloogile ei pääse ligi.</string>
     <string name="trash_error_opening">Viga faili avamisel.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Ekspordi sihtkohta pole määratud</string>
     <string name="generic_delete_failed">Kustutamine nurjus</string>
     <string name="generic_save_failed">Salvestamine nurjus</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Eksport nurjus</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Otse-eelvaade on saadaval ainult esi-/tagakaamera jaoks</string>

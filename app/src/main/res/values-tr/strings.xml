@@ -1877,23 +1877,12 @@
     <string name="forensics_info_line_2">Video değiştirilir veya kaldırılırsa, anlık görüntüler bağımsız kanıt olarak kullanılabilir kalır.</string>
     <string name="forensics_info_line_3">Anlık görüntüleri ve metaveriyi bir arşive paketlemek için Dışa Aktarma Merkezi\'ni kullanın.</string>
     <string name="forensics_gallery_sort_event_type">Olay türü</string>
-    <string name="forensics_export_title">Dışa Aktarma Merkezi</string>
     <string name="forensics_gallery_empty">Mevcut filtreler için kanıt anlık görüntüsü yok.</string>
     <string name="forensics_gallery_empty_title">Kanıt Panosu Boş</string>
     <string name="forensics_gallery_empty_subtitle_no_data">Kayıtlarınızdan AI tarafından tespit edilen kareler burada görünecek</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Bu filtreyle eşleşen kanıt yok</string>
-    <string name="forensics_export_action">Kanıt paketini dışa aktar</string>
-    <string name="forensics_export_subtitle">Kaydedilmiş adli kanıtlardan JSON metaverisi + anlık görüntü paketi oluşturur.</string>
-    <string name="forensics_export_source_warning">Kaynak video bağlantıları izlenebilirlik için dahil edilmiştir. Medya orijinal konumundan taşınır veya silinirse, oynatma bağlantıları başarısız olabilir ve anlık görüntüler birincil kanıt olarak kalır.</string>
-    <string name="forensics_export_done">Kanıt dışa aktarımı kaydedildi: %1$s</string>
-    <string name="forensics_export_running">Kanıt dışa aktarımı oluşturuluyor…</string>
     <string name="forensics_gallery_source_missing">Video eksik: yalnızca anlık görüntü kanıtı mevcut.</string>
     <string name="forensics_gallery_stats">Öğeler: %1$d • Anlık görüntü depolama: %2$s</string>
-    <string name="forensics_export_stats">Dışa aktarılmaya hazır: %1$d anlık görüntü • %2$s</string>
-    <string name="forensics_export_pick_path">Dışa aktarma hedefini seçin</string>
-    <string name="forensics_export_pick_path_first">Önce dışa aktarma hedefini seçin.</string>
-    <string name="forensics_export_no_path">Henüz dışa aktarma hedefi seçilmedi.</string>
-    <string name="forensics_export_selected_path">Hedef: %1$s</string>
     <string name="forensics_open_source_video">Kaynak videoyu aç</string>
     <string name="forensics_evidence_details">Kanıt ayrıntıları</string>
     <string name="forensics_detected_label">Tespit edildi: %1$s</string>
@@ -2093,7 +2082,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="watermark_gps_disabled_home_toast">Konuma bağlı filigran özellikleri etkin ancak GPS kapalı. Çalışmaları için cihaz konumunu etkinleştirin.</string>
     <string name="watermark_gps_disabled_banner_message">Konuma bağlı filigran özellikleri, cihaz konumu etkinleştirilene kadar görünmez</string>
     <string name="button_close">Kapat</string>
-    <string name="export_center">Dışa Aktarma Merkezi</string>
     <string name="remote_server_status">Sunucu Durumu</string>
     <string name="remote_server_endpoints">Sunucu Uç Noktaları</string>
     <string name="remote_get_requests">GET İstekleri</string>
@@ -2472,13 +2460,12 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="trash_cannot_access_dir">Çöp kutusu dizinine erişilemiyor.</string>
     <string name="trash_error_opening">Dosya açılırken hata.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Dışa aktarma hedefi belirtilmedi</string>
     <string name="generic_delete_failed">Silme başarısız</string>
     <string name="generic_save_failed">Kaydetme başarısız</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Dışa aktarma başarısız</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Canlı önizleme yalnızca Ön/Arka kamera için kullanılabilir</string>

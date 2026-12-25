@@ -8,6 +8,8 @@ OUT=tools/jvm-harness/out-detectmoments
 rm -rf "$OUT"; mkdir -p "$OUT"
 F=app/src/main/java/com/fadcam/forensics
 javac -nowarn -encoding UTF-8 -d "$OUT" $F/service/MomentRules.java tools/jvm-harness/MomentRulesTest.java \
-  $F/data/local/model/ForensicsSnapshotWithMedia.java $F/ui/MomentSieve.java tools/jvm-harness/MomentSieveTest.java || exit 1
+  $F/data/local/model/ForensicsSnapshotWithMedia.java $F/ui/MomentSieve.java tools/jvm-harness/MomentSieveTest.java \
+  $F/ui/MomentExport.java tools/jvm-harness/MomentExportTest.java || exit 1
 java -cp "$OUT" com.fadcam.forensics.service.MomentRulesTest || exit 1
-java -cp "$OUT" com.fadcam.forensics.ui.MomentSieveTest
+java -cp "$OUT" com.fadcam.forensics.ui.MomentSieveTest || exit 1
+java -cp "$OUT" com.fadcam.forensics.ui.MomentExportTest

@@ -305,6 +305,7 @@ class SelectController(
         tool.shape = if (picks.boxSelect) cc.joycreator.joybrush.core.select.SelectShape.BOX else cc.joycreator.joybrush.core.select.SelectShape.LASSO
         tool.state.pickLocked = picks.pickLocked
         tool.tapPicksPictures = preferences.tapPicksPictures
+        tool.tapPicksColour = preferences.tapPicksColour
     }
 
     private fun refresh() {
@@ -369,6 +370,7 @@ class SelectController(
             keepWeights = tool.keepWeights,
             addArmed = tool.addArmed,
             cutArmed = tool.cutArmed,
+            colourReach = if (tool.colourPicked) tool.colourReach else null,
             offerAdd = picks.plusChip,
             nudging = tool.nudging,
             ringDp = tool.nudgeRadiusDp,
@@ -1019,6 +1021,7 @@ class SelectController(
         override fun allLayers(all: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, allLayers = all)) }
         override fun keepWeights(keep: Boolean) { tool.keepWeights = keep; refresh() }
         override fun add(on: Boolean) { tool.addArmed = on; refresh() }
+        override fun colourReach(reach: Float) { tool.reachFor(reach) }
         override fun cut(on: Boolean) { tool.cutArmed = on; refresh() }
         override fun ringSize(dp: Float) { tool.nudgeRadiusDp = dp; overlay.invalidate() }
         override fun backToBox() { tool.nudging = false; refresh() }

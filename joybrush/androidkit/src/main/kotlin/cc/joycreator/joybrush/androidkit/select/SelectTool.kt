@@ -86,6 +86,49 @@ class SelectTool(
     /** DAY-5: the − chip: loops cut out of the paint selected. */
     var cutArmed = false
         set(value) { field = value; if (value) addArmed = false }
+    /** DAY-9: a tap selects the paint of the colour under it, as far as it joins up. */
+    var tapPicksColour = false
+    /** How close a colour counts, as last set. */
+    var colourReach = cc.joycreator.joybrush.core.select.ColourPick.REACH
+        private set
+    private class ColourTap(val x: Float, val y: Float, val base: List<Pt>?, val cut: Boolean, val made: List<Pt>)
+    private var colourTap: ColourTap? = null
+    /** What is selected came from a tap on a colour, so [reachFor] can still change how much it took. */
+    val colourPicked: Boolean get() = colourTap?.made?.let { it === (state.current as? SelectionState.Pixels)?.loop } == true
+
+    /** The last tap again, with a longer or shorter reach. */
+    fun reachFor(reach: Float) {
+        colourReach = reach.coerceIn(cc.joycreator.joybrush.core.select.ColourPick.REACHES)
+        val t = colourTap?.takeIf { colourPicked } ?: return
+        tapSerial++
+        pickColour(t.x, t.y, t.base, t.cut)
+    }
+
+    private fun pickColour(x: Float, y: Float, base: List<Pt>?, cut: Boolean) {
+        val had = state.current
+        val mine = tapSerial; val epoch = host.selectionEpoch
+        releaseLift()   // the paint is read where it lies
+        host.paintLike(x, y, colourReach) { loop, why ->
+            if (mine != tapSerial || state.current !== had) return@paintLike
+            val here = loop.takeIf { epoch == host.selectionEpoch }
+            if (here == null) {
+                if (why != null) host.toast(why)
+                else if (had == null) host.toast("No paint there on this layer.")
+                if (why == null && base == null) state.clear()
+                if (had != null) onSelectionChanged()
+                return@paintLike
+            }
+            val made = when {
+                base == null -> here
+                cut -> cc.joycreator.joybrush.core.select.LoopShapes.cut(base, here)
+                else -> cc.joycreator.joybrush.core.select.LoopShapes.add(base, here)
+            }
+            if (made.size < 3) state.clear() else state.adoptPixels(made)
+            colourTap = ColourTap(x, y, base, cut, made)
+            onSelectionChanged()
+        }
+    }
+
     /** Loops change the paint selected instead of starting a new one, inside its box too. */
     val reshaping: Boolean get() = (addArmed || cutArmed) && state.current is SelectionState.Pixels
     /** JB-FINGERS: what a stroke with the pen's button down does: selects (null), pushes lines (true), nothing (false). */
@@ -913,6 +956,10 @@ class SelectTool(
             lines = visibleLines()
             tapSerial++
             val (dx, dy) = view.screenToDoc(x, y)
+            if (tapPicksColour && selectToolInHand) {
+                pickColour(dx, dy, (state.current as? SelectionState.Pixels)?.loop?.takeIf { adding }, cutArmed)
+                return
+            }
             val order = rankAt(x, y)
             val picture = wholePicture
             val changed = state.tap(dx.toDouble(), dy.toDouble(), view.zoom.toDouble(), geometries(activeLines()), adding) { px, py -> insideBox(px, py) }

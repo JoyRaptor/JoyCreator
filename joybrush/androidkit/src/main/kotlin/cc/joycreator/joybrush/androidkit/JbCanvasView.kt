@@ -6167,6 +6167,30 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }
     }
 
+    /** DAY-9: the paint of the layer in the hand round a point, in close to its colour, as an outline. UI thread. */
+    fun paintLike(docX: Float, docY: Float, reach: Float, done: (List<cc.joycreator.joybrush.core.shape.Pt>?, String?) -> Unit) {
+        paintLiftRefusal()?.let { done(null, it); return }
+        if (!docX.isFinite() || !docY.isFinite()) { done(null, null); return }
+        val layer = activeLayer
+        onGl {
+            var why: String? = null
+            val loop = try {
+                val s = cc.joycreator.joybrush.core.paint.Tiles.SIZE
+                val keys = engine.tileKeys(layer)
+                if (keys.isEmpty()) null else {
+                    val x0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }; val x1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.tx(it) }
+                    val y0 = keys.minOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }; val y1 = keys.maxOf { cc.joycreator.joybrush.core.paint.Tiles.ty(it) }
+                    cc.joycreator.joybrush.core.select.ColourPick.loop(RectPx(x0 * s, y0 * s, (x1 - x0 + 1) * s, (y1 - y0 + 1) * s), docX, docY, reach) {
+                        engine.readPaintTile(layer, it)
+                    }
+                }
+            } catch (_: OutOfMemoryError) { why = NO_ROOM; null } catch (e: Exception) {
+                android.util.Log.w("JoyBrushSelect", "paint by colour: ${e.message}"); null
+            }
+            post { done(loop, why) }
+        }
+    }
+
     /** EVD-m, DAY-1: [to] into the hand because its paint was picked; the screen keeps the selection through it. */
     fun pickPaintLayer(to: String) {
         if (to == activeLayer || stackUi[to] == null) return

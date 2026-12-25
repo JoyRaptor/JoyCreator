@@ -28,6 +28,11 @@ class SelectPreferences(context: Context) {
         get() = preferences.getBoolean("box_select", false)
         set(value) { preferences.edit().putBoolean("box_select", value).apply() }
 
+    /** DAY-9: a tap selects by colour. */
+    var tapPicksColour: Boolean
+        get() = preferences.getBoolean("tap_picks_colour", false)
+        set(value) { preferences.edit().putBoolean("tap_picks_colour", value).apply() }
+
     /** DAY-1: a tap on a picture picks it up. Off: a tap finds only lines. */
     var tapPicksPictures: Boolean
         get() = preferences.getBoolean("tap_picks_pictures", true)

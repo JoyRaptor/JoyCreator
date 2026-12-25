@@ -118,6 +118,9 @@ interface SelectionHost {
     /** Whether [hit] is on the layer in the hand, or is the page itself: a tap to let go of a picture does not pick those. */
     fun isBackdrop(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean = false
 
+    /** DAY-9: the outline of the paint round a point in close to its colour, on the UI thread; null = none, or [why] not. */
+    fun paintLike(docX: Float, docY: Float, reach: Float, done: (loop: List<cc.joycreator.joybrush.core.shape.Pt>?, why: String?) -> Unit) = done(null, null)
+
     /** DAY-5: the page, for selecting everything but what is selected; null = this host has none. */
     fun pageBox(): cc.joycreator.joybrush.core.doc.RectPx? = null
 

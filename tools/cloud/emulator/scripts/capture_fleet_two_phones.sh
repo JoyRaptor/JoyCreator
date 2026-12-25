@@ -44,7 +44,6 @@ look() {
 press() { local at; at=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "$1"); [ -n "$at" ] && adb shell input tap $at; }
 python3 -c "import PIL" 2>/dev/null || pip install --quiet pillow >/dev/null 2>&1 || pip install --quiet --user --break-system-packages pillow >/dev/null 2>&1
 command -v tesseract >/dev/null || { sudo apt-get update -q; sudo apt-get install -y -q tesseract-ocr; } >/dev/null 2>&1
-command -v tesseract >/dev/null || say "INFO no tesseract here: a moving screen can only be read by uiautomator"
 
 # ---- what runs here ----
 # The walk comes from the workflow's commit and the app from the ref asked for: an old walk once judged a new app (12-25).
@@ -59,6 +58,10 @@ i = json.load(open(os.environ["GITHUB_EVENT_PATH"]))["inputs"]; print(i["ref"], 
     [ "$walk" = "$here" ] && [ "$ref" = "$here" ] && [ "$apk" = built-here ]
 }
 runs; must "the walk and the app are of one commit, the one asked for" $?
+[ -z "$STOP" ] || exit 1
+# Can it read our question at all? Drawn copies first, before a second phone is even started.
+python3 "$HERE_LIB/picture_text.py" --self-test . "$OUT" > "$OUT/reader.txt" 2>&1; READS=$?; cat "$OUT/reader.txt"
+must "the reader reads a drawn copy of both questions, number and buttons" $READS
 [ -z "$STOP" ] || exit 1
 
 # ---- the second phone ----

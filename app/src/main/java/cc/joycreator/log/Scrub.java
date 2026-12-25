@@ -27,7 +27,13 @@ public final class Scrub {
     private static final char ANY = 1, KIND = 2, NAME = 3;
 
     /** These speak of where the phone is: none of their numbers is kept. */
-    private static final Set<String> PLACES = new HashSet<>(Arrays.asList("GeotagHelper", "LocationHelper", "LocationGeocoder", "SensorDataProvider"));
+    private static final Set<String> PLACES = new HashSet<>(Arrays.asList("GeotagHelper", "LocationHelper", "LocationGeocoder", "SensorDataProvider",
+            "PlaceNews", "PlaceWatch"));
+    /** Lines that hold the place, in classes whose other numbers are needed. */
+    private static final Pattern PLACED = Pattern.compile("(?:Using location for |Location metadata set: |METADATA_CHECK: Found location ).*", Pattern.DOTALL);
+
+    /** For the test that looks for classes that are missing there. */
+    static Set<String> places() { return Collections.unmodifiableSet(PLACES); }
 
     /** One line the app can write: its fixed words, and what stands between each two of them. */
     private static final class Line {
@@ -144,9 +150,10 @@ public final class Scrub {
         // a filled-in name must not lend a line its words: with two that fit, the one that says less is taken, and a line of
         // a single word is not believed where messages without any fixed words are written too
         int least = k.wordless.contains(t) || k.wordless.contains("*") && own.isEmpty() ? 2 : 1;
-        String out = made(k, s, best(own, any, s, least), PLACES.contains(t));
+        boolean place = PLACES.contains(t) || PLACED.matcher(s).matches();
+        String out = made(k, s, best(own, any, s, least), place);
         if (out == null) out = pieces(k, s);
-        if (PLACES.contains(t)) out = NUMBER.matcher(out).replaceAll(PLACE);
+        if (place) out = NUMBER.matcher(out).replaceAll(PLACE);
         return guard(out);
     }
 

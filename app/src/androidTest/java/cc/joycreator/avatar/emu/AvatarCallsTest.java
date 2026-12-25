@@ -126,7 +126,9 @@ public class AvatarCallsTest extends ImpatientChecks {
         AvatarRoom.pinAdd("torso", "bottom", null);
         AvatarRoom.pinsFollow("torso", "1", "my shoulders", 100, null, false);
         String body = byRole(doc().getJSONObject("root"), "torso").getString("id");
-        String shape = byRole(doc().getJSONObject("root"), "torso").getJSONArray("shapes").getJSONObject(0).getString("id");
+        org.json.JSONArray made = byRole(doc().getJSONObject("root"), "torso").getJSONArray("shapes");      // (the first is the standing one: that stays)
+        String shape = made.getJSONObject(made.length() - 1).getString("id");
+        check(!"fix".equals(shape), "1: Joybot made a shape (" + shape + ")");
         ui(() -> {
             if (!body.equals(get(a, "inHand"))) a.inHand(body);
             a.poseShape(shape);

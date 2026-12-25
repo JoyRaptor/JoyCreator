@@ -28,6 +28,19 @@ class SelectPlacementTest {
         assertEquals(894f - 700f, SelectPlacement.freeX(2060f, 2170f, 300f, 700f, 1080f, 6f, listOf(button))!!, 0.01f)
     }
 
+    /** Note 9, 12-25 (dp): strip on the left from 249 down, layer column on the right to 286; a row 393 wide. */
+    @Test fun theRowNeverGoesUnderTheLayerColumn() {
+        val blocks = listOf(RectF(0f, 249f, 44f, 673f), RectF(351f, 54f, 411f, 286f), RectF(267f, 746f, 339f, 818f))
+        fun spot(above: Float, below: Float, full: Float = 393f, short: Float = 306f) =
+            SelectPlacement.rowSpot(listOf(above, below), 44f, full, short, 205f, 411f, 6f, blocks, 54f, 780f)!!.also {
+                val w = if (it.short) short else full
+                org.junit.Assert.assertFalse("covers a control", SelectPlacement.hits(RectF(it.x, it.y, it.x + w, it.y + 44f), blocks))
+            }
+        assertEquals("the short row under the box", SelectPlacement.Spot(52f, 438f, true), spot(217f, 438f))
+        assertEquals("wide enough for all of it: nothing folds", false, spot(217f, 438f, full = 350f).short)
+        assertEquals("nowhere by the box: the nearest free band", 199f, spot(230f, 240f).y, 0.01f)
+    }
+
     @Test fun noGapWideEnoughGivesNull() {
         assertNull(SelectPlacement.freeX(2060f, 2170f, 100f, 1000f, 1080f, 6f, listOf(button)))
     }

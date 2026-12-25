@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The QR and barcode scanner (FREE-1). -->
+<resources>
+    <string name="scan_open_link">Buka tautan</string>
+    <string name="scan_no_camera">Kamera tidak bisa dibuka. Kamu tetap bisa memindai gambar.</string>
+    <string name="scan_no_browser">Tidak ada aplikasi yang bisa membuka tautan ini</string>
+</resources>

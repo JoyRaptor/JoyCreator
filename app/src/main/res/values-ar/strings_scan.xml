@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The QR and barcode scanner (FREE-1). -->
+<resources>
+    <string name="scan_open_link">فتح الرابط</string>
+    <string name="scan_no_camera">تعذّر فتح الكاميرا. لا يزال بإمكانك مسح صورة.</string>
+    <string name="scan_no_browser">لا يوجد تطبيق يمكنه فتح هذا الرابط</string>
+</resources>

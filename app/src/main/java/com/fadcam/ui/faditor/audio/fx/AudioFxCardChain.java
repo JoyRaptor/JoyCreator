@@ -80,6 +80,12 @@ public final class AudioFxCardChain extends TailAudioProcessor {
         told = true;
     }
 
+    /** The film's and a picture-in-picture's preview, before each buffer: its place on the clip's clock, at the clip's speed. */
+    public void nextFrom(double clipMs, float speed) {
+        AudioFormat f = format;
+        if (f != null) nextAt(clipMs, 1000.0 / f.sampleRate / (speed > 0 ? speed : 1));
+    }
+
     private double toldMs, toldPer;
     private boolean told;
 

@@ -34,7 +34,38 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     /** GEN-1: the adjustment layers above the bound clip's lane. */
     @Nullable private volatile String boundId;
     @NonNull private final com.fadcam.ui.faditor.audio.fx.SoundLayerChain layers = new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(
-            () -> com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.beneath(boundId), com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::playhead);
+            () -> com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.beneath(boundId), this::filmMs);
+
+    /** The bound clip as the sound's thread may read it. */
+    private static final class Bound {
+        final PreviewPan.Shot pan;
+        final long inMs, startMs;
+        final float speed;
+
+        Bound(com.fadcam.ui.faditor.model.Clip c) {
+            pan = new PreviewPan.Shot(c);
+            inMs = c.getInPointMs();
+            startMs = c.getOverlayStartMs();
+            speed = Math.max(0.1f, c.getSpeedMultiplier());   // as overlaySourceMsAt
+        }
+    }
+
+    @Nullable private volatile Bound bound;
+    /** Where on the film the next buffer stands; -1 until the sound's clock has spoken. */
+    private volatile long soundMs = -1;
+    /** Keys, pan and layers are followed on the sound's own clock: it is worked on a buffer before it is heard. */
+    private final SoundClock clock = new SoundClock(this::next);
+
+    private long filmMs() { return soundMs >= 0 ? soundMs : com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.playhead(); }
+
+    private void next(int window, double mediaMs) {
+        Bound b = bound;
+        if (b == null) return;
+        double ms = (mediaMs - b.inMs) / b.speed;
+        soundMs = Math.max(0, b.startMs + Math.round(ms));
+        cards.nextFrom(Math.max(0, ms), b.speed);
+        pan.at(b.pan, ms);
+    }
 
     AudioCardRenderersFactory(@NonNull Context context) {
         super(context);
@@ -49,6 +80,7 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
      */
     void bind(@NonNull com.fadcam.ui.faditor.model.Clip clip) {
         boundId = clip.getId();
+        bound = new Bound(clip);
         cards.setStack(com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.cardsOf(clip));
         voice.setBypassed(!clip.isVoiceFxEnabled()
                 || com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed);
@@ -56,7 +88,8 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
 
     /** AUD-1b: the clip's pan at {@code clipMs} on its own clock (called every tick, cheap). */
     void pan(@NonNull com.fadcam.ui.faditor.model.Clip clip, long clipMs) {
-        pan.apply(clip, clipMs);
+        bound = new Bound(clip);
+        if (soundMs < 0) pan.apply(clip, clipMs);
         cards.tick(clipMs);   // EQ-1b: its cards' keys
     }
 
@@ -64,10 +97,17 @@ final class AudioCardRenderersFactory extends DefaultRenderersFactory {
     @Nullable
     protected AudioSink buildAudioSink(@NonNull Context context, boolean enableFloatOutput,
                                        boolean enableAudioTrackPlaybackParams) {
-        return new DefaultAudioSink.Builder(context)
+        return clock.watch(new DefaultAudioSink.Builder(context)
                 .setEnableFloatOutput(enableFloatOutput)
                 .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                 .setAudioProcessors(AudioFxChainFactory.previewSinkChain(voice, cards, pan.processor(), layers))
-                .build();
+                .build());
+    }
+
+    @Override
+    protected void buildAudioRenderers(@NonNull Context context, int extensions, @NonNull androidx.media3.exoplayer.mediacodec.MediaCodecSelector select,
+                                       boolean fallback, @NonNull AudioSink sink, @NonNull android.os.Handler h,
+                                       @NonNull androidx.media3.exoplayer.audio.AudioRendererEventListener l, @NonNull java.util.ArrayList<androidx.media3.exoplayer.Renderer> out) {
+        out.add(clock.renderer(context, getCodecAdapterFactory(), select, fallback, sink, h, l));
     }
 }

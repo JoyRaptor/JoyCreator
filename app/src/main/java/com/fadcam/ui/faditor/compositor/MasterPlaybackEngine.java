@@ -235,12 +235,11 @@ public class MasterPlaybackEngine {
      * with the playing clip's cards at every clip change ({@link #syncSpineCards}). Null until a
      * player is built.
      *
-     * <p>KNOWN LIMIT, disclosed (the same one-sink limit as the voice chain above): the sink
-     * processes audio a buffer ahead of what is heard, so the first moment (about the audio
-     * buffer, ~0.1-0.2 s) after a cut still runs the previous clip's cards, and a clip's echo or
-     * room restarts at each cut. Export is exact per clip.</p>
+     * <p>The sink works on sound a buffer (0.4 s and more) before it is heard, so cards, their keys and pan are followed on
+     * the sound's own clock ({@link SoundClock}, {@link #next}), not at the playhead. A clip's echo or room restarts at
+     * each cut. Export is exact per clip.</p>
      */
-    @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxCardChain spineCards;
+    @Nullable private volatile com.fadcam.ui.faditor.audio.fx.AudioFxCardChain spineCards;
     /** Debug builds' sound proof only: a last processor that writes down what the film's own sound plays. Null in every other run. */
     @Nullable public static volatile java.util.function.Supplier<androidx.media3.common.audio.AudioProcessor> debugTail;
     /** AUD-1b: the playing clip's pan and channel choice, after the cards ({@link #refreshAudioPan}). */
@@ -409,6 +408,8 @@ public class MasterPlaybackEngine {
         }
         spineClips.clear();
         for (int i = 0; i < count; i++) spineClips.add(timeline.getClip(i));
+        spineTimeline = timeline;
+        soundMs = -1;
         for (int i = 0; i < count; i++) {
             Clip clip = timeline.getClip(i);
             if (resolver.isUnplayable(clip)) {
@@ -638,8 +639,54 @@ public class MasterPlaybackEngine {
         if (cards == null) return;
         Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
                 ? spineClips.get(currentClipIndex) : null;
-        cards.setStack(com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.cardsOf(c));
+        if (soundMs < 0) cards.setStack(com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.cardsOf(c));
+        Sounding[] all = new Sounding[spineClips.size()];
+        for (int i = 0; i < all.length; i++) all[i] = new Sounding(i, null);
+        sounding = all;
         refreshAudioPan();
+    }
+
+    /** A clip's sound as the playback thread may read it. */
+    private final class Sounding {
+        @Nullable final com.fadcam.ui.faditor.audio.fx.AudioFxStack cards;
+        final PreviewPan.Shot pan;
+        final long startMs;
+
+        /** {@code was}: the same clip a moment ago, whose cards stay the same object, so they are not handed over again. */
+        Sounding(int i, @Nullable Sounding was) {
+            Clip c = spineClips.get(i);
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack s = was != null ? was.cards
+                    : com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.cardsOf(c);
+            cards = s == null || was != null ? s : s.copy();
+            pan = new PreviewPan.Shot(c);
+            Timeline t = spineTimeline;
+            // only the clips about to be heard need their place: asking for it walks the timeline
+            startMs = was == null ? -1 : t != null && i < t.getClipCount() && t.getClip(i) == c ? t.getClipStartMs(i) : was.startMs;
+        }
+    }
+
+    @Nullable private Timeline spineTimeline;
+    /** One per timeline clip. The app thread replaces them, the playback thread reads them. */
+    @NonNull private volatile Sounding[] sounding = new Sounding[0];
+    @Nullable private Sounding heardLast;
+    /** Where on the film the sound now going into the effects stands; -1 until its clock has spoken. */
+    private volatile long soundMs = -1;
+
+    private long filmMs() { return soundMs >= 0 ? soundMs : com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.playhead(); }
+
+    /** Playback thread, before each buffer of the film's own sound: its clip's cards and pan, at the buffer's own place. */
+    private void next(@Nullable com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards, WindowInfo[] pieces, int window, double mediaMs) {
+        if (cards == null || cards != spineCards || window < 0 || window >= pieces.length) return;
+        WindowInfo w = pieces[window];
+        Sounding[] all = sounding;
+        if (w.clipIndex < 0 || w.clipIndex >= all.length) return;
+        Sounding s = all[w.clipIndex];
+        double ms = w.visualStartMs + mediaMs / (w.speed > 0 ? w.speed : 1);
+        if (heardLast == null || s.cards != heardLast.cards) cards.setStack(s.cards);
+        heardLast = s;
+        cards.nextFrom(ms, w.speed);
+        spinePan.at(s.pan, ms);
+        soundMs = s.startMs >= 0 ? s.startMs + Math.round(ms) : com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview.playhead();
     }
 
     /**
@@ -649,7 +696,10 @@ public class MasterPlaybackEngine {
     public void refreshAudioPan() {
         Clip c = currentClipIndex >= 0 && currentClipIndex < spineClips.size()
                 ? spineClips.get(currentClipIndex) : null;
-        spinePan.apply(c, c == null ? 0L : currentVisualInClip());
+        Sounding[] all = sounding.clone();
+        for (int i = Math.max(0, currentClipIndex); i <= currentClipIndex + 1 && i < all.length; i++) all[i] = new Sounding(i, all[i]);
+        sounding = all;
+        if (soundMs < 0) spinePan.apply(c, c == null ? 0L : currentVisualInClip());
         if (spineCards != null && c != null) spineCards.tick(currentVisualInClip());   // EQ-1b: its cards' keys
     }
 
@@ -688,6 +738,18 @@ public class MasterPlaybackEngine {
              */
             { if (runsOn) experimentalSetEnableMediaCodecVideoRendererPrewarming(true); }
 
+            private final WindowInfo[] pieces = windows.toArray(new WindowInfo[0]);
+            private com.fadcam.ui.faditor.audio.fx.AudioFxCardChain mine;
+            private final SoundClock clock = new SoundClock((window, ms) -> next(mine, pieces, window, ms));
+
+            @Override
+            protected void buildAudioRenderers(@NonNull Context context, int extensions,
+                    @NonNull androidx.media3.exoplayer.mediacodec.MediaCodecSelector select, boolean fallback, @NonNull AudioSink sink,
+                    @NonNull android.os.Handler h, @NonNull androidx.media3.exoplayer.audio.AudioRendererEventListener l,
+                    @NonNull java.util.ArrayList<androidx.media3.exoplayer.Renderer> out) {
+                out.add(clock.renderer(context, getCodecAdapterFactory(), select, fallback, sink, h, l));
+            }
+
             @Override
             @Nullable
             protected AudioSink buildAudioSink(android.content.Context context,
@@ -699,6 +761,8 @@ public class MasterPlaybackEngine {
                 com.fadcam.ui.faditor.audio.fx.AudioFxCardChain cards =
                         new com.fadcam.ui.faditor.audio.fx.AudioFxCardChain(null);
                 spineCards = cards;
+                mine = cards;
+                heardLast = null;
                 syncSpineCards();
                 androidx.media3.common.audio.AudioProcessor[] processors =
                         com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.previewSinkChain(
@@ -707,17 +771,17 @@ public class MasterPlaybackEngine {
                                                 com.fadcam.ui.faditor.audio.fx.FxChain.createVoiceChain(48000))
                                         : null,
                                 cards, spinePan.processor(), new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(
-                                        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::playhead));
+                                        com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, MasterPlaybackEngine.this::filmMs));
                 final java.util.function.Supplier<androidx.media3.common.audio.AudioProcessor> tail = debugTail;
                 if (tail != null) {
                     processors = java.util.Arrays.copyOf(processors, processors.length + 1);
                     processors[processors.length - 1] = tail.get();
                 }
-                return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                return clock.watch(new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                         .setAudioProcessors(runsOn ? com.fadcam.ui.faditor.audio.live.OneFormat.after(processors) : processors)
-                        .build();
+                        .build());
             }
         };
     }

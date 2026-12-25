@@ -3,7 +3,7 @@
 # Usage (from your own worktree):
 #   .\tools\cloud-build.ps1 start <ref> [variant]   ref = a PUSHED branch or commit; variant defaultDebug (default), playRelease,
 #                                                   or defaultDebugTest (the debug APK plus its instrumented-test APK, for a real phone)
-#   .\tools\cloud-build.ps1 wait  [runId]           polls every 30 s until the run ends (run it in the background)
+#   .\tools\cloud-build.ps1 wait  [runId]           polls every 90 s until the run ends (run it in the background)
 #   .\tools\cloud-build.ps1 fetch [runId]           downloads the APK/AAB into build\cloud\<artifact>\ of this worktree
 #                                                   (debug builds: only the changed parts, shared by all worktrees)
 #   .\tools\cloud-build.ps1 sign  [aab]             release only: signs the bundle with the Play upload key, on this PC
@@ -252,7 +252,15 @@ function Start-Build([string] $ref, [string] $variant, [string] $suites = "", [h
 function Wait-Build([string] $id) {
     $last = ""
     while ($true) {
-        $r = Api GET "/actions/runs/$id"
+        # GitHub allows 5000 questions an hour for all sessions together (12-25: six waits asked every 30 s, the rest of the
+        # sessions too, and every wait ended with "403 rate limit" while the runs went on). Ask less, and sit a refusal out.
+        try { $r = Api GET "/actions/runs/$id" }
+        catch {
+            if ("$_" -notmatch "rate limit") { throw }
+            Write-Host ("{0:HH:mm:ss} GitHub's hourly allowance is used up; the run goes on, asking again in 5 minutes" -f (Get-Date))
+            Start-Sleep -Seconds 900
+            continue
+        }
         $now = "$($r.status)"
         if ($now -ne $last) { Write-Host ("{0:HH:mm:ss} run {1}: {2}" -f (Get-Date), $id, $now); $last = $now }
         if ($r.status -eq "completed") {

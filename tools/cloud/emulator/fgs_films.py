@@ -368,6 +368,12 @@ def special_use():
         f.tap(where[0], where[1], "They open the controls over another app.", 3)
         j.shot("specialUse_open")
         spots = fan_places()
+        if "visualiser" in spots:                            # before Draw: the fan holds other buttons while drawing
+            f.tap(*spots["visualiser"], "They float a music picture over the screen.", 7)
+            j.shot("specialUse_visualiser")
+            where = tab_place()
+            f.tap(where[0], where[1], None, 3)
+            spots = fan_places()
         if "draw" in spots:
             f.tap(*spots["draw"], "They choose Draw, and draw on the screen.", 3)
             f.say("The drawing sits on top of whatever is on the screen.")
@@ -377,13 +383,6 @@ def special_use():
             j.shot("specialUse_drawing")
         else:
             j.say("FAIL", "specialUse: the controls' buttons were not found")
-        where = tab_place()
-        f.tap(where[0], where[1], None, 3)
-        j.shot("specialUse_open_again")
-        spots = fan_places()
-        if "visualiser" in spots:
-            f.tap(*spots["visualiser"], "They float a music picture over the screen.", 6)
-            j.shot("specialUse_visualiser")
         f.notification("specialUse", "Each has its own notification, and can be ended from there.")
         j.sh("am start -n %s/com.fadcam.SplashActivity" % j.PKG)
         time.sleep(5)

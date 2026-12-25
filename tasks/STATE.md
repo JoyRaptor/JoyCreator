@@ -233,6 +233,9 @@ All of these **stay in the website / F-Droid build.** Decision already made and 
 `default` build keeps them. App ID from one property (`cc.joycreator.app`, owner's S1 owed); signed with an upload
 key kept outside the repository (owner's backup steps: `tasks/launch/PLAY_UPLOAD_KEY.md`). First release build with
 code shrinking: bundle 106 MB, phone download 145.2 MB (limit 200), 21 of 21 native libraries 16 KB aligned.
+**12-25:** the base is 116 MB again (321 MB on 12-22, when all the papers were in it); JoyBrush's pictures come in a pack that
+Google Play installs with the app (`:joyassets`, 211 MB, nothing dropped or shrunk, works without internet); Google's own limit
+is 500 MB now. Proven on the cloud emulator from the bundle's own pieces, not yet through Google Play itself.
 **Proof:** agent smoke test of the release build on the Note 9, every wing ✅ (lobby, Capture, Studio export, JoyBrush
 save and reopen, TextLab, VisLab, SpriteLab, Library, Joybot transcription, folder without all-files access; removed
 rows checked absent). Not owner-tested. Report:

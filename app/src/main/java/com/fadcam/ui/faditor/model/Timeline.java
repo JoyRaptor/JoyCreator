@@ -1183,6 +1183,12 @@ public class Timeline {
         spriteOverlays.add(sprite);
     }
 
+    /** The second half of a title cut in two: where the first one belonged to a clip, it belongs to the clip it now starts on. */
+    public void addSecondHalf(@NonNull TextOverlayItem right) {
+        addTextOverlay(right);
+        if (right.getHostClipId() != null) attachOverlayToHostUnderStart(right);
+    }
+
     /** Back where it was: what comes later in the list is drawn in front. */
     public void addSpriteOverlayAt(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem sprite, int index) {
         spriteOverlays.add(index < 0 ? spriteOverlays.size() : Math.min(index, spriteOverlays.size()), sprite);

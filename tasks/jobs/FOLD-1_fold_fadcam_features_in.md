@@ -204,3 +204,5 @@ gone. The same checks pass on the fixed code.
 - [ ] A change still waiting for room on a full phone is lost if the app is closed first (the file stays whole; "Couldn't save the board" was said).
 - [ ] Joybot says there is nothing to undo when a full board refuses his Undo (`StoryBoardActions`, `VisLabActions.undone`); the screen says why.
 - [ ] Owner's taste: the note mark in the story strip is 3 dp wide and hard to tap; wider is recommended.
+- [x] A card just pinned in the Library showed no pin until the Library was opened again (`LibraryItem.sameShown` did not look at it); tested in `tools/library-tests`.
+- Known limit, older than this: with exact copies of a picture in the folder, a pin whose file is renamed outside the app can go to a copy. To see it: put the same picture in twice, pin one, rename that one in a file manager, open the Library. A fix: among files with the same content, take one that no card holds and that the index did not know before the rename.

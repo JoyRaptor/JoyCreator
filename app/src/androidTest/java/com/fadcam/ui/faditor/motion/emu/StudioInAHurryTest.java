@@ -63,7 +63,7 @@ public final class StudioInAHurryTest {
     private static final String[] LEADS_AWAY = {"joybrush", "textlab", "vislab", "spritelab", "avatar", "record", "choose", "pick", "import",
             "export", "share", "replace", "browse", "save", "joybot", "clean", "noise", "echo", "do it all", "transcri", "delete", "close", "download",
             "detect", "act ", "perform", "edit in", "files", "library", "relink", "settings", "find", "add picture", "add image", "stem", "voice", "font",
-            "ping-pong"};   // makes a reversed copy with FFmpeg, which the emulator cannot run (an instruction it lacks)
+            "ping-pong", "loudness", "normali", "fix "};   // these make a copy with FFmpeg, which the emulator cannot run (an instruction it lacks)
 
     @Test public void title() throws Exception { walk("title", () -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, words())); }
     @Test public void layer() throws Exception { walk("layer", () -> invoke(a, "showPipDrawerForObject", new Class<?>[]{Clip.class}, timeline(a).getOverlayClips().get(0))); }

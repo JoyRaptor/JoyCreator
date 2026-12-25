@@ -37675,14 +37675,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     R.drawable.ic_volume_off_24, R.drawable.ic_volume_up_24,
                     c::isAudioMuted,
                     () -> {
-                        final boolean was = c.isAudioMuted();
-                        final Runnable redo = () -> { c.setAudioMuted(!was); sound.synth.setMuted(!was); applyClipVolumeLive(c); refreshClipSoundCards(c);
-                                if (editorTimeline != null) editorTimeline.invalidate(); };
-                        final Runnable undo = () -> { c.setAudioMuted(was); sound.synth.setMuted(was); applyClipVolumeLive(c); refreshClipSoundCards(c);
-                                if (editorTimeline != null) editorTimeline.invalidate(); };
-                        redo.run();
-                        undoManager.recordAction(new EditActions.LambdaAction(
-                                getString(R.string.desc_volume_mute), redo, undo));
+                        // The drawer records the tap as the Undo step; a second one here left Undo doing nothing.
+                        final boolean muted = !c.isAudioMuted();
+                        c.setAudioMuted(muted);
+                        sound.synth.setMuted(muted);
+                        applyClipVolumeLive(c);
+                        refreshClipSoundCards(c);
+                        if (editorTimeline != null) editorTimeline.invalidate();
                         scheduleAutoSave();
                     }, true, getString(R.string.desc_volume_mute)));
         }
@@ -39556,7 +39555,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     () -> editorTimeline != null
                             && editorTimeline.isLaneAudioDrawerOpen(pipLaneId(c)),
                     () -> togglePipSoundStrip(c),
-                    false, getString(R.string.pip_sound_strip_desc)));
+                    false, getString(R.string.pip_sound_strip_desc)).viewOnly());
         }
         toggles.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Toggle(
                 R.drawable.ic_visibility_off, R.drawable.ic_visibility_on_24,
@@ -39810,7 +39809,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed = now;
                     JoyToast.makeText(this, now ? getString(R.string.studio_opt_a_b_fx_chain_off) : getString(R.string.studio_opt_a_b_fx_chain_on),
                             Toast.LENGTH_SHORT).show();
-                }, true));
+                }, true).viewOnly());
         // B9: audio-only projects raise the drawer's height cap to 0.75 (§2.3 rider) —
         // there is no picture being covered worth protecting.
         ensureObjectDrawer().setAudioOnly(isAudioOnlyProject());

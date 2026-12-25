@@ -58,6 +58,17 @@
                     android:background="#B5000000"
                     android:visibility="gone" />
 
+                <!-- Not looked at yet -->
+                <View
+                    android:id="@+id/dot_gallery_new"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_gravity="top|end"
+                    android:layout_margin="7dp"
+                    android:background="@drawable/detect_new_dot"
+                    android:contentDescription="@string/detect_new"
+                    android:visibility="gone" />
+
                 <FrameLayout
                     android:id="@+id/icon_check_container"
                     android:layout_width="42dp"

@@ -47,6 +47,8 @@ public class ImageViewerActivity extends AppCompatActivity {
     public static final String EXTRA_CLASS_NAME = "com.fadcam.extra.CLASS_NAME";
     public static final String EXTRA_CONFIDENCE = "com.fadcam.extra.CONFIDENCE";
     public static final String EXTRA_CAPTURED_AT = "com.fadcam.extra.CAPTURED_AT";
+    /** One of Detect's moments: its other pictures are shown in a row. */
+    public static final String EXTRA_MOMENT = "com.fadcam.extra.MOMENT";
     public static final String EXTRA_SOURCE_LABEL = "com.fadcam.extra.SOURCE_LABEL";
 
     @Nullable private String itemCategory;
@@ -58,6 +60,8 @@ public class ImageViewerActivity extends AppCompatActivity {
     private View bottomDock;
     private boolean overlayVisible = true;
 
+    /** The picture on screen. */
+    private Uri shown;
     @Nullable
     private Uri sourceVideoUri;
     private long openAtMs = 0L;
@@ -122,6 +126,28 @@ public class ImageViewerActivity extends AppCompatActivity {
         itemDisplayName = getIntent().getStringExtra("item_display_name");
         if (!TextUtils.isEmpty(itemDisplayName)) ((android.widget.TextView) findViewById(R.id.imageViewerTitle)).setText(itemDisplayName);
 
+        shown = uri;
+        TextView film = findViewById(R.id.imageViewerFilm);
+        if (film != null && sourceVideoUri != null && !TextUtils.isEmpty(getIntent().getStringExtra(EXTRA_MOMENT))) {
+            film.setVisibility(View.VISIBLE);
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(film, getString(R.string.detect_play_from_here));
+            film.setOnClickListener(v -> startActivity(new android.content.Intent(this, VideoPlayerActivity.class)
+                    .setData(sourceVideoUri)
+                    .putExtra(EXTRA_OPEN_AT_MS, openAtMs)
+                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)));
+        }
+        com.fadcam.forensics.ui.view.MomentStrip strip = findViewById(R.id.imageViewerMoment);
+        if (strip != null) {
+            strip.show(getIntent().getStringExtra(EXTRA_MOMENT), uri, picture -> {
+                shown = Uri.parse(picture.imageUri);
+                openAtMs = Math.max(0L, picture.timelineMs);
+                confidence = picture.confidence;
+                capturedAt = picture.capturedEpochMs;
+                if (metaView != null) metaView.setText(buildInlineMeta());
+                show(imageView);
+            });
+        }
+
         if (metaView != null) {
             String meta = buildInlineMeta();
             metaView.setText(meta);
@@ -131,11 +157,16 @@ public class ImageViewerActivity extends AppCompatActivity {
         }
         if (more != null) {
             androidx.appcompat.widget.TooltipCompat.setTooltipText(more, more.getContext().getString(R.string.video_menu_info));
-            more.setOnClickListener(v -> showInfoSheet(uri));
+            more.setOnClickListener(v -> showInfoSheet(shown));
         }
 
+        show(imageView);
+    }
+
+    private void show(@Nullable ZoomableImageView imageView) {
+        if (imageView == null) return;
         Glide.with(this)
-                .load(uri)
+                .load(shown)
                 .error(R.drawable.ic_video_placeholder)
                 .listener(new RequestListener<android.graphics.drawable.Drawable>() {
                     @Override

@@ -33,4 +33,34 @@
     <string name="smart_detection_note_enable">Keeps a list of moments you can jump to later</string>
     <string name="smart_detection_note_overlay">Draws labels on the camera picture</string>
     <string name="smart_detection_note_snapshots">Saves a picture of each detection (uses space)</string>
+
+    <!-- The gallery's sheet: order, one card for each moment, and what is shown (FR1-d9). -->
+    <string name="detect_sheet_title">Sort and show</string>
+    <string name="detect_sheet_order">Order</string>
+    <string name="detect_sheet_show">Show</string>
+    <string name="detect_sheet_film">Its video</string>
+    <string name="detect_sheet_kinds">What was seen</string>
+    <string name="detect_order_newest">Newest</string>
+    <string name="detect_order_oldest">Oldest</string>
+    <string name="detect_order_surest">Surest</string>
+    <string name="detect_order_most">Most pictures</string>
+    <string name="detect_one_card">One card for each moment</string>
+    <string name="detect_one_card_note">Its other pictures are in a row when you open it</string>
+    <string name="detect_only_sure">Only the surest</string>
+    <string name="detect_only_sure_note">Leaves out what Detect was less than 75% sure of</string>
+    <string name="detect_film_any">Any</string>
+    <string name="detect_film_here">Still here</string>
+    <string name="detect_film_gone">Gone</string>
+    <string name="detect_show_all">Show everything</string>
+    <string name="detect_new">Not looked at yet</string>
+    <string name="detect_play_from_here">Play the video from here</string>
+    <string name="detect_picture_of">Picture %1$d of %2$d, at %3$s</string>
+    <plurals name="detect_mark_seen">
+        <item quantity="one">Mark %1$d new moment as seen</item>
+        <item quantity="other">Mark %1$d new moments as seen</item>
+    </plurals>
+    <plurals name="detect_pictures">
+        <item quantity="one">%1$d picture</item>
+        <item quantity="other">%1$d pictures</item>
+    </plurals>
 </resources>

@@ -74,15 +74,27 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
     private static class ItemEntry extends Entry {
         final ForensicsSnapshotWithMedia row;
         final String monthKey;
-        ItemEntry(ForensicsSnapshotWithMedia row, String monthKey) {
+        /** How many pictures the card stands for, and whether its moment was not looked at yet. */
+        final int pictures;
+        final boolean fresh;
+        ItemEntry(ForensicsSnapshotWithMedia row, String monthKey, int pictures, boolean fresh) {
             super(TYPE_ITEM);
             this.row = row;
             this.monthKey = monthKey;
+            this.pictures = pictures;
+            this.fresh = fresh;
         }
     }
 
     private final List<Entry> entries = new ArrayList<>();
     private final List<ForensicsSnapshotWithMedia> rows = new ArrayList<>();
+    /** Every picture a card stands for, by the card's own picture: one, or a whole moment. */
+    private final Map<String, List<ForensicsSnapshotWithMedia>> behind = new HashMap<>();
+    /** All of them together; replaced, never changed, as their sizes are added up on another thread. */
+    private volatile List<ForensicsSnapshotWithMedia> allPictures = new ArrayList<>();
+    private boolean byMonth = true;
+    @Nullable
+    private SeenMoments seen;
     private final Set<String> selectedSnapshotIds = new LinkedHashSet<>();
     /** Pre-built month → rows lookup. Rebuilt on every submit. */
     private final Map<String, List<ForensicsSnapshotWithMedia>> monthIndex = new HashMap<>();
@@ -150,12 +162,28 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         notifyDataSetChanged();
     }
 
-    public void submit(@Nullable List<ForensicsSnapshotWithMedia> data) {
+    void setSeen(@NonNull SeenMoments seen) {
+        this.seen = seen;
+    }
+
+    /** The moments' marks changed (one was opened, or all were called seen). */
+    void refreshSeen() {
+        rebuildEntries();
+        notifyDataSetChanged();
+    }
+
+    void submit(@NonNull List<MomentSieve.Card> cards, boolean byMonth) {
         List<Entry> oldEntries = new ArrayList<>(entries);
+        this.byMonth = byMonth;
         rows.clear();
-        if (data != null) {
-            rows.addAll(data);
+        behind.clear();
+        List<ForensicsSnapshotWithMedia> all = new ArrayList<>();
+        for (MomentSieve.Card card : cards) {
+            rows.add(card.face);
+            behind.put(snapshotId(card.face), card.pictures);
+            all.addAll(card.pictures);
         }
+        allPictures = all;
         logIdentityIntegrityIfNeeded();
         selectedSnapshotIds.retainAll(currentIds());
         if (selectedSnapshotIds.isEmpty()) {
@@ -193,6 +221,8 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
                 boolean oldSel = selectedSnapshotIds.contains(snapshotId(o.row));
                 boolean newSel = selectedSnapshotIds.contains(snapshotId(n.row));
                 return oldSel == newSel
+                        && o.pictures == n.pictures
+                        && o.fresh == n.fresh
                         && safe(o.row.className).equals(safe(n.row.className))
                         && safe(o.row.eventType).equals(safe(n.row.eventType))
                         && safe(o.row.eventUid).equals(safe(n.row.eventUid))
@@ -238,7 +268,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
      */
     public void computeTotalImageBytesAsync(@Nullable Runnable onComplete) {
         long total = 0L;
-        for (ForensicsSnapshotWithMedia row : rows) {
+        for (ForensicsSnapshotWithMedia row : allPictures) {
             total += resolveImageSizeCached(row.imageUri);
         }
         cachedTotalBytes = total;
@@ -290,12 +320,15 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         notifyDataSetChanged();
     }
 
+    /** The chosen pictures: a card that stands for a moment brings all of its pictures. */
     @NonNull
     public List<ForensicsSnapshotWithMedia> getSelectedRows() {
         List<ForensicsSnapshotWithMedia> selected = new ArrayList<>();
         for (ForensicsSnapshotWithMedia row : rows) {
-            if (selectedSnapshotIds.contains(snapshotId(row))) {
-                selected.add(row);
+            String id = snapshotId(row);
+            if (selectedSnapshotIds.contains(id)) {
+                List<ForensicsSnapshotWithMedia> all = behind.get(id);
+                if (all == null) selected.add(row); else selected.addAll(all);
             }
         }
         return selected;
@@ -394,7 +427,15 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         holder.metaSource.setText(sourceLabel);
         holder.metaSize.setText(sizeLabel);
         int indexNumber = itemNumberForPosition(position);
-        holder.index.setText(indexNumber > 0 ? ("#" + indexNumber) : "");
+        if (entry.pictures > 1) {
+            String many = holder.itemView.getResources().getQuantityString(R.plurals.detect_pictures, entry.pictures, entry.pictures);
+            holder.index.setText(currentGridSpan >= 3 ? "×" + entry.pictures : many);
+            holder.index.setContentDescription(many);
+        } else {
+            holder.index.setText(indexNumber > 0 ? ("#" + indexNumber) : "");
+            holder.index.setContentDescription(null);
+        }
+        holder.fresh.setVisibility(entry.fresh ? View.VISIBLE : View.GONE);
 
         holder.cardContainer.setFlat(!showDecor);
         holder.cardContainer.setTearSeed(snapshotId);
@@ -699,11 +740,12 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         String lastMonth = null;
         for (ForensicsSnapshotWithMedia row : rows) {
             String month = monthKey(row.capturedEpochMs);
-            if (!month.equals(lastMonth)) {
+            if (byMonth && !month.equals(lastMonth)) {
                 entries.add(new HeaderEntry(month));
                 lastMonth = month;
             }
-            entries.add(new ItemEntry(row, month));
+            List<ForensicsSnapshotWithMedia> all = behind.get(snapshotId(row));
+            entries.add(new ItemEntry(row, month, all == null ? 1 : all.size(), seen != null && seen.isNew(row)));
 
             // Build month → rows index
             List<ForensicsSnapshotWithMedia> monthList = monthIndex.get(month);
@@ -881,6 +923,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
         final ImageView iconSource;
         final ImageView iconSize;
         final TextView index;
+        final View fresh;
         final View indexTape;
         final View photoFrame;
         final ImageView paperClip;
@@ -903,6 +946,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
             iconSource = itemView.findViewById(R.id.icon_gallery_meta_source);
             iconSize = itemView.findViewById(R.id.icon_gallery_meta_size);
             index = itemView.findViewById(R.id.text_gallery_index);
+            fresh = itemView.findViewById(R.id.dot_gallery_new);
             indexTape = itemView.findViewById(R.id.tape_index_container);
             photoFrame = itemView.findViewById(R.id.frame_gallery_photo);
             paperClip = itemView.findViewById(R.id.view_paper_clip);

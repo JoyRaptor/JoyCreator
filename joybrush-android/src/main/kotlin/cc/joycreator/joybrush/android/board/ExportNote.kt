@@ -21,6 +21,7 @@ import java.util.UUID
 class ExportNote(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("joybrush_exports_in_hand", Context.MODE_PRIVATE)
     private val resolver: ContentResolver = context.applicationContext.contentResolver
+    private val appFiles = context.applicationContext.filesDir
 
     /** [uri] is being exported. Asked nothing of the place itself, which may be slow: this is written before anything else. */
     fun begin(uri: Uri) {
@@ -32,18 +33,34 @@ class ExportNote(context: Context) {
     /** The first of [length] bytes is about to go to [uri]: from now on what was there before is gone. */
     fun writing(uri: Uri, length: Long) = each(uri) { it.put("length", length) }
 
+    /** What was at [uri] before is held in [spare] until the new file is whole. */
+    fun spare(uri: Uri, spare: File) = each(uri) { it.put("spare", spare.path) }
+
     /** The new [folder] made for the files of the export to the place [uri]. */
     fun folder(uri: Uri, folder: Uri) = each(uri) { it.put("folder", folder.toString()) }
 
     /** It is over, well or badly: nothing is owed for [uri]. */
     fun end(uri: Uri) {
+        // Not while the file that was there could not be put back: the next start tries again ([leftOver]).
+        if (owes(uri)) return
         change { all -> for (i in all.length() - 1 downTo 0) if (all.getJSONObject(i).getString("uri") == uri.toString()) all.remove(i) }
         if (uri.scheme == ContentResolver.SCHEME_CONTENT && !DocumentsContract.isTreeUri(uri))
             runCatching { resolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
     }
 
+    /** Keeps whatever is at [uri] safe while it is written over ([ExportWrite.Before]). */
+    fun before(uri: Uri) = ExportWrite.Before({ resolver.openInputStream(uri) },
+        File(File(appFiles, "export_spares"), "${UUID.randomUUID()}.bin")) { spare(uri, it) }
+
+    private fun owes(uri: Uri): Boolean = read().let { all ->
+        (0 until all.length()).map(all::getJSONObject).any {
+            it.getString("uri") == uri.toString() && it.optString("spare").let { path -> path.isNotEmpty() && File(path).isFile }
+        }
+    }
+
     /** What an earlier run of the app left half done, cleaned up: one sentence for each. Asked once, it is forgotten. */
-    fun leftOver(sizeOf: (Uri) -> Long? = ::size, nameOf: (Uri) -> String? = ::name, remove: (Uri) -> Boolean = ::remove): List<String> {
+    fun leftOver(sizeOf: (Uri) -> Long? = ::size, nameOf: (Uri) -> String? = ::name, remove: (Uri) -> Boolean = ::remove,
+        openWrite: (Uri) -> java.io.OutputStream? = { resolver.openOutputStream(it, "wt") }): List<String> {
         val said = ArrayList<String>()
         val old = ArrayList<JSONObject>()
         read().let { all -> for (i in 0 until all.length()) all.getJSONObject(i).let { if (it.optString("run") != RUN) old += it } }
@@ -54,6 +71,15 @@ class ExportNote(context: Context) {
             val closed = "$name wasn't finished, because JoyBrush was closed while it was being exported."
             val folder = note.optString("folder").takeIf { it.isNotEmpty() }?.let(Uri::parse)
             val length = note.optLong("length", -1L)
+            // A file the person had there was being written over: it goes back, unless the new one had all arrived.
+            val spare = note.optString("spare").takeIf { it.isNotEmpty() }?.let(::File)?.takeIf { it.isFile }
+            if (spare != null && length >= 0 && sizeOf(uri) != length) {
+                if (ExportWrite.putBack(spare, { openWrite(uri) }, { sizeOf(uri) })) {
+                    spare.delete(); said += "$closed The file that was there has been put back. $again"; end(uri)
+                } else said += "$closed The file that was there is kept safe, and JoyBrush tries again to put it back the next time it opens."
+                continue
+            }
+            spare?.delete()
             when {
                 uri.scheme == ContentResolver.SCHEME_FILE -> { uri.path?.let { File(it).parentFile?.deleteRecursively() }; said += "$closed $again" }
                 folder != null -> said += if (remove(folder)) "$closed Its half-made folder was removed. $again" else "$closed Delete its half-made folder. $again"

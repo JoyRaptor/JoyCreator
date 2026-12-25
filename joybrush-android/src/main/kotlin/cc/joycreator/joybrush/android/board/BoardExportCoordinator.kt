@@ -262,7 +262,7 @@ class BoardExportCoordinator(private val activity: Activity,
                     require(staged.files.size == 1)
                     val made = staged.files.single().file
                     ExportWrite.write(made, { resolver.openOutputStream(uri,"wt")?.also { note?.writing(uri,made.length()) } },
-                        { ExportNote.sizeOf(resolver,uri) }, { removeChosen(resolver,uri) })
+                        { ExportNote.sizeOf(resolver,uri) }, { removeChosen(resolver,uri) }, note?.before(uri))
                 } else {
                     val parent = DocumentsContract.buildDocumentUriUsingTree(uri,DocumentsContract.getTreeDocumentId(uri))
                     val base = if(request.scene) "Play all" else AnimExport.safeBaseName(contents.doc.boards.first { it.id == request.boardId }.name)

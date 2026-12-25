@@ -31,27 +31,60 @@ object ExportWrite {
     class Before(val read: () -> InputStream?, val spare: File, val kept: (File) -> Unit = {})
 
     fun write(bytes: ByteArray, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean, before: Before? = null) =
-        copy(bytes.size.toLong(), { it.write(bytes) }, open, writtenSize, remove)
+        copy(bytes.size.toLong(), { it.write(bytes) }, open, writtenSize, remove, before)
 
     /** The same for a finished file too big to hold in memory (a layered Photoshop or OpenRaster file). */
-    fun write(finished: File, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean) =
-        copy(finished.length(), { out -> finished.inputStream().use { it.copyTo(out, 1 shl 16) } }, open, writtenSize, remove)
+    fun write(finished: File, open: () -> OutputStream?, writtenSize: () -> Long?, remove: () -> Boolean, before: Before? = null) =
+        copy(finished.length(), { out -> finished.inputStream().use { it.copyTo(out, 1 shl 16) } }, open, writtenSize, remove, before)
 
     private fun copy(length: Long, send: (OutputStream) -> Unit, open: () -> OutputStream?, writtenSize: () -> Long?,
-        remove: () -> Boolean) {
-        val out = open() ?: throw JbArchiveException("the export destination could not be opened")
+        remove: () -> Boolean, before: Before?) {
+        val old = before?.takeIf { keepAside(it, writtenSize) }
+        fun failed(why: String?): Nothing {
+            if (old == null) throw JbArchiveException(cutOff(runCatching(remove).getOrDefault(false), why))
+            val back = putBack(old.spare, open, writtenSize)
+            if (back) old.spare.delete()
+            throw JbArchiveException(
+                (if (back) "it couldn't be saved. The file that was there is still as it was"
+                else "it couldn't be saved, and the file that was there is cut off. JoyBrush kept a copy and puts it back the next time it opens") +
+                    (if (why.isNullOrBlank()) "." else ". $why"))
+        }
+        val out = open()
+        if (out == null) { old?.spare?.delete(); throw JbArchiveException("the export destination could not be opened") }
         try {
             out.use(send)
         } catch (e: Exception) {
-            val gone = runCatching(remove).getOrDefault(false)
-            throw JbArchiveException(cutOff(gone, e.message))
+            failed(e.message)
         }
         val size = runCatching(writtenSize).getOrNull()
-        if (size != null && size != length) {
-            val gone = runCatching(remove).getOrDefault(false)
-            throw JbArchiveException(cutOff(gone, "$size of $length bytes arrived"))
+        if (size != null && size != length) failed("$size of $length bytes arrived")
+        old?.spare?.delete()
+    }
+
+    /** True when something was at the place and is now held in the spare. Nothing may be written over what cannot be kept. */
+    private fun keepAside(before: Before, writtenSize: () -> Long?): Boolean {
+        try {
+            val had = (before.read() ?: throw java.io.IOException("it could not be read")).use { from ->
+                before.spare.parentFile?.mkdirs()
+                before.spare.outputStream().use { to -> from.copyTo(to, 1 shl 16).also { to.fd.sync() } }
+            }
+            if (had == 0L) { before.spare.delete(); return false }
+            before.kept(before.spare)
+            return true
+        } catch (e: Exception) {
+            before.spare.delete()
+            if (runCatching(writtenSize).getOrNull() == 0L) return false   // the empty file the save screen just made
+            throw JbArchiveException("it couldn't be saved: the file that is there could not be kept safe first, so it has not been touched" +
+                (e.message?.let { ". $it" } ?: "."))
         }
     }
+
+    /** Writes [spare] back to the place; true when all of it arrived. */
+    fun putBack(spare: File, open: () -> OutputStream?, writtenSize: () -> Long?): Boolean = runCatching {
+        (open() ?: return false).use { out -> spare.inputStream().use { it.copyTo(out, 1 shl 16) } }
+        val size = runCatching(writtenSize).getOrNull()
+        size == null || size == spare.length()
+    }.getOrDefault(false)
 
     /**
      * Makes the picture with [encode]. Android's save screen has already made an empty file under the chosen name by

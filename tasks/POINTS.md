@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 300 points**
+**Total open: 298 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 76 |
+| FadCam freedom | 75 |
 | Library/files/safety | 12 |
-| App-wide UI | 16 |
+| App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **300** |
+| **Total** | **298** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 132.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 130.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -201,7 +201,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (76)
+## FadCam freedom (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -260,7 +260,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (16)
+## App-wide UI (15)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -282,7 +282,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DOC-1b | Shared Android document drawer with strip cache (all hosts): DONE 12-11. Pixel gates (Note 9 79/80) and the real-view frame time (DocViewFrameProbe, frame metrics on a hardware view, queues 1022-1031): strips are painted and handed to the GPU on a worker, so a scroll never paints or uploads inside a frame (one 24-27 ms in-frame strip knocked every later frame to a full refresh). Note 9 1031: painted ahead 2.66-4.03 ms median, 3-8 slow frames of 452 in 4 of 6 runs (in-frame painting: 56-123 every run); the phone itself sometimes slips into that slow state (the no-drawer baseline did once) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1l | Default document looks + Obsidian CSS subset (no remote loads): DONE 12-11 (five looks seen on the Note 9, check 79; a modern community-theme layout read: hsl(var()) + calc() bases, bracketed var() fallbacks, color-mix; DocLookTest 97/0, fail-first) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | DOC-1p | Owner tries prompter, document board and Studio object | 2 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | owner |
-| DOC-1w | A Note 9 look at documents: a Hebrew page on Read and on the ticker, and the untidy ones (queue 1506 waits for the phone). Built and landed 12-24: Hebrew bullets and quote bars on the right, links from the JoyBrush board and Studio, links named for the screen reader | 1 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 
@@ -1209,3 +1208,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 FR1-intro-tap found on a fresh install: +1
 - 2026-12-24 STU-newpic closed: Start new project takes photos, alone or mixed with videos, each copied into the project. StudioNewFromPictureTest fails on the old code and passes on the cloud emulator, screens looked at; Studio suite 445/0. A JoyBrush drawing counts once it is saved as a picture file: -1
 - 2026-12-24 jb-checks: boards hunt on the cloud phone, 28 pass 0 fail (six boards, duplicate, remove, Undo, turned wide, cut short, ended mid-resize). There is no way to bring a board in from another drawing, so that was not tried
+- 2026-12-24 jb-tools DOC-1w closed: documents, Hebrew and the ticker seen right on the Note 9 (queue 1506): -1. No points: a web address typed as it is is a link; the brush import hunt (wrong endings, empty, packed and huge files, full phone, kill half way, remove a set with Undo, Find among 900) fixed what it found (emulator jb_arrive_hunt)

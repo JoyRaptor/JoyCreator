@@ -35,7 +35,7 @@ public class LogBookTest {
         setting(false);
         LogBook.on(false);
         LogBook.app = app;
-        LogBook.delete(app);
+        LogBook.delete(app, LogBook.all(app).keySet());
     }
 
     /** One of the lines the app really has (FragmentNav): of any other no word is kept. */
@@ -85,7 +85,8 @@ public class LogBookTest {
         SystemClock.sleep(2000);
         assertEquals("", LogBook.read(broken));
         assertNull(LogBook.find(broken));
-        assertFalse(LogBook.delete(broken));
+        assertTrue(LogBook.all(broken).isEmpty());
+        assertFalse(LogBook.delete(broken, LogBook.all(broken).keySet()));
         Log.w("FragmentNav", LINE + 11);               // and the app goes on
         assertTrue(Looper.getMainLooper().getThread().isAlive());
 

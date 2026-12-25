@@ -133,6 +133,74 @@ public final class StudioEveryEffectTest {
     @Test public void transitionsPictureToPicture() throws Exception { seams("picture-picture", false, false); }
     @Test public void transitionsFilmToFilm() throws Exception { seams("film-film", true, true); }
 
+    /**
+     * Blends between clips that carry something of their own: an effect, a turn, a mirror, a place on the canvas, an
+     * opacity, a fade, a crop. Through a blend each keeps it, as beside the blend (12-25: the film dropped them all for
+     * the length of every transition, and the editor kept some of the outgoing clip's and none of the incoming one's).
+     */
+    @Test public void blendsOfTreatedClips() throws Exception {
+        for (boolean onlyFilm : new boolean[]{true, false}) {
+            for (Transition.Type type : new Transition.Type[]{Transition.Type.CROSS_DISSOLVE, Transition.Type.PUSH_LEFT}) {
+                List<String> looks = new ArrayList<>(TREATED.keySet());
+                for (int from = 0; from < looks.size(); from += 4) {
+                    List<String> some = looks.subList(from, Math.min(from + 4, looks.size()));
+                    int n = some.size();
+                    List<Transition> ts = new ArrayList<>();
+                    List<String> names = new ArrayList<>();
+                    long[] times = new long[n];
+                    for (int i = 0; i < n; i++) {
+                        ts.add(new Transition(type, 600, 0));
+                        names.add(some.get(i) + "-" + type.name());
+                        times[i] = 2200L * i + 1100;   // half way of the pair's own blend
+                    }
+                    look("treated-" + (onlyFilm ? "film" : "picture") + "-" + type.ordinal() + "-" + from / 4, names,
+                            treated(ts, some, onlyFilm), treated(null, some, onlyFilm), times);
+                }
+            }
+        }
+        verdict();
+    }
+
+    private interface Treat { void to(Clip c); }
+    private static final java.util.Map<String, Treat> TREATED = new java.util.LinkedHashMap<>();
+    static {
+        TREATED.put("duotone", c -> card(c.getOrCreateFx(), "duotone"));
+        TREATED.put("tiles", c -> card(c.getOrCreateFx(), "tiles"));
+        TREATED.put("turned", c -> { if (!c.isImageClip()) c.setRotationDegrees(90); });
+        TREATED.put("mirrored", c -> { if (!c.isImageClip()) c.setFlipHorizontal(true); });
+        TREATED.put("placed", c -> {
+            c.setSpineCenter(0.35f, 0.4f);
+            c.setSpineScale(0.6f);
+            c.setSpineRotationDeg(20f);
+        });
+        TREATED.put("half-seen", c -> c.addOrUpdateOpacityKeyframe(0, 0.5f));
+        TREATED.put("faded", c -> { c.setMasterFadeInMs(700); c.setMasterFadeOutMs(700); });
+        TREATED.put("cropped", c -> { if (!c.isImageClip()) c.setCropPreset("9:16"); });
+    }
+
+    /** For each look two clips of 1400 ms wearing it, with the blend between them; hard cuts between the pairs. */
+    private FaditorProject treated(List<Transition> ts, List<String> looks, boolean onlyFilm) throws Exception {
+        FaditorProject p = new FaditorProject("TEST treated" + (ts == null ? " cut" : ""));
+        for (int i = 0; i < looks.size(); i++) {
+            Clip a = film(0, 0, 1400), b = onlyFilm ? film(1, ts == null ? 600 : 0, ts == null ? 800 : 1400)
+                    : still(art(1), ts == null ? 800 : 1400);
+            if (ts != null) {
+                TREATED.get(looks.get(i)).to(a);
+                TREATED.get(looks.get(i)).to(b);
+            }
+            p.getTimeline().addClip(a);
+            p.getTimeline().addClip(b);
+        }
+        if (ts != null) {
+            for (int i = 0; i < ts.size(); i++) {
+                ts.get(i).clipIndex = 2 * i;
+                p.getTimeline().addTransition(ts.get(i));
+            }
+        }
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
     // ── In pairs ────────────────────────────────────────────────────────────
 
     /** Two effects on one thing, one pair for each way their code can meet (PAIRS). */

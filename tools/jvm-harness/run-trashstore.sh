@@ -14,8 +14,8 @@ OUT=tools/jvm-harness/out-trashstore
 rm -rf "$OUT"; mkdir -p "$OUT"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=';';; *) SEP=':';; esac
 ARGS=$(mktemp)
-{ echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OUT"; printf -- '-cp "%s%s%s"\n' "$GSON" "$SEP" "$ANDROID_JAR"; printf -- '-sourcepath "app/src/main/java%stools/jvm-harness/stubs"
-' "$SEP"; echo "-implicit:class"; } > "$ARGS"
+{ echo "-nowarn"; echo "-encoding UTF-8"; echo "-d $OUT"; printf -- '-cp "%s%s%s"\n' "$GSON" "$SEP" "$ANDROID_JAR"; printf -- '-sourcepath "app/src/main/java%sstudiokit/src/main/java%stools/jvm-harness/stubs"
+' "$SEP" "$SEP"; echo "-implicit:class"; } > "$ARGS"
 javac @"$ARGS" app/src/main/java/com/fadcam/Constants.java app/src/main/java/com/fadcam/model/TrashItem.java \
   app/src/main/java/com/fadcam/utils/TrashStore.java tools/jvm-harness/TrashStoreTest.java || exit 1
 RUNARGS=$(mktemp)

@@ -26,6 +26,14 @@ public class TrashUndoTest {
         got = TrashUndo.added(null, a2);
         check("null before = all", got.size() == 2);
         check("null after = none", TrashUndo.added(before, null).isEmpty());
+        // Two moves one after the other, the Trash read again only after both; and a Trash that did not answer the first time.
+        TrashItem mine = t("VideoRecordings/mine.mp4", 100), next = t("VideoRecordings/next.mp4", 140), proj = t("joyfolder/p.joyproject", 150);
+        List<TrashItem> all = Arrays.asList(t("VideoRecordings/old.mp4", 10), mine, next, proj);
+        List<TrashItem> had = Arrays.asList(all.get(0));
+        check("not the next move's", TrashUndo.added(had, all, 90, 120, x -> false).equals(Arrays.asList(mine)));
+        check("not older trash, when the Trash gave no answer before", TrashUndo.added(null, all, 90, 120, x -> false).equals(Arrays.asList(mine)));
+        check("a project's copy may come after the end", TrashUndo.added(had, all, 90, 120, x -> x == proj).equals(Arrays.asList(mine, proj)));
+        check("both edges count", TrashUndo.added(null, all, 100, 140, x -> false).equals(Arrays.asList(mine, next)));
         // Recordings split by where they came from (SAF or the app's own folder).
         TrashItem saf = new TrashItem("c", "s.mp4", "s.mp4", 1, true, 1);
         TrashItem own = new TrashItem("f", "o.mp4", "o.mp4", 2, false, 1);

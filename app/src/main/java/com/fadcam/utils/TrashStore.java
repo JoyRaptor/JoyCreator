@@ -1,5 +1,7 @@
 package com.fadcam.utils;
 
+import com.fadcam.joyfolder.JoyFs;
+import com.fadcam.joyfolder.Placement;
 import com.fadcam.model.TrashItem;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
@@ -17,8 +19,13 @@ import java.io.OutputStreamWriter;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * REB-TRASH: the app's Trash on disk, with no Android in it (so it is tested on a plain JVM: tools/jvm-harness/TrashStoreTest).
@@ -155,13 +162,17 @@ public final class TrashStore {
 
     /** {@code name}, or "name (n).ext" for the first n that is free in {@code in}; past {@code limit} tries, a random name (limit 0: no limit). */
     public static String uniqueIn(File in, String name, int limit) {
-        if (!new File(in, name).exists()) return name;
+        return unique(n -> new File(in, n).exists(), name, limit);
+    }
+
+    private static String unique(Predicate<String> taken, String name, int limit) {
+        if (!taken.test(name)) return name;
         int dot = name.lastIndexOf('.');
         String base = dot > 0 && dot < name.length() - 1 ? name.substring(0, dot) : name;
         String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot) : "";
         for (int n = 1; limit <= 0 || n <= limit; n++) {
             String c = base + " (" + n + ")" + ext;
-            if (!new File(in, c).exists()) return c;
+            if (!taken.test(c)) return c;
         }
         return UUID.randomUUID() + ext;
     }
@@ -183,6 +194,7 @@ public final class TrashStore {
         } catch (IOException | RuntimeException e) {
             return false;
         }
+        to.setLastModified(src.lastModified());                          // the day it was filmed, for when it comes back
         if (to.length() == src.length() && src.delete()) return true;
         to.delete();
         return false;
@@ -280,6 +292,8 @@ public final class TrashStore {
         public final List<TrashItem> gone = new ArrayList<>();
         /** False when a file that is there would not come back, or the list would not save. */
         public boolean ok = true;
+        /** As {from, to}: each one that is back, but not under its own name in its own folder. For the person to be told. */
+        public final List<String[]> elsewhere = new ArrayList<>();
 
         public boolean all() { return ok && gone.isEmpty(); }
     }
@@ -307,7 +321,7 @@ public final class TrashStore {
                 boolean took;
                 try {
                     took = sink.take(it, fileOf(it));
-                } catch (IOException | SecurityException e) {
+                } catch (IOException | RuntimeException e) {       // a picked folder has its own ways to fail; the others' rows are still saved
                     took = false;
                 }
                 if (took) {
@@ -340,13 +354,21 @@ public final class TrashStore {
      * (a copy whose Trash original will not go still counts: the person has the file). {@code done} hears each restored file.
      */
     public static Sink intoFolder(File to, java.util.function.Consumer<File> done) {
+        return intoFolder(to, done, null);
+    }
+
+    /** As above; {@code elsewhere} (may be null) hears of a taken name ({@link Restored#elsewhere}). */
+    public static Sink intoFolder(File to, java.util.function.Consumer<File> done, List<String[]> elsewhere) {
         return (it, inTrash) -> {
             if (!to.isDirectory()) to.mkdirs();
             File out = new File(to, uniqueIn(to, it.getOriginalDisplayName(), 0));
             if (!inTrash.renameTo(out)) {
+                long filmed = inTrash.lastModified();
                 copy(new FileInputStream(inTrash), out, inTrash.length(), null);
+                out.setLastModified(filmed);
                 inTrash.delete();
             }
+            tell(elsewhere, path(new File(to, it.getOriginalDisplayName())), path(out));
             if (done != null) done.accept(out);
             return true;
         };
@@ -354,12 +376,89 @@ public final class TrashStore {
 
     /** The sink for Undo: back in the folder the item came from, or {@code fallback} when that is not a plain folder. */
     public static Sink whereItWas(File fallback) {
+        return whereItWas(fallback, null);
+    }
+
+    /** As above; {@code elsewhere} (may be null) hears of a taken name and of the other folder ({@link Restored#elsewhere}). */
+    public static Sink whereItWas(File fallback, List<String[]> elsewhere) {
         return (it, inTrash) -> {
             File was = plainFile(it.getOriginalUriString());
             File dir = was == null ? null : was.getParentFile();
             if (dir != null && !dir.isDirectory()) dir.mkdirs();
-            return intoFolder(dir != null && dir.isDirectory() ? dir : fallback, null).take(it, inTrash);
+            File to = dir != null && dir.isDirectory() ? dir : fallback;
+            return intoFolder(to, out -> tell(elsewhere, path(new File(dir == null ? to : dir, it.getOriginalDisplayName())), path(out))).take(it, inTrash);
         };
+    }
+
+    private static String path(File f) {
+        return f.getPath().replace(File.separatorChar, '/');
+    }
+
+    private static void tell(List<String[]> elsewhere, String from, String to) {
+        if (elsewhere != null && !from.equals(to)) elsewhere.add(new String[]{from, to});
+    }
+
+    /** Where in a picked folder something from another one is said to come from. */
+    private static final String ANOTHER = "another folder/";
+
+    /**
+     * The sink for a folder the person picked: back in the folder in it where it was ({@code was}: its path there, null when it came
+     * from elsewhere), or at its top. It is written beside its name first, so a phone that fills up, or an app that is stopped, leaves
+     * no half film that looks like the recording (12-25). A folder that cannot rename gets it written straight under its name.
+     */
+    public static Sink intoPicked(JoyFs fs, Function<TrashItem, String> was, List<String[]> elsewhere) {
+        return (it, inTrash) -> {
+            String own = it.getOriginalDisplayName(), rel = was.apply(it), dir = rel == null ? "" : Placement.parentOf(rel);
+            try {
+                fs.mkdirs(dir);
+            } catch (IOException | RuntimeException e) {
+                dir = "";
+            }
+            Set<String> there = new HashSet<>();                        // a.mp4 is A.mp4 on a phone or a card
+            for (JoyFs.Entry e : fs.list(dir)) there.add(e.name.toLowerCase(Locale.ROOT));
+            String name = unique(n -> there.contains(n.toLowerCase(Locale.ROOT)), own, 0);
+            String out = Placement.join(dir, name), part = out + ".joytmp";
+            write(fs, inTrash, part);
+            boolean named = false;
+            try {
+                named = fs.rename(part, name);
+            } catch (IOException | RuntimeException noRename) {
+                // told by named
+            } finally {
+                if (!named) drop(fs, part);
+            }
+            if (!named) {
+                if (fs.stat(out) != null) throw new IOException("The name was taken meanwhile: " + out);
+                write(fs, inTrash, out);
+            }
+            inTrash.delete();
+            tell(elsewhere, rel == null ? ANOTHER + own : Placement.join(Placement.parentOf(rel), own), out);
+            return true;
+        };
+    }
+
+    /** The whole of {@code from} at {@code rel}, or nothing there and the reason thrown. */
+    private static void write(JoyFs fs, File from, String rel) throws IOException {
+        boolean whole = false;
+        try {
+            try (InputStream in = new FileInputStream(from); OutputStream out = fs.create(rel)) {
+                byte[] buf = new byte[256 * 1024];
+                for (int len; (len = in.read(buf)) > 0; ) out.write(buf, 0, len);
+            }
+            JoyFs.Entry e = fs.stat(rel);
+            whole = e != null && (e.size <= 0 || e.size == from.length());  // 0: some folders do not say
+            if (!whole) throw new IOException("Not all of it was written: " + rel);
+        } finally {
+            if (!whole) drop(fs, rel);
+        }
+    }
+
+    private static void drop(JoyFs fs, String rel) {
+        try {
+            fs.delete(rel);
+        } catch (IOException | RuntimeException ignored) {
+            // the first failure is the one to report
+        }
     }
 
     /** The file a plain path or file:// link names; null for any other link. */

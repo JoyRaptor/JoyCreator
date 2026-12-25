@@ -17,9 +17,7 @@ import com.fadcam.Utils;
 import com.fadcam.model.TrashItem;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -236,7 +234,13 @@ public class TrashManager {
         if (s != null && classicEngine(context)) return classicRestore(context, s, items, RestoreDestination.INTERNAL_STORAGE);
         File inApp = folderFor(context, RestoreDestination.INTERNAL_STORAGE);
         if (s == null || inApp == null) return nothingBack();
-        return s.restoreCounted(items, TrashStore.whereItWas(inApp));
+        List<String[]> elsewhere = new ArrayList<>();
+        return told(s.restoreCounted(items, TrashStore.whereItWas(inApp, elsewhere)), elsewhere);
+    }
+
+    private static TrashStore.Restored told(TrashStore.Restored r, List<String[]> elsewhere) {
+        r.elsewhere.addAll(elsewhere);
+        return r;
     }
 
     private static TrashStore.Restored nothingBack() {
@@ -272,9 +276,13 @@ public class TrashManager {
         TrashStore s = store(context);
         if (s == null) return nothingBack();
         if (classicEngine(context)) return classicRestore(context, s, itemsToRestore, destination);
+        List<String[]> elsewhere = new ArrayList<>();
         if (destination == RestoreDestination.SAF_STORAGE) {
-            DocumentFile tree = safTree(context);
-            return tree == null ? nothingBack() : s.restoreCounted(itemsToRestore, (it, f) -> intoSaf(context, tree, it, f));
+            Uri tree = safTree(context);
+            if (tree == null) return nothingBack();
+            com.fadcam.joyfolder.android.SafJoyFs fs = new com.fadcam.joyfolder.android.SafJoyFs(context, tree);
+            return told(s.restoreCounted(itemsToRestore, TrashStore.intoPicked(fs,
+                    it -> it.getOriginalUriString() == null ? null : fs.relOf(Uri.parse(it.getOriginalUriString())), elsewhere)), elsewhere);
         }
         File to = folderFor(context, destination);
         if (to == null) return nothingBack();
@@ -282,9 +290,9 @@ public class TrashManager {
         boolean scan = destination == RestoreDestination.DOWNLOADS_FOLDER;
         TrashStore.Sink folder = TrashStore.intoFolder(to, f -> {
             if (scan) Utils.scanFileWithMediaStore(context, f.getAbsolutePath());   // so it shows in gallery apps
-        });
-        TrashStore.Sink back = TrashStore.whereItWas(to);                            // Detect's pictures go back into Detect
-        return s.restoreCounted(itemsToRestore, (it, f) -> (!scan && it.isForensicsEvidence() ? back : folder).take(it, f));
+        }, elsewhere);
+        TrashStore.Sink back = TrashStore.whereItWas(to, elsewhere);                 // Detect's pictures go back into Detect
+        return told(s.restoreCounted(itemsToRestore, (it, f) -> (!scan && it.isForensicsEvidence() ? back : folder).take(it, f)), elsewhere);
     }
 
     /** Downloads/Joy Creator/ (was Downloads/FadCam/, SHELL-44) or the app's recordings folder. */
@@ -300,7 +308,7 @@ public class TrashManager {
 
     /** The custom storage folder, when one is set, still granted for writing and there. */
     @Nullable
-    private static DocumentFile safTree(Context context) {
+    private static Uri safTree(Context context) {
         String u = SharedPreferencesManager.getInstance(context).getCustomStorageUri();
         if (u == null || u.isEmpty()) {
             FLog.e(TAG, "No custom storage folder: cannot restore there.");
@@ -315,47 +323,7 @@ public class TrashManager {
             return null;
         }
         DocumentFile d = DocumentFile.fromTreeUri(context, tree);
-        return d != null && d.exists() && d.canWrite() ? d : null;
-    }
-
-    /** Copies one Trash file into the custom storage folder under a free name, then removes the Trash copy. */
-    private static boolean intoSaf(Context context, DocumentFile tree, TrashItem it, File inTrash) throws java.io.IOException {
-        String name = freeSafName(tree, it.getOriginalDisplayName());
-        DocumentFile doc = tree.createFile(mimeOf(name), name);
-        if (doc == null) return false;
-        try (InputStream in = new FileInputStream(inTrash); OutputStream out = context.getContentResolver().openOutputStream(doc.getUri())) {
-            if (out == null) {
-                doc.delete();
-                return false;
-            }
-            byte[] buf = new byte[8192];
-            for (int len; (len = in.read(buf)) > 0; ) out.write(buf, 0, len);
-            out.flush();
-        }
-        if (!inTrash.delete()) FLog.w(TAG, "Restored, but the Trash copy would not delete: " + inTrash.getName());
-        return true;
-    }
-
-    private static String freeSafName(DocumentFile dir, String name) {
-        if (dir.findFile(name) == null) return name;
-        int dot = name.lastIndexOf('.');
-        String base = dot > 0 && dot < name.length() - 1 ? name.substring(0, dot) : name;
-        String ext = dot > 0 && dot < name.length() - 1 ? name.substring(dot) : "";
-        for (int n = 1; n <= 1000; n++) {
-            String c = base + " (" + n + ")" + ext;
-            if (dir.findFile(c) == null) return c;
-        }
-        return java.util.UUID.randomUUID() + ext;
-    }
-
-    private static String mimeOf(String name) {
-        String l = name == null ? "" : name.toLowerCase(java.util.Locale.ROOT);
-        if (l.endsWith(".mkv")) return "video/x-matroska";
-        if (l.endsWith(".webm")) return "video/webm";
-        if (l.endsWith(".3gp")) return "video/3gpp";
-        if (l.endsWith(".avi")) return "video/x-msvideo";
-        if (l.endsWith(".mov")) return "video/quicktime";
-        return "video/mp4";
+        return d != null && d.exists() && d.canWrite() ? tree : null;
     }
 
     /** Downloads and the app folder always; the custom storage folder when any of these came from it. */

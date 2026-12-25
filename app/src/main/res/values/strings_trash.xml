@@ -98,6 +98,10 @@
         <item quantity="one">Its folder couldn\'t be made again, so it is at the top of your Joy Creator folder.</item>
         <item quantity="other">%1$d are at the top of your Joy Creator folder, because their own folder couldn\'t be made again.</item>
     </plurals>
+    <plurals name="trash_back_top_outside">
+        <item quantity="one">Its old folder can\'t be reached, so it is at the top of your recordings folder.</item>
+        <item quantity="other">%1$d are at the top of your recordings folder, because their old folder can\'t be reached.</item>
+    </plurals>
     <!-- Restore found no file for an entry (removed outside the app) -->
     <plurals name="trash_gone_title">
         <item quantity="one">The file is gone</item>

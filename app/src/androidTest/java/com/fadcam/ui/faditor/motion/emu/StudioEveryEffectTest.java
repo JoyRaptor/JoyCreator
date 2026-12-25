@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class StudioEveryEffectTest {
     private static final int BATCH = 6, CW = 320, CH = 180;
     private static final long SLOT = 1000, AT = 500;
-    private static final double APART = 0.005, OFF = 4;
+    private static final double APART = 0.005, OFF = 5;
     /** A video or title drawn small lands on other pixels in the preview than in the film: its edges differ a little. */
     private static final double APART_SMALL = 0.02;
 

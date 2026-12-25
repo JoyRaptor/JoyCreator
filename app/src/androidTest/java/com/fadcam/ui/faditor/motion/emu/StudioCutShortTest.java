@@ -61,6 +61,15 @@ public final class StudioCutShortTest {
     private void walk(String called, int how) throws Exception {
         name = called;
         p = StudioMessyFilmTest.film(false, false);
+        // Cells of three pictures, one after the other: a sprite whose length is its speed.
+        com.fadcam.ui.faditor.sprite.SpriteSheet sheet = new com.fadcam.ui.faditor.sprite.SpriteSheet("cells", "cells", p.getTimeline().getClip(0).getSourceUri().toString());
+        sheet.setGrid(3, 1);
+        p.getSpriteSheets().add(sheet);
+        com.fadcam.ui.faditor.sprite.SpriteOverlayItem cells = com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create(sheet.getId());
+        cells.setLayerId(p.getTimeline().createLayerTrack(com.fadcam.ui.faditor.layers.TrackKind.SPRITE, "Sprite"));
+        cells.setTimeRange(8500, 11_500);
+        p.getTimeline().addSpriteOverlay(cells);
+        String effect = p.getTimeline().getAdjustmentLayers().get(1).getId();
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             a = activity(sc);
             onMain(() -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
@@ -75,6 +84,11 @@ public final class StudioCutShortTest {
             cut(sc, how, "trimming a clip's start", film, start, 45, 0, true);
             cut(sc, how, "trimming a title", title, 9500, -30, 0, false);
             cut(sc, how, "trimming a sound", voice, 10_000, -40, 0, false);
+            trim(sc, how, "trimming an effect", effect, 12_000, -40, false);
+            trim(sc, how, "trimming an effect's start", effect, 9000, 40, true);
+            trim(sc, how, "pulling an effect's start out", effect, 9000, -30, true);
+            trim(sc, how, "trimming a sprite", cells.getId(), 11_500, -40, false);
+            trim(sc, how, "trimming a sprite's start", cells.getId(), 8500, 40, true);
             hold(sc, how, "moving a title", title, 8200, 60, 0);
             hold(sc, how, "moving a title to another lane", title, 8200, 20, -46);
             hold(sc, how, "moving a layer", layer, 12_500, -60, 0);
@@ -95,6 +109,16 @@ public final class StudioCutShortTest {
         seek(headMs);
         RectF b = bar(id);
         go(sc, how, what, onScreen(left ? b.left + 5 * d : b.right - 5 * d, b.centerY()), dx, dy, 60);
+    }
+
+    /** As {@link #cut}, of an effect or a sprite; while it is held it has another length. */
+    private void trim(ActivityScenario<FaditorEditorActivity> sc, int how, String what, String id, long headMs, float dx, boolean left) throws Exception {
+        onMain(() -> { clear(); choose(id); });
+        seek(headMs);
+        RectF b = bar(id);
+        float width = b.width();
+        go(sc, how, what, onScreen(left ? b.left + 5 * d : b.right - 5 * d, b.centerY()), new float[][]{{dx, 0}}, 60,
+                () -> check(what + ": it is being trimmed", Math.abs(barNow(id).width() - width) > 10 * d, width + " to " + barNow(id).width()), null, false);
     }
 
     /** Held first, as one takes hold of a thing to move it. */
@@ -286,18 +310,23 @@ public final class StudioCutShortTest {
     @SuppressWarnings("unchecked")
     private RectF bar(String id) {
         RectF[] r = new RectF[1];
-        onMain(() -> {
-            boolean snd = false;
-            for (AudioClip c : timeline(a).getAudioClips()) snd |= id.equals(c.getId());
-            if (snd) { r[0] = ((Function<String, RectF>) field(t, "soundBody")).apply(id); return; }
-            try {
-                Method m = EditorTimelineView.class.getDeclaredMethod("barOf", String.class);
-                m.setAccessible(true);
-                r[0] = (RectF) m.invoke(t, id);
-            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
-        });
-        if (r[0] == null) throw new AssertionError(name + ": " + id + " has no bar on the timeline");
-        return new RectF(r[0]);
+        onMain(() -> r[0] = barNow(id));
+        return r[0];
+    }
+
+    /** On the app's own thread. */
+    private RectF barNow(String id) {
+        RectF r;
+        boolean snd = false;
+        for (AudioClip c : timeline(a).getAudioClips()) snd |= id.equals(c.getId());
+        if (snd) r = ((Function<String, RectF>) field(t, "soundBody")).apply(id);
+        else try {
+            Method m = EditorTimelineView.class.getDeclaredMethod("barOf", String.class);
+            m.setAccessible(true);
+            r = (RectF) m.invoke(t, id);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        if (r == null) throw new AssertionError(name + ": " + id + " has no bar on the timeline");
+        return new RectF(r);
     }
 
     private float[] onScreen(float contentX, float y) {

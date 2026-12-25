@@ -26,6 +26,7 @@ public final class SlideLossTest {
         lowMemory();
         cards();
         changed();
+        shows();
         asks();
         draws();
         System.out.println("SlideLossTest: " + ok + " passed, " + bad + " failed");
@@ -88,6 +89,24 @@ public final class SlideLossTest {
         f.setLastModified(1_000_000_060_000L);
         check("changed by the person: a clean sheet", false, was.equals(PageLoss.key(f)));
         check("no file", "", PageLoss.key(null));
+        f.delete();
+    }
+
+    private static void shows() throws Exception {
+        PageLoss p = new PageLoss();
+        File f = File.createTempFile("card", ".html");
+        check("a card with its page", PageLoss.Show.PAGE, p.show(f, T));
+        p.goesOn(PageLoss.key(f), T, true);
+        p.goesOn(PageLoss.key(f), T + 1000, true);
+        check("it crashed twice: couldn't be drawn, try again", PageLoss.Show.STOPPED, p.show(f, T + 1000));
+        f.delete();
+        check("no page file: that is what is said, and there is nothing to try", PageLoss.Show.MISSING, p.show(f, T + 1000));
+        check("nor for a card that names none", PageLoss.Show.MISSING, p.show(new File(""), T));
+        check("a folder is no page", PageLoss.Show.MISSING, p.show(new File(System.getProperty("java.io.tmpdir")), T));
+        PageLoss q = new PageLoss();
+        check("gone", PageLoss.Show.MISSING, q.show(f, T));
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(1); }
+        check("the file is back: so is the card", PageLoss.Show.PAGE, q.show(f, T));
         f.delete();
     }
 

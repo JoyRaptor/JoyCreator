@@ -213,6 +213,37 @@ public final class SlideViewSurvivesTest {
         assertTrue("and seen: " + count(b, GREEN), count(b, GREEN) > 20_000);
     }
 
+    /** The card's page file is gone: it says so, with nothing to try, and is back by itself once the file is. */
+    @Test public void aCardWhosePageIsMissingSaysSo() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("TEST card without its page");
+        File film = new File(app.getCacheDir(), "TEST_survives.mp4"), dir = new ProjectStorage(app).projectDir(p.getId());
+        MotionFootageTransitionTest.film(film, 640, 360, 90);
+        Clip c = new Clip(Uri.fromFile(film), 3000);
+        c.setOutPointMs(3000);
+        p.getTimeline().addClip(c);
+        p.setCanvasPreset("9_16");
+        p.getTimeline().addTextOverlay(card(dir, 3000));
+        assertTrue(new ProjectStorage(app).save(p));
+        assertTrue(new File(dir, "slides/survives.html").delete());
+        app.startActivity(new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        assertTrue("it says so", until(120, () -> cardNow() != null && cardNow().isMissing()));
+        editor = editorInFront();
+        saysMissing(cardNow(), "9-no-page");
+        card(dir, 3000);
+        assertTrue("the page is there again: so is the card, by itself", until(60, () -> !cardNow().isMissing() && isReady(cardNow())));
+        assertTrue("and seen", count(shot("10-page-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
+    }
+
+    private static void saysMissing(GeneratedSlideView v, String name) throws Exception {
+        assertTrue("it says so", v.isMissing());
+        assertTrue("no button that can't help", button(v) == null);
+        wordsAreWhole(v);
+        Bitmap b = shot(name, s -> count(s, GREEN) < 2_000);
+        assertTrue("no other card in its place: " + count(b, GREEN), count(b, GREEN) < 2_000);
+    }
+
     // ---- the pieces, also for SlideFilmSurvivesTest
 
     /** A card that fills the picture: green, a red box, and a word that moves with the time. */

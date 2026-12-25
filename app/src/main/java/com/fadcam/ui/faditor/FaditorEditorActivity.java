@@ -6643,21 +6643,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             relinkPendingIndex = entry.timelineIndex;
             audioPickerLauncher.launch(openDocumentIntent("*/*"));
         } else {
-            VideoSourceBottomSheet vs = new VideoSourceBottomSheet();
-            vs.setLookingFor(entry.displayName);
-            vs.setCallback(new VideoSourceBottomSheet.Callback() {
+            com.fadcam.ui.library.FilmSheet.toFind(entry.displayName).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
                 @Override
-                public void onRecordingSelected(@NonNull Uri videoUri) {
+                public void film(@NonNull Uri videoUri) {
                     confirmAndRelink(entry, videoUri);
                 }
 
                 @Override
-                public void onBrowseDevice() {
+                public void fromThePhone() {
                     relinkPendingIndex = entry.timelineIndex;
                     videoPickerLauncher.launch(openDocumentIntent("video/*"));
                 }
-            });
-            vs.show(getSupportFragmentManager(), "relink_pick");
+            }).show(getSupportFragmentManager(), "relink_pick");
         }
     }
 
@@ -58313,21 +58310,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onOverlayVideoSelected() {
                 // M-COMP-2b: pick a source for the floating PiP layer — same
                 // FadCam-recordings-first source sheet the master video path uses.
-                VideoSourceBottomSheet vs = new VideoSourceBottomSheet();
-                vs.setAddTitle(getString(R.string.add_video_overlay_title));
-                vs.setCallback(new VideoSourceBottomSheet.Callback() {
+                com.fadcam.ui.library.FilmSheet.toAdd(getString(R.string.add_video_overlay_title)).tell(new com.fadcam.ui.library.FilmSheet.Chosen() {
                     @Override
-                    public void onRecordingSelected(@NonNull Uri videoUri) {
+                    public void film(@NonNull Uri videoUri) {
                         onOverlayVideoPicked(videoUri);
                     }
 
                     @Override
-                    public void onBrowseDevice() {
+                    public void fromThePhone() {
                         overlayVideoPickerPending = true;
                         videoPickerLauncher.launch(openDocumentIntent("video/*"));
                     }
-                });
-                vs.show(getSupportFragmentManager(), "pipVideoSource");
+                }).show(getSupportFragmentManager(), "pipVideoSource");
             }
 
             @Override

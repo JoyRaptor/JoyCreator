@@ -1692,12 +1692,8 @@
 <string name="faditor_browse_device">Cihazda Gözat</string>
 <string name="faditor_no_recordings">Henüz kayıt bulunamadı. Videolarınızı burada görmek için Joy Creator ile kayda başlayın.</string>
 <string name="faditor_video_count">%1$d video</string>
-<string name="faditor_fadcam_source">Joy Creator</string>
-<string name="faditor_fadrec_source">Ekran</string>
 <string name="faditor_browse_device_desc">Cihazınızdan herhangi bir video seçin</string>
-<string name="faditor_scanning">Kayıtlar taranıyor…</string>
 <string name="faditor_source_chooser_desc">Galerinizden bir video seçin veya Joy Creator kayıtlarınızdan birini seçin</string>
-<string name="faditor_recordings_helper">Aktif depolama konumunuzdan Joy Creator ile kaydedilmiş videolar</string>
 <string name="label_recommended">(Önerilen)</string>
 <string name="universal_back">Geri</string>
 <string name="audio_bitrate_recommended_line">Önerilen: 192000 bps</string>

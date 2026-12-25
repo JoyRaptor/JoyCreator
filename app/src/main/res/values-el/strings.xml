@@ -1074,12 +1074,8 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="faditor_browse_device">Περιήγηση Συσκευής</string>
     <string name="faditor_no_recordings">Δεν βρέθηκαν ακόμα εγγραφές.</string>
     <string name="faditor_video_count">%1$d βίντεο</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Οθόνη</string>
     <string name="faditor_browse_device_desc">Επιλέξτε οποιοδήποτε βίντεο από τη συσκευή σας</string>
-    <string name="faditor_scanning">Σάρωση εγγραφών…</string>
     <string name="faditor_source_chooser_desc">Επιλέξτε ένα βίντεο από τη συλλογή σας ή από τις εγγραφές Joy Creator</string>
-    <string name="faditor_recordings_helper">Βίντεο που καταγράφηκαν με το Joy Creator</string>
     <string name="setting_audio_title">Εγγραφή Ήχου</string>
     <string name="note_audio">Ενεργοποίηση ή απενεργοποίηση εγγραφής ήχου στα βίντεο.\n(Προεπιλογή: Ενεργό)</string>
     <string name="button_audio_settings">Ρυθμίσεις Ήχου</string>

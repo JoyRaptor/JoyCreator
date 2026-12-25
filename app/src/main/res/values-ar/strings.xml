@@ -2226,17 +2226,13 @@
 
     <string name="faditor_video_count">%1$d فيديو</string>
 
-    <string name="faditor_fadcam_source">Joy Creator</string>
 
-    <string name="faditor_fadrec_source">الشاشة</string>
 
     <string name="faditor_browse_device_desc">اختر أي فيديو من جهازك</string>
 
-    <string name="faditor_scanning">جارٍ مسح التسجيلات…</string>
 
     <string name="faditor_source_chooser_desc">اختر فيديو من معرضك أو اختر واحدًا من تسجيلات Joy Creator</string>
 
-    <string name="faditor_recordings_helper">فيديوهات مسجلة بـ Joy Creator من موقع التخزين النشط</string>
 
     <string name="helper_record_audio">تبديل التقاط صوت الميكروفون في الفيديوهات.</string>
 

@@ -1396,8 +1396,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="faditor_export_success">Video erfolgreich exportiert</string>
     <string name="faditor_exporting">Exportiere…</string>
     <string name="faditor_exporting_percent">Exportiere… %1$d%%</string>
-    <string name="faditor_fadcam_source">Joy Creator</string>
-    <string name="faditor_fadrec_source">Bildschirm</string>
     <string name="faditor_feature_convert">Intelligente Konvertierung</string>
     <string name="faditor_feature_convert_desc">Konvertiert absturzsichere Aufnahmen automatisch in suchbares MP4 für reibungslose Wiedergabe überall</string>
     <string name="faditor_feature_export">Schnellexport</string>
@@ -1430,11 +1428,9 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="faditor_no_recordings">Noch keine Aufnahmen gefunden. Starte eine Aufnahme mit Joy Creator, um deine Videos hier zu sehen.</string>
     <string name="faditor_play_pause">Abspielen oder pausieren</string>
     <string name="faditor_recent_projects">Letzte Projekte</string>
-    <string name="faditor_recordings_helper">Mit Joy Creator aufgenommene Videos von deinem aktiven Speicherort</string>
     <string name="faditor_redo">Wiederholen</string>
     <string name="faditor_remuxing">Optimiere für Vorschau…</string>
     <string name="faditor_remuxing_percent">Optimiere… %1$ds verarbeitet</string>
-    <string name="faditor_scanning">Durchsuche Aufnahmen…</string>
     <string name="faditor_segment_deleted">Segment gelöscht</string>
     <string name="faditor_segment_duplicated">Segment dupliziert</string>
     <string name="faditor_select_items">Elemente auswählen</string>

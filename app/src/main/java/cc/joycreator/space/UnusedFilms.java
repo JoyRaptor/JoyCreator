@@ -84,12 +84,7 @@ final class UnusedFilms {
             tell.run();
         });
         // The buttons stand above the list: under thirty films nobody would find them.
-        LinearLayout two = new LinearLayout(c);
-        two.addView(go);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(SheetKit.dp(c, 8));
-        two.addView(every, lp);
-        b.put(two);
+        b.put(SpaceLook.pair(c, go, every));
         b.put(list);
         tell.run();
     }

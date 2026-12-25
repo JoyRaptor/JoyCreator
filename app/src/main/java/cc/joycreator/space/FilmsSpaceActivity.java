@@ -137,6 +137,7 @@ public final class FilmsSpaceActivity extends AppCompatActivity implements Overl
         } else {
             look.promise(getString(stays ? R.string.space_page_stays : R.string.space_page_goes), !stays);
         }
+        page.snug();
         page.refresh();
     }
 
@@ -179,20 +180,15 @@ public final class FilmsSpaceActivity extends AppCompatActivity implements Overl
 
     private void folder(Body b, String where) {
         b.say(where);
-        LinearLayout two = new LinearLayout(this);
         View change = SheetKit.pillButton(this, getString(R.string.space_page_folder), false, v -> startActivity(JoyFolderSetupActivity.intent(this)));
         change.setId(R.id.space_page_change);
-        two.addView(change);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(SheetKit.dp(this, 8));
         Uri home = JoyFolderHome.treeUri(this);
         boolean athome = home != null && home.toString().equals(builtFor);
         View other = athome || home == null
                 ? SheetKit.pillButton(this, getString(R.string.space_page_elsewhere), false, v -> pick())
                 : SheetKit.pillButton(this, getString(R.string.space_page_back_home), false, v -> filmsTo(home));
         other.setId(R.id.space_page_elsewhere);
-        two.addView(other, lp);
-        b.put(two);
+        b.put(SpaceLook.pair(this, change, other));
         b.say(getString(athome || home == null ? R.string.space_page_elsewhere_say : R.string.space_page_back_home_say));
     }
 
@@ -215,20 +211,15 @@ public final class FilmsSpaceActivity extends AppCompatActivity implements Overl
     private void trash(Body b) {
         if (facts == null) return;
         b.say(getResources().getQuantityString(R.plurals.space_page_trash_say, facts.inTrash, facts.inTrash));
-        LinearLayout two = new LinearLayout(this);
         View look = SheetKit.pillButton(this, getString(R.string.space_page_look), false, v -> RecentlyDeletedFragment.open(this));
         look.setId(R.id.space_page_look);
-        two.addView(look);
         View go = SheetKit.pillButton(this, getString(R.string.space_page_empty), true, v -> TrashRoom.empty(this, facts.inTrash, said -> {
             JoyToast.done(this, said, JoyToast.LENGTH_LONG).show();
             page.open(null);
             measure();
         }));
         go.setId(R.id.space_page_empty_now);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMarginStart(SheetKit.dp(this, 8));
-        two.addView(go, lp);
-        b.put(two);
+        b.put(SpaceLook.pair(this, look, go));
     }
 
     private void previews(Body b) {

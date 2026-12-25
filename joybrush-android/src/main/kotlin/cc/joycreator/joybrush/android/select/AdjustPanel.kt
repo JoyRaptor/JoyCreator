@@ -24,6 +24,8 @@ class AdjustPanel(
     private val commit: (ColourAdjust) -> Unit,
     /** Put the paint back as it was (no history). */
     private val restore: () -> Unit,
+    /** DAY-10: paint is selected, so it can be blurred and sharpened too. */
+    paint: Boolean = false,
 ) : LinearLayout(kit.context) {
 
     private class Slider(val name: String, val label: String, val max: Int, val start: Int, val apply: (ColourAdjust, Int) -> ColourAdjust)
@@ -48,7 +50,15 @@ class AdjustPanel(
             Slider("Temperature", "Temperature: warmer (more orange) to the right, cooler (more blue) to the left", 200, 100) { a, p -> a.copy(temperature = (p - 100) / 100f) },
             Slider("Tint", "Tint: greener to the right, more magenta to the left", 200, 100) { a, p -> a.copy(tint = (p - 100) / 100f) },
         ))
+        if (paint) section("Focus (shows when you let go)", listOf(
+            Slider("Blur", "Blur: softer the further right; shows when you let go", 100, 0) { a, p -> a.copy(blur = reach(p)) },
+            Slider("Sharpen", "Sharpen: crisper the further right; shows when you let go", 100, 0) { a, p -> a.copy(sharpen = p / 50f) },
+            Slider("Soft edge", "Soft edge: the edge fades inward, further the further right; shows when you let go", 100, 0) { a, p -> a.copy(softEdge = reach(p)) },
+        ))
     }
+
+    /** Fine steps at the left, up to the longest at the right. */
+    private fun reach(p: Int): Int = if (p == 0) 0 else 1 + Math.round(p * p / 10_000f * (cc.joycreator.joybrush.core.select.PaintFocus.MOST - 1))
 
     /** Midtones: the middle of the slider is 1; the ends are gamma 1/3 and 3. */
     private fun midtones(p: Int): Float = Math.pow(3.0, (p - 100) / 100.0).toFloat()

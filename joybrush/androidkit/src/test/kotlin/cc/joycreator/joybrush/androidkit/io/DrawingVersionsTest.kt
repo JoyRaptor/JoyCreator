@@ -12,7 +12,15 @@ class DrawingVersionsTest {
     private val drawing = File(folder, "current.joybrush")
     private val minute = 60_000L
 
-    private fun saved(at: Long, content: Int) = drawing.apply { writeBytes(ByteArray(100) { content.toByte() }); setLastModified(at) }
+    /** A whole saved file (a zip with its end), the same length whatever the content. */
+    private fun whole(content: Int): ByteArray = java.io.ByteArrayOutputStream().also { out ->
+        java.util.zip.ZipOutputStream(out).use { zip ->
+            zip.setLevel(java.util.zip.Deflater.NO_COMPRESSION)
+            zip.putNextEntry(java.util.zip.ZipEntry("document.json").apply { time = 0 })
+            zip.write(ByteArray(100) { content.toByte() })
+        }
+    }.toByteArray()
+    private fun saved(at: Long, content: Int) = drawing.apply { writeBytes(whole(content)); setLastModified(at) }
     private fun kept() = DrawingHistory.list(DrawingVersions.directory(drawing))
 
     @Test fun aVersionIsKeptEveryTenMinutesOfWorkAndTheOldestGo() {
@@ -22,7 +30,7 @@ class DrawingVersionsTest {
         for (i in 1..12) DrawingVersions.keep(saved(start + i * 11 * minute, i + 1))
         assertEquals(DrawingVersions.KEEP, kept().size)
         assertEquals(start + 12 * 11 * minute, DrawingVersions.timeOf(kept().first()))
-        assertContentEquals(ByteArray(100) { 13 }, kept().first().readBytes())
+        assertContentEquals(whole(13), kept().first().readBytes())
     }
 
     @Test fun theSameWorkIsNotKeptTwiceAndAnEmptyOrMissingFileNever() {
@@ -34,6 +42,17 @@ class DrawingVersionsTest {
         drawing.delete()
         assertNull(DrawingVersions.keep(drawing, gapMs = 0))
         assertEquals(1, kept().size)
+    }
+
+    /** A cut-off file kept as a version would push out a good one and then not open. */
+    @Test fun aCutOffDrawingTakesNoPlaceAmongTheVersions() {
+        val start = 1_700_000_000_000L
+        for (i in 1..DrawingVersions.KEEP) DrawingVersions.keep(saved(start + i * 11 * minute, i))
+        val good = kept().map { it.name }
+        drawing.writeBytes(whole(99).copyOf(60))
+        drawing.setLastModified(start + 1000 * minute)
+        assertNull(DrawingVersions.keep(drawing, gapMs = 0))
+        assertEquals(good, kept().map { it.name })
     }
 
     @Test fun aVersionKeepsTheDrawingsPictureAsItWas() {

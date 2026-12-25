@@ -60,6 +60,9 @@ public final class StudioMessyExportTest {
     /** Filmed with its own clicks at 1 s and 3 s, played at a quarter and at four times the speed; then a clip at 1x that clicks. */
     @Test public void ownSoundVerySlow() throws Exception { ownClicks(0.25f, 4000, 12_000, 17_000); }
     @Test public void ownSoundFast() throws Exception { ownClicks(4f, 250, 750, 2000); }
+    @Test public void ownSoundFastAgain() throws Exception { ownClicks(4f, 250, 750, 2000); }
+    @Test public void ownSoundFastOnceMore() throws Exception { ownClicks(4f, 250, 750, 2000); }
+    @Test public void ownSoundThreeTimes() throws Exception { ownClicks(3f, 333, 1000, 2333); }
     /** At 10x a click is 4 ms long, too short to count on: only the clip after it. */
     @Test public void soundAfterTenTimes() throws Exception { ownClicks(10f, 1400); }
 
@@ -142,6 +145,13 @@ public final class StudioMessyExportTest {
         o.setTimeRange(tl.getClipStartMs(1), tl.getClipStartMs(2) + 1000);
         o.setLayerId("words");
         tl.addTextOverlay(o);
+        // The preview this test reads is only there while an effect is in the film.
+        com.fadcam.ui.faditor.model.AdjustmentLayer all = new com.fadcam.ui.faditor.model.AdjustmentLayer();
+        all.setLayerId("all");
+        all.setStartMs(0);
+        all.setDurationMs(tl.getTotalDurationMs());
+        all.getFx().add("invert");
+        tl.addAdjustmentLayer(all);
         java.io.File dir = MotionEmu.dir("speeds-" + overlap), out = KeyframesFilmTest.export(app, p);
         android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
         java.util.List<String> bad = new ArrayList<>();
@@ -150,9 +160,14 @@ public final class StudioMessyExportTest {
             long is = length(out), total = tl.getTotalDurationMs();
             MotionEmu.log("INFO  speeds " + overlap + ": film " + is + " ms, timeline " + total);
             if (overlap && Math.abs(is - total) > 150) bad.add("film " + is + " ms, timeline " + total);
-            long[] at = {900, 3000, tl.getClipStartMs(1) + 100, tl.getClipStartMs(1) + 300, tl.getClipStartMs(2) + 700, tl.getClipStartMs(2) + 2500, tl.getClipStartMs(3) + 600};
+            // Clips side by side: the film is shorter by each blend, so what comes after one is that much earlier in it. The fast
+            // clip is nearly all blend there, and has no moment of its own to compare.
+            long second = tl.getClipStartMs(1), third = tl.getClipStartMs(2), fourth = tl.getClipStartMs(3);
+            long[] at = overlap ? new long[]{900, 3000, second + 100, second + 300, third + 700, third + 2500, fourth + 600}
+                    : new long[]{900, 3000, third + 700, third + 2500, fourth + 600};
             for (long ms : at) {
-                android.graphics.Bitmap f = r.getFrameAtTime((ms + (overlap ? 0 : is - total)) * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
+                long earlier = overlap || ms < second ? 0 : total - is - (ms < fourth ? 400 : 0);
+                android.graphics.Bitmap f = r.getFrameAtTime((ms - earlier) * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
                 if (f == null) { bad.add("no frame at " + ms); continue; }
                 f = MotionOrderParityTest.small(f);
                 android.graphics.Bitmap v = MotionOrderParityTest.pausedPreview(app, p, ms);

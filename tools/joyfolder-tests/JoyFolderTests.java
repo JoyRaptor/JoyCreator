@@ -1547,6 +1547,15 @@ public final class JoyFolderTests {
         }
         check(why != null && why.contains("part of it"), "says only part came: " + why);
         eq(1, filesIn(fs));
+        // the same for a large one, whose middle and end are looked at first (emulator 51785276027: "File ended early")
+        why = null;
+        try {
+            shareIn(jf, "Half film.mp4", null, 500_000, fileOf(100_000, 4));
+        } catch (IOException e) {
+            why = SpaceErrors.plain(e);
+        }
+        check(why != null && why.contains("part of it"), "a large one too: " + why);
+        eq(1, filesIn(fs));
         // an original that is to be removed goes only for a copy of exactly the size it said
         boolean threw = false;
         try {
@@ -1614,9 +1623,10 @@ public final class JoyFolderTests {
         }
         // the app closed the pipe under us, or the card can't hold it: no system words
         for (String m : new String[]{"read failed: EIO (I/O error)", "write failed: EPIPE (Broken pipe)", "write failed: EFBIG (File too large)",
-                "Remote side detected error: permission taken back"}) {
+                "Remote side detected error: permission taken back",
+                "Remote error: permission taken back", "Remote side is dead"}) {
             String said = SpaceErrors.plain(new IOException(m));
-            check(!said.contains("failed: E") && !said.contains("Remote side"), "no system words: " + said);
+            check(!said.contains("failed: E") && !said.contains("Remote "), "no system words: " + said);
         }
     }
 

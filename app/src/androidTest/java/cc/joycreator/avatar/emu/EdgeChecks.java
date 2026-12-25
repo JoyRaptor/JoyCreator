@@ -65,6 +65,7 @@ abstract class EdgeChecks {
 
     /** Half the pixels, the same layout: the cloud emulator draws these rooms in software, and at full size nothing answered in time. */
     static void half() {
+        if (!emulator()) return;   // a phone's own size is its owner's setting: never touched
         shell("wm size " + halfOf("wm size"));
         shell("wm density " + halfOf("wm density"));
         Emu.sleep(3000);
@@ -72,6 +73,7 @@ abstract class EdgeChecks {
 
     @org.junit.After
     public void full() {
+        if (!emulator()) return;
         shell("wm size reset");
         shell("wm density reset");
     }

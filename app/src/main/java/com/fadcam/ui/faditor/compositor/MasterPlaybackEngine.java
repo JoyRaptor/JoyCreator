@@ -241,6 +241,8 @@ public class MasterPlaybackEngine {
      * room restarts at each cut. Export is exact per clip.</p>
      */
     @Nullable private com.fadcam.ui.faditor.audio.fx.AudioFxCardChain spineCards;
+    /** Debug builds' sound proof only: a last processor that writes down what the film's own sound plays. Null in every other run. */
+    @Nullable public static volatile java.util.function.Supplier<androidx.media3.common.audio.AudioProcessor> debugTail;
     /** AUD-1b: the playing clip's pan and channel choice, after the cards ({@link #refreshAudioPan}). */
     @NonNull private final PreviewPan spinePan = new PreviewPan();
     /** Clips by timeline index, for {@link #syncSpineCards}. */
@@ -706,6 +708,11 @@ public class MasterPlaybackEngine {
                                         : null,
                                 cards, spinePan.processor(), new com.fadcam.ui.faditor.audio.fx.SoundLayerChain(
                                         com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::beneathAll, com.fadcam.ui.faditor.audio.bus.SoundLayers.Preview::playhead));
+                final java.util.function.Supplier<androidx.media3.common.audio.AudioProcessor> tail = debugTail;
+                if (tail != null) {
+                    processors = java.util.Arrays.copyOf(processors, processors.length + 1);
+                    processors[processors.length - 1] = tail.get();
+                }
                 return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(enableFloatOutput)
                         .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)

@@ -1144,7 +1144,7 @@ public class VideoPlayerActivity extends AppCompatActivity {
     private void initializePlayer(Uri videoUri) {
         try {
             // VLC-like fMP4 seeking is now handled automatically by PlayerHolder
-            // using SeekableFragmentedMp4MediaSourceFactory (no remuxing needed)
+            // using RawFilm (no remuxing needed)
             // The factory pre-scans fMP4 files to build a fragment index for seeking
             actualPlaybackUri = videoUri;
 

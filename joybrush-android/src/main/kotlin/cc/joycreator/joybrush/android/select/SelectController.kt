@@ -594,7 +594,7 @@ class SelectController(
                 switchBend()
             }
         }
-        if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth") { showAdjust(anchor) }
+        if (host.canAdjustColour) item(JbIcon.ADJUST, "Adjust colour", "Adjust colour: hue, saturation, brightness, contrast, levels and warmth" + if (s is SelectionState.Pixels) "; blur, sharpen and soft edge" else "") { showAdjust(anchor) }
         if (s is SelectionState.Pixels && tool.canTransform && host is CanvasSelectionHost && inkLook.available) {
             item(JbIcon.TEXT, kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu),
                 kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_menu_label)) { dressPaint() }
@@ -1004,6 +1004,7 @@ class SelectController(
                 owner = tool.selection
             },
             restore = { host.adjust(cc.joycreator.joybrush.core.select.ColourAdjust.NEUTRAL, done = true) },
+            paint = tool.selection is SelectionState.Pixels,
         )
         val scroll = SelectMenuScrollView(kit.context, panel) { popovers.topInsetPx + kit.dpi(12f) }
         popovers.show(scroll, anchor, Popovers.Side.BELOW, widthDp = 260f, onClosed = panel::cancelPreview)

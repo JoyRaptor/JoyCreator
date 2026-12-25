@@ -33,8 +33,12 @@ data class ColourAdjust(
     val white: Float = 1f,
     /** Levels midtones: 1 = as is, > 1 lighter, < 1 darker. */
     val gamma: Float = 1f,
+    /** DAY-10, paint only ([PaintFocus]), first of all; not in [vector]: there is no live preview of these. */
+    val blur: Int = 0,
+    val sharpen: Float = 0f,
+    val softEdge: Int = 0,
 ) {
-    val finite: Boolean get() = vector().all { it.isFinite() }
+    val finite: Boolean get() = vector().all { it.isFinite() } && sharpen.isFinite()
 
     val isNeutral: Boolean get() = this == NEUTRAL || !finite
 
@@ -78,6 +82,11 @@ data class ColourAdjust(
      */
     fun tiles(tiles: Map<Long, ByteArray>): Map<Long, ByteArray> {
         if (isNeutral) return tiles.mapValues { it.value.copyOf() }
+        if (blur > 0 || sharpen > 0f || softEdge > 0) {
+            val focused = PaintFocus.tiles(tiles, blur, sharpen, softEdge)
+            val colours = copy(blur = 0, sharpen = 0f, softEdge = 0)
+            return if (colours.isNeutral) focused else colours.tiles(focused)
+        }
         var lastIn = -1; var lastOut = 0
         return tiles.mapValues { (_, t) ->
             val out = t.copyOf()

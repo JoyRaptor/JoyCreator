@@ -52,7 +52,7 @@ public final class IntroScreen extends AppCompatActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        bars.hide(WindowInsetsCompat.Type.statusBars());
+        bars.hide(WindowInsetsCompat.Type.systemBars());
         ContentColumn.watch(getSupportFragmentManager());
 
         FrameLayout root = new FrameLayout(this);

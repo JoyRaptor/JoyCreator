@@ -114,6 +114,7 @@ public class JbLongLooksTest {
                     float tx = r.left + r.width() * (.28f + .44f * (i % 2)), ty = r.top + r.height() * (.2f + .12f * (i % 5));
                     penLine(r.exactCenterX(), r.exactCenterY(), tx, ty, false);
                     Look.sleep(1500);
+                    if (i == 0) look.shot("collage-1-carried");   // where Done sits before it is tapped
                     look.tap(tick);
                     Look.sleep(2500);
                     if (i == 0 || i == 4 || i == 9) look.shot("collage-" + (i + 1) + "-photos");

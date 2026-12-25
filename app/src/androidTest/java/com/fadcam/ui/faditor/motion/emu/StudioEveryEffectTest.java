@@ -87,6 +87,14 @@ public final class StudioEveryEffectTest {
     @Test public void effectsOnATitle() throws Exception { sweep("fx", On.TITLE, effects()); }
     @Test public void effectsOnALayer() throws Exception { sweep("fx", On.LAYER, effects()); }
 
+    /** The one effect that remembers earlier frames, on everything: it is where a paused preview is likeliest to differ. */
+    @Test public void echoTrails() throws Exception {
+        for (On on : On.values()) {
+            run("echo", on, java.util.Collections.singletonList(new Case("echo_trails", (fx, cs, blend) -> card(fx, "echo_trails"))));
+        }
+        verdict();
+    }
+
     /** Blends of a video, a picture and a title over the film. */
     @Test public void blendsOfObjects() throws Exception {
         for (On on : new On[]{On.PIP, On.PICTURE, On.TITLE}) run("blend", on, blends());
@@ -100,8 +108,9 @@ public final class StudioEveryEffectTest {
         verdict();
     }
 
+    /** Not on a clip, a still or a title: there a mask or a key does nothing, in the film and the preview alike (12-25). */
     @Test public void masksAndKeys() throws Exception {
-        for (On on : On.values()) {
+        for (On on : new On[]{On.PIP, On.PICTURE, On.LAYER}) {
             List<Case> all = masks();
             all.addAll(keys(on));
             run("cut", on, all);
@@ -124,7 +133,7 @@ public final class StudioEveryEffectTest {
 
     /** An effect, a mask, a key and a blend, two at a time. */
     @Test public void mixedPairs() throws Exception {
-        for (On on : On.values()) run("mix", on, mixed(on));
+        for (On on : new On[]{On.PIP, On.PICTURE, On.LAYER}) run("mix", on, mixed(on));
         verdict();
     }
 
@@ -289,7 +298,7 @@ public final class StudioEveryEffectTest {
 
     private void look(String sheet, List<String> names, FaditorProject p, FaditorProject bare, long[] times) throws Exception {
         int n = times.length;
-        Bitmap[] film = filmed(sheet, p, times), plain = filmed(sheet + " untouched", bare, times), seen = paused(sheet, names, p, times, film);
+        Bitmap[] film = filmed(sheet, p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(all);
         for (int i = 0; i < n; i++) {
@@ -361,6 +370,17 @@ public final class StudioEveryEffectTest {
             }
         }
         return out;
+    }
+
+    /** The untouched objects, filmed once for each kind and number of cases: filming is most of a run's time. */
+    private static final java.util.Map<String, Bitmap[]> UNTOUCHED = new java.util.HashMap<>();
+
+    private Bitmap[] untouched(String sheet, FaditorProject bare, long[] times) {
+        // "fx-clip-3" and "echo-clip-0" are the same clips, "seam-film-film-1" and "-2" the same cuts.
+        String key = sheet.substring(sheet.indexOf('-') + 1, sheet.lastIndexOf('-')) + "/" + times.length;
+        Bitmap[] had = UNTOUCHED.get(key);
+        if (had == null) UNTOUCHED.put(key, had = filmed(sheet + " untouched", bare, times));
+        return had;
     }
 
     private static boolean bad(String sheet, Bitmap seen, Bitmap film) {

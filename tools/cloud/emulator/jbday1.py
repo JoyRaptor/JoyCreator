@@ -111,7 +111,7 @@ def main():
     n = step("after a quick pinch", look=True)
     back = where(ORANGE)
     say("INFO", "orange was %s, now %s" % (whole, back))
-    check(abs(back[0] - whole[0]) < 30 and abs(back[1] - whole[1]) < 30, "a quick pinch shows the whole page again")
+    check(whole[2] > 50 and abs(back[0] - whole[0]) < 30 and abs(back[1] - whole[1]) < 30, "a quick pinch shows the whole page again")
     spread(700, 200, 3)
     check(changed(zoomed, pixels()) < .02, "the same again goes back to where it was")
     check(j.in_jb(), "JoyBrush is still in front")

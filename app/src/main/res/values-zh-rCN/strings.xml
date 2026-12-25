@@ -264,7 +264,6 @@
     <string name="note_onboarding">开启后，下次打开 Joy Creator 时会再次显示应用介绍和权限指南。</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">启动时自动检查更新</string>
-    <string name="note_auto_update_check">开启后，每次打开应用时 Joy Creator 都会检查更新。关闭则不再在启动时自动检查。</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">存储位置</string>
     <string name="storage_location_description">选择保存录像的位置。</string>

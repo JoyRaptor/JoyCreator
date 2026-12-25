@@ -264,7 +264,6 @@
     <string name="note_onboarding">قم بالتفعيل لرؤية مقدمة التطبيق ودليل الأذونات في المرة القادمة التي تفتح فيها Joy Creator.</string>
     <!-- Auto Update Settings -->
     <string name="setting_auto_update_check_title">فحص التحديثات التلقائي عند بدء التشغيل</string>
-    <string name="note_auto_update_check">إذا كان مفعلاً، سيقوم Joy Creator بالتحقق من التحديثات في كل مرة تفتح فيها التطبيق. قم بإيقاف التشغيل لتعطيل فحص التحديثات التلقائي عند بدء التشغيل.</string>
     <!-- Storage Location Settings -->
     <string name="storage_location_title">موقع التخزين</string>
     <string name="storage_location_description">اختر مكان حفظ التسجيلات.</string>

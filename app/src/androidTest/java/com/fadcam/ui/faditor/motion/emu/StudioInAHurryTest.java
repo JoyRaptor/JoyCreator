@@ -86,6 +86,62 @@ public final class StudioInAHurryTest {
         }
         end();
     }
+    /** A row of an open list, pressed. */
+    private void press(String row) {
+        android.view.accessibility.AccessibilityNodeInfo list = MotionEmu.ins().getUiAutomation().getRootInActiveWindow(), n = null;
+        if (list != null) for (android.view.accessibility.AccessibilityNodeInfo x : list.findAccessibilityNodeInfosByText(row)) {
+            if (row.contentEquals(String.valueOf(x.getText()))) n = x;
+        }
+        while (n != null && !n.isClickable()) n = n.getParent();
+        check(row + " can be picked", -1, n != null && n.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK), "no such row");
+    }
+
+    /** Another blend picked: one step, and Undo with the drawer still open takes back the blend and nothing before it. */
+    @Test public void blends() throws Exception {
+        start("blend");
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            Runnable[] opens = {
+                    () -> invoke(a, "showPipDrawerForObject", new Class<?>[]{Clip.class}, timeline(a).getOverlayClips().get(0)),
+                    () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, picture()),
+                    () -> invoke(a, "showAdjustmentDrawer", new Class<?>[]{AdjustmentLayer.class}, timeline(a).getAdjustmentLayers().get(0))};
+            String[] of = {"layer", "picture", "effect"};
+            String tab = a.getString(com.fadcam.R.string.faditor_blend_title);
+            for (int k = 0; k < opens.length; k++) {
+                for (boolean closes : new boolean[]{false, true}) {
+                    onMain(opens[k]);
+                    Thread.sleep(1200);
+                    onMain(() -> {
+                        ObjectDrawer o = (ObjectDrawer) get("objectDrawer");
+                        for (int i = 0; i < 12; i++) { o.selectTab(i); if (tab.contentEquals(String.valueOf(o.currentTabTitle()))) return; }
+                        throw new AssertionError("no Blend tab");
+                    });
+                    Thread.sleep(600);
+                    Map<String, String> was = StudioMessyFilmTest.state(a);
+                    int steps = undos();
+                    onMain(() -> {
+                        List<View> can = new ArrayList<>();
+                        collect((View) get("objectDrawer"), can);
+                        for (View v : can) if (said(v).endsWith("▾")) { v.performClick(); return; }
+                        throw new AssertionError("no blend to change");
+                    });
+                    Thread.sleep(900);
+                    if (!closes) shot("list-" + of[k]);
+                    press(a.getString(com.fadcam.ui.faditor.tools.BlendPickerPopover.labelRes("MULTIPLY")));
+                    Thread.sleep(700);
+                    if (closes) { judge(of[k], -1, was, steps); continue; }
+                    check(of[k] + " has another blend", -1, !StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a)).isEmpty(), "nothing changed");
+                    undo();
+                    Thread.sleep(500);
+                    List<String> off = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                    check(of[k] + ", Undo with the drawer open", -1, off.isEmpty() && undos() == steps, (undos() - steps) + " steps, " + StudioMessyFilmTest.few(off));
+                    back(was, steps);
+                }
+            }
+        }
+        end();
+    }
+
     /** A length from the card's list: later clips and what lies over them move, all of it saved at once, one Undo. */
     private void aNewLength() throws Exception {
         onMain(() -> { t.setSelectedTransitionIndex(1); invoke(a, "openTransitionCard", new Class<?>[]{int.class}, 1); });
@@ -95,13 +151,7 @@ public final class StudioInAHurryTest {
         onMain(() -> a.findViewById(com.fadcam.R.id.transition_inspector_duration).performClick());
         Thread.sleep(1200);
         shot("lengths");
-        android.view.accessibility.AccessibilityNodeInfo list = MotionEmu.ins().getUiAutomation().getRootInActiveWindow(), row = null;
-        String one = a.getString(com.fadcam.R.string.transition_length, "1");
-        if (list != null) for (android.view.accessibility.AccessibilityNodeInfo n : list.findAccessibilityNodeInfosByText(one)) {
-            if (one.contentEquals(String.valueOf(n.getText()))) row = n;
-        }
-        while (row != null && !row.isClickable()) row = row.getParent();
-        check("a length to pick", -1, row != null && row.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK), "no row " + one);
+        press(a.getString(com.fadcam.R.string.transition_length, "1"));
         Thread.sleep(1500);    // before the save that comes 3 s after any edit
         List<String> off = StudioMessyFilmTest.differ(StudioMessyFilmTest.state(a), StudioMessyFilmTest.saved(p.getId()));
         check("the new length is saved whole", -1, off.isEmpty(), StudioMessyFilmTest.few(off));

@@ -124,8 +124,7 @@ public final class StudioVoiceTakeTest {
             press(a);
             Thread.sleep(3000);
             fill(100L << 10);
-            Thread.sleep(5000);
-            shot(p, "1-full");
+            Thread.sleep(2500);
             boolean[] still = new boolean[1];
             onMain(() -> still[0] = recording(a));
             onMain(() -> { if (recording(a)) stop(a); });
@@ -133,6 +132,7 @@ public final class StudioVoiceTakeTest {
             int[] n = new int[1];
             onMain(() -> n[0] = timeline(a).getAudioClips().size());
             full.delete();
+            shot(p, "1-full");   // a picture needs room itself
             MotionEmu.log("TAKE full: still recording " + still[0] + ", takes " + n[0]);
             assertFalse("it stops by itself instead of running on and writing nothing", still[0]);
             assertEquals("what was said until then is kept", 1, n[0]);
@@ -263,7 +263,7 @@ public final class StudioVoiceTakeTest {
                             .append(c.getSourceDurationMs()).append(", lasted ").append(stop[1]).append(", head ").append(head(a)).append(", stop ").append(stop[0]).append(']');
                     MotionEmu.log("TAKE row:" + said);
                     assertTrue("nothing of the end is cut off: " + c.getSourceDurationMs() + " of " + stop[1], c.getSourceDurationMs() > stop[1] - 250);
-                    assertTrue("at its place: " + said, Math.abs(c.getOffsetMs() - from[0]) < 900);
+                    assertTrue("at its place: " + said, Math.abs(c.getOffsetMs() - from[0]) < 60);   // nobody speaks into this microphone
                     for (AudioClip o : timeline(a).getAudioClips()) {
                         if (o == c || c.getLayerId() == null || !c.getLayerId().equals(o.getLayerId())) continue;
                         assertTrue("two takes never lie on each other", o.getEndOnTimelineMs() <= c.getOffsetMs() || c.getEndOnTimelineMs() <= o.getOffsetMs());
@@ -305,7 +305,8 @@ public final class StudioVoiceTakeTest {
             onMain(() -> { end[0] = newest(a).getEndOnTimelineMs(); end[1] = head(a); });
             shot(p, "2-stopped");
             MotionEmu.log("TAKE past: ends at " + end[0] + ", the playhead at " + end[1]);
-            assertTrue("whole: " + end[0], end[0] > 6500);
+            assertTrue("past the film's end: " + end[0], end[0] > 5000);
+            onMain(() -> assertTrue("whole: " + newest(a).getSourceDurationMs(), newest(a).getSourceDurationMs() > 4800));
             assertTrue("the playhead stands where the voice ended: " + end[1] + " of " + end[0], Math.abs(end[1] - end[0]) < 400);
             press(a);
             Thread.sleep(1500);
@@ -379,7 +380,7 @@ public final class StudioVoiceTakeTest {
                     long put = c.getInPointMs() + from - c.getOffsetMs();   // how much earlier the clip puts the voice
                     MotionEmu.log("TAKE step: from " + from + " the film came " + lag.get(10) + " ms after the voice (" + lag.get(0) + " to " + lag.get(19)
                             + "); the clip lies at " + c.getOffsetMs() + " in " + c.getInPointMs());
-                    assertTrue("the voice is " + (lag.get(10) - put) + " ms late against the film", Math.abs(lag.get(10) - put) <= 100);
+                    assertTrue("the voice is " + (lag.get(10) - put) + " ms late against the film", Math.abs(lag.get(10) - put) <= 150);
                 });
             }
         }

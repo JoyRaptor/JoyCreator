@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.view.View;
 
 import androidx.test.core.app.ActivityScenario;
@@ -49,8 +50,8 @@ public final class StudioClipInFrontTest {
 
     private interface Walk { void go() throws Exception; }
 
-    @Test public void aCardBeforeAVideo() throws Exception { on("card-video", new String[]{GREY}, () -> inFront(GREY, GREEN, this::card)); }
-    @Test public void aCardBeforeAPicture() throws Exception { on("card-picture", new String[]{RED}, () -> inFront(RED, GREEN, this::card)); }
+    @Test public void aCardBeforeAVideo() throws Exception { on("card-video", new String[]{GREY}, () -> inFront(GREY, GREEN, 0, this::card)); }
+    @Test public void aCardBeforeAPicture() throws Exception { on("card-picture", new String[]{RED}, () -> inFront(RED, GREEN, 0, this::card)); }
     @Test public void aPictureBeforeAVideo() throws Exception { on("picture-video", new String[]{GREY, RED}, () -> inFront(GREY, BLUE, this::picture)); }
     @Test public void aPictureBeforeAPicture() throws Exception { on("picture-picture", new String[]{RED}, () -> inFront(RED, BLUE, this::picture)); }
     @Test public void aVideoLayerIntoTheFilm() throws Exception {
@@ -95,25 +96,28 @@ public final class StudioClipInFrontTest {
 
     // ── what is asked of each ────────────────────────────────────────────────
 
-    private void inFront(String before, String after, Runnable edit) throws Exception {
+    private void inFront(String before, String after, Runnable edit) throws Exception { inFront(before, after, HEAD, edit); }
+
+    /** @param then where the playhead is after it: an added card is gone to, so it is at its start */
+    private void inFront(String before, String after, long then, Runnable edit) throws Exception {
         seek(HEAD);
         onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
         Thread.sleep(700);
         stays("before", HEAD, before);
         onMain(edit);
         Thread.sleep(2500);
-        stays("at once", HEAD, after);
+        stays("at once", then, after);
         shot("at-once");
         Thread.sleep(9000);           // a card's own film is made meanwhile
-        stays("a while later", HEAD, after);
+        stays("a while later", then, after);
         undo("performUndo");
-        stays("Undo", HEAD, before);
+        stays("Undo", then, before);
         undo("performRedo");
-        stays("Redo", HEAD, after);
+        stays("Redo", then, after);
         shot("redone");
         onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
         Thread.sleep(900);
-        stays("picked again", HEAD, after);
+        stays("picked again", then, after);
     }
 
     private void undo(String which) throws Exception {
@@ -211,7 +215,19 @@ public final class StudioClipInFrontTest {
                 + "#stage{width:1920px;height:1080px;position:relative;overflow:hidden;background:#1ec81e}#label{font-size:60px}</style></head><body><div id=\"stage\">"
                 + "<div id=\"label\">HELLO</div></div><script src=\"gsap.min.js\"></script><script src=\"faditor_runtime.js\"></script><script>"
                 + "const tl = gsap.timeline({ paused: true });tl.to('#label', { x: 40, duration: 1 });Faditor.register(tl, 1000);</script></body></html>";
+        if (!Build.SUPPORTED_ABIS[0].startsWith("arm")) noFilms();
         invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, html, "test", false);
+    }
+
+    /** A card's own film is made on a real phone only: FFmpeg's ARM code crashes this kind of emulator. */
+    private void noFilms() {
+        try {
+            java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField("slideRenderExecutor");
+            f.setAccessible(true);
+            f.set(a, new java.util.concurrent.ThreadPoolExecutor(1, 1, 1, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>()) {
+                @Override public void execute(Runnable r) { }
+            });
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
     }
 
     private void seek(long ms) throws Exception {

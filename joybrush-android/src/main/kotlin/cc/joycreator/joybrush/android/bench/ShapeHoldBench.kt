@@ -162,8 +162,8 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
     }
 
     /**
-     * JB-2.11c: the shape that stays, from the very same points with the same grain: by way of the quick line, the old way, the
-     * old way again, and with another grain. The old way twice must be alike and another grain must not, or nothing was compared.
+     * JB-2.11c: the shape that stays, from the very same points: the old way and by way of the quick line, twice in turn, then
+     * a shape one pixel wider. The old way twice must be alike and the wider one must not, or nothing was compared.
      */
     private fun same(b: BrushPreset, then: () -> Unit) {
         PasteSpacing.fixed = 1.0
@@ -172,23 +172,23 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
             val (x, y) = canvas.view.screenToDoc(w * .5f + w * k * cos(a).toFloat(), h * .42f + w * k * sin(a).toFloat())
             PenSample(x, y, i * 8.0, pressure = .45f + .15f * sin(a).toFloat()) }
         fun go(i: Int) {
-            if (i == 4) {
-                val now = got[0].off(got[1]); val again = got[1].off(got[2]); val other = got[1].off(got[3])
+            if (i == 5) {
+                val again = got[0].off(got[2]); val now = maxOf(got[0].off(got[1]), got[2].off(got[3])); val other = got[0].off(got[4])
                 val problems = ArrayList<String>()
                 if (got[1].box == null) problems += "nothing was painted"
                 if (again > 1) problems += "the old way twice is off by $again: nothing was compared"
                 if (now > again) problems += "what stays is off by $now (the old way twice: $again)"
-                if (other < 8) problems += "another grain looks the same: nothing was compared"
+                if (other < 8) problems += "a wider shape looks the same: nothing was compared"
                 if (heard.isNotEmpty()) problems += heard.distinct().take(3).joinToString(" / ")
                 PasteSpacing.fixed = null
-                report("same shape in ${b.name}", problems, JSONObject().put("newOld", now).put("oldOld", again).put("otherGrain", other)
+                report("same shape in ${b.name}", problems, JSONObject().put("newOld", now).put("oldOld", again).put("wider", other).put("newTwice", got[1].off(got[3]))
                     .put("ms", ms.toString()).put("steps", got.map { it.undo }.toString()).put("box", got[0].box?.toList().toString()))
                 then(); return
             }
             fresh(b, false) {
                 val moves = List(12) { ring(.18f + .01f * it) }
                 val t0 = SystemClock.uptimeMillis()
-                canvas.benchShape(moves, ring(.29f), quick = i == 0, seed = if (i == 3) 987_654L else 123_456L) {
+                canvas.benchShape(moves, ring(if (i == 4) .29f + 1f / w else .29f), quick = i == 1 || i == 3, seed = 123_456L) {
                     ms += SystemClock.uptimeMillis() - t0
                     later(900) { page { got += it; go(i + 1) } }
                 }

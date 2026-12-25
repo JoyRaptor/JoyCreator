@@ -21,7 +21,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Where the debug log lies: {@code Download/Joy Creator/JoyCreator_debug.html}, or in the app's own folder where Android is older
@@ -45,20 +47,28 @@ final class LogFile {
      * This app's files whose name begins so, the newest first. Another app's file is not among them, nor one this app made before it
      * was installed anew: Android then calls the next one "JoyCreator_debug (1).html".
      */
-    static List<Uri> own(Context c, String name) {
-        List<Uri> out = new ArrayList<>();
+    static List<Uri> own(Context c, String name) { return new ArrayList<>(places(c, name).keySet()); }
+
+    /** The same files, each with where a person finds it: "Download/Joy Creator/JoyCreator_debug.html". */
+    static Map<Uri, String> places(Context c, String name) {
+        Map<Uri, String> out = new LinkedHashMap<>();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             Uri all = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-            try (Cursor found = c.getContentResolver().query(all, new String[]{MediaStore.MediaColumns._ID},
+            try (Cursor found = c.getContentResolver().query(all, new String[]{MediaStore.MediaColumns._ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.RELATIVE_PATH},
                     MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? AND " + MediaStore.MediaColumns.OWNER_PACKAGE_NAME + "=?",
                     new String[]{name + "%.html", c.getPackageName()}, MediaStore.MediaColumns._ID + " DESC")) {
-                for (boolean more = found != null && found.moveToFirst(); more; more = found.moveToNext()) out.add(ContentUris.withAppendedId(all, found.getLong(0)));
+                for (boolean more = found != null && found.moveToFirst(); more; more = found.moveToNext()) {
+                    String folder = found.getString(2);
+                    out.put(ContentUris.withAppendedId(all, found.getLong(0)), (folder == null ? "" : folder) + found.getString(1));
+                }
             } catch (RuntimeException e) { /* the app's own folder, then */ }
         }
         File inside = inside(c, name + ".html");
-        if (inside != null && inside.isFile()) out.add(Uri.fromFile(inside));
+        if (inside != null && inside.isFile()) out.put(Uri.fromFile(inside), inside.getPath().replaceFirst("^.*/(?=Android/data/)", ""));
         return out;
     }
+
     static Uri make(Context c) throws IOException {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {

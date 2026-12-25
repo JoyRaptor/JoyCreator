@@ -88,6 +88,8 @@ public class OldLogFileTest {
 
     static Row put(Context c, String name, String owner) { return put(c, name, owner, OLD); }
 
+    static boolean deleteAll(Context c) { return Log.deleteLogs(c, Log.ownLogs(c).keySet()); }
+
     static String shared(Context c) throws Exception {
         Uri u = Log.getSharableLogUri(c);
         return u == null ? null : c.downloads.row(u).text();
@@ -102,6 +104,7 @@ public class OldLogFileTest {
         whatTheLinesHold();
         bigAndBroken();
         olderPhones();
+        deletedFromThePage();
         thePageSaysSo();
         System.out.println(passed + " passed, " + failed + " failed");
         System.exit(failed > 0 ? 1 : 0);
@@ -148,7 +151,10 @@ public class OldLogFileTest {
         start(c, true);
         settle();
         check("the new log is a file of its own", clean(shared(c)) && c.downloads.rows.size() == 5 && before.text().equals(OLD));
-        check("deleting it takes that one alone", Log.deleteLog(c) && c.downloads.rows.size() == 4);
+        String mine = c.downloads.rows.get(4).name;
+        check("the question before deleting names the app's own two logs: " + Log.ownLogs(c).values(),
+                new java.util.ArrayList<>(Log.ownLogs(c).values()).equals(java.util.Arrays.asList("Download/Joy Creator/" + mine, "Download/Joy Creator/FADCAM_debug.html")));
+        check("deleting them takes those alone", deleteAll(c) && c.downloads.rows.equals(java.util.Arrays.asList(before, other, film)));
 
         c = phone();
         Row first = put(c, LogFile.NAME, "app.test"), second = put(c, "JoyCreator_debug (1).html", "app.test");
@@ -316,7 +322,7 @@ public class OldLogFileTest {
         settle();
         check("before Android 10, in the app's own folder, too", whole(new String(Files.readAllBytes(own.toPath()), StandardCharsets.UTF_8)));
         check("and can be shared", Log.getSharableLogUri(c) != null);
-        check("deleted and begun anew it is clean", Log.deleteLog(c) && !own.exists());
+        check("deleted and begun anew it is clean", Log.ownLogs(c).size() == 1 && deleteAll(c) && !own.exists());
         start(c, true);
         settle();
         check("with the new line only", Log.readLogAsHtml(c).contains("Debug logging enabled") && !Log.readLogAsHtml(c).contains("03:04:05"));
@@ -333,6 +339,25 @@ public class OldLogFileTest {
         Build.VERSION.SDK_INT = 30;
     }
 
+    /** A log that cannot be cleaned: the page says one can delete it here, so here it must go. */
+    static void deletedFromThePage() throws Exception {
+        Context c = phone();
+        Row old = put(c, LogFile.NAME, "app.test"), first = put(c, "FADCAM_debug.html", "app.test");
+        Row before = put(c, "JoyCreator_debug (1).html", null), other = put(c, "JoyCreator_debug (2).html", "some.other.app"), notes = put(c, "my notes.html", "app.test");
+        c.downloads.full = true;
+        start(c, false);
+        settle();
+        check("on a full phone an old log is left", Log.oldLogLeft(c) && old.text().equals(OLD));
+        java.util.Set<String> asked = Log.ownLogs(c).keySet();
+        check("two are asked about, and a yes to none deletes none", asked.size() == 2 && !Log.deleteLogs(c, Collections.emptySet()) && c.downloads.rows.size() == 5);
+        Row since = put(c, "JoyCreator_debug (3).html", "app.test");
+        boolean said = Log.deleteLogs(c, asked);
+        check("one that came after the question stays", c.downloads.rows.remove(since));
+        check("the page's own Delete takes it, and the one of the first name", said && !c.downloads.rows.contains(old) && !c.downloads.rows.contains(first) && !Log.oldLogLeft(c));
+        check("a log of an earlier install, another app's file and another file of this app stay",
+                c.downloads.rows.size() == 3 && before.text().equals(OLD) && other.text().equals(OLD) && notes.text().equals(OLD));
+    }
+
     static void thePageSaysSo() throws Exception {
         File said = new File("app/src/main/res/values/strings_debug_log.xml");
         String words = said.isFile() ? new String(Files.readAllBytes(said.toPath()), StandardCharsets.UTF_8) : "";
@@ -341,5 +366,7 @@ public class OldLogFileTest {
                 words.matches("(?s).*name=\"debug_log_older\">[^<]*older[^<]*Downloads[^<]*places[^<]*delete.*") && page.contains("R.string.debug_log_older"));
         check("and, when one could not be cleaned, that it is not shared", words.matches("(?s).*name=\"debug_log_not_clean\">[^<]*not shared.*")
                 && page.contains("Log.oldLogLeft(") && page.contains("R.string.debug_log_not_clean"));
+        check("and that Delete on this page takes it: the button is on for it, and asks by name", words.matches("(?s).*name=\"debug_log_not_clean\">[^<]*delete it here[^<]*%1\\$s.*")
+                && page.contains("enable(delete, any)") && page.contains("R.string.debug_log_delete_ask") && !page.contains("setMessage(R.string.debug_log_delete_subtitle)"));
     }
 }

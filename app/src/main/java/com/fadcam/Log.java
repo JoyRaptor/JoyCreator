@@ -11,6 +11,8 @@ import cc.joycreator.log.LogBook;
 import cc.joycreator.log.LogLine.Kind;
 
 import java.io.File;
+import java.util.Map;
+import java.util.Set;
 
 /** The door to the debug log ({@link LogBook}) under the name the whole app calls it by. {@link FLog} also tells Android. */
 public class Log {
@@ -58,6 +60,9 @@ public class Log {
     /** Whether an older log could not be cleaned of private things and is therefore not shared. Not on the main thread. */
     public static boolean oldLogLeft(Context context) { return LogBook.oldLeft(context); }
 
-    /** Not on the main thread. */
-    public static boolean deleteLog(Context context) { return LogBook.delete(context); }
+    /** The debug logs this app wrote and that are still there: address, and where a person finds it. Not on the main thread. */
+    @NonNull public static Map<String, String> ownLogs(Context context) { return LogBook.all(context); }
+
+    /** Deletes these of {@link #ownLogs} and no other file. Not on the main thread. */
+    public static boolean deleteLogs(Context context, Set<String> which) { return LogBook.delete(context, which); }
 }

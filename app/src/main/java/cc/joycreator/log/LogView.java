@@ -115,7 +115,7 @@ public final class LogView extends LinearLayout {
     }
 
     /** Why there is no log to look at, in its place. */
-    public void say(int why) {
+    public void say(CharSequence why) {
         note.setText(why);
         note.setVisibility(VISIBLE);
         wide.setVisibility(GONE);

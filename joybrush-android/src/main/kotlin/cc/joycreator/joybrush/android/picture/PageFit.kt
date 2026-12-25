@@ -35,7 +35,9 @@ object PageFit {
      * gone to instead: left alone, the screen looked at empty paper.
      */
     fun open(view: ViewTransform, x: Int, y: Int, w: Int, h: Int, viewW: Int, viewH: Int): Boolean {
-        return wanted(w, h, viewW, viewH)
+        if (wanted(w, h, viewW, viewH)) return true
+        if (w > 0 && h > 0 && (x != 0 || y != 0)) goTo(view, x, y, w, h, viewW, viewH)
+        return false
     }
 
     /** The view a fit left the page in. */

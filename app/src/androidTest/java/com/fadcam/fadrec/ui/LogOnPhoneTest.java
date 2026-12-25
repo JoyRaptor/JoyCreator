@@ -23,6 +23,8 @@ import com.fadcam.FLog;
 import com.fadcam.Log;
 import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.joybot.JoybotSwitch;
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import org.junit.After;
 import org.junit.Before;
@@ -116,11 +118,16 @@ public class LogOnPhoneTest extends CameraRoomCase {
             DebugLogBottomSheetFragment.newInstance().show(activity().getSupportFragmentManager(), "log_test");
             return null;
         });
-        until("the log's page", 8000, () -> shown(inSheet(JoybotSwitch.class)));
+        until("the log's page", 8000, () -> inSheet(JoybotSwitch.class) != null);
+        main(() -> {        // pulled all the way up: on a wide tablet it opens as a strip at the bottom
+            ((BottomSheetDialog) ((DebugLogBottomSheetFragment) activity().getSupportFragmentManager().findFragmentByTag("log_test")).getDialog())
+                    .getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+            return null;
+        });
         sleep(1200);
     }
 
-    /** On the log's own page: the room under it has switches too. */
+    /** On the log's own page, and to be seen: the room under it has switches too, and the page's layout has a hidden one. */
     private <T extends View> T inSheet(Class<T> kind) {
         return main(() -> {
             Fragment f = activity().getSupportFragmentManager().findFragmentByTag("log_test");
@@ -130,7 +137,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
     }
 
     private static <T extends View> T first(View v, Class<T> kind) {
-        if (kind.isInstance(v)) return kind.cast(v);
+        if (kind.isInstance(v) && shown(v)) return kind.cast(v);
         for (int i = 0; v instanceof ViewGroup && i < ((ViewGroup) v).getChildCount(); i++) {
             T t = first(((ViewGroup) v).getChildAt(i), kind);
             if (t != null) return t;

@@ -8,17 +8,17 @@ OUT=tools/jvm-harness/out-dualfiles.$$
 trap 'rm -rf "$OUT"' EXIT
 rm -rf "$OUT"; mkdir -p "$OUT"
 J=app/src/main/java/com/fadcam
-javac -nowarn -encoding UTF-8 -d "$OUT" $J/dualcam/SecondCameraPlan.java $J/fadrec/encoding/WebcamSegments.java \
+javac -nowarn -encoding UTF-8 -d "$OUT" $J/dualcam/SecondCameraPlan.java $J/media/FocusSpot.java $J/fadrec/encoding/WebcamSegments.java \
   tools/jvm-harness/dualfiles/DualFilesTest.java || exit 1
 java -cp "$OUT" DualFilesTest || exit 1
 bad=0
 need() { grep -q "$2" "$1" || { echo "FAIL $1 does not $3"; bad=1; }; }
-S=$J/dualcam/service/DualCameraRecordingService.java
+S=$J/dualcam/service/TwoCameraTake.java
 need $S 'SecondCameraFile.open(' 'write the second camera to its own file'
-need $S 'secondFile.start()' 'start it with the recording'
-need $S 'secondFile.pause()' 'pause it with the recording'
-need $S 'secondFile.resume()' 'resume it with the recording'
-need $S 'finishSecondFile()' 'close it at the end'
+need $S 'second.start()' 'start it with the recording'
+need $S 'second.pause()' 'pause it with the recording'
+need $S 'second.resume()' 'resume it with the recording'
+need $S 'second.finish()' 'close it at the end'
 need $S 'setSecondaryInRecording(false)' 'leave the small picture out of the main file'
 need $J/opengl/TakePainter.java 'if (secondInFilm)' 'keep the small picture out of the recording while the preview shows it'
 need $J/dualcam/ui/DualCameraSettingsFragment.java 'DualFilesRow.attach(' 'offer the choice'

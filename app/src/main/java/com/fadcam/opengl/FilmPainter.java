@@ -114,6 +114,9 @@ public interface FilmPainter {
     /** Whether the small picture is in the film, or only on the page. Any thread. */
     void setPipInRecording(boolean in);
 
+    /** One of two cameras is gone: no still picture of it stays in the corner. */
+    default void setOnlyOne() { setPipInRecording(false); }
+
     /** The small picture's place, size and edge. Any thread. */
     void updatePipConfig(@NonNull DualCameraConfig config);
 

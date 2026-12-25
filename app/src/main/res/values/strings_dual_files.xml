@@ -7,4 +7,6 @@
     <string name="dual_files_two_hint">Each camera in its own video, to arrange as layers in Studio</string>
     <string name="dual_files_unavailable">This phone cannot save two files here, so this recording is one picture.</string>
     <string name="dual_files_no_swap">Cameras cannot swap while saving two files.</string>
+    <string name="dual_only_one">Only one of the two cameras would start, so this recording has just that one.</string>
+    <string name="dual_first_camera_lost">One of the cameras stopped, so the recording goes on with the other one.</string>
 </resources>

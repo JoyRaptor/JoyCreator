@@ -1,4 +1,5 @@
 import com.fadcam.dualcam.SecondCameraPlan;
+import com.fadcam.media.FocusSpot;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,6 +16,10 @@ public class DualFilesTest {
         List<int[]> out = new ArrayList<>();
         for (int i = 0; i < wh.length; i += 2) out.add(new int[]{wh[i], wh[i + 1]});
         return out;
+    }
+
+    static boolean near(float[] at, float x, float y) {
+        return Math.abs(at[0] - x) < 0.001f && Math.abs(at[1] - y) < 0.001f;
     }
 
     static boolean is(int[] s, int w, int h) {
@@ -44,6 +49,14 @@ public class DualFilesTest {
         check("Pair[front=3, back=0, sure=true]".equals("" + SecondCameraPlan.pair(fronts, backs, List.of(List.of("0", "2"), List.of("0", "3")))),
                 "else two that do");
         check(SecondCameraPlan.pair(fronts, List.of(), List.of()) == null, "no back camera: none");
+
+        // An upright phone: its back sensor lies on its side, the front one on the other.
+        check(near(FocusSpot.of(0f, 0f, 90, 0, false, false), 0, 1), "back camera, tapped at the page's top left");
+        check(near(FocusSpot.of(0.5f, 0.2f, 90, 0, false, false), 0.2f, 0.5f), "back camera, tapped high up in the middle");
+        check(near(FocusSpot.of(0.3f, 0.2f, 90, 90, false, false), 0.3f, 0.2f), "the phone on its side: as it lies");
+        check(near(FocusSpot.of(0.3f, 0.2f, 270, 0, true, false), 0.8f, 0.3f), "front camera");
+        check(near(FocusSpot.of(0.7f, 0.2f, 270, 0, true, true), 0.8f, 0.3f), "front camera as in a mirror: the same spot from the other side");
+        check(near(FocusSpot.of(2f, -1f, 0, 0, false, false), 1, 0), "never beside the picture");
 
         System.out.println("DualFilesTest: " + passes + " passed, " + fails + " failed");
         System.exit(fails > 0 ? 1 : 0);

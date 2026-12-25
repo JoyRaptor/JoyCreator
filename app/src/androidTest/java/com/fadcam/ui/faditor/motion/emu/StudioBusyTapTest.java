@@ -73,6 +73,20 @@ public final class StudioBusyTapTest {
             }
             onMain(() -> t.selectLayerItemById(null));
             Thread.sleep(700);
+            tap(0, 0, 60);
+            Thread.sleep(1500);
+            tap(0, 0, 60);
+            Thread.sleep(1500);
+            assertTrue("a tap on what is selected already has its drawer back", showing());
+            onMain(() -> { ((ObjectDrawer) field(a, "objectDrawer")).hide(); t.selectLayerItemById(null); });
+            Thread.sleep(900);
+            tap(0, 0, 60);
+            Thread.sleep(80);
+            tap(0, 0, 60);
+            Thread.sleep(1500);
+            assertTrue("two quick taps open it", showing());
+            onMain(() -> { ((ObjectDrawer) field(a, "objectDrawer")).hide(); t.selectLayerItemById(null); });
+            Thread.sleep(900);
             tap(0, 0, 900);
             Thread.sleep(1500);
             StudioSoundOnlyTest.shot(p, "held");

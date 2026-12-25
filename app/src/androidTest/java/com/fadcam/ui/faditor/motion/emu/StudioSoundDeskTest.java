@@ -807,8 +807,10 @@ public final class StudioSoundDeskTest {
         FaditorProject p = new FaditorProject("p014-unread");
         AudioClip v = voice();
         p.getTimeline().addAudioClip(v, false);
-        File file = new File(v.getSourceUri().getPath()), aside = new File(file.getPath() + ".aside");
-        assertTrue(file.renameTo(aside));
+        // there, but no sound in it (a file that is gone is asked for in a box of its own when the project opens)
+        java.nio.file.Path file = new File(v.getSourceUri().getPath()).toPath();
+        byte[] sound = java.nio.file.Files.readAllBytes(file);
+        java.nio.file.Files.write(file, new byte[sound.length]);
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
             FaditorEditorActivity a = activity(sc);
             Thread.sleep(4000);
@@ -816,10 +818,10 @@ public final class StudioSoundDeskTest {
             Thread.sleep(3000);
             tap("Ums, gaps");
             Thread.sleep(4000);
-            shot(p, "1-gone");
+            shot(p, "1-unread");
             onMain(() -> assertTrue("it says it can't be read", find(a.getWindow().getDecorView(), "Can't read the sound") != null));
             onMain(() -> desk(a).focus().stopFinding());
-            assertTrue(aside.renameTo(file));
+            java.nio.file.Files.write(file, sound);
             Thread.sleep(500);
             tap("Ums, gaps");
             Thread.sleep(4000);
@@ -827,8 +829,6 @@ public final class StudioSoundDeskTest {
             int[] n = new int[1];
             onMain(() -> n[0] = desk(a).focus().going().size());
             assertEquals("two gaps and one um, once the file is back", 3, n[0]);
-        } finally {
-            if (aside.exists()) aside.renameTo(file);
         }
     }
 
@@ -860,9 +860,11 @@ public final class StudioSoundDeskTest {
                 invoke(a, "extractAudioFromCurrentClip", new Class<?>[0]);
                 timeline(a).removeClip(timeline(a).indexOfClip(c));   // deleted while its sound is taken out
             });
-            Thread.sleep(8000);
-            onMain(() -> assertEquals("no sound is added", 0, timeline(a).getAudioClips().size()));
+            for (int i = 0; i < 40 && count(dir) == before; i++) Thread.sleep(100);
+            assertEquals("its sound was being taken out", before + 1, count(dir));
+            for (int i = 0; i < 90 && count(dir) > before; i++) Thread.sleep(1000);   // its wave is read first, slowly here
             assertEquals("and no file is left", before, count(dir));
+            onMain(() -> assertEquals("no sound is added", 0, timeline(a).getAudioClips().size()));
         }
     }
 

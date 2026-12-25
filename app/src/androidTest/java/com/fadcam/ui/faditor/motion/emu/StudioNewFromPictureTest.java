@@ -155,9 +155,16 @@ public final class StudioNewFromPictureTest {
                     .startsWith(new ProjectStorage(app).projectDir(p.getId()).getPath()));
             assertTrue("it is held for a while", first.getOutPointMs() - first.getInPointMs() >= 1000);
             assertNotNull("it is saved", new ProjectStorage(app).load(p.getId()));
-            Bitmap seen = MotionOrderParityTest.previewOnScreen(made);
+            Bitmap seen = MotionEmu.ins().getUiAutomation().takeScreenshot();
             MotionEmu.save(seen, new File(MotionEmu.dir("new-from-picture"), name + "-film.png"));
-            int c = seen.getPixel(seen.getWidth() / 2, seen.getHeight() / 2);
+            int[] mid = new int[2];
+            View stage = made.findViewById(R.id.player_container);
+            MotionEmu.ins().runOnMainSync(() -> {
+                stage.getLocationOnScreen(mid);
+                mid[0] += stage.getWidth() / 2;
+                mid[1] += stage.getHeight() / 2;
+            });
+            int c = seen.getPixel(mid[0], mid[1]);
             assertTrue("the photo shows: " + Integer.toHexString(c), Color.red(c) > 180 && Color.green(c) < 70 && Color.blue(c) < 70);
             MotionEmu.log("NEWPIC " + name + " ok: " + p.getName() + ", " + p.getTimeline().getClipCount() + " pieces");
         } finally {

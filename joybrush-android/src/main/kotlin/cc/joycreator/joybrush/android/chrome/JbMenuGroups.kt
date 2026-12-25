@@ -40,6 +40,7 @@ object JbMenuGroups {
         "files.share" to Group.FILES, // JBF-1
         "files.save" to Group.FILES,
         "files.open" to Group.FILES,
+        "files.screen" to Group.FILES, // FLD-f: a copy of a screen drawing (only with the app's recorder)
         "files.recent" to Group.FILES,
         "files.export" to Group.FILES,
         "files.record" to Group.FILES, // EVD-i: record a lecture (only with the app's screen recorder)

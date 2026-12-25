@@ -293,6 +293,8 @@ private val LINE_ERASERS = mapOf(
 
 /** What "Open…" accepts: a Joy Brush drawing, and the two types a provider gives one it does not know. */
 private val OPENABLE_TYPES = arrayOf(JB_MIMETYPE, "application/zip", "application/octet-stream")
+/** Something to say once the drawing this Intent names is open. */
+private const val EXTRA_OPEN_NOTE = "cc.joycreator.joybrush.extra.OPEN_NOTE"
 
 /**
  * ONE writer thread, shared by every instance of the screen.
@@ -2447,6 +2449,10 @@ open class JoyBrushActivity : Activity() {
             box.addView(menuRow("Share a picture…", "Send this drawing as a picture to another app: a message, an email, your photos") { startSharePicture() })
             box.addView(menuRow("Save a copy…", "Save a copy of this drawing where you choose") { askWhereToSave() })
             box.addView(menuRow("Open…", "Bring a drawing in from your files as a new drawing; this one stays as it is") { askWhichToOpen() })
+            // FLD-f step 1: what was drawn over other apps with the floating recorder.
+            if (cc.joycreator.joybrush.android.library.ScreenDrawings.installed()) {
+                box.addView(menuRow("Open a screen drawing…", "A copy of something you drew over another app with the floating recorder, with its layers and pages. The screen drawing stays as it is") { screenDrawings(anchor) })
+            }
             // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
             box.addView(menuRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
             box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
@@ -4671,7 +4677,9 @@ open class JoyBrushActivity : Activity() {
         strokeSaveClock.reset(android.os.SystemClock.elapsedRealtime())
         saves.drain()
         if (benchLifeFile != null) benchLifeStarted(loaded)
-        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport() } }
+        if (loaded) ui.post { if (!destroyed) { fitBigPage(); android.util.Log.i("JoyBrushPage", "page ${canvas.pageWidth}x${canvas.pageHeight} zoom ${canvas.view.zoom} at ${canvas.view.panX},${canvas.view.panY}"); debugImport()
+            // Something the last screen had to say about the drawing it opened here (a damaged screen drawing).
+            intent?.getStringExtra(EXTRA_OPEN_NOTE)?.let { intent.removeExtra(EXTRA_OPEN_NOTE); toast(it) } } }
     }
 
     /**
@@ -4777,6 +4785,12 @@ open class JoyBrushActivity : Activity() {
      * opening a file never costs anything. A file that is not a drawing is refused before anything is made.
      */
     private fun openFrom(uri: Uri) {
+        if (cc.joycreator.joybrush.android.library.ScreenDrawings.installed() && isScreenDrawing(uri)) {
+            // Named after the file as any other is; the recorder calls every one of them "project", so then its own name.
+            openScreenDrawing(displayNameOf(uri)?.substringBeforeLast('.')?.takeIf { it.isNotBlank() && it != "project" }) {
+                contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException("the file could not be read") }
+            return
+        }
         fileIo.execute {
             val made = try { importAsNewDrawing(uri) } catch (e: Exception) {
                 android.util.Log.w("JoyBrush", "Open: not brought in", e)
@@ -4786,6 +4800,82 @@ open class JoyBrushActivity : Activity() {
             if (made != null) ui.post {
                 if (destroyed) return@post
                 startActivity(cc.joycreator.joybrush.android.library.DrawingLibrary.openIntent(this, made))
+                finish()
+            }
+        }
+    }
+
+    /** The floating recorder's own file (`project.fadrec`), by its name. */
+    private fun isScreenDrawing(uri: Uri): Boolean = displayNameOf(uri)?.endsWith(".fadrec", ignoreCase = true) == true
+
+    /** The screen drawings on this phone, newest first, each with its picture; a tap opens a copy (FLD-f step 1). */
+    private fun screenDrawings(anchor: View) {
+        fileIo.execute {
+            val found = cc.joycreator.joybrush.android.library.ScreenDrawings.list(this)
+            ui.post {
+                if (destroyed) return@post
+                val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                if (found.isEmpty()) box.addView(drawerText("Nothing here yet. What you draw over other apps with the floating recorder shows up here.", 14f).apply {
+                    setPadding(dp(10), dp(8), dp(10), dp(8)) })
+                val rows = ArrayList<Pair<TextView, File>>()
+                for (one in found) {
+                    val name = cc.joycreator.joybrush.android.library.ScreenDrawings.plainName(one.name)
+                    val whenWords = cc.joycreator.joybrush.android.library.EarlierVersions.words(one.modified)
+                    val row = menuRow("$name\n$whenWords", "Open a copy of $name. The screen drawing stays as it is") {
+                        openScreenDrawing(name) { one.file.inputStream() }
+                    } as TextView
+                    screenDrawingPicture(row, null)
+                    rows.add(row to one.file)
+                    box.addView(row)
+                }
+                box.addView(menuRow("From a file…", "Pick a screen drawing's project file, one from another phone say") { askWhichToOpen() })
+                popovers.show(scrollingBelow(box, anchor), anchor, Popovers.Side.BELOW, widthDp = 280f)
+                // The pictures come one at a time: each drawing is read whole for its own. A closed list asks for no more.
+                referenceIo.execute {
+                    val (w, h) = cc.joycreator.joybrush.android.library.ScreenDrawingImport.screen(this)
+                    for ((row, file) in rows) {
+                        if (destroyed || !row.isAttachedToWindow) break
+                        val picture = try {
+                            cc.joycreator.joybrush.android.library.ScreenDrawingImport.preview(
+                                file.inputStream().use { cc.joycreator.joybrush.android.library.ScreenDrawings.read(it) }, w, h, dp(56))
+                        } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+                        if (picture != null) ui.post { screenDrawingPicture(row, picture) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** [picture] at the start of its row, in a square of one size whatever its shape, so no row moves as they arrive. */
+    private fun screenDrawingPicture(row: TextView, picture: Bitmap?) {
+        val side = dp(56)
+        val square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        if (picture != null) android.graphics.Canvas(square).drawBitmap(picture, (side - picture.width) / 2f, (side - picture.height) / 2f, null)
+        val d = android.graphics.drawable.BitmapDrawable(resources, square)
+        d.setBounds(0, 0, side, side)
+        row.setCompoundDrawablesRelative(d, null, null, null)
+        row.compoundDrawablePadding = dp(10)
+        row.setPadding(dp(10), dp(5), dp(10), dp(5))
+    }
+
+    private var openingScreenDrawing = false
+
+    /** A copy of a screen drawing as a new drawing on a screen of its own; the drawing here is saved as it closes, as with Open…. */
+    private fun openScreenDrawing(name: String?, open: () -> java.io.InputStream) {
+        if (openingScreenDrawing) return
+        openingScreenDrawing = true
+        ui.postDelayed({ if (openingScreenDrawing && !destroyed) toast("Copying the screen drawing…") }, 700)
+        fileIo.execute {
+            var why = cc.joycreator.joybrush.android.library.ScreenDrawingImport.NOT_MADE
+            val made = try { cc.joycreator.joybrush.android.library.ScreenDrawingImport.bringIn(this, name, open) }
+                catch (e: cc.joycreator.joybrush.android.library.ScreenDrawingImport.Refused) { why = e.message ?: why; null }
+                catch (e: Exception) { android.util.Log.w("JoyBrushScreen", "screen drawing not copied", e); null }
+            ui.post {
+                openingScreenDrawing = false
+                if (destroyed) return@post
+                if (made == null) { toast(why); return@post }
+                made.note?.let { made.intent.putExtra(EXTRA_OPEN_NOTE, it) }
+                startActivity(made.intent)
                 finish()
             }
         }

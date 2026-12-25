@@ -176,15 +176,40 @@ public class EveryLookTest extends ImpatientChecks {
                 check(d > 0.005, id + ": a film draws it, " + kind + " (" + Math.round(d * 1000) / 10.0 + "%)");
             }
         });
+        Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
+    }
+
+    /** What the room answers, however busy the emulator is drawing (its answer is given up after two seconds). */
+    private static String patient(java.util.concurrent.Callable<String> c) throws Exception {
+        for (int i = 0; ; i++) try {
+            return c.call();
+        } catch (IllegalStateException e) {
+            if (i == 20) throw e;
+            Emu.sleep(1000);
+        }
+    }
+
+    @Test
+    public void musicRooms() throws Exception {
+        out = Emu.dir("every-music-room");
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        Emu.shell("wm size 270x570");        // (drawn in software: a word look at half size starves the whole emulator)
+        Emu.shell("wm density 110");
+        Emu.sleep(3000);
+        CountDownLatch read = new CountDownLatch(1);
+        VisLabSession s = VisLabSession.get(app);
+        s.whenLoaded(read::countDown);
+        Assert.assertTrue(read.await(300, TimeUnit.SECONDS));
+        List<String> ids = s.lookIds();
         for (String id : ids) step(id + " in its room", () -> {
+            String was = patient(() -> s.lookJson(id));
             VisLabActivity a = open(VisLabActivity.class, new Intent().putExtra(VisLabActivity.EXTRA_LOOK, id));
             Emu.sleep(1200);
-            check(id.equals(new JSONObject(s.currentLookJson()).getString("id")), id + ": Studio's way in opens the look asked for");
+            check(id.equals(new JSONObject(patient(s::currentLookJson)).getString("id")), id + ": Studio's way in opens the look asked for");
             shot(id + "-room");
-            String was = s.lookJson(id);
             ui(() -> { a.finish(); return null; });
-            until(10_000, a::isDestroyed);
-            check(was.equals(s.lookJson(id)), id + ": looked at and left, it is as it was");
+            until(60_000, a::isDestroyed);
+            check(was.equals(patient(() -> s.lookJson(id))), id + ": looked at and left, it is as it was");
         });
         Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
     }

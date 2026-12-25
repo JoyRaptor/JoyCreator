@@ -185,7 +185,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
     private static String look(String id, String colour) {
         return "{\"format\":\"joy.vis/1\",\"id\":\"" + id + "\",\"name\":\"" + id + "\",\"family\":\"Mine\",\"description\":\"\",\"palette\":[\"" + colour + "\",\""
                 + colour + "\",\"" + colour + "\",\"" + colour + "\",\"" + colour + "\"],\"background\":\"#808080\",\"layers\":[{\"type\":\"spectrum\",\"name\":\"Bars\",\"p\":{\"mode\":0,"
-                + "\"count\":8,\"y\":-0.3,\"size\":0.9,\"height\":0.9,\"fill\":0.9,\"glow\":0,\"core\":0,\"peaks\":0,\"colorMode\":0,\"brightness\":1,\"gain\":2}}],"
+                + "\"count\":8,\"y\":-0.3,\"size\":0.9,\"height\":0.9,\"fill\":0.9,\"glow\":0,\"core\":1,\"peaks\":0,\"colorMode\":0,\"brightness\":1,\"gain\":2}}],"
                 + "\"post\":{\"p\":{\"bloom\":0,\"vignette\":0,\"grain\":0}}}";
     }
 
@@ -348,6 +348,10 @@ public class MusicScapeImpatientTest extends EdgeChecks {
 
         VisLabActivity a = open(VisLabActivity.class, new Intent());
         step("7: in the room", () -> {
+            // (as a person has it: the app's own first screen under the room, so its icon brings the room back)
+            Emu.shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "
+                    + app.getPackageManager().getLaunchIntentForPackage(app.getPackageName()).getComponent().flattenToString());
+            Emu.sleep(8000);
             Emu.sleep(2500);
             File four = wav(new File(out, "TEST four.wav"), 44100, 16, PCM, 4, t -> 0.5);
             ui(() -> call(a, "useSource", 2, Uri.fromFile(four)));

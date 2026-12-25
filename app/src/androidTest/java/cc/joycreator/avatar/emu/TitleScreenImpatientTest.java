@@ -181,7 +181,13 @@ public class TitleScreenImpatientTest extends EdgeChecks {
             if (!"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
             AtomicReference<String> at = new AtomicReference<>();
             long from = System.currentTimeMillis();
-            File f = AvatarKeyVideoTest.export(app, p, at);
+            File f = null;
+            for (int go = 1; f == null; go++) try {
+                f = AvatarKeyVideoTest.export(app, p, at);
+            } catch (Exception e) {                              // the emulator's own encoder gives up when it waits for the slow drawing ("Timed out waiting on input fence")
+                if (go == 4 || !String.valueOf(e).contains("Codec exception")) throw e;
+                log.append("INFO  the encoder gave up, try ").append(go).append("\n");
+            }
             log.append("INFO  the film took ").append((System.currentTimeMillis() - from) / 1000).append(" s\n");
             MediaMetadataRetriever r = new MediaMetadataRetriever();
             try {

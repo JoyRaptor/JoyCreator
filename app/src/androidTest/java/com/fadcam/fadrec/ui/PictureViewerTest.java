@@ -31,9 +31,14 @@ import android.widget.TextView;
 
 import androidx.exifinterface.media.ExifInterface;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
 
 import com.fadcam.R;
 import com.fadcam.ui.ImageViewerActivity;
+import com.fadcam.ui.library.DetailsFacts;
+import com.fadcam.ui.library.LibraryItem;
+import com.fadcam.ui.library.LibraryVideoActions;
 
 import org.junit.After;
 import org.junit.Before;
@@ -42,6 +47,11 @@ import org.junit.runner.RunWith;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 
 /**
  * The picture viewer, by what a person sees and touches: its controls are found by their hover labels, so the same test asks
@@ -89,8 +99,19 @@ public class PictureViewerTest {
 
     private void show(Intent i) {
         open = (ImageViewerActivity) HoverRig.ins().startActivitySync(i);
-        until("the viewer", 15_000, () -> open.hasWindowFocus());
+        until("the viewer", 15_000, this::inFront);
         sleep(1500);
+        until("the viewer, still", 15_000, this::inFront);
+    }
+
+    /** The one that stands now: a screen that turns while it opens makes it anew. */
+    private boolean inFront() {
+        return main(() -> {
+            for (android.app.Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                if (a instanceof ImageViewerActivity) open = (ImageViewerActivity) a;
+            }
+            return !open.isDestroyed() && open.hasWindowFocus();
+        });
     }
 
     // ---- what it always did
@@ -205,6 +226,210 @@ public class PictureViewerTest {
         }
         sleep(1500);
         assertTrue("and it stands", shown(said("TEST hill.png")) && !open.isFinishing());
+    }
+
+    /** A file that will not open keeps its mark: a sound's is a note, a film's is still the film camera. */
+    @Test public void aSoundsDetailsHaveASoundsMark() throws Exception {
+        show(of(photo));
+        String[][] all = {{"TEST tone.m4a", "audio/mp4", "music_note", "videocam"}, {"TEST clip.mp4", "video/mp4", "videocam", "music_note"}};
+        for (String[] one : all) {
+            File f = new File(photo.getParentFile(), one[0]);
+            try (FileOutputStream o = new FileOutputStream(f)) { o.write("not a sound or a film".getBytes("UTF-8")); }
+            CountDownLatch reading = translated() ? holdTheReader() : new CountDownLatch(1);
+            try {
+                main(() -> {
+                    LibraryVideoActions.showDetails(open, LibraryVideoActions.item(Uri.fromFile(f), one[0], null, one[1]));
+                    return null;
+                });
+                until(one[2], 5000, () -> shown(said(one[2])));
+                sleep(1500);
+                assertTrue("it stays: " + one[2], shown(said(one[2])));
+                assertNull(one[3], said(one[3]));
+                rig.shot("details_" + one[2]);
+                HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+                until("closed", 5000, () -> open.hasWindowFocus());
+            } finally {
+                letGo(reading);
+                f.delete();
+            }
+        }
+    }
+
+    /**
+     * This emulator translates the app's ARM code and dies on FFmpeg's first command (run 51788837623), and FFmpeg reads a sound
+     * or a film for the sheet. What stands there after a reading that failed is therefore seen on a phone only.
+     */
+    private boolean translated() {
+        return rig.app.getApplicationInfo().nativeLibraryDir.contains("arm") && android.os.Build.SUPPORTED_ABIS[0].startsWith("x86");
+    }
+
+    /** The sheet's own reader waits until this is let go; a sheet closed by then reads nothing. */
+    private static CountDownLatch holdTheReader() throws Exception {
+        CountDownLatch until = new CountDownLatch(1);
+        Field reader = Class.forName("com.fadcam.ui.library.DetailsSheet").getDeclaredField("READER");
+        reader.setAccessible(true);
+        ((ExecutorService) reader.get(null)).execute(() -> {
+            try { until.await(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        });
+        return until;
+    }
+
+    /** Only once the sheet is closed, also after a failure; else it would read after all. */
+    private void letGo(CountDownLatch reading) {
+        if (!main(() -> open.hasWindowFocus())) {
+            HoverRig.shell("input keyevent 4");
+            sleep(1500);
+        }
+        sleep(500);
+        if (main(() -> open.hasWindowFocus())) reading.countDown();
+    }
+
+    /** A long film's sheet, filled as if FFprobe had answered: the widest words each line can get. */
+    private void showAFilm(File f) throws Exception {
+        LibraryItem it = LibraryVideoActions.item(Uri.fromFile(f), f.getName(), null, "video/mp4");
+        DetailsFacts facts = DetailsFacts.ofProbe("{\"format\":{\"duration\":\"36753.4\",\"bit_rate\":\"148200000\",\"tags\":{"
+                + "\"creation_time\":\"2025-11-23T14:02:11.000000Z\",\"location\":\"+37.441900-122.143000/\"}},\"streams\":["
+                + "{\"codec_type\":\"video\",\"codec_name\":\"hevc\",\"width\":3840,\"height\":2160,\"avg_frame_rate\":\"60000/1001\"},"
+                + "{\"codec_type\":\"audio\",\"codec_name\":\"aac\",\"channels\":2,\"sample_rate\":\"44100\"}]}");
+        assertNotNull(facts);
+        Class<?> k = Class.forName("com.fadcam.ui.library.DetailsSheet");
+        Constructor<?> make = k.getDeclaredConstructor(android.content.Context.class, LibraryItem.class);
+        Method opens = k.getDeclaredMethod("open"), fill = k.getDeclaredMethod("fill", long[].class, DetailsFacts.class);
+        make.setAccessible(true);
+        opens.setAccessible(true);
+        fill.setAccessible(true);
+        main(() -> {
+            Object sheet = make.newInstance(open, it);
+            opens.invoke(sheet);
+            fill.invoke(sheet, new long[] {4_812_345_678L, f.lastModified()}, facts);
+            return null;
+        });
+    }
+
+    @Test public void copyAllIsReachedOnThisPhone() throws Exception { copyAll("usual", null, 1f, false); }
+    @Test public void copyAllIsReachedOnASmallPhone() throws Exception { copyAll("small", "720x1280", 1f, false); }
+    @Test public void copyAllIsReachedOnASmallPhoneWithTheLargestLetters() throws Exception { copyAll("small_letters", "720x1280", 2f, false); }
+    @Test public void copyAllIsReachedSideways() throws Exception { copyAll("sideways", null, 1f, true); }
+    @Test public void copyAllIsReachedSidewaysOnASmallPhoneWithTheLargestLetters() throws Exception { copyAll("sideways_letters", "720x1280", 2f, true); }
+
+    /** Fingers only: the sheet is slid up until the button is whole, then the button is tapped and what it copied is read. */
+    private void copyAll(String how, String size, float letters, boolean sideways) throws Exception {
+        String was = HoverRig.shell("settings get system font_scale").trim();
+        File film = new File(photo.getParentFile(), "TEST clip.mp4");
+        try (FileOutputStream o = new FileOutputStream(film)) { o.write("not a film".getBytes("UTF-8")); }
+        CountDownLatch reading = null;
+        try {
+            if (size != null) {
+                HoverRig.shell("wm size " + size);
+                HoverRig.shell("wm density 320");       // 360 x 640 dp
+            }
+            if (letters != 1f) HoverRig.shell("settings put system font_scale " + letters);
+            if (sideways) HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_90);
+            sleep(3000);
+            show(of(photo));
+            rig = new HoverRig();
+            assertEquals("the screen lies as asked", sideways, rig.w > rig.h);
+            assertEquals("the letters", letters, open.getResources().getConfiguration().fontScale, 0.01f);
+            tap(details());
+            until("its size in dots", 8000, () -> holding("1200") != null);
+            walk(how, letters, R.string.details_big_pixels, "TEST hill.png", "1200");
+            HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            until("closed", 5000, () -> open.hasWindowFocus());
+            reading = holdTheReader();
+            showAFilm(film);
+            until("its shape", 8000, () -> holding("3840") != null);
+            walk(how + "_film", letters, R.string.details_big_length, film.getName(), "3840");
+            HoverRig.ins().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            until("closed", 5000, () -> open.hasWindowFocus());
+        } finally {
+            if (reading != null) letGo(reading);
+            if (open != null) main(() -> { open.finish(); return null; });
+            if (sideways) {
+                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_FREEZE_0);
+                sleep(1000);
+                HoverRig.ui().setRotation(android.app.UiAutomation.ROTATION_UNFREEZE);
+            }
+            if (letters != 1f) HoverRig.shell(was.isEmpty() || was.equals("null") ? "settings delete system font_scale"
+                    : "settings put system font_scale " + was);
+            if (size != null) {
+                HoverRig.shell("wm size reset");
+                HoverRig.shell("wm density reset");
+            }
+            film.delete();
+            sleep(2500);
+        }
+    }
+
+    /** The open sheet: nothing cut off, and Copy all reached. {@code caption} stands over one of its three facts. */
+    private void walk(String how, float letters, int caption, String name, String dots) {
+        sleep(2000);                                 // the sheet has come up and is still
+        rig.shot("copy_" + how);
+        View copy = said(rig.app.getString(R.string.details_copy));
+        assertNotNull("Copy all", copy);
+        StringBuilder facts = new StringBuilder();
+        View fact = said(rig.app.getString(caption));
+        assertNotNull("the three facts", fact);
+        main(() -> {
+            ViewGroup three = (ViewGroup) fact.getParent().getParent();
+            assertEquals("three facts", 3, three.getChildCount());
+            cut(three, facts);
+            View picture = ((ViewGroup) three.getParent()).getChildAt(0);
+            assertEquals("the picture is square", picture.getWidth(), picture.getHeight());
+            if (letters == 1f) assertEquals("no taller than the picture", picture.getHeight(), three.getHeight(), 2f);
+            cut(copy, facts);
+            return null;
+        });
+        assertEquals("words cut off", "", facts.toString());
+        int slides = 0;
+        while (!whole(copy) && slides < 8) {
+            HoverRig.quickDrag(rig.w / 2f, rig.h * 0.8f, rig.w / 2f, rig.h * 0.35f);
+            slides++;
+        }
+        rig.shot("copy_" + how + "_end");
+        android.util.Log.i("DetailsFit", how + ": " + rig.w + "x" + rig.h + " letters " + letters + ", whole after " + slides + " slides; cut: " + cut());
+        assertTrue("whole after " + slides + " slides", whole(copy));
+        Rect r = HoverRig.settled(copy);
+        HoverRig.tapAt(r.centerX(), r.centerY());
+        String has = main(() -> {
+            android.content.ClipData d = open.getSystemService(android.content.ClipboardManager.class).getPrimaryClip();
+            return d == null ? "" : String.valueOf(d.getItemAt(0).getText());
+        });
+        assertTrue(has, has.contains(name) && has.contains(dots));
+    }
+
+    /** All of it on the screen, and none of it under the phone's own bar. */
+    private boolean whole(View v) {
+        return main(() -> {
+            Rect r = new Rect();
+            if (!v.isShown() || !v.getGlobalVisibleRect(r) || r.height() < v.getHeight() || r.width() < v.getWidth()) return false;
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            android.view.WindowInsets in = open.getWindow().getDecorView().getRootWindowInsets();
+            return at[1] >= 0 && at[1] + v.getHeight() <= rig.h - (in == null ? 0 : in.getSystemWindowInsetBottom());
+        });
+    }
+
+    /** Every word in the sheet that does not fit its place, for the log; the three facts and the button are judged above. */
+    private String cut() {
+        return main(() -> {
+            StringBuilder b = new StringBuilder();
+            for (View w : HoverRig.windows()) if (w != open.getWindow().getDecorView()) cut(w, b);
+            return b.length() == 0 ? "none" : b.toString();
+        });
+    }
+
+    private static void cut(View v, StringBuilder b) {
+        if (v instanceof TextView && v.isShown() && ((TextView) v).getLayout() != null) {
+            TextView t = (TextView) v;
+            android.text.Layout l = t.getLayout();
+            boolean dots = l.getLineCount() > 0 && l.getEllipsisCount(l.getLineCount() - 1) > 0;
+            boolean wide = false;
+            for (int i = 0; i < l.getLineCount(); i++) wide |= l.getLineMax(i) > t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 1;
+            boolean low = l.getHeight() > t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom() + 1;
+            boolean out = t.getTop() < 0 || t.getParent() instanceof ViewGroup && t.getBottom() > ((ViewGroup) t.getParent()).getHeight();
+            if (dots || wide || low || out) b.append('[').append(t.getText()).append(']');
+        }
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) cut(((ViewGroup) v).getChildAt(i), b);
     }
 
     private int box() { return Math.round(132 * rig.app.getResources().getDisplayMetrics().density) + 1; }

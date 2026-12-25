@@ -17,6 +17,7 @@ import java.util.List;
  * The upright lobby when it is taller than the screen (the biggest text on a small phone): the bottom row, with Setup in
  * it, was below the edge and nothing scrolled to it. The part between the last project and that row then scrolls, only as
  * tall as there is room for, and the row stands on the bottom edge again. When everything fits nothing is touched.
+ * Where there is no room even for that (such a phone on its side) the whole lobby scrolls: its Library was out of reach.
  */
 final class LobbyTight {
     private static final int LEAST_DP = 64;
@@ -31,7 +32,7 @@ final class LobbyTight {
     }
 
     private static void fit(@NonNull LinearLayout lobby, @NonNull View floor) {
-        if (lobby.getHeight() == 0 || floor.getParent() != lobby) return;
+        if (lobby.getHeight() == 0 || floor.getParent() != lobby || lobby.getParent() instanceof ScrollView) return;
         ScrollView middle = lobby.findViewById(R.id.lobby_middle);
         int over = floor.getTop() + tall(floor, lobby.getWidth()) - (lobby.getHeight() - lobby.getPaddingBottom());
         if (middle == null) {
@@ -44,10 +45,28 @@ final class LobbyTight {
         int least = Math.round(LEAST_DP * lobby.getResources().getDisplayMetrics().density);
         int want = Math.min(whole, Math.max(least, now - over));
         ViewGroup.LayoutParams lp = middle.getLayoutParams();
+        if (over > 0 && now - over < Math.min(whole, least)) {
+            lp.height = whole;
+            page(lobby);
+            return;
+        }
         if (over <= 0) want = Math.min(whole, now);      // room to spare stays the picture's
         if (Math.abs(lp.height - want) <= 1) return;
         lp.height = want;
         middle.setLayoutParams(lp);
+    }
+
+    /** The whole lobby in one scroller, in its own place; with room to spare it fills the screen as before. */
+    private static void page(@NonNull LinearLayout lobby) {
+        ViewGroup parent = (ViewGroup) lobby.getParent();
+        int at = parent.indexOfChild(lobby);
+        ViewGroup.LayoutParams place = lobby.getLayoutParams();
+        parent.removeView(lobby);
+        ScrollView page = new ScrollView(lobby.getContext());
+        page.setFillViewport(true);
+        page.setVerticalScrollBarEnabled(false);
+        page.addView(lobby, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        parent.addView(page, at, place);
     }
 
     /** The library's door, the recent things, the New row and Joybot's line, in one scroller where the door stood. */

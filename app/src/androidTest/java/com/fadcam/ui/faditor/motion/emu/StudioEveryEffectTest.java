@@ -63,7 +63,7 @@ public final class StudioEveryEffectTest {
     /** A video or title drawn small lands on other pixels in the preview than in the film: its edges differ a little. */
     private static final double APART_SMALL = 0.02;
 
-    enum On { CLIP, STILL, PIP, PICTURE, TITLE, LAYER }
+    enum On { CLIP, STILL, PIP, PICTURE, TITLE, LAYER, TURNED, SPRITE }
 
     /** What a case does to its object: its effects, its mask or key, its blend. */
     interface Change { void to(FxStack fx, CompositingSpec cs, String[] blend); }
@@ -87,9 +87,20 @@ public final class StudioEveryEffectTest {
     @Test public void effectsOnATitle() throws Exception { sweep("fx", On.TITLE, effects()); }
     @Test public void effectsOnALayer() throws Exception { sweep("fx", On.LAYER, effects()); }
 
+    /** A turned video, and a sprite turned, mirrored and corner pinned: their effects lie in the object, not in the frame. */
+    @Test public void effectsWhereTheObjectLies() throws Exception {
+        List<Case> some = new ArrayList<>();
+        for (Case c : effects()) {
+            if (java.util.Arrays.asList("tiles", "caustics", "burn_away", "vignette", "brushed_metal", "flash").contains(c.name)) some.add(c);
+        }
+        run("fx", On.TURNED, some);
+        run("fx", On.SPRITE, some);
+        verdict();
+    }
+
     /** The one effect that remembers earlier frames, on everything: it is where a paused preview is likeliest to differ. */
     @Test public void echoTrails() throws Exception {
-        for (On on : On.values()) {
+        for (On on : new On[]{On.CLIP, On.STILL, On.PIP, On.PICTURE, On.TITLE, On.LAYER}) {
             run("echo", on, java.util.Collections.singletonList(new Case("echo_trails", (fx, cs, blend) -> card(fx, "echo_trails"))));
         }
         verdict();
@@ -384,7 +395,8 @@ public final class StudioEveryEffectTest {
     }
 
     private static boolean bad(String sheet, Bitmap seen, Bitmap film) {
-        boolean small = sheet.contains("-pip") || sheet.contains("-title");
+        boolean small = sheet.contains("-pip") || sheet.contains("-title")
+                || sheet.contains("-turned") || sheet.contains("-sprite");
         return MotionFootageTransitionTest.differs(quarter(seen), quarter(film)) > (small ? APART_SMALL : APART) || off(seen, film) > OFF;
     }
 
@@ -472,7 +484,8 @@ public final class StudioEveryEffectTest {
                     if (cut) c.setCompositing(cs);
                     break;
                 }
-                case PIP: {
+                case PIP:
+                case TURNED: {
                     Clip c = film(0, 0, SLOT);
                     c.setLayerId("it");
                     c.setOverlayStartMs(from);
@@ -480,6 +493,11 @@ public final class StudioEveryEffectTest {
                     at.getOrCreate(KeyframeSet.X).put(0, 0.5f, Easing.LINEAR);
                     at.getOrCreate(KeyframeSet.Y).put(0, 0.5f, Easing.LINEAR);
                     at.getOrCreate(KeyframeSet.SCALE).put(0, 0.7f, Easing.LINEAR);
+                    if (on == On.TURNED) {
+                        at.getOrCreate(KeyframeSet.ROTATION).put(0, 25f, Easing.LINEAR);
+                        at.getOrCreate(KeyframeSet.X).put(0, 0.45f, Easing.LINEAR);
+                        at.getOrCreate(KeyframeSet.Y).put(0, 0.6f, Easing.LINEAR);
+                    }
                     c.setOverlayTransform(at);
                     c.setFx(fx);
                     if (cut) c.setCompositing(cs);
@@ -495,6 +513,26 @@ public final class StudioEveryEffectTest {
                     if (cut) t.setCompositing(cs);
                     t.setOverlayBlendMode(blend[0]);
                     tl.addTextOverlay(t);
+                    break;
+                }
+                case SPRITE: {
+                    if (i == 0) {
+                        p.getSpriteSheets().add(new com.fadcam.ui.faditor.sprite.SpriteSheet("every-sheet", "every-sheet",
+                                Uri.fromFile(art(1)).toString()));
+                        p.getSpriteSheets().get(0).setGrid(1, 1);
+                    }
+                    com.fadcam.ui.faditor.sprite.SpriteOverlayItem s =
+                            com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create("every-sheet");
+                    s.setTimeRange(from, from + SLOT);
+                    s.setSizeFraction(0.6f);
+                    s.setCenter(0.5f, 0.45f);
+                    s.setRotationDeg(20f);
+                    s.setFlipH(true);
+                    s.setCornerPin(0, 0, 0.15f);
+                    s.setCornerPin(0, 1, 0.1f);
+                    s.setLayerId("it");
+                    s.setFx(fx);
+                    tl.addSpriteOverlay(s);
                     break;
                 }
                 default: {

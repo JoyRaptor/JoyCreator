@@ -60,6 +60,33 @@ public class BannerLettersTest extends EdgeChecks {
         Assert.assertEquals(log.toString(), 0, fails);
     }
 
+    /** Spoken once, with the button's word, on the screen itself and over a sheet. */
+    @Test public void itSaysItsButtonAloudOnce() throws Exception {
+        Emu.turn();
+        out = Emu.dir("banner-letters");
+        a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
+        until(8000, () -> !front());
+        List<String> heard = java.util.Collections.synchronizedList(new ArrayList<>());
+        Emu.ins().getUiAutomation().setOnAccessibilityEventListener(e -> {
+            if (e.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_ANNOUNCEMENT) heard.add(String.valueOf(e.getText()));
+        });
+        try {
+            Emu.sleep(1000);
+            for (boolean over : new boolean[] {true, false}) {
+                if (!over) for (int i = 0; i < 3 && !front(); i++) { back(); Emu.sleep(900); }
+                check(front() != over, "(a sheet is " + (over ? "" : "not ") + "open)");
+                heard.clear();
+                ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> { }).show(); return null; });
+                Emu.sleep(2500);
+                check(heard.size() == 1 && heard.get(0).equals("[Taken away. Undo]"), (over ? "over a sheet" : "on the screen") + ": said once, with Undo: " + heard);
+            }
+        } finally {
+            Emu.ins().getUiAutomation().setOnAccessibilityEventListener(null);
+        }
+        ui(() -> { JoyBanner.cancelShowing(); a.finish(); return null; });
+        Assert.assertEquals(log.toString(), 0, fails);
+    }
+
     private void longOnes(String size, boolean sideways, String at) throws Exception {
         Emu.shell("settings put system font_scale " + size);
         Emu.sleep(3000);

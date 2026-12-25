@@ -22,4 +22,8 @@ java -cp "$OUT" DialogKitRoutingTest .
 # W1-P027: Joybot never over words, banner and every dialog type.
 javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath "tools/jvm-harness/stubs" \
   app/src/main/java/com/fadcam/ui/dialogkit/DialogGeometry.java app/src/main/java/com/fadcam/ui/dialogkit/DialogKind.java tools/jvm-harness/DialogKitJoybotClearTest.java || exit 1
-java -cp "$OUT" DialogKitJoybotClearTest .
+java -cp "$OUT" DialogKitJoybotClearTest . || exit 1
+# What the banner says aloud: the message, then its buttons.
+javac -nowarn -encoding UTF-8 -d "$OUT" -sourcepath "tools/jvm-harness/stubs" \
+  app/src/main/java/com/fadcam/ui/dialogkit/BannerSpeech.java tools/jvm-harness/DialogKitBannerSpeechTest.java || exit 1
+java -cp "$OUT" com.fadcam.ui.dialogkit.DialogKitBannerSpeechTest

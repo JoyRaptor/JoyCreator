@@ -194,13 +194,13 @@ class GrainTextures(
 
     companion object {
         private val surfaceEntries: Map<String, cc.joycreator.joybrush.core.paper.SurfaceEntry> by lazy {
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/paper/catalogue.json")
+            val stream = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/paper/catalogue.json")
             stream?.use { PaperCatalogues.parse(it.bufferedReader().readText()).surfaces.associateBy { entry -> entry.file } }
                 ?: emptyMap()
         }
 
         private val surfaceFiles: Set<String> by lazy {
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/paper/catalogue.json")
+            val stream = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/paper/catalogue.json")
             stream?.use { PaperCatalogues.parse(it.bufferedReader().readText()).surfaces.flatMap { entry -> listOfNotNull(entry.file, entry.fluid) }.toSet() }
                 ?: emptySet()
         }
@@ -247,7 +247,7 @@ class GrainTextures(
                 inPremultiplied = false
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val stream = GrainTextures::class.java.getResourceAsStream("/joybrush/assets/$folder/$name")
+            val stream = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/$folder/$name")
             if (stream == null) {
                 // P036: a paper from the person's folder or a Joy pack, read through the folder (never a file path).
                 if (folder != "paper") return null

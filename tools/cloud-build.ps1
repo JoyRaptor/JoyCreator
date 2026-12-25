@@ -10,7 +10,9 @@
 #   .\tools\cloud-build.ps1 run   <ref> [variant]   start + wait + fetch in one go
 #   .\tools\cloud-build.ps1 test  <ref> [suites]    runs tests on GitHub and prints a short summary (run it in the background);
 #                                                   suites: all (default) or any of jb-core,jb-gl,jb-androidkit,jb-android,studio,joyfolder,joybot
-#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33|phone2g] [apkRunId] [defaultDebug|playRelease]
+#   .\tools\cloud-build.ps1 emulator <ref> <script> [phone|tablet|both|phone33|tablet33|phone2g] [apkRunId] [defaultDebug|playRelease|playBundle]
+#                                                   playBundle: the Play build installed from its bundle's own pieces, as Google Play does it.
+#                                                   EMU_OLD_RUN=<run> set before: that run's APK lies in apk-old/, signed with the same key (update check)
 #                                                   (apkRunId: reuse the APK of an earlier emulator run, skipping the 6 minute build)
 #                                                   builds the debug APK, boots cloud Android emulators (.github/workflows/emulator.yml),
 #                                                   runs tools/cloud/emulator/scripts/<script>.sh on them, waits (run it in the background)
@@ -531,8 +533,8 @@ function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [st
     $rid = "em-" + [Guid]::NewGuid().ToString("N").Substring(0, 8)
     $wf = "emulator.yml"
     if (-not $variant) { $variant = "defaultDebug" }
-    if ($variant -notin @("defaultDebug", "playRelease")) { throw "variant: defaultDebug or playRelease" }
-    $tag = if ($variant -eq "playRelease") { "-play" } else { "" }
+    if ($variant -notin @("defaultDebug", "playRelease", "playBundle")) { throw "variant: defaultDebug, playRelease or playBundle" }
+    $tag = if ($variant -eq "playRelease") { "-play" } elseif ($variant -eq "playBundle") { "-bundle" } else { "" }
     if (-not $apkRun -and -not $env:CLOUD_BUILD_FRESH) {
         $sha = Resolve-Pushed $ref
         if ($sha) {
@@ -544,7 +546,7 @@ function Start-Emulator([string] $ref, [string] $script, [string] $profiles, [st
             }
         }
     }
-    Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid; variant = $variant } } | Out-Null
+    Api POST "/actions/workflows/$wf/dispatches" @{ ref = $WorkflowRef; inputs = @{ ref = $ref; script = $script; profiles = $profiles; apk_run = $apkRun; request_id = $rid; variant = $variant; old_run = "$env:EMU_OLD_RUN" } } | Out-Null
     for ($i = 0; $i -lt 24; $i++) {
         Start-Sleep -Seconds 5
         $runs = Api GET "/actions/workflows/$wf/runs?event=workflow_dispatch&per_page=30"

@@ -12,7 +12,7 @@ object PaperResources {
 
     /** Only the papers packaged in the app: what added papers are checked against. */
     val shipped: PaperCatalogue by lazy {
-        PaperResources::class.java.getResourceAsStream("/joybrush/assets/paper/catalogue.json")
+        PackagedAssets.open("/joybrush/assets/paper/catalogue.json")
             ?.use { PaperCatalogues.parse(it.bufferedReader().readText()) }
             ?: PaperCatalogue(surfaces = emptyList(), looks = emptyList())
     }

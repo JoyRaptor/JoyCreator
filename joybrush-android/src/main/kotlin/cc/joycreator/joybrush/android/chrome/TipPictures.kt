@@ -35,7 +35,7 @@ internal object TipPictures {
 
     /** A texture that comes with the app, by its file name. */
     fun grain(fileName: String, side: Int): Bitmap? = try {
-        val png = PackagedBrushGrains::class.java.getResourceAsStream("/joybrush/assets/grain/$fileName")?.use { it.readBytes() }
+        val png = cc.joycreator.joybrush.androidkit.io.PackagedAssets.open("/joybrush/assets/grain/$fileName")?.use { it.readBytes() }
         png?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }?.let { b ->
             val s = minOf(side, b.width, b.height)   // a piece at its own size: shrunk, a fine texture is only grey
             Bitmap.createBitmap(b, 0, 0, s, s)

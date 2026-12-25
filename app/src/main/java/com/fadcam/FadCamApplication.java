@@ -13,6 +13,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
     @Override
     public void onCreate() {
         super.onCreate();
+        cc.joycreator.joybrush.android.JoyBrushAssets.install(this);   // papers/grains from the Play asset pack when the jar has none
         com.fadcam.perf.StartClock.begin(this);                  // how long a person waits, for the timing script (debug builds, off unless asked)
         com.fadcam.ui.AppLanguage.onAppStart(this);              // the language picked in the app, for every screen
         cc.joycreator.crash.CrashCatcher.install(this);           // CRASH-1: keep a crash as a scrubbed report

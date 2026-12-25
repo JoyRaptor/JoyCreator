@@ -72,7 +72,12 @@ adb shell settings put global animator_duration_scale 0 || true
 # 12-11: no system crash / "isn't responding" dialogs over the app (tablet33: "Pixel Launcher isn't responding" covered a script); emulator only
 adb shell settings put global hide_error_dialogs 1 || true
 
-adb install -r -g apk/app-debug.apk || { echo "INSTALL FAILED"; exit 1; }
+# Play's way: a bundle's pieces go in together (SH1-c). -g gives every permission; a check of refusals leaves it out.
+install_app() {   # install_app <folder> [-g]
+    if ls "$1"/piece-*.apk >/dev/null 2>&1; then ADB_TIMEOUT=300 adb install-multiple -r ${2:-} "$1"/piece-*.apk
+    else ADB_TIMEOUT=300 adb install -r ${2:-} "$1/app-debug.apk"; fi
+}
+install_app apk -g || { echo "INSTALL FAILED"; exit 1; }
 adb shell dumpsys package "$PKG" | grep -E "versionName|lastUpdateTime" | head -2
 
 # The helper library for the scripts.

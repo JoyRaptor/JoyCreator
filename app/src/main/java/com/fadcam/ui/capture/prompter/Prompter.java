@@ -252,12 +252,30 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
 
     /** The screen came back (from the editor, another tab): read the script again, it may have been edited. */
     public void onEnter() {
-        again();
-        if (visible) load(prefs.script(), true);
+        live = new java.lang.ref.WeakReference<>(this);
+        reread();
         watch.start();
     }
 
+    private void reread() {
+        again();
+        if (visible) load(prefs.script(), true);
+    }
+
+    /** The one on screen now, if any. */
+    @Nullable private static java.lang.ref.WeakReference<Prompter> live;
+
+    /** Joybot set something: the one on screen takes it at once. False: none is, it takes it when it comes up. */
+    static boolean refresh() {
+        java.lang.ref.WeakReference<Prompter> l = live;
+        Prompter p = l == null ? null : l.get();
+        if (p == null) return false;
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> { if (live == l) p.reread(); });
+        return true;
+    }
+
     public void onLeave() {
+        if (live != null && live.get() == this) live = null;   // a new Capture may be up already
         watch.stop();
         cues.stopRunning();
         savePlace();

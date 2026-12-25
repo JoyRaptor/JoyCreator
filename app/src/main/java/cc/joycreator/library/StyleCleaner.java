@@ -179,7 +179,35 @@ public final class StyleCleaner {
     }
 
     private static boolean isHeld(@NonNull String url) {
-        return url.toLowerCase(Locale.ROOT).matches("(?s)data:(?:image/|font/|application/(?:x-)?font|application/octet-stream).*");
+        return url.toLowerCase(Locale.ROOT).matches("(?s)data:(?:image/|font/|application/(?:x-)?font|application/octet-stream).*")
+                && !LibraryCheck.moves(inside(url));
+    }
+
+    /** What a data: address holds. */
+    @NonNull
+    private static byte[] inside(@NonNull String url) {
+        int comma = url.indexOf(',');
+        if (comma < 0) return new byte[0];
+        java.io.ByteArrayOutputStream plain = new java.io.ByteArrayOutputStream(), out = new java.io.ByteArrayOutputStream();
+        for (int i = comma + 1; i < url.length(); i++) {
+            char c = url.charAt(i);
+            if (c == '%' && i + 2 < url.length() && isHex(url.charAt(i + 1)) && isHex(url.charAt(i + 2))) {
+                plain.write(Integer.parseInt(url.substring(i + 1, i + 3), 16));
+                i += 2;
+            } else {
+                plain.write(c < 0x80 ? c : '?');
+            }
+        }
+        if (!url.substring(0, comma).toLowerCase(Locale.ROOT).trim().endsWith("base64")) return plain.toByteArray();
+        int bits = 0, n = 0;   // by hand: Android has java.util.Base64 only since 8
+        for (byte b : plain.toByteArray()) {
+            int v = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".indexOf(b);
+            if (v < 0) continue;
+            bits = bits << 6 | v;
+            n += 6;
+            if (n >= 8) out.write(bits >> (n -= 8));
+        }
+        return out.toByteArray();
     }
 
     /** The word here, as the browser reads it: small letters, those written in code too. */

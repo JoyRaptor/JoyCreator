@@ -152,7 +152,7 @@ public final class JoybotReachTest {
         l.add(new Can("Undo Joybot's project name", tl -> true, "set_project_options", "name", "TEST Beach day"));
         l.add(new Can("Undo Joybot's region “Best bit”", tl -> true, "set_region", "from", 1000, "to", 3000, "name", "Best bit"));
         l.add(new Can("Undo Joybot's marker", tl -> true, "add_marker", "at", 2000));
-        l.add(new Can("Undo Joybot's clip", tl -> tl.getClipCount() == 3, "add_colour_clip", "colour", "#204060", "length", 2000));
+        l.add(new Can("Undo Joybot's colour clip “#204060”", tl -> tl.getClipCount() == 3, "add_colour_clip", "colour", "#204060", "length", 2000));
         return l;
     }
 

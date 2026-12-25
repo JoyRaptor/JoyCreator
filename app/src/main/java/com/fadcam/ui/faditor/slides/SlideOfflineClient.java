@@ -160,7 +160,7 @@ final class SlideOfflineClient extends WebViewClient {
         page = file;
         without.clear();
         String html = SlideHtmlReader.read(file);
-        usesWeb = html != null && SlideOffline.wantsOutside(html);
+        usesWeb = html != null && (SlideOffline.wantsOutside(html) || cc.joycreator.library.CardParts.uses(html));
         return html == null ? null : answer(200, "OK", "text/html", bytes(SlideOffline.guarded(html, first)));
     }
 

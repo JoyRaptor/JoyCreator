@@ -103,7 +103,7 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         scroll.addView(all);
         if (callback != null) {
             address = LibraryMemory.address(c);
-            if (address == null) showAddress();
+            if (address == null) showAddress(0);
             else open();
         }
         return SheetKit.fitNavBar(scroll);
@@ -118,7 +118,8 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
 
     // ── the address ──────────────────────────────────────────────────────────
 
-    private void showAddress() {
+    /** @param note words to say first, or 0. In here and not as a toast: a toast is drawn on the screen behind the sheet. */
+    private void showAddress(int note) {
         Context c = requireContext();
         body.removeAllViews();
         body.addView(SheetKit.subtitle(c, getString(R.string.online_library_about)));
@@ -147,12 +148,16 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         int in = SheetKit.dp(c, 12);
         box.setPadding(in, in, in, in);
         body.addView(box, inset(c, 0, 8));
+        TextView said = careful(c, note == 0 ? "" : getString(note));
+        said.setVisibility(note == 0 ? View.GONE : View.VISIBLE);
+        body.addView(said);
 
         Runnable open = () -> {
             try {
                 address = LibraryAddress.read(box.getText().toString());
             } catch (LibraryTrouble t) {
-                JoyToast.warn(c, words(t.kind, null), Toast.LENGTH_LONG).show();
+                said.setText(words(t.kind, null));
+                said.setVisibility(View.VISIBLE);
                 return;
             }
             InputMethodManager keys = (InputMethodManager) c.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -188,11 +193,9 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         body.addView(SheetKit.subtitle(c, getString(R.string.online_library_opening, a.place())));
         away(() -> new OnlineLibrary(a, web).open(), l -> {
             list = l;
-            if (!LibraryMemory.keep(requireContext(), a)) {
-                JoyToast.warn(requireContext(), R.string.online_library_not_kept, Toast.LENGTH_LONG).show();
-            }
+            boolean kept = LibraryMemory.keep(requireContext(), a);
             shown = firstWithSomething(l);
-            showList();
+            showList(kept ? 0 : R.string.online_library_not_kept);
         }, t -> {
             LibraryTrouble.Kind kind = t.kind;
             LibraryAddress twin = a.twin(t.sentTo);
@@ -211,7 +214,7 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         body.removeAllViews();
         body.addView(careful(c, getString(R.string.online_library_twin, twin.place())));
         LinearLayout buttons = row(c);
-        buttons.addView(pill(c, R.string.online_library_change, false, this::showAddress));
+        buttons.addView(pill(c, R.string.online_library_change, false, () -> showAddress(0)));
         buttons.addView(pill(c, R.string.online_library_use_twin, true, () -> {
             address = twin;
             open();
@@ -224,7 +227,7 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         body.removeAllViews();
         body.addView(careful(c, getString(words)));
         LinearLayout buttons = row(c);
-        buttons.addView(pill(c, R.string.online_library_change, false, this::showAddress));
+        buttons.addView(pill(c, R.string.online_library_change, false, () -> showAddress(0)));
         buttons.addView(pill(c, R.string.online_library_try_again, true, this::open));
         body.addView(buttons, inset(c, 4, 4));
         if (how) showHow(c);
@@ -236,7 +239,8 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         return LibraryItem.Kind.STYLE;
     }
 
-    private void showList() {
+    /** @param note words to say above the names, or 0 */
+    private void showList(int note) {
         final LibraryAddress a = address;
         final LibraryList l = list;
         if (a == null || l == null) return;
@@ -251,13 +255,14 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
                     : k == LibraryItem.Kind.PICTURE ? R.string.online_library_pictures : R.string.online_library_fonts));
             SheetKit.setChipSelected(chip, k == shown);
             chip.setSelected(k == shown);
-            chip.setOnClickListener(v -> { shown = k; showList(); });
+            chip.setOnClickListener(v -> { shown = k; showList(0); });
             chips.addView(chip);
         }
         HorizontalScrollView across = new HorizontalScrollView(c);
         across.setHorizontalScrollBarEnabled(false);
         across.addView(chips);
         body.addView(across);
+        if (note != 0) body.addView(careful(c, getString(note)));
 
         String glyph = shown == LibraryItem.Kind.STYLE ? "palette" : shown == LibraryItem.Kind.PICTURE ? "image" : "text_fields";
         boolean any = false;
@@ -279,10 +284,9 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
         buttons.addView(pill(c, R.string.online_library_forget, false, () -> {
             LibraryMemory.forget(requireContext());
             address = null;
-            JoyToast.done(requireContext(), R.string.online_library_forgotten, Toast.LENGTH_LONG).show();
-            showAddress();
+            showAddress(R.string.online_library_forgotten);
         }));
-        buttons.addView(pill(c, R.string.online_library_change, false, this::showAddress));
+        buttons.addView(pill(c, R.string.online_library_change, false, () -> showAddress(0)));
         body.addView(buttons, inset(c, 10, 0));
     }
 
@@ -300,10 +304,7 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
             }
             dismissAllowingStateLoss();
             to.onPicked(p.html);
-        }, t -> {
-            showList();
-            JoyToast.error(requireContext(), words(t.kind, item.kind), Toast.LENGTH_LONG).show();
-        });
+        }, t -> showList(words(t.kind, item.kind)));
     }
 
     // ── the pieces ───────────────────────────────────────────────────────────
@@ -397,9 +398,10 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
 
     /** A line that wants to be read. */
     @NonNull
-    private static View careful(@NonNull Context c, @NonNull CharSequence words) {
+    private static TextView careful(@NonNull Context c, @NonNull CharSequence words) {
         TextView t = SheetKit.subtitle(c, words);
         t.setTextColor(Studio.CAREFUL);
+        t.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         t.setPadding(t.getPaddingLeft(), SheetKit.dp(c, 4), t.getPaddingRight(), SheetKit.dp(c, 8));
         return t;
     }

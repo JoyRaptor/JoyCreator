@@ -52,6 +52,7 @@ public final class AppActions {
         add(r, "create", CreateActions::register);
         add(r, "joybot", JoybotActions::register);
         add(r, "pictures", PictureActions::register);
+        add(r, "people in pictures", PersonActions::register);   // P110
         add(r, "help", HelpActions::register);
         add(r, "files", FileActions::register);
         add(r, "ai apps", AiAppActions::register);

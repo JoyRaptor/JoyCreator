@@ -43,7 +43,7 @@ public class DrawnSpanTest {
         int audio = compute.indexOf("computeAudioClipRects();");
         check(audio > 0 && (ret < 0 || ret > audio), "computeRects lays out the sounds even with no picture clip");
         String sounds = method(v, "private void computeAudioClipRects() {");
-        check(sounds.contains("audioClipRects.clear();") && sounds.contains("drawnSpanMs() > 0"),
+        check(sounds.contains("audioClipRects.clear();") && sounds.contains("drawnSpanMs() <= 0) return;") && !sounds.contains("segments"),
                 "the sounds' rects are laid out over the drawn span");
         check(method(v, "private void drawRuler(Canvas canvas, int viewW) {").contains("drawnSpanMs()"),
                 "the ruler covers the drawn span");

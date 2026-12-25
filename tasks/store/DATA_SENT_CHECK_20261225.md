@@ -1,6 +1,6 @@
 # What the app sends, and where: checked against the code
 
-Read on 2026-12-25 on `joy-creator` at `9ec6a3e8b5`. **Read only: nothing was run, and no network traffic was watched.**
+Read on 2026-12-25 on `joy-creator` at `3fcc596e5e`. **Read only: nothing was run, and no network traffic was watched.**
 Compared with [DATA_SAFETY_DRAFT.md](DATA_SAFETY_DRAFT.md) (11-14), [PRIVACY.md](../../PRIVACY.md), and the newer drafts in
 [../launch/store/](../launch/store/) (`what-the-app-sends.md`, `data-safety.md`, `privacy-policy.md`). No words were
 changed in any of them, nor in the app: what they should say is the owner's to decide.
@@ -60,7 +60,7 @@ internet address and the time.
 | Town name in Library details (new) | The exact place in the file, to the phone's place service, which may use the internet | **By itself**, when details open | `com/fadcam/ui/library/DetailsReader.java:214-217` |
 | Map button in Library details; a place in a scanned code | The place, to a map app | A tap | `com/fadcam/ui/library/DetailsSheet.java:305`; `cc/joycreator/scan/CodeDoes.java:91` |
 | Crash report | App version, phone model, Android version, time, cleaned fault lines | Asked each time; share menu | `cc/joycreator/crash/CrashOffer.java:163-170`, `CrashReport.java:112-127` |
-| Debug log, export fault report | The log (only written while switched on); the report shown on screen | A tap; share menu | `com/fadcam/ui/DebugLogBottomSheetFragment.java:213-217`; `com/fadcam/ui/faditor/FaditorEditorActivity.java:14568-14574` |
+| Debug log, export fault report | The log (only written while switched on, and cleaned of names and places line by line); the report shown on screen | A tap; share menu | `com/fadcam/ui/DebugLogBottomSheetFragment.java:127-129`; `com/fadcam/ui/faditor/FaditorEditorActivity.java:14568-14574` |
 | Report a Joybot reply | The question, the reply, the helper's name, the app version, to the person's mail app | A tap, then Send in the mail app | `ai/joybot/ReplyReport.java:95-107` |
 | Picture request to an AI app | The request, on the clipboard and in the share menu | A tap | `ai/ChatPane.java:4468-4480`, `ai/joybot/AiLaunch.java:21-33` |
 | Files the person shares | The file chosen | A tap; share menu | `cc/joycreator/avatar/file/CharacterSend.java:69`, `cc/joycreator/avatar/studio/RoomExportSheet.java:273`, `cc/joycreator/avatar/ui/SceneRoom.java:1576`, `com/fadcam/joyfolder/studio/ProjectSend.java:122`, `com/fadcam/ui/RecordsAdapter.java:2070-2242`, `com/fadcam/ui/WatchRecordsFragment.java:255`, `com/fadcam/ui/capture/voice/VoiceShareRow.java:56`, `ai/actions/FileActions.java:121`, `com/fadcam/ui/faditor/sprite/ClipGifShare.java:89`, `com/fadcam/ui/library/LibraryActions.java:552`, `com/fadcam/ui/player/PlayerEdits.java:116`, `joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/handoff/SharePicture.kt:18`, `.../library/PaperPicksHost.kt:46` |
@@ -100,7 +100,7 @@ The `strings` files named here are the English ones, in `app/src/main/res/values
 
 | Sentence | Where | Why |
 |---|---|---|
-| "...prioritizes privacy by not tracking or collecting any data." | `app/src/main/res/values/strings.xml:40` (classic About, `com/fadcam/ui/AboutFragment.java:137`) | MediaPipe's reports, until the fix lands. The app also sends what section 2 lists, when used |
+| "...prioritizes privacy by not tracking or collecting any data." | `app/src/main/res/values/strings.xml:40` (classic About, `com/fadcam/ui/AboutFragment.java:79`) | MediaPipe's reports, until the fix lands. The app also sends what section 2 lists, when used |
 | "It is available exclusively on GitHub..." | same line | Not about data, but a Play build exists |
 | "No, Joy Creator does not collect any user data." | `strings.xml:684` | As the first. Google's form also counts Joybot, weather and address as "collected" |
 | "Why does Joy Creator request location access?" "For adding location info to your watermarks." | `strings.xml:666,686` | Too narrow: also written into the film's file; and weather and address send the place out |
@@ -110,7 +110,7 @@ The `strings` files named here are the English ones, in `app/src/main/res/values
 | "No account, no ads, no tracking. Nothing about you is sold or shared." | `strings_onboarding_shell.xml:8` | "No tracking": MediaPipe's reports, until the fix lands |
 | "Something leaves your phone only when you use a feature that needs the internet..." | `strings_onboarding_shell.xml:9` | Face tools need no internet, yet report (until the fix lands). So does the town name in Library details |
 
-The questions and answers (`strings.xml:662-690`) show in the classic About **and** in the new one (`com/fadcam/ui/about/AboutPrivacy.java:107-108`). Other
+The questions and answers (`strings.xml:662-690`) show in the classic About (`com/fadcam/ui/AboutFragment.java:128`) **and** in the new one (`com/fadcam/ui/about/AboutPrivacy.java:107-108`). Other
 languages hold their own copies in `app/src/main/res/values-*/strings.xml`; those were not checked one by one.
 
 ## 5. The drafts against today's code

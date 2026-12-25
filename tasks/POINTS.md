@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 303 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 62 |
+| JoyBrush | 61 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **303** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -77,7 +77,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | An export still to see on the Note 9: 15 minutes with another app in front (queued as 1492). The full hour is done: 16 min 24 s, whole. A real phone with its screen off is the owner's one try: export something long, press the side button, come back later | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (62)
+## JoyBrush (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -120,7 +120,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | L10b | Owner acceptance: clips UI (U1-U8), frame duplicate, Covers / Carries / Leans | 2 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | LIVE | Stroke data kept: recolour or re-brush a stroke after drawing, and a full time-lapse replay (old JB-5.20d). PARKED owner decision; the engine groundwork stays in the tree unactivated. Audit 12-17: the other gates are met by Select/Adjust colour/Bend on paint, K26 and streaming saves ([audit](joybrush/ROADMAP.md)) | 4 | [JB roadmap](joybrush/ROADMAP.md) | owner |
 | PP | Device workload portfolio, what is left of PP: (a) a Note 9 re-baseline, **owner**: he has to lift "no new benchmark admission" (a run on 12-22 is measured, not adopted); (e) a Note 20 pass (**owner** phone); (f) a second GPU family (tablet or Fold not attached). Done 12-22: hardware identity in every probe log, big-canvas and brush-import workloads, a sustained-load run, the [index](joybrush/BENCH_PORTFOLIO_INDEX.md) | 3 | [L11 audit](joybrush/reviews/L11_AUDITS_20261216.md) | worker |
-| BRD-col | On a narrow phone an animation board whose left edge is near the tool strip has its side column (frame, lock, export) partly under the strip; panning frees it. Seen on the cloud phone 12-24 (walk `reorder`) | 1 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 | SET-a | S8 + brush set: Proto Pencil 2 verdict, which brushes stay, the Unibrush name | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | EVD-j | Owner try: record a lecture walkthrough over pictures in JoyBrush with Joybot > Files > "Record the screen…" (the red pill under the top bar stops it) (Android's screen-capture consent is his tap) and check the video and the drawing both save | 1 | [EVD review](joybrush/reviews/EVD_EVERYDAY_20261216.md) | owner |
 | GOTO-a | Owner try: gradient fill (hold the paint bucket, Linear or Radial, drag across a photo or a shape). Built and emulator-proven 12-17 (jb_gradient run 50190234930) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
@@ -1195,3 +1194,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 DR2-e: "Reading the words" seen on the Note 9 (1466b); only the owner's hover look is left: 0
 - 2026-12-24 Studio captions under hard use: ten ways the preview and the film disagreed, found and fixed the same day, no points moved (the wrong language, a second voice, saved place and motion, a first track switched off, edits shown late, the film's box and last words). A three-hour talk keeps up. Emulator `captions` 6/6, 29 of its 30 editor pictures apart before; Studio suite 445/0
 - 2026-12-24 store banner and icon, small phone (no points: SH2-g's last one is now the owner's choice): three banner and two icon drafts, pictures 2 and 3 and tablet 2 made better. Every room walked at the biggest text and largest display size on a 320 x 569 dp phone: buttons pushed off the edge are back in Capture, the sound recorder, Studio's drawers, MusicScape, TitleScreen, JoyBrush, the lobby, Library, Story Board and Avatar; Start creating on the welcome page, Setup, and rooms other than Studio by swiping could not be reached and can. Found on the way: opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`, fails before); the app icon was cut in half on Android 7 (`AppIconTest`): 0
+- 2026-12-24 jb-checks: BRD-col closed (-1): the side column moves to the board's right, or just past the tool strip, without moving the page. Also fixed, test first: two fingers starting on a board button now move the page, and a palm no longer cancels the pen's drag

@@ -385,7 +385,12 @@ public class QRScannerActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             if (!isDestroyed()) say(words, format);
         });
-        if (!ScanKeep.keep(getApplicationContext(), words, format, picture)) trouble(R.string.scan_not_kept);
+        if (ScanKeep.keep(getApplicationContext(), words, format, picture)) return;
+        runOnUiThread(() -> {
+            // on the card: its words and "Copy" are all that is left of this scan
+            if (isFinishing() || isDestroyed()) trouble(R.string.scan_not_kept);
+            else findViewById(R.id.qr_result_not_kept).setVisibility(View.VISIBLE);
+        });
     }
 
     private void say(String words, String format) {
@@ -395,6 +400,7 @@ public class QRScannerActivity extends AppCompatActivity {
         if (torch) torch(false);
         ((TextView) findViewById(R.id.qr_result_format)).setText(CodeWords.badge(format));
         ((TextView) findViewById(R.id.qr_result_text)).setText(words);
+        findViewById(R.id.qr_result_not_kept).setVisibility(View.GONE);
         View scroll = findViewById(R.id.qr_result_scroll);
         scroll.scrollTo(0, 0);
 

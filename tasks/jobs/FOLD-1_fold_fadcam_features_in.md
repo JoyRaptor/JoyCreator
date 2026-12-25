@@ -194,3 +194,13 @@ gone. The same checks pass on the fixed code.
 - [x] Webcam as its own file with parts: 6 and 6, each pair within 0.2 s. (The run says FAIL: my check knew only the ending `_webcam`, the parts end in ` webcam`; Studio knows both.)
 - [x] Loud marks: six for one bang, as silence between sentences was the "typical" level. `LoudMoments` now also asks 2.5 times the talk; `LoudMomentsTest` failed first (8 marks), then 1. Not yet seen again on the phone.
 - [ ] Detect's moments as timeline marks from a real take.
+
+## 12-25 Story Board bug hunt (emulator and Java tests; no phone)
+- [x] Nothing lost: a save cut off half way, a full phone, a change made while the boards are read, a pin made elsewhere meanwhile.
+- [x] Undo takes back only its own change: a card pinned from the Library since stays, one unpinned stays off, a card number is never used twice. No room for them all: Undo is refused with the full-board words and kept.
+- [x] Each board its own pictures; 300 cards without 300 cards' worth of views; cards keep their size when turned; the sheet scrolls to "Take off the board"; a chip pressed as a dropped card settles no longer crashes.
+- [x] `StoryBoardTests` holds the faults (19, then 21 checks failed on the code before); the walk is `storyboard_hunt.sh`.
+- [ ] Not tried: a real phone or tablet, real split screen, turning with a card held.
+- [ ] A change still waiting for room on a full phone is lost if the app is closed first (the file stays whole; "Couldn't save the board" was said).
+- [ ] Joybot says there is nothing to undo when a full board refuses his Undo (`StoryBoardActions`, `VisLabActions.undone`); the screen says why.
+- [ ] Owner's taste: the note mark in the story strip is 3 dp wide and hard to tap; wider is recommended.

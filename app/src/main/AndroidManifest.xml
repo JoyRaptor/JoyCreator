@@ -487,7 +487,6 @@
             </intent-filter>
         </activity>
 
-        <service android:name=".services.BackgroundPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 
         <!-- New Media-session backed playback service (uses existing deps only) -->
         <service android:name=".services.PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback">

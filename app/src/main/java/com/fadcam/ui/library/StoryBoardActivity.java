@@ -297,7 +297,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                     for (StoryBoard read : l.boards) {   // and has none of what was pinned from elsewhere before it
                         StoryBoard mine = find(read.id);
                         java.util.Set<String> ids = known.get(read.id);
-                        if (mine != null && ids != null && mine.adopt(read, ids) > 0) save(mine);
+                        if (mine == null || ids == null) continue;
+                        int had = mine.cards().size();
+                        if (mine.adopt(read, ids) > 0) say(full());
+                        if (mine.cards().size() > had) save(mine);
                     }
                     load(wantId, detect);
                     return;
@@ -473,7 +476,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         if (board == null) return false;
         StoryBoard before = board.copy();
         if (!c.apply(board)) return false;
-        steps.did(before, said, joybot);
+        steps.did(before, board, said, joybot);
         save(board);
         render();
         Snackbar.make(root, said, 8000).setAction(R.string.storyboard_undo, v -> press(false)).show();
@@ -495,7 +498,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private boolean press(boolean redo) {
         com.fadcam.joyfolder.StoryBoardSteps.Step step = steps.next(redo, this::find);
         StoryBoard to = step == null ? null : steps.press(redo, this::find);
-        if (to == null) return false;
+        if (to == null) {
+            if (step != null) say(full());   // no room for what comes back beside what was pinned since: the step is kept
+            return false;
+        }
         for (int i = 0; i < boards.size(); i++) {
             if (boards.get(i).id.equals(to.id)) { boards.set(i, to); break; }
         }

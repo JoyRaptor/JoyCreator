@@ -176,23 +176,50 @@ public final class StoryBoard {
 
     /**
      * Puts on this board, at the end, the cards {@code read} has that are not among {@code known} (the ids both had
-     * before): pinned from somewhere else while this one was being changed. Returns how many.
+     * before): pinned from somewhere else while this one was being changed. Returns how many
+     * found no room (the board is full), for the person to be told.
      */
     public int adopt(StoryBoard read, java.util.Set<String> known) {
-        int n = 0;
+        int noRoom = 0;
         for (Card c : read.cards) {
-            if (known.contains(c.id) || cards.size() >= MAX_CARDS) continue;
-            boolean had = false;
-            for (Card o : cards) {
-                had |= c.kind == Kind.FILE && o.kind == Kind.FILE && c.rel.equals(o.rel);
-                had |= c.kind == Kind.SNAPSHOT && c.snapshot.equals(o.snapshot);
-            }
-            if (had) continue;
-            Card mine = c.copyAs(newId());       // the same id may have gone to a card made here meanwhile
-            cards.add(mine);
-            n++;
+            if (known.contains(c.id) || shows(c)) continue;
+            if (isFull()) noRoom++;
+            else cards.add(c.copyAs(newId()));   // the same id may have gone to a card made here meanwhile
         }
-        return n;
+        return noRoom;
+    }
+
+    /**
+     * This board from before a change, as Undo is to show it on the board as it is {@code now}: only that change is
+     * taken back. {@code after} is the ids the change left on the board, so a card in neither was pinned since and
+     * stays, at the end, and one in both that is gone now was unpinned since and stays off. Where a card's file is, is
+     * no change of the person's either. Null when there is no room for them all.
+     */
+    StoryBoard undone(StoryBoard now, java.util.Set<String> after) {
+        StoryBoard b = copy();
+        b.cards.removeIf(c -> after.contains(c.id) && now.card(c.id) == null);
+        for (Card c : b.cards) {
+            Card is = now.card(c.id);
+            if (is == null || is.kind != Kind.FILE || c.kind != Kind.FILE) continue;
+            c.rel = is.rel;
+            c.fingerprint = is.fingerprint;
+            c.missing = is.missing;
+        }
+        for (Card c : now.cards) {
+            if (card(c.id) == null && !after.contains(c.id) && !b.shows(c)) b.cards.add(c.copy());
+        }
+        b.nextCard = Math.max(nextCard, now.nextCard);   // a new card never takes the number of one taken off
+        return b.cards.size() > MAX_CARDS ? null : b;
+    }
+
+    /** The file or snapshot of {@code other} is on this board already. */
+    private boolean shows(Card other) {
+        for (Card c : cards) {
+            if (c.kind != other.kind) continue;
+            if (c.kind == Kind.FILE && c.rel.equals(other.rel)) return true;
+            if (c.kind == Kind.SNAPSHOT && c.snapshot.equals(other.snapshot)) return true;
+        }
+        return false;
     }
 
     /** Take a card off the board. The file it points at is never touched. */

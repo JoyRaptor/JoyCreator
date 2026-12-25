@@ -18,9 +18,9 @@ then delete the old one in the same change.
 | 6 | **Insights** | 860 | Used less; its sums can be tested off the phone | 3 |
 | 7 | **Export** | 300 | Its file must stay readable by whoever has one: compare old and new output | 1 |
 | 8 | ~~The two settings pages~~ | 820 | **Done 12-24 by free1-screens** (bb1cb99bf5): both are ours; the old ones go with the Classic screens | 0 |
-| 9 | **The events list** | 880 | Nothing opens it. Ruled 12-24: what it can do that the gallery can't is folded into the gallery (each moment once with its count, its pictures in a row, surest / film gone / kind of object, a mark on unopened ones); the old code stays for now | 1 |
+| 9 | ~~The events list~~ | 880 | **Done 12-24**: what only it could do is in the gallery (`MomentSieve`, `MomentSheet`, `MomentStrip`); its own code stays, unopened, for now | 0 |
 
-19 points are open; each piece is a row in POINTS (FR1-d1 to FR1-d9). Pieces 2 and 3 can each land alone with nothing visible
+18 points are open; each piece is a row in POINTS (FR1-d1 to FR1-d9). Pieces 2 and 3 can each land alone with nothing visible
 changing. 4 waits for picks; 5 and 7 are safe fillers.
 
 **Must never change by accident**

@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 303 points**
+**Total open: 302 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 80 |
+| FadCam freedom | 79 |
 | Library/files/safety | 12 |
 | App-wide UI | 16 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **303** |
+| **Total** | **302** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -81,7 +81,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
-| JB-sel2 | After a photo is put down with the tick, Select stays in hand (during placing that is on purpose), so the first stroke paints nothing; choosing a board shows nothing until something is dragged | 2 | jb-tools |
+| JB-sel2 | After a photo is put down with the tick, Select stays in hand (during placing that is on purpose), so the first stroke paints nothing; choosing a board shows nothing until something is dragged | 2 | jb-tools | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
@@ -201,7 +201,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (80)
+## FadCam freedom (79)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -214,7 +214,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d5 | Detect: The moment's info sheet, side menu and gallery help | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
-| FR1-d9 | Detect: The events list nothing opens: what it can do that the gallery can't goes into the gallery; the old code stays for now | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-pages | Settings pages still FadCam's: backup, watermark extras, intro; shortcuts and appearance are ours since 12-24 (13,900 lines, the old recorder pages kept as "old page" among them). Films and space waits for the owner's pick of three designs | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-rest | The rest: the settings store, the film index and scanner, small tools (torch, QR), widgets, the picture viewer, the watch app, bits left in Studio (about 34,000 lines) | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
@@ -1201,3 +1200,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 STU-1tq closed: 15 minutes of 1080p exported on the Note 9 with Home in front, screen on: 214 s, 27,000 frames, whole (1492). Not tried: a phone with its screen off (the owner's one try, noted in STATE): -1
 - 2026-12-24 STU-1tp: three of its four checks pass on the Note 9 (1449d), the fourth never started there; queued again (1449e): 0
 - 2026-12-24 jb-checks: found and fixed, test first: with the phone on its side or in split screen the tool strip ran off the screen (size, colour, opacity out of reach); it now folds into two columns. No row was open for it
+- 2026-12-24 FR1-d9 closed: what only the old events list could do is in Detect's gallery; emulator `detect_gallery`: -1

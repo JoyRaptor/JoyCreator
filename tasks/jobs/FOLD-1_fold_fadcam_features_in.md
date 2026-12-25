@@ -174,3 +174,9 @@ gone. The same checks pass on the fixed code.
 - [x] `StoreMove` makes the new store beside the old one, counts, then swaps; the old one is kept. The number stays 5.
 - [x] Databases to test on: `tools/cloud/emulator/stores/detect`, made on `claude/detect-old-stores-throwaway` with each version's own classes.
 - [ ] A phone with a real store (every phone's is version 5): opening it changes nothing but the day's copy.
+
+## 12-24 The events list goes into the gallery (FR1-d9)
+- [x] Before: the walk `detect_gallery` failed on the gallery as it was, on everything only the old list could do.
+- [x] `MomentSieve` (what is shown and in what order), `MomentSheet` (the sort button's sheet), `SeenMoments`, `MomentStrip` (in the picture viewer).
+- [x] "Most pictures first" did nothing in the old list; it works here. Months are left out when the order is not by time.
+- [ ] The old list (`ForensicsEventsFragment`, its adapter) stays in place, unopened, until it may go.

@@ -267,10 +267,6 @@ public final class GlTransitionCardBaker {
     private static void applyParamUniforms(int program, @NonNull String id) {
         GLTransitionCatalog.Entry entry = GLTransitionCatalog.find(id);
         if (entry != null) {
-            if ("GridFlip".equals(id)) {
-                int loc = GLES20.glGetUniformLocation(program, "bgcolor");
-                if (loc >= 0) GLES20.glUniform4f(loc, 0f, 0f, 0f, 1f);
-            }
             for (GLTransitionCatalog.Param p : entry.params) {
                 int loc = GLES20.glGetUniformLocation(program, p.name);
                 if (loc >= 0) GLES20.glUniform1f(loc, p.defaultValue);

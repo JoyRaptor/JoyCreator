@@ -270,7 +270,9 @@ public final class GlTransitionShaderLoader {
         if (entry == null) return "";
         StringBuilder uniforms = new StringBuilder();
         if ("GridFlip".equals(transitionId)) {
-            uniforms.append("uniform vec4 bgcolor;\n");
+            // Black, said here once: as a uniform the film and the cards set it and the editor did not, so the editor's
+            // gaps were see-through and showed the clip beneath (12-25).
+            uniforms.append("const vec4 bgcolor = vec4(0.0, 0.0, 0.0, 1.0);\n");
         }
         for (GLTransitionCatalog.Param param : entry.params) {
             uniforms.append("uniform float ").append(param.name).append(";\n");

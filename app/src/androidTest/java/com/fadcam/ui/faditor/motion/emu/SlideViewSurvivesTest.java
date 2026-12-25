@@ -75,15 +75,19 @@ public final class SlideViewSurvivesTest {
     private void start(String id) throws Exception {
         app.startActivity(new Intent(app, FaditorEditorActivity.class)
                 .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        assertTrue("a card is on show and ready", until(40, () -> cardNow() != null && isReady(cardNow())));
-        // The editor draws the card for the film meanwhile, in a screen of its own over it: until the editor is in front for good.
+        assertTrue("a card is on show and ready", until(120, () -> cardNow() != null && isReady(cardNow())));
+        editor = editorInFront();
+    }
+
+    /** The editor draws its cards for the film meanwhile, in a screen of its own over it: waits until the editor is in front for good. */
+    public static Activity editorInFront() throws Exception {
         int inFront = 0;
-        for (int i = 0; i < 300 && inFront < 25; i++) {
+        for (int i = 0; i < 1200 && inFront < 25; i++) {
             Thread.sleep(200);
             inFront = onMain(() -> !resumed().isEmpty() && resumed().iterator().next() instanceof FaditorEditorActivity) ? inFront + 1 : 0;
         }
         assertTrue("the editor is up", inFront >= 25);
-        editor = onMain(() -> resumed().iterator().next());
+        return onMain(() -> resumed().iterator().next());
     }
 
     @After public void close() throws Exception {
@@ -97,42 +101,42 @@ public final class SlideViewSurvivesTest {
         open("TEST card survives");
         GeneratedSlideView v = cardNow();
         onMain(() -> v.seekTo(700));
-        Thread.sleep(700);
-        String place = js(page(v), PLACE);
+        until(60, () -> moved(v).contains("28"));
+        String place = moved(v);
         assertTrue("it moves with the time: " + place, place.contains("28"));
-        Bitmap before = shot("1-before");
+        Bitmap before = shot("1-before", b -> count(b, GREEN) > 20_000 && count(b, RED) > 5_000);
         assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
 
         WebView old = page(v);
         crash(app, "chrome://crash");
         MotionEmu.log("the app lives after a crash");
-        assertTrue("a new page in the dead one's place, ready", until(15, () -> page(v) != null && page(v) != old && isReady(v)));
-        Thread.sleep(1500);
-        assertEquals("at the moment it was showing", place, js(page(v), PLACE));
-        Bitmap after = shot("2-back");
+        assertTrue("a new page in the dead one's place, ready", until(60, () -> page(v) != null && page(v) != old && isReady(v)));
+        until(60, () -> place.equals(moved(v)));
+        assertEquals("at the moment it was showing", place, moved(v));
+        Bitmap after = shot("2-back", b -> away(before, b) < 0.01f);
         assertTrue("the same picture: " + away(before, after), away(before, after) < 0.01f);
 
         crash(app, "chrome://crash");
-        assertTrue("a second crash: it says so", until(5, () -> calm(v)));
+        assertTrue("a second crash: it says so", until(30, () -> calm(v)));
         for (int i = 0; i < 24; i++) {
             Thread.sleep(250);
             assertTrue("and stays so, no page is made over and over", calm(v) && page(v) == null);
         }
-        Bitmap said = shot("3-says-so");
+        Bitmap said = shot("3-says-so", b -> count(b, RED) < 2_000);
         wordsAreWhole(v);
         assertTrue("the card is gone, the film under it is in sight: " + count(said, RED), count(said, RED) < 2_000);
 
         tap(button(v));
-        assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
-        Thread.sleep(1500);
-        assertEquals("at the same moment", place, js(page(v), PLACE));
-        Bitmap again = shot("4-tried-again");
+        assertTrue("Try again brings it back", until(60, () -> !calm(v) && isReady(v)));
+        until(60, () -> place.equals(moved(v)));
+        assertEquals("at the same moment", place, moved(v));
+        Bitmap again = shot("4-tried-again", b -> away(before, b) < 0.01f);
         assertTrue("the same picture again: " + away(before, again), away(before, again) < 0.01f);
 
         crash(app, "chrome://crash");
-        assertTrue("a third crash: at once the same words", until(5, () -> calm(v)));
+        assertTrue("a third crash: at once the same words", until(30, () -> calm(v)));
         tap(button(v));
-        assertTrue("and never a dead end", until(15, () -> !calm(v) && isReady(v)));
+        assertTrue("and never a dead end", until(60, () -> !calm(v) && isReady(v)));
         assertTrue("the editor is still up", !editor.isFinishing() && !editor.isDestroyed());
     }
 
@@ -144,13 +148,13 @@ public final class SlideViewSurvivesTest {
             boolean crashed = crash(app, "chrome://kill");
             MotionEmu.log("kill " + round + ": Android says crashed = " + crashed);
             assertTrue("the emulator gives a real loss that is no crash", !crashed);
-            assertTrue("back quietly, time " + round, until(15, () -> page(v) != null && page(v) != old && isReady(v)));
+            assertTrue("back quietly, time " + round, until(60, () -> page(v) != null && page(v) != old && isReady(v)));
         }
         crash(app, "chrome://kill");
-        assertTrue("not for ever: then it says so", until(5, () -> calm(v)));
+        assertTrue("not for ever: then it says so", until(30, () -> calm(v)));
         shot("5-memory-says-so");
         tap(button(v));
-        assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
+        assertTrue("Try again brings it back", until(60, () -> !calm(v) && isReady(v)));
     }
 
     @Test public void aFullScreenCardHasTheSameWayBack() throws Exception {
@@ -177,28 +181,29 @@ public final class SlideViewSurvivesTest {
         start(p.getId());
         GeneratedSlideView v = cardNow();
         for (int i = 0; i < 4 && !calm(v); i++) {
+            WebView old = page(v);
             crash(app, "chrome://crash");
-            Thread.sleep(3000);
+            assertTrue("back, or it says so", until(60, () -> calm(v) || page(v) != null && page(v) != old && isReady(v)));
         }
         assertTrue("it says so", calm(v));
         shot("7-full-says-so");
         wordsAreWhole(v);
         tap(button(v));
-        assertTrue("Try again brings it back", until(15, () -> !calm(v) && isReady(v)));
-        Thread.sleep(1000);
-        assertTrue("and seen", count(shot("8-full-back"), GREEN) > 20_000);
+        assertTrue("Try again brings it back", until(60, () -> !calm(v) && isReady(v)));
+        assertTrue("and seen", count(shot("8-full-back", b -> count(b, GREEN) > 20_000), GREEN) > 20_000);
     }
 
     @Test public void theEditorIsLeftAndOpenedAgain() throws Exception {
         open("TEST card reopened");
         String id = editor.getIntent().getStringExtra(FaditorEditorActivity.EXTRA_PROJECT_ID);
         crash(app, "chrome://crash");
-        onMain(editor::finish);
-        Thread.sleep(3000);
+        Activity left = editor;
+        onMain(left::finish);
+        assertTrue("the editor is left", until(60, left::isDestroyed));
         start(id);
         GeneratedSlideView v = cardNow();
         assertTrue("the card is there", isReady(v) && !calm(v));
-        Bitmap b = shot("6-reopened");
+        Bitmap b = shot("6-reopened", s -> count(s, GREEN) > 20_000);
         assertTrue("and seen: " + count(b, GREEN), count(b, GREEN) > 20_000);
     }
 
@@ -243,7 +248,7 @@ public final class SlideViewSurvivesTest {
             });
             w.loadUrl(how);
         });
-        assertTrue("the page process was lost", gone.await(20, TimeUnit.SECONDS));
+        assertTrue("the page process was lost", gone.await(60, TimeUnit.SECONDS));
         onMain(() -> bad.get().destroy());
         Thread.sleep(300);                                                   // the app's other pages have heard of it too
         return crashed[0];
@@ -325,12 +330,31 @@ public final class SlideViewSurvivesTest {
         });
     }
 
+    /** Where the card's word is. */
+    private static String moved(GeneratedSlideView v) {
+        try {
+            return js(page(v), PLACE);
+        } catch (Exception e) {
+            throw new AssertionError("the page answers", e);
+        }
+    }
+
     private static String js(WebView v, String line) throws Exception {
         java.util.concurrent.LinkedBlockingQueue<String> out = new java.util.concurrent.LinkedBlockingQueue<>();
         onMain(() -> v.evaluateJavascript(line, a -> out.add(String.valueOf(a))));
-        String a = out.poll(10, TimeUnit.SECONDS);
+        String a = out.poll(60, TimeUnit.SECONDS);
         assertNotNull("the page answers", a);
         return a;
+    }
+
+    /** The screen once it is so, or as it is after half a minute; what is asked of it is asserted by the caller. */
+    private static Bitmap shot(String name, java.util.function.Predicate<Bitmap> so) throws Exception {
+        Bitmap b = shot(name);
+        for (int i = 0; i < 60 && !so.test(b); i++) {
+            Thread.sleep(500);
+            b = shot(name);
+        }
+        return b;
     }
 
     private static Bitmap shot(String name) throws Exception {

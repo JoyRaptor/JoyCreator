@@ -55,6 +55,10 @@ public final class JoyBanner {
     public static final long ACTION2_MS = 8000L;
     /** A button with more letters than this stands under the message (Undo, Watch and Try again stay beside it). */
     private static final int LONG_ACTION = 12;
+    /** A button's height in the usual letters, dp; it grows with larger ones, so its word is never shaved. */
+    private static final float PILL_H = 36f;
+    /** Its round-over, dp: a full pill up to 48 tall; a taller one (words on two lines) keeps its letters off the corners. */
+    private static final float PILL_ROUND = 24f;
 
     private static WeakReference<Layer> showing = new WeakReference<>(null);
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -149,9 +153,9 @@ public final class JoyBanner {
             pills.setChipSpacingHorizontal(Math.round(6 * d));
             pills.setChipSpacingVertical(Math.round(6 * d));
             pills.setPadding(Math.round(12 * d), Math.round(2 * d), Math.round(12 * d), Math.round(12 * d));
-            pills.addView(goPill(a, d, first, () -> { dismiss(layer); if (onFirst != null) onFirst.run(); }), pillSize(d));
-            if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }), pillSize(d));
-            if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize(d));
+            pills.addView(goPill(a, d, first, () -> { dismiss(layer); if (onFirst != null) onFirst.run(); }), pillSize());
+            if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }), pillSize());
+            if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         } else if (!under) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -197,6 +201,7 @@ public final class JoyBanner {
         layer.addView(card, clp);
         layer.raised = Math.round((24 + Math.max(0f, liftDp)) * d);
         layer.buttons = first != null || action != null || action2 != null;
+        if (layer.buttons) com.fadcam.ui.TouchDelegates.growAll(card.content(), 48);     // (the empty space round a button presses it too)
         final int gravity = clp.gravity;
         layer.onScreen = () -> {
             clp.gravity = gravity;
@@ -371,8 +376,8 @@ public final class JoyBanner {
     }
 
     @NonNull
-    private static ViewGroup.LayoutParams pillSize(float d) {
-        return new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * d));
+    private static ViewGroup.LayoutParams pillSize() {
+        return new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
     /** The thing to do next: the same pill, solid green with dark words. */
@@ -381,7 +386,7 @@ public final class JoyBanner {
         AppCompatButton b = (AppCompatButton) undoPill(c, d, label, tap);
         GradientDrawable g = new GradientDrawable();
         g.setColor(com.fadcam.ui.faditor.Studio.GO);
-        g.setCornerRadius(18 * d);
+        g.setCornerRadius(PILL_ROUND * d);
         b.setBackground(g);
         b.setTextColor(com.fadcam.ui.faditor.Studio.ON_GO);
         return b;
@@ -399,19 +404,19 @@ public final class JoyBanner {
         b.setTextColor(cyan);
         GradientDrawable g = new GradientDrawable();
         g.setColor(ContextCompat.getColor(c, R.color.s_ground));
-        g.setCornerRadius(18 * d);
+        g.setCornerRadius(PILL_ROUND * d);
         g.setStroke(Math.max(1, Math.round(1.5f * d)), cyan);
         b.setBackground(g);
         b.setBackgroundTintList(null);
         b.setStateListAnimator(null);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
+        b.setMinHeight(Math.round(PILL_H * d));
+        b.setMinimumHeight(Math.round(PILL_H * d));
         b.setMinWidth(0);
         b.setMinimumWidth(0);
-        b.setPadding(Math.round(14 * d), 0, Math.round(14 * d), 0);
+        b.setPadding(Math.round(14 * d), Math.round(4 * d), Math.round(14 * d), Math.round(4 * d));
         TooltipCompat.setTooltipText(b, label);
         b.setOnClickListener(v -> tap.run());
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Math.round(36 * d));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(pillSize());
         lp.setMarginStart(Math.round(12 * d));
         b.setLayoutParams(lp);
         return b;

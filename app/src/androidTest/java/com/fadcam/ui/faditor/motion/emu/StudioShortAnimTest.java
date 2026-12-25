@@ -99,7 +99,15 @@ public final class StudioShortAnimTest {
             f.setAccessible(true);
             FaditorProject p = (FaditorProject) f.get(made);
             MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(MotionEmu.dir("short-anim"), type + ".png"));
-            assertEquals("the first drawing is on the screen", Color.RED, shown(made));
+            // The live preview takes the picture over about now: the drawing stays through that and after it.
+            int black = 0;
+            for (int i = 0; i < 20; i++) {
+                int c = shown(made);
+                if (c != Color.RED) black++;
+                MotionEmu.log("SHORTANIM " + type + " +" + (System.currentTimeMillis() - from) + " ms: " + Integer.toHexString(c) + " " + chain(made));
+                Thread.sleep(150);
+            }
+            assertEquals("the first drawing stays on the screen", 0, black);
             long film = p.getTimeline().getTotalDurationMs();
             SpriteOverlayItem item = p.getTimeline().getSpriteOverlays().get(0);
             MotionEmu.log("SHORTANIM " + type + ": film " + film + " ms, drawing to " + item.getEndMs() + " ms, " + item.getEndBehavior());
@@ -133,6 +141,28 @@ public final class StudioShortAnimTest {
         int c = b.getPixel(at[0] + v.getWidth() / 2, at[1] + v.getHeight() / 2);
         b.recycle();
         return Color.rgb(Color.red(c) > 127 ? 255 : 0, Color.green(c) > 127 ? 255 : 0, Color.blue(c) > 127 ? 255 : 0);
+    }
+
+    /** What the live preview is drawing, for the log. */
+    private static String chain(FaditorEditorActivity a) {
+        try {
+            Object live = get(a, "fxLivePreview"), view = live == null ? null : get(live, "view");
+            if (view == null) return "no live preview";
+            Object plan = get(view, "plan");
+            Object rungs = plan == null ? null : get(plan, "rungs");
+            return "routed=" + get(live, "routed") + " visible=" + (((View) view).getVisibility() == View.VISIBLE)
+                    + " frames=" + get(view, "pilotFrameCount") + " size=" + get(view, "videoW") + "x" + get(view, "videoH")
+                    + " rungs=" + (rungs == null ? "none" : ((List<?>) rungs).size()) + " degraded=" + get(view, "degraded")
+                    + " alpha=" + get(view, "pictureAlpha");
+        } catch (ReflectiveOperationException e) {
+            return e.toString();
+        }
+    }
+
+    private static Object get(Object o, String name) throws ReflectiveOperationException {
+        Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
     }
 
     private static void press(String text) {

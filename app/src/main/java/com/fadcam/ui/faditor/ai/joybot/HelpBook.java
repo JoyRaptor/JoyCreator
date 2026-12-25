@@ -1172,6 +1172,18 @@ public final class HelpBook {
                             + "face, press harder to bear down (a light touch breaks over the canvas), and push it "
                             + "point first to scrape. Palette knife 1 and 2 are still there to compare.",
                     "joybrush", null),
+            new Topic("joybrush_keeps_water", "keeps its water|keep its water|keeps water|brush dry out|brush dries out|brush runs dry"
+                    + "|brush run dry|run out of water|runs out of water|refill the brush|fill the brush|dry out over|dip the brush",
+                    "In JoyBrush, hold a watercolour brush and tick Keeps its water. Each stroke then starts with the water the "
+                            + "last one left, so the brush dries out into broken, dry marks. Tap the water drop to fill it again. "
+                            + "Untick it and every stroke starts with a full brush.",
+                    "joybrush", null),
+            new Topic("joybrush_picks_up", "picks up colour underneath|picks up color underneath|pick up colour|pick up color"
+                    + "|picking up the colour|picking up the color|picking up colour|picking up color|colour underneath"
+                    + "|color underneath|oil brush getting dirty|oil brush gets dirty|dirty brush|muddy paint",
+                    "In JoyBrush, an oil brush picks up a little of the colour it crosses, ink and dried paint too, and carries "
+                            + "it along. To keep your colour clean, hold the brush and untick Picks up colour underneath.",
+                    "joybrush", null),
             new Topic("joybrush_oil", "oil paint|oil brush|oil brushes|oil settings|thick paint|heaped paint"
                     + "|wet paint pulled|pull the paint|hairs varied|bristle marks|crossing strokes|knife passage",
                     "In JoyBrush, hold an oil brush for its settings. Hair brushes: Hairs (Varied or Even), Wet "

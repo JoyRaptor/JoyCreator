@@ -247,7 +247,7 @@ and MarkNames (`47239968202`, `MarkStep` already says "3 of 7, Verse (start)"). 
 
 Carried from the 10-15 roadmap ([archive](archive/ROADMAP_20261015.md)); not jobs yet.
 
-- [WATER-CARRY](jobs/WATER-CARRY_brush_water_between_strokes.md): brush water that carries between strokes. **Parked 12-04**: the owner's refill-on-lift water gauge (UI-JBRAND) is the default; reopen only if he misses the run-down feel
+- [WATER-CARRY](jobs/WATER-CARRY_brush_water_between_strokes.md): brush water that carries between strokes. Built 12-10 as an option per brush ("Keeps its water", off by default; P035), the owner's look owed; refill on lift stays the default
 - Video generation (prompt, background job, cost confirm, lands on the timeline)
 - Sprite read-back: saved animations as chips, cell names on chips, a sheet library across projects (STATE §9 #11–13)
 - Semantic cells in the AI toolkit

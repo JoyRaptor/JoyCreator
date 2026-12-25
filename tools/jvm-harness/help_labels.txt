@@ -907,3 +907,6 @@ sound_voices	Voices	app/src/main/res/values/strings_sound.xml	<string name="soun
 sound_voices	Even out by itself	app/src/main/res/values/strings_sound.xml	<string name="sound_voices_even">Even out by itself<
 sound_voices	Say who talks	app/src/main/res/values/strings_sound.xml	<string name="sound_voices_name">Say who talks<
 sound_voices	Who	app/src/main/res/values/strings_sound.xml	<string name="sound_who">Who<
+joybrush_keeps_water	Keeps its water	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/MediaChoices.kt	"Keeps its water"
+joybrush_keeps_water	water drop	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/MediaChoices.kt	tap the water drop
+joybrush_picks_up	Picks up colour underneath	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/chrome/MediaChoices.kt	"Picks up colour underneath"

@@ -269,6 +269,37 @@ export const SHEETS = {
       return s;
     },
   },
+  // P034: oil dragged over what is not wet paint (ink, stamp paint, set paint: the layer's own pixels). ?tool= one brush:
+  // stripes of black ink, blue, red and green, then pale strokes across them and on over bare canvas; the upper pair picks
+  // no colour up (as before 12-09), the lower pair does.
+  oilink: {
+    size: [1600, 1100],
+    paper: 'canvas_linen',
+    ground(g, mm) {
+      [['#111111', 14], ['#2643a6', 26], ['#c22020', 38], ['#1d7a48', 50]].forEach(([c, x]) => { g.fillStyle = c; g.fillRect(x * mm, 3 * mm, 5 * mm, 49 * mm); });
+    },
+    strokes() {
+      const q = new URLSearchParams(location.search), MM = 20, tool = q.get('tool') || 'Oil round', s = [];
+      const env2 = (peak) => u => 0.05 + (peak - 0.05) * Math.min(1, u * 10) * Math.min(1, (1 - u) * 8);
+      [[47, 0.45, 0], [35, 0.8, 0], [21, 0.45, 1], [9, 0.8, 1]].forEach(([y, p, pick]) =>
+        s.push({ ...stroke(tool, 70, line(6 * MM, y * MM, 76 * MM, y * MM), { p: env2(p), tilt: 35, az: 180 }, 50), kind: 'paste', color: [0.96, 0.9, 0.7], pick }));
+      return s;
+    },
+  },
+  // P035: a brush that keeps its water. ?tool= one brush, ?wetness= its Water step: seven short strokes, top to bottom; on
+  // the left each starts full (the way it is by default), on the right each starts with what the one before left.
+  keepswater: {
+    size: [1600, 1500],
+    paper: 'cold_press',
+    strokes() {
+      const q = new URLSearchParams(location.search), MM = 20, tool = q.get('tool') || 'Round', len = Number(q.get('len') || 28), s = [];
+      for (const [x, keeps] of [[5, false], [43, true]]) for (let i = 0; i < 7; i++)
+        s.push({ ...stroke(tool, len, line(x * MM, (68 - i * 10) * MM, (x + len) * MM, (68 - i * 10) * MM), { p: env(0.6, 0.6), tilt: 20, az: 200 }, 70),
+          kind: 'wet', color: [0.12, 0.25, 0.6], wetness: Number(q.get('wetness') || 2), keeps });
+      s.push({ wait: Number(q.get('dryS') || 4) });
+      return s;
+    },
+  },
   // Thick paint heaped and squeezed (OIL-KNIFE ledger E2; the owner, 2026-11-11: "if thick the paint would be pulled as
   // something went across"). ?tool= one brush: a thick wet blue patch (seven overlapping strokes across, ?patch=, Oil flat),
   // then a yellow

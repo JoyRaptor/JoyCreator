@@ -370,6 +370,7 @@ export class MediaEngine {
     gl.bindFramebuffer(gl.FRAMEBUFFER, nxt.fbo);
     gl.viewport(0, 0, PASTE_LANES, PASTE_DEPTH);
     this.use(this.progs.pasteBrush, { ...U, u_brush0: cur.b0, u_brush1: cur.b1, u_wick: brush.wick, u_active: 1,
+      u_ground: this.ground || this.emptyTex(), u_groundPick: this.ground ? this.groundPick : 0,
       u_layerSize: [this.w, this.h], u_rect: [0, 0, PASTE_LANES, PASTE_DEPTH], u_targetSize: [PASTE_LANES, PASTE_DEPTH] });
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     // Canvas side, from the same (old) brush cells, over the footprint's rectangle.
@@ -625,10 +626,14 @@ export class MediaEngine {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvasW, canvasH);
     gl.disable(gl.BLEND);
+    if (this.ground) {   // the app's own look (u_look 1) hands over a layer: lay it on the plain paper colour
+      gl.clearColor(...look.paperColor, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
     const cur = this.state[0];
     this.use(this.progs.render, {
       ...paper.uniforms,
-      u_p0: cur.p0, u_p1: cur.p1, u_paperState: cur.paper, u_paperBake: this.bakeTex || this.emptyTex(), u_ground: this.emptyTex(),
+      u_p0: cur.p0, u_p1: cur.p1, u_paperState: cur.paper, u_paperBake: this.bakeTex || this.emptyTex(), u_ground: this.ground || this.emptyTex(), u_look: this.ground ? 1 : 0,
       u_w0: this.wet ? this.wet[this.wc].w0 : this.emptyTex(), u_w1: this.wet ? this.wet[this.wc].w1 : this.emptyTex(),
       u_targetSize: [this.w, this.h],
       u_pan: view.pan, u_zoom: view.zoom,
@@ -640,6 +645,14 @@ export class MediaEngine {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 }
+
+// The layer's own pixels under the media (the app's u_ground, P034): premultiplied RGBA8 rows, bottom row first. [groundPick]:
+// how readily oil hairs pick their colour up (MediaLayerEngine.groundPick).
+MediaEngine.prototype.setGround = function (rgba) {
+  const gl = this.gl;
+  this.ground = makeTexture(gl, this.w, this.h, { internal: gl.RGBA8, type: gl.UNSIGNED_BYTE, filter: gl.NEAREST, data: rgba });
+  this.groundPick = 1;
+};
 
 MediaEngine.prototype.emptyTex = function () {
   if (!this._empty) this._empty = makeTexture(this.gl, 1, 1, { internal: this.gl.RGBA16F, type: this.gl.HALF_FLOAT, filter: this.gl.NEAREST });

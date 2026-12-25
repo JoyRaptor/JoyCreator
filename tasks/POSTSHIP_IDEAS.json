@@ -329,7 +329,8 @@
   "detail": "A thick-paint brush drags bits of the colour below along with it, like a real brush.",
   "size": 5,
   "source": "tasks/joybrush/LEAD_PLAN_20261016.md (RGBA 02 thickpaint note)",
-  "status": "underway (JB paint engine, 12-09)"
+  "status": "done",
+  "proof": "12-25: engine 57a778eefb, tick box 1d74570bfd (hold an oil brush; untick for the old way), Note 9 queue 107; tasks/screens/joybrush-p034-p035-20261225/oil_picks_up_colour_underneath.jpg; Joybot help joybrush_picks_up"
  },
  {
   "id": "P035",
@@ -338,7 +339,8 @@
   "detail": "A per-brush 'keeps its water' switch so a brush slowly dries out over several strokes.",
   "size": 5,
   "source": "tasks/jobs/WATER-CARRY_brush_water_between_strokes.md (parked); tasks/ROADMAP.md After launch",
-  "status": "underway (JB paint engine, 12-09)"
+  "status": "done",
+  "proof": "12-25: engine a3b1ea7483, tick box 1d74570bfd (hold a watercolour brush; off by default), WaterCarryTest; tasks/screens/joybrush-p034-p035-20261225/watercolour_keeps_its_water.jpg; Joybot help joybrush_keeps_water"
  },
  {
   "id": "P036",

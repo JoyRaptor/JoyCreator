@@ -5,8 +5,8 @@ Each JSON is a minimal project template for the matrix. Import into the app via 
   adb push export/fixtures/parity/*.json /sdcard/parity/
   # then in app: Open project → Import → pick file
 
-For synthetic (no device) verification, the matrix harness renders these stacks with PIL
-and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec noise only).
+The matrix harness draws these stacks itself with PIL, copies each picture, adds a little noise to the copy
+and compares the two at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0. It never opens these files or the app.
 
 | Fixture | Stack |
 |---------|-------|

@@ -183,7 +183,7 @@ final class FilmstripSweepExtractor {
                             // One (possibly several) target(s) resolve to this frame.
                             while (targetIdx < targetsUs.length
                                     && info.presentationTimeUs >= targetsUs[targetIdx]) {
-                                out.add(EditorTimelineView.centerCropSquare(full, thumbSize));
+                                out.add(FilmPictures.square(full, thumbSize));
                                 targetIdx++;
                             }
                             if (lastFull != null && !lastFull.isRecycled()) lastFull.recycle();
@@ -208,7 +208,7 @@ final class FilmstripSweepExtractor {
             // caller's disk cache still expects a full-length list).
             if (targetIdx < targetsUs.length && lastFull != null && !lastFull.isRecycled()) {
                 while (targetIdx < targetsUs.length) {
-                    out.add(EditorTimelineView.centerCropSquare(lastFull, thumbSize));
+                    out.add(FilmPictures.square(lastFull, thumbSize));
                     targetIdx++;
                 }
             }
@@ -421,7 +421,7 @@ final class FilmstripSweepExtractor {
                                 while (targetIdx < targetsUs.length
                                         && syncUs[targetIdx] == groupSync
                                         && info.presentationTimeUs >= targetsUs[targetIdx]) {
-                                    out.add(EditorTimelineView.centerCropSquare(full, thumbSize));
+                                    out.add(FilmPictures.square(full, thumbSize));
                                     targetIdx++;
                                 }
                                 if (groupFrame != null && !groupFrame.isRecycled()
@@ -441,7 +441,7 @@ final class FilmstripSweepExtractor {
                         }
                     }
                 }
-                // centerCropSquare can hand back its argument, so never recycle a bitmap that
+                // FilmPictures.square can hand back its argument, so never recycle a bitmap that
                 // ended up in `out` — that would blank the tile it was produced for.
                 if (groupFrame != null && !groupFrame.isRecycled() && !out.contains(groupFrame)) {
                     groupFrame.recycle();

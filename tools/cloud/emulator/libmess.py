@@ -281,7 +281,9 @@ def walk_many():
             say("INFO", "'%s' not opened: the Library shows %s" % (name, n))
             continue
         sh("logcat -c")
-        tap_xy(270, 420)
+        # its own card: "half a look" also finds every supply called half something, "look" being a kind of supply
+        card = [x for x in ui() if x.text == name and x.cy < 1700]
+        tap_xy(card[0].cx, card[0].cy - 60) if card else tap_xy(270, 420)
         w = listen(5)
         shot("opened " + ({"تسجيل العيد": "arabic film"}.get(name) or name))
         say("INFO", "opened '%s': front %s; said %s" % (name, front(), w[:260]))

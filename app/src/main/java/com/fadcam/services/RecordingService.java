@@ -101,7 +101,7 @@ import com.fadcam.utils.camera.HighSpeedCaptureHelper;
 import com.fadcam.utils.camera.vendor.SamsungFrameRateHelper;
 
 // Add import
-import com.fadcam.opengl.GLRecordingPipeline;
+import com.fadcam.opengl.CameraFilm;
 import com.fadcam.opengl.WatermarkInfoProvider;
 
 import android.util.Range;
@@ -1841,10 +1841,10 @@ public class RecordingService extends Service {
                 // Stop and release the GL pipeline
                 if (glRecordingPipeline != null) {
                     try {
-                        FLog.d(TAG, "Stopping GLRecordingPipeline");
+                        FLog.d(TAG, "Stopping the take's recorder");
                         glRecordingPipeline.stopRecording();
                     } catch (Exception e) {
-                        FLog.e(TAG, "Error stopping GLRecordingPipeline", e);
+                        FLog.e(TAG, "Error stopping the take's recorder", e);
                     } finally {
                         glRecordingPipeline = null;
                     }
@@ -2123,12 +2123,6 @@ public class RecordingService extends Service {
             FLog.i(TAG, "========== CAMERA SWITCH START ==========");
             FLog.i(TAG, "Switching camera: " + currentType + " → " + newCameraType);
             broadcastOnCameraSwitchStarted(currentType, newCameraType);
-
-            // PHASE 0: Prepare pipeline for camera switch (timestamp handling)
-            FLog.d(TAG, "PHASE 0: Preparing pipeline for camera switch");
-            if (glRecordingPipeline != null) {
-                glRecordingPipeline.prepareCameraSwitch();
-            }
 
             // PHASE 1: Pause recording
             FLog.d(TAG, "PHASE 1: Pausing recording");
@@ -3816,7 +3810,7 @@ public class RecordingService extends Service {
                 }
                 previewWaitTimeoutRunnable = null;
             }
-            // Dispatch to background handler — GLRecordingPipeline creation (MediaCodec + EGL + TFLite/OpenCV) is heavy
+            // Dispatch to background handler — the take's recorder (MediaCodec + EGL + TFLite/OpenCV) is heavy
             // and must NOT run on the main thread to avoid ~800ms Choreographer frame skips.
             backgroundHandler.post(this::startRecording);
         } catch (Exception e) {
@@ -5772,14 +5766,14 @@ public class RecordingService extends Service {
     }
 
     private void watchForFilm() {
-        final com.fadcam.opengl.GLRecordingPipeline watched = glRecordingPipeline;
+        final com.fadcam.opengl.CameraFilm watched = glRecordingPipeline;
         if (watched == null) return;
         filmWatch.start(begunAgain ? com.fadcam.media.FilmWatch.AGAIN_S : com.fadcam.media.FilmWatch.FIRST_S,
                 watched::picturesWritten, () -> recordingState == RecordingState.IN_PROGRESS, () -> noFilm(watched));
     }
 
     /** The take has run for a while and no picture reached its file: says so and starts it again, once. */
-    private void noFilm(com.fadcam.opengl.GLRecordingPipeline watched) {
+    private void noFilm(com.fadcam.opengl.CameraFilm watched) {
         if (recordingState != RecordingState.IN_PROGRESS || isStopping || glRecordingPipeline != watched) return;
         boolean filmed = watched.picturesWritten() > 0;
         if (begunAgain && !filmed) {
@@ -6001,25 +5995,9 @@ public class RecordingService extends Service {
                 FLog.w(TAG, "Preview-only: failed to read sensor orientation", e);
             }
 
-            File previewTempFile = new File(getCacheDir(),
-                    "preview_gl_temp_" + System.currentTimeMillis() + ".mp4");
-            glRecordingPipeline = new com.fadcam.opengl.GLRecordingPipeline(
-                    this,
-                    watermarkInfoProvider,
-                    videoWidth,
-                    videoHeight,
-                    videoFramerate,
-                    previewTempFile.getAbsolutePath(),
-                    0L,
-                    1,
-                    new GLSegmentCallback(),
-                    previewSurface,
-                    orientation,
-                    sensorOrientation,
-                    selectedCodec,
-                    null,
-                    null
-            );
+            glRecordingPipeline = CameraFilm.make(new CameraFilm.Plan(this, watermarkInfoProvider)
+                    .picture(videoWidth, videoHeight, videoFramerate, selectedCodec, orientation, sensorOrientation)
+                    .page(previewSurface));
             glRecordingPipeline.prepareSurfaces();
             glRecordingPipeline.startPreviewOnlyRendering();
             glRecordingPipeline.updateWatermark();
@@ -6046,7 +6024,7 @@ public class RecordingService extends Service {
     }
 
     // Add these fields to RecordingService class
-    private GLRecordingPipeline glRecordingPipeline;
+    private CameraFilm glRecordingPipeline;
     private WatermarkInfoProvider watermarkInfoProvider;
     
     // Track current segment file for streaming
@@ -6088,8 +6066,8 @@ public class RecordingService extends Service {
         return com.fadcam.ui.faditor.export.ExportNames.freeFile(videoDir, baseFilename);
     }
 
-    // Inner class for OpenGL pipeline segment callback
-    private class GLSegmentCallback implements com.fadcam.opengl.GLRecordingPipeline.SegmentCallback {
+    /** The files a take goes on in. */
+    private class TakeFiles implements CameraFilm.Files {
         /** Where in the take each file begins that is not open yet. */
         private final java.util.Map<Integer, Long> cuts = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -6108,7 +6086,7 @@ public class RecordingService extends Service {
 
         @Override
         public void onSegmentRollover(int nextSegmentNumber) {
-            FLog.d(TAG, "GLSegmentCallback.onSegmentRollover called for segment " + nextSegmentNumber);
+            FLog.d(TAG, "TakeFiles.onSegmentRollover called for segment " + nextSegmentNumber);
             if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(effectiveStorageMode()) && !folderTakesNext(nextSegmentNumber)) {
                 // The folder went away in the middle of the take: the rest of it is kept inside the app.
                 joyFolderFallback = true;
@@ -6183,7 +6161,7 @@ public class RecordingService extends Service {
             }
             
             // SAMSUNG SAF FIX: The GL pipeline now fully stops and releases the old muxer
-            // BEFORE invoking this callback (see GLRecordingPipeline.rolloverSegment()).
+            // BEFORE invoking this callback (see CameraFilm.Files).
             // That means muxer.close() has already returned synchronously — all
             // handleProcessedSegment() writes are done and the old fd is no longer in use.
             //
@@ -6284,7 +6262,6 @@ public class RecordingService extends Service {
         }
     }
 
-    // Update startRecording to use new GLRecordingPipeline constructor
     // --- Room to record (work-loss audit F5) ---
     // Nothing used to look at free space: a recording on a nearly full phone started anyway, hit a write
     // error in the middle and carried on into nothing. Now it is refused up front in plain words, watched
@@ -6337,7 +6314,7 @@ public class RecordingService extends Service {
 
     /** The file takes no more (its card is out, or it is as big as the card allows): on in a new one, unless the phone is full. */
     private void fileGone() {
-        com.fadcam.opengl.GLRecordingPipeline p = glRecordingPipeline;
+        com.fadcam.opengl.CameraFilm p = glRecordingPipeline;
         long free = freeBytesWhereRecording();
         if (recordingState != RecordingState.IN_PROGRESS || isStopping || p == null || p.picturesWritten() < 60
                 || free >= 0 && com.fadcam.utils.RecordingRoom.mustStop(free - com.fadcam.utils.RecordingRoom.STOP_MARGIN_BYTES)) {
@@ -6463,7 +6440,10 @@ public class RecordingService extends Service {
             } else {
             }
             int initialSegmentNumber = 1;
-            GLSegmentCallback segmentCallback = new GLSegmentCallback();
+            CameraFilm.Plan plan = new CameraFilm.Plan(this, watermarkInfoProvider)
+                    .picture(videoWidth, videoHeight, videoFramerate, selectedCodec, orientation, sensorOrientation)
+                    .files(splitSizeBytes, initialSegmentNumber, new TakeFiles())
+                    .page(previewSurface);
 
             decideJoyFolderFallback();
             String storageMode = effectiveStorageMode();
@@ -6542,10 +6522,7 @@ public class RecordingService extends Service {
                 } else {
                 }
                 
-                glRecordingPipeline = new com.fadcam.opengl.GLRecordingPipeline(this, watermarkInfoProvider, videoWidth,
-                        videoHeight, videoFramerate, safRecordingPfd.getFileDescriptor(), splitSizeBytes,
-                        initialSegmentNumber, segmentCallback, previewSurface, orientation, sensorOrientation,
-                        selectedCodec, latitude, longitude);
+                glRecordingPipeline = CameraFilm.make(plan.into(null, safRecordingPfd.getFileDescriptor()).place(latitude, longitude));
             } else {
                 // Get location data for metadata embedding
                 Float latitude = null;
@@ -6588,9 +6565,7 @@ public class RecordingService extends Service {
                 currentSegmentUriString = Uri.fromFile(outputFile).toString();
                 com.fadcam.ActiveRecordingStats.setActiveSegment(outputFile.getAbsolutePath(), null);
                 
-                glRecordingPipeline = new com.fadcam.opengl.GLRecordingPipeline(this, watermarkInfoProvider, videoWidth,
-                        videoHeight, videoFramerate, outputFile.getAbsolutePath(), splitSizeBytes, initialSegmentNumber,
-                        segmentCallback, previewSurface, orientation, sensorOrientation, selectedCodec, latitude, longitude);
+                glRecordingPipeline = CameraFilm.make(plan.into(outputFile.getAbsolutePath(), null).place(latitude, longitude));
             }
 
             glRecordingPipeline.prepareSurfaces();

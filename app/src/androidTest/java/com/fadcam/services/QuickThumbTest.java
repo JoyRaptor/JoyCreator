@@ -17,7 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.opengl.GLRecordingPipeline;
+import com.fadcam.opengl.EngineWait;
 
 import org.junit.After;
 import org.junit.Assume;
@@ -56,14 +56,14 @@ public class QuickThumbTest {
     }
 
     @After public void back() {
-        GLRecordingPipeline.engineLateForTestMs = 0;
+        EngineWait.lateForTestMs = 0;
         try { app.unregisterReceiver(ear); } catch (IllegalArgumentException ignored) { }
         app.stopService(new Intent(app, RecordingService.class));
         prefs.setRecordingInProgress(false);
     }
 
     @Test public void startStopStart() {
-        GLRecordingPipeline.engineLateForTestMs = 3000;     // the first take is still being put away when Start comes again
+        EngineWait.lateForTestMs = 3000;     // the first take is still being put away when Start comes again
         for (int gap : new int[]{250, 400, 550}) {
             heard.clear();
             send(Constants.INTENT_ACTION_START_RECORDING);

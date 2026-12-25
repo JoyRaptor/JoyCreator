@@ -24,6 +24,9 @@ public final class OldRecorder {
     /** A take is drawn by the old code: {@link com.fadcam.opengl.FilmPainter}. */
     public static boolean painter() { return old; }
 
+    /** A take of the cameras is made by the old code: {@link com.fadcam.opengl.CameraFilm}. */
+    public static boolean camera() { return old; }
+
     /** A recorder wakes up. */
     public static void read(@NonNull Context c) {
         old = on(c);

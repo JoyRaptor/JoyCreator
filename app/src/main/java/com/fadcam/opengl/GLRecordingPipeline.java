@@ -35,12 +35,8 @@ import com.fadcam.media.FilmFile;
  * and ignores device rotation. Only the preview may use letterboxing for user
  * experience.
  */
-public class GLRecordingPipeline {
+public class GLRecordingPipeline implements CameraFilm {
     private static final String TAG = "GLRecordingPipeline";
-    /** How long a take waits for its picture engine. Tests change it. */
-    public static volatile long engineWaitMs = 10_000;
-    /** Tests only: makes the picture engine this late. */
-    public static volatile long engineLateForTestMs = 0;
     private static final String VIDEO_MIME_TYPE = "video/avc";
     // 2s GOP (was 1s): fewer full I-frames for the same visual quality, lower average
     // bitrate/CPU; still short enough for prompt seeking in the player/editor. Overridable via
@@ -88,25 +84,12 @@ public class GLRecordingPipeline {
 
     // Target aspect ratio (width/height) for maintaining consistent dimensions
 
-    // Callback interface for segment rollover
-    public interface SegmentCallback {
-        /**
-         * Called when a new segment is needed. Should provide a new file path or
-         * FileDescriptor.
-         * 
-         * @param nextSegmentNumber The next segment number (1-based)
-         */
-        void onSegmentRollover(int nextSegmentNumber);
-        /** The picture and sound from now on go into that file; it is opened a while later, when the one before it is closed. */
-        default void onSegmentCut(int nextSegmentNumber) { }
-    }
-
     /** Where in the film each picture and each sound belongs (AUD-rec). */
     private final com.fadcam.media.TakeClock take = new com.fadcam.media.TakeClock();
     private final com.fadcam.media.TakeZero.Shared zero = new com.fadcam.media.TakeZero.Shared();
 
     /** For the second camera's own file: it begins and pauses with this film. */
-    public com.fadcam.fadrec.encoding.RecordingClock clockForSecondFile() {
+    @Override public com.fadcam.fadrec.encoding.RecordingClock clockForSecondFile() {
         return new com.fadcam.fadrec.encoding.RecordingClock(take, zero);
     }
 
@@ -131,7 +114,7 @@ public class GLRecordingPipeline {
 
     private long maxFileSizeBytes = Long.MAX_VALUE;
     private int segmentNumber = 1;
-    private SegmentCallback segmentCallback;
+    private Files segmentCallback;
     private volatile String currentOutputFilePath;
     private volatile FileDescriptor currentOutputFd;
     private boolean muxerStarted = false;
@@ -223,37 +206,31 @@ public class GLRecordingPipeline {
     // Timestamp synchronization fields
     private volatile boolean isPaused = false;       // Track pause state for audio thread
     /** Hears the microphone, paused or not (sound-triggered capture); null otherwise. */
-    private volatile SoundListener soundListener;
+    private volatile Ear soundListener;
     /** Capture gadgets (P090) laid over the picture, preview and recording alike; made with the renderer. */
     private volatile com.fadcam.gadgets.CaptureGadgets gadgets;
 
-    /** What the microphone hears, 16-bit PCM, on the audio thread. Must not block. */
-    public interface SoundListener {
-        void onSound(byte[] pcm, int length);
-    }
-
     /** Set before pausing: the microphone then keeps listening through pauses. */
-    public void setSoundListener(SoundListener listener) {
+    @Override public void setSoundListener(Ear listener) {
         this.soundListener = listener;
     }
 
     /** Whether the second camera's small picture goes into this recording (the preview always shows it). */
-    public void setSecondaryInRecording(boolean in) {
+    @Override public void setSecondaryInRecording(boolean in) {
         if (glRenderer != null) glRenderer.setPipInRecording(in);
     }
 
     /** How many pictures have been handed to this recording's file. */
-    public long picturesWritten() {
+    @Override public long picturesWritten() {
         return videoSamplesWritten;
     }
 
     /** True when this recording has a microphone to listen with. */
-    public boolean hasMicrophone() {
+    @Override public boolean hasMicrophone() {
         return audioRecordingEnabled && audioRecord != null;
     }
     
     // Pause/resume tracking fields
-    private boolean isCameraSwitchPause = false;     // Flag to indicate if pause is due to camera switch
     /** The files after a take's first one: nothing is left out where they join. */
     private boolean goesOn;
     /** Samples our sound encoder puts in front: taken off, or the sound is late by them (AUD-late). In microseconds. */
@@ -268,11 +245,7 @@ public class GLRecordingPipeline {
     private final java.util.concurrent.ConcurrentLinkedQueue<Runnable> rendererActions = new java.util.concurrent.ConcurrentLinkedQueue<>();
     // scheduler-----------
 
-    public interface PhotoCaptureCallback {
-        void onCaptured(@Nullable android.graphics.Bitmap bitmap);
-    }
-
-    public void capturePhotoFrame(@Nullable PhotoCaptureCallback callback) {
+    @Override public void capturePhotoFrame(@Nullable Photo callback) {
         if (handler == null || glRenderer == null || (!isRecording && !previewOnlyRendering)) {
             if (callback != null) callback.onCaptured(null);
             return;
@@ -355,89 +328,36 @@ public class GLRecordingPipeline {
         watermarkUpdateHandler.post(updateWatermarkRunnable);
     }
 
-    // Updated constructor for file path (internal storage)
-    public GLRecordingPipeline(Context context, WatermarkInfoProvider watermarkInfoProvider, int videoWidth,
-            int videoHeight, int videoFramerate, String outputFilePath, long maxFileSizeBytes, int segmentNumber,
-            SegmentCallback segmentCallback, Surface previewSurface, String orientation, int sensorOrientation,
-            VideoCodec videoCodec, Float latitude, Float longitude) {
-        this(context, watermarkInfoProvider, videoWidth, videoHeight, videoFramerate, outputFilePath, maxFileSizeBytes,
-                segmentNumber, segmentCallback, orientation, sensorOrientation, videoCodec, latitude, longitude);
-        this.previewSurface = previewSurface;
+    /** @see CameraFilm.Plan */
+    GLRecordingPipeline(@NonNull Plan plan) {
+        context = plan.context;
+        watermarkInfoProvider = plan.words;
+        videoWidth = plan.w;
+        videoHeight = plan.h;
+        videoFramerate = plan.fps;
+        // It cannot come up without a file. One that is only made to show the camera goes away again with it.
+        scratch = plan.path == null && plan.fd == null
+                ? new File(context.getCacheDir(), "preview_gl_temp_" + System.nanoTime() + ".mp4") : null;
+        outputFilePath = scratch != null ? scratch.getAbsolutePath() : plan.path;
+        outputFd = plan.fd;
+        maxFileSizeBytes = plan.most > 0 ? plan.most : Long.MAX_VALUE;
+        segmentNumber = plan.number;
+        segmentCallback = plan.files;
+        currentOutputFilePath = outputFilePath;
+        currentOutputFd = outputFd;
+        orientation = plan.orientation;
+        sensorOrientation = plan.sensorTurn;
+        videoCodec = plan.codec;
+        locationLatitude = plan.latitude;
+        locationLongitude = plan.longitude;
+        previewSurface = plan.page;
+        dualCameraConfig = plan.both;
+        frontVideoMirrorEnabled = com.fadcam.SharedPreferencesManager.getInstance(context).isFrontVideoMirrorEnabled();
+        videoBitrate = getEffectiveVideoBitrate(context);
         initAudioSettings();
     }
 
-    // Updated constructor for FileDescriptor (SAF)
-    public GLRecordingPipeline(Context context, WatermarkInfoProvider watermarkInfoProvider, int videoWidth,
-            int videoHeight, int videoFramerate, FileDescriptor outputFd, long maxFileSizeBytes, int segmentNumber,
-            SegmentCallback segmentCallback, Surface previewSurface, String orientation, int sensorOrientation,
-            VideoCodec videoCodec, Float latitude, Float longitude) {
-        this(context, watermarkInfoProvider, videoWidth, videoHeight, videoFramerate, outputFd, maxFileSizeBytes,
-                segmentNumber, segmentCallback, orientation, sensorOrientation, videoCodec, latitude, longitude);
-        this.previewSurface = previewSurface;
-        initAudioSettings();
-    }
-
-    // Updated constructor for file path (internal storage)
-    public GLRecordingPipeline(Context context, WatermarkInfoProvider watermarkInfoProvider, int videoWidth,
-            int videoHeight, int videoFramerate, String outputFilePath, long maxFileSizeBytes, int segmentNumber,
-            SegmentCallback segmentCallback, String orientation, int sensorOrientation, VideoCodec videoCodec,
-            Float latitude, Float longitude) {
-        this.context = context;
-        this.watermarkInfoProvider = watermarkInfoProvider;
-        this.videoWidth = videoWidth;
-        this.videoHeight = videoHeight;
-        this.videoFramerate = videoFramerate;
-        this.outputFilePath = outputFilePath;
-        this.outputFd = null;
-        this.maxFileSizeBytes = maxFileSizeBytes;
-        this.segmentNumber = segmentNumber;
-        this.segmentCallback = segmentCallback;
-        this.currentOutputFilePath = outputFilePath;
-        this.currentOutputFd = null;
-        this.orientation = orientation;
-        this.sensorOrientation = sensorOrientation;
-        this.videoCodec = videoCodec;
-        this.locationLatitude = latitude;
-        this.locationLongitude = longitude;
-        this.frontVideoMirrorEnabled = com.fadcam.SharedPreferencesManager
-                .getInstance(context)
-                .isFrontVideoMirrorEnabled();
-        this.videoBitrate = getEffectiveVideoBitrate(context);
-        // Initialize surface dimensions with video dimensions as default
-        // Calculate target aspect ratio based on the fixed dimensions
-        initAudioSettings();
-    }
-
-    // Updated constructor for FileDescriptor (SAF)
-    public GLRecordingPipeline(Context context, WatermarkInfoProvider watermarkInfoProvider, int videoWidth,
-            int videoHeight, int videoFramerate, FileDescriptor outputFd, long maxFileSizeBytes, int segmentNumber,
-            SegmentCallback segmentCallback, String orientation, int sensorOrientation, VideoCodec videoCodec,
-            Float latitude, Float longitude) {
-        this.context = context;
-        this.watermarkInfoProvider = watermarkInfoProvider;
-        this.videoWidth = videoWidth;
-        this.videoHeight = videoHeight;
-        this.videoFramerate = videoFramerate;
-        this.outputFilePath = null;
-        this.outputFd = outputFd;
-        this.maxFileSizeBytes = maxFileSizeBytes;
-        this.segmentNumber = segmentNumber;
-        this.segmentCallback = segmentCallback;
-        this.currentOutputFilePath = null;
-        this.currentOutputFd = outputFd;
-        this.orientation = orientation;
-        this.sensorOrientation = sensorOrientation;
-        this.videoCodec = videoCodec;
-        this.locationLatitude = latitude;
-        this.locationLongitude = longitude;
-        this.frontVideoMirrorEnabled = com.fadcam.SharedPreferencesManager
-                .getInstance(context)
-                .isFrontVideoMirrorEnabled();
-        this.videoBitrate = getEffectiveVideoBitrate(context);
-        // Initialize surface dimensions with video dimensions as default
-        // Calculate target aspect ratio based on the fixed dimensions
-        initAudioSettings();
-    }
+    @Nullable private final File scratch;
 
     // ════════════════════════════════════════════════════════════════════
     // DUAL CAMERA CONSTRUCTORS
@@ -461,52 +381,9 @@ public class GLRecordingPipeline {
         return com.fadcam.SharedPreferencesManager.getInstance(context).getCurrentBitrate();
     }
 
-    /**
-     * Dual camera constructor for file path (internal storage).
-     * Creates a pipeline with PiP support enabled via the DualCameraConfig.
-     */
-    public GLRecordingPipeline(Context context, WatermarkInfoProvider watermarkInfoProvider,
-            int videoWidth, int videoHeight, int videoFramerate, String outputFilePath,
-            long maxFileSizeBytes, int segmentNumber, SegmentCallback segmentCallback,
-            Surface previewSurface, String orientation, int sensorOrientation,
-            VideoCodec videoCodec, Float latitude, Float longitude,
-            @NonNull DualCameraConfig dualCameraConfig) {
-        this(context, watermarkInfoProvider, videoWidth, videoHeight, videoFramerate,
-                outputFilePath, maxFileSizeBytes, segmentNumber, segmentCallback,
-                previewSurface, orientation, sensorOrientation, videoCodec, latitude, longitude);
-        this.dualCameraConfig = dualCameraConfig;
-    }
-
-    /**
-     * Dual camera constructor for FileDescriptor (SAF storage).
-     * Creates a pipeline with PiP support enabled via the DualCameraConfig.
-     */
-    public GLRecordingPipeline(Context context, WatermarkInfoProvider watermarkInfoProvider,
-            int videoWidth, int videoHeight, int videoFramerate, FileDescriptor outputFd,
-            long maxFileSizeBytes, int segmentNumber, SegmentCallback segmentCallback,
-            Surface previewSurface, String orientation, int sensorOrientation,
-            VideoCodec videoCodec, Float latitude, Float longitude,
-            @NonNull DualCameraConfig dualCameraConfig) {
-        this(context, watermarkInfoProvider, videoWidth, videoHeight, videoFramerate,
-                outputFd, maxFileSizeBytes, segmentNumber, segmentCallback,
-                previewSurface, orientation, sensorOrientation, videoCodec, latitude, longitude);
-        this.dualCameraConfig = dualCameraConfig;
-    }
-
     // ════════════════════════════════════════════════════════════════════
     // DUAL CAMERA PUBLIC API
     // ════════════════════════════════════════════════════════════════════
-
-    /**
-     * Returns the primary camera input surface (alias for getCameraInputSurface).
-     * For consistency with the dual camera API nomenclature.
-     */
-    @NonNull
-    public Surface getPrimaryCameraInputSurface() {
-        Surface s = getCameraInputSurface();
-        if (s == null) throw new IllegalStateException("Call prepareSurfaces() first");
-        return s;
-    }
 
     /**
      * Returns the secondary (PiP) camera input surface.
@@ -515,12 +392,12 @@ public class GLRecordingPipeline {
      * @return Secondary camera Surface, or null if not in dual camera mode.
      */
     @Nullable
-    public Surface getSecondaryCameraInputSurface() {
+    @Override public Surface getSecondaryCameraInputSurface() {
         return secondaryCameraInputSurface;
     }
 
     /** Two cameras: the second one has the big picture (the first one again: false). */
-    public void setCamerasSwapped(boolean swapped) {
+    @Override public void setCamerasSwapped(boolean swapped) {
         if (glRenderer != null) glRenderer.setCamerasSwapped(swapped);
     }
 
@@ -530,7 +407,7 @@ public class GLRecordingPipeline {
      *
      * @param newConfig Updated PiP configuration.
      */
-    public void updateConfig(@NonNull DualCameraConfig newConfig) {
+    @Override public void updateConfig(@NonNull DualCameraConfig newConfig) {
         this.dualCameraConfig = newConfig;
         if (glRenderer != null) {
             glRenderer.updatePipConfig(newConfig);
@@ -544,7 +421,7 @@ public class GLRecordingPipeline {
      * session.
      * Does NOT start encoding or the render loop.
      */
-    public void prepareSurfaces() {
+    @Override public void prepareSurfaces() {
         try {
 
             // Make sure any previous resources are fully released
@@ -602,7 +479,7 @@ public class GLRecordingPipeline {
                 final java.util.concurrent.atomic.AtomicBoolean decided = new java.util.concurrent.atomic.AtomicBoolean();
                 handler.post(() -> {
                     try {
-                        if (engineLateForTestMs > 0) Thread.sleep(engineLateForTestMs);
+                        if (EngineWait.lateForTestMs > 0) Thread.sleep(EngineWait.lateForTestMs);
                         glRenderer.initializeEGL();
                         // Request camera input surface now that GL is initialized
                         Surface camSurf = glRenderer.getCameraInputSurface();
@@ -636,7 +513,7 @@ public class GLRecordingPipeline {
                 try {
                     // A slow phone gets time rather than a lost take. The main thread (preview only) must not wait that long.
                     boolean main = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
-                    long until = android.os.SystemClock.elapsedRealtime() + (main ? Math.min(1500, engineWaitMs) : engineWaitMs);
+                    long until = android.os.SystemClock.elapsedRealtime() + (main ? Math.min(EngineWait.ON_MAIN_MS, EngineWait.ms) : EngineWait.ms);
                     boolean ready = false;
                     while (!ready && !released && android.os.SystemClock.elapsedRealtime() < until) {
                         ready = initLatch.await(50, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -698,7 +575,7 @@ public class GLRecordingPipeline {
     /**
      * Starts the recording pipeline.
      */
-    public void startRecording() {
+    @Override public void startRecording() {
         try {
             if (!isRecording) {
                 try {
@@ -1354,7 +1231,7 @@ public class GLRecordingPipeline {
      * Ask to be told when the file being recorded can no longer be written (storage full or gone).
      * It is carried to every muxer this pipeline makes, including the one for the next segment.
      */
-    public void setWriteFailureListener(Runnable listener) {
+    @Override public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
         FilmFile m = mediaMuxer;
         if (m != null) m.setWriteFailureListener(listener);
@@ -1919,7 +1796,7 @@ public class GLRecordingPipeline {
      * 3. THEN finalize muxer
      * 4. THEN release all resources
      */
-    public void stopRecording() {
+    @Override public void stopRecording() {
         FLog.d(TAG, "stopRecording: Stopping recording and releasing resources");
         try {
             FLog.d(TAG, "stopRecording: Stopping recording and releasing resources");
@@ -2237,12 +2114,13 @@ public class GLRecordingPipeline {
         audioTrackIndex = -1;
         videoTrackIndex = -1;
         audioEncoderStarted = false;
+        if (scratch != null && scratch.exists() && !scratch.delete()) FLog.w(TAG, "The scratch file stays");
     }
 
     /**
      * Updates the watermark text in real time.
      */
-    public void updateWatermark() {
+    @Override public void updateWatermark() {
         if (glRenderer == null || watermarkInfoProvider == null)
             return;
         final String text = watermarkInfoProvider.getWatermarkText();
@@ -2262,7 +2140,7 @@ public class GLRecordingPipeline {
     /**
      * Returns the Surface to be used as the camera output target.
      */
-    public Surface getCameraInputSurface() {
+    @Override public Surface getCameraInputSurface() {
         return cameraInputSurface;
     }
 
@@ -2271,7 +2149,7 @@ public class GLRecordingPipeline {
      * During pause, we record the last known PTS values to maintain
      * timeline continuity when resuming (especially important for camera switch).
      */
-    public void pauseRecording() {
+    @Override public void pauseRecording() {
         if (!isRecording || isStopped) {
             FLog.w(TAG, "Cannot pause recording - recording is not active");
             return;
@@ -2315,18 +2193,12 @@ public class GLRecordingPipeline {
     }
 
     /**
-     * Prepares for a camera switch by setting the appropriate flags.
-     * Call this before pauseRecording() when switching cameras.
      */
-    public void prepareCameraSwitch() {
-        isCameraSwitchPause = true;
-        FLog.i(TAG, "========== PREPARE CAMERA SWITCH =========== pictures to " + lastVideoPts + " us, sounds to " + lastAudioPts + " us");
-    }
 
     /**
      * Resumes the recording pipeline (no-op, for API compatibility).
      */
-    public void resumeRecording() {
+    @Override public void resumeRecording() {
         if (isRecording || isStopped) {
             FLog.w(TAG, "Cannot resume recording - recording is either already active or has been stopped");
             return;
@@ -2398,31 +2270,31 @@ public class GLRecordingPipeline {
      * @param fd       The FileDescriptor for the next segment (SAF), or null if
      *                 using internal storage
      */
-    public void setNextOutput(String filePath, FileDescriptor fd) {
+    @Override public void setNextOutput(String filePath, FileDescriptor fd) {
         this.currentOutputFilePath = filePath;
         this.currentOutputFd = fd;
     }
 
-    public int getVideoWidth() {
+    @Override public int getVideoWidth() {
         return videoWidth;
     }
 
-    public int getVideoHeight() {
+    @Override public int getVideoHeight() {
         return videoHeight;
     }
 
     /** The size the camera draws its picture in, before its session opens; the film's own size unless told. */
-    public void setCameraSize(int w, int h) {
+    @Override public void setCameraSize(int w, int h) {
         if (glRenderer != null) glRenderer.setCameraSize(w, h);
     }
 
     /** The live picture shows all the camera sees, the film in the middle of it. */
-    public void setShowAll(boolean all) {
+    @Override public void setShowAll(boolean all) {
         if (glRenderer != null) glRenderer.setShowAll(all);
     }
 
     /** The same for the second camera. */
-    public void setSecondCameraSize(int w, int h) {
+    @Override public void setSecondCameraSize(int w, int h) {
         if (glRenderer != null) glRenderer.setSecondCameraSize(w, h);
     }
 
@@ -2433,13 +2305,13 @@ public class GLRecordingPipeline {
      * 
      * @param evStops Exposure compensation in EV stops (e.g., -2.0 to +2.0)
      */
-    public void setExposureCompensation(float evStops) {
+    @Override public void setExposureCompensation(float evStops) {
         if (glRenderer != null) {
             glRenderer.setExposureCompensation(evStops);
         }
     }
 
-    public void setFrontVideoMirrorEnabled(boolean enabled) {
+    @Override public void setFrontVideoMirrorEnabled(boolean enabled) {
         frontVideoMirrorEnabled = enabled;
         if (glRenderer != null) {
             rendererActions.offer(() -> {
@@ -2459,7 +2331,7 @@ public class GLRecordingPipeline {
      * 
      * @param surface The Surface to render the preview on.
      */
-    public void setPreviewSurfaceImmediate(Surface surface) {
+    @Override public void setPreviewSurfaceImmediate(Surface surface) {
         this.previewSurface = surface;
         FLog.d(TAG, "setPreviewSurfaceImmediate: " + (surface != null && surface.isValid() ? "VALID" : "NULL"));
         
@@ -2510,7 +2382,7 @@ public class GLRecordingPipeline {
      * 
      * @param surface The Surface to render the preview on.
      */
-    public void setPreviewSurface(Surface surface) {
+    @Override public void setPreviewSurface(Surface surface) {
         this.previewSurface = surface;
         // Debounce rapid preview surface swaps to avoid EGL create/destroy churn
         if (glRenderer != null) {
@@ -2569,7 +2441,7 @@ public class GLRecordingPipeline {
         }
     }
 
-    public void startPreviewOnlyRendering() {
+    @Override public void startPreviewOnlyRendering() {
         if (released || isStopped) return;
         previewOnlyRendering = true;
         if (renderThread == null || handler == null) {
@@ -2583,7 +2455,7 @@ public class GLRecordingPipeline {
         }
     }
 
-    public void stopPreviewOnlyRendering() {
+    @Override public void stopPreviewOnlyRendering() {
         previewOnlyRendering = false;
         if (gadgets != null && !isRecording) gadgets.stop();
         watermarkUpdateHandler.removeCallbacks(updateWatermarkRunnable);
@@ -3033,7 +2905,7 @@ public class GLRecordingPipeline {
      * encoder
      * to handle gaps in frames gracefully.
      */
-    public void renderBlackFrame() {
+    @Override public void renderBlackFrame() {
         if (!isRecording || released) {
             // Don't try to render if we're not recording or after release
             return;
@@ -3048,7 +2920,7 @@ public class GLRecordingPipeline {
      * Releases only the preview EGL/GL resources (not the encoder or recording
      * pipeline).
      */
-    public void releasePreviewResources() {
+    @Override public void releasePreviewResources() {
         if (glRenderer != null) {
             glRenderer.releasePreviewEGL();
         }

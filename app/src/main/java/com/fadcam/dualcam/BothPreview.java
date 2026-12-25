@@ -21,7 +21,7 @@ import com.fadcam.CameraType;
 import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.media.CameraSizes;
-import com.fadcam.opengl.GLRecordingPipeline;
+import com.fadcam.opengl.CameraFilm;
 import cc.joycreator.stamp.Stamp;
 
 import java.io.File;
@@ -90,7 +90,7 @@ public final class BothPreview {
         private Handler h;
         private CameraManager cameras;
         private CameraDevice first, other;
-        private GLRecordingPipeline pipeline;
+        private CameraFilm pipeline;
         private Stamp words;
         private volatile boolean over;
         private boolean secondAsked;
@@ -124,16 +124,11 @@ public final class BothPreview {
                 main.post(() -> {
                     if (!over) words.wake();
                 });
-                String scratch = new File(app.getCacheDir(), "preview_gl_temp_both.mp4").getAbsolutePath();
                 int fps = p.getSpecificVideoFrameRate(front ? CameraType.FRONT : CameraType.BACK);
                 int sensor = turn == null ? 0 : turn;
-                pipeline = second == null
-                        ? new GLRecordingPipeline(app, words, film.getWidth(), film.getHeight(), fps, scratch,
-                                Long.MAX_VALUE, 1, null, big, p.getVideoOrientation(), sensor, p.getVideoCodec(),
-                                null, null, p.getDualCameraConfig())
-                        : new GLRecordingPipeline(app, words, film.getWidth(), film.getHeight(), fps, scratch,
-                                Long.MAX_VALUE, 1, null, big, p.getVideoOrientation(), sensor, p.getVideoCodec(),
-                                null, null);
+                pipeline = CameraFilm.make(new CameraFilm.Plan(app, words)
+                        .picture(film.getWidth(), film.getHeight(), fps, p.getVideoCodec(), p.getVideoOrientation(), sensor)
+                        .page(big).both(second == null ? p.getDualCameraConfig() : null));
                 pipeline.prepareSurfaces();
                 if (second == null) {
                     Size small = CameraSizes.fit(app, otherId, film.getWidth(), film.getHeight());

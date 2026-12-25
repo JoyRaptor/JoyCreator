@@ -115,7 +115,7 @@ catch { Add-Result ("FAIL run: " + $_.Exception.Message) }
 finally {
     Remove-Item Env:REMOTE_CODE -ErrorAction SilentlyContinue
     if ($forwarded) { & $ph adb forward --remove "tcp:$port" | Out-Null }
-    & $ph adb logcat -d -v time | Where-Object { $_ -match "RecordingService|GLRecordingPipeline|RemoteStream|RemoteHttp|WholePicture|AndroidRuntime" } | Set-Content (Join-Path $Out "log.txt") -Encoding utf8
+    & $ph adb logcat -d -v time | Where-Object { $_ -match "RecordingService|GLRecordingPipeline|CameraTake|TakeFilm|RemoteStream|RemoteHttp|WholePicture|AndroidRuntime" } | Set-Content (Join-Path $Out "log.txt") -Encoding utf8
     if ((& $ph adb logcat -d -b crash | Out-String) -match [regex]::Escape($pkgName)) { Add-Result "FAIL a crash (log.txt)" } else { Add-Result "PASS no crash" }
     & $ph shell-write am start -n "$pkgName/com.fadcam.RecordingStopActivity" *> $null      # only matters if a take is still running
     Start-Sleep 4

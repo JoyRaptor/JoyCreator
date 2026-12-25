@@ -10,7 +10,7 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "app" / "src" / "main" / "java"
-BUILDS = re.compile(r"new\s+(?:com\.fadcam\.[\w.]*?\.)?(?:GLRecordingPipeline|ScreenRecordingPipeline\.Builder)\s*\(")
+BUILDS = re.compile(r"new\s+(?:com\.fadcam\.[\w.]*?\.)?(?:CameraFilm\.Plan|ScreenRecordingPipeline\.Builder)\s*\(")
 SAVES = re.compile(r"\bstartRecording\s*\(|\bstartMuxer|\bMediaMuxer\b")
 NEEDS = {
     "refuses to start without room (RecordingRoom.enoughToStart)": "RecordingRoom.enoughToStart",

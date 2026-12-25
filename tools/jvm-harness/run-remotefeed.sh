@@ -10,7 +10,7 @@ mkdir -p "$OUT"
 javac -nowarn -encoding UTF-8 -d "$OUT" $S/streaming/RemoteFeed.java tools/jvm-harness/remotefeed/RemoteFeedTest.java || exit 1
 java -cp "$OUT" RemoteFeedTest; bad=$?
 asks=$(grep -rlE "\.showOnRemote\(\)" app/src/main/java | sort | tr '\n' ' ')
-if [ "$asks" = "$S/opengl/GLRecordingPipeline.java " ]; then echo "PASS  only the camera's recorder asks to be on the page"
+if [ "$asks" = "$S/media/TakeFilm.java $S/opengl/GLRecordingPipeline.java " ]; then echo "PASS  only the camera's recorders ask to be on the page"
 else echo "FAIL  on the page: $asks"; bad=1; fi
 if grep -rnE "RemoteStreamManager|WholePicture" $S/fadrec; then echo "FAIL  the screen recorder talks to Remote"; bad=1
 else echo "PASS  the screen recorder does not talk to Remote"; fi

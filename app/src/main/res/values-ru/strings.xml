@@ -327,7 +327,6 @@
     <string name="prefs_reset_not_matched">Ввод не соответствует DELETE</string>
     <string name="universal_confirm">Подтвердить</string>
     <string name="universal_close">Закрыть</string>
-    <string name="dialog_del_confirm">Удалить</string>
     <string name="dialog_multi_video_del_title">Удалить выбранные видео?</string>
     <string name="dialog_multi_video_del_note">Вы абсолютно, положительно уверены, что хотите стереть эти видео(а) из существования?</string>
     <string name="dialog_multi_video_del_yes">Удалить</string>
@@ -1767,11 +1766,8 @@ Joy Creator использует фрагментированный формат
 
     <string name="records_batch_save_custom_location_desc">Выберите одну папку для всех выбранных видео в этом запуске.</string>
 
-    <string name="records_batch_custom_export_started">Экспорт %1$d видео в выбранную папку…</string>
 
-    <string name="records_batch_custom_export_invalid_folder">Выбранная папка недоступна для записи.</string>
 
-    <string name="records_batch_custom_export_done">Экспорт завершён. Успешно: %1$d • Ошибки: %2$d</string>
 
     <string name="records_batch_faditor_sheet_title">Пакетные действия Studio</string>
 
@@ -2459,42 +2455,22 @@ Joy Creator использует фрагментированный формат
     <!-- Forensics Appearance -->
     <string name="forensics_clip_black">Чёрная скрепка</string>
     <string name="forensics_clip_red">Красная скрепка</string>
-    <string name="forensics_delete_selected_helper">Выбранные улики будут перемещены в Корзину и могут быть восстановлены из недавно удалённых.</string>
-    <string name="forensics_delete_selected_title">Удалить %1$d выбранных улик?</string>
-    <string name="forensics_detected_label">Обнаружено: %1$s</string>
     <string name="forensics_event_proof_frame">Кадр доказательства события</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Листайте кадры для предпросмотра моментов</string>
     <string name="forensics_frames_hint_fallback">Резервный предпросмотр (точные ключевые кадры могут отличаться)</string>
-    <string name="forensics_gallery_deleted_toast">%1$d перемещено в корзину • %2$d удалено</string>
     <string name="forensics_gallery_empty">Нет снимков улик для текущих фильтров.</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">Нет улик, соответствующих этому фильтру</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">ИИ-обнаруженные кадры из ваших записей появятся здесь</string>
     <string name="forensics_gallery_empty_title">Доска улик пуста</string>
     <string name="forensics_gallery_selected_count">%1$d выбрано</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">Выбран %1$d</item>
-        <item quantity="few">Выбрано %1$d</item>
-        <item quantity="many">Выбрано %1$d</item>
-        <item quantity="other">Выбрано %1$d</item>
-    </plurals>
     <string name="forensics_gallery_sort_event_type">Тип события</string>
     <string name="forensics_gallery_source_missing">Видео отсутствует: доступны только снимки-улики.</string>
     <string name="forensics_gallery_stats">Элементов: %1$d • Хранилище снимков: %2$s</string>
     <string name="forensics_gallery_title">Галерея улик</string>
-    <string name="forensics_grid_1">1 колонка</string>
-    <string name="forensics_grid_2">2 колонки</string>
-    <string name="forensics_grid_3">3 колонки</string>
-    <string name="forensics_grid_4">4 колонки</string>
-    <string name="forensics_grid_5">5 колонок</string>
-    <string name="forensics_grid_helper">Выберите количество колонок в галерее.</string>
-    <string name="forensics_grid_option">Сетка</string>
     <string name="forensics_media_all">Все источники</string>
     <string name="forensics_media_available">Видео доступно</string>
     <string name="forensics_media_missing">Оригинальное видео недоступно. Используются только сохранённые улики.</string>
     <string name="forensics_media_missing_only">Видео отсутствует</string>
     <string name="forensics_serial_strip">улики</string>
-    <string name="forensics_snapshot_only">Только снимок</string>
     <string name="forensics_sort_confidence">Наивысшая уверенность</string>
     <string name="forensics_sort_evidence_rich">Богатые уликами</string>
     <string name="forensics_sort_label">Сортировка: %1$s</string>
@@ -2503,7 +2479,6 @@ Joy Creator использует фрагментированный формат
     <string name="forensics_tape_classic">Классическая лента</string>
     <string name="forensics_tape_torn">Рваная лента</string>
     <string name="forensics_unknown_time">Неизвестное время</string>
-    <string name="forensics_video_linked">Видео связано</string>
 
     <!-- Front Video Mirror -->
     <string name="front_video_mirror_disable">Отключить отражение фронтального видео</string>

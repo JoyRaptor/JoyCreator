@@ -3,12 +3,7 @@
 <resources>
     <string name="smart_detection_empty_title">Story Board فارغ</string>
     <string name="smart_detection_empty_hint">الإطارات التي تلتقطها الكاميرا ستظهر هنا</string>
-    <string name="smart_detection_empty_glyph_desc">لم يُكتشف شيء بعد</string>
-    <string name="smart_detection_tip_close">إغلاق</string>
     <string name="smart_detection_tip_back">رجوع</string>
     <string name="smart_detection_tip_menu">قائمة Smart Detection</string>
     <string name="smart_detection_tip_select_all">تحديد الكل</string>
-    <string name="smart_detection_tip_sort">ترتيب</string>
-    <string name="smart_detection_tip_grid">تغيير تخطيط الشبكة</string>
-    <string name="smart_detection_tip_scroll">الانتقال إلى الأعلى</string>
 </resources>

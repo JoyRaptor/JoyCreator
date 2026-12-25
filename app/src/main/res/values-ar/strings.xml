@@ -131,7 +131,6 @@
     <string name="toast_rename_bad_video">مسار غير صالح أو قائمة الفيديوهات فارغة</string>
     <string name="dialog_del_title">تأكيد الحذف؟</string>
     <string name="dialog_del_notice">هل أنت متأكد أنك تريد حذف هذا الفيديو؟</string>
-    <string name="dialog_del_confirm">حذف</string>
     <string name="dialog_multi_video_del_title">حذف كل هذه؟ 💣💣</string>
     <string name="dialog_multi_video_del_note">هل أنت متأكد أنك تريد إزالة كل هذه الفيديوهات من الهاتف؟ 🚀💥</string>
     <string name="dialog_multi_video_del_yes">نعم، استخدم سحر البطاقة! 🌋</string>
@@ -1189,11 +1188,8 @@
 
     <string name="records_batch_save_custom_location_desc">اختر مجلدًا واحدًا لجميع الفيديوهات المحددة في هذه الجلسة.</string>
 
-    <string name="records_batch_custom_export_started">جارٍ تصدير %1$d فيديو إلى المجلد المحدد…</string>
 
-    <string name="records_batch_custom_export_invalid_folder">المجلد المحدد غير قابل للكتابة.</string>
 
-    <string name="records_batch_custom_export_done">انتهى التصدير. نجح: %1$d • فشل: %2$d</string>
 
     <string name="records_batch_faditor_sheet_title">إجراءات Studio الجماعية</string>
 
@@ -2605,36 +2601,18 @@
 
     <string name="forensics_gallery_selected_count">تم تحديد %1$d</string>
 
-    <string name="forensics_gallery_deleted_toast">تم نقل %1$d إلى سلة المهملات • تم إزالة %2$d</string>
 
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="zero">%1$d محدد</item>
-        <item quantity="one">%1$d محدد</item>
-        <item quantity="two">%1$d محددان</item>
-        <item quantity="few">%1$d محددة</item>
-        <item quantity="many">%1$d محددًا</item>
-        <item quantity="other">%1$d محدد</item>
-    </plurals>
 
-    <string name="forensics_delete_selected_title">حذف %1$d عنصر أدلة محدد؟</string>
 
-    <string name="forensics_delete_selected_helper">سيتم نقل الأدلة المحددة إلى سلة المهملات ويمكن استعادتها من المحذوفة مؤخرًا.</string>
 
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
 
-    <string name="forensics_grid_option">تخطيط الشبكة</string>
 
-    <string name="forensics_grid_helper">اختر عدد الأعمدة للعرض في المعرض.</string>
 
-    <string name="forensics_grid_2">عمودان</string>
 
-    <string name="forensics_grid_3">3 أعمدة</string>
 
-    <string name="forensics_grid_4">4 أعمدة</string>
 
-    <string name="forensics_grid_1">عمود واحد</string>
 
-    <string name="forensics_grid_5">5 أعمدة</string>
 
     <string name="forensics_serial_strip">أدلة</string>
 
@@ -2651,9 +2629,7 @@
 
     <string name="forensics_gallery_empty_title">لوحة الأدلة فارغة</string>
 
-    <string name="forensics_gallery_empty_subtitle_no_data">ستظهر الإطارات المكتشفة بالذكاء الاصطناعي من تسجيلاتك هنا</string>
 
-    <string name="forensics_gallery_empty_subtitle_filtered">لا توجد أدلة مطابقة لهذا الفلتر</string>
 
 
 
@@ -2671,7 +2647,6 @@
 
 
 
-    <string name="forensics_detected_label">تم اكتشاف: %1$s</string>
 
 
 
@@ -2690,9 +2665,7 @@
     <string name="forensics_unknown_time">وقت غير معروف</string>
 
 
-    <string name="forensics_video_linked">الفيديو مرتبط</string>
 
-    <string name="forensics_snapshot_only">لقطة فقط</string>
 
 
 

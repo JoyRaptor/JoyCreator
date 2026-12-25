@@ -210,7 +210,6 @@
     <string name="toast_rename_with_copy">Umbenannt in %1$s (doppelter Name)</string>
     <string name="dialog_del_title">Für immer löschen?</string>
     <string name="dialog_del_notice">Möchtest du dieses Video wirklich löschen?</string>
-    <string name="dialog_del_confirm">Löschen</string>
     <string name="dialog_multi_video_del_title">Video(s) vernichten?</string>
     <string name="dialog_multi_video_del_note">Bist du dir absolut, hundertprozentig sicher, dass du diese(s) Video(s) aus der Existenz löschen willst?</string>
     <string name="dialog_multi_video_del_yes">Ja, vernichte sie!</string>
@@ -953,9 +952,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="records_batch_save_move_helper">Verschiebt ausgewählte Videos nach %1$s und entfernt Originale nach erfolgreichem Speichern.</string>
     <string name="records_batch_save_custom_location">An neuen Ort exportieren</string>
     <string name="records_batch_save_custom_location_desc">Wähle einen Ordner für alle ausgewählten Videos in diesem Durchlauf.</string>
-    <string name="records_batch_custom_export_started">Exportiere %1$d Videos in den ausgewählten Ordner…</string>
-    <string name="records_batch_custom_export_invalid_folder">Ausgewählter Ordner ist nicht beschreibbar.</string>
-    <string name="records_batch_custom_export_done">Export abgeschlossen. Erfolg: %1$d • Fehlgeschlagen: %2$d</string>
     <string name="records_batch_faditor_sheet_title">Studio-Aktionen im Stapel</string>
     <string name="records_batch_faditor_export_standard">Als Standard-MP4 exportieren</string>
     <string name="records_batch_faditor_export_standard_desc">Konvertiert fragmentiertes MP4 zu suchbarem Standard-MP4 für externe Player.</string>
@@ -1478,9 +1474,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensic_intelligence_title">Forensische Intelligenz</string>
     <string name="forensics_clip_black">Schwarze Klammer</string>
     <string name="forensics_clip_red">Rote Klammer</string>
-    <string name="forensics_delete_selected_helper">Ausgewählte Beweise werden in den Papierkorb verschoben und können aus „Kürzlich gelöscht" wiederhergestellt werden.</string>
-    <string name="forensics_delete_selected_title">%1$d ausgewählte(s) Beweiselement(e) löschen?</string>
-    <string name="forensics_detected_label">Erkannt: %1$s</string>
     <string name="forensics_event_proof_frame">Beweisbild des Ereignisses</string>
     <string name="forensics_events_empty">Keine Ereignisse für die ausgewählten Filter gefunden.</string>
     <string name="forensics_events_subtitle">Erkennungen filtern und zu genauen Momenten springen.</string>
@@ -1495,27 +1488,13 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_filter_with_count">%1$s (%2$d)</string>
     <string name="forensics_frames_hint">Wische durch Bilder, um Momente in der Vorschau anzuzeigen</string>
     <string name="forensics_frames_hint_fallback">Fallback-Vorschau (genaue Keyframes können abweichen)</string>
-    <string name="forensics_gallery_deleted_toast">%1$d in Papierkorb verschoben • %2$d entfernt</string>
     <string name="forensics_gallery_empty">Keine Beweisbilder für die aktuellen Filter.</string>
-    <string name="forensics_gallery_empty_subtitle_filtered">Keine Beweise entsprechen diesem Filter</string>
-    <string name="forensics_gallery_empty_subtitle_no_data">KI-erkannte Bilder aus deinen Aufnahmen werden hier erscheinen</string>
     <string name="forensics_gallery_empty_title">Beweisübersicht ist leer</string>
     <string name="forensics_gallery_selected_count">%1$d ausgewählt</string>
-    <plurals name="forensics_gallery_selected_count_plural">
-        <item quantity="one">%1$d ausgewählt</item>
-        <item quantity="other">%1$d ausgewählt</item>
-    </plurals>
     <string name="forensics_gallery_sort_event_type">Ereignistyp</string>
     <string name="forensics_gallery_source_missing">Video fehlt: Nur Bildbeweise verfügbar.</string>
     <string name="forensics_gallery_stats">Elemente: %1$d • Bildspeicher: %2$s</string>
     <string name="forensics_gallery_title">Beweisgalerie</string>
-    <string name="forensics_grid_1">1 Spalte</string>
-    <string name="forensics_grid_2">2 Spalten</string>
-    <string name="forensics_grid_3">3 Spalten</string>
-    <string name="forensics_grid_4">4 Spalten</string>
-    <string name="forensics_grid_5">5 Spalten</string>
-    <string name="forensics_grid_helper">Wähle, wie viele Spalten in der Galerie angezeigt werden.</string>
-    <string name="forensics_grid_option">Raster-Layout</string>
     <string name="forensics_heatmap_cd">Aktivitäts-Heatmap</string>
     <string name="forensics_heatmap_legend">Hellere Punkte bedeuten wiederholte Bewegung. Dunklere Punkte bedeuten weniger Aktivität.</string>
     <string name="forensics_insights_title">Intelligenz-Briefing</string>
@@ -1524,7 +1503,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_media_missing">Originalmedien nicht verfügbar. Verwende nur gespeicherte Beweise.</string>
     <string name="forensics_media_missing_only">Video fehlt</string>
     <string name="forensics_serial_strip">beweis</string>
-    <string name="forensics_snapshot_only">Nur Bild</string>
     <string name="forensics_sort_confidence">Höchste Konfidenz</string>
     <string name="forensics_sort_evidence_rich">Beweisreich</string>
     <string name="forensics_sort_label">Sortieren: %1$s</string>
@@ -1533,7 +1511,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="forensics_tape_classic">Klassisches Klebeband</string>
     <string name="forensics_tape_torn">Eingerissenes Klebeband</string>
     <string name="forensics_unknown_time">Unbekannte Zeit</string>
-    <string name="forensics_video_linked">Video verknüpft</string>
     <string name="front_video_mirror_disable">Frontvideo-Spiegelung deaktivieren</string>
     <string name="front_video_mirror_enable">Frontvideo-Spiegelung aktivieren</string>
     <string name="fullscreen_camera_switch">Kamera wechseln</string>

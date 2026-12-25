@@ -5,22 +5,16 @@
     <!-- Empty Story Board: one glyph, one line, one hint. -->
     <string name="smart_detection_empty_title">Nothing spotted yet</string>
     <string name="smart_detection_empty_hint">Frames the camera flags will show up here</string>
-    <string name="smart_detection_empty_glyph_desc">Nothing detected yet</string>
 
     <!-- Hover labels (tooltips) for the icon-only buttons. -->
-    <string name="smart_detection_tip_close">Close</string>
     <string name="smart_detection_tip_back">Back</string>
     <string name="smart_detection_tip_menu">Smart Detection menu</string>
     <string name="smart_detection_tip_select_all">Select all</string>
-    <string name="smart_detection_tip_sort">Sort</string>
-    <string name="smart_detection_tip_grid">Change grid layout</string>
-    <string name="smart_detection_tip_scroll">Scroll to top</string>
     <string name="smart_detection_open_moment">Open this moment</string>
 
     <!-- Hover labels for the side menu's rows. -->
 
     <string name="smart_detection_pinboard_title">Pinboard look</string>
-    <string name="smart_detection_pinboard_note">Torn cards, clips, tape and string</string>
 
     <!-- One line under each tick box on the Smart Detection settings screen. -->
     <string name="smart_detection_note_enable">Keeps a list of moments you can jump to later</string>
@@ -124,4 +118,69 @@
     <string name="detect_hours_quiet">Quiet from %1$s to %2$s</string>
     <string name="detect_hours_first_last">First on %1$s, last on %2$s</string>
     <string name="detect_hours_sure">Quite sure (75%% or more) of %1$d of %2$d</string>
+    <!-- Detect's wall (ForensicIntelligenceFragment and its parts) -->
+    <item name="detect_wall" type="id" />
+    <item name="detect_wall_count" type="id" />
+    <item name="detect_wall_bar" type="id" />
+    <item name="detect_wall_save" type="id" />
+    <item name="detect_wall_pin" type="id" />
+    <item name="detect_wall_studio" type="id" />
+    <item name="detect_wall_trash" type="id" />
+    <item name="recycler_gallery" type="id" />
+    <item name="image_gallery_snapshot" type="id" />
+    <item name="text_gallery_index" type="id" />
+    <item name="text_gallery_title" type="id" />
+    <item name="dot_gallery_new" type="id" />
+    <item name="chip_gallery_all" type="id" />
+    <item name="chip_gallery_person" type="id" />
+    <item name="chip_gallery_vehicle" type="id" />
+    <item name="chip_gallery_pet" type="id" />
+    <item name="chip_gallery_object" type="id" />
+    <item name="button_gallery_sort" type="id" />
+    <item name="button_gallery_storyboard" type="id" />
+    <item name="button_lab_menu" type="id" />
+    <item name="button_lab_close_selection" type="id" />
+    <item name="button_lab_select_all_container" type="id" />
+    <string name="detect_card_desc">%1$s, %2$d%% sure, %3$s</string>
+    <string name="detect_chosen">%1$d chosen</string>
+    <string name="detect_empty_held_back">Nothing here with what is chosen above and in Sort and show</string>
+    <string name="detect_look_cards">Cards</string>
+    <string name="detect_look_pictures">Only pictures</string>
+    <string name="detect_look_across">Side by side</string>
+    <string name="detect_look_headings">Headings</string>
+    <string name="detect_look_days">Days</string>
+    <string name="detect_look_months">Months</string>
+    <string name="detect_do_save">Save</string>
+    <string name="detect_do_save_tip">Save these pictures</string>
+    <string name="detect_do_pin">Board</string>
+    <string name="detect_do_studio">Studio</string>
+    <string name="detect_save_copy">Copy to Downloads</string>
+    <string name="detect_save_copy_note">In %1$s. They stay in Detect too.</string>
+    <string name="detect_save_move">Move to Downloads</string>
+    <string name="detect_save_move_note">In %1$s. They leave Detect.</string>
+    <string name="detect_save_folder">Copy to a folder</string>
+    <string name="detect_save_folder_note">You choose which one</string>
+    <string name="detect_folder_closed">That folder cannot be written to. Choose another one.</string>
+    <string name="detect_folder_some">Copied %1$d of %2$d. Is there room for the rest?</string>
+    <string name="detect_trashed_some">Moved %1$d of %2$d to Trash; the others are still here</string>
+    <plurals name="detect_copying">
+        <item quantity="one">Copying %1$d picture</item>
+        <item quantity="other">Copying %1$d pictures</item>
+    </plurals>
+    <plurals name="detect_moving">
+        <item quantity="one">Moving %1$d picture</item>
+        <item quantity="other">Moving %1$d pictures</item>
+    </plurals>
+    <plurals name="detect_folder_all">
+        <item quantity="one">Copied %1$d picture</item>
+        <item quantity="other">Copied %1$d pictures</item>
+    </plurals>
+    <plurals name="detect_trashed">
+        <item quantity="one">Moved %1$d picture to Trash</item>
+        <item quantity="other">Moved %1$d pictures to Trash</item>
+    </plurals>
+    <plurals name="detect_back">
+        <item quantity="one">%1$d picture is back</item>
+        <item quantity="other">%1$d pictures are back</item>
+    </plurals>
 </resources>

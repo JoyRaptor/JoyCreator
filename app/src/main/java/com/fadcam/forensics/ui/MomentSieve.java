@@ -148,7 +148,7 @@ public final class MomentSieve {
         return r.eventUid == null || r.eventUid.isEmpty() ? "alone:" + picture(r) : r.eventUid;
     }
 
-    private static String picture(ForensicsSnapshotWithMedia r) {
+    static String picture(ForensicsSnapshotWithMedia r) {
         return r.snapshotUid != null && !r.snapshotUid.isEmpty() ? r.snapshotUid : String.valueOf(r.imageUri);
     }
 }

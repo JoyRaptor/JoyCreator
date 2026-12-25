@@ -57,8 +57,17 @@ public class LargeFileNoteTest {
             root.later.run();
             check("Studio " + (how == 0 ? "left" : "gone") + " before it is due: no banner", JoyBanner.press == null);
         }
-        LargeFileNote note = new LargeFileNote();
-        check("nothing large was taken in: no note, and the project is not looked through", note.added(() -> { throw new AssertionError("looked"); }) < 0);
+        JoyBanner.press = null;
+        LargeFileNote.show(new Activity(), root, "x", () -> bot);
+        root.window = View.GONE;                  // Home, right after "Added"
+        Runnable due = root.later;
+        root.later = null;
+        due.run();
+        check("another app in front when it is due: nobody would see it, so it is not said", JoyBanner.press == null && root.later != null);
+        root.window = View.VISIBLE;
+        if (root.later != null) root.later.run();
+        check("and it is said once Studio is in front again", JoyBanner.press != null);
+        LargeFileNote note = new LargeFileNote();        check("nothing large was taken in: no note, and the project is not looked through", note.added(() -> { throw new AssertionError("looked"); }) < 0);
         note.hold("content://a", 30);
         check("the film was not added after all: no note", note.added(() -> links("content://other")) < 0);
         check("it is in the film now: the note, with its size", note.added(() -> links("content://other", "content://a")) == 30);

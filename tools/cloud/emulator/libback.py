@@ -107,6 +107,15 @@ def picked():
     return unquote(m.group(1)) if m else ""
 
 
+def keep(what):
+    """The walk is stuck: a picture, and all that Android says is on the screen, whosever window it is."""
+    path = shot(what)
+    n = slow_ui(2)
+    with open(os.path.splitext(path)[0] + ".txt", "w", encoding="utf-8") as f:
+        f.write("front: %s\n" % front() + "".join("%s  text=%r desc=%r id=%s %s\n" % (x.b, x.text, x.desc, x.rid, x.cls) for x in n))
+    say("INFO", "%s: on the screen: %s" % (what, " / ".join(x.text or x.desc for x in n if x.text or x.desc)[:500]))
+
+
 def pick_folder(name, card=None):
     """Settings, Where recordings are saved, another folder, Android's own picker. card: the memory card's id when it is on one."""
     lm.shut()
@@ -138,8 +147,8 @@ def pick_folder(name, card=None):
                 more = j.tap("More options", slow_ui(2), wait=2)
                 n = slow_ui(2)
                 hit = find("Show internal storage", n) or find("Show SD card", n)
-                say("INFO", "the picker's menu: " + " / ".join(x.text for x in n if x.text)[:300])
                 if not hit:
+                    keep("the picker's menu")
                     back()
                     continue
         elif not hit and not card:
@@ -152,7 +161,7 @@ def pick_folder(name, card=None):
         time.sleep(3)
     ok = picked().endswith(name)
     if not ok:
-        shot("folder not picked")
+        keep("folder not picked")
     return check(ok, "'%s' is the recordings folder now (%s)" % (name, picked() or "none"))
 
 
@@ -400,6 +409,10 @@ def walk_large():
         sh("input keyevent 187; sleep .2; input keyevent 187")
         if check(bool(until(lambda: st.EDITOR in front() and find("Transcribe this video"), 12)), "large: back in Studio it still asks"):
             j.tap("Not now", exact=True, wait=0) or j.tap("OK", exact=True, wait=0)
+            # Home again in the 3.5 s before the note is due: nobody would see it, so it waits until Studio is in front
+            sh("sleep .5; input keyevent 3; sleep 7")
+            check("Ask Joybot" not in sh("logcat -d -b main -s JoyBanner"), "large: away when the note is due: it is not said to nobody")
+            sh("input keyevent 187; sleep .2; input keyevent 187")
             said, _ = watch(14, None, "This is a large file", "the note after coming back")
             check("This is a large file" in said, "large: answered after coming back, the note comes (%s)" % said[:200])
         lm.alive("Studio left while it asks")

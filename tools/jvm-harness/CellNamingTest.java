@@ -73,6 +73,32 @@ public class CellNamingTest {
         eq("overwritten", t.cellName(0), "A");
         eq("never into itself", CellNaming.copyNames(src, src, true), 0);
 
+        // Undo of a copy: the copied names go; what was there, and what was typed since, stays.
+        SpriteSheet u = sheet(2, 2);
+        u.setCellName(0, "mine");
+        Map<Integer, String> was = new java.util.LinkedHashMap<>(u.getCellNames());
+        CellNaming.copyNames(src, u, false);
+        Map<Integer, String> after = new java.util.LinkedHashMap<>(u.getCellNames());
+        u.setCellName(2, "typed since");
+        u.setCellName(3, "changed since");
+        eq("one copied name is taken back", CellNaming.takeBack(u, was, after), 1);
+        eq("the copied one goes", u.cellName(1), null);
+        eq("what was there stays", u.cellName(0), "mine");
+        eq("a name typed since stays", u.cellName(2), "typed since");
+        eq("a copied name changed since stays", u.cellName(3), "changed since");
+        eq("a second press finds nothing", CellNaming.takeBack(u, was, after), 0);
+
+        // The same on a sheet whose drawings were put in another order: names belong to the drawing, not the place.
+        SpriteSheet m = sheet(2, 1);
+        m.swapCells(0, 1);
+        m.setCellName(0, "right one");
+        was = new java.util.LinkedHashMap<>(m.getCellNames());
+        CellNaming.copyNames(src, m, false);
+        after = new java.util.LinkedHashMap<>(m.getCellNames());
+        CellNaming.takeBack(m, was, after);
+        eq("moved cells: its own name is where it was", m.cellName(0), "right one");
+        eq("moved cells: the copied one goes", m.cellName(1), null);
+
         if (fails == 0) System.out.println("CellNamingTest: all passed");
         else { System.out.println(fails + " failed"); System.exit(1); }
     }

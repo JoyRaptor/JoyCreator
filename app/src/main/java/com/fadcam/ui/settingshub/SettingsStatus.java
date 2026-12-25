@@ -131,12 +131,6 @@ final class SettingsStatus {
     private static void readPrefs(@NonNull Context c, @NonNull Map<SettingsKey, Value> out) {
         SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
 
-        String custom = p.getCustomStorageUri();
-        boolean customMode = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(p.getStorageMode());
-        String where = customMode && custom != null ? JoyFolderHome.describe(Uri.parse(custom)) : null;
-        out.put(SettingsKey.RECORDING_LOCATION, line(TextUtils.isEmpty(where)
-                ? c.getString(R.string.settingshub_status_inside_app) : where));
-
         // The same two values the Video screen shows for the camera in use.
         Size res = p.getCameraResolution();
         int fps = p.getSpecificVideoFrameRate(p.getCameraSelection());

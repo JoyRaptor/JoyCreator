@@ -77,8 +77,6 @@ final class SettingsCatalog {
             new Section(R.string.settingshub_section_folder, R.string.settingshub_chip_folder, "folder",
                     row(SettingsKey.JOY_FOLDER, "folder", R.string.settingshub_joy_folder,
                             R.string.settingshub_joy_folder_desc, R.string.settingshub_joy_folder_names),
-                    row(SettingsKey.RECORDING_LOCATION, "save_alt", R.string.settingshub_recording_location,
-                            R.string.settingshub_recording_location_desc, R.string.settingshub_recording_location_names),
                     // ICON-b (owner's picks 12-22): Space and Recently deleted wear their own drawings.
                     new Row(SettingsKey.SPACE, "pie_chart", com.fadcam.studiokit.R.drawable.ic_nav_space, R.string.settingshub_space,
                             R.string.settingshub_space_desc, R.string.settingshub_space_names, Trail.OPEN),

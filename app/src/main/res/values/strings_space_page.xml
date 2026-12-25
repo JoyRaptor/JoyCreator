@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Films and space" (cc.joycreator.space), the design "All in one": tasks/screens/settings-pages-20261224/films-and-space-options.png -->
+<resources>
+    <item name="space_page" type="id" />
+    <item name="space_page_number" type="id" />
+    <item name="space_page_bar" type="id" />
+    <item name="space_page_names" type="id" />
+    <item name="space_page_promise" type="id" />
+    <item name="space_page_folder" type="id" />
+    <item name="space_page_change" type="id" />
+    <item name="space_page_elsewhere" type="id" />
+    <item name="space_page_empty" type="id" />
+    <item name="space_page_empty_now" type="id" />
+    <item name="space_page_look" type="id" />
+    <item name="space_page_clear" type="id" />
+    <item name="space_page_clear_now" type="id" />
+    <item name="space_page_unused" type="id" />
+    <item name="space_page_move" type="id" />
+    <item name="space_page_every" type="id" />
+
+    <string name="space_page_title">Films and space</string>
+    <plurals name="space_page_days">
+        <item quantity="one">%1$d day of film</item>
+        <item quantity="other">%1$d days of film</item>
+    </plurals>
+    <string name="space_page_hours">%1$d h of film</string>
+    <string name="space_page_minutes">%1$d min of film</string>
+    <string name="space_page_full">No room for a film</string>
+    <string name="space_page_fits">still fits, at the quality you film in</string>
+    <string name="space_page_measuring">Looking at what takes room…</string>
+    <string name="space_page_away">still fits. Your folder can\'t be reached now, so what is in it isn\'t counted. Nothing is lost.</string>
+    <string name="space_page_films">Films</string>
+    <string name="space_page_projects">Projects</string>
+    <string name="space_page_exports">Exports</string>
+    <string name="space_page_drawings">Drawings</string>
+    <string name="space_page_pictures">Clips, pictures</string>
+    <string name="space_page_previews">Previews</string>
+    <string name="space_page_other">Other</string>
+    <string name="space_page_trash">Trash</string>
+    <string name="space_page_free">Free</string>
+    <string name="space_page_stays">Stays if you remove the app</string>
+    <string name="space_page_goes">Goes if you remove the app. Pick a folder to keep your films.</string>
+    <plurals name="space_page_inside">
+        <item quantity="one">%1$d film (%2$s) is only inside the app and goes if you remove it</item>
+        <item quantity="other">%1$d films (%2$s) are only inside the app and go if you remove it</item>
+    </plurals>
+
+    <string name="space_page_in_app">Inside the app</string>
+    <string name="space_page_change">Change</string>
+    <string name="space_page_folder">Your folder</string>
+    <string name="space_page_elsewhere">Films elsewhere</string>
+    <string name="space_page_elsewhere_say">Everything you make goes into your folder. Films can go to another place, such as a memory card.</string>
+    <string name="space_page_back_home">Back to your folder</string>
+    <string name="space_page_back_home_say">Films go here; everything else you make goes into your folder. Films you have made stay where they are.</string>
+    <string name="space_page_place_failed">That place can\'t be used for films. Nothing was changed.</string>
+
+    <string name="space_page_free_up">Free some up</string>
+    <string name="space_page_nothing">Nothing</string>
+    <string name="space_page_failed">That did not work. Nothing was lost.</string>
+    <string name="space_page_empty">Empty the Trash</string>
+    <string name="space_page_look">Look inside</string>
+    <string name="space_page_trash_empty">The Trash is empty.</string>
+    <plurals name="space_page_trash_say">
+        <item quantity="one">%1$d thing is in there. Emptied, it is gone for good.</item>
+        <item quantity="other">%1$d things are in there. Emptied, they are gone for good.</item>
+    </plurals>
+    <string name="space_page_clear">Clear previews</string>
+    <string name="space_page_clear_say">Small pictures, sound shapes and copies for smooth playing. Nothing you made is in there, and they are made again when needed.</string>
+    <string name="space_page_clear_none">There are no previews now.</string>
+    <string name="space_page_unused">Films no project uses</string>
+    <string name="space_page_unused_none">Every film in your folder is in a project.</string>
+    <string name="space_page_unused_say">Tick the ones you no longer want. In the Trash you can still put them back.</string>
+    <string name="space_page_unused_biggest">Tick the ones you no longer want. In the Trash you can still put them back. These are the %1$d biggest.</string>
+    <string name="space_page_tick_first">Move to Trash</string>
+    <string name="space_page_move">Move to Trash, %1$s</string>
+    <string name="space_page_all">Tick all</string>
+    <string name="space_page_none">Untick all</string>
+    <string name="space_page_watch">Watch %1$s</string>
+    <string name="space_page_size_day">%1$s, %2$s</string>
+</resources>

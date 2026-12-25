@@ -18,7 +18,6 @@
     <string name="settingshub_off">Aus</string>
     <string name="settingshub_status_folder_none">Noch nicht gewählt. Tippe, um einen zu wählen.</string>
     <string name="settingshub_status_folder_lost">Nicht erreichbar. Tippe, um ihn neu zu verbinden.</string>
-    <string name="settingshub_status_inside_app">In der App</string>
     <string name="settingshub_status_free">%1$s frei auf diesem Handy</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">Theme %1$s</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">Joy-Creator-Ordner</string>
     <string name="settingshub_joy_folder_desc">Dort lebt deine Arbeit, damit sie beim Entfernen der App nie verloren geht</string>
     <string name="settingshub_joy_folder_names">folder, ordner, files, dateien, backup, sicherung, sd card, sd-karte, save, speichern, uninstall, deinstallieren, reinstall, neu installieren, reconnect, verbinden, sync, location, speicherort</string>
-    <string name="settingshub_recording_location">Wo Aufnahmen gespeichert werden</string>
-    <string name="settingshub_recording_location_desc">In der App oder in einem Ordner, den du wählst</string>
-    <string name="settingshub_recording_location_names">storage, speicher, storage location, speicherort, save location, path, pfad, sd card, sd-karte, custom folder, eigener ordner, directory, verzeichnis, recordings, aufnahmen</string>
     <string name="settingshub_space">Speicher</string>
     <string name="settingshub_space_desc">Sieh nach, was auf deinem Handy Platz braucht, und mach etwas frei</string>
-    <string name="settingshub_space_names">Platz freigeben, Speicher, Cache, Festplatte, voll, Größe, aufräumen, Platz, Speicherplatz</string>
+    <string name="settingshub_space_names">Platz freigeben, Speicher, Cache, Festplatte, voll, Größe, aufräumen, Platz, Speicherplatz, storage, speicher, storage location, speicherort, save location, path, pfad, sd card, sd-karte, custom folder, eigener ordner, directory, verzeichnis, recordings, aufnahmen</string>
     <string name="settingshub_recently_deleted">Kürzlich gelöscht</string>
     <string name="settingshub_recently_deleted_desc">Gelöschte Aufnahmen und Projekte zurückholen</string>
     <string name="settingshub_recently_deleted_names">papierkorb, mülleimer, wiederherstellen, zurückholen, gelöscht, rückgängig</string>

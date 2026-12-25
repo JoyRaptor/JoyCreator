@@ -17,7 +17,6 @@
     <string name="settingshub_off">Mati</string>
     <string name="settingshub_status_folder_none">Belum dipilih. Ketuk untuk memilih.</string>
     <string name="settingshub_status_folder_lost">Tidak bisa dijangkau. Ketuk untuk menyambungkannya lagi.</string>
-    <string name="settingshub_status_inside_app">Di dalam aplikasi</string>
     <string name="settingshub_status_free">%1$s kosong di ponsel ini</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">Tema %1$s</string>
@@ -49,12 +48,9 @@
     <string name="settingshub_joy_folder">Folder Joy Creator</string>
     <string name="settingshub_joy_folder_desc">Tempat karyamu tinggal, jadi menghapus aplikasi tidak pernah menghilangkannya</string>
     <string name="settingshub_joy_folder_names">folder, file, cadangan, kartu sd, simpan, hapus aplikasi, pasang ulang, sambungkan lagi, sinkron, lokasi</string>
-    <string name="settingshub_recording_location">Tempat rekaman disimpan</string>
-    <string name="settingshub_recording_location_desc">Di dalam aplikasi, atau folder pilihanmu</string>
-    <string name="settingshub_recording_location_names">penyimpanan, lokasi penyimpanan, lokasi simpan, jalur, kartu sd, folder kustom, direktori, rekaman</string>
     <string name="settingshub_space">Ruang</string>
     <string name="settingshub_space_desc">Lihat apa yang memakan tempat di ponselmu, lalu kosongkan sebagian</string>
-    <string name="settingshub_space_names">kosongkan, penyimpanan, cache, disk, penuh, ukuran, bersihkan, ruang, memori</string>
+    <string name="settingshub_space_names">kosongkan, penyimpanan, cache, disk, penuh, ukuran, bersihkan, ruang, memori, penyimpanan, lokasi penyimpanan, lokasi simpan, jalur, kartu sd, folder kustom, direktori, rekaman</string>
     <string name="settingshub_recently_deleted">Baru saja dihapus</string>
     <string name="settingshub_recently_deleted_desc">Kembalikan rekaman dan proyek yang kamu hapus</string>
     <string name="settingshub_recently_deleted_names">sampah, tempat sampah, daur ulang, pulihkan, batal hapus, dihapus, urungkan</string>

@@ -18,7 +18,6 @@
     <string name="settingshub_off">Ανενεργό</string>
     <string name="settingshub_status_folder_none">Δεν έχει επιλεγεί ακόμα. Πάτα για να διαλέξεις.</string>
     <string name="settingshub_status_folder_lost">Δεν είναι προσβάσιμος. Πάτα για να τον συνδέσεις ξανά.</string>
-    <string name="settingshub_status_inside_app">Μέσα στην εφαρμογή</string>
     <string name="settingshub_status_free">%1$s ελεύθερα σε αυτό το κινητό</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">Θέμα %1$s</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">Φάκελος Joy Creator</string>
     <string name="settingshub_joy_folder_desc">Εκεί ζει η δουλειά σου, ώστε να μη χάνεται ποτέ αν αφαιρέσεις την εφαρμογή</string>
     <string name="settingshub_joy_folder_names">φάκελος, αρχεία, αντίγραφο ασφαλείας, κάρτα sd, αποθήκευση, απεγκατάσταση, επανεγκατάσταση, επανασύνδεση, συγχρονισμός, τοποθεσία</string>
-    <string name="settingshub_recording_location">Πού αποθηκεύονται οι εγγραφές</string>
-    <string name="settingshub_recording_location_desc">Μέσα στην εφαρμογή ή σε φάκελο της επιλογής σου</string>
-    <string name="settingshub_recording_location_names">χώρος αποθήκευσης, τοποθεσία αποθήκευσης, διαδρομή, κάρτα sd, προσαρμοσμένος φάκελος, κατάλογος, εγγραφές</string>
     <string name="settingshub_space">Χώρος</string>
     <string name="settingshub_space_desc">Δες τι πιάνει χώρο στο τηλέφωνό σου και ελευθέρωσε λίγο</string>
-    <string name="settingshub_space_names">ελευθέρωση, αποθήκευση, προσωρινή μνήμη, δίσκος, γεμάτο, μέγεθος, καθαρισμός, χώρος, μνήμη</string>
+    <string name="settingshub_space_names">ελευθέρωση, αποθήκευση, προσωρινή μνήμη, δίσκος, γεμάτο, μέγεθος, καθαρισμός, χώρος, μνήμη, χώρος αποθήκευσης, τοποθεσία αποθήκευσης, διαδρομή, κάρτα sd, προσαρμοσμένος φάκελος, κατάλογος, εγγραφές</string>
     <string name="settingshub_recently_deleted">Διαγράφηκαν πρόσφατα</string>
     <string name="settingshub_recently_deleted_desc">Επανάφερε εγγραφές και έργα που διέγραψες</string>
     <string name="settingshub_recently_deleted_names">κάδος, απορρίμματα, ανακύκλωση, επαναφορά, ακύρωση διαγραφής, διαγραμμένα, αναίρεση</string>

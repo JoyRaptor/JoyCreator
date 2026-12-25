@@ -18,7 +18,6 @@
     <string name="settingshub_off">Kapalı</string>
     <string name="settingshub_status_folder_none">Henüz seçilmedi. Seçmek için dokun.</string>
     <string name="settingshub_status_folder_lost">Ulaşılamıyor. Yeniden bağlamak için dokun.</string>
-    <string name="settingshub_status_inside_app">Uygulamanın içinde</string>
     <string name="settingshub_status_free">Bu telefonda %1$s boş</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">%1$s teması</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">Joy Creator klasörü</string>
     <string name="settingshub_joy_folder_desc">Çalışmalarının yaşadığı yer; uygulamayı kaldırsan bile hiçbir şey kaybolmaz</string>
     <string name="settingshub_joy_folder_names">klasör, dosyalar, yedek, sd kart, kaydet, kaldır, yeniden yükle, yeniden bağla, eşitle, konum</string>
-    <string name="settingshub_recording_location">Kayıtların nereye kaydedileceği</string>
-    <string name="settingshub_recording_location_desc">Uygulamanın içi veya seçtiğin bir klasör</string>
-    <string name="settingshub_recording_location_names">depolama, depolama konumu, kaydetme konumu, yol, sd kart, özel klasör, dizin, kayıtlar</string>
     <string name="settingshub_space">Alan</string>
     <string name="settingshub_space_desc">Telefonunda neyin yer kapladığını gör ve biraz yer aç</string>
-    <string name="settingshub_space_names">yer aç, depolama, önbellek, disk, dolu, boyut, temizle, alan, bellek</string>
+    <string name="settingshub_space_names">yer aç, depolama, önbellek, disk, dolu, boyut, temizle, alan, bellek, depolama, depolama konumu, kaydetme konumu, yol, sd kart, özel klasör, dizin, kayıtlar</string>
     <string name="settingshub_recently_deleted">Son silinenler</string>
     <string name="settingshub_recently_deleted_desc">Sildiğin kayıtları ve projeleri geri getir</string>
     <string name="settingshub_recently_deleted_names">çöp kutusu, çöp, geri dönüşüm, geri yükle, silineni geri al, silinen, geri al</string>

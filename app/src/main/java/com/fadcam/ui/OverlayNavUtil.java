@@ -15,6 +15,9 @@ import com.fadcam.MainActivity;
 public final class OverlayNavUtil {
     private OverlayNavUtil() {}
 
+    /** Another screen than the main one that has an {@code overlay_fragment_container} of its own. */
+    public interface Host {}
+
     public static void show(FragmentActivity activity, Fragment fragment, String tag){
         if(activity==null) return;
         View container = activity.findViewById(R.id.overlay_fragment_container);
@@ -58,7 +61,7 @@ public final class OverlayNavUtil {
             if(sameInstance){
                 container.setVisibility(View.GONE);
                 container.setAlpha(1f);
-                if(activity instanceof MainActivity){
+                if(activity instanceof MainActivity || activity instanceof Host){
                     if(activity.getSupportFragmentManager().getBackStackEntryCount()>0){
                         activity.getSupportFragmentManager().popBackStack();
                     }

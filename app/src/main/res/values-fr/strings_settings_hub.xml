@@ -18,7 +18,6 @@
     <string name="settingshub_off">Désactivé</string>
     <string name="settingshub_status_folder_none">Pas encore choisi. Touche pour en choisir un.</string>
     <string name="settingshub_status_folder_lost">Inaccessible. Touche pour le reconnecter.</string>
-    <string name="settingshub_status_inside_app">Dans l\'appli</string>
     <string name="settingshub_status_free">%1$s libres sur ce téléphone</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d i/s</string>
     <string name="settingshub_status_theme">Thème %1$s</string>
@@ -50,12 +49,9 @@
     <string name="settingshub_joy_folder">Dossier Joy Creator</string>
     <string name="settingshub_joy_folder_desc">Là où vit ton travail, pour que supprimer l\'appli ne le fasse jamais disparaître</string>
     <string name="settingshub_joy_folder_names">dossier, fichiers, sauvegarde, carte sd, enregistrer, désinstaller, réinstaller, reconnecter, synchroniser, emplacement</string>
-    <string name="settingshub_recording_location">Où les enregistrements sont sauvegardés</string>
-    <string name="settingshub_recording_location_desc">Dans l\'appli, ou un dossier que tu choisis</string>
-    <string name="settingshub_recording_location_names">stockage, emplacement de stockage, emplacement d\'enregistrement, chemin, carte sd, dossier perso, répertoire, enregistrements</string>
     <string name="settingshub_space">Espace</string>
     <string name="settingshub_space_desc">Vois ce qui prend de la place sur ton téléphone, et libère-en un peu</string>
-    <string name="settingshub_space_names">libérer, stockage, cache, disque, plein, taille, nettoyer, place, mémoire</string>
+    <string name="settingshub_space_names">libérer, stockage, cache, disque, plein, taille, nettoyer, place, mémoire, stockage, emplacement de stockage, emplacement d\'enregistrement, chemin, carte sd, dossier perso, répertoire, enregistrements</string>
     <string name="settingshub_recently_deleted">Récemment supprimés</string>
     <string name="settingshub_recently_deleted_desc">Récupère les enregistrements et projets que tu as supprimés</string>
     <string name="settingshub_recently_deleted_names">corbeille, poubelle, restaurer, récupérer, supprimé, supprimés, annuler</string>

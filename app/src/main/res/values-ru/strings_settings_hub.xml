@@ -20,7 +20,6 @@
     <string name="settingshub_off">Выкл.</string>
     <string name="settingshub_status_folder_none">Пока не выбрана. Нажми, чтобы выбрать.</string>
     <string name="settingshub_status_folder_lost">Недоступна. Нажми, чтобы подключить снова.</string>
-    <string name="settingshub_status_inside_app">Внутри приложения</string>
     <string name="settingshub_status_free">Свободно на телефоне: %1$s</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d к/с</string>
     <string name="settingshub_status_theme">Тема: %1$s</string>
@@ -52,12 +51,9 @@
     <string name="settingshub_joy_folder">Папка Joy Creator</string>
     <string name="settingshub_joy_folder_desc">Где живут твои работы, чтобы удаление приложения их не стёрло</string>
     <string name="settingshub_joy_folder_names">folder, files, backup, sd card, save, uninstall, reinstall, reconnect, sync, location, папка, файлы, резервная копия, sd-карта, сохранить, удалить, переустановить, подключить, синхронизация, место</string>
-    <string name="settingshub_recording_location">Куда сохраняются записи</string>
-    <string name="settingshub_recording_location_desc">В приложении или в выбранной папке</string>
-    <string name="settingshub_recording_location_names">хранилище, место хранения, место сохранения, путь, sd-карта, своя папка, каталог, записи</string>
     <string name="settingshub_space">Место</string>
     <string name="settingshub_space_desc">Узнай, что занимает место на телефоне, и освободи его</string>
-    <string name="settingshub_space_names">освободить, хранилище, кэш, диск, переполнен, размер, очистить, место, память</string>
+    <string name="settingshub_space_names">освободить, хранилище, кэш, диск, переполнен, размер, очистить, место, память, хранилище, место хранения, место сохранения, путь, sd-карта, своя папка, каталог, записи</string>
     <string name="settingshub_recently_deleted">Недавно удалённые</string>
     <string name="settingshub_recently_deleted_desc">Верни удалённые записи и проекты</string>
     <string name="settingshub_recently_deleted_names">корзина, мусор, ведро, восстановить, вернуть, удалённые, отмена</string>

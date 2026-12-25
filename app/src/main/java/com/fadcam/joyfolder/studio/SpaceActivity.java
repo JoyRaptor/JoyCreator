@@ -38,6 +38,10 @@ import java.util.Map;
 import java.util.Set;
 import com.fadcam.ui.dialogkit.DialogKind;
 
+import cc.joycreator.space.Previews;
+
+import static cc.joycreator.space.Previews.sizeOf;
+
 /**
  * "Space": where the room on the phone goes, and a deliberate way to get some back.
  *
@@ -57,16 +61,16 @@ public class SpaceActivity extends AppCompatActivity {
     private static final int MUTED = 0xFFA1A1AC;
     private static final int CAREFUL = 0xFFFBBF24;
 
-    /** Rebuilt when needed: waveforms, scrub audio, thumbnails, video copies for smooth playback, export parts. */
-    private static final String[] CACHE_DIRS_IN_FILES = {
-            "faditor/remuxed", "faditor/chunks", "export_silence", "waveform_legacy", "waveform_bands",
-            "pcmscrub", "vidthumb",
-    };
-
     private LinearLayout col;
     private boolean busy;
 
+    /** The page that took this one's place ("Films and space", 12-25). */
     public static Intent intent(Context c) {
+        return cc.joycreator.space.FilmsSpaceActivity.intent(c);
+    }
+
+    /** This page: one touch away at the foot of the new one. */
+    public static Intent old(Context c) {
         return new Intent(c, SpaceActivity.class);
     }
 
@@ -154,9 +158,7 @@ public class SpaceActivity extends AppCompatActivity {
             } catch (Exception ignored) {
             }
         }
-        for (String d : CACHE_DIRS_IN_FILES) r.caches += sizeOf(new File(c.getFilesDir(), d));
-        r.caches += sizeOf(c.getCacheDir());
-        if (c.getExternalCacheDir() != null) r.caches += sizeOf(c.getExternalCacheDir());
+        r.caches = Previews.size(c);
         r.edits = sizeOf(new File(c.getCacheDir(), "ptk-render"));
         r.working = sizeOf(new File(c.getFilesDir(), "faditor/projects"));
         File jb = c.getExternalFilesDir("joybrush");
@@ -164,9 +166,7 @@ public class SpaceActivity extends AppCompatActivity {
         long inside = sizeOf(c.getFilesDir());
         File ext = c.getExternalFilesDir(null);
         if (ext != null) inside += sizeOf(ext);
-        long cachesInFiles = 0;
-        for (String d : CACHE_DIRS_IN_FILES) cachesInFiles += sizeOf(new File(c.getFilesDir(), d));
-        r.otherInside = Math.max(0, inside - cachesInFiles - r.working);
+        r.otherInside = Math.max(0, inside - Previews.inFiles(c) - r.working);
         List<File> takes = com.fadcam.joyfolder.InsideTakes.list(com.fadcam.utils.RecordingStoragePaths.getInternalBaseDirs(c));
         r.insideTakes = takes.size();
         r.insideTakesBytes = com.fadcam.joyfolder.InsideTakes.bytes(takes);
@@ -182,15 +182,6 @@ public class SpaceActivity extends AppCompatActivity {
         if ("recording".equals(it.origin) || com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(name) != null) return "Recordings";
         if (k == FileKind.VIDEO || k == FileKind.AUDIO || k == FileKind.IMAGE) return "Pictures, clips and sounds";
         return "Other";
-    }
-
-    private static long sizeOf(File f) {
-        if (f == null || !f.exists()) return 0;
-        if (f.isFile()) return f.length();
-        long n = 0;
-        File[] kids = f.listFiles();
-        if (kids != null) for (File k : kids) n += sizeOf(k);
-        return n;
     }
 
     // ── Showing ──────────────────────────────────────────────────────────
@@ -297,22 +288,15 @@ public class SpaceActivity extends AppCompatActivity {
 
     private void clearCaches() {
         if (busy) return;
-        if (com.fadcam.ui.faditor.export.ExportService.isRunning(this)) {
-            JoyToast.warn(this, com.fadcam.R.string.space_export_running, Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (ShareInbox.openProjectId() != null) {
-            JoyToast.selectFirst(this, com.fadcam.R.string.space_close_project_first, Toast.LENGTH_LONG).show();
+        int why = Previews.inUse(this);
+        if (why != 0) {
+            JoyToast.warn(this, why, Toast.LENGTH_LONG).show();
             return;
         }
         busy = true;
         final Context app = getApplicationContext();
         JoyFolderHome.io().execute(() -> {
-            long freed = 0;
-            for (String d : CACHE_DIRS_IN_FILES) freed += emptyDir(new File(app.getFilesDir(), d));
-            freed += emptyDir(app.getCacheDir());
-            if (app.getExternalCacheDir() != null) freed += emptyDir(app.getExternalCacheDir());
-            final long f = freed;
+            final long f = Previews.clear(app);
             runOnUiThread(() -> {
                 busy = false;
                 JoyToast.done(this, getString(com.fadcam.R.string.space_freed, size(f)), Toast.LENGTH_LONG).show();
@@ -344,23 +328,6 @@ public class SpaceActivity extends AppCompatActivity {
                 load();
             });
         }, "clear-edit-cache").start();
-    }
-
-    /** Delete what's inside a folder (not the folder itself). Returns the bytes removed. */
-    private static long emptyDir(File dir) {
-        long freed = 0;
-        File[] kids = dir == null ? null : dir.listFiles();
-        if (kids == null) return 0;
-        for (File k : kids) {
-            if (k.isDirectory()) {
-                freed += emptyDir(k);
-                k.delete();
-            } else {
-                long n = k.length();
-                if (k.delete()) freed += n;
-            }
-        }
-        return freed;
     }
 
     private void confirmTrash(FolderIndex.Item it) {

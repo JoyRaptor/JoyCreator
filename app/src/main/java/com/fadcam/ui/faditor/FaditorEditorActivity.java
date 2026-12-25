@@ -1697,32 +1697,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return project.getTimeline().getVideoTrackDurationMs();
     }
 
-    /**
-     * Select a segment by index, update the timeline and toolbar.
-     *
-     * @param index the segment index to select (-1 to deselect)
-     */
+    /** Selects a clip of the film, and shows it where the playhead stands in it; -1 selects none. */
     private void selectSegment(int index) {
-        int count = project.getTimeline().getClipCount();
         loopVisualOffsetMs = 0;
         loopStillExtensionStartMs = -1;
         loopRestartPending = false;
-        
-        // Handle deselection
         if (index < 0) {
             selectedClipIndex = -1;
             editorTimeline.setTimeline(project.getTimeline(), -1);
             refreshToolRow();   // STU-8 A-2: nothing selected, so no tile keeps the last clip's values
-            FLog.d(TAG, "Deselected all segments");
             return;
         }
-        
-        // Validate index
-        if (index >= count) return;
-        
-        // Track if this is a reselection of the same segment
-        boolean isReselection = (index == selectedClipIndex);
-        
+        if (index >= project.getTimeline().getClipCount()) return;
+        boolean another = index != selectedClipIndex;
         selectedClipIndex = index;
         Clip clip = getSelectedClip();
 
@@ -1741,38 +1728,23 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // to resolve a position.
         editorTimeline.setSelectedIndex(index);
 
-        // Sync timeline view to the selected segment's trim
         editorTimeline.setTrimFromClip(clip);
-
-        // Sync toolbar tools to the selected segment's settings
         refreshToolRow();
         applyPreviewColorGrade(clip);
         updateSplitHealButton();
-
-        // Deactivate crop overlay when switching segments (or reselecting)
         cropTool.leave();
 
-        // Only reload and reset playhead if selecting a different segment
-        if (!isReselection) {
-            // Stop any active image playback timer
+        if (another) {
             imagePlaybackActive = false;
-
-            // Preserve current playhead position within the new segment
-            long currentPlayheadMs = editorTimeline.getPlayheadPositionMs();
+            // The playhead stays where it is, inside this clip; never on its very last moment, which after a cut is the
+            // first of the next.
             long segStartMs = editorTimeline.getSegmentStartTimeMs(index);
-            long effectiveMs = clip.getOutPointMs() - clip.getInPointMs();
-            if (clip.getSpeedMultiplier() > 0) {
-                effectiveMs = PreviewClock.editorSpan(clip.getSpeedMultiplier(), effectiveMs);
-            }
-            long localMs = Math.max(0, Math.min(currentPlayheadMs - segStartMs, effectiveMs));
-            // Nudge 1ms before trim end to prevent boundary ambiguity
-            // with getSegmentAtPlayhead() after split/delete operations.
-            if (localMs == effectiveMs && effectiveMs > 1) {
-                localMs = effectiveMs - 1;
-            }
-            // Convert local (effective) ms to source position
-            long sourcePositionMs = clip.getInPointMs() + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs);
-            sourcePositionMs = Math.max(clip.getInPointMs(), Math.min(sourcePositionMs, clip.getOutPointMs()));
+            float speed = clip.getSpeedMultiplier();
+            long lastsMs = clip.getOutPointMs() - clip.getInPointMs();
+            if (speed > 0) lastsMs = PreviewClock.editorSpan(speed, lastsMs);
+            long localMs = Math.max(0, Math.min(editorTimeline.getPlayheadPositionMs() - segStartMs, lastsMs > 1 ? lastsMs - 1 : lastsMs));
+            long sourcePositionMs = Math.max(clip.getInPointMs(),
+                    Math.min(clip.getInPointMs() + PreviewClock.mediaSpan(speed, localMs), clip.getOutPointMs()));
             // MISSING source: show MISSING overlay instead of loading preview
             if (!clip.isGeneratedSlide() && !isSourceResolvable(clip.getSourceUri())) {
                 hideImagePreview();
@@ -1788,7 +1760,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
 
             if (clip.isImageClip()) {
-                // Image clip: show image preview, hide video player
                 hideMissingOverlay();
                 hideSlidePreview();
                 showImagePreview(clip.getSourceUri());
@@ -1803,12 +1774,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 hideImagePreview();
                 showSlidePreview(clip, localMs);
             } else {
-                // Video clip: hide image preview, show video player
                 hideMissingOverlay();
                 hideImagePreview();
                 hideSlidePreview();
-
-                // Load the selected segment in the player
                 loadClipForPlayback(clip);
                 // Reset duration correction flag so ExoPlayer's real duration
                 // is used to clamp trim points for this clip (critical for
@@ -1826,25 +1794,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // setPlayheadFraction has to re-resolve against the view's selected index. One
             // less way for the two to disagree.
             editorTimeline.setPlayheadPositionMs(segStartMs + localMs);
-            
-            long seekPositionMs = sourcePositionMs - clip.getInPointMs();
-            if (!clip.isImageClip()
-                    || (playerManager != null && playerManager.isGapless())) {
-                // Seek ExoPlayer for video clips, and for image clips too when the gapless
-                // engine serves them as playlist windows (window-local seek).
-                playerManager.seekTo(seekPositionMs);
-            }
-            updateCurrentTimeDisplay(seekPositionMs);
+            long inClipMs = sourcePositionMs - clip.getInPointMs();
+            // A picture has a player to move only as a window of the gapless playlist.
+            if (!clip.isImageClip() || (playerManager != null && playerManager.isGapless())) playerManager.seekTo(inClipMs);
+            updateCurrentTimeDisplay(inClipMs);
         }
 
         refreshTotalTimeDisplay();
-
-        FLog.d(TAG, "Selected segment " + index + "/" + count
-                + " id=" + clip.getId()
-                + " in=" + clip.getInPointMs() + " out=" + clip.getOutPointMs()
-                + " isReselection=" + isReselection);
-    
-        // Update segment overview
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
         refreshCaptionKeyframeDrawer();
 
@@ -5889,95 +5845,55 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /**
-     * Attempt to remux a fragmented MP4 for seekable preview, then proceed
-     * with project initialisation. If the file doesn't need remuxing (or is
-     * not a local file) we skip straight to loading.
+     * Opens a new project on one film. A recording of the phone's own kind cannot be searched as it is, so a copy that can is
+     * made first and played in its place; the project itself always names the film.
      */
-    private void attemptRemuxAndLoad(@NonNull Uri videoUri) {
-        File sourceFile = resolveToFile(videoUri);
-
-        // Build a file:// URI when the source resolves to a readable file.
-        // This ensures ExoPlayer uses FileDataSource (supports random-access
-        // seeking) instead of ContentDataSource (limited seeking).
-        Uri fileUri = (sourceFile != null) ? Uri.fromFile(sourceFile) : videoUri;
-
-        if (sourceFile != null && remuxer.needsRemux(sourceFile)) {
-            // Already remuxed?
-            if (remuxer.hasRemuxedVersion(sourceFile)) {
-                File remuxed = remuxer.getRemuxedFile(sourceFile);
-                FLog.d(TAG, "Using cached remuxed file: " + remuxed.getName());
-                continueLoadWithUri(Uri.fromFile(remuxed), videoUri);
-                return;
+    private void attemptRemuxAndLoad(@NonNull Uri film) {
+        File file = resolveToFile(film);
+        Uri direct = file == null ? film : Uri.fromFile(file);   // a player finds its way in a file better than through a provider
+        if (file == null || !remuxer.needsRemux(file)) {
+            continueLoadWithUri(direct, film);
+            return;
+        }
+        if (remuxer.hasRemuxedVersion(file)) {
+            continueLoadWithUri(Uri.fromFile(remuxer.getRemuxedFile(file)), film);
+            return;
+        }
+        showRemuxProgress();
+        remuxer.remuxAsync(file, new FragmentedMp4Remuxer.RemuxCallback() {
+            @Override
+            public void onRemuxComplete(boolean success, String copy) {
+                runOnUiThread(() -> {
+                    hideRemuxProgress();
+                    boolean made = success && copy != null;
+                    if (!made) FLog.w(TAG, "No searchable copy could be made; the film itself is opened");
+                    continueLoadWithUri(made ? Uri.fromFile(new File(copy)) : direct, film);
+                });
             }
 
-            // Show progress and remux async
-            showRemuxProgress();
-            FLog.i(TAG, "Remuxing fragmented MP4 for seekable preview…");
-
-            remuxer.remuxAsync(sourceFile, new FragmentedMp4Remuxer.RemuxCallback() {
-                @Override
-                public void onRemuxComplete(boolean success, String outputPath) {
-                    runOnUiThread(() -> {
-                        hideRemuxProgress();
-                        if (success && outputPath != null) {
-                            FLog.i(TAG, "Remux complete: " + outputPath);
-                            continueLoadWithUri(
-                                    Uri.fromFile(new File(outputPath)), videoUri);
-                        } else {
-                            FLog.w(TAG, "Remux failed, loading original (seeking may not work)");
-                            continueLoadWithUri(fileUri, videoUri);
-                        }
-                    });
-                }
-
-                @Override
-                public void onRemuxProgress(int percent) {
-                    runOnUiThread(() -> {
-                        if (remuxProgressText != null) {
-                            remuxProgressText.setText(
-                                    getString(R.string.faditor_remuxing_percent, percent));
-                        }
-                    });
-                }
-            });
-        } else {
-            // No remux needed — still use file:// URI when available for
-            // reliable seeking and duration extraction.
-            continueLoadWithUri(fileUri, videoUri);
-        }
+            @Override
+            public void onRemuxProgress(int percent) {
+                runOnUiThread(() -> {
+                    if (remuxProgressText != null) remuxProgressText.setText(getString(R.string.faditor_remuxing_percent, percent));
+                });
+            }
+        });
     }
 
-    /**
-     * Finish editor initialisation after (optional) remux is done.
-     *
-     * @param playUri   URI to use for preview playback (may be remuxed)
-     * @param exportUri original URI kept for the project (NEVER a cache path)
-     */
-    private void continueLoadWithUri(@NonNull Uri playUri, @NonNull Uri exportUri) {
-        // Store the ORIGINAL uri in the project, not the remuxed cache path.
-        // The remuxed path is only used transiently for player seeking.
-        initProject(exportUri);
-        // Initialize the player before timeline/toolbar so scrub/playback
-        // controls never see a null playerManager during new-project setup.
-        initPlayer();
-        // Override the player to use the remuxed path for this session
-        if (playerManager != null && project != null
-                && project.getTimeline().getClipCount() > 0) {
-            Clip clip = project.getTimeline().getClip(0);
-            // Create a temporary clip with the play URI for the player only
-            Clip playClip = clip.relinked(playUri);
-            playerManager.loadClip(playClip);
+    /** @param plays what this session's player opens, maybe a copy in the cache; the project never names that one */
+    private void continueLoadWithUri(@NonNull Uri plays, @NonNull Uri film) {
+        initProject(film);
+        initPlayer();   // before the timeline and the tools, which ask it things
+        if (playerManager != null && project != null && project.getTimeline().getClipCount() > 0) {
+            playerManager.loadClip(project.getTimeline().getClip(0).relinked(plays));
         }
         initTimeline();
         applyCanvasFrame();
-        if (prefsManager != null) {
-            setSafeZoneOverlayEnabled(prefsManager.isFaditorSafeZoneOverlayEnabled());
-        }
+        if (prefsManager != null) setSafeZoneOverlayEnabled(prefsManager.isFaditorSafeZoneOverlayEnabled());
         initToolbar();
         initExport();
         initBackHandler();
         setupOverlayLayer();
-
         // Seed the rolling undo baseline for a brand-new project so its first edit records a
         // true pre-state for cross-session undo (audit 1.6).
         undoManager.resetBaseline();
@@ -10692,41 +10608,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             tintToolTile("mute", Studio.GO, toolMuteIcon, toolMuteLabel);
             return;
         }
-        if (toolMuteIcon != null) {
-            String icon;
-            if (muted) {
-                icon = "volume_off";
-            } else if (volume < 0.01f) {
-                icon = "volume_mute";
-            } else if (volume <= 0.5f) {
-                icon = "volume_down";
-            } else {
-                icon = "volume_up";
-            }
-            toolMuteIcon.setText(icon);
-
-            int color;
-            if (muted) {
-                color = Studio.DANGER; // red
-            } else if (volume > 1.01f) {
-                color = Studio.DANGER; // red for overdrive
-            } else if (Math.abs(volume - 1f) < 0.01f) {
-                color = Studio.INK_FAINT; // default gray
-            } else {
-                color = Studio.GO; // green for modified
-            }
-            if (toolMuteLabel != null) {
-                if (muted) {
-                    toolMuteLabel.setText(R.string.faditor_tool_muted);
-                } else {
-                    int pct = Math.round(volume * 100f);
-                    toolMuteLabel.setText(pct == 100
-                            ? getString(R.string.faditor_tool_volume)
-                            : pct + "%");
-                }
-            }
-            tintToolTile("mute", color, toolMuteIcon, toolMuteLabel);
+        int loud = Math.round(volume * 100f);
+        if (toolMuteIcon == null) return;
+        toolMuteIcon.setText(muted ? "volume_off" : volume < 0.01f ? "volume_mute" : volume <= 0.5f ? "volume_down" : "volume_up");
+        if (toolMuteLabel != null) {
+            toolMuteLabel.setText(muted ? getString(R.string.faditor_tool_muted) : loud == 100 ? getString(R.string.faditor_tool_volume) : loud + "%");
         }
+        tintToolTile("mute", muted || volume > 1.01f ? Studio.DANGER : Math.abs(volume - 1f) < 0.01f ? Studio.INK_FAINT : Studio.GO,
+                toolMuteIcon, toolMuteLabel);
     }
 
     // ── Opacity drawer (mirrors the volume drawer pattern) ──────────
@@ -12512,28 +12401,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         sheet.show(getSupportFragmentManager(), "canvas_picker");
     }
 
-    /**
-     * Updates the canvas tool button UI to reflect the current preset.
-     */
     private void updateCanvasUI(@NonNull String preset) {
-        boolean active = !"original".equals(preset);
-        int color = active ? Studio.GO : Studio.INK_FAINT;
-        if (toolCanvasIcon != null) {
-            toolCanvasIcon.setTextColor(color);
-        }
+        boolean shaped = !"original".equals(preset);
+        int color = shaped ? Studio.GO : Studio.INK_FAINT;
+        if (toolCanvasIcon != null) toolCanvasIcon.setTextColor(color);
         if (toolCanvasLabel != null) {
-            String label = active ? CanvasPickerBottomSheet.displayLabel(this, preset) :
-                    getString(R.string.faditor_tool_canvas);
-            toolCanvasLabel.setText(label);
+            toolCanvasLabel.setText(shaped ? CanvasPickerBottomSheet.displayLabel(this, preset) : getString(R.string.faditor_tool_canvas));
             toolCanvasLabel.setTextColor(color);
         }
     }
 
-    /**
-     * Adjust player container to preview the canvas aspect ratio.
-     * When a canvas preset is active, constrains PlayerView to the target aspect ratio
-     * so black bars are visible around the video.
-     */
     private void applyCanvasPreview(@NonNull String preset) {
         applyCanvasFrame();
     }
@@ -13283,28 +13160,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clip == null) return;
 
         int degrees = clip.getRotationDegrees();
-        boolean flipH = clip.isFlipHorizontal();
-        boolean flipV = clip.isFlipVertical();
-
-        // Apply rotation
-        playerView.setRotation(degrees);
-
-        // Base scale: flip + 90/270 shrink
-        float baseScaleX = flipH ? -1f : 1f;
-        float baseScaleY = flipV ? -1f : 1f;
-
-        if (degrees == 90 || degrees == 270) {
-            int w = playerView.getWidth();
-            int h = playerView.getHeight();
-            if (w > 0 && h > 0) {
-                float rotScale = Math.min((float) w / h, (float) h / w);
-                baseScaleX *= rotScale;
-                baseScaleY *= rotScale;
-            }
+        float size = 1f;
+        if (degrees == 90 || degrees == 270) {   // on its side it is made to fit again
+            float w = playerView.getWidth(), h = playerView.getHeight();
+            if (w > 0 && h > 0) size = Math.min(w / h, h / w);
         }
-
-        playerView.setScaleX(baseScaleX);
-        playerView.setScaleY(baseScaleY);
+        playerView.setRotation(degrees);
+        playerView.setScaleX(clip.isFlipHorizontal() ? -size : size);
+        playerView.setScaleY(clip.isFlipVertical() ? -size : size);
     }
 
     private void initExport() {
@@ -13865,36 +13728,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * if ExoPlayer reports significantly different, prefer ExoPlayer's value.
      */
     private void correctDurationFromPlayer() {
-        long playerDurationMs = playerManager.getSourceDuration();
-        if (playerDurationMs <= 0) return;
-
+        long found = playerManager.getSourceDuration();
+        if (found <= 0) return;
         // The duration is the LOADED clip's. Picking the clip by the playhead wrote the incoming clip's length onto the
         // outgoing one after a blend (the playhead is still in A's tail when B loads), cutting A's footage (STU-5a).
         Clip clip = clipLoadedInPlayer();
         if (clip == null) return;
-        // Image clips have a fixed duration; no correction needed
         if (clip.isImageClip()) return;
-
-        long storedDuration = clip.getSourceDurationMs();
-
-        // Only correct if ExoPlayer reports SHORTER duration.
-        // For fragmented MP4, ExoPlayer may report the container duration
-        // (e.g. 60 000 ms) while FFprobe reports the actual content duration
-        // (e.g. 4 096 ms). We trust FFprobe for "longer" values.
-        if (playerDurationMs < storedDuration && (storedDuration - playerDurationMs) > 500) {
-            FLog.w(TAG, "Duration correction (shorter): stored=" + storedDuration
-                    + "ms → ExoPlayer=" + playerDurationMs + "ms");
-
+        // Only a clearly SHORTER one counts: for the phone's own recordings the player may read a minute for four seconds,
+        // where the length the project has was measured.
+        if (clip.getSourceDurationMs() - found > 500) {
+            FLog.w(TAG, "The film is shorter than the project says: " + found + " ms, not " + clip.getSourceDurationMs());
             long oldIn = clip.getInPointMs();
             long oldOut = clip.getOutPointMs();
 
-            clip.setSourceDurationMs(playerDurationMs);
+            clip.setSourceDurationMs(found);
             // CLAMP trim points to the real duration instead of resetting to 0.
             // Resetting to 0 destroyed the user's trim, causing "play goes to start"
             // on relinked clips whose stored duration came from a remuxed file.
-            long newIn = Math.min(oldIn, playerDurationMs - 1);
-            long newOut = Math.min(oldOut, playerDurationMs);
-            if (newOut <= newIn) { newIn = 0; newOut = playerDurationMs; }
+            long newIn = Math.min(oldIn, found - 1);
+            long newOut = Math.min(oldOut, found);
+            if (newOut <= newIn) { newIn = 0; newOut = found; }
             // Bracketed: this SHORTENS the clip, so it moves every later clip's start and
             // everything riding on them. It is the only length change in the app the user did not
             // ask for — it fires by itself when ExoPlayer disagrees with the stored duration, which
@@ -13905,10 +13759,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             clip.setOutPointMs(newOut);
             endStructuralEdit(anchorsBefore, "durationCorrection");
 
-            FLog.d(TAG, "Trim clamped: in=" + oldIn + "→" + newIn
-                    + ", out=" + oldOut + "→" + newOut);
-
-            // Refresh UI with corrected duration — but DO NOT reset playhead or player position.
+            // The playhead and the player stay where they are.
             refreshTotalTimeDisplay();
             // setTrimFromClip writes the SELECTED block (in, out and speed): only from the selected clip itself, else
             // every block is re-read from the timeline (writing another clip into it gave B A's speed, STU-5a).
@@ -13916,9 +13767,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             else editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
             // Update BOTH trim bounds silently so seeks use the corrected values.
             playerManager.updateTrimBoundsSilently(newIn, newOut);
-        } else {
-            FLog.d(TAG, "Duration OK: stored=" + storedDuration
-                    + "ms, ExoPlayer=" + playerDurationMs + "ms (keeping stored)");
         }
     }
 
@@ -14831,6 +14679,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return imagePlaybackStartOffsetMs + elapsed;
     }
 
+    /** The film has ended and a sound lasts longer: it plays on, on the wall's clock. */
+    private void soundsGoOn() {
+        audioTailActive = true;
+        audioTailStartMs = totalEffectiveMs();
+        audioTailStartWall = android.os.SystemClock.elapsedRealtime();
+        updatePlayPauseButton(true);
+    }
+
+    /** The playhead in the selected clip, as a part of its whole file. */
+    private void showInFilm(float part) {
+        lastUserPlayheadFraction = Math.max(0f, Math.min(part, 1f));
+        editorTimeline.setPlayheadFraction(lastUserPlayheadFraction);
+    }
+
     private void updatePlayheadPosition() {
         if (playerManager == null || project == null || project.getTimeline().isEmpty()) return;
 
@@ -14855,22 +14717,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
         }
 
-        // ── Audio-tail mode: playhead continues past video end ───────
+        // The film is over and a sound goes on: the clock on the wall is the playhead.
         if (audioTailActive) {
-            long elapsed = android.os.SystemClock.elapsedRealtime() - audioTailStartWall;
-            long playheadMs = jumpAudioClockOverCut(audioTailStartMs + elapsed);
-            long timelineEndMs = editorTimeline.getTimelineEndMs();
-
-            if (playheadMs >= timelineEndMs) {
-                // Audio tail finished — fully stop
+            long head = jumpAudioClockOverCut(audioTailStartMs + android.os.SystemClock.elapsedRealtime() - audioTailStartWall);
+            long end = editorTimeline.getTimelineEndMs();
+            if (head >= end) {
+                head = end;
                 audioTailActive = false;
                 pauseAudioPlayer();
-                playheadMs = timelineEndMs;
                 updatePlayPauseButton(false);
-                FLog.d(TAG, "Audio-tail ended at " + playheadMs + "ms");
             }
-
-            goPastFilm(playheadMs);   // every layer, as inside the film
+            goPastFilm(head);   // every layer, as inside the film
             return;
         }
 
@@ -14942,40 +14799,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             }
 
             if (positionMs >= clipDuration) {
-                // Image clip reached its end — auto-advance or pause
                 stopImagePlayback();
-                Timeline timeline = project.getTimeline();
-                int nextIndex = selectedClipIndex + 1;
-                if (nextIndex < timeline.getClipCount()) {
-                    advanceToSegment(nextIndex, true);
+                if (selectedClipIndex + 1 < project.getTimeline().getClipCount()) {
+                    advanceToSegment(selectedClipIndex + 1, true);
+                } else if (editorTimeline.getTimelineEndMs() > totalEffectiveMs()) {
+                    soundsGoOn();
                 } else {
-                    long timelineEndMs = editorTimeline.getTimelineEndMs();
-                    if (timelineEndMs > totalEffectiveMs()) {
-                        // Audio extends beyond image clip — enter audio-tail
-                        stopImagePlayback();
-                        audioTailActive = true;
-                        audioTailStartMs = totalEffectiveMs();
-                        audioTailStartWall = android.os.SystemClock.elapsedRealtime();
-                        updatePlayPauseButton(true);
-                        FLog.d(TAG, "Image: entering audio-tail");
-                    } else {
-                        // Last segment — set playhead to end
-                        float endFraction = (float) clip.getOutPointMs() / sourceDuration;
-                        lastUserPlayheadFraction = endFraction;
-                        editorTimeline.setPlayheadFraction(endFraction);
-                        long totalMs = timeline.getTotalDurationMs();
-                        timeCurrent.setText(TimeFormatter.formatAuto(totalMs));
-                        FLog.d(TAG, "Image playback stopped at last segment end");
-                    }
+                    showInFilm((float) clip.getOutPointMs() / sourceDuration);
+                    timeCurrent.setText(TimeFormatter.formatAuto(project.getTimeline().getTotalDurationMs()));
                 }
                 return;
             }
-
-            // Convert position to source fraction for timeline view
-            float fraction = (float) (clip.getInPointMs() + positionMs) / sourceDuration;
-            fraction = Math.max(0f, Math.min(fraction, 1f));
-            lastUserPlayheadFraction = fraction;
-            editorTimeline.setPlayheadFraction(fraction);
+            showInFilm((float) (clip.getInPointMs() + positionMs) / sourceDuration);
             updateCurrentTimeDisplay(positionMs);
             return;
         }
@@ -15199,10 +15034,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else if (editorTimeline.getTimelineEndMs() > totalEffectiveMs()) {
                 // Audio outlasts the video track — same handoff the in-playback path makes.
                 playerManager.pause();
-                audioTailActive = true;
-                audioTailStartMs = totalEffectiveMs();
-                audioTailStartWall = android.os.SystemClock.elapsedRealtime();
-                updatePlayPauseButton(true);
+                soundsGoOn();
             } else {
                 playerManager.pause();
                 pauseAudioPlayer();
@@ -15327,10 +15159,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     long timelineEndMs = editorTimeline.getTimelineEndMs();
                     if (timelineEndMs > totalEffectiveMs()) {
                         playerManager.pause();
-                        audioTailActive = true;
-                        audioTailStartMs = totalEffectiveMs();
-                        audioTailStartWall = android.os.SystemClock.elapsedRealtime();
-                        updatePlayPauseButton(true);
+                        soundsGoOn();
                         FLog.d(TAG, "Entering audio-tail: videoEnd=" + audioTailStartMs
                                 + " timelineEnd=" + timelineEndMs);
                     } else {

@@ -72,7 +72,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private String scenePicKind = "obj";
 
     /** The four stages, in the order the owner reads them (spec A2). The second one's word is one string. */
-    private static final int[] STAGE_NAMES = {
+    static final int[] STAGE_NAMES = {
             R.string.avatar_stage_1, R.string.avatar_stage_2, R.string.avatar_stage_3, R.string.avatar_stage_4};
     private static final int[] STAGE_HOVER = {
             R.string.avatar_hover_stage_1, R.string.avatar_hover_stage_2, R.string.avatar_hover_stage_3, R.string.avatar_hover_stage_4};
@@ -118,8 +118,8 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     public void openGround() {
         selectStage(2);                                         // Ground and walking lives on Motion's card
     }
-    private PartsView parts;
-    private PerformPanel performPanel;
+    PartsView parts;
+    PerformPanel performPanel;
     private volatile java.util.Map<String, Object> lastSignals;
     private cc.joycreator.avatar.perform.Walker walker;
     private org.json.JSONObject walkerDoc;
@@ -136,7 +136,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private cc.joycreator.avatar.ui.LandmarksScreen landmarks;
     private cc.joycreator.avatar.ui.SolverStage glStage;
     private cc.joycreator.avatar.ui.SceneUi sceneUi;
-    private cc.joycreator.avatar.ui.SceneRoom sceneRoom;       // a scene in hand (slice 3, row 3)
+    cc.joycreator.avatar.ui.SceneRoom sceneRoom;       // a scene in hand (slice 3, row 3)
     private boolean glWorks = true;
     private Object glPictures;
     private final java.util.Map<String, String> forced = new java.util.HashMap<>();
@@ -233,9 +233,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     });
     private cc.joycreator.avatar.face.WalkerLegs legs;
     private cc.joycreator.avatar.perform.Walker legsOf;
-    private final Inputs inputs = new Inputs();
+    final Inputs inputs = new Inputs();
     /** AVA-j: pose keys on the take and saved looks (its own class; made with the stage). */
-    private cc.joycreator.avatar.ui.KeysLooks keysLooks;
+    cc.joycreator.avatar.ui.KeysLooks keysLooks;
     private boolean wasRecording;
     private boolean looping;
     private long lastFrameNs;
@@ -244,13 +244,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private LayersView layers;
     private TextView layersButton, undoButton, redoButton;
     private boolean showLayers;
-    private String inHand;
-    private RoomEdit edit;
+    String inHand;
+    RoomEdit edit;
     private boolean fromEdit;
     private final Runnable autosave = this::autosaveNow;
     private View saveDot;
     private final TextView[] stageTabs = new TextView[4];
-    private CharacterDoc character;
+    CharacterDoc character;
     /** The character's file in the Joy Creator folder; null for Topps (his copy is made on the first save). */
     private String characterPath;
     /** Where each character on this screen was saved, by the character's uid: a save finishing late never points another character at its file. */
@@ -278,7 +278,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     /** {@link #fresh} as the character was opened: with every step undone it is that character again (the faint dot, checklist 8). */
     private boolean freshAtOpen = true;
     /** Perform is where Topps opens (spec A1): ready to play. */
-    private int stageIndex = 3;
+    int stageIndex = 3;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -2258,6 +2258,11 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** {@code noneOk}: an empty answer is an answer (it takes the name away). */
     private void promptText(String title, String initial, boolean noneOk, java.util.function.Consumer<String> then) {
+        if (joybotPress != null) {                              // Joybot presses: he was told the name, no window to type it in
+            if (joybotPress.answer == null) throw new AvatarRoom.No("That needs a name: give it as the value.");
+            then.accept(joybotPress.answer);
+            return;
+        }
         final android.widget.EditText box = new android.widget.EditText(this);
         box.setText(initial);
         box.setSelectAllOnFocus(true);
@@ -2370,27 +2375,34 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final CharacterDoc.Node n = character == null ? null : character.find(nodeId);
         if (n == null) return;
         final String label = n.name.isEmpty() ? n.id : n.name;
+        if (joybotPress != null) throw new AvatarRoom.No("avatar_part_remove takes a part out: it asks them first.");
         com.fadcam.ui.faditor.StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(getString(R.string.avatar_remove_title, label))
                 .setMessage(R.string.avatar_remove_body)
-                .setPositiveButton(R.string.avatar_remove, (dl, w) -> {
-                    edit.apply(getString(R.string.avatar_step_remove_part, label), d -> {
-                        final org.json.JSONArray[] holder = {null};
-                        d.walk((k, depth, parent) -> {
-                            if (k.id.equals(nodeId) && parent != null) holder[0] = parent.json.optJSONArray("kids");
-                        });
-                        org.json.JSONArray ks = holder[0];
-                        for (int i = 0; ks != null && i < ks.length(); i++) if (nodeId.equals(ks.getJSONObject(i).optString("id"))) {
-                            ks.remove(i);
-                            break;
-                        }
-                    });
-                    if (nodeId.equals(inHand)) inHand = null;
-                    refreshPins();
-                    parts.show(character, inHand, stageIndex);
-                })
+                .setPositiveButton(R.string.avatar_remove, (dl, w) -> removeNodeNow(nodeId))
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
+    }
+
+    /** The part goes, one undo step. */
+    void removeNodeNow(String nodeId) {
+        CharacterDoc.Node n = character.find(nodeId);
+        if (n == null) return;
+        String label = n.name.isEmpty() ? n.id : n.name;
+        edit.apply(getString(R.string.avatar_step_remove_part, label), d -> {
+            final org.json.JSONArray[] holder = {null};
+            d.walk((k, depth, parent) -> {
+                if (k.id.equals(nodeId) && parent != null) holder[0] = parent.json.optJSONArray("kids");
+            });
+            org.json.JSONArray ks = holder[0];
+            for (int i = 0; ks != null && i < ks.length(); i++) if (nodeId.equals(ks.getJSONObject(i).optString("id"))) {
+                ks.remove(i);
+                break;
+            }
+        });
+        if (nodeId.equals(inHand)) inHand = null;
+        refreshPins();
+        parts.show(character, inHand, stageIndex);
     }
 
     @Override
@@ -2900,7 +2912,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
     }
 
-    private void selectStage(int idx) {
+    void selectStage(int idx) {
         if (landmarks != null && landmarks.isOpen()) closeLandmarks();
         if (inputs.recorder.recording() && idx < 2) endRecord();     // a pass belongs to Motion and Perform
         if (idx < 2 && inputs.micOn()) micOff();                     // the microphone listens only in Motion and Perform
@@ -3971,13 +3983,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (inputs.recorder.take() == null) return;
         com.fadcam.ui.faditor.StudioDialog.danger(this).kind(DialogKind.DELETE)
                 .setTitle(R.string.avatar_clear_ask)
-                .setPositiveButton(R.string.avatar_clear_yes, (dl, w) -> {
-                    inputs.recorder.clear();
-                    commitTake(getString(R.string.avatar_step_clear_take));
-                    performPanel.tick();
-                })
+                .setPositiveButton(R.string.avatar_clear_yes, (dl, w) -> clearTakeNow())
                 .setNegativeButton(R.string.avatar_clear_no, null)
                 .show();
+    }
+
+    void clearTakeNow() {
+        inputs.recorder.clear();
+        commitTake(getString(R.string.avatar_step_clear_take));
+        performPanel.tick();
     }
 
     private final android.view.Choreographer.FrameCallback frameLoop = new android.view.Choreographer.FrameCallback() {
@@ -4343,10 +4357,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     /** The top bar's Undo or Redo, pressed once; what it took back ("" when it has no name), or null when there was nothing. */
     String joybotUndo(boolean again, com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
-        if (sceneHistory()) {                                   // (Joybot changes nothing in a scene: its steps are the person's)
+        boolean open = sceneRoom != null && sceneRoom.isOpen() && sceneRoom.scene() != null;
+        // on Perform with someone in hand Undo walks the character's steps; what Joybot just did to the scene is still his to take back
+        boolean his = open && joybotSceneStep != null && sceneRoom.topStep(again) == joybotSceneStep;
+        if (his || sceneHistory()) {
             String what = again ? sceneRoom.redoLabel() : sceneRoom.undoLabel();
-            if (what == null || !gate.may(sceneRoom.topStep(again), false, what)) return null;
+            if (what == null || !gate.may(sceneRoom.topStep(again), sceneRoom.scene().byJoybot(again), what)) return null;
             sceneRoom.undo(again);
+            joybotSceneStep = sceneRoom.topStep(!again);
             return what;
         }
         Object top = edit == null ? null : edit.top(again);
@@ -4357,8 +4375,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return what == null ? "" : what;
     }
 
+    /** Joybot's other hands here (cards, stances, colours, looks, takes, scenes). */
+    AvatarHands joybotHands() {
+        if (joybotHands == null) joybotHands = new AvatarHands(this);
+        return joybotHands;
+    }
+
+    private AvatarHands joybotHands;
+    /** Joybot is pressing something just now: a name the room asks for is his answer, no window opens for it. */
+    AvatarHands.Press joybotPress;
+    /** The scene's step Joybot made or undid last. */
+    Object joybotSceneStep;
+
+    /** Exports by Joybot: the character is saved first; the file is told on the main thread (null: it could not be saved). */
+    void joybotSaved(java.util.function.Consumer<String> then) {
+        saveCurrent(then);
+    }
+
+    java.util.Map<String, Object> joybotSignals() {
+        return lastSignals;
+    }
+
     /** Finds a layer by what a person would call it: its name, or its part (role), ignoring case. */
-    private CharacterDoc.Node byName(String what) {
+    CharacterDoc.Node byName(String what) {
         if (character == null || what == null) return null;
         final String w = what.trim().toLowerCase(java.util.Locale.ROOT);
         final CharacterDoc.Node[] hit = {null, null};

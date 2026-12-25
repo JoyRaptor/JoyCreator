@@ -1476,18 +1476,11 @@ public final class SceneRoom {
      * export sheet, so a scene's video is Studio's own exporter on that project.
      */
     public void sendToStudio(final boolean video, final Set<String> leaveOut, final boolean noSet) {
-        final Scene whole = scene;
-        if (whole == null) return;
-        final Map<String, JSONObject> read = new LinkedHashMap<>();
-        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
-        final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
-        final Map<String, Take> tk = new HashMap<>(takes);
-        final Map<String, JSONObject> vo = new HashMap<>(voices);
-        final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+        final java.util.concurrent.Callable<String> text = studioText(leaveOut, noSet);
+        if (text == null) return;
         JoyFolderHome.io().execute(() -> {
             try {
-                String text = SceneFile.write(SceneFile.leaving(whole, leaveOut, noSet), tk, vo, chars, pd).toString();
-                final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text);
+                final java.io.File f = cc.joycreator.avatar.studio.StudioScene.stash(c, text.call());
                 main.post(() -> {
                     android.content.Intent it = new android.content.Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class);
                     it.putExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE, f.getAbsolutePath());
@@ -1665,6 +1658,28 @@ public final class SceneRoom {
     /** Where this scene is kept in the folder (null until its first save); the lobby's door reopens it. */
     public String pathNow() {
         return keep == null ? null : keep.path();
+    }
+
+    /** The scene as it is this minute, as the text Studio reads (written when called, off the main thread); null with no scene. */
+    public java.util.concurrent.Callable<String> studioText() {
+        return studioText(null, false);
+    }
+
+    private java.util.concurrent.Callable<String> studioText(Set<String> leaveOut, boolean noSet) {
+        final Scene whole = scene;
+        if (whole == null) return null;
+        final Map<String, JSONObject> read = new LinkedHashMap<>();
+        for (Map.Entry<String, CharacterDoc> e : docs.entrySet()) read.put(e.getKey(), e.getValue().json);
+        final Map<String, JSONObject> chars = SceneFile.mergeCharacters(read, carriedRaw);
+        final Map<String, Take> tk = new HashMap<>(takes);
+        final Map<String, JSONObject> vo = new HashMap<>(voices);
+        final Map<String, String> pd = new LinkedHashMap<>(pictureData);
+        return () -> SceneFile.write(SceneFile.leaving(whole, leaveOut, noSet), tk, vo, chars, pd).toString();
+    }
+
+    /** The scene he made is taken back: to the Trash. */
+    public void joybotDelete() {
+        deleteScene();
     }
 
     void deleteScene() {

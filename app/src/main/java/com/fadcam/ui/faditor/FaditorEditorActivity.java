@@ -56081,33 +56081,46 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             JoyToast.warn(this, getString(R.string.studio_align_no_match, String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_LONG).show();
                             return;
                         }
-                        long before = target.getOffsetMs();
-                        long after = before + PreviewClock.editorSpanRound(target.getSpeed(), res.offsetMs);   // source lag on the timeline
-                        target.setOffsetMs(after);
+                        long to = com.fadcam.ui.faditor.waveform.LineUp.startFor(ref, env1.sourceStartMs, target, env2.sourceStartMs, res.offsetMs);
+                        if (to < 0) {
+                            JoyToast.warn(this, getString(R.string.studio_align_before_film, alignSeconds(-to)), android.widget.Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        long by = to - target.getOffsetMs();
+                        if (by == 0) {
+                            JoyToast.done(this, R.string.studio_align_already, android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        final Timeline timeline = project.getTimeline();
+                        final com.fadcam.ui.faditor.model.SoundPlaces before = com.fadcam.ui.faditor.model.SoundPlaces.of(timeline);
+                        target.setOffsetMs(to);
+                        timeline.enforceNoOverlapAudioLanes();   // both are heard at once now, so they need a lane each
+                        final com.fadcam.ui.faditor.model.SoundPlaces after = com.fadcam.ui.faditor.model.SoundPlaces.of(timeline);
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                 "Align clips",
-                                () -> {
-                                    target.setOffsetMs(after);
-                                    syncTimelineOverlays();
-                                    if (editorTimeline != null) editorTimeline.invalidate();
-                                    scheduleAutoSave();
-                                },
-                                () -> {
-                                    target.setOffsetMs(before);
-                                    syncTimelineOverlays();
-                                    if (editorTimeline != null) editorTimeline.invalidate();
-                                    scheduleAutoSave();
-                                }));
-                        syncTimelineOverlays();
-                        if (editorTimeline != null) editorTimeline.invalidate();
-                        scheduleAutoSave();
-                        JoyToast.done(this, getString(R.string.studio_align_done, String.valueOf(res.offsetMs/1000.0), String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_SHORT).show();
+                                () -> { after.putBack(); afterSoundsMoved(); },
+                                () -> { before.putBack(); afterSoundsMoved(); }));
+                        afterSoundsMoved();
+                        JoyToast.done(this, getString(by < 0 ? R.string.studio_align_done_earlier : R.string.studio_align_done_later, alignSeconds(Math.abs(by))), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
                         JoyToast.error(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(getString(R.string.studio_fmt_align_failed_1_s, e.getMessage())), android.widget.Toast.LENGTH_LONG).show();
                     }
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
+    }
+
+    @NonNull
+    private static String alignSeconds(long ms) {
+        return String.format(java.util.Locale.US, "%.2f", ms / 1000.0);
+    }
+
+    /** Sounds stand somewhere else now, or are mixed otherwise: draw them there, play them there, keep it. */
+    private void afterSoundsMoved() {
+        syncTimelineOverlays();
+        if (editorTimeline != null) editorTimeline.invalidate();
+        prepareAudioPlayer();
+        scheduleAutoSave();
     }
 
     // ── Gap-detection live preview (JoyRaptor 2026-07-16: settings feel untrustworthy

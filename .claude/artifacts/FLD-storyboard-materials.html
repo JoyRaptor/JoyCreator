@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story Board in real materials (FLD-d3, round one)</title>
+<!-- The proposed look, drawn on a canvas with only what Android's Canvas has: paths, gradients, shader tiles, and soft
+     shadows baked once into bitmaps. 1 unit = 1 dp. What to draw comes from the address:
+     #mode=main | large | land | landlarge | empty | strip | rtl, &ground=cork | felt | kraft, &s=picture scale. -->
+<style>
+@font-face { font-family: PlexSans; src: url(../../app/src/main/res/font/plex_sans_variable.ttf); font-weight: 100 700; }
+@font-face { font-family: Archivo; src: url(../../app/src/main/res/font/archivo_variable.ttf); font-weight: 100 900; }
+@font-face { font-family: PlexMono; src: url(../../app/src/main/res/font/plex_mono_medium.ttf); }
+@font-face { font-family: Icons; src: url(../../app/src/main/res/font/materialicons.ttf); }
+html, body { margin: 0; background: #0b0a09; }
+canvas { display: block; }
+</style>
+</head>
+<body>
+<script>
+'use strict';
+var Q = {}; location.hash.slice(1).split('&').forEach(function (p) { var k = p.split('='); Q[k[0]] = k[1]; });
+var MODE = Q.mode || 'main', GROUND = Q.ground || 'cork', K = +(Q.s || window.devicePixelRatio || 2);
+
+/* ───────── small tools ───────── */
+function rnd(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function hash(x, y, s) { var h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1274126177) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+function mod(a, n) { return ((a % n) + n) % n; }
+function vnoise(x, y, s, nx, ny) { var i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); var a = hash(mod(i, nx), mod(j, ny), s), b = hash(mod(i + 1, nx), mod(j, ny), s), c = hash(mod(i, nx), mod(j + 1, ny), s), d = hash(mod(i + 1, nx), mod(j + 1, ny), s); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; }
+function sheet(w, h, scale) { var c = document.createElement('canvas'); scale = scale || K; c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale); var x = c.getContext('2d'); x.scale(scale, scale); c.g = x; c.dp = [w, h]; return c; }
+function pixels(w, h, fn) { var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d'), d = x.createImageData(w, h), p = d.data, o = [0, 0, 0, 255], i = 0; for (var yy = 0; yy < h; yy++) for (var xx = 0; xx < w; xx++) { o[3] = 255; fn(xx, yy, o); p[i++] = o[0]; p[i++] = o[1]; p[i++] = o[2]; p[i++] = o[3]; } x.putImageData(d, 0, 0); return c; }
+function tileFill(g, tile, x, y, w, h, ox, oy) { var pt = g.createPattern(tile, 'repeat'); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x + (ox || 0), y + (oy || 0)); g.scale(1 / K, 1 / K); g.fillStyle = pt; g.fillRect(-4000, -4000, 12000, 12000); g.restore(); }
+function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function lin(g, x0, y0, x1, y1, st) { var q = g.createLinearGradient(x0, y0, x1, y1); st.forEach(function (s) { q.addColorStop(s[0], s[1]); }); return q; }
+function soft(g, px, col, path) { g.save(); g.filter = 'blur(' + px * K + 'px)'; g.fillStyle = col; g.fill(path); g.restore(); }   /* baked once per material on Android */
+function font(px, w, fam) { return (w || 400) + ' ' + px + 'px ' + (fam || 'PlexSans') + ', "Segoe UI", "Microsoft YaHei", sans-serif'; }
+function isRtl(s) { return /[\u0590-\u08ff]/.test(s); }
+
+/* ───────── grounds ───────── */
+var TILE = {};
+function cork() {
+  var n = Math.round(300 * K), cs = 2.9 * K, nc = Math.round(n / cs), c1 = n / nc, nb = Math.round(n / (10 * K)), c2 = n / nb;
+  function worley(x, y, size, count, s) { var i = Math.floor(x / size), j = Math.floor(y / size), f1 = 9e9, f2 = 9e9, id = 0; for (var b = -1; b < 2; b++) for (var a = -1; a < 2; a++) { var p = mod(i + a, count), q = mod(j + b, count), dx = (i + a + hash(p, q, s)) * size - x, dy = (j + b + hash(p, q, s + 1)) * size - y, d = dx * dx + dy * dy; if (d < f1) { f2 = f1; f1 = d; id = hash(p, q, s + 2); } else if (d < f2) f2 = d; } return [Math.sqrt(f1) / size, Math.sqrt(f2) / size, id]; }
+  var pal = [[158, 108, 64], [168, 118, 72], [149, 99, 57], [178, 130, 82], [138, 90, 51], [163, 113, 68]];
+  var ht = new Float32Array(n * n), ids = new Float32Array(n * n), big = new Float32Array(n * n);
+  for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
+    var wx = x + (vnoise(x / (3 * K), y / (3 * K), 5, Math.round(n / (3 * K)), Math.round(n / (3 * K))) - .5) * 3.4 * K, wy = y + (vnoise(x / (3 * K), y / (3 * K), 9, Math.round(n / (3 * K)), Math.round(n / (3 * K))) - .5) * 3.4 * K;
+    var w = worley(wx, wy, c1, nc, 11), v = worley(wx, wy, c2, nb, 31), i = y * n + x, gap = Math.min(1, (w[1] - w[0]) * 4.2);
+    ht[i] = gap * .55 + w[2] * .45 + (v[2] > .9 && v[0] < .3 ? -.9 : 0); ids[i] = w[2]; big[i] = v[2] > .9 && v[0] < .3 ? 2 : v[2];
+  }
+  return pixels(n, n, function (x, y, o) {
+    var i = y * n + x, r = K > 1.5 ? 1 : 1, l = ht[i] - ht[mod(y - r, n) * n + mod(x - r, n)], c = pal[Math.floor(ids[i] * 5.99)], e = Math.max(-22, Math.min(22, l * 27)) + (hash(x, y, 3) - .5) * 15 + (big[i] - .5) * 9;
+    if (big[i] === 2) { c = [98, 60, 34]; e = l * 26 + (hash(x, y, 3) - .5) * 14; }
+    var dark = ht[i] < .22 && big[i] !== 2 ? .84 : 1; o[0] = (c[0] + e) * dark; o[1] = (c[1] + e) * dark; o[2] = (c[2] + e * .8) * dark;
+  });
+}
+function felt() {
+  var w = 260, c = sheet(w, w), g = c.g, r = rnd(4); g.fillStyle = '#4b554b'; g.fillRect(0, 0, w, w); g.lineCap = 'round';
+  for (var i = 0; i < 26000; i++) { var x = r() * w, y = r() * w, a = r() * 6.283, l = 2 + r() * 6, b = (r() - .5) * 5; g.strokeStyle = r() > .5 ? 'rgba(150,164,142,' + r() * .26 + ')' : 'rgba(18,24,20,' + r() * .34 + ')'; g.lineWidth = .3 + r() * .5; g.beginPath(); for (var ox = -w; ox <= w; ox += w) if (x + ox > -10 && x + ox < w + 10) { g.moveTo(x + ox, y); g.quadraticCurveTo(x + ox + Math.cos(a) * l * .5 + b, y + Math.sin(a) * l * .5 - b, x + ox + Math.cos(a) * l, y + Math.sin(a) * l); } g.stroke(); }
+  return c;
+}
+function kraft() {
+  var n = Math.round(280 * K), f = n / K, base = pixels(n, n, function (x, y, o) { var v = (vnoise(x / (14 * K), y / (1.1 * K), 2, Math.round(n / (14 * K)), Math.round(n / (1.1 * K))) - .5) * 17 + (vnoise(x / (40 * K), y / (40 * K), 7, 7, 7) - .5) * 16 + (hash(x, y, 4) - .5) * 13; o[0] = 116 + v; o[1] = 84 + v; o[2] = 55 + v * .8; });
+  var g = base.getContext('2d'), r = rnd(8); g.scale(K, K); for (var i = 0; i < 1500; i++) { g.strokeStyle = r() > .45 ? 'rgba(210,170,120,' + r() * .4 + ')' : 'rgba(40,24,12,' + r() * .45 + ')'; g.lineWidth = .3 + r() * .5; var x = 8 + r() * (f - 16), y = 5 + r() * (f - 10), l = 1 + r() * 7; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * .5, y + r() * 3 - 1.5, x + l, y + r() * 2 - 1); g.stroke(); } return base;
+}
+function wood() {
+  var n = Math.round(360 * K), m = Math.round(180 * K);
+  return pixels(n, m, function (x, y, o) { var u = x / K, v = y / K, w = v + 9 * vnoise(u / 90, v / 45, 3, 4, 4) + 1.4 * vnoise(u / 22.5, v / 9, 6, 16, 20), ring = Math.sin(w * 6.283 / 11.25), f = vnoise(u / 30, v / .75, 12, 12, 240), p = vnoise(u / 9, v / .5, 15, 40, 360), t = ring * 5 + (f - .5) * 20 - (p > .8 ? (p - .8) * 90 : 0) + (hash(x, y, 1) - .5) * 4; o[0] = 112 + t; o[1] = 74 + t * .82; o[2] = 46 + t * .62; });
+}
+function grain() { var n = Math.round(180 * K); return pixels(n, n, function (x, y, o) { var v = (vnoise(x / (.9 * K), y / (.9 * K), 21, 200, 200) - .5) * .8 + (hash(x, y, 2) - .5) * .7 + (vnoise(x / (6 * K), y / (1.2 * K), 23, 30, 150) - .5) * .35; o[0] = v > 0 ? 255 : 88; o[1] = v > 0 ? 255 : 66; o[2] = v > 0 ? 250 : 36; o[3] = Math.min(30, Math.abs(v) * 34); }); }
+function crepe() { var n = Math.round(150 * K), m = Math.round(30 * K); return pixels(n, m, function (x, y, o) { var u = x / K + 1.6 * vnoise(x / (6 * K), y / (5 * K), 41, 25, 6), v = vnoise(u / 1.05, y / (7 * K), 43, 143, 5) - vnoise((u + .55) / 1.05, y / (7 * K), 43, 143, 5) + (vnoise(x / (13 * K), y / (9 * K), 45, 12, 4) - .5) * .5 + (hash(x, y, 7) - .5) * .25; o[0] = v > 0 ? 255 : 104; o[1] = v > 0 ? 248 : 70; o[2] = v > 0 ? 214 : 16; o[3] = Math.min(150, Math.abs(v) * 190); }); }
+
+/* ───────── our own hand: single pen strokes, drawn by us. Baseline 0, x-height 10, capitals 15.5 ───────── */
+var HAND = {
+a:[10.4,'M8,-9C6,-11 1,-10 1,-5C1,0 6,1 8,-4M8.5,-10C8,-5 8,-1 10,0'],b:[10.2,'M1.5,-17C1.5,-10 1.5,-5 1.5,0M1.5,-5C3,-11 9,-11 9,-5.5C9,0 4,1.5 1.5,-1.5'],c:[9.2,'M8,-8.5C6,-11 1,-10 1,-5C1,0 6,1 8.5,-2'],d:[10.6,'M8,-8C6,-11 1,-10 1,-5C1,1 7,1 8.3,-5M9,-17C8.6,-10 8.4,-4 9.6,0'],e:[9.6,'M1.3,-5C4,-4.8 8,-5.5 8,-7.5C8,-10.5 1,-11 1,-4.5C1,1 6.5,.8 8.8,-2'],f:[7.4,'M8,-16C5,-18.5 3.3,-16 3.3,-12L3.3,0M.5,-9.5L7,-10'],g:[10,'M8,-9C6,-11 1,-10 1,-5C1,0 7,0 8,-6M8.5,-10C8.6,-3 9,6 4.5,6.3C2.5,6.4 1,5.5 1,4.5'],
+h:[10.2,'M1.5,-17L1.5,0M1.5,-5.5C3,-10.5 8,-11.5 8.2,-6.5C8.3,-4 8,-2 8.8,0'],i:[4.6,'M2,-10C1.8,-6 1.9,-2 2.6,0M2.2,-14.6L2.4,-14.2'],j:[6,'M4,-10C4,-4 4.5,6 1.5,6.2C0,6.2 -.6,5 -.5,4.5M4.1,-14.6L4.3,-14.2'],k:[9,'M1.5,-17L1.5,0M8,-10C6,-7 4,-6 1.8,-5C4,-4.5 6,-2 8.5,0'],l:[4.8,'M2,-17C1.8,-10 1.5,-3 3,0'],m:[14.8,'M1.5,-10L1.5,0M1.5,-6C3,-10.5 7,-11 7,-6L7,0M7,-6C8.5,-10.5 12.5,-11 12.5,-6C12.5,-3 12.4,-1 13.2,0'],n:[10.2,'M1.5,-10L1.5,0M1.5,-5.5C3,-10.5 8,-11 8,-6C8,-3.5 8,-1.5 8.8,0'],
+o:[10.2,'M5,-10C0,-10 0,.3 5,.3C10,.3 10,-10 4.2,-9.9'],p:[10.2,'M1.5,-10L1.6,6.5M1.5,-6C3,-11 9,-11 9,-5.5C9,.5 4,1 1.6,-1.5'],q:[10.2,'M8,-9C6,-11 1,-10 1,-5C1,0 7,0 8,-6M8.5,-10L8.5,6.5'],r:[7.6,'M1.5,-10L1.5,0M1.5,-5C2.5,-8.5 4.5,-10.5 7.3,-9.5'],s:[8.7,'M7.3,-8.7C5,-11 1.3,-10 1.5,-7.6C1.8,-5 7.5,-5.5 7.5,-2.5C7.5,.6 2.5,.9 .8,-1.5'],t:[8,'M3.6,-14.5C3.3,-9 3,.5 5.5,.2C6.5,.1 7,-.5 7.5,-1M.5,-9.8L7,-10.3'],u:[10.6,'M1.5,-10C1.2,-4 1.2,.2 4.4,.2C7,.2 8.2,-3 8.3,-10C8.2,-5 8.2,-1.5 9.4,0'],v:[9,'M1,-10L4.6,0L8.6,-10.3'],w:[13.6,'M1,-10L3.8,0L6.8,-8.5L9.8,0L13,-10.3'],x:[9,'M1.3,-10L8,0M8,-10L1,.2'],y:[9.6,'M1.2,-10L5,-1M9,-10C7,-4 5,3 1.5,6.3'],z:[9.4,'M1.3,-9.7L8,-10L1.2,0L8.5,-.3'],
+A:[12,'M.8,0L6,-15.5L11.3,0M2.7,-5.3L9.5,-5.7'],B:[11.5,'M1.7,-15L1.7,0M1.2,-15C10,-17 10,-9 2,-8.3C12,-8.8 12,1 1.3,0'],C:[11.7,'M10.5,-13C7,-17.5 1,-14.5 1,-7.5C1,.5 7.5,1.5 11,-2.5'],D:[12.7,'M1.8,-15L1.8,0M1,-15C14.5,-16.5 14.5,.5 1.2,0'],E:[10.4,'M9,-15.2L1.7,-15L1.7,0L9.5,-.3M1.7,-8L7.8,-8.3'],F:[9.6,'M9,-15.2L1.7,-15L1.7,0M1.7,-8L7.5,-8.3'],G:[12,'M10.5,-13C7,-17.5 1,-14.5 1,-7.5C1,1 10,1.5 10.7,-6.5L6.7,-6.3'],H:[12,'M1.7,-15.5L1.7,0M10,-15.5L10,0M1.7,-7.7L10,-8.2'],I:[4.5,'M2,-15.5L2.2,0'],J:[9,'M7,-15.5C7.2,-6 7.5,.4 4,.4C2,.4 1,-1 .7,-2.8'],K:[10.8,'M1.7,-15.5L1.7,0M9.5,-15L1.9,-7L10,0'],L:[9.6,'M1.7,-15.5L1.7,0L9,-.3'],M:[14.7,'M1.5,0L2.3,-15.3L7,-5L12,-15.5L13,0'],
+N:[12,'M1.7,0L1.7,-15.3L10,-.3L10.2,-15.6'],O:[13,'M6.6,-15.5C-.8,-15.5 -.8,.4 6.4,.4C13.5,.4 13.5,-15.4 6,-15.4'],P:[10.4,'M1.7,-15L1.7,0M1.2,-15C11.5,-17 11.5,-7 2,-7'],Q:[13.3,'M6.6,-15.5C-.8,-15.5 -.8,.4 6.4,.4C13.5,.4 13.5,-15.4 6,-15.4M8,-4L12.5,1.5'],R:[11,'M1.7,-15L1.7,0M1.2,-15C11.5,-17 11.5,-7 2,-7M5,-7L10,0'],S:[10.6,'M9,-13.3C6.5,-17 1.2,-15.2 1.4,-11.8C1.7,-7.7 9.5,-8.5 9.5,-4C9.5,1.2 3,1.2 .8,-2.3'],T:[11.3,'M.5,-15L11,-15.5M5.8,-15.2L5.8,0'],U:[12,'M1.6,-15.5C1,-4 2,.4 5.8,.4C10,.4 10.5,-5 10.3,-15.5'],V:[11.5,'M.8,-15.5L5.8,0L11,-15.7'],W:[16.8,'M.8,-15.5L4.4,0L8.2,-12L12,0L16,-15.7'],X:[11,'M1.2,-15.3L10,0M10,-15.5L1,.2'],Y:[10.8,'M1,-15.3L5.7,-7.5M10.3,-15.5L4.4,.2'],Z:[11,'M1.3,-15L9.6,-15.3L1.2,0L10,-.3'],
+0:[10.4,'M5,-15C-.3,-15 -.3,.3 5,.3C10.3,.3 10.3,-15 4.4,-14.9'],1:[7,'M1.5,-12L4.6,-15L4.7,0'],2:[10,'M1.3,-12C2.5,-17 9,-15.5 8,-10.5C7.3,-7 3,-3.5 1,0L9.2,-.3'],3:[10,'M1.3,-14C4,-16.5 8.7,-15 8.2,-11.6C7.8,-9 5.5,-8.3 3.8,-8.2C10,-8.6 10.5,.3 4.6,.4C2.7,.4 1.5,-.6 .8,-1.8'],4:[10.4,'M7,0L6.8,-15.3L.8,-5L9.5,-5.3'],5:[10,'M8.5,-15.2L2.6,-15L2,-8.6C6,-10.8 9.3,-8.5 9,-4.5C8.6,.8 3,1.3 .8,-1.6'],6:[10,'M7.5,-15C2,-12 .8,-6 1.2,-3.5C2,1.8 9,1 8.8,-4C8.6,-8.8 2.5,-8.8 1.3,-3.8'],7:[9.6,'M1,-15L9,-15.3L4,0'],8:[10,'M8.3,-12.5C7,-16.7 1.5,-16 1.8,-12.2C2.2,-8.3 8.9,-8.5 8.9,-4C8.9,1.2 1,1.2 1.2,-3.7C1.4,-8 8,-8.4 8.3,-12.5'],9:[9.8,'M8.2,-11.5C7.5,-16.3 1.3,-16 1.3,-11.2C1.3,-7 7,-6.8 8.3,-11.3C8.5,-6 7.5,-2 5.5,.2'],
+'.':[4.2,'M1.7,-.5L1.9,-.2'],',':[4.4,'M2,-.8C2.2,1 1.8,2 .8,3'],"'":[3.6,'M1.8,-16L1.5,-12.5'],'!':[4.6,'M2.2,-15.5L2,-4.5M2,-.5L2.1,-.2'],'?':[9,'M1.2,-13C3,-17 8.5,-15.5 7.6,-11.5C7,-9 4.2,-8.2 4.2,-4.8M4.2,-.5L4.3,-.2'],':':[4.4,'M2,-8L2.1,-7.7M2,-1L2.1,-.7'],'-':[7,'M1,-6L6,-6.3'],'#':[11.5,'M4.4,-14L2.6,0M8.8,-14.3L7,-.3M1,-9.5L10.8,-10M.6,-4.4L10.2,-4.9'],'(':[5.4,'M4.5,-17C1,-12 1,-2 4.4,2.5'],')':[5.4,'M.8,-17C4.4,-12 4.4,-2 .8,2.5'],' ':[6.2,'']
+};
+function handHas(s) { for (var i = 0; i < s.length; i++) if (!HAND[s[i]]) return false; return true; }
+/** Words on a note: our hand when it has every letter, otherwise the phone's own letters in the same ink. Whole lines only. */
+function noteWords(g, s, x, y, w, h, px, ink, seed) {
+  var own = handHas(s), k = px / 20, words = s.split(' '), lines = [''], lh = px * (own ? 1.22 : 1.3), rt = isRtl(s); g.font = font(px * .94, 500);
+  if (!own) while (px > 7 && words.some(function (t) { return g.measureText(t).width > w; })) { px *= .94; lh = px * 1.3; g.font = font(px * .94, 500); }   /* joined letters are never cut in two: the words get smaller */
+  function wd(t) { if (!own) return g.measureText(t).width; var n = 0; for (var i = 0; i < t.length; i++) n += HAND[t[i]][0] * k; return n; }
+  words.forEach(function (t) { while (wd(t) > w && t.length > 2) { var n = t.length; while (wd(t.slice(0, n) + '-') > w) n--; if (lines[lines.length - 1]) lines.push(''); lines[lines.length - 1] = t.slice(0, n) + '-'; lines.push(''); t = t.slice(n); } var l = lines[lines.length - 1], j = l ? l + ' ' + t : t; if (l && wd(j) > w) lines.push(t); else lines[lines.length - 1] = j; });
+  var max = Math.max(1, Math.floor(h / lh)); if (lines.length > max) { var rest = lines.slice(max - 1).join(' '), e = own ? '...' : '…'; while (rest.length > 1 && wd(rest + e) > w) rest = rest.slice(0, -1); lines = lines.slice(0, max); lines[max - 1] = rest.trim() + e; }
+  var r = rnd(seed); g.save(); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = g.fillStyle = ink;
+  lines.forEach(function (t, n) {
+    var by = y + lh * n + px * .86;
+    if (!own) { g.textAlign = rt ? 'right' : 'left'; g.direction = rt ? 'rtl' : 'ltr'; g.fillText(t, rt ? x + w : x, by); return; }
+    var cx = x + r() * 2.5, slope = (r() - .6) * .018;
+    for (var i = 0; i < t.length; i++) { var gl = HAND[t[i]], p = new Path2D(gl[1]); g.save(); g.translate(cx, by + (cx - x) * slope + (r() - .5) * 1.1 * k); g.rotate((r() - .5) * .07); g.transform(1, 0, -.09, 1, 0, 0); var q = k * (.96 + r() * .09); g.scale(q, q); g.globalAlpha = .9; g.lineWidth = 1.75 + r() * .25; g.stroke(p); g.globalAlpha = .4; g.lineWidth = 1; g.translate(.28, .2); g.stroke(p); g.restore(); cx += gl[0] * k * (.985 + r() * .04); }
+  }); g.restore(); return lines.length * lh;
+}
+
+/* ───────── paper, tape, clip, pin, sticker ───────── */
+/** The shadow of a sheet held at its top: tight where it touches, longer and softer under the corner that lifts. */
+function sheetShadow(g, w, h, lift, side) {
+  var a = new Path2D(); a.roundRect(1, 1.5, w - .5, h - 1, 2); soft(g, 1.3, 'rgba(28,12,2,.55)', a);
+  var d = lift, bl = side < 0 ? d : d * .35, br = side < 0 ? d * .35 : d, b = new Path2D();
+  b.moveTo(5, 6); b.lineTo(w + 1.5, 6); b.quadraticCurveTo(w + br * .35, h * .6, w + br * .75, h + br * .95); b.quadraticCurveTo(w * .5, h + 1 + (bl + br) * .22, 3 + bl * .5, h + bl * .95); b.quadraticCurveTo(3, h * .5, 5, 6); b.closePath();
+  soft(g, 5, 'rgba(22,8,0,.78)', b);
+}
+function paperShape(w, h, r) { var p = new Path2D(), a = r() * 1.2 - .6, b = r() * 1.2 - .6; p.moveTo(1.6, .2); p.quadraticCurveTo(w / 2, a * .4, w - 1.6, .2); p.quadraticCurveTo(w, .2, w, 1.8); p.quadraticCurveTo(w - .3 + b * .4, h / 2, w, h - 1.8); p.quadraticCurveTo(w, h, w - 1.8, h); p.quadraticCurveTo(w / 2, h + b * .5, 1.8, h); p.quadraticCurveTo(0, h, 0, h - 1.8); p.quadraticCurveTo(.3 + a * .4, h / 2, 0, 1.8); p.quadraticCurveTo(0, .2, 1.6, .2); p.closePath(); return p; }
+/** A piece of masking tape, drawn once: crepe wrinkles across it, torn ends, never two alike beside each other. */
+var TAPES = [
+  { len: 66, w: 19, col: [246, 222, 160], a: .8, rot: -3.5, end: 'torn' }, { len: 58, w: 20, col: [249, 234, 188], a: .77, rot: 4.5, end: 'zig' },
+  { len: 74, w: 17, col: [238, 208, 138], a: .82, rot: 1.6, end: 'torn' }, { len: 54, w: 21, col: [247, 227, 170], a: .79, rot: -6, end: 'zig' }, { len: 62, w: 18, col: [230, 195, 124], a: .84, rot: 6.5, end: 'torn' }];
+function tape(g, cx, cy, n, rotAdd, short) {
+  var t = TAPES[n % TAPES.length], L = short || t.len, W = t.w, r = rnd(n * 71 + 9), p = new Path2D(), i, y, m;
+  p.moveTo(-L / 2, -W / 2); for (i = 1; i <= 8; i++) p.lineTo(-L / 2 + i * L / 8, -W / 2 + (r() - .5) * .55);
+  m = t.end === 'zig' ? 7 : 11; for (i = 1; i <= m; i++) { y = -W / 2 + i * W / m; p.lineTo(L / 2 + (t.end === 'zig' ? (i % 2 ? 2.9 : 0) + (r() - .5) * .3 : (r() - .35) * 6), i === m ? W / 2 : y + (r() - .5)); }
+  for (i = 1; i <= 8; i++) p.lineTo(L / 2 - i * L / 8, W / 2 + (r() - .5) * .55);
+  for (i = 1; i < m; i++) { y = W / 2 - i * W / m; p.lineTo(-L / 2 - (t.end === 'zig' ? (i % 2 ? 2.9 : 0) : (r() - .35) * 6), y + (r() - .5)); } p.closePath();
+  g.save(); g.translate(cx, cy); g.rotate((t.rot + (rotAdd || 0)) * Math.PI / 180);
+  g.save(); g.translate(.5, .9); soft(g, .75, 'rgba(30,14,2,.5)', p); g.restore();
+  g.save(); g.clip(p); var c = t.col; g.fillStyle = 'rgba(' + c + ',' + t.a + ')'; g.fillRect(-60, -20, 120, 40);
+  g.globalAlpha = .17; tileFill(g, TILE.crepe, -60, -W / 2, 120, W, -n * 23, -n * 7); g.globalAlpha = 1;
+  for (i = 0; i < 2; i++) { var x = (r() - .5) * L * .75, k = (r() - .5) * 11; g.lineWidth = .8; g.strokeStyle = 'rgba(120,84,26,.22)'; g.beginPath(); g.moveTo(x, -W / 2); g.quadraticCurveTo(x + k * .2 + 1.5, 0, x + k, W / 2); g.stroke(); g.strokeStyle = 'rgba(255,253,238,.42)'; g.beginPath(); g.moveTo(x - 1, -W / 2); g.quadraticCurveTo(x + k * .2 + .5, 0, x + k - 1, W / 2); g.stroke(); }
+  var bx = (r() - .5) * L * .5, bg = g.createRadialGradient(bx, -1, 0, bx, -1, 11); bg.addColorStop(0, 'rgba(255,255,244,.5)'); bg.addColorStop(1, 'rgba(255,255,244,0)'); g.save(); g.translate(bx, 0); g.scale(1.5, .55); g.translate(-bx, 0); g.fillStyle = bg; g.fillRect(-60, -40, 120, 80); g.restore();
+  g.fillStyle = lin(g, 0, -W / 2, 0, W / 2, [[0, 'rgba(255,250,225,.4)'], [.18, 'rgba(255,250,225,0)'], [.8, 'rgba(80,50,10,0)'], [1, 'rgba(80,50,10,.24)']]); g.fillRect(-60, -20, 120, 40);
+  g.fillStyle = lin(g, -L / 2, 0, L / 2, 0, [[0, 'rgba(255,255,240,.3)'], [.1, 'rgba(255,255,240,0)'], [.88, 'rgba(70,40,5,0)'], [1, 'rgba(70,40,5,.2)']]); g.fillRect(-60, -20, 120, 40); g.restore();
+  g.strokeStyle = 'rgba(120,88,36,.28)'; g.lineWidth = .4; g.stroke(p); g.restore();
+}
+/** The sheet's own edge telling through the tape that holds it. */
+function ridge(g, x0, x1) { g.strokeStyle = 'rgba(70,40,8,.3)'; g.lineWidth = .8; g.beginPath(); g.moveTo(x0, .3); g.lineTo(x1, .3); g.stroke(); g.strokeStyle = 'rgba(255,255,240,.5)'; g.beginPath(); g.moveTo(x0, 1.3); g.lineTo(x1, 1.3); g.stroke(); }
+function wire(g, d, w) { var p = new Path2D(d); g.lineCap = 'round'; g.lineJoin = 'round'; g.save(); g.translate(1.6, 2.4); g.filter = 'blur(' + 1.2 * K + 'px)'; g.strokeStyle = 'rgba(20,8,0,.6)'; g.lineWidth = w; g.stroke(p); g.restore(); g.strokeStyle = '#4c4f54'; g.lineWidth = w; g.stroke(p); g.strokeStyle = '#b9bec4'; g.lineWidth = w * .66; g.stroke(p); g.save(); g.translate(-w * .13, -w * .13); g.strokeStyle = '#fff'; g.lineWidth = w * .22; g.stroke(p); g.restore(); }
+/** A red binder clip hanging from a pin: folded spring steel, its two rolled edges, the wire handle, the light on it. */
+function clip(g, cx) {
+  g.save(); g.translate(cx, 0); wire(g, 'M-7.5,2C-8.5,-6 -5.5,-12 -5,-16C-4.6,-20.5 4.6,-20.5 5,-16C5.5,-12 8.5,-6 7.5,2', 2.1);
+  var b = new Path2D('M-16.2,-4.5Q-16,-6.4 -14,-6.4L14,-6.4Q16,-6.4 16.2,-4.5L19,9.6Q19.2,11.4 17.4,11.4L-17.4,11.4Q-19.2,11.4 -19,9.6Z');
+  g.save(); g.translate(2.2, 3.2); soft(g, 2, 'rgba(20,4,0,.62)', b); g.restore();
+  g.fillStyle = lin(g, 0, -6.4, 0, 11.4, [[0, '#7c1013'], [.1, '#f0686a'], [.24, '#d12a2f'], [.62, '#a5161b'], [.8, '#7a0d11'], [1, '#c22a2e']]); g.fill(b);
+  g.save(); g.clip(b); g.fillStyle = lin(g, -18, 0, 18, 0, [[0, 'rgba(255,255,255,.12)'], [.2, 'rgba(255,255,255,0)'], [.27, 'rgba(255,240,235,.75)'], [.34, 'rgba(255,240,235,.12)'], [.4, 'rgba(255,255,255,0)'], [.85, 'rgba(40,0,0,0)'], [1, 'rgba(40,0,0,.45)']]); g.fillRect(-20, -7, 40, 19); g.restore();
+  [[-15.6, 6.4], [6.4, 15.6]].forEach(function (s) { g.fillStyle = lin(g, 0, 8.4, 0, 13, [[0, '#d9494c'], [.3, '#ff9d9b'], [.6, '#a01418'], [1, '#5a080a']]); rr(g, s[0], 8.6, s[1] - s[0] < 0 ? 0 : 9.2, 4, 2); g.fill(); });
+  g.fillStyle = '#5a5e63'; rr(g, -8.4, 9.2, 2.6, 2.8, 1); g.fill(); rr(g, 5.8, 9.2, 2.6, 2.8, 1); g.fill();
+  pin(g, 0, -17.5, 'steel', .72); g.restore();
+}
+function pin(g, x, y, kind, s) {
+  var c = { red: ['#ffb3ab', '#d8302f', '#6d080c'], ivory: ['#ffffff', '#f3ead6', '#8f7a56'], steel: ['#ffffff', '#b7bcc2', '#5b6066'] }[kind]; s = s || 1;
+  g.save(); g.translate(x, y); g.scale(s, s);
+  var sh = new Path2D(); sh.moveTo(1, 5); sh.lineTo(10, 11); sh.quadraticCurveTo(20, 12, 21, 19); sh.quadraticCurveTo(18, 25, 10, 21); sh.lineTo(-1, 9); sh.closePath(); soft(g, 1.7, 'rgba(20,6,0,.62)', sh);
+  function oval(cx, cy, a, b, st) { g.fillStyle = lin(g, cx - a, cy - b, cx + a, cy + b, st); g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, 7); g.fill(); }
+  oval(1.6, 5.4, 7.4, 4.6, [[0, c[0]], [.35, c[1]], [1, c[2]]]);                                            /* the collar against the paper */
+  g.fillStyle = lin(g, -5, 0, 5, 0, [[0, c[1]], [.22, c[0]], [.45, c[1]], [1, c[2]]]); g.beginPath(); g.moveTo(-5.4, -4); g.quadraticCurveTo(-3, 0, -2.4, 4.6); g.quadraticCurveTo(1.4, 7, 5, 4.6); g.quadraticCurveTo(4, 0, 5.4, -4); g.fill();   /* the waist */
+  oval(0, -4.6, 7.6, 5.4, [[0, c[1]], [1, c[2]]]); oval(-.2, -5.6, 7.2, 4.8, [[0, c[0]], [.4, c[1]], [1, c[1]]]);   /* the flat top, its rim below */
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.ellipse(-3, -7.2, 2.4, 1.1, -.3, 0, 7); g.fill(); g.restore();
+}
+/** The place in the story: a round paper sticker, so that it reads as stuck on and not as something to press. */
+function sticker(g, cx, cy, txt, px, n) {
+  g.font = font(px, 700); var w = Math.max(px * 1.72, g.measureText(txt).width + px * .85), h = px * 1.72, p = new Path2D(); p.roundRect(-w / 2, -h / 2, w, h, h / 2);
+  g.save(); g.translate(cx, cy); g.rotate((((n * 37) % 11) - 5) * .012); g.save(); g.translate(.8, 1.3); soft(g, 1.1, 'rgba(12,6,2,.55)', p); g.restore();
+  g.fillStyle = '#22d3ee'; g.fill(p); g.save(); g.clip(p); tileFill(g, TILE.grain, -w, -h, 2 * w, 2 * h, n * 13, n * 7); g.fillStyle = lin(g, -w / 2, -h / 2, w / 2, h / 2, [[0, 'rgba(255,255,255,.28)'], [.35, 'rgba(255,255,255,0)'], [.75, 'rgba(0,50,70,0)'], [1, 'rgba(0,50,70,.28)']]); g.fillRect(-w, -h, 2 * w, 2 * h); g.restore();
+  g.fillStyle = '#050507'; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText(txt, 0, px * .355); g.restore(); return w;
+}
+function ell(g, s, w) { if (g.measureText(s).width <= w) return s; while (s.length > 1 && g.measureText(s + '…').width > w) s = s.slice(0, -1); return s.trim() + '…'; }
+function twoLines(g, s, w) { if (g.measureText(s).width <= w) return [s]; var a = s, i; while (a.length > 1 && g.measureText(a).width > w) a = a.slice(0, -1); i = a.lastIndexOf(' '); if (i > a.length * .4) a = a.slice(0, i); return [a, ell(g, s.slice(a.length).trim(), w)]; }
+
+var ICON = { rec: 'videocam', snap: 'visibility', photo: 'photo_camera', draw: 'brush' }, IMG = {};
+var NOTE = [['#f6e58d', '#ecd468', '#c9ab3c'], ['#f7c3bd', '#eea79f', '#c67c74'], ['#cfe3a4', '#b9d284', '#8ca656'], ['#bfdcea', '#a3cbdd', '#74a2b6']];
+
+/** One card at 0,0, w wide and h high. o: fs = letter size of the phone, rtl. */
+function card(g, it, i, w, h, o) {
+  var fs = o.fs, r = rnd(i * 97 + 5), rot = [-1.5, 1.1, -.5, 1.8, -1.1, .6, -1.9][i % 7], side = i % 2 ? -1 : 1, num = String(it.n || i + 1);
+  g.save(); g.translate(w / 2, 0); g.rotate(rot * Math.PI / 180); g.translate(-w / 2, 0);
+  if (it.k === 'note') { note(g, it, i, w, h, o); g.restore(); return; }
+  sheetShadow(g, w, h, 14 + r() * 6, side); var p = paperShape(w, h, r);
+  g.fillStyle = lin(g, 0, 0, w, h, [[0, '#fbf6ea'], [.6, '#f1e9d9'], [1, '#e2d7c2']]); g.fill(p); g.save(); g.clip(p); tileFill(g, TILE.grain, 0, 0, w, h, -i * 31, -i * 17);
+  /* the corner that lifts catches the light and then turns away from it */
+  var cx = side > 0 ? w : 0, dx = side > 0 ? -1 : 1; g.fillStyle = lin(g, cx, h, cx + dx * 58, h - 46, [[0, 'rgba(110,80,40,.3)'], [.35, 'rgba(255,255,250,.5)'], [1, 'rgba(255,255,250,0)']]); g.fillRect(0, 0, w, h); g.restore();
+  var nm = 15 * fs, mt = 10.5 * fs, pad = 11; g.font = font(nm, 600); var lines = fs > 1.25 ? twoLines(g, it.name, w - 2 * pad) : [ell(g, it.name, w - 2 * pad)];
+  g.font = font(mt, 500, 'PlexMono'); var ml = g.measureText(it.meta).width + mt * 1.6, tl = it.tag ? g.measureText(it.tag).width + 8 : 0, same = ml + tl + 10 < w - 2 * pad;
+  var cap = 6 + lines.length * nm * 1.2 + 3 + mt * 1.45 * (same || !it.tag ? 1 : 2) + 8, ph = h - 7 - cap, pw = w - 14;
+  /* the picture, printed into the paper */
+  g.save(); g.beginPath(); g.rect(7, 7, pw, ph); g.clip(); var im = IMG[it.pic], s = Math.max(pw / im.width, ph / im.height); g.drawImage(im, 7 + (pw - im.width * s) / 2, 7 + (ph - im.height * s) / 2, im.width * s, im.height * s);
+  g.fillStyle = lin(g, 7, 7, 7 + pw * .9, 7 + ph, [[0, 'rgba(255,255,255,.22)'], [.3, 'rgba(255,255,255,.05)'], [.31, 'rgba(255,255,255,0)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(7, 7, pw, ph); g.restore();
+  g.lineWidth = .7; g.strokeStyle = 'rgba(60,40,15,.4)'; g.strokeRect(7, 7, pw, ph); g.strokeStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.moveTo(7, 7.6 + ph); g.lineTo(7.6 + pw, 7.6 + ph); g.lineTo(7.6 + pw, 7); g.stroke();
+  /* words under it */
+  var y = 7 + ph + 6, left = !o.rtl; g.direction = 'ltr';
+  g.fillStyle = '#2b2620'; g.font = font(nm, 600); lines.forEach(function (l, n) { var rt = isRtl(l) || o.rtl; g.textAlign = rt ? 'right' : 'left'; g.direction = isRtl(l) ? 'rtl' : 'ltr'; g.fillText(l, rt ? w - pad : pad, y + nm * (.93 + n * 1.2)); }); y += lines.length * nm * 1.2 + 3; g.direction = 'ltr';
+  g.fillStyle = '#5f574c'; g.font = mt * 1.35 + 'px Icons'; g.textAlign = left ? 'left' : 'right'; g.fillText(ICON[it.k], left ? pad - 1 : w - pad + 1, y + mt * 1.17); g.font = font(mt, 500, 'PlexMono'); g.fillText(it.meta, left ? pad + mt * 1.6 : w - pad - mt * 1.6, y + mt * .98);
+  if (it.tag) { if (!same) y += mt * 1.45; g.font = font(mt, 500, 'PlexMono'); var tg = ell(g, it.tag, w - 2 * pad - 6), tw = g.measureText(tg).width, tx = same === left ? w - pad - tw - 3 : pad + 3; g.save(); g.fillStyle = 'rgba(255,205,64,.55)'; g.beginPath(); g.moveTo(tx - 4, y + mt * .1); g.quadraticCurveTo(tx + tw / 2, y - mt * .04, tx + tw + 4, y + mt * .14); g.lineTo(tx + tw + 2.5, y + mt * 1.26); g.quadraticCurveTo(tx + tw / 2, y + mt * 1.4, tx - 3, y + mt * 1.24); g.fill(); g.restore(); g.textAlign = 'left'; g.fillStyle = '#5a3f06'; g.fillText(tg, tx, y + mt * .98); }
+  g.lineWidth = .6; g.strokeStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(.5, h - 3); g.lineTo(.5, .6); g.lineTo(w - 3, .6); g.stroke(); g.strokeStyle = 'rgba(90,60,20,.32)'; g.beginPath(); g.moveTo(3, h - .2); g.lineTo(w - .3, h - .2); g.lineTo(w - .3, 3); g.stroke();
+  var np = 15 * fs; g.font = font(np, 700); var sw = Math.max(np * 1.72, g.measureText(num).width + np * .85); sticker(g, left ? w - 12 - sw / 2 : 12 + sw / 2, 12 + np * .86, num, np, i);
+  if (o.nohold !== i) { var held = it.hold || ['clip', 'tape', 'tape', 'pin', 'tape', 'corners', 'tape'][i % 7], t = it.tape != null ? it.tape : i;
+    if (held === 'clip') clip(g, left ? w * .3 : w * .7);
+    if (held === 'tape') { var tx = w / 2 + (r() - .5) * 26; tape(g, tx, 1.5, t); ridge(g, tx - 26, tx + 26); }
+    if (held === 'corners') { tape(g, 9, 9, t, -44, 46); tape(g, w - 9, 9 + (left ? -4 : 0), t + 1, 38, 48); }
+    if (held === 'pin') pin(g, w / 2, 4, 'ivory'); }
+  g.restore();
+}
+/** A sticky note: glued along its top, so its lower corner stands away from the board and curls. */
+function note(g, it, i, w, h, o) {
+  var c = NOTE[(it.col || 0) % NOTE.length], fs = o.fs, left = !o.rtl, cv = 34, r = rnd(i * 31 + 2), W = w - 6; g.save(); g.translate(3, 0);
+  var body = new Path2D(); body.moveTo(0, 0); body.lineTo(W, 0); body.quadraticCurveTo(W + .6, h * .5, W - .5, h - cv); body.quadraticCurveTo(W - 9, h - 9, W - cv * 1.35, h - 1.2); body.quadraticCurveTo(W * .4, h + 1.4, 1.2, h - .5); body.quadraticCurveTo(-1.2, h * .5, 0, 0); body.closePath();
+  var a = new Path2D(); a.rect(.5, .5, W, h * .5); soft(g, .9, 'rgba(28,12,2,.45)', a);
+  var b = new Path2D(); b.moveTo(3, h * .2); b.lineTo(W, h * .2); b.quadraticCurveTo(W + 6, h * .6, W + 11, h + 6); b.quadraticCurveTo(W * .7, h + 13, W * .35, h + 4); b.lineTo(5, h + 3); b.closePath(); soft(g, 5, 'rgba(24,10,2,.66)', b);
+  g.fillStyle = lin(g, 0, 0, W * .35, h, [[0, c[1]], [.13, c[0]], [.62, c[0]], [1, c[1]]]); g.fill(body); g.save(); g.clip(body); tileFill(g, TILE.grain, 0, 0, W, h, -i * 41, -i * 13);
+  g.fillStyle = lin(g, 0, 0, 0, 34, [[0, 'rgba(90,60,0,.13)'], [.8, 'rgba(90,60,0,.05)'], [.84, 'rgba(255,255,255,.18)'], [1, 'rgba(255,255,255,0)']]); g.fillRect(0, 0, W, 34);
+  g.fillStyle = lin(g, W - 78, h - 78, W - 14, h - 14, [[0, 'rgba(255,255,255,0)'], [.45, 'rgba(255,255,255,.42)'], [.75, 'rgba(90,60,0,.05)'], [1, 'rgba(80,50,0,.34)']]); g.fillRect(0, 0, W, h); g.restore();
+  /* the corner turned up: its own shade on the sheet, then the paper's back */
+  var ed = new Path2D(); ed.moveTo(W - .5, h - cv); ed.quadraticCurveTo(W - 9, h - 9, W - cv * 1.35, h - 1.2); ed.quadraticCurveTo(W - cv * 1.08, h - 15, W - cv * .78, h - cv * .8); ed.quadraticCurveTo(W - 14, h - cv * .87, W - .5, h - cv); ed.closePath();
+  g.save(); g.clip(body); g.translate(-3.5, -2.5); soft(g, 2.6, 'rgba(70,44,0,.55)', ed); g.restore();
+  g.fillStyle = lin(g, W - cv * .95, h - cv * .95, W - 8, h - 7, [[0, c[2]], [.24, c[1]], [.55, '#fffbe6'], [.78, c[0]], [1, c[2]]]); g.fill(ed); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .6; g.stroke(ed);
+  var np = 15 * fs; g.font = font(np, 700); var num = String(it.n || i + 1), sw = Math.max(np * 1.72, g.measureText(num).width + np * .85); if (!it.plain) sticker(g, left ? W - 10 - sw / 2 : 10 + sw / 2, 12 + np * .86, num, np, i);
+  var top = it.plain ? 24 : 14 + np * 1.72 + (fs > 1.3 ? 2 : 6), px = (it.px || 27) * (1 + (fs - 1) * .62);
+  if (!it.plain) { g.font = 15 * Math.min(1.7, fs) + 'px Icons'; g.fillStyle = 'rgba(58,46,20,.62)'; g.textAlign = left ? 'left' : 'right'; g.fillText('sticky_note_2', left ? 14 : W - 14, 14 + np * 1.16); }
+  noteWords(g, it.name, 16, top, W - 34, h - top - (it.plain ? 30 : 20), px, '#2c2a3e', i * 7 + 3); g.restore();
+}
+
+/* ───────── the film ───────── */
+var FILM = { edge: 16, bar: 5 };
+/** The strip: one length of film lying across the ledge. Frames scroll with it; the base and the holes are one tile each. */
+function film(g, x0, x1, y, list, o) {
+  var fh = 54, fw = 81, E = FILM.edge, H = fh + 2 * E, W = x1 - x0, c = sheet(W, H + 20), f = c.g, pitch = (fw + FILM.bar) / 8, i, hits = [], fs = o.fs; f.translate(0, 10);
+  f.fillStyle = lin(f, 0, 0, 0, H, [[0, '#2a1d17'], [.05, '#17100d'], [.5, '#120d0b'], [.95, '#17100d'], [1, '#35261d']]); f.fillRect(0, 0, W, H);
+  var pos = o.start - x0, seq = []; list.forEach(function (it, n) { var w = it.k === 'note' ? 60 : fw + FILM.bar; seq.push([it, n, pos, w]); pos += w; });
+  function mx(x, w) { return o.rtl ? W - x - w : x; }
+  function frame(x, im) { var X = mx(x, fw); f.save(); rr(f, X, E, fw, fh, 2.5); f.clip(); if (im) { var s = Math.max(fw / im.width, fh / im.height); f.drawImage(im, X + (fw - im.width * s) / 2, E + (fh - im.height * s) / 2, im.width * s, im.height * s); f.fillStyle = 'rgba(40,18,4,.08)'; f.fillRect(X, E, fw, fh); } else { f.fillStyle = lin(f, X, E, X + fw, E + fh, [[0, '#2b1f19'], [1, '#1c1410']]); f.fillRect(X, E, fw, fh); } f.restore(); f.strokeStyle = 'rgba(0,0,0,.7)'; f.lineWidth = .8; rr(f, X, E, fw, fh, 2.5); f.stroke(); }
+  for (i = o.start - x0 - (fw + FILM.bar); i > -fw - 9; i -= fw + FILM.bar) frame(i, null);
+  seq.forEach(function (s) { if (s[0].k !== 'note') frame(s[2] + 2.5, IMG[s[0].pic]); });
+  for (i = pos; i < W + 5; i += fw + FILM.bar) frame(i + 2.5, null);
+  /* edge print, as the maker's numbers on real film: tiny, amber, the frame's own place */
+  f.fillStyle = 'rgba(240,164,62,.88)'; f.font = font(5.4, 600, 'PlexMono'); f.textAlign = 'left'; seq.forEach(function (s) { if (s[0].k === 'note') return; var X = mx(s[2] + 2.5, fw); f.fillText((s[1] + 1) + '', X + 6, E - 1.6); f.fillText((s[1] + 1) + 'A', X + 47, E - 1.6); f.fillText('JOY  SAFETY  FILM', X + 11, H - E + 5.6); f.beginPath(); f.moveTo(X + 15, E - 5.6); f.lineTo(X + 18.4, E - 3.6); f.lineTo(X + 15, E - 1.6); f.fill(); });
+  /* holes: cut right through, so the wood shows */
+  f.save(); f.globalCompositeOperation = 'destination-out'; f.fillStyle = '#000'; var ph = mod(o.start - x0, pitch); for (i = ph - pitch; i < W + pitch; i += pitch) [2.6, H - 2.6 - 6.9].forEach(function (yy) { rr(f, i + 1.7, yy, 7.3, 6.9, 1.9); f.fill(); }); f.restore();
+  f.save(); f.globalCompositeOperation = 'source-atop'; f.lineWidth = .7; for (i = ph - pitch; i < W + pitch; i += pitch) [2.6, H - 2.6 - 6.9].forEach(function (yy) { f.strokeStyle = 'rgba(120,92,72,.5)'; rr(f, i + 1.4, yy - .3, 7.9, 7.5, 2.1); f.stroke(); });
+  /* the sheen of the base: the light slides across it at a slant */
+  [[W * .1, 60, .1], [W * .43, 120, .16], [W * .86, 70, .11]].forEach(function (b) { f.fillStyle = lin(f, b[0], 0, b[0] + b[1], 26, [[0, 'rgba(255,240,220,0)'], [.5, 'rgba(255,240,220,' + b[2] + ')'], [1, 'rgba(255,240,220,0)']]); f.fillRect(0, 0, W, H); });
+  f.fillStyle = 'rgba(255,235,210,.42)'; f.fillRect(0, 0, W, .7); f.fillStyle = 'rgba(0,0,0,.6)'; f.fillRect(0, H - .8, W, .8); f.restore();
+  /* its shadow on the ledge falls through the holes too */
+  g.save(); g.beginPath(); g.rect(x0, y - 30, W, H + 60); g.clip(); g.fillStyle = 'rgba(255,214,160,.2)'; g.fillRect(x0, y + 2, W, 9); g.fillRect(x0, y + H - 11, W, 9); g.save(); g.beginPath(); g.rect(x0, y + H - 1, W, 40); g.clip(); var under = new Path2D(); under.rect(x0 - 20, y + 8, W + 40, H - 3); soft(g, 3.4, 'rgba(14,5,0,.75)', under); g.restore(); g.shadowColor = 'rgba(14,5,0,.72)'; g.shadowBlur = .9 * K; g.shadowOffsetX = 1.1 * K; g.shadowOffsetY = 1.7 * K; g.drawImage(c, x0, y - 10, W, H + 20); g.restore();
+  /* on top: splices and numbers */
+  seq.forEach(function (s) { var X = x0 + mx(s[2], s[3]); if (X > x1 || X + s[3] < x0) return; if (s[0].k === 'note') splice(g, X + s[3] / 2, y, H, s[0], s[1], o); else { var np = Math.min(9.5 * fs, 15), t = String(s[1] + 1); g.font = font(np, 700); var w = Math.max(np * 1.72, g.measureText(t).width + np * .85); sticker(g, o.rtl ? X + s[3] - 6 - w / 2 : X + 6 + w / 2, y + E + 4 + np * .86, t, np, s[1]); } hits.push([X, s[3], s[0].k]); });
+  return hits;
+}
+/** A note in the strip: the film is cut there and joined with a piece of the note's own coloured tape. 60 dp wide, 56 of it tape. */
+function splice(g, cx, y, H, it, n, o) {
+  var c = NOTE[(it.col || 0) % NOTE.length], w = 54, t = -7, b = H + 7, r = rnd(n * 13 + 1), p = new Path2D(), i, m = 14; g.save(); g.translate(cx, y); g.rotate((n % 2 ? 1 : -1) * .022);
+  p.moveTo(-w / 2, t); for (i = 1; i <= m; i++) p.lineTo(-w / 2 + i * w / m, t + (i % 2 ? -2.4 : 0) + (r() - .5) * .5); for (i = 1; i <= 5; i++) p.lineTo(w / 2 + (r() - .5) * .5, t + i * (b - t) / 5); for (i = 1; i <= m; i++) p.lineTo(w / 2 - i * w / m, b + (i % 2 ? 2.4 : 0) + (r() - .5) * .5); p.closePath();
+  g.save(); g.translate(1.4, 2.2); soft(g, 1.6, 'rgba(10,4,0,.65)', p); g.restore();
+  var col = c[0]; g.save(); g.clip(p); g.globalAlpha = .93; g.fillStyle = col; g.fillRect(-40, -20, 80, H + 40); g.globalAlpha = 1;
+  g.fillStyle = 'rgba(40,24,6,.16)'; for (i = -3; i < 4; i++) { rr(g, i * 10.75 - 3.6, 2.6, 7.3, 6.9, 1.9); g.fill(); rr(g, i * 10.75 - 3.6, H - 9.5, 7.3, 6.9, 1.9); g.fill(); } g.fillStyle = 'rgba(30,18,4,.3)'; g.fillRect(-.5, 0, 1, H); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(.5, 0, .8, H);
+  g.save(); g.rotate(Math.PI / 2); g.globalAlpha = .5; tileFill(g, TILE.crepe, -20, -40, H + 60, 80, n * 19, 0); g.restore(); g.fillStyle = lin(g, -w / 2, 0, w / 2, 0, [[0, 'rgba(255,255,255,.4)'], [.2, 'rgba(255,255,255,0)'], [.8, 'rgba(70,40,0,0)'], [1, 'rgba(70,40,0,.3)']]); g.fillRect(-40, -20, 80, H + 40); g.restore();
+  g.save(); g.beginPath(); g.rect(-w / 2 + 2, 12, w - 4, H - 24); g.clip(); g.fillStyle = col; g.globalAlpha = .72; g.filter = 'blur(' + 2 * K + 'px)'; g.fillRect(-w / 2 + 4, 15, w - 8, H - 30); g.restore();
+  var np = Math.min(9.5 * o.fs, 15); sticker(g, 0, 11 + np * .5, String(n + 1), np, n); var big = o.fs > 1.3; noteWords(g, big ? '' : it.name, -w / 2 + 4, 24.5, w - 7, H - 34, 12.3, '#2c2a3e', n + 50); if (big) { g.font = '24px Icons'; g.fillStyle = '#4a3c18'; g.textAlign = 'center'; g.fillText('sticky_note_2', 0, 60); } g.restore();
+}
+
+/* ───────── the room ───────── */
+var SEND = 'M4.1,9.6L19.9,9.6Q22,9.6 22,11.7L22,19.4Q22,21.5 19.9,21.5L4.1,21.5Q2,21.5 2,19.4L2,16.8L13.7,16.8L12.37,18.12L14,19.75L18.2,15.55L14,11.35L12.37,12.98L13.7,14.3L2,14.3L2,11.7Q2,9.6 4.1,9.6ZM17.38,2.54L20.31,2Q21.1,1.86 21.25,2.64L21.52,4.12Q21.6,4.52 21.43,4.75Q21.27,4.98 20.88,5.05L16.64,5.84ZM2.22,5.36L5.38,4.77L4.64,8.06L2.79,8.4Q2.39,8.48 2.16,8.31Q1.92,8.15 1.85,7.76L1.58,6.29Q1.44,5.5 2.22,5.36ZM12.46,3.46L15.21,2.95L14.48,6.24L11.72,6.75ZM7.54,4.37L10.3,3.86L9.56,7.15L6.81,7.66Z';
+function room(g, o) {
+  var W = o.W, H = o.H, land = W > H, fs = o.fs, cw = land ? W - 48 : W, M = function (x, w) { return o.rtl ? cw - x - w : x; }, i, left = !o.rtl;
+  var barH = 24 + (fs > 1.3 ? 64 : 56), rail = o.empty ? 126 : land ? 8 + 46 + 4 + 86 + 15 : 10 + 18 * Math.min(fs, 1.5) + 8 + 86 + 13 + 48 + 12, nav = land ? 0 : 48, by = H - nav - rail, chipH = 30 * Math.min(fs, 1.5), top = barH + chipH + 14;
+  /* the board: one light, from the upper left */
+  tileFill(g, TILE.ground, 0, barH, W, by - barH); var d = Math.max(W, H);
+  var q = g.createRadialGradient(W * .16, barH + 20, 20, W * .3, barH + H * .24, d * .86); q.addColorStop(0, 'rgba(255,232,190,.17)'); q.addColorStop(.3, 'rgba(60,30,8,.05)'); q.addColorStop(.7, 'rgba(26,12,4,.4)'); q.addColorStop(1, 'rgba(16,7,2,.62)'); g.fillStyle = q; g.fillRect(0, barH, W, by - barH);
+  if (o.empty) emptyBoard(g, cw, barH, top, by, o);
+  else {
+    var cols = o.cols, gap = land ? 16 : 17, side = 13, cW = (cw - 2 * side - gap * (cols - 1)) / cols, cH = o.cardH, row = cH + 26, start = top + 21;
+    g.save(); g.beginPath(); g.rect(0, barH, W, by - barH); g.clip();
+    for (i = Math.min(o.list.length, 40) - 1; i >= 0; i--) { var yy = start + Math.floor(i / cols) * row; if (yy > by + 30) continue; g.save(); g.translate(M(side + (i % cols) * (cW + gap), cW), yy + [0, 3, -1, 2][i % 4]); card(g, o.list[i], i, cW, cH, o); g.restore(); } g.restore();
+  }
+  /* the frame's upper rail: its shadow on the board, then the wood */
+  g.fillStyle = lin(g, 0, barH, 0, barH + 13, [[0, 'rgba(12,4,0,.72)'], [.35, 'rgba(12,4,0,.3)'], [1, 'rgba(12,4,0,0)']]); g.fillRect(0, barH, W, 13);
+  tileFill(g, TILE.wood, 0, 0, W, barH); g.fillStyle = lin(g, 0, 0, 0, barH, [[0, 'rgba(8,4,2,.8)'], [1, 'rgba(8,4,2,.62)']]); g.fillRect(0, 0, W, barH); g.fillStyle = 'rgba(255,214,160,.2)'; g.fillRect(0, barH - 2.4, W, .8); g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(0, barH - 1.4, W, 1.4);
+  if (land) { tileFill(g, TILE.wood, W - 48, 0, 48, H, 40, 9); g.fillStyle = 'rgba(8,4,2,.8)'; g.fillRect(W - 48, 0, 48, H); }
+  /* status, title, doors: every tap where it is today */
+  g.fillStyle = '#d9d0c2'; g.font = font(13, 500); g.textAlign = 'left'; g.direction = 'ltr'; g.fillText('10:15', 16, 17); g.font = '15px Icons'; g.textAlign = 'right'; g.fillText('wifi', cw - 32, 19); g.fillText('battery_full', cw - 12, 19);
+  function ic(n, cx, cy, px, col) { g.font = px + 'px Icons'; g.fillStyle = col; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText(n, cx, cy + px * .5); }
+  var ty = 24 + (barH - 24) / 2; g.save(); if (o.rtl) { g.translate(cw, 0); g.scale(-1, 1); } ic('arrow_back', 26, ty, 24, '#f2ebe0'); g.restore();
+  var jx = left ? cw - 28 : 28, sx = left ? cw - 76 : 76, fx = left ? cw - 121 : 121; ic('search', fx, ty, 24, '#f2ebe0');
+  g.save(); g.translate(sx - 14, ty - 14); g.scale(28 / 24, 28 / 24); g.fillStyle = '#34f5b0'; g.fill(new Path2D(SEND)); g.restore();
+  g.fillStyle = lin(g, jx - 14, ty - 14, jx + 14, ty + 14, [[0, '#cc27ff'], [1, '#5c43fd']]); g.beginPath(); g.arc(jx, ty, 20, 0, 7); g.fill(); if (IMG.joy) { var jt = sheet(26, 26); jt.g.drawImage(IMG.joy, 0, 0, 26, 26); jt.g.globalCompositeOperation = 'source-in'; jt.g.fillStyle = '#f4f4f5'; jt.g.fillRect(0, 0, 26, 26); g.drawImage(jt, jx - 13, ty - 13, 26, 26); }
+  var tp = 20 * Math.min(fs, 1.45), tw = cw - 54 - 172; g.fillStyle = '#fbf5ea'; g.font = '700 ' + tp + 'px Archivo, "Segoe UI"'; var tt = ell(g, o.title, tw), rt = isRtl(tt); g.direction = rt ? 'rtl' : 'ltr'; g.textAlign = left ? 'left' : 'right'; g.fillText(tt, left ? 54 : cw - 54, ty + (fs > 1.3 ? 1 : 1)); var tm = g.measureText(tt).width; ic('expand_more', left ? 54 + tm + 13 : cw - 54 - tm - 13, ty - 6, 22, '#cbbfae');
+  g.fillStyle = '#b9ac98'; g.font = font(10 * Math.min(fs, 1.7), 500, 'PlexMono'); g.textAlign = left ? 'left' : 'right'; g.fillText(o.crumb, left ? 54 : cw - 54, ty + 4 + 11.5 * Math.min(fs, 1.7));
+  /* the tag row: these are the things to press, so they alone are smooth pills */
+  if (!o.empty) { var cx = 14; o.chips.forEach(function (t, n) { var px = 12 * fs; g.font = font(px, 500, 'PlexMono'); var w = g.measureText(t).width + 26, x = M(cx, w); if (cx > cw) return; var p = new Path2D(); p.roundRect(x, barH + 9, w, chipH, 99); g.save(); g.translate(0, 1.6); soft(g, 1.6, 'rgba(16,6,0,.45)', p); g.restore(); g.fillStyle = n ? 'rgba(30,20,13,.86)' : '#22d3ee'; g.fill(p); g.fillStyle = n ? '#f1e7d6' : '#050507'; g.textAlign = 'center'; g.direction = 'ltr'; g.fillText(t, x + w / 2, barH + 9 + chipH / 2 + px * .34); cx += w + 8; }); }
+  /* the ledge: lit upper edge, its shadow going up the board a little, the film lying on it */
+  g.fillStyle = lin(g, 0, by - 9, 0, by, [[0, 'rgba(12,4,0,0)'], [1, 'rgba(12,4,0,.55)']]); g.fillRect(0, by - 9, cw, 9);
+  tileFill(g, TILE.wood, 0, by, cw, H - by, 0, 31); g.fillStyle = lin(g, 0, by, cw, by + rail, [[0, 'rgba(255,214,150,.13)'], [.4, 'rgba(40,18,6,.06)'], [1, 'rgba(10,4,0,.42)']]); g.fillRect(0, by, cw, rail); g.fillStyle = lin(g, 0, by, 0, by + 4, [[0, 'rgba(255,226,178,.62)'], [.4, 'rgba(255,226,178,.2)'], [1, 'rgba(255,226,178,0)']]); g.fillRect(0, by, cw, 4);
+  var lp = 10.5 * Math.min(fs, 1.7), y = by + 10;
+  if (o.empty) { film(g, 0, cw, by + 22, [], { fs: fs, start: 14, rtl: o.rtl }); }
+  else {
+    g.font = font(lp, 500, 'PlexMono'); g.fillStyle = '#f1e2c8'; g.textAlign = left ? 'left' : 'right'; g.direction = 'ltr'; var ly = land ? by + 8 + 23 + lp * .36 : y + lp; g.fillText(ell(g, o.count, cw - 28 - (land ? 260 : 0)), left ? 14 : cw - 14, ly);
+    var fy = land ? by + 58 : y + 18 * Math.min(fs, 1.5) + 8; o.hits = film(g, 0, cw, fy, o.list, { fs: fs, start: 14, rtl: o.rtl });
+    var bw = land ? 240 : cw - 28, bh = land ? 40 : 48, bx = land ? M(cw - 14 - bw, bw) : 14, byy = land ? by + 8 : fy + 86 + 13, sp = new Path2D(); sp.roundRect(bx, byy, bw, bh, 99); g.save(); g.translate(1, 2.6); soft(g, 2.6, 'rgba(10,3,0,.6)', sp); g.restore(); g.fillStyle = '#22d3ee'; g.fill(sp);
+    var bp = Math.min(15.5 * fs, 25), label = 'Send to Studio'; g.font = font(bp, 600); var lw = g.measureText(label).width, all = lw + bp * 1.45 + 9, lx = bx + (bw - all) / 2; g.fillStyle = '#050507'; g.save(); g.translate(left ? lx : lx + lw + 9, byy + bh / 2 - bp * .75); g.scale(bp * 1.45 / 24, bp * 1.45 / 24); g.fill(new Path2D(SEND)); g.restore(); g.textAlign = 'left'; g.fillText(label, left ? lx + bp * 1.45 + 9 : lx, byy + bh / 2 + bp * .35);
+  }
+  if (!land) { tileFill(g, TILE.wood, 0, H - 48, W, 48, 0, 77); g.fillStyle = 'rgba(8,4,2,.82)'; g.fillRect(0, H - 48, W, 48); }
+  var nx = land ? function (n) { return [W - 24, H / 2 + (1 - n) * 100]; } : function (n) { return [W / 2 + (n - 1) * 151, H - 24]; }; g.fillStyle = '#efe7da'; var a = nx(0); g.beginPath(); g.moveTo(a[0] + 6, a[1] - 8); g.lineTo(a[0] - 8, a[1]); g.lineTo(a[0] + 6, a[1] + 8); g.fill(); a = nx(1); g.beginPath(); g.arc(a[0], a[1], 7, 0, 7); g.fill(); a = nx(2); g.fillRect(a[0] - 7, a[1] - 7, 14, 14);
+}
+/** Nothing pinned yet: the bare board, paler where cards hung before, a spare pin or two, and one note that says how. */
+function emptyBoard(g, W, barH, top, by, o) {
+  [[.06, .03, .4, .25, -1.4], [.55, .055, .37, .24, 1.2], [.08, .7, .38, .25, 1], [.56, .73, .37, .23, -1.6]].forEach(function (b, n) { var h = by - top, w = W * b[2], hh = h * b[3], x = W * b[0], y = top - 24 + h * b[1]; g.save(); g.translate(x + w / 2, y); g.rotate(b[4] * Math.PI / 180); var p = new Path2D(); p.roundRect(-w / 2, 0, w, hh, 2); g.save(); g.filter = 'blur(' + 1.6 * K + 'px)'; g.fillStyle = 'rgba(255,222,168,.13)'; g.fill(p); g.restore(); [[-5, 7], [2, 4]].forEach(function (q) { g.fillStyle = 'rgba(32,14,2,.75)'; g.beginPath(); g.ellipse(q[0] * (n + 1) * .6, q[1], 1.1, .9, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,226,180,.4)'; g.fillRect(q[0] * (n + 1) * .6 + .5, q[1] + .6, .8, .5); }); g.restore(); });
+  tape(g, W * .76, top + (by - top) * .1, 2, 14, 44); pin(g, W * .16, top + (by - top) * .84, 'red'); pin(g, W * .245, top + (by - top) * .865, 'ivory'); 
+  var w = Math.min(330, W * .7), h = w * .8; g.save(); g.translate((W - w) / 2, top + (by - top - h) * .44); g.rotate(-.022); note(g, { plain: 1, col: 0, name: 'Nothing on this board yet. In the Library, open a clip, photo or drawing and tap Pin to Story Board. Joybot can add a note card.', px: 23.5 }, 3, w, h, o); g.restore();
+}
+
+/* ───────── what is on the boards ───────── */
+var DAY = [
+  { k: 'snap', pic: 'door', name: 'Back door · person', meta: 'DETECT · 21:14', tag: '#opening', hold: 'clip' }, { k: 'rec', pic: 'park', name: 'Camera 2026-12-06 10.12', meta: 'RECORDING · 4:12', tag: '#park', hold: 'tape', tape: 0 },
+  { k: 'note', name: 'Music comes in here', col: 0 }, { k: 'photo', pic: 'dog', name: 'Photo 2026-12-06 10.31', meta: 'PHOTO', tag: '#park', hold: 'corners', tape: 1 },
+  { k: 'rec', pic: 'race', name: 'Front camera 2026-12-06 11.02', meta: 'RECORDING · 1:48', tag: '#race', hold: 'pin' }, { k: 'note', name: 'Slow it down at the finish!', col: 1 },
+  { k: 'draw', pic: 'draw', name: 'Title card', meta: 'DRAWING', tag: '#ending', hold: 'tape', tape: 3 }, { k: 'snap', pic: 'car', name: 'Driveway · vehicle', meta: 'DETECT · 07:52', tag: '#opening', hold: 'clip' }, { k: 'photo', pic: 'cake', name: 'Photo 2026-12-06 16.20', meta: 'PHOTO', tag: '#ending', hold: 'tape', tape: 2 }];
+var CHIPS = ['All', '#opening', '#park', '#race', '#ending', '+ tag'], COUNT = 'STORY ORDER · 7 PIECES · 2 NOTES · ABOUT 7:40';
+var LONG = [
+  { k: 'photo', pic: 'cake', name: 'تسجيل العيد مع العائلة', meta: 'PHOTO', tag: '#عائلة', hold: 'clip' }, { k: 'rec', pic: 'park', name: 'Donaudampfschifffahrt am Sonntag', meta: 'VIDEO · 4:12', tag: '#park', hold: 'tape', tape: 0 },
+  { k: 'note', name: 'הערה ארוכה על המוזיקה', col: 3 }, { k: 'note', name: 'Music comes in here', col: 0 }, { k: 'photo', pic: 'dog', name: 'Photo 2026-12-06 10.31', meta: 'PHOTO', tag: '#opening', hold: 'corners', tape: 1 }, { k: 'rec', pic: 'race', name: 'Front camera 11.02', meta: 'VIDEO · 1:48', tag: '#race', hold: 'pin' }];
+var AR = DAY.map(function (d, i) { var e = {}; for (var k in d) e[k] = d[k]; e.name = ['الباب الخلفي · شخص', 'نزهة في الحديقة', 'الموسيقى تبدأ هنا', 'الكلب في الحديقة', 'السباق عند الغروب', 'أبطئ اللقطة عند النهاية', 'بطاقة العنوان', 'السيارة صباحاً', 'كعكة عيد الميلاد'][i]; return e; });
+
+function load(n, src) { return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { IMG[n] = i; ok(); }; i.onerror = function () { no(new Error('no picture ' + src)); }; i.src = src; }); }
+Promise.all(['600 15px PlexSans', '500 15px PlexSans', '700 20px Archivo', '500 11px PlexMono', '20px Icons'].map(function (f) { return document.fonts.load(f); })
+  .concat('door park dog race draw car cake'.split(' ').map(function (n) { return load(n, 'FLD-storyboard-materials/' + n + '.jpg'); })).concat([load('joy', '../../app/src/main/res/drawable-xxxhdpi/joybot_neutral.png')])).then(function () {
+  TILE.ground = { cork: cork, felt: felt, kraft: kraft }[GROUND](); TILE.wood = wood(); TILE.grain = grain(); TILE.crepe = crepe();
+  var o = { W: 549, H: 1127, fs: 1, cols: 2, cardH: 222, list: DAY, chips: CHIPS, title: 'Saturday at the park', crumb: 'STORY BOARD · 3 BOARDS', count: COUNT };
+  if (MODE === 'large') { o.fs = 2; o.cardH = 296; o.list = LONG; o.chips = ['All', '#عائلة', '#park', '#race', '+ tag']; o.title = 'The very long name of a board'; o.crumb = 'STORY BOARD · 1 BOARD'; o.count = 'STORY ORDER · 4 PIECES · 2 NOTES'; }
+  if (MODE === 'land') { o.W = 1127; o.H = 549; o.cols = 5; o.cardH = 178; }
+  if (MODE === 'empty') { o.empty = 1; o.title = 'Saturday at the park'; }
+  if (MODE === 'rtl') { o.rtl = 1; o.list = AR; o.title = 'السبت في الحديقة'; }
+  var c = sheet(o.W, o.H); c.style.width = o.W + 'px'; c.style.height = o.H + 'px'; room(c.g, o); document.body.appendChild(c); document.title = 'ready';
+}).catch(function (e) { document.body.innerHTML = '<pre style="color:#fff;font-size:20px;white-space:pre-wrap">' + e.stack + '</pre>'; });
+</script>
+</body>
+</html>

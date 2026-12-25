@@ -222,7 +222,7 @@ public class OverlapClockTest {
         // 11. Step 4, source: the timeline draws and seeks from each clip's own start (overlapping blocks overlap),
         //     and the editor's own lengths and loop playheads come from the timeline, not a running sum.
         String view = read("app/src/main/java/com/fadcam/ui/faditor/timeline/EditorTimelineView.java");
-        check(view.contains("liveTimeline.overlapBeforeClipMs(i)"), "view: segment starts come from the one rule");
+        check(view.contains("liveTimeline.overlapsBeforeClips()"), "view: segment starts come from the one rule");
         check(!view.contains("cumulMs += segments.get(i).effectiveMs") && !view.contains("time += segments.get(i).effectiveMs")
                 && !view.contains("totalEffectiveMs += sd.effectiveMs"), "view: no running sum of lengths places a clip");
         check(view.contains("edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx"), "view: each block is drawn at its own start");

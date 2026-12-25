@@ -556,7 +556,7 @@ public final class StudioEveryEffectTest {
         return sum / (3.0 * n);
     }
 
-    /** The film's frames at {@code times}; when the emulator cannot write the whole film, one frame at a time. */
+    /** The film's frames at {@code times}. No whole film fails the check; single frames then still show what the look does. */
     private Bitmap[] filmed(String what, FaditorProject p, long[] times) {
         Bitmap[] out = new Bitmap[times.length];
         try {
@@ -574,6 +574,7 @@ public final class StudioEveryEffectTest {
             if (!f.delete()) MotionEmu.log("EVERY could not delete " + f.getName());
         } catch (Exception | AssertionError e) {
             MotionEmu.log("EVERY " + what + ": no whole film, " + e);
+            wrong.add(what + ": no whole film, " + e);
         }
         for (int i = 0; i < out.length; i++) {
             if (out[i] != null) continue;

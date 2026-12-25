@@ -119,6 +119,7 @@ class Node:
     def __init__(self, n, parents):
         g = n.get
         self.text, self.desc = plain(g("text") or ""), plain(g("content-desc") or "")
+        self.rid = (g("resource-id") or "").split("/")[-1]
         self.click, self.long = g("clickable") == "true", g("long-clickable") == "true"
         self.cls, self.on, self.pkg = (g("class") or "").split(".")[-1], g("enabled") == "true", g("package") or ""
         self.b = tuple(map(int, re.findall(r"-?\d+", g("bounds") or "0 0 0 0")))

@@ -134,47 +134,10 @@ public final class BlendModeGlEffect implements GlEffect {
          */
         @NonNull
         private static String fragmentFor(@NonNull Clip clip) {
-            com.fadcam.ui.faditor.fx.FxStack stack = clip.getFx();
-            if (stack == null || stack.active().isEmpty()) return FRAGMENT_SHADER;
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan =
-                    com.fadcam.ui.faditor.fx.FxCompiler.plan(stack);
-            com.fadcam.ui.faditor.fx.FxCompiler.Pass fused = null;
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass p : plan.passes) {
-                if (!p.sampler) { fused = p; break; }
-            }
-            if (fused == null) return FRAGMENT_SHADER;
-
-            String emitted = com.fadcam.ui.faditor.fx.FxCompiler.emitGlsl(fused, 8);
-            int mainAt = emitted.indexOf("void main()");
-            if (mainAt < 0) return FRAGMENT_SHADER;
-            // Everything the compiler declared BEFORE its entry point — uniforms, the prelude,
-            // the blend authority, the per-card functions. Its own main() is discarded: this
-            // shader already has one, and here the subject is one object's colour rather than
-            // a whole frame.
-            String decls = emitted.substring(0, mainAt)
-                    // Already declared by this shader; declaring either twice fails to compile.
-                    .replace("uniform sampler2D uTexSampler;\n", "")
-                    .replace("varying vec2 vFxUv;\n", "")
-                    .replace("precision mediump float;\n", "")
-                    .replace("precision highp float;\n", "");
-
-            StringBuilder fold = new StringBuilder();
-            for (com.fadcam.ui.faditor.fx.FxInstance card : fused.cards) {
-                fold.append("  fxc = fxBlendOver(fxc, fx").append(card.slot)
-                        .append("(ovc, fxc), ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldOpacityName(card))
-                        .append(", ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldBlendName(card))
-                        .append(");\n");
-            }
             // AFTER the key, deliberately. Keying measures distance from a colour in the SOURCE
             // image, so inverting or grading the object first would stop a green screen being
             // green and the key would silently miss.
-            String apply = "  vec4 fxc = vec4(sc, 1.0);\n" + fold + "  sc = fxc.rgb;\n";
-            return FRAGMENT_SHADER
-                    .replace("varying vec2 vTexSamplingCoord;\n",
-                            "varying vec2 vTexSamplingCoord;\n" + decls)
-                    .replace("  if (uMatteOn > 0.5) {", apply + "  if (uMatteOn > 0.5) {");
+            return ObjectFx.splice(FRAGMENT_SHADER, clip.getFx(), "  if (uMatteOn > 0.5) {");
         }
 
         private static final String FRAGMENT_SHADER =
@@ -362,6 +325,7 @@ public final class BlendModeGlEffect implements GlEffect {
                 int overlayTex = useGl ? glOverlay.getTextureId(presentationTimeUs) : 0;
                 boolean stamp = overlayTex != 0 && glOverlay.lastTextureYUp();
                 if (masked && !stamp) overlayTex = 0;
+                boolean onGpu = overlayTex != 0;
                 if (overlayTex == 0) overlayTex = overlay.getTextureId(presentationTimeUs);
                 glProgram.setSamplerTexIdUniform("uOverlayTexSampler0", overlayTex, 1);
                 if (bent) {
@@ -394,7 +358,7 @@ public final class BlendModeGlEffect implements GlEffect {
                 glProgram.setFloatUniform("uMatteOn", matteOn ? 1f : 0f);
                 // Per-object FX (M7). Resolved at the playhead so a keyed parameter animates,
                 // exactly as an adjustment layer's does — same stack, same resolver.
-                setFxUniforms(presentationTimeUs);
+                setFxUniforms(presentationTimeUs, stamp, onGpu ? glOverlay.sourceSize() : overlay.sourceSize());
                 // BACK ON OUR TARGET AND OUR PROGRAM. glOverlay.getTextureId() draws the PiP
                 // frame with its own program into its own FBO; glUniform* then hit THAT program -
                 // tolerated on the Note 20's Adreno, "invalid operation" on the Note 9's Mali
@@ -415,6 +379,26 @@ public final class BlendModeGlEffect implements GlEffect {
             }
         }
 
+        /** The video's own box, as the preview places it (a bent one is a frame-sized stamp: the whole frame). */
+        @Nullable
+        private float[] fxSpace(long editorMs, @NonNull int[] source) {
+            if (fxClip.getFx() == null || source[0] <= 0 || source[1] <= 0) return null;
+            com.fadcam.ui.faditor.keyframe.KeyframeSet kf = fxClip.getOverlayTransform();
+            float x = com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.DEFAULT_X, y = com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.DEFAULT_Y;
+            float scale = com.fadcam.ui.faditor.compositor.OverlayVideoPreviewView.DEFAULT_SCALE, turn = 0f;
+            if (kf != null) {
+                x = kf.valueAt(com.fadcam.ui.faditor.keyframe.KeyframeSet.X, editorMs, x);
+                y = kf.valueAt(com.fadcam.ui.faditor.keyframe.KeyframeSet.Y, editorMs, y);
+                scale = kf.valueAt(com.fadcam.ui.faditor.keyframe.KeyframeSet.SCALE, editorMs, scale);
+                turn = kf.valueAt(com.fadcam.ui.faditor.keyframe.KeyframeSet.ROTATION, editorMs, 0f);
+            }
+            float[] size = com.fadcam.ui.faditor.model.PipPlacement.fitSize(frameW, frameH, source[0], source[1],
+                    Math.max(0.01f, scale));
+            return com.fadcam.ui.faditor.compositor.FxPreviewTextureView.Pip.of(x, 1f - y, size[0] / frameW * 0.5f,
+                    size[1] / frameH * 0.5f, -turn, 1f, null, editorMs, null, 0f, frameW, frameH, "fx", null, 0)
+                    .frameToObject((float) frameW / frameH);
+        }
+
         /**
          * Upload this object's FX parameters.
          *
@@ -425,29 +409,13 @@ public final class BlendModeGlEffect implements GlEffect {
          * <p>Silent no-op when the clip has no FX, because then the shader is the original
          * string and none of these names exist at all.</p>
          */
-        private void setFxUniforms(long presentationTimeUs) {
-            com.fadcam.ui.faditor.fx.FxStack stack = fxClip.getFx();
-            if (stack == null || stack.active().isEmpty()) return;
+        private void setFxUniforms(long presentationTimeUs, boolean stamped, @NonNull int[] source) {
             // The editor's clock, as the overlay's placement reads it (R2-FX-04): the
             // presentation time alone is this piece's own clock, wrong after a transition.
             long editorMs = com.fadcam.ui.faditor.model.TimeMap.chunkToEditorMs(
                     presentationTimeUs, fxEditorTimeOffsetMs);
-            com.fadcam.ui.faditor.fx.FxStack resolved = stack.resolveAt(editorMs);
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan =
-                    com.fadcam.ui.faditor.fx.FxCompiler.plan(resolved);
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass p : plan.passes) {
-                if (p.sampler) continue;   // not compiled into this shader — see fragmentFor
-                for (com.fadcam.ui.faditor.fx.FxUniforms.Value v
-                        : com.fadcam.ui.faditor.fx.FxUniforms.forPass(p)) {
-                    try {
-                        if (v.components() == 1) glProgram.setFloatUniform(v.name, v.data[0]);
-                        else glProgram.setFloatsUniform(v.name, v.data);
-                    } catch (RuntimeException ignored) {
-                        // Stripped by the driver; harmless.
-                    }
-                }
-                break;   // only the first fused pass is in this shader
-            }
+            ObjectFx.uniforms(glProgram, fxClip.getFx(), editorMs, frameW, frameH,
+                    stamped ? null : fxSpace(editorMs, source));
         }
 
         @Override

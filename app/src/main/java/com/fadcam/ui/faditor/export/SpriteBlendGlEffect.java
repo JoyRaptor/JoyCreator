@@ -172,6 +172,8 @@ final class SpriteBlendGlEffect implements GlEffect {
         @NonNull private final List<com.fadcam.ui.faditor.avatar.AvatarRig> rigs;
         private final long editorTimeOffsetMs;
         private int frameW = 1, frameH = 1;
+        /** Width over height of the cell last drawn. */
+        float drawnAspect;
         private final java.util.Map<String,
                 com.fadcam.ui.faditor.sprite.SpriteSheetRenderer> renderers =
                 new java.util.HashMap<>();
@@ -289,6 +291,7 @@ final class SpriteBlendGlEffect implements GlEffect {
                 float h = item.animatedSizeFraction(timelineMs) * frameH;
                 float aspect = r != null ? r.cellAspect() : 1f;
                 float w = h * (aspect > 0f ? aspect : 1f);
+                drawnAspect = w / h;
                 if (!(w > 0f) || !(h > 0f)) return frames.empty(frameW, frameH);
                 paint.setAlpha(Math.round(Math.max(0f, Math.min(1f, opacity)) * 255));
                 canvas.save();
@@ -493,16 +496,16 @@ final class SpriteBlendGlEffect implements GlEffect {
                 // so identity/degraded/transparent frames draw the pin-baked picture, never
                 // vanishing. If even the flat string refuses, the constructor below throws
                 // loudly, same as every other effect.
-                fragment = fxFragment(item, FRAGMENT_MESH, "vTexSamplingCoord");
+                fragment = fxFragment(item, FRAGMENT_MESH);
                 try {
-                    flat = new GlProgram(VERTEX_SHADER, fxFragment(item, FRAGMENT_FLAT, "ovc"));
+                    flat = new GlProgram(VERTEX_SHADER, fxFragment(item, FRAGMENT_FLAT));
                     flat.setBufferAttribute("aFramePosition",
                             GlUtil.getNormalizedCoordinateBounds(), 4);
                 } catch (Exception ignored) {
                     flat = null;
                 }
             } else {
-                fragment = fxFragment(item, FRAGMENT_FLAT, "ovc");
+                fragment = fxFragment(item, FRAGMENT_FLAT);
             }
             try {
                 this.glProgram = new GlProgram(VERTEX_SHADER, fragment);
@@ -721,7 +724,7 @@ final class SpriteBlendGlEffect implements GlEffect {
                     glProgram.use();
                     glProgram.setSamplerTexIdUniform("uVideoTexSampler0", inputTexId, 0);
                     glProgram.setSamplerTexIdUniform("uOverlayTexSampler0", stampTex, 1);
-                    setFxUniforms(glProgram, timelineMs);
+                    setFxUniforms(glProgram, timelineMs, true);
                     glProgram.bindAttributesAndUniforms();
                     GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
                     GlUtil.checkGlError();
@@ -902,59 +905,34 @@ final class SpriteBlendGlEffect implements GlEffect {
         /**
          * The sprite's own effects spliced into a composite shader (owner 11-28), exactly as {@code TextFxGlEffect}
          * does for text: the compiler's declarations ahead of {@code main}, its per-card functions folded onto the
-         * sprite's own colour before it is mixed over the frame. {@code uv} is the overlay coordinate the effects
-         * sample by ({@code ovc} on the flat path, the stamp's own coordinate on the mesh path). No effects: the
-         * shader is returned unchanged.
+         * sprite's own colour before it is mixed over the frame. No effects: the shader is returned unchanged.
          */
         @NonNull
-        private static String fxFragment(@NonNull SpriteOverlayItem item, @NonNull String base, @NonNull String uv) {
-            com.fadcam.ui.faditor.fx.FxStack stack = item.getFx();
-            if (stack == null || stack.active().isEmpty()) return base;
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan = com.fadcam.ui.faditor.fx.FxCompiler.plan(stack);
-            com.fadcam.ui.faditor.fx.FxCompiler.Pass fused = null;
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass p : plan.passes) {
-                if (!p.sampler) { fused = p; break; }
+        private static String fxFragment(@NonNull SpriteOverlayItem item, @NonNull String base) {
+            return ObjectFx.splice(base, item.getFx(), "  gl_FragColor = vec4(mix(base.rgb");
+        }
+
+        /** The sprite's own box, turn, mirror and corner pin, as the preview's composite places it. */
+        @Nullable
+        private float[] fxSpace(long timelineMs) {
+            float high = item.animatedSizeFraction(timelineMs), aspect = frame.drawnAspect;
+            if (!item.hasActiveFx() || !(high > 0f) || !(aspect > 0f)) return null;
+            float[] pins = null;
+            if (item.hasCornerPin()) {
+                pins = new float[com.fadcam.ui.faditor.model.CornerPin.SIZE];
+                item.animatedCornerPin(timelineMs, pins);
             }
-            if (fused == null) return base;
-            String emitted = com.fadcam.ui.faditor.fx.FxCompiler.emitGlsl(fused, 8);
-            int mainAt = emitted.indexOf("void main()");
-            if (mainAt < 0) return base;
-            String decls = emitted.substring(0, mainAt)
-                    .replace("uniform sampler2D uTexSampler;\n", "")
-                    .replace("varying vec2 vFxUv;\n", "")
-                    .replace("precision mediump float;\n", "")
-                    .replace("precision highp float;\n", "");
-            StringBuilder fold = new StringBuilder();
-            for (com.fadcam.ui.faditor.fx.FxInstance card : fused.cards) {
-                fold.append("  fxc = fxBlendOver(fxc, fx").append(card.slot).append("(").append(uv).append(", fxc), ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldOpacityName(card)).append(", ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldBlendName(card)).append(");\n");
-            }
-            return base
-                    .replace("varying vec2 vTexSamplingCoord;\n", "varying vec2 vTexSamplingCoord;\n" + decls)
-                    .replace("  gl_FragColor = vec4(mix(base.rgb",
-                            "  vec4 fxc = vec4(sc, 1.0);\n" + fold + "  sc = fxc.rgb;\n"
-                                    + "  gl_FragColor = vec4(mix(base.rgb");
+            var at = com.fadcam.ui.faditor.compositor.SpriteGlPose.of(item.animatedCenterX(timelineMs),
+                    item.animatedCenterY(timelineMs), high * aspect * frameH / frameW, high,
+                    item.animatedRotation(timelineMs), item.isFlipH(), item.isFlipV(), pins);
+            return com.fadcam.ui.faditor.compositor.FxPreviewTextureView.Pip.ofImage(at.cx, at.cy, at.halfW, at.halfH,
+                    at.rot, 1f, null, timelineMs, null, 0f, frameW, frameH, "fx", null, 1f, at.pins)
+                    .frameToObject((float) frameW / frameH);
         }
 
         /** This frame's values for the sprite's effects (keyframed knobs resolved at {@code timelineMs}). */
-        private void setFxUniforms(@NonNull GlProgram p, long timelineMs) {
-            com.fadcam.ui.faditor.fx.FxStack stack = item.getFx();
-            if (stack == null || stack.active().isEmpty()) return;
-            com.fadcam.ui.faditor.fx.FxStack resolved = item.getFx().resolveAt(timelineMs);
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan = com.fadcam.ui.faditor.fx.FxCompiler.plan(resolved);
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass pass : plan.passes) {
-                if (pass.sampler) continue;
-                for (com.fadcam.ui.faditor.fx.FxUniforms.Value v : com.fadcam.ui.faditor.fx.FxUniforms.forPass(pass)) {
-                    try {
-                        if (v.components() == 1) p.setFloatUniform(v.name, v.data[0]);
-                        else p.setFloatsUniform(v.name, v.data);
-                    } catch (RuntimeException ignored) {
-                        // stripped by the driver: as TextFxGlEffect
-                    }
-                }
-                break;
-            }
+        private void setFxUniforms(@NonNull GlProgram p, long timelineMs, boolean stamped) {
+            ObjectFx.uniforms(p, item.getFx(), timelineMs, frameW, frameH, stamped ? null : fxSpace(timelineMs));
         }
 
         /** Composite the CPU-baked frame (correct bitmap flip). */
@@ -966,7 +944,7 @@ final class SpriteBlendGlEffect implements GlEffect {
                 flat.setSamplerTexIdUniform("uVideoTexSampler0", inputTexId, 0);
                 flat.setSamplerTexIdUniform("uOverlayTexSampler0",
                         frame.getTextureId(presentationTimeUs), 1);
-                setFxUniforms(flat, presentationTimeUs / 1000L + editorTimeOffsetMs);
+                setFxUniforms(flat, presentationTimeUs / 1000L + editorTimeOffsetMs, mesh);
                 flat.bindAttributesAndUniforms();
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
                 GlUtil.checkGlError();

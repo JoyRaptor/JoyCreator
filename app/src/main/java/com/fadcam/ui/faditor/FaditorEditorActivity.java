@@ -53045,7 +53045,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             characterDropDone = true;
             getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_CHARACTER);   // once, not on every rebuild
             if (p == null) {
-                JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.ava_studio_drop_full : R.string.ava_studio_character_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             if (empty) {
@@ -53080,7 +53080,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             sceneDropDone = true;
             getIntent().removeExtra(cc.joycreator.avatar.studio.RoomExportSheet.EXTRA_DROP_SCENE);   // once, not on every rebuild
             if (sc == null) {
-                JoyToast.error(this, R.string.ava_studio_scene_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.ava_studio_drop_full : R.string.ava_studio_scene_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             final boolean empty = project.getTimeline().getClipCount() == 0;
@@ -53114,7 +53114,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         cc.joycreator.avatar.studio.StudioCharacter.prepare(this, ref, assetsDir, p -> {
             if (isFinishing() || project == null) return;
             if (p == null) {
-                JoyToast.error(this, R.string.ava_studio_character_failed, Toast.LENGTH_SHORT).show();
+                JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.ava_studio_drop_full : R.string.ava_studio_character_failed, Toast.LENGTH_LONG).show();
                 return;
             }
             insertStudioCharacter(p, at);

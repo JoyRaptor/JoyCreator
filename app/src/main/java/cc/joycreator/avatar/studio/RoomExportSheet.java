@@ -27,7 +27,6 @@ import com.fadcam.ui.faditor.model.SolidColour;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.util.List;
 import java.util.Map;
 import com.fadcam.ui.dialogkit.DialogKind;
@@ -248,9 +247,7 @@ public final class RoomExportSheet {
                     if (!dir.exists()) //noinspection ResultOfMethodCallIgnored
                         dir.mkdirs();
                     out = new File(dir, base + ".png");
-                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();     // (written straight to a full phone, half a picture was sent)
-                    if (!bmp.compress(Bitmap.CompressFormat.PNG, 100, o)) throw new java.io.IOException("no picture");
-                    com.fadcam.joyfolder.WholeFile.write(out, o.toByteArray());
+                    com.fadcam.joyfolder.android.WholePicture.png(bmp, out);
                 } catch (Exception | OutOfMemoryError e) {
                     out = null;
                 } finally {

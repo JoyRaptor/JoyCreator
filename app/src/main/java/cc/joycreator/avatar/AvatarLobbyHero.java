@@ -7,8 +7,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 
 import cc.joycreator.avatar.file.CharacterDoc;
 import cc.joycreator.avatar.ui.PoseRenderer;
@@ -81,8 +79,8 @@ public final class AvatarLobbyHero {
                 //noinspection ResultOfMethodCallIgnored
                 dir.mkdirs();
                 File out = new File(dir, "hero-" + System.currentTimeMillis() + ".png");
-                try (OutputStream o = new FileOutputStream(out)) {
-                    still.compress(Bitmap.CompressFormat.PNG, 100, o);
+                try {
+                    com.fadcam.joyfolder.android.WholePicture.png(still, out);
                     image = out.getAbsolutePath();
                 } catch (Exception ignored) {
                 } finally {
@@ -91,6 +89,7 @@ public final class AvatarLobbyHero {
             }
             SharedPreferences p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             String old = p.getString(IMAGE, null);
+            if (still != null && image == null) image = old;   // it did not fit: the last good one stays
             p.edit().putString(NAME, name).putString(IMAGE, image).putString(CHARACTER, characterPath)
                     .putString(SCENE, scenePath).putString(SCENE_NAME, sceneName).apply();
             if (old != null && !old.equals(image)) //noinspection ResultOfMethodCallIgnored

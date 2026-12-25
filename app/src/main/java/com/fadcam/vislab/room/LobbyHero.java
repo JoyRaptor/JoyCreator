@@ -12,8 +12,6 @@ import com.fadcam.vislab.model.VisScene;
 import com.fadcam.vislab.view.VisTextureView;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.OutputStream;
 
 /**
  * The lobby's Viz Lab hero: a still of the look the person was on when they left the room, with
@@ -75,8 +73,8 @@ public final class LobbyHero {
         new Thread(() -> {
             //noinspection ResultOfMethodCallIgnored
             dir.mkdirs();
-            try (OutputStream o = new FileOutputStream(out)) {
-                b.compress(Bitmap.CompressFormat.JPEG, 88, o);
+            try {
+                com.fadcam.joyfolder.android.WholePicture.write(b, Bitmap.CompressFormat.JPEG, 88, out);
             } catch (Exception e) {
                 HeroFiles.deleteBeside(out);   // no still: its clip has nothing to stand beside
                 return;

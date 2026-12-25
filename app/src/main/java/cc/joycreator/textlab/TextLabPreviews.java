@@ -22,7 +22,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -156,11 +155,9 @@ public final class TextLabPreviews {
             if (b != null) {
                 //noinspection ResultOfMethodCallIgnored
                 dir.mkdirs();
-                File tmp = new File(dir, f.getName() + ".part");
-                try (FileOutputStream os = new FileOutputStream(tmp)) {
-                    os.write(LookPreview.webp(b));
-                    os.close();
-                    if (tmp.renameTo(f)) out = f;
+                try {
+                    com.fadcam.joyfolder.WholeFile.write(f, LookPreview.webp(b));
+                    out = f;
                 } catch (Exception e) {
                     Log.w(TAG, "preview not cached", e);
                 }

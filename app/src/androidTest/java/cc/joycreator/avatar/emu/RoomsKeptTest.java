@@ -107,6 +107,23 @@ public class RoomsKeptTest extends EdgeChecks {
             shot("2-full");
             String[] left = draft.getParentFile().list((x, n) -> n.endsWith(".tmp"));
             check(left == null || left.length == 0, "and no half draft is left (" + java.util.Arrays.toString(left) + ")");
+            // a character on its way into a film
+            File assets = new File(app.getFilesDir(), "TEST_assets");
+            boolean none = false;
+            try {
+                cc.joycreator.avatar.studio.StudioCharacter.prepareNow(app, cc.joycreator.avatar.studio.StudioCharacter.shelfNow(app).get(0).ref, assets);
+            } catch (java.io.IOException e) {
+                none = true;
+            }
+            File[] pics = assets.listFiles();
+            boolean whole = true;
+            for (File f : pics == null ? new File[0] : pics) {
+                byte[] b = Files.readAllBytes(f.toPath());
+                whole &= b.length > 8 && new String(b, b.length - 8, 4, StandardCharsets.US_ASCII).equals("IEND");
+                f.delete();
+            }
+            assets.delete();
+            check(whole && (none || pics != null && pics.length == 1), "a character sent to a film from a full phone: its whole picture, or nothing and the reason (" + (none ? "nothing" : pics == null ? "no folder" : pics.length + " file") + ")");
         } finally {
             for (File f : fillers) f.delete();
             fillers.clear();

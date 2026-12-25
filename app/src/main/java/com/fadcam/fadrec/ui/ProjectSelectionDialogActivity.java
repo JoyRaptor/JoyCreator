@@ -26,7 +26,6 @@ import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileReader;
-import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.Locale;
@@ -157,7 +156,7 @@ public class ProjectSelectionDialogActivity extends Activity {
         }
         
         // Metadata (last modified)
-        String dateStr = new SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US)
+        String dateStr = com.fadcam.ui.ClockWords.dayAndTime(this, "MMMd")
                 .format(new Date(projectFile.lastModified()));
         String sizeStr = String.format(Locale.US, "%.1f KB", projectFile.length() / 1024.0);
         txtProjectMeta.setText(txtProjectMeta.getContext().getString(com.fadcam.R.string.jw_modified, dateStr, sizeStr));

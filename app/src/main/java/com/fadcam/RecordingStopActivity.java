@@ -1,53 +1,37 @@
 package com.fadcam;
 
-
-import com.fadcam.ui.dialogkit.JoyToast;
-import com.fadcam.FLog;
-import android.app.Activity;
-import android.content.Intent;
-import android.os.Bundle;
-import android.widget.Toast;
 import com.fadcam.dualcam.service.DualCameraRecordingService;
+import com.fadcam.fadrec.services.ScreenRecordingService;
 import com.fadcam.services.RecordingService;
 import com.fadcam.utils.ServiceUtils;
 
-public class RecordingStopActivity extends Activity {
-    private static final String TAG = "RecordingStopActivity";
+import cc.joycreator.quick.QuickDoor;
+
+/** Ends whatever is being filmed: the camera, both cameras, the screen. */
+public final class RecordingStopActivity extends QuickDoor {
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        
+    protected void open() {
+        boolean any = false;
         try {
-            SharedPreferencesManager sp = SharedPreferencesManager.getInstance(this);
-            boolean dualRunning = ServiceUtils.isServiceRunning(this, DualCameraRecordingService.class)
-                    || (sp.getCameraSelection() != null && sp.getCameraSelection().isDual() && sp.isRecordingInProgress());
-            Intent stopIntent = dualRunning
-                    ? new Intent(this, DualCameraRecordingService.class).setAction(Constants.INTENT_ACTION_STOP_DUAL_RECORDING)
-                    : new Intent(this, RecordingService.class).setAction(Constants.INTENT_ACTION_STOP_RECORDING);
-            
-            // Start from foreground shortcut activity context to avoid FGS timeout edge cases.
-            startService(stopIntent);
-
-        } catch (Exception e) {
-            FLog.e(TAG, "Error stopping recording via shortcut", e);
-            JoyToast.error(this, com.fadcam.R.string.recording_stop_failed, Toast.LENGTH_SHORT).show();
-        } finally {
-            // Prevent app from coming to foreground
-            moveTaskToBack(true);
-            finish();
+            // A camera is told to stop whatever is written down about it: a film nobody can stop is worse than one word too many.
+            if (ServiceUtils.isServiceRunning(this, DualCameraRecordingService.class)) {
+                startService(tell(DualCameraRecordingService.class, Constants.INTENT_ACTION_STOP_DUAL_RECORDING));
+                any = true;
+            }
+            if (ServiceUtils.isServiceRunning(this, RecordingService.class)) {
+                startService(tell(RecordingService.class, Constants.INTENT_ACTION_STOP_RECORDING));
+                any = true;
+            }
+            if (ServiceUtils.isServiceRunning(this, ScreenRecordingService.class) && SharedPreferencesManager.getInstance(this).isScreenRecordingInProgress()) {
+                startService(tell(ScreenRecordingService.class, Constants.INTENT_ACTION_STOP_SCREEN_RECORDING));
+                any = true;
+            }
+        } catch (RuntimeException e) {
+            FLog.e("QuickStop", "it did not stop", e);
+            say(R.string.recording_stop_failed, false);
+            return;
         }
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        finish();
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        moveTaskToBack(true);
+        if (any) finish(); else say(R.string.quick_nothing_to_stop, true);
     }
 }

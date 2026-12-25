@@ -116,7 +116,6 @@ verdict "search among 300 finds its cards" "$(has "29. tile 29" && has "290. til
 key 4; settle 1; dump; tap_text "Search this board" >/dev/null 2>&1; settle 2
 # from the gap between two columns: a press there is never a tap on a card
 for k in $(seq 1 45); do swipe 362 1600 362 300 160; done; settle 3
-for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do swipe 950 2120 100 2120 90; done; settle 4
 shot many_end; dump many_end
 verdict "the last of 300 is reached" "$(yes_if has "300. tile 300")"
 stands "300 cards"

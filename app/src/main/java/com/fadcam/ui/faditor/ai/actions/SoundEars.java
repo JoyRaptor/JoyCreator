@@ -91,8 +91,8 @@ final class SoundEars {
             heard.put(key, t);
             return t;
         } catch (Exception e) {
-            throw new ActionError("That sound couldn't be listened to, so nothing changed. "
-                    + com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, "Its file may be missing, or have no sound in it."));
+            String plain = "Its file may be missing, or have no sound in it.", why = com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, plain);
+            throw new ActionError("That sound couldn't be listened to, so nothing changed. " + (why.contains("extractor") ? plain : why));
         }
     }
 
@@ -102,8 +102,13 @@ final class SoundEars {
 
         Phone(@NonNull Context app) { this.app = app; }
 
+        private static void there(@NonNull Uri sound) throws Exception {
+            if ("file".equals(sound.getScheme()) && !new File(String.valueOf(sound.getPath())).exists()) throw new java.io.FileNotFoundException();
+        }
+
         @NonNull
         @Override public int[] levels(@NonNull Uri sound, long from, long to) throws Exception {
+            there(sound);
             WaveformExtractor x = new WaveformExtractor(app);
             try {
                 WaveformData w = x.extract(sound, 1, from, to, STEPS_PER_SEC, false, null);
@@ -124,6 +129,7 @@ final class SoundEars {
 
         @NonNull
         @Override public List<long[]> notQuiet(@NonNull Uri sound, long from, long to, float sensitivity) throws Exception {
+            there(sound);
             SilenceDetector d = new SilenceDetector(app);
             AtomicReference<List<long[]>> keep = new AtomicReference<>();
             AtomicReference<Exception> bad = new AtomicReference<>();
@@ -143,6 +149,7 @@ final class SoundEars {
 
         @NonNull
         @Override public Clean clean(@NonNull File projectDir, @NonNull Uri sound, long from, long to, @NonNull String chain) throws Exception {
+            there(sound);
             String[] err = new String[1];
             BakedAudioCache.Result r = new BakedAudioCache(app).bakeSync(projectDir, new BakedAudioCache.Request(sound, from, to, chain), null, err);
             if (r == null) throw new java.io.IOException(err[0] == null ? "The clean-up didn't work." : err[0]);

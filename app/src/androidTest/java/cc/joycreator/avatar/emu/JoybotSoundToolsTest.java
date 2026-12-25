@@ -87,7 +87,7 @@ public class JoybotSoundToolsTest extends EdgeChecks {
             beats();
             clap();
             String r = does(project("gone", Uri.fromFile(new File("/data/none.wav")), 5, 0), "mark_beats", "{\"sound\":\"gone\"}");
-            check(r.startsWith("Error") && !r.contains("ENOENT") && !r.contains("/data"), "a missing file is told in plain words (" + r + ")");
+            check(r.startsWith("Error") && r.contains("isn't there any more") && !r.contains("extractor") && !r.contains("/data"), "a missing file is told in plain words (" + r + ")");
         } finally {
             for (String id : made) st.delete(id);
             for (File f : files) f.delete();
@@ -127,7 +127,7 @@ public class JoybotSoundToolsTest extends EdgeChecks {
         });
         String p = project("clicks", clicks, 16, 0);
         String r = does(p, "mark_beats", "{\"sound\":\"clicks\"}");
-        List<Long> marks = st.load(p).getBookmarksMs();
+        List<Long> marks = com.fadcam.ui.faditor.project.BookmarkStore.load(st.projectDir(p));
         int on = 0;
         for (long m : marks) if (Math.min(m % 500, 500 - m % 500) <= 45) on++;
         check(marks.size() >= 24 && on >= marks.size() * 0.9, "the markers are on the clicks: " + on + " of " + marks.size() + " (" + r + ")");

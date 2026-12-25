@@ -174,6 +174,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
 
     void submit(@NonNull List<MomentSieve.Card> cards, boolean byMonth) {
         List<Entry> oldEntries = new ArrayList<>(entries);
+        int[] oldNumbers = itemNumbers;
         this.byMonth = byMonth;
         rows.clear();
         behind.clear();
@@ -221,6 +222,7 @@ public class ForensicsGalleryAdapter extends RecyclerView.Adapter<RecyclerView.V
                 boolean oldSel = selectedSnapshotIds.contains(snapshotId(o.row));
                 boolean newSel = selectedSnapshotIds.contains(snapshotId(n.row));
                 return oldSel == newSel
+                        && oldNumbers[oldPos] == itemNumbers[newPos]
                         && o.pictures == n.pictures
                         && o.fresh == n.fresh
                         && safe(o.row.className).equals(safe(n.row.className))

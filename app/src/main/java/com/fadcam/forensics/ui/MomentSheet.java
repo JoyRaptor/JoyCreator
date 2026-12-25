@@ -128,7 +128,7 @@ public final class MomentSheet extends BottomSheetDialogFragment {
             for (String kind : s.kinds) if (!kinds.containsKey(kind)) kinds.put(kind, 0);     // chosen, now none left
             for (Map.Entry<String, Integer> k : kinds.entrySet()) {
                 String name = k.getKey().substring(0, 1).toUpperCase(Locale.getDefault()) + k.getKey().substring(1);
-                group.addView(chip(c, name + "  " + k.getValue(), s.kinds.contains(k.getKey()), v -> {
+                group.addView(chip(group, name + "  " + k.getValue(), s.kinds.contains(k.getKey()), v -> {
                     if (!s.kinds.remove(k.getKey())) s.kinds.add(k.getKey());
                     changed();
                 }));
@@ -156,8 +156,8 @@ public final class MomentSheet extends BottomSheetDialogFragment {
         return g;
     }
 
-    private SlantChip chip(Context c, CharSequence text, boolean on, View.OnClickListener tap) {
-        SlantChip chip = new SlantChip(c);
+    private SlantChip chip(ChipGroup g, CharSequence text, boolean on, View.OnClickListener tap) {
+        SlantChip chip = (SlantChip) getLayoutInflater().inflate(R.layout.detect_sheet_chip, g, false);
         chip.setText(text);
         chip.setCheckable(true);
         chip.setChecked(on);
@@ -167,14 +167,14 @@ public final class MomentSheet extends BottomSheetDialogFragment {
     }
 
     private void orderChip(ChipGroup g, MomentSieve s, MomentSieve.Order order, int text) {
-        g.addView(chip(g.getContext(), getString(text), s.order == order, v -> {
+        g.addView(chip(g, getString(text), s.order == order, v -> {
             s.order = order;
             changed();
         }));
     }
 
     private void filmChip(ChipGroup g, MomentSieve s, MomentSieve.Film film, int text) {
-        g.addView(chip(g.getContext(), getString(text), s.film == film, v -> {
+        g.addView(chip(g, getString(text), s.film == film, v -> {
             s.film = film;
             changed();
         }));

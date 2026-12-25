@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One chip of the gallery's sheet. From a layout, as only the style takes Material's own fill off the slanted face. -->
+<com.fadcam.forensics.ui.view.SlantChip xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.FadCam.RecordsFilterChip"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content" />

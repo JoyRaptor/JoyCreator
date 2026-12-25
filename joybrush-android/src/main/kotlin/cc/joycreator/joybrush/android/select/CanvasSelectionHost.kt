@@ -74,6 +74,7 @@ interface HostCanvas {
     fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = done(null)
     fun pickPaintLayer(id: String) {}
     fun page(): Pair<Int, Int> = 0 to 0
+    fun pageBox(): cc.joycreator.joybrush.core.doc.RectPx? = null
     /** G9: [clip] pasted onto the active layer through [h], ONE step, floating there. */
     fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography,
                    refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.PaintLift? = null
@@ -134,6 +135,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     override fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = canvas.paintAt(docX, docY, done)
     override fun pickPaintLayer(id: String) = canvas.pickPaintLayer(id)
     override fun page(): Pair<Int, Int> = canvas.pageWidth to canvas.pageHeight
+    override fun pageBox() = canvas.pageRect.takeIf { it.w > 0 && it.h > 0 }
     override fun activeLayerId(): String = canvas.activeLayerId
     override fun pasteLook(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, moves: List<Homography>, from: Int, ours: Boolean, onLayer: String,
                            done: (cc.joycreator.joybrush.androidkit.select.PasteLook.Answer) -> Unit) = canvas.pasteLook(clip, moves, from, ours, onLayer, done)
@@ -655,6 +657,8 @@ class CanvasSelectionHost(
     }
 
     override fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = canvas.paintAt(docX, docY, done)
+
+    override fun pageBox() = canvas.pageBox()
 
     override fun takePaint(hit: cc.joycreator.joybrush.core.select.PaintHit): Boolean {
         val from = canvas.activeLayerId()

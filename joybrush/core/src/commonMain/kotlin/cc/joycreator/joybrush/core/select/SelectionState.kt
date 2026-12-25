@@ -131,6 +131,7 @@ class SelectionState(
             return was != current
         }
         if (cur == null || insideBox(x, y)) return false
+        if (adding && cur is Pixels) return false   // a slip while adding or cutting loses no selection
         current = null
         return true
     }
@@ -169,9 +170,15 @@ class SelectionState(
      * them is already selected (Concepts' "lasso again to subtract", which here cannot mean "drag inside the box": that
      * moves it). Fewer than three points selects nothing and changes nothing.
      */
-    fun loop(loop: List<Pt>, here: List<SelectionLine>, everywhere: List<SelectionLine>, reading: Reading, adding: Boolean): Boolean {
+    fun loop(loop: List<Pt>, here: List<SelectionLine>, everywhere: List<SelectionLine>, reading: Reading, adding: Boolean, cutting: Boolean = false): Boolean {
         if (loop.size < 3) return false
         val cur = current
+        if (adding && cur is Pixels) {
+            // DAY-5: a paint selection grows by the loop, or loses it.
+            val next = if (cutting) LoopShapes.cut(cur.loop, loop) else LoopShapes.add(cur.loop, loop)
+            current = if (next.size < 3) null else Pixels(next, cur.reading, taken(here, next, cur.reading.reach).size)
+            return true
+        }
         if (adding && cur is Lines) {
             val scope = if (reading.allLayers) everywhere else here
             val taken = withGroups(taken(scope, loop, reading.reach), scope).toList()
@@ -223,7 +230,7 @@ class SelectionState(
      */
     fun bent(map: (Double, Double) -> Pt?): Boolean {
         val cur = current as? Pixels ?: return false
-        val dense = densify(cur.loop)
+        val dense = LoopShapes.strung(LoopShapes.contours(cur.loop).map(::densify))
         val out = ArrayList<Pt>(dense.size)
         for (p in dense) out += map(p.x, p.y)?.takeIf { it.x.isFinite() && it.y.isFinite() } ?: return false
         current = cur.copy(loop = out)

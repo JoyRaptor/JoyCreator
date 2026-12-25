@@ -5,6 +5,7 @@
 A picture and the words of every step are kept; a step fails when the app closed, crashed, froze, lost the person's work or, after a
 refusal or without internet, says nothing about it."""
 import glob
+import html
 import os
 import re
 import subprocess
@@ -22,6 +23,13 @@ asked = []
 
 def words():
     return [w for w in (n.text or n.desc for n in j.ui()) if w]
+
+
+def all_words():
+    """The words in every window: the app's messages float in one of their own, which the plain reading leaves out."""
+    j.sh("uiautomator dump --windows /sdcard/all.xml", 40)
+    xml = j.sh("cat /sdcard/all.xml")
+    return [html.unescape(m) for m in re.findall(r'(?:text|content-desc)="([^"]+)"', xml)]
 
 
 def top():
@@ -78,7 +86,7 @@ def refuse(where):
 def step(name, want=None):
     """The state after a step: the app is up, in front, without a crash; [want]: one of these words must be on the screen."""
     j.shot(name)
-    w = words()
+    w = all_words() if want else words()
     WORDS.write("== %s\n%s\n" % (name, "\n".join(w)))
     WORDS.flush()
     up = bool(j.sh("pidof " + j.PKG).strip())
@@ -203,7 +211,7 @@ def refusals():
         asked_now = refuse("musicscape_mic" + t)
         step("musicscape" + t, ("needs the microphone",))
         if not asked_now:
-            j.check(bool(j.find("Open settings")), "musicscape%s: Android did not ask, so the way to its settings is offered" % t)
+            j.check("Open settings" in all_words(), "musicscape%s: Android did not ask, so the way to its settings is offered" % t)
         go("cc.joycreator.joybrush.android.JoyBrushActivity", wait=14)
         refuse("joybrush" + t)
         j.swipe(250, 900, 800, 1200, 600)
@@ -382,8 +390,8 @@ def offline():
         j.check(tool("tool_transcript"), "Studio's Transcript is there")
         tap("OK", True, 4, 1)                              # the first time: Add a transcript source?
         step("offline_transcript")
-        tap_id("transcript_model_fast", 12) or tap("Fast timing", False, 12)
-        step("offline_transcribe", OFF)
+        tap_id("transcript_model_fast", 4) or tap("Fast timing", False, 4)
+        step("offline_transcribe", ("could not be reached",))    # not "offline": the choice itself says "runs fully offline"
     lobby()
     step("offline_end")
     j.sh("svc wifi enable; svc data enable")

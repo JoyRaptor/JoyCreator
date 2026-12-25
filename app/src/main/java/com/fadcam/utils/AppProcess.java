@@ -24,7 +24,7 @@ public final class AppProcess {
         return isMain(name, c.getPackageName());
     }
 
-    static boolean isMain(String process, String app) {
+    public static boolean isMain(String process, String app) {
         return process == null || process.isEmpty() || process.equals(app);
     }
 

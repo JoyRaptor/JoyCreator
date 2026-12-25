@@ -248,7 +248,8 @@ float sdPolyStar(vec2 p, float r, float n, float sharp) {
 // fainter instead of wider where it is thinner than a pixel.
 float lookLine(float d) {
     float h = 1.1 * LOOK_PX / max(uPx, 1e-5);
-    return clamp(h + 0.5 - d, 0.0, 1.0) * min(1.0, h * 2.0);
+    float light = h < 0.5 ? 2.0 * h / ((h + 0.5) * (h + 0.5)) : 1.0;   // the soft edge alone holds (h + 0.5)^2
+    return clamp(h + 0.5 - d, 0.0, 1.0) * light;
 }
 float coreOf(float d) { return clamp(0.5 - d / max(uPx, 1e-5), 0.0, 1.0); }
 float glowOf(float d, float width) { return width > 0.0 ? exp(-max(d, 0.0) / width) : 0.0; }

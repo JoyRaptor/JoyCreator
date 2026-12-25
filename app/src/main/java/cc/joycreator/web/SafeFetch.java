@@ -19,6 +19,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.regex.Pattern;
 
 import javax.net.SocketFactory;
 
@@ -92,6 +93,8 @@ public final class SafeFetch {
     /** The longest any request may take, redirects included; {@link Ask#within} only makes it shorter. */
     public static final long MOST_MS = 60_000L;
     private static final int MOST_HOPS = 10;
+    /** A name with a dot, and no address written as a number: those end in a part that begins with a digit. */
+    private static final Pattern NAME = Pattern.compile("[^:]+\\.[^0-9.:][^.:]*\\.?");
 
     /** One request. Used once. */
     public static final class Ask {
@@ -184,12 +187,26 @@ public final class SafeFetch {
         /** Unpacked; null unless OK. */
         public final byte[] bytes;
 
+        /**
+         * With {@link Refused#NOT_LISTED}, when a redirect led there: the name of the site it led to, and nothing more of the
+         * address ("www.example.org"), to offer to the person. It was not looked up or asked, so it may be anyone's. Null in
+         * every other case, and when it led to a bare number or a name without a dot, which may be in the home.
+         */
+        public final String sentToHost;
+
         private Got(Answer answer) { this(answer, null, 0, -1, null, null, null, null); }
 
-        private Got(Refused why) { this(Answer.REFUSED_ADDRESS, why, 0, -1, null, null, null, null); }
+        private Got(Refused why) { this(why, null); }
+
+        private Got(Refused why, String sentToHost) { this(Answer.REFUSED_ADDRESS, why, 0, -1, null, null, null, null, sentToHost); }
 
         private Got(Answer answer, Refused refused, int status, long retryAfterSeconds, String url, String type,
                     Charset charset, byte[] bytes) {
+            this(answer, refused, status, retryAfterSeconds, url, type, charset, bytes, null);
+        }
+
+        private Got(Answer answer, Refused refused, int status, long retryAfterSeconds, String url, String type,
+                    Charset charset, byte[] bytes, String sentToHost) {
             this.answer = answer;
             this.refused = refused;
             this.status = status;
@@ -198,6 +215,7 @@ public final class SafeFetch {
             this.type = type;
             this.charset = charset;
             this.bytes = bytes;
+            this.sentToHost = sentToHost;
         }
 
         private static Got failed(Answer answer, int status) {
@@ -283,8 +301,8 @@ public final class SafeFetch {
         long until = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(ask.ms);
         HttpUrl from = null, at = HttpUrl.parse(ask.url);
         for (int hop = 0; hop <= MOST_HOPS; hop++) {
-            Refused no = refuse(from, at, ask);
-            if (no != null) return new Got(no);
+            Got no = refused(from, at, ask);
+            if (no != null) return no;
             // An unprotected link is tried protected, as browsers do: the app allows no other
             if (!at.isHttps() && at.port() == 80) {
                 at = at.newBuilder().scheme("https").port(443).build();
@@ -298,6 +316,12 @@ public final class SafeFetch {
             at = at.resolve((String) step);
         }
         return Got.failed(Answer.SITE_ERROR, 0);                             // sent round and round
+    }
+
+    /** The answer when {@code at} may not be asked for, or null. */
+    static Got refused(HttpUrl from, HttpUrl at, Ask ask) {
+        Refused no = refuse(from, at, ask);
+        return no == null ? null : new Got(no, no == Refused.NOT_LISTED && from != null && NAME.matcher(at.host()).matches() ? at.host() : null);
     }
 
     /** Why {@code at} may not be asked for, or null. {@code from}: the page that sent us there, null for the first. */

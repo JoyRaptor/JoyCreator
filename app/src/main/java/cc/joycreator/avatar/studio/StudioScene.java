@@ -89,11 +89,7 @@ public final class StudioScene {
         byte[] raw = text.getBytes(StandardCharsets.UTF_8);
         File f = new File(dir, hash(raw) + ".scene.json");
         if (!f.exists() || f.length() != raw.length) {
-            File tmp = new File(dir, f.getName() + ".part");
-            try (FileOutputStream o = new FileOutputStream(tmp)) {
-                o.write(raw);
-            }
-            if (!tmp.renameTo(f)) throw new java.io.IOException("not kept");
+            com.fadcam.joyfolder.WholeFile.write(f, raw);
         }
         // FILE-b: the project's cast will point at this file; keep it in the Joy Creator folder too, so an uninstall does not
         // take the cast with it (CharacterLoader reads it back from there)

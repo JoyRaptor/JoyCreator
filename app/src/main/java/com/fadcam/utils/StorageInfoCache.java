@@ -39,6 +39,9 @@ public final class StorageInfoCache {
 
     private StorageInfoCache() { }
 
+    /** The films go somewhere else from now on: what was read is of the old place. */
+    public static synchronized void clearCache() { last = null; }
+
     /** What was found less than half a minute ago, or null. */
     @Nullable public static synchronized StorageInfo getCachedStorageInfo() {
         return last != null && System.currentTimeMillis() - lastAt < KEPT_MS ? last : null;

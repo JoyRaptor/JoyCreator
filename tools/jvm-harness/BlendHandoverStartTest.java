@@ -61,17 +61,19 @@ public class BlendHandoverStartTest {
         String adv3 = body(act, "private void advanceToSegment(int nextIndex, boolean autoPlay, long startMediaMs)");
         check(!adv3.isEmpty(), "advanceToSegment takes a start position");
         check(adv3.contains("loadClipForPlayback(nextClip, startMediaMs)"), "it loads the clip from that start");
-        String load = body(act, "private void loadClipForPlayback(@NonNull Clip clip, long startMediaMs)");
+        String load = body(act, "private boolean loadClipForPlayback(@NonNull Clip clip, long startMediaMs)");
         check(load.contains("loadClip(getPlaybackClip(clip), startMediaMs)"), "the player is handed the start");
 
         // The player puts the start in with the media (cannot be dropped) and READY keeps it.
         String prep = body(pm, "private void preparePlayer(@NonNull Clip clip, long startRelMs)");
-        check(prep.contains("setMediaSource(") && prep.matches("(?s).*setMediaSource\\([^;]*,\\s*startAbsMs\\);.*"),
+        String put = body(pm, "private void putMedia(@NonNull ExoPlayer player, @NonNull Clip clip, long startAbsMs)");
+        check(prep.contains("putMedia(player, clip, startAbsMs)"), "the player is given its media with the start");
+        check(put.contains("setMediaSource(") && put.matches("(?s).*setMediaSource\\([^;]*,\\s*startAbsMs\\);.*"),
                 "the media source is set with the start position");
-        check(prep.matches("(?s).*setMediaItem\\(\\s*mediaItem\\s*,\\s*startAbsMs\\s*\\);.*"),
+        check(put.matches("(?s).*setMediaItem\\(\\s*mediaItem\\s*,\\s*startAbsMs\\s*\\);.*"),
                 "the plain media item is set with the start position");
         check(prep.contains("pendingSeekMs = startAbsMs"), "READY re-applies the start, not the in-point");
-        check(pm.contains("public void loadClip(@NonNull Clip clip, long startRelMs)"), "loadClip takes a start");
+        check(pm.contains("public boolean loadClip(@NonNull Clip clip, long startRelMs)"), "loadClip takes a start");
 
         String ready = body(pm, "public void onPlaybackStateChanged(int playbackState)");
         check(ready.contains("alreadyThere"), "READY does not seek back a clip that is already at its start");

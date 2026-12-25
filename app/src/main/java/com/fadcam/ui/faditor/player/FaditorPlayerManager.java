@@ -161,6 +161,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     private final com.fadcam.ui.faditor.compositor.ChipRetry chipRetry =
             new com.fadcam.ui.faditor.compositor.ChipRetry(() -> this.player);
 
+    /** AUD-live2: the clip after the one playing, running before its turn; not in use while the engine plays. */
+    private final NextClipPlayer next;
+    /** What {@link #setVolume} was last asked for; a player that takes over starts with it. */
+    private float lastVolume = 1f;
+
     /** Internal listener for handling pending seeks and playback state. */
     private final Player.Listener internalListener = new Player.Listener() {
         @Override
@@ -203,12 +208,16 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         public void onPlayerError(@NonNull androidx.media3.common.PlaybackException error) {
             FLog.e(TAG, "Player error: " + error.getMessage()
                     + ", code=" + error.errorCode, error);
-            if (com.fadcam.ui.faditor.compositor.VideoChip.isRefusal(error.errorCode)) chipRetry.refused();
+            if (com.fadcam.ui.faditor.compositor.VideoChip.isRefusal(error.errorCode)) {
+                next.drop();   // the film on screen comes first
+                chipRetry.refused();
+            }
         }
     };
 
     public FaditorPlayerManager(@NonNull Context context) {
         this.context = context.getApplicationContext();
+        this.next = new NextClipPlayer(this.context, this::putMedia);
     }
 
     /** STU-1te: the players were let go behind another app and made again; the picture is still to be put back. */
@@ -264,6 +273,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     @Override
     public void onPause(@NonNull LifecycleOwner owner) {
+        next.drop();
         if (gapless()) {
             playWhenReady = gaplessEngine.getPlayWhenReady();
             gaplessEngine.pause();
@@ -449,6 +459,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             return;
         }
         if (player == null) initializePlayer();
+        next.release();   // the engine crosses its cuts itself
         gaplessEngine = new MasterPlaybackEngine(context, resolver, seamListener);
         configureEngine(gaplessEngine);
         boolean ok = playerView != null
@@ -542,6 +553,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         long oldMs = fromOldPlayer ? getCurrentPosition() : 0L;   // read before the engine answers for the position
         EngineHandover.Plan plan = EngineHandover.plan(fromOldPlayer, oldPlaying, oldClipId, oldMs,
                 resumeClipId, resumePos, wasPlaying);
+        next.release();
         if (gaplessEngine == null) {
             gaplessEngine = new MasterPlaybackEngine(context, gaplessResolver, gaplessSeamListener);
         }
@@ -576,13 +588,104 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         loadClip(clip, 0L);
     }
 
+    // ── AUD-live2: the next clip runs before its turn ────────────────
+
+    /** Make the clip after the one playing ready in a player of its own; nothing is heard or seen of it. */
+    public void warmNext(@NonNull Clip clip) {
+        if (!gapless()) next.warm(clip);
+    }
+
+    /** Is this very clip, as it is now, the one made ready? */
+    public boolean nextIs(@NonNull Clip clip) {
+        return next.holds(clip);
+    }
+
+    /** It could not be made ready: it is loaded at its turn. */
+    public boolean nextGivenUp(@NonNull Clip clip) {
+        return next.gaveUpOn(clip);
+    }
+
+    public boolean nextIsReady() {
+        return next.isReady();
+    }
+
+    /** It runs along, silently: the hand-over is a change of player and not a load. */
+    public boolean nextIsRolling() {
+        return next.isRolling();
+    }
+
+    /** Ms before its turn it has to be started ({@link NextClipClock}). */
+    public long nextLeadMs() {
+        return next.lead();
+    }
+
+    /** Start it, at {@code dueMs} in its own film time, unless the user's last word was pause. */
+    public void rollNext(long dueMs) {
+        if (!gapless() && mayStart("next clip")) next.roll(dueMs);
+    }
+
+    public void followNext(long dueMs, long leftMs) {
+        next.follow(dueMs, leftMs);
+    }
+
+    /** The player that has this clip ready, for a transition that shows it moving under the blend. */
+    @Nullable
+    public ExoPlayer nextPlayerFor(@NonNull String clipId) {
+        return next.playerFor(clipId);
+    }
+
+    public void dropNext() {
+        next.drop();
+    }
+
+    /** The player that ran ahead becomes the film's. False: it was not where the film goes on, load the clip. */
+    private boolean takeNext(@NonNull Clip clip, long startRelMs) {
+        ExoPlayer fresh = next.take(clip, startRelMs);
+        if (fresh == null) return false;
+        ExoPlayer old = player;
+        // An ended player that was to play on is not a pause: whoever listens has been told nothing.
+        boolean wasGoing = old != null && (old.isPlaying()
+                || (old.getPlayWhenReady() && old.getPlaybackState() == Player.STATE_ENDED));
+        chipRetry.stop();
+        if (loudnessEnhancer != null) {
+            loudnessEnhancer.release();   // it belongs to the old player's sound
+            loudnessEnhancer = null;
+        }
+        if (old != null) {
+            old.removeListener(internalListener);
+            for (Player.Listener l : registeredListeners) old.removeListener(l);
+            fresh.setSeekParameters(old.getSeekParameters());
+            if (!fresh.getPlayWhenReady()) fresh.setPlayWhenReady(old.getPlayWhenReady());
+            old.setPlayWhenReady(false);
+            old.clearVideoSurface();      // before the new one takes the same surface
+        }
+        player = fresh;
+        pendingSeekMs = -1;
+        lastSeekRequestMs = -1L;
+        needsPrepare = false;
+        fresh.addListener(internalListener);
+        DrawnFrame.on(fresh);
+        for (Player.Listener l : registeredListeners) fresh.addListener(l);
+        if (playerView != null) playerView.setPlayer(fresh);
+        setVolume(lastVolume);
+        androidx.media3.common.VideoSize size = fresh.getVideoSize();
+        for (Player.Listener l : new java.util.ArrayList<>(registeredListeners)) {
+            if (size.width > 0 && size.height > 0) l.onVideoSizeChanged(size);
+            if (!wasGoing && fresh.isPlaying()) l.onIsPlayingChanged(true);
+        }
+        if (old != null) next.keep(old);
+        return true;
+    }
+
     /**
      * Load a clip to start {@code startRelMs} after its in-point. The start goes in with the media itself
      * ({@code setMediaSource(source, start)}): a seek issued right after a prepare, while the player is still
      * BUFFERING, can be dropped by the player, and it used to clear the queued READY seek too (STU-5p: after a blend
      * into a 0.5x clip READY reported 35 ms instead of 300 and the clip played its head twice).
+     *
+     * @return true when the clip was already running ({@link #warmNext}) and only took over: nothing was loaded
      */
-    public void loadClip(@NonNull Clip clip, long startRelMs) {
+    public boolean loadClip(@NonNull Clip clip, long startRelMs) {
         this.currentClip = clip;
         this.trimStartMs = clip.getInPointMs();
         this.trimEndMs = clip.getOutPointMs();
@@ -594,9 +697,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             int window = gaplessEngine.windowForClipId(clip.getId());
             if (window >= 0) {
                 gaplessEngine.seekInClip(clip.getId(), Math.max(0L, startRelMs));
-                return;
+                return false;
             }
             // Clip not in the playlist (shouldn't happen for master clips) — fall through.
+        } else if (takeNext(clip, Math.max(0L, startRelMs))) {
+            return true;
         }
 
         this.needsPrepare = true;
@@ -604,6 +709,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             initializePlayer();
         }
         preparePlayer(clip, startRelMs);
+        return false;
     }
 
     /**
@@ -754,7 +860,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /**
      * STU-8d: the one owner of play and pause. Every start the editor makes goes through {@link #play} (and a
-     * helper player through {@link #playAlongside}), and none of them rolls once the user's last word was pause:
+     * next clip's through {@link #rollNext}), and none of them rolls once the user's last word was pause:
      * a loop coming round, the next clip, an armed start, a recovery, an engine switch. A play the user asks for
      * says so to the intent first ({@link PlayIntent#playTapped}).
      */
@@ -813,6 +919,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             if (player != null && player.getPlayWhenReady()) player.pause();
             return;
         }
+        next.drop();   // it ran beside the film; it is made ready again when the film plays on
         if (player != null) {
             player.pause();
         }
@@ -920,6 +1027,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * @param volume 0.0 = muted, 1.0 = normal, 2.0 = 200%
      */
     public void setVolume(float volume) {
+        lastVolume = volume;
         if (com.fadcam.ui.faditor.compositor.PreviewMuteGate.hushed()) volume = 0f;   // the microphone is open
         // In gapless mode the engine owns the active player; route volume there. The
         // LoudnessEnhancer (>100% boost) still needs an audio session; for values ≤100% the
@@ -1023,6 +1131,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             return;
         }
         if (player == null) return;
+        if (next.isRolling()) next.drop();
         lastSeekRequestMs = SystemClock.elapsedRealtime();
         // Defensive: if trimStart > trimEnd (stale state), treat trimEnd as the
         // only valid position so seeks don't clamp to a nonsensical value.
@@ -1157,6 +1266,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             return;
         }
         if (player == null) return;
+        if (next.isRolling()) next.drop();
         absoluteMs = Math.max(0, absoluteMs);
 
         int state = player.getPlaybackState();
@@ -1235,15 +1345,6 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     public boolean getPlayWhenReady() {
         if (gapless()) return gaplessEngine.getPlayWhenReady();
         return player != null && player.getPlayWhenReady();
-    }
-
-    /**
-     * STU-8e: a helper player that runs beside the film (a transition's incoming clip) is started HERE, and only while
-     * the film is meant to play: the user's pause owns it too (STU-8d: a transition's second player played on after
-     * the pause). The film's own play still goes through {@link #play}.
-     */
-    public void playAlongside(@androidx.annotation.NonNull Player helper) {
-        if (getPlayWhenReady() && mayStart("alongside")) helper.play();
     }
 
     /**
@@ -1431,15 +1532,24 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         if (player == null) return;
         long startAbsMs = Math.min(trimStartMs + Math.max(0L, startRelMs), Math.max(trimStartMs, trimEndMs));
 
-        Uri sourceUri = clip.getSourceUri();
-        Uri resolvedUri = resolveFileUri(sourceUri);
-
-        FLog.d(TAG, "Preparing clip: originalUri=" + sourceUri
-                + " resolvedUri=" + resolvedUri
+        FLog.d(TAG, "Preparing clip: originalUri=" + clip.getSourceUri()
                 + " trimIn=" + trimStartMs
                 + " trimOut=" + trimEndMs
                 + " sourceDur=" + clip.getSourceDurationMs());
 
+        putMedia(player, clip, startAbsMs);
+        needsPrepare = false;
+
+        // Queue seek to trim start after prepare completes. Always queue it,
+        // even when trimStartMs is 0, so a newly loaded clip restarts cleanly
+        // after auto-advancing from an ENDED previous clip. It is the clip's START (its in-point unless the caller
+        // asked for a later one), so READY puts back a start the player lost.
+        pendingSeekMs = startAbsMs;
+    }
+
+    /** Put {@code clip}'s media into {@code player}, starting at {@code startAbsMs} of its file, and prepare it. */
+    private void putMedia(@NonNull ExoPlayer player, @NonNull Clip clip, long startAbsMs) {
+        Uri resolvedUri = resolveFileUri(clip.getSourceUri());
         MediaItem mediaItem = new MediaItem.Builder()
                 .setUri(resolvedUri)
                 .build();
@@ -1477,13 +1587,6 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             }
         }
         player.prepare();
-        needsPrepare = false;
-
-        // Queue seek to trim start after prepare completes. Always queue it,
-        // even when trimStartMs is 0, so a newly loaded clip restarts cleanly
-        // after auto-advancing from an ENDED previous clip. It is the clip's START (its in-point unless the caller
-        // asked for a later one), so READY puts back a start the player lost.
-        pendingSeekMs = startAbsMs;
     }
 
     /**
@@ -1548,6 +1651,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     private void releasePlayer() {
+        next.release();
         if (loudnessEnhancer != null) {
             try {
                 loudnessEnhancer.release();

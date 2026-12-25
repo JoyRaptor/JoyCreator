@@ -153,7 +153,9 @@ public final class StudioClipInFrontTest {
             held[0] = at == null ? 0 : at.getMediaItemCount();
             held[1] = p(a).getTimeline().getClipCount();
         });
-        check("Redo: one player has the whole film again", held[0] == held[1], held[0] + " of " + held[1] + " clips");
+        if (p(a).getTimeline().getTransitions().isEmpty()) {   // a film with a transition is played clip by clip
+            check("Redo: one player has the whole film again", held[0] == held[1], held[0] + " of " + held[1] + " clips");
+        }
         shot("redone");
         onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
         Thread.sleep(900);
@@ -207,7 +209,54 @@ public final class StudioClipInFrontTest {
             late = android.os.SystemClock.uptimeMillis() - since;
         }
         if (late > 0) MotionEmu.log("INFO  " + when + ": the picture came " + late + " ms late");
+        if (seen.startsWith("black")) {
+            onMain(() -> MotionEmu.log("INFO  black: " + state()));
+            onMain(() -> {
+                androidx.media3.common.Player pl = ((androidx.media3.ui.PlayerView) field(a, "playerView")).getPlayer();
+                long now = pl.getCurrentPosition();
+                pl.seekTo(now + 40);
+                pl.seekTo(now);
+            });
+            Thread.sleep(2500);
+            String then = seen();
+            onMain(() -> MotionEmu.log("INFO  black, after a seek: " + then + "; " + state()));
+        }
         check(when + ": the preview is " + colour, seen.startsWith(colour), seen);
+    }
+
+    /** Why a picture may be missing: is a frame drawn, is it on the view, and does something lie over it? */
+    private String state() {
+        androidx.media3.ui.PlayerView v = (androidx.media3.ui.PlayerView) field(a, "playerView");
+        androidx.media3.exoplayer.ExoPlayer pl = (androidx.media3.exoplayer.ExoPlayer) v.getPlayer();
+        android.view.TextureView tv = (android.view.TextureView) v.getVideoSurfaceView();
+        View cover = v.findViewById(androidx.media3.ui.R.id.exo_shutter);
+        Bitmap b = tv.getBitmap();
+        androidx.media3.exoplayer.DecoderCounters c = pl.getVideoDecoderCounters();
+        if (c != null) c.ensureUpdated();
+        return "state " + pl.getPlaybackState() + " at " + pl.getCurrentPosition() + ", view " + v.getVisibility() + "/" + v.getAlpha() + ", cover "
+                + cover.getVisibility() + ", texture " + tv.isAvailable() + "/" + tv.getAlpha() + " " + (b == null ? "none" : Integer.toHexString(b.getPixel(b.getWidth() / 2, b.getHeight() / 2)))
+                + ", drawn " + (c == null ? "?" : c.renderedOutputBufferCount + " skipped " + c.skippedOutputBufferCount + " queued " + c.queuedInputBufferCount)
+                + ", tracks " + pl.getCurrentTracks().getGroups().size() + ", size " + pl.getVideoSize().width;
+    }
+
+    /** Undo and Redo again and again: the picture is there each time. */
+    @Test public void undoneAndRedoneCard() throws Exception {
+        on("card-again", new String[]{GREY}, () -> { inFront(GREY, GREEN, 0, this::card); again(GREEN); });
+    }
+    @Test public void undoneAndRedoneDelete() throws Exception {
+        on("delete-again", new String[]{RED, GREY, BLUE}, () -> {
+            inFront(RED, GREY, () -> invoke(a, "deleteSelectedSegment", new Class<?>[0]));
+            again(GREY);
+        });
+    }
+    private void again(String after) throws Exception {
+        String before = after.equals(GREEN) ? GREY : RED;
+        for (int i = 0; i < 5; i++) {
+            undo("performUndo");
+            stays("Undo " + i, after.equals(GREEN) ? 0 : HEAD, before);
+            undo("performRedo");
+            stays("Redo " + i, after.equals(GREEN) ? 0 : HEAD, after);
+        }
     }
 
     /** The colour around the middle of the preview, as it is on the screen. */

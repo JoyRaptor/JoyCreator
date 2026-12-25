@@ -80,6 +80,11 @@
     <string name="avatar_psd_found">Found %1$d layers in %2$d groups. Every layer is a part now; look in Layers.</string>
     <string name="avatar_step_joybot_show">Joybot: show %1$s</string>
     <string name="avatar_step_joybot_hide">Joybot: hide %1$s</string>
+    <string name="avatar_step_joybot_pin_follow">Joybot: pins %1$s follow %2$s</string>
+    <string name="avatar_step_joybot_pin_name">Joybot: pin %1$s is called %2$s</string>
+    <string name="avatar_step_joybot_pin_unname">Joybot: pin %1$s has no name</string>
+    <string name="avatar_step_joybot_pin_add">Joybot: a pin at %1$s</string>
+    <string name="avatar_step_joybot_role">Joybot: %1$s is: %2$s</string>
     <string name="avatar_step_joybot_mouth_sheet">Joybot: mouths from a sheet</string>
     <string name="avatar_step_joybot_mouth_sound">Joybot: mouth %1$d is %2$s</string>
     <string name="avatar_step_mouth_sheet">Mouths from a sheet</string>
@@ -624,6 +629,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
         <item>the mood: cheery</item>
         <item>the whole character turning round</item>
         <item>all the time</item>
+        <item>time, to and fro</item>
     </string-array>
     <!-- the top bar's name and Joybot (audit item 5) -->
     <string name="avatar_hover_joybot">Joybot: ask what you can do here</string>

@@ -291,6 +291,7 @@ final class Frame {
         sigOn = true;
         if (sig == null) { sigOn = false; return 0; }
         if ("always".equals(sig)) return 1.0;
+        if ("rock".equals(sig)) return moving ? Math.sin(S.t * ROCK) : 0;
         if ("blink".equals(sig)) return "R".equals(J.s(n, "side")) ? s.blinkR : s.blinkL;
         if (sig.startsWith("trig:")) { Double l = st.lvl.get(sig.substring(5)); return l == null ? 0.0 : l; }
         if (!s.has(sig)) { sigOn = false; return 0; }
@@ -298,10 +299,13 @@ final class Frame {
     }
 
     private boolean sigOn;
+    /** "rock": to and fro all the time, by itself (P112), once in about 2.4 seconds. */
+    private static final double ROCK = 2.6;
 
     private Double sigVal(JSONObject n, String sig, Signals s) {
         if (sig == null) return null;
         if ("always".equals(sig)) return 1.0;
+        if ("rock".equals(sig)) return moving ? Math.sin(S.t * ROCK) : 0;
         if ("blink".equals(sig)) return "R".equals(J.s(n, "side")) ? s.blinkR : s.blinkL;
         if (sig.startsWith("trig:")) { Double l = st.lvl.get(sig.substring(5)); return l == null ? 0.0 : l; }
         return s.num(sig);

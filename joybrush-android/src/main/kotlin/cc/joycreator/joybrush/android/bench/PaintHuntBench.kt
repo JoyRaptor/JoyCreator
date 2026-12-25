@@ -16,7 +16,9 @@ import cc.joycreator.joybrush.core.brush.ENGINE_MEDIA
 import cc.joycreator.joybrush.core.brush.MEDIUM_PASTE
 import cc.joycreator.joybrush.core.brush.MEDIUM_WET
 import cc.joycreator.joybrush.core.doc.BoardDocumentOps
+import cc.joycreator.joybrush.core.doc.NewFrame
 import cc.joycreator.joybrush.core.doc.RectPx
+import cc.joycreator.joybrush.core.doc.RegionDocumentOps
 import cc.joycreator.joybrush.core.guide.Guide
 import cc.joycreator.joybrush.core.shape.Pt
 import org.json.JSONArray
@@ -26,7 +28,7 @@ import java.util.concurrent.TimeUnit
 
 /** Water and its kin move what is there and lay no colour: over a dried wash a stroke of theirs may leave the picture as it was. */
 /** Cases run only when named (`jb_hunt_cases`). */
-private val ONLY_ASKED = setOf("erase", "lift")
+private val ONLY_ASKED = setOf("erase", "lift", "open", "frame", "switch")
 private val LAYS_NO_COLOUR = setOf("media:wet:Water", "media:wet:Wet paper", "media:wet:Thirsty", "media:wet:Edge softener")
 
 /**
@@ -101,7 +103,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     private val cases: List<Pair<String, (BrushPreset) -> Unit>> = listOf(
         "history" to ::history, "midUndo" to ::midUndo, "layers" to ::layers, "pause" to ::paused, "resize" to ::resize,
-        "memory" to ::memory, "lift" to ::lift, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "erase" to ::erase, "reopen" to ::reopen)
+        "memory" to ::memory, "lift" to ::lift, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "erase" to ::erase, "reopen" to ::reopen,
+        "open" to ::openShort, "frame" to ::frameShort, "switch" to ::switched)
 
     // ── the cases ──
 
@@ -393,6 +396,94 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         painted("reopen: a stroke on it", back, a)
         only("reopen: a stroke on it", back, a, on)
         undo(); same("reopen: undone", back, picture())
+    }
+
+    /** Opens [c] on the canvas: null when it opened, else the words it was refused with. Silence is a problem of its own. */
+    private fun open(what: String, c: JbContents, seconds: Long = 120): String? {
+        val done = CountDownLatch(1); var why: String? = null
+        onUi { canvas.load(c, { why = it; done.countDown() }) { done.countDown() } }
+        if (!done.await(seconds, TimeUnit.SECONDS)) throw Stop("$what: the drawing neither opened nor was refused in $seconds seconds")
+        return why
+    }
+
+    /**
+     * Graphics memory runs short while a drawing opens. One tile refused: the spare tiles are given back and it opens whole.
+     * Every tile refused: it is said in words and the canvas is empty, never part of a drawing; it opens whole afterwards.
+     */
+    private fun openShort(b: BrushPreset) {
+        fresh(b); stroke(b, 0); stroke(b, 1)
+        val saved = contents(); val shown = look(saved)
+        for (n in listOf(0, 3)) try {
+            onUi { canvas.benchFailLayerTile(n) }
+            val why = try { open("tile $n refused once", saved, 20) } finally { onUi { canvas.benchFailLayerTile(-1) } }
+            if (why != null) problems += "open: one refused tile ($n) ended it: $why"
+            same("open: tile $n refused once", shown, picture())
+        } catch (e: Stop) { problems += "open: ${e.message}" }
+        try {
+            onUi { canvas.benchFailLayerTile(2, 100_000) }
+            val why = try { open("no memory at all", saved, 20) } finally { onUi { canvas.benchFailLayerTile(-1) } }
+            notes.put("openRefused", why ?: "not refused")
+            if (why == null) problems += "open: said to be open with no memory for it"
+        } catch (e: Stop) { problems += "open: ${e.message}" }
+        same("open: no memory at all, so an empty canvas", emptyMap(), picture())
+        canvas.benchErrors.clear()   // the faults asked for
+        open("afterwards", saved)?.let { problems += "open: afterwards refused: $it" }
+        same("open: afterwards", shown, picture())
+        val d = depth(); stroke(b, 2); painted("open: a stroke on it", shown, picture())
+        presses("open", 1, back(d)); same("open: undone", shown, picture())
+    }
+
+    /** The same while a frame with this paint on it is duplicated: one refusal is got over; no memory: words, nothing changed. */
+    private fun frameShort(b: BrushPreset) {
+        fresh(b)
+        val s = ((w * 0.7f).toInt() / 8) * 8
+        val rect = RectPx((w.toInt() - s) / 2, h.toInt() / 5, s, s)
+        var id = 0
+        onUi { canvas.editBoards { d -> BoardDocumentOps.createAnimation(d, "Hunt frames", rect, { "hf-${++id}" }) } }
+        fun board() = state().doc?.boards?.firstOrNull { it.name == "Hunt frames" } ?: throw Stop("no board: ${refused.toList()}")
+        val which = board().id
+        stroke(b, 0)
+        fun copy() = onUi { canvas.editBoards { d -> RegionDocumentOps.addFrame(d, which, NewFrame.DUPLICATE, { "hf-${++id}" }) } }
+        val before = picture(); val frames = board().frames.size
+        for (n in listOf(0, 2)) {
+            val d = depth(); refused.clear()
+            onUi { canvas.benchFailLayerTile(n) }; copy(); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
+            if (board().frames.size != frames + 1) problems += "frame: one refused tile ($n) and no frame was made (said: ${refused.toList()})"
+            else {
+                if (picture().size <= before.size) problems += "frame: the copy after a refused tile ($n) is empty"
+                presses("frame", 1, back(d))
+            }
+            same("frame: undone after tile $n", before, picture())
+        }
+        val d = depth(); refused.clear()
+        onUi { canvas.benchFailLayerTile(1, 100_000) }; copy(); fence(); onUi { canvas.benchFailLayerTile(-1) }; fence()
+        if (board().frames.size != frames) problems += "frame: a frame was made with no memory for it"
+        if (refused.isEmpty()) problems += "frame: no memory, and nothing was said"
+        refused.filter { "stroke" in it || "GL error" in it || "bench" in it }.forEach { problems += "frame: not words for an artist: $it" }
+        if (depth() != d) problems += "frame: a refused frame left ${depth() - d} steps"
+        same("frame: refused", before, picture())
+        canvas.benchErrors.clear()   // the faults asked for
+        refused.clear(); copy(); fence()
+        if (board().frames.size != frames + 1) problems += "frame: no frame afterwards (said: ${refused.toList()})"
+    }
+
+    /** Another drawing opens with the pen down on wet paint: the new drawing is exactly itself, and is painted on as usual. */
+    private fun switched(b: BrushPreset) {
+        fresh(b); stroke(b, 2)
+        val saved = contents(); val shown = look(saved)
+        for (i in 0..1) {
+            fresh(b)
+            val done = CountDownLatch(1); var why: String? = null
+            stroke(b, i, long = true, mid = { canvas.load(saved, { why = it; done.countDown() }) { done.countDown() } })
+            if (!done.await(60, TimeUnit.SECONDS)) throw Stop("the drawing did not open under the pen")
+            why?.let { throw Stop("open refused: $it") }
+            val now = picture(after = 500)
+            notes.put("switch$i", "depth ${depth()}, ${differ(shown, now).size} tiles other")
+            // What that pen still paints may be a stroke of its own on the new drawing, but Undo then takes it back.
+            back(0); same("switch: the drawing opened under the pen", shown, picture())
+        }
+        val d = depth(); stroke(b, 1); painted("switch: a stroke on it", shown, picture())
+        presses("switch", 1, back(d)); same("switch: undone", shown, picture())
     }
 
     // ── what a person does ──

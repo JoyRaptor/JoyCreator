@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicLong;
  *   <li><b>Pipelined mode</b> — raw FadCam fMP4 has no index, so the platform extractor can't
  *   seek it: one sequential decode, but the band DSP runs on the worker pool in double-buffered
  *   batches so filtering overlaps decoding instead of serializing with it.</li>
- *   <li>If a validated <b>remuxed copy</b> of a file source exists (FragmentedMp4Remuxer output
+ *   <li>If a validated <b>remuxed copy</b> of a file source exists (FlatCopies output
  *   is atomically renamed only after validation), decode THAT — same audio stream, but seekable,
  *   which upgrades raw recordings to chunked mode. Cache keys stay on the ORIGINAL uri.</li>
  *   <li>Inner loop: bulk {@code ShortBuffer.get(short[])} instead of per-sample gets, and
@@ -189,8 +189,8 @@ public class BandWaveformExtractor {
             if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
                 File src = new File(uri.getPath());
                 if (src.isFile()) {
-                    File remuxed = new com.fadcam.playback.FragmentedMp4Remuxer(context)
-                            .getRemuxedFile(src);
+                    File remuxed = new cc.joycreator.film.FlatCopies(context)
+                            .place(src);
                     if (remuxed.isFile() && remuxed.length() > 0) {
                         FLog.d(TAG, "Band extraction decoding from remuxed copy: "
                                 + remuxed.getName());

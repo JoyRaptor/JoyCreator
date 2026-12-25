@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.media.OldTakeTimes;
-import com.fadcam.playback.FragmentedMp4Remuxer;
+import cc.joycreator.film.FlatCopies;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -101,11 +101,11 @@ public final class OldRecordings {
                 FLog.e(TAG, "an old recording could not be read", e);
                 end = FixedCopy.End.FAILED;
             }
-            final FragmentedMp4Remuxer ready = new FragmentedMp4Remuxer(app);
+            final FlatCopies ready = new FlatCopies(app);
             if (end == FixedCopy.End.DONE && !closed) {
                 main.post(() -> { if (!closed) studio.working(100); });
                 try {       // the preview jumps about in a version of it made for that, as with every recording of ours
-                    ready.remuxSync(to);
+                    ready.make(to);
                 } catch (RuntimeException | LinkageError e) {
                     FLog.w(TAG, "the copy plays as it is", e);
                 }
@@ -116,7 +116,7 @@ public final class OldRecordings {
                 if (!closed) studio.working(-1);
                 boolean plays = how == FixedCopy.End.DONE && !closed && studio.swap(film, Uri.fromFile(to));
                 if (how == FixedCopy.End.DONE && !plays) {      // the clip or the editor is gone: so goes the copy
-                    ready.getRemuxedFile(to).delete();
+                    ready.place(to).delete();
                     to.delete();
                 }
                 if (!closed && (how == FixedCopy.End.NO_ROOM || how == FixedCopy.End.FAILED)) studio.failed(how == FixedCopy.End.NO_ROOM);

@@ -142,7 +142,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * auto-advances clip→clip and sticks (the regression F1 exposed). Lazily created.
      */
     @Nullable
-    private com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory fmp4SourceFactory;
+    private cc.joycreator.film.RawFilm fmp4SourceFactory;
 
     // ── Manual trim bounds (replaces ClippingConfiguration) ──────────
     private long trimStartMs = 0;
@@ -1454,11 +1454,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
         try {
             if (fmp4SourceFactory == null) {
                 fmp4SourceFactory =
-                        new com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory(context);
+                        new cc.joycreator.film.RawFilm(context);
             }
-            if (fmp4SourceFactory.isFragmentedMp4(resolvedUri)) {
+            if (fmp4SourceFactory.inPieces(resolvedUri)) {
                 androidx.media3.exoplayer.source.MediaSource src =
-                        fmp4SourceFactory.createMediaSource(mediaItem);
+                        fmp4SourceFactory.source(mediaItem);
                 // AUD-1c: the clip's clean-up copy, when it has one, in place of the file's own sound
                 player.setMediaSource(com.fadcam.ui.faditor.audio.CleanSoundSource.withCleanSound(
                         context, src, mediaItem, clip), startAbsMs);

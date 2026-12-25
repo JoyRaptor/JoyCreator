@@ -1,4 +1,4 @@
-package com.fadcam.playback;
+package cc.joycreator.film;
 
 import android.content.Context;
 import android.net.Uri;
@@ -25,14 +25,14 @@ public final class OldFilmLength {
     /** Null when the film is not one of those (not in fragments, or measured right all along). Reads the file: not on main. */
     @Nullable
     public static OldFilmLength of(@NonNull Context context, @Nullable File file, @NonNull Uri uri) throws InterruptedIOException {
-        FragmentedMp4IndexCache cache = FragmentedMp4IndexCache.get(context);
-        FragmentedMp4IndexBuilder.FragmentIndex index = file != null ? cache.of(file) : cache.of(context, uri);
+        PieceShelf cache = PieceShelf.get(context);
+        FilmPieces index = file != null ? cache.of(file) : cache.of(context, uri);
         return index == null ? null : from(index);
     }
 
     @Nullable
-    static OldFilmLength from(@NonNull FragmentedMp4IndexBuilder.FragmentIndex index) {
-        if (!index.isSeekable || !index.complete) return null;
+    static OldFilmLength from(@NonNull FilmPieces index) {
+        if (index.count == 0 || !index.complete) return null;
         long old = index.oldDurationUs / 1000, real = index.durationUs / 1000;
         return real - old > 500 ? new OldFilmLength(old, real) : null;   // Studio let half a second pass
     }

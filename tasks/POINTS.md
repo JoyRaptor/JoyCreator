@@ -38,7 +38,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | **Total** | **304** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -1198,3 +1198,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-checks: BRD-col closed (-1): the side column moves to the board's right, or just past the tool strip, without moving the page. Also fixed, test first: two fingers starting on a board button now move the page, and a palm no longer cancels the pen's drag
 - 2026-12-24 JB-sel1 and JB-sel2 found walking the journeys and the Note 9 looks: +4
 - 2026-12-24 JB-sel1 withdrawn: my test fault, not the app (its pen never arrived; the finger fallback selects by design): -2
+- 2026-12-24 Music looks in Studio after a jump: bar, beat and travel now come from the whole sound, so the preview stands where the film does (Disco Ocean's floor, Record Hop's disc). Found and fixed the same day, no points moved. Emulator `manylooks` 3/3 (12 of 20 looks filmed; the rest are too slow for the emulator), Studio suite 445/0

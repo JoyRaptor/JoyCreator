@@ -39,6 +39,29 @@ public final class TransitionIndex {
         }
     }
 
+    /** The clips either side of {@code seam} became one: what joined them is gone, everything after moves down one. */
+    public static void closeSeam(@NonNull List<Transition> transitions, int seam) {
+        transitions.removeIf(t -> t.clipIndex == seam);
+        for (Transition t : transitions) if (t.clipIndex > seam) t.clipIndex--;
+    }
+
+    /** The clip at {@code from} went to {@code to}: a transition stays between its two clips, and goes when they part. */
+    public static void afterMove(@NonNull List<Transition> transitions, int from, int to) {
+        for (int i = transitions.size() - 1; i >= 0; i--) {
+            Transition t = transitions.get(i);
+            int left = moved(t.clipIndex, from, to);
+            if (moved(t.clipIndex + 1, from, to) != left + 1) transitions.remove(i);
+            else t.clipIndex = left;
+        }
+    }
+
+    private static int moved(int index, int from, int to) {
+        if (index == from) return to;
+        if (from < index && index <= to) return index - 1;
+        if (to <= index && index < from) return index + 1;
+        return index;
+    }
+
     /** A clip was inserted at {@code insertIndex}: renumber everything from there up one. */
     public static void shiftAfterInsert(@NonNull List<Transition> transitions, int insertIndex) {
         for (Transition t : transitions) {

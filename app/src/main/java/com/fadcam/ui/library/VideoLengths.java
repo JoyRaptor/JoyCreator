@@ -3,6 +3,9 @@ package com.fadcam.ui.library;
 import android.content.Context;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.system.Os;
+import android.system.OsConstants;
+import android.system.StructStat;
 
 import androidx.annotation.NonNull;
 
@@ -64,19 +67,28 @@ public final class VideoLengths {
      */
     static boolean read(@NonNull Context c, @NonNull List<LibraryItem> items, @NonNull BooleanSupplier wanted) {
         VideoIndexRepository repo = repo(c);
-        long now = System.currentTimeMillis();
         boolean learned = false;
-        for (LibraryItem it : items) {
-            if (!wanted.getAsBoolean()) break;
-            Tried t = it.uri == null ? null : TRIED.get(it.uri);
-            boolean tried = t != null && t.size == it.size;
-            if (!VideoLengthRule.shouldMeasure(it.isVideo(), it.uri, it.durationMs, it.modified, now, tried)) continue;
-            if (known(repo, it) > 0) continue;   // saved meanwhile (the classic list measured it)
-            long ms = probe(c, Uri.parse(it.uri));
-            TRIED.put(it.uri, new Tried(it.size, ms));
-            if (ms > 0) {
-                learned = true;
-                if (repo != null) repo.persistDurationToDb(it.uri, ms);
+        // Cards that show nothing first; then those whose saved length nobody knows the origin of.
+        for (boolean silent : new boolean[]{true, false}) {
+            for (LibraryItem it : items) {
+                if (!wanted.getAsBoolean()) return learned;
+                Tried t = it.uri == null ? null : TRIED.get(it.uri);
+                boolean tried = t != null && t.size == it.size;
+                boolean sure = it.durationMs > 0 || it.uri != null && repo != null && repo.isDurationOf(it.uri, it.size, it.modified);
+                long now = System.currentTimeMillis();
+                if (!VideoLengthRule.shouldMeasure(it.isVideo(), it.uri, sure, it.modified, now, tried)) continue;
+                long before = known(repo, it);
+                if (before <= 0 != silent) continue;
+                long ms = VideoLengthRule.measure(new OnPhone(c, Uri.parse(it.uri)), it.size, now);
+                if (ms == VideoLengthRule.NOT_YET || ms == VideoLengthRule.LIST_BEHIND) {
+                    FLog.i(TAG, "still changing, not measured: " + it.name);
+                    if (repo != null && ms == VideoLengthRule.LIST_BEHIND) repo.invalidateIndex();
+                    continue;
+                }
+                TRIED.put(it.uri, new Tried(it.size, ms));
+                if (ms <= 0) continue;
+                learned |= ms != before;
+                if (repo != null) repo.persistDurationToDb(it.uri, ms, it.size, it.modified);
             }
         }
         return learned;
@@ -86,8 +98,44 @@ public final class VideoLengths {
         Tried t = TRIED.get(it.uri);
         if (t != null && t.size == it.size && t.ms > 0) return t.ms;
         if (repo == null) return -1L;
-        long saved = repo.getCachedDuration(it.uri);
-        return saved > 0 ? saved : -1L;
+        return repo.getCachedDuration(it.uri, it.size, it.modified);
+    }
+
+    /** A film as the phone's storage knows it this moment. */
+    private static final class OnPhone implements VideoLengthRule.Film {
+        private final Context c;
+        private final Uri uri;
+        OnPhone(Context c, Uri uri) { this.c = c; this.uri = uri; }
+
+        @Override public long size() {
+            StructStat s = stat();
+            return s == null ? -1L : s.st_size;
+        }
+
+        @Override public long modified() {
+            StructStat s = stat();
+            return s == null ? -1L : s.st_mtime * 1000L;
+        }
+
+        @Override public long probe() { return VideoLengths.probe(c, uri); }
+
+        /** Null when it is no plain file here (an online folder), or gone. */
+        private StructStat stat() {
+            try {
+                StructStat s;
+                if ("file".equals(uri.getScheme())) {
+                    s = Os.stat(uri.getPath());
+                } else {
+                    try (ParcelFileDescriptor pfd = c.getContentResolver().openFileDescriptor(uri, "r")) {
+                        if (pfd == null) return null;
+                        s = Os.fstat(pfd.getFileDescriptor());
+                    }
+                }
+                return OsConstants.S_ISREG(s.st_mode) ? s : null;
+            } catch (Exception e) {
+                return null;
+            }
+        }
     }
 
     private static VideoIndexRepository repo(@NonNull Context c) {

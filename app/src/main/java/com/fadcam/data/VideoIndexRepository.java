@@ -12,6 +12,7 @@ import com.fadcam.Utils;
 import com.fadcam.data.dao.VideoIndexDao;
 import com.fadcam.data.entity.VideoIndexEntity;
 import com.fadcam.ui.VideoItem;
+import com.fadcam.ui.library.VideoLengthRule;
 import com.fadcam.utils.RecordingStoragePaths;
 
 import java.util.ArrayList;
@@ -45,8 +46,15 @@ public final class VideoIndexRepository {
     /** Small changes, one after the other, off the main thread. */
     private final ExecutorService later = Executors.newSingleThreadExecutor();
     private final AtomicBoolean stale = new AtomicBoolean();
-    private final Map<String, Long> lengths = new ConcurrentHashMap<>();
+    private final Map<String, Length> lengths = new ConcurrentHashMap<>();
     private volatile int count;
+
+    /** A measured length, and what it was measured of. */
+    private static final class Length {
+        final long ms;
+        final String of;
+        Length(long ms, String of) { this.ms = ms; this.of = of; }
+    }
 
     private VideoIndexRepository(Context context) {
         app = context.getApplicationContext();
@@ -107,9 +115,9 @@ public final class VideoIndexRepository {
 
     private List<VideoItem> list() {
         List<VideoItem> out = new ArrayList<>();
-        Map<String, Long> known = new HashMap<>();
+        Map<String, Length> known = new HashMap<>();
         for (VideoIndexEntity e : rows.getAllNewestFirst()) {
-            if (e.durationResolved && e.durationMs > 0) known.put(e.uriString, e.durationMs);
+            if (e.durationResolved && e.durationMs > 0) known.put(e.uriString, new Length(e.durationMs, e.durationOf));
             VideoItem v = new VideoItem(Uri.parse(e.uriString), e.displayName, e.fileSize, e.lastModified,
                     one(e.category, VideoItem.Category.UNKNOWN), one(e.mediaType, VideoItem.MediaType.VIDEO),
                     one(e.shotSubtype, VideoItem.ShotSubtype.UNKNOWN), one(e.cameraSubtype, VideoItem.CameraSubtype.UNKNOWN),
@@ -142,8 +150,20 @@ public final class VideoIndexRepository {
 
     /** From anywhere: how long a film is in milliseconds, or -1 when nobody has measured it yet. */
     public long getCachedDuration(@NonNull String uri) {
-        Long ms = lengths.get(uri);
-        return ms != null ? ms : -1;
+        Length l = lengths.get(uri);
+        return l != null ? l.ms : -1;
+    }
+
+    /** The same for a film of this size and date: -1 too when the length is that of an earlier state of it. */
+    public long getCachedDuration(@NonNull String uri, long size, long modified) {
+        Length l = lengths.get(uri);
+        return l == null ? -1 : VideoLengthRule.shown(l.ms, l.of, size, modified);
+    }
+
+    /** Whether the length kept is certainly that of the film at this size and date. */
+    public boolean isDurationOf(@NonNull String uri, long size, long modified) {
+        Length l = lengths.get(uri);
+        return l != null && VideoLengthRule.sure(l.ms, l.of, size, modified);
     }
 
     // ---- changing; all from anywhere
@@ -156,11 +176,18 @@ public final class VideoIndexRepository {
 
     public boolean isIndexInvalidated() { return stale.get(); }
 
-    /** Keeps a measured length: measuring opens the film and is slow. */
-    public void persistDurationToDb(@NonNull String uri, long ms) {
+    /** Keeps a length nobody can say what it was measured of: it is shown, and the Library measures the film once more. */
+    public void persistDurationToDb(@NonNull String uri, long ms) { keep(uri, ms, null); }
+
+    /** Keeps a measured length: measuring opens the film and is slow. Size and date are the film's when it was measured. */
+    public void persistDurationToDb(@NonNull String uri, long ms, long size, long modified) {
+        keep(uri, ms, VideoLengthRule.of(size, modified));
+    }
+
+    private void keep(String uri, long ms, String of) {
         if (ms <= 0) return;
-        lengths.put(uri, ms);
-        later.execute(() -> quietly(() -> rows.updateDuration(uri, ms)));
+        lengths.put(uri, new Length(ms, of));
+        later.execute(() -> quietly(() -> rows.updateDuration(uri, ms, of)));
     }
 
     public void removeFromIndex(@NonNull String uri) { removeFromIndex(Collections.singletonList(uri)); }

@@ -15,13 +15,56 @@ public final class VideoLengthRule {
     private VideoLengthRule() {}
 
     /**
+     * @param sure          its length is known, and of the film as it is now
      * @param triedThisSize this file, at this exact size, was already measured this run (whether or not it
      *                      gave an answer): a file FFprobe cannot read is not tried again until it changes
      */
-    public static boolean shouldMeasure(boolean isVideo, String uri, long durationMs, long modified, long now,
+    public static boolean shouldMeasure(boolean isVideo, String uri, boolean sure, long modified, long now,
                                  boolean triedThisSize) {
-        if (!isVideo || uri == null || uri.isEmpty() || durationMs > 0 || triedThisSize) return false;
+        if (!isVideo || uri == null || uri.isEmpty() || sure || triedThisSize) return false;
         return now - modified >= STILL_WRITING_MS;
+    }
+
+    /** The film itself, not what a list said of it: the list is not renewed while something is being filmed. */
+    public interface Film {
+        /** Bytes and time of the last change as they are now; -1 when the phone cannot tell. */
+        long size();
+        long modified();
+        /** Its length in milliseconds, -1 when it cannot be read. Slow. */
+        long probe();
+    }
+
+    /** The film is still changing: measured at a later visit. */
+    public static final long NOT_YET = -2L;
+    /** The film is no longer as the list has it: the list has to look first. */
+    public static final long LIST_BEHIND = -3L;
+
+    /** Measures a film, unless it changed a moment ago, is not the one the list knows, or changes meanwhile. */
+    public static long measure(Film f, long listSize, long now) {
+        long size = f.size(), modified = f.modified();
+        if (modified > 0 && now - modified < STILL_WRITING_MS) return NOT_YET;
+        if (size > 0 && listSize > 0 && size != listSize) return LIST_BEHIND;
+        long ms = f.probe();
+        return f.size() != size || f.modified() != modified ? NOT_YET : ms;
+    }
+
+    private static final String OF = "length of ";
+
+    /** What a saved length was measured of. Kept beside it: a length without it, or of another state, is measured again. */
+    public static String of(long size, long modified) { return OF + size + ' ' + modified; }
+
+    /** The saved length belongs to the film as it is now. */
+    public static boolean sure(long ms, String of, long size, long modified) {
+        return ms > 0 && of(size, modified).equals(of);
+    }
+
+    /**
+     * The saved length a card may show, or -1. One saved before {@link #of} was kept is shown until it has been measured
+     * again; one of an earlier state of the film is not.
+     */
+    public static long shown(long ms, String of, long size, long modified) {
+        if (ms <= 0) return -1L;
+        return of == null || !of.startsWith(OF) || sure(ms, of, size, modified) ? ms : -1L;
     }
 
     /** FFprobe's duration ("12.480000", seconds) in milliseconds; -1 when missing, unreadable or not positive. */

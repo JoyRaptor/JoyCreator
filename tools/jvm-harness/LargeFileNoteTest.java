@@ -6,7 +6,7 @@ import android.view.View;
 import com.fadcam.ui.dialogkit.JoyBanner;
 
 /**
- * Studio's "this is a large file, so it's linked": its button still opens Joybot, it stays its ten seconds, and it waits for
+ * Studio's "this is a large file, so it's linked": its button still opens Joybot, and it waits for
  * "Added": it used to come up behind the question "Transcribe this video?", and "Added" then took its place unread (12-25).
  */
 public class LargeFileNoteTest {
@@ -35,7 +35,7 @@ public class LargeFileNoteTest {
         check("it waits until \"Added\" has been read (one banner at a time)", JoyBanner.press == null && root.after >= JoyBanner.LONG_MS);
         root.later.run();
         check("it says its words", "This is a large file".contentEquals(JoyBanner.words));
-        check("it stays ten seconds", JoyBanner.stays == 10_000L);
+        check("it is a long one", JoyBanner.stays == JoyBanner.LONG_MS);
         check("its button is Ask Joybot", "Ask Joybot".contentEquals(JoyBanner.button));
         check("Joybot is not tapped by the banner itself", bot.taps == 0);
         there[0] = bot;                           // his button is looked for when it is wanted

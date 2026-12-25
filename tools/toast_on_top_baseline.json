@@ -12,7 +12,7 @@
  },
  {
   "kind": "messages",
-  "why": "Android's own Toast in a room: seen above any sheet, only in the old look. FaditorEditorActivity and SpriteSheetEditorActivity also hold one Snackbar each, drawn in the room.",
+  "why": "Android's own Toast in a room: seen above any sheet, only in the old look. SpriteSheetEditorActivity also holds one Snackbar, drawn in the room.",
   "files": {
    "app/src/main/java/cc/joycreator/avatar/AvatarRoomActivity.java": 1,
    "app/src/main/java/cc/joycreator/textlab/TextLabActivity.java": 1,
@@ -21,7 +21,7 @@
    "app/src/main/java/com/fadcam/Utils.java": 2,
    "app/src/main/java/com/fadcam/forensics/ui/ForensicsGalleryFragment.java": 3,
    "app/src/main/java/com/fadcam/ui/RecordsAdapter.java": 4,
-   "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java": 19,
+   "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java": 18,
    "app/src/main/java/com/fadcam/ui/faditor/KeyframeDiamondControl.java": 1,
    "app/src/main/java/com/fadcam/ui/faditor/ai/joybot/ChatSlider.java": 1,
    "app/src/main/java/com/fadcam/ui/faditor/sprite/JoyBrushBoardImportActivity.java": 3,
@@ -35,7 +35,7 @@
   "files": {
    "app/src/main/java/com/fadcam/ui/FaditorMiniFragment.java": 1,
    "app/src/main/java/com/fadcam/ui/faditor/FilterBottomSheet.java": 1,
-   "app/src/main/java/com/fadcam/ui/library/LibraryFragment.java": 2,
+   "app/src/main/java/com/fadcam/ui/library/LibraryFragment.java": 1,
    "app/src/main/java/com/fadcam/ui/library/StoryBoardActivity.java": 2
   }
  },

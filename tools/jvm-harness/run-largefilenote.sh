@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Studio's banner for a film too big to copy: its button, its ten seconds. Plain javac, no Gradle.
+# Studio's banner for a film too big to copy: its button, and that it waits for "Added". Plain javac, no Gradle.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 OUT=$(mktemp -d)

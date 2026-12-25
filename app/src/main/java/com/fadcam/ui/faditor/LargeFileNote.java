@@ -6,6 +6,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 
 import com.fadcam.ui.dialogkit.JoyBanner;
+import com.fadcam.ui.dialogkit.JoyToast;
 
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -18,9 +19,6 @@ import java.util.function.Supplier;
  * from the moment the film is taken in until "Added" is said: a question can come between the two, and behind it nobody could read this.
  */
 final class LargeFileNote {
-
-    /** It is a whole thought, and a choice. */
-    static final long STAYS_MS = 10_000L;
 
     /** Link and size of each large film taken in and not yet said to be added. One that never gets into the project is never spoken of. */
     private final Map<String, Long> held = new LinkedHashMap<>();
@@ -54,12 +52,12 @@ final class LargeFileNote {
         // The second button's place, for its line of its own: beside so many words the button would cut off their end.
         root.postDelayed(() -> {
             if (a.isFinishing() || a.isDestroyed()) return;     // Studio was left meanwhile; the banner belongs to its window alone
-            JoyBanner.show(a, words, JoyBanner.Kind.INFO, STAYS_MS, null, null, "Ask Joybot", () -> {
+            JoyToast.makeText(a, words, JoyToast.LENGTH_LONG).action2("Ask Joybot", () -> {
                 if (asked[0]) return;             // it can still be tapped as it fades, and a second tap would close his chat
                 asked[0] = true;
                 View bot = joybot.get();
                 if (bot != null) bot.performClick();
-            }, 0f);
+            }).show();
         }, JoyBanner.LONG_MS);
     }
 }

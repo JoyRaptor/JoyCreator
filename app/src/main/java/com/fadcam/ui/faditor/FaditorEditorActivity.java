@@ -782,6 +782,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     // ── Multi-segment state ──────────────────────────────────────────
     /** Index of the currently selected clip/segment in the timeline. */
     private int selectedClipIndex = 0;
+    /** The clip that number stood for when it was chosen: put another in front, and the same number is another clip. */
+    @Nullable private String selectedClipId;
     private boolean transitionPlaybackActive = false;
     private long transitionPlaybackStartPositionMs = 0;
     private long transitionPlaybackDurationMs = 0;
@@ -1721,6 +1723,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return project.getTimeline().getVideoTrackDurationMs();
     }
 
+    /** The clip at {@code index} is the selected one, and the preview is on it or being put there by the caller. */
+    private void nowSelected(int index) {
+        selectedClipIndex = index;
+        Clip clip = getSelectedClip();
+        selectedClipId = clip == null ? null : clip.getId();
+    }
+
     /**
      * Select a segment by index, update the timeline and toolbar.
      *
@@ -1745,9 +1754,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (index >= count) return;
         
         // Track if this is a reselection of the same segment
-        boolean isReselection = (index == selectedClipIndex);
+        boolean isReselection = index == selectedClipIndex
+                && project.getTimeline().getClip(index).getId().equals(selectedClipId);
         
-        selectedClipIndex = index;
+        nowSelected(index);
         Clip clip = getSelectedClip();
 
         // Tell the VIEW its new selection BEFORE anything reads or writes segment data
@@ -1812,6 +1822,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     playerManager.seekTo(sourcePositionMs - clip.getInPointMs());
                     updateCurrentTimeDisplay(sourcePositionMs - clip.getInPointMs());
                 }
+                showSelected();   // the film may have changed too: a clip deleted in front of this one stayed on the timeline
                 return;
             }
 
@@ -1865,13 +1876,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             updateCurrentTimeDisplay(seekPositionMs);
         }
 
-        refreshTotalTimeDisplay();
-
         FLog.d(TAG, "Selected segment " + index + "/" + count
                 + " id=" + clip.getId()
                 + " in=" + clip.getInPointMs() + " out=" + clip.getOutPointMs()
                 + " isReselection=" + isReselection);
-    
+        showSelected();
+    }
+
+    /** The timeline, the total and an open transcript show the film and the clip selected in it. */
+    private void showSelected() {
+        refreshTotalTimeDisplay();
         // Update segment overview
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
         refreshCaptionKeyframeDrawer();
@@ -3284,7 +3298,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         int at = Math.max(0, cc.joycreator.angles.AngleStrip.indexAt(tl, head));
         Clip home = tl.getClip(at);
         long local = PreviewClock.mediaSpan(home.getSpeedMultiplier(), Math.max(0, head - tl.getClipStartMs(at)));
-        selectedClipIndex = at;
+        nowSelected(at);
         editorTimeline.setTimeline(tl, at);
         editorTimeline.setTransitions(tl.getTransitions());
         editorTimeline.setPlayheadPositionMs(head);
@@ -4721,7 +4735,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 pendingClipSwapAfterDrag = false;
                 if (segmentAtPlayhead >= 0
                         && (segmentAtPlayhead != selectedClipIndex || crossedDuringDrag)) {
-                    selectedClipIndex = segmentAtPlayhead;
+                    nowSelected(segmentAtPlayhead);
                     editorTimeline.setSelectedIndex(segmentAtPlayhead);
                     Clip clip = tl.getClip(segmentAtPlayhead);
                     if (clip != null) {
@@ -8708,7 +8722,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Timeline timeline = project.getTimeline();
         if (newIndex < 0 || newIndex >= timeline.getClipCount()) return false;
         if (newIndex == selectedClipIndex) return false;
-        selectedClipIndex = newIndex;
+        nowSelected(newIndex);
         editorTimeline.setSelectedIndex(newIndex);
         return true;
     }
@@ -9678,6 +9692,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void initTimeline() {
+        nowSelected(selectedClipIndex);
         Clip clip = getSelectedClip();
         editorTimeline.setTrimFromClip(clip);
         editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
@@ -17911,7 +17926,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
 
         Timeline timeline = project.getTimeline();
-        selectedClipIndex = nextIndex;
+        nowSelected(nextIndex);
         Clip nextClip = getSelectedClip();
         editorTimeline.setTimeline(timeline, selectedClipIndex);
         editorTimeline.setTrimFromClip(nextClip);
@@ -20167,6 +20182,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         Clip clip = getSelectedClip();
         if (clip == null) return;
+        selectedClipId = clip.getId();
 
         // ⚠ An undo can change master-clip MEMBERSHIP (M12's spine⇄layer move is the first
         // action that does so through a bare LambdaAction), which leaves the gapless playlist
@@ -51422,7 +51438,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(new EditActions.SplitClipAction(timeline, seg, clip,
                 timeline.getClip(splitIndex), timeline.getClip(splitIndex + 1), transitionsBeforeSplit));
         undoManager.mergeNextIntoTop();
-        selectedClipIndex = splitIndex + 1;
+        nowSelected(splitIndex + 1);
         editorTimeline.setTimeline(timeline, selectedClipIndex);
         editorTimeline.setTrimFromClip(timeline.getClip(selectedClipIndex));
         editorTimeline.setTransitions(timeline.getTransitions());
@@ -60177,7 +60193,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 playheadIdx = selectedClipIndex;
                 clip = cutTl.getClip(playheadIdx);
             } else {
-                selectedClipIndex = playheadIdx;
+                nowSelected(playheadIdx);
             }
 
             pauseOnPicture();
@@ -60254,6 +60270,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 }
             }
 
+            nowSelected(selectedClipIndex);   // its first half is still the clip in the preview: nothing to load
             selectSegment(selectedClipIndex);
             syncTimelineOverlays();
             editorTimeline.invalidate();

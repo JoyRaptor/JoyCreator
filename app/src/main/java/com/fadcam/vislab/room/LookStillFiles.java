@@ -11,7 +11,6 @@ import com.fadcam.FLog;
 import com.fadcam.ui.library.LibraryPreviewPlan;
 
 import java.io.File;
-import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -48,15 +47,12 @@ final class LookStillFiles {
         File f = file(c, json, w, h);
         File dir = f.getParentFile();
         if (dir == null || (!dir.isDirectory() && !dir.mkdirs())) return;
-        File part = new File(dir, f.getName() + ".part");
-        try (FileOutputStream out = new FileOutputStream(part)) {
-            b.compress(Bitmap.CompressFormat.WEBP, 90, out);
+        try {
+            com.fadcam.joyfolder.android.WholePicture.write(b, Bitmap.CompressFormat.WEBP, 90, f);   // (a cut one was shown for that look from then on)
         } catch (java.io.IOException e) {
             FLog.w("LookStillFiles", "not kept: " + e.getMessage());
-            part.delete();
             return;
         }
-        if (!part.renameTo(f)) part.delete();
         File[] all = dir.listFiles();
         if (all == null) return;
         List<LibraryPreviewPlan.Entry> have = new ArrayList<>();

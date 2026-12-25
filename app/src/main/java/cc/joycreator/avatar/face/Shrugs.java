@@ -51,7 +51,7 @@ public final class Shrugs {
         return !ch.optBoolean("noShrug") && rigs(ch) && !has(ch);
     }
 
-    /** Does a shrug move anything on it (its own shrug, one it would get, or any part's Link on a shrug)? */
+    /** Does a shrug move anything on it (its own shrug, one it would get, or any part's Link or shape on a shrug)? */
     public static boolean drives(JSONObject ch) {
         return has(ch) || canRig(ch) || linksShrug(ch.optJSONObject("root"));
     }
@@ -60,6 +60,8 @@ public final class Shrugs {
         if (n == null) return false;
         JSONArray l = n.optJSONArray("links");
         for (int i = 0; l != null && i < l.length(); i++) if (l.optJSONObject(i) != null && l.optJSONObject(i).optString("sig").startsWith(SHRUG)) return true;
+        JSONArray sh = n.optJSONArray("shapes");
+        for (int i = 0; sh != null && i < sh.length(); i++) if (sh.optJSONObject(i) != null && sh.optJSONObject(i).optString("sig").startsWith(SHRUG)) return true;
         JSONArray k = n.optJSONArray("kids");
         for (int i = 0; k != null && i < k.length(); i++) if (linksShrug(k.optJSONObject(i))) return true;
         return false;

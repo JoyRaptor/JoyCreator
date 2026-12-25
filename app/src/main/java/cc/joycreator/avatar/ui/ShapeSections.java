@@ -48,7 +48,7 @@ final class ShapeSections {
     /** The signals a shape can follow, in the order of {@code R.array.avatar_shape_sig_names} (the pilot's list). */
     static final String[] SIG_KEYS = {"", "mouth", "turnX", "turnY", "roll", "lookX", "lookY", "blinkL", "browL", "breath", "sway", "bounce", "shrug", "shrugL", "shrugR",
             "face.cheekPuff", "face.smile", "face.jaw", "face.mouthWide", "face.pucker", "face.wide", "face.squint", "face.browInner", "face.frown", "face.sneer",
-            "blink", "lidUp", "lidLow", "spin", "always"};
+            "blink", "lidUp", "lidLow", "spin", "always", "rock"};
 
     static boolean applies(CharacterDoc.Node n) {
         return n != null && ("art".equals(n.type) || "group".equals(n.type)) && !n.json.has("limb");

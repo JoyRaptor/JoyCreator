@@ -232,6 +232,36 @@ public final class AvatarRoom {
         return onUi(a -> a.joybotMouthSound(n, sound));
     }
 
+    /** The pins of a part (null: the one in hand, or the only one with pins), what they follow and what they lack. */
+    @NonNull
+    public static String pins(@Nullable String part) throws Refused {
+        return onUi(a -> a.joybotPins(part));
+    }
+
+    /** These pins follow that, one named undo step. */
+    @NonNull
+    public static String pinsFollow(@Nullable String part, @NonNull String pins, @NonNull String what, double percent, @Nullable String toward, boolean bouncy) throws Refused {
+        return onUi(a -> a.joybotPinsFollow(part, pins, what, percent, toward, bouncy));
+    }
+
+    /** One pin's name ("" takes it away), one named undo step. */
+    @NonNull
+    public static String pinName(@Nullable String part, @NonNull String pin, @NonNull String name) throws Refused {
+        return onUi(a -> a.joybotPinName(part, pin, name));
+    }
+
+    /** A new pin at a place in words, one named undo step. */
+    @NonNull
+    public static String pinAdd(@Nullable String part, @NonNull String at, @Nullable String name) throws Refused {
+        return onUi(a -> a.joybotPinAdd(part, at, name));
+    }
+
+    /** What this part is (What is this?), one named undo step. */
+    @NonNull
+    public static String rigPart(@NonNull String layer, @NonNull String is) throws Refused {
+        return onUi(a -> a.joybotRigPart(layer, is));
+    }
+
     private static <T> T onUi(@NonNull Function<AvatarRoomActivity, T> job) throws Refused {
         AvatarRoomActivity a = AvatarRoomActivity.current();
         if (a == null || a.isFinishing()) throw new Refused("The Avatar Studio room isn't open (open_room avatar opens it).");

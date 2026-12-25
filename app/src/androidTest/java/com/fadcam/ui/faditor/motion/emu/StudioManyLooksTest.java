@@ -75,9 +75,9 @@ public final class StudioManyLooksTest {
             }
             heap1 = android.os.Debug.getNativeHeapAllocatedSize();
         }
-        Bitmap none = MotionOrderParityTest.halved(MotionFootageTransitionTest.render(app, bare, 500));
+        Bitmap none = MotionOrderParityTest.halved(film(bare, 500));
         for (int i = 0; i < LOOKS.length; i++) {
-            Bitmap film = MotionOrderParityTest.halved(MotionFootageTransitionTest.render(app, p, i * 1000L + 500));
+            Bitmap film = MotionOrderParityTest.halved(film(p, i * 1000L + 500));
             MotionEmu.save(seen[i], new File(dir, i + "-" + LOOKS[i] + "-preview.png"));
             MotionEmu.save(film, new File(dir, i + "-" + LOOKS[i] + "-film.png"));
             double inFilm = MotionFootageTransitionTest.differs(film, none), inSeen = MotionFootageTransitionTest.differs(seen[i], none);
@@ -93,13 +93,13 @@ public final class StudioManyLooksTest {
     }
 
     @Test public void aSheetATitleCaptionsAndALyricLookAtOneMoment() throws Exception {
-        compare("one-moment", crowded("lyric-flight", null, "boxed", true), crowded(null, null, "boxed", false), 0.05);
+        compare("one-moment", crowded("lyric-flight", null, "boxed", true), crowded(null, null, "boxed", false), 0.03);
     }
 
     /** The look, the title's font and the captions' style are all gone: both sides fall back to the same things. */
     @Test public void goneLooksAndFontsFallBackAlike() throws Exception {
         compare("gone", crowded("no-such-look", "file:/data/local/tmp/no-such-font.ttf", "custom_no_such_style", true),
-                crowded(null, null, "boxed", false), 0.05);
+                crowded(null, null, "boxed", false), 0.03);
     }
 
     private void compare(String name, FaditorProject p, FaditorProject bare, double limit) throws Exception {
@@ -109,16 +109,40 @@ public final class StudioManyLooksTest {
             MotionOrderParityTest.sleepQuietly(1500);
             MotionEmu.ins().runOnMainSync(() -> handlesOff(ed.getWindow().getDecorView()));
         }, new long[1]);
-        Bitmap film = MotionOrderParityTest.halved(MotionFootageTransitionTest.render(app, p, 1000));
-        Bitmap none = MotionOrderParityTest.halved(MotionFootageTransitionTest.render(app, bare, 1000));
+        Bitmap film = MotionOrderParityTest.halved(film(p, 1000));
+        Bitmap none = MotionOrderParityTest.halved(film(bare, 1000));
         MotionEmu.save(seen, new File(dir, name + "-preview.png"));
         MotionEmu.save(film, new File(dir, name + "-film.png"));
         double inFilm = MotionFootageTransitionTest.differs(film, none);
-        double apart = MotionFootageTransitionTest.differs(MotionOrderParityTest.quarter(seen), MotionOrderParityTest.quarter(film));
+        double apart = MotionFootageTransitionTest.differs(filmsOwn(seen, name.equals("gone")), filmsOwn(film, name.equals("gone")));
         String line = name + ": all of it covers " + pct(inFilm) + "% of the film; preview and film " + pct(apart)
                 + "% apart at quarter size, " + pct(MotionFootageTransitionTest.differs(seen, film)) + "% at full size";
         MotionEmu.log("LOOKS " + line);
         assertTrue(line, inFilm > 0.05 && apart < limit);
+    }
+
+    /** Quarter size, each pixel the mean of its own, without the editor's sound meter and its note over a look that is gone. */
+    private static Bitmap filmsOwn(Bitmap from, boolean note) {
+        Bitmap b = from.copy(Bitmap.Config.ARGB_8888, true);
+        int w = b.getWidth(), h = b.getHeight();
+        Canvas c = new Canvas(b);
+        android.graphics.Paint black = new android.graphics.Paint();
+        c.drawRect(0.95f * w, 0, w, 0.23f * h, black);
+        if (note) c.drawRect(0.05f * w, 0.21f * h, 0.62f * w, 0.33f * h, black);
+        return Bitmap.createScaledBitmap(Bitmap.createScaledBitmap(b, w / 2, h / 2, true), w / 4, h / 4, true);
+    }
+
+    /** The film's own frame. The emulator's software encoder gives up now and then: asked again, and only for that. */
+    private Bitmap film(FaditorProject p, long ms) throws Exception {
+        for (int go = 1; ; go++) {
+            try {
+                return MotionFootageTransitionTest.render(app, p, ms);
+            } catch (androidx.media3.transformer.ExportException e) {
+                MotionEmu.log("LOOKS film at " + ms + " ms, go " + go + ": " + e.getErrorCodeName() + " " + e.getCause());
+                if (go == 3 || !(e.getCause() instanceof IllegalStateException)) throw e;
+                Thread.sleep(3000);
+            }
+        }
     }
 
     private static void handlesOff(View v) {

@@ -240,26 +240,15 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
     }
 
     /** The folder's own last room: the phone keeps some for its media writer when an app has none left. */
-    private void fillFolder() throws Exception {
-        io(() -> {
-            byte[] piece = new byte[1 << 20];
-            for (int k = 0; k < 40; k++) {
-                long wrote = 0;
-                try (java.io.OutputStream o = folder().fs.create("TEST_fill_" + k + ".bin")) {
-                    for (; ; wrote += piece.length) o.write(piece);
-                } catch (java.io.IOException full) {
-                    log.append("INFO  the folder took ").append(wrote >> 20).append(" MB more\n");
-                    if (wrote < piece.length * 2L) break;
-                }
-            }
-        });
+    private void fillFolder() {
+        Emu.shell("dd if=/dev/zero of=/sdcard/TEST_fill.bin bs=1048576");
+        Emu.shell("dd if=/dev/zero of=/sdcard/TEST_fill2.bin bs=4096");
+        log.append("INFO  the folder's reserve: ").append(Emu.shell("ls -l /sdcard/TEST_fill.bin /sdcard/TEST_fill2.bin")).append(Emu.shell("df -k /data"));
     }
 
-    private void folderRoomAgain() throws Exception {
-        io(() -> {
-            JoyFs fs = folder().fs;
-            for (JoyFs.Entry e : fs.list("")) if (e.name.startsWith("TEST_fill_")) fs.delete(e.name);
-        });
+    private void folderRoomAgain() {
+        Emu.shell("rm -f /sdcard/TEST_fill.bin");
+        Emu.shell("rm -f /sdcard/TEST_fill2.bin");
     }
 
     private void roomAgain() {
@@ -315,6 +304,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
             check(many[0] == 1 && many[1] == 0, "in one file, with nothing left beside it (" + many[0] + ", " + many[1] + ")");
         } finally {
             roomAgain();
+            folderRoomAgain();
             if (path[0] != null) io(() -> CharacterStore.remove(app, path[0]));
         }
     }

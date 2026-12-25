@@ -131,10 +131,8 @@ public class ImageViewerActivity extends AppCompatActivity {
         if (film != null && sourceVideoUri != null && !TextUtils.isEmpty(getIntent().getStringExtra(EXTRA_MOMENT))) {
             film.setVisibility(View.VISIBLE);
             androidx.appcompat.widget.TooltipCompat.setTooltipText(film, getString(R.string.detect_play_from_here));
-            film.setOnClickListener(v -> startActivity(new android.content.Intent(this, VideoPlayerActivity.class)
-                    .setData(sourceVideoUri)
-                    .putExtra(EXTRA_OPEN_AT_MS, openAtMs)
-                    .addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)));
+            film.setOnClickListener(v -> startActivity(com.fadcam.ui.player.PlayerChoice.film(this, sourceVideoUri)
+                    .putExtra(EXTRA_OPEN_AT_MS, openAtMs)));
         }
         com.fadcam.forensics.ui.view.MomentStrip strip = findViewById(R.id.imageViewerMoment);
         if (strip != null) {

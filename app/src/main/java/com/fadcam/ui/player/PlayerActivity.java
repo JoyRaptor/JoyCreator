@@ -137,6 +137,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private final Runnable hideStartOver = () -> fade(startOver, false);
     private final Runnable hideReadout = () -> fade(readout, false);
 
+    /** Only to look at, such as a film in the Trash: no Joybot, whose edits and moves are for films one keeps. */
+    public static final String EXTRA_ONLY_LOOK = "only_look";
+
     /** Opens the player on a Library card (the card goes with it, for the Library's own actions). */
     public static void open(@NonNull Context c, @NonNull LibraryItem it, @NonNull Uri uri) {
         PlayerSubject.hand(it);
@@ -169,6 +172,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         wave.useJoyColours();
         wave.setPlain(!prefs.isAudioWaveformEnabled());
         joybot = findViewById(R.id.player_joybot);
+        if (getIntent().getBooleanExtra(EXTRA_ONLY_LOOK, false)) joybot.setVisibility(View.GONE);
         ((TextView) findViewById(R.id.player_title)).setText(item.name);
         if (item.isAudio()) PlayerSound.dress(this);   // LIB-v3: a sound plays here too, never Android's chooser
 

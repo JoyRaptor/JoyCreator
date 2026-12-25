@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 291 points**
+**Total open: 294 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
+| Studio | 32 |
 | JoyBrush | 61 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **291** |
+| **Total** | **294** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 123.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 126.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (32)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -73,6 +73,9 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOICE-1 | Recording a voice in Studio, proven on the emulator only: how far the film starts after the voice on a real phone, headphones really pulled out, a real call (`StudioVoiceTakeTest` on the Note 9; its full-phone and killed cases stay on the emulator) | 1 | [STATE](STATE.md) | agent |
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that change within two seconds, each deep inside a long MP3, were up to 2.7 s late: `OpeningTime` (each file is opened as much earlier as it needs) is in, but **did not cure it on the Note 9**: 20 lanes cut while they play for 15 minutes still missed 13.1 s of an hour of lane sound (13.3 before; queue 1504), film start 57 ms, no more memory at the end than at the start, 36 degrees. Next: write down which sound was late and why | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
+| STU-stillwhite | Paused in the held part of a looping still, the preview shows no film (black, so white under Invert) while the export shows the held frame. `MotionOrderParityTest.aStillLoopDrawsTrueOrderInItsRepeat` fails every time on the cloud emulator (80.85 % off) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
+| STU-pip2 | Two pictures-in-picture, paused: the preview can stay in the old layer order, so an effect layer misses what lies under it (`twoPipsDrawInTrueOrder`, 9 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
+| STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
 ## JoyBrush (61)
@@ -1223,3 +1226,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 FR1-index -3: the film index is ours. A folder out of reach no longer empties the list, thousands of films gone at once no longer close the app, and front or back is known by the name when the folder does not say. 4 index tests and 26 recorder tests on the emulator; not on a real phone. FadCam's share 18.0% (126,700 of 704,100 lines)
 - 2026-12-25 other languages (no row; found and closed the same day, card ACC-1): the word check is green again and is itself checked; a language picked in the app reaches every room (only the lobby's screens before, `lang_picked.sh`); right to left, Studio's titles stand in their place, sliders fill the way they slide and the chosen tab is in sight (`rtl_picture.py`); number boxes take 0,5 (`TypedNumberTest`); times follow the phone's 12 or 24 hour clock (`check_clock_times.py`). TitleScreen's freeze on the emulator read to the end: the emulator's pretend graphics chip, 54 s for a picture the Note 9 makes in 1: 0
 - 2026-12-25 STU-shortanim closed: a JoyBrush animation sent as a new film runs at least three seconds (a loop in whole passes, a ping-pong there and back, a once held on its last drawing) and its black film can be drawn out; the drawing no longer goes black while Studio's live preview starts. StudioShortAnimTest fails 3/3 on the old code, passes 3/3 now on the cloud emulator: -1
+- 2026-12-25 new rows STU-stillwhite, STU-pip2, STU-pipmask: preview against film (key `order`), 3 of 29 fail on the emulator, before STU-shortanim too: +3

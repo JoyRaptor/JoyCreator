@@ -72,7 +72,7 @@ final class SpaceLook extends ScrollView {
         np.topMargin = dp(10);
         col.addView(names, np);
 
-        promise = words(c, 12.5f, Studio.ARMED);
+        promise = words(c, 12.5f, Studio.INK_DIM);
         promise.setId(R.id.space_page_promise);
         promise.setGravity(Gravity.CENTER);
         promise.setLineSpacing(0, 1.1f);
@@ -100,7 +100,7 @@ final class SpaceLook extends ScrollView {
 
     void promise(@NonNull CharSequence said, boolean careful) {
         promise.setText(said);
-        promise.setTextColor(careful ? Studio.CAREFUL : Studio.ARMED);
+        promise.setTextColor(careful ? Studio.CAREFUL : Studio.INK_DIM);
     }
 
     void show(@NonNull SpaceParts parts) {

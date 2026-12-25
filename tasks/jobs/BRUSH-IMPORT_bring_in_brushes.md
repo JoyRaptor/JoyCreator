@@ -211,7 +211,7 @@ Every fault below had a test that failed on the code as it was (eight failed on 
 | Imports a set again whose brushes all share one name (past the 40th), or have very long names | came in twice | known |
 | Wants a set gone later | only file by file in the Library | a bin beside the name of an open set: the set goes to Trash, with Undo; its stars and the set come back whole. Not offered on brushes of a Joy pack or ones without a set |
 | Has the drawer open while brushes are taken back | the drawer still offered them | shows what is there now |
-| Types in Find with 900 brushes | the drawer stood still 2 to 3 s (emulator) at the first letter, long enough for the key to count twice | the list is made when the typing rests and the letter counts once; making a list of 950 still takes 0.6 s on the emulator (the Note 9 is being measured) |
+| Types in Find with 900 brushes | the drawer stood still 2 to 3 s (emulator) at the first letter, long enough for the key to count twice | the list is made when the typing rests and the letter counts once; on the Note 9 with 891 brushes (queue 1521, typed twice) no frame took 0.7 s, 99 of 100 under 0.05 s, making the list 0.17 s. The emulator still shows frames of 3 to 4.6 s there, of which the drawer's own steps explain 0.6 s; the rest was not traced |
 | Stops one import and starts another | the stopped one could go on | each has its own Stop |
 
 **Held, nothing to fix:** 5,000 damaged copies of our four sets (bytes changed, pieces missing or doubled, lengths that lie): every one is refused

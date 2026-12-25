@@ -6,7 +6,7 @@ hunt() {
     local log="$OUT/$name-logcat.txt" t=0 r=timeout lc
     adb shell am force-stop "$PKG" >/dev/null 2>&1; adb logcat -G 16M >/dev/null 2>&1; adb logcat -c
     ( command adb logcat -v time JoyBrushPerf:V JoyBrushBench:V JoyBrushMedia:W JoyBrushTiles:W AndroidRuntime:E libc:F DEBUG:F '*:S' > "$log" 2>&1 ) & lc=$!
-    adb shell am start -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench paintHunt --es jb_bench_brushes "$brushes" "$@" >/dev/null
+    adb shell am start -n "$PKG/com.fadcam.joybrush.JoyBrushBenchActivity" --es jb_bench paintHunt --es jb_bench_brushes "\"$brushes\"" "$@" >/dev/null
     while [ $t -lt "${HUNT_S:-2100}" ]; do
         sleep 10; t=$((t + 10))
         grep -q "paintHunt TOTAL" "$log" && { r=done; break; }

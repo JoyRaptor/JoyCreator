@@ -50,7 +50,11 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     private class Stop(why: String) : Exception(why)
 
-    fun start() {
+    fun start() = BenchSurfaceWait({ canvas.surfaceReady && canvas.width != 0 }, { d, step -> ui.postDelayed({ step() }, d) },
+        { SystemClock.uptimeMillis() }, { Log.i(TAG, it) }).await({ ui.postDelayed({ hunt() }, spec.startMs) }) { why ->
+        Log.i(TAG, "paintHunt TOTAL brushes=0 failed=1 ($why)"); onDone() }
+
+    private fun hunt() {
         val brushes = spec.brushes.flatMap { ask ->
             val hits = all.filter { it.engine == ENGINE_MEDIA && (ask == "all" || it.id.startsWith(ask.substringBefore('#'))) }
             val share = ask.substringAfter('#', "").split('/').mapNotNull { it.toIntOrNull() }
@@ -342,6 +346,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         onUi { canvas.symmetryGuide = null; canvas.benchFreshDrawing { made.countDown() } }
         if (!made.await(60, TimeUnit.SECONDS)) throw Stop("no fresh drawing in a minute")
         base(b)
+        if (picture().isEmpty()) throw Stop("the ground stroke painted nothing, so nothing here can be asked (said: ${refused.toList().takeLast(2)})")
         baseDepth = depth()
     }
 

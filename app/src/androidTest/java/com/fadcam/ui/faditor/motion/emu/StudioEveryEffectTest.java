@@ -59,7 +59,9 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class StudioEveryEffectTest {
     private static final int BATCH = 6, CW = 320, CH = 180;
     private static final long SLOT = 1000, AT = 500;
-    private static final double APART = 0.02, OFF = 4;
+    private static final double APART = 0.005, OFF = 4;
+    /** A video or title drawn small lands on other pixels in the preview than in the film: its edges differ a little. */
+    private static final double APART_SMALL = 0.02;
 
     enum On { CLIP, STILL, PIP, PICTURE, TITLE, LAYER }
 
@@ -287,7 +289,7 @@ public final class StudioEveryEffectTest {
 
     private void look(String sheet, List<String> names, FaditorProject p, FaditorProject bare, long[] times) throws Exception {
         int n = times.length;
-        Bitmap[] film = filmed(sheet, p, times), plain = filmed(sheet + " untouched", bare, times), seen = paused(p, times);
+        Bitmap[] film = filmed(sheet, p, times), plain = filmed(sheet + " untouched", bare, times), seen = paused(sheet, names, p, times, film);
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(all);
         for (int i = 0; i < n; i++) {
@@ -302,7 +304,7 @@ public final class StudioEveryEffectTest {
             }
             double apart = MotionFootageTransitionTest.differs(quarter(seen[i]), quarter(film[i])), off = off(seen[i], film[i]);
             double does = off(film[i], plain[i]), shows = off(seen[i], plain[i]);
-            boolean bad = apart > APART || off > OFF;
+            boolean bad = bad(sheet, seen[i], film[i]);
             String line = name + ": apart " + two(apart * 100) + "%, off " + two(off) + "; film changed by " + two(does)
                     + ", preview by " + two(shows) + (does < 0.5 ? " NOTHING" : "") + (bad ? " WRONG" : "");
             MotionEmu.log("EVERY " + line);
@@ -361,7 +363,16 @@ public final class StudioEveryEffectTest {
         return out;
     }
 
-    private Bitmap[] paused(FaditorProject p, long[] times) throws Exception {
+    private static boolean bad(String sheet, Bitmap seen, Bitmap film) {
+        boolean small = sheet.contains("-pip") || sheet.contains("-title");
+        return MotionFootageTransitionTest.differs(quarter(seen), quarter(film)) > (small ? APART_SMALL : APART) || off(seen, film) > OFF;
+    }
+
+    /**
+     * What the paused preview comes to rest on at each moment. Two equal looks may both be old ones while a slow emulator
+     * still draws, so a picture that is not the film's is watched for up to 20 s more; one that comes right is logged as late.
+     */
+    private Bitmap[] paused(String sheet, List<String> names, FaditorProject p, long[] times, Bitmap[] film) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Bitmap[] out = new Bitmap[times.length];
         try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(
@@ -381,6 +392,11 @@ public final class StudioEveryEffectTest {
                     last = now;
                 }
                 if (out[i] == null) out[i] = last;
+                for (int k = 1; k <= 20 && film[i] != null && bad(sheet, out[i], film[i]); k++) {
+                    Thread.sleep(1000);
+                    out[i] = MotionOrderParityTest.halved(onScreen(ed.get()));
+                    if (!bad(sheet, out[i], film[i])) MotionEmu.log("EVERY " + sheet + " " + names.get(i) + ": LATE, right after " + k + " more looks");
+                }
             }
         }
         return out;

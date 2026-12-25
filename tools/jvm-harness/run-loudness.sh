@@ -10,7 +10,7 @@
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 FF="${HARNESS_FFMPEG:-$(command -v ffmpeg)}"
-[ -n "$FF" ] || { echo "no ffmpeg on PATH"; exit 1; }
+[ -n "$FF" ] || { echo "NOT RUN: no ffmpeg on this machine"; exit 77; }
 SDK="${ANDROID_HOME:-$HOME/AppData/Local/Android/Sdk}"
 ANDROID_JAR=$(ls -d "$SDK"/platforms/android-*/android.jar 2>/dev/null | sort -V | tail -1 | sed 's|^/c/|C:/|')
 [ -n "$ANDROID_JAR" ] || { echo "no android.jar under $SDK/platforms"; exit 1; }

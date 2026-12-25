@@ -7,7 +7,9 @@
 #
 # Heavy: each suite compiles part of the app with javac. It takes the machine's build lock
 # (jb-gradle.lock, see tasks/AGENT_START.md) for the whole run and refuses if someone holds it.
-# Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = all pass).
+# Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = none failed).
+# A suite that cannot run here (a program is missing) prints "NOT RUN: <reason>" and exits 77: it is counted by itself,
+# neither passed nor failed. 77 without that line, or the line without 77, counts as what it would otherwise be.
 set -u
 cd "$(dirname "$0")/../.." || exit 1
 
@@ -25,6 +27,8 @@ STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector
 STUDIO_SUITES="$STUDIO_SUITES bundle docdrafts drawercover fontconsolidate mappedshorts oldlookpictures ownfolders projectcover recentslots storageids lookstakein" # forgotten until 12-25: files, covers and folders (own line)
 STUDIO_SUITES="$STUDIO_SUITES crashreport detailsfacts exporttimeleft gadgetmath lobbynote loudness" # forgotten until 12-25: the rest (own line)
 STUDIO_SUITES="$STUDIO_SUITES capturerules libraryrules playerrules trashrules voicerules keyguard motionref" # forgotten until 12-25: tests in folders of their own (own line)
+STUDIO_SUITES="$STUDIO_SUITES gradlewretry" # Gradle is run again after its own known faults, never after a red test (own line)
+STUDIO_SUITES="$STUDIO_SUITES notrun" # a suite that cannot run here is told as that, neither passed nor failed (own line)
 STUDIO_SUITES="$STUDIO_SUITES testlists" # every test script is on a list GitHub runs (own line)
 STUDIO_SUITES="$STUDIO_SUITES timemove playheadclock splitpoint" # P011 move-in-time (TimeMoveControllerTest; had no runner entry since 12-03)
 STUDIO_SUITES="$STUDIO_SUITES presetblob" # P017 saved looks (own line so the list above merges cleanly)
@@ -147,18 +151,22 @@ trap 'rm -f "$LOCK"' EXIT
 
 LOGS=tools/jvm-harness/out-studio-all
 mkdir -p "$LOGS"
-pass=0; fail=0; failed=""
+pass=0; fail=0; failed=""; notrun=0; skipped=""
 for s in $SUITES; do
   script="tools/jvm-harness/run-$s.sh"
   if [ ! -f "$script" ]; then echo "MISSING  $s"; fail=$((fail+1)); failed="$failed $s"; continue; fi
   start=$(date +%s)
-  if bash "$script" > "$LOGS/$s.log" 2>&1; then
+  bash "$script" > "$LOGS/$s.log" 2>&1; rc=$?
+  if [ "$rc" = 0 ]; then
     printf 'PASS     %-16s %3ss\n' "$s" "$(( $(date +%s) - start ))"; pass=$((pass+1))
     grep '^NOT COMPLETE' "$LOGS/$s.log" | sed 's/^/           /'
+  elif [ "$rc" = 77 ] && why=$(grep -m1 '^NOT RUN: ' "$LOGS/$s.log"); then
+    printf 'NOT RUN  %-16s %3ss  %s\n' "$s" "$(( $(date +%s) - start ))" "${why#NOT RUN: }"
+    notrun=$((notrun+1)); skipped="$skipped $s"
   else
     printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$(( $(date +%s) - start ))" "$LOGS/$s.log"
     fail=$((fail+1)); failed="$failed $s"
   fi
 done
-echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}"
+echo "Studio harness: $pass passed, $fail failed${failed:+ ->$failed}${skipped:+, $notrun not run ->$skipped}"
 exit "$fail"

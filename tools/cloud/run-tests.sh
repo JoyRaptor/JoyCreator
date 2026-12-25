@@ -27,10 +27,12 @@ mkdir -p "$LOGS"
 SUM=$OUT/tests-summary.md
 FAILS=$OUT/failures.md
 LIST=$OUT/failing-tests.md
+NOTRUN=$OUT/not-run.md
 JUNIT=$OUT/junit
 rm -rf "$JUNIT"
 : > "$FAILS"
 : > "$LIST"
+: > "$NOTRUN"
 ROWS=()
 failed=0
 
@@ -93,7 +95,13 @@ for s in $SUITES; do
         # 12-24/25, and never otherwise (__buildFusService__). A runner starts with no plan, so nothing is lost.
         jb-android)    gradle_suite jb-android joybrush-android/build/test-results :joybrush-android:testDebugUnitTest --no-configuration-cache ;;
         studio)
+            # The loudness suite runs a real ffmpeg, which this machine does not have. If it cannot be fetched, the suite
+            # says NOT RUN.
+            command -v ffmpeg >/dev/null 2>&1 || {
+                timeout 300 sudo apt-get install -y -q ffmpeg || { timeout 120 sudo apt-get update -q; timeout 300 sudo apt-get install -y -q ffmpeg; }
+            } > "$LOGS/ffmpeg-install.log" 2>&1 || echo "ffmpeg could not be fetched: $(tail -1 "$LOGS/ffmpeg-install.log" | cut -c1-150)"
             harness studio "^Studio harness:" bash tools/jvm-harness/run-studio-all.sh
+            grep '^NOT RUN  ' "$LOGS/studio.log" | sed -E 's/^NOT RUN +([^ ]+) +[0-9]+s +/- `studio \/ \1` /' >> "$NOTRUN"
             # Each failing harness suite's own last lines (the overall log only names it).
             for l in tools/jvm-harness/out-studio-all/*.log; do
                 n=$(basename "$l" .log)
@@ -150,6 +158,7 @@ done
     echo "|---|---|---|---|"
     printf '%s\n' "${ROWS[@]}"
     echo
+    if [ -s "$NOTRUN" ]; then echo "### Not run, so neither passed nor failed ($(wc -l < "$NOTRUN"))"; echo; cat "$NOTRUN"; echo; fi
     if [ -s "$LIST" ]; then echo "### Failing tests ($(wc -l < "$LIST"))"; echo; cat "$LIST"; echo; fi
     if [ -s "$FAILS" ]; then echo "### Failures"; echo; cat "$FAILS"; else echo "No failures."; fi
 } > "$SUM"

@@ -31,6 +31,8 @@ final class FleetJoinTest {
         volatile long later;
         final List<String> all = new ArrayList<>();
         int signed, refusals;
+        /** The Wi-Fi drops the next good answer about itself. */
+        volatile boolean lose;
         final HttpServer web;
 
         Cam(String name) throws Exception {
@@ -51,6 +53,11 @@ final class FleetJoinTest {
                 }
                 FleetHost.Reply r = old && path.equals("/fleet/no") ? new FleetHost.Reply(401, ("run " + guard.run).getBytes("UTF-8"))
                         : host.answer("POST".equals(x.getRequestMethod()), way + (raw == null ? "" : "?" + raw), path, q, pass, now());
+                if (lose && r.code == 200 && path.equals("/fleet/about")) {
+                    lose = false;
+                    x.close();
+                    return;
+                }
                 x.sendResponseHeaders(r.code, r.body.length);
                 x.getResponseBody().write(r.body);
                 x.close();
@@ -153,6 +160,7 @@ final class FleetJoinTest {
         oldNo();
         endedWithoutYes();
         cameraForgets();
+        lastAnswerLost();
         earlierVersions();
     }
 
@@ -373,6 +381,28 @@ final class FleetJoinTest {
             me.join.stop();
             me.looks(3);
             check(opens(cam, key), "a phone that had joined stays joined when a new try ends in No");
+        }
+    }
+
+    /** The camera has kept this phone, and the word of it never arrives. */
+    static void lastAnswerLost() throws Exception {
+        try (Cam cam = new Cam("Kitchen phone")) {
+            Asker me = new Asker(cam.port()).begin();
+            cam.answer(true);
+            me.join.yes();
+            cam.lose = true;
+            me.look();
+            check(me.nothing() && me.said.contains("not away") && cam.guard.known().size() == 1, "the last answer is lost: kept there, not here, got " + me.said);
+            String before = cam.guard.known().get(0).secret;
+            Asker again = new Asker(cam.port()).begin();
+            cam.answer(true);
+            again.join.yes();
+            again.look();
+            check(again.kept.size() == 1 && cam.guard.known().size() == 1 && cam.guard.known().get(0).secret.equals(again.secret),
+                    "asking again joins, in place of the entry before");
+            check(!opens(cam, before) && opens(cam, again.secret), "and only the new secret opens it");
+            cam.guard.setOpen(false);
+            check(cam.guard.takeFresh() && cam.guard.known().size() == 1, "kept in the last moment before leaving, it is still there to store");
         }
     }
 

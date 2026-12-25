@@ -21,7 +21,9 @@ import io
 import re
 import sys
 
-STORAGE = "app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java"
+# A sound is written and read in a file of its own.
+STORAGE = ["app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java",
+           "app/src/main/java/com/fadcam/ui/faditor/project/SavedSound.java"]
 
 # Fields whose JSON key legitimately differs from the field name.
 ALIASES = {
@@ -124,7 +126,7 @@ def fields_of(path):
 
 
 def main():
-    storage = io.open(STORAGE, encoding="utf-8").read()
+    storage = "\n".join(io.open(p, encoding="utf-8").read() for p in STORAGE)
     failures = []
     for label, path in TARGETS:
         exempt = EXEMPT.get(label, {})

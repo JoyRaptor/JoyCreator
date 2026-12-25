@@ -13,7 +13,6 @@ import cc.joycreator.joybrush.androidkit.io.JbArchive
 import cc.joycreator.joybrush.androidkit.io.JbContents
 import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.ENGINE_MEDIA
-import cc.joycreator.joybrush.core.brush.ENGINE_SMUDGE
 import cc.joycreator.joybrush.core.brush.MEDIUM_PASTE
 import cc.joycreator.joybrush.core.brush.MEDIUM_WET
 import cc.joycreator.joybrush.core.doc.BoardDocumentOps
@@ -108,15 +107,15 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         for (i in 0..2) stroke(b, i, long = true)
         val after = picture()
         painted("history: three strokes", before, after)
-        val steps = depth() - d0
-        if (steps != 3) problems += "history: three strokes made $steps steps"
+        // Read as it stands from here on: drying a wash is a change of its own, and would clear the redo.
         val back = ArrayList<Map<String, ByteArray>>()
-        repeat(3) { undo(); back += picture() }
+        repeat(3) { undo(); back += still() }
         same("history: three undos", before, back.last())
+        if (depth() != d0) problems += "history: three presses left ${depth() - d0} steps"
         repeat(3) { redo() }
-        sameOrRan(b, "history: three redos", after, picture())
+        sameOrRan(b, "history: three redos", after, still())
         // The way back after a redo is the same as the first, picture for picture.
-        for (i in 0..2) { undo(); same("history: undo ${i + 1} again", back[i], picture()) }
+        for (i in 0..2) { undo(); sameOrRan(b, "history: undo ${i + 1} again", back[i], still()) }
         repeat(3) { onUi { canvas.redo() } }; repeat(3) { onUi { canvas.undo() } }
         same("history: redo and undo mashed", before, picture())
     }
@@ -134,7 +133,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 1, mid = { canvas.undo() })
         notes.put("midUndoLeftTiles", differ(before, picture()).size)
         // Whether the rest of that pen's stroke painted on or not, what is left is a stroke of its own.
-        repeat(depth() - baseDepth) { undo() }
+        back(baseDepth)
         same("midUndo: undo with the pen down", before, picture())
         stroke(b, 2)
         painted("midUndo: a stroke after it", before, picture())
@@ -180,9 +179,9 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         rest(1200); onUi { canvas.visibility = View.VISIBLE; canvas.onResume() }; rest(1200)
         val c = picture()
         painted("pause: the stroke when the window went", a, c)
-        repeat(depth() - d) { undo() }
+        presses("pause", 1, back(d))
         same("pause: undo after the window came back", a, picture())
-        repeat(depth() - baseDepth) { undo() }
+        presses("pause", 1, back(baseDepth))
         same("pause: both undone", before, picture())
         stroke(b, 2)
         painted("pause: a stroke after coming back", before, picture())
@@ -203,8 +202,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 1, mid = { size(w.toInt(), (w * 0.6f).toInt()) })
         onUi { size(oldW, oldH) }; rest(500)
         painted("resize: a second stroke", a, picture())
-        repeat(depth() - d) { undo() }; same("resize: one undo", a, picture())
-        repeat(depth() - baseDepth) { undo() }; same("resize: two undos", before, picture())
+        presses("resize", 1, back(d)); same("resize: one undo", a, picture())
+        presses("resize", 1, back(baseDepth)); same("resize: two undos", before, picture())
     }
 
     /** No graphics memory for a tile of the stroke, early, later and late: whole or not at all, and the next stroke paints. */
@@ -221,10 +220,10 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             onUi { canvas.benchFailLayerTile(-1) { armed = it; got.countDown() } }
             got.await(30, TimeUnit.SECONDS)
             val a = picture()
-            val made = depth() - d
-            notes.put("memory$n", "${if (armed < 0) "reached" else "not reached"}, $made steps, ${differ(before, a).size} tiles, said ${refused.size}")
+            val made = if (depth() > d) 1 else 0
+            notes.put("memory$n", "${if (armed < 0) "reached" else "not reached"}, ${if (made == 1) "kept" else "refused"}, ${differ(before, a).size} tiles, said ${refused.size}")
             if (made == 0) same("memory: refused at tile $n", before, a)
-            repeat(made) { undo() }
+            if (made == 1) presses("memory", 1, back(d))
             same("memory: undone after the fault at tile $n", before, picture())
         }
         canvas.benchErrors.clear()   // the faults asked for
@@ -247,10 +246,9 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             val left = x.count { it < cx }; val right = x.count { it > cx }
             notes.put("mirror$n", "$left tiles left, $right right")
             if (left == 0 || right == 0) problems += "mirror: $n copies painted $left tiles left of the line and $right right"
-            if (depth() - d != 1) problems += "mirror: $n copies made ${depth() - d} steps"
             onUi { canvas.symmetryGuide = null }
-            undo(); same("mirror: $n copies, one undo", before, picture())
-            redo(); sameOrRan(b, "mirror: $n copies, redo", a, picture())
+            presses("mirror: $n copies", 1, back(d)); same("mirror: $n copies, one undo", before, still())
+            redo(); sameOrRan(b, "mirror: $n copies, redo", a, still())
         }
     }
 
@@ -270,13 +268,12 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         val d = depth()
         stroke(b, 0)
         painted("tile: a stroke with tiling on", before, picture())
-        if (depth() - d != 1) problems += "tile: one stroke made ${depth() - d} steps"
-        undo(); same("tile: undo", before, picture())
+        presses("tile", 1, back(d)); same("tile: undo", before, picture())
     }
 
     /** Smudge and eraser across paint the moment the pen lifts. */
     private fun over(b: BrushPreset) {
-        val tools = listOf("smudge" to all.firstOrNull { it.engine == ENGINE_SMUDGE }, "eraser" to all.firstOrNull { it.blend == "erase" })
+        val tools = listOf("smudge" to all.firstOrNull { it.id == "joybrush.smudge" }, "eraser" to all.firstOrNull { it.id == "joybrush.eraser" })
         for ((name, t) in tools) {
             if (t == null) { problems += "over: no built-in $name"; continue }
             fresh(b)
@@ -292,12 +289,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
             if (name == "eraser" && ic >= ia) problems += "over: the eraser took nothing off wet paint ($ia -> $ic)"
             val d = depth()
             stroke(b, 1)   // paint over the smudged or rubbed-out place, and take it back
-            val made = depth() - d
-            if (made != 1) problems += "over: a stroke after the $name made $made steps"
-            repeat(made) { undo() }; same("over: $name, painted over and undone", c, picture())
-            val steps = depth() - baseDepth
-            if (steps != 2) problems += "over: a stroke and the $name made $steps steps"
-            repeat(steps) { undo() }
+            presses("over: a stroke after the $name", 1, back(d)); same("over: $name, painted over and undone", c, picture())
+            presses("over: a stroke and the $name", 2, back(baseDepth))
             same("over: $name, all undone", before, picture())
         }
     }
@@ -380,6 +373,9 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
     }
 
     private fun undo() { onUi { canvas.undo() }; fence() }
+    /** Presses Undo until the history is back at [to]; how many it took. */
+    private fun back(to: Int): Int { var n = 0; while (depth() > to) { undo(); if (++n > 12) throw Stop("a dozen presses of Undo did not get back") }; return n }
+    private fun presses(what: String, want: Int, took: Int) { if (took != want) problems += "$what: $took presses of Undo took back $want strokes" }
     private fun redo() { onUi { canvas.redo() }; fence() }
 
     // ── what is on the page ──
@@ -405,6 +401,8 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
     }
 
     private fun picture(after: Long = 0): Map<String, ByteArray> { if (after > 0) rest(after); dry(); return look(read { ok, bad -> canvas.snapshotPicture(ok, bad) }) }
+    /** The page as it stands, a wash left wet. */
+    private fun still(): Map<String, ByteArray> { fence(); rest(150); return look(read { ok, bad -> canvas.snapshotPicture(ok, bad, keepWet = true) }) }
     private fun contents(): JbContents { dry(); return read { ok, bad -> canvas.snapshot(ok, bad) } }
 
     private fun read(ask: ((JbContents) -> Unit, (String) -> Unit) -> Unit): JbContents {

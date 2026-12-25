@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">Enregistrer dans la galerie</string>
     <string name="library_action_open_studio">Ouvrir dans Studio</string>
     <string name="library_action_details">Détails</string>
-    <string name="library_save_gallery_queued">Copie en cours vers ta galerie. La progression s\'affiche dans Enregistrements et dans la notification.</string>
     <string name="library_save_gallery_failed">Impossible d\'enregistrer celui-ci dans la galerie</string>
     <string name="library_action_trash">Mettre à la corbeille</string>
     <string name="library_action_trash_confirm">Touche à nouveau pour mettre à la corbeille</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Corbeille</string>
     <string name="library_batch_trash_again">Touche encore</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">Copie de %d vidéo vers ta galerie. La progression s\'affiche dans Enregistrements et dans la notification.</item>
-        <item quantity="other">Copie de %d vidéos vers ta galerie. La progression s\'affiche dans Enregistrements et dans la notification.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">%d élément mis à la corbeille. Tu peux le remettre depuis la corbeille.</item>
         <item quantity="other">%d éléments mis à la corbeille. Tu peux les remettre depuis la corbeille.</item>

@@ -1,6 +1,8 @@
 package com.fadcam.ui.library;
 
 
+import cc.joycreator.files.SaveFiles;
+
 import com.fadcam.ui.dialogkit.JoyToast;
 import android.content.Context;
 import android.content.Intent;
@@ -332,12 +334,11 @@ final class LibraryActions {
         return it.uri != null && (it.isVideo() || it.isAudio());   // a sound (LIB-v3): a project with it on the timeline
     }
 
-    /** Queues a copy into Downloads/FadCam through the classic Records' own service; says so at once. */
+    /** Saves a copy into Downloads/Joy Creator ({@link SaveFiles}); says so at once. */
     static void saveToGallery(@NonNull Context c, @NonNull LibraryItem it, @NonNull Done done) {
-        com.fadcam.service.RecordsDeletionRequestItem q = RecordsMediaActions.requestItem(
-                Uri.parse(it.uri), it.fileName != null ? it.fileName : it.name, it.size);
-        if (q == null) { done.onDone(c.getString(R.string.library_save_gallery_failed), false); return; }
-        RecordsMediaActions.saveToGallery(c, Collections.singletonList(q), false);
+        String name = it.fileName != null ? it.fileName : it.name;
+        if (it.uri == null || name == null) { done.onDone(c.getString(R.string.library_save_gallery_failed), false); return; }
+        SaveFiles.save(c, new SaveFiles.Wanted().add(Uri.parse(it.uri), name, it.size, false));
         done.onDone(c.getString(R.string.library_save_gallery_queued), false);
     }
 
@@ -351,30 +352,30 @@ final class LibraryActions {
         final Context app = c.getApplicationContext();
         final List<LibraryItem> chosen = new ArrayList<>(its);
         JoyFolderHome.io().execute(() -> {
-            List<com.fadcam.service.RecordsDeletionRequestItem> q = new ArrayList<>();
-            int notVideo = 0, missing = 0;
+            SaveFiles.Wanted go = new SaveFiles.Wanted();
+            int saving = 0, notVideo = 0, missing = 0;
             for (LibraryItem it : chosen) {
                 if (!canSaveToGallery(it)) { notVideo++; continue; }
                 Uri u = Uri.parse(it.uri);
                 if (!fileIsThere(app, u)) { missing++; continue; }
-                com.fadcam.service.RecordsDeletionRequestItem r = RecordsMediaActions.requestItem(
-                        u, it.fileName != null ? it.fileName : it.name, it.size);
-                if (r != null) q.add(r); else missing++;
+                String name = it.fileName != null ? it.fileName : it.name;
+                if (name == null) { missing++; continue; }
+                go.add(u, name, it.size, false);
+                saving++;
             }
             final String m;
-            if (q.isEmpty()) {
+            if (saving == 0) {
                 m = missing > 0
                         ? app.getResources().getQuantityString(R.plurals.library_batch_save_none_there, missing, missing)
                         : app.getString(R.string.library_save_gallery_failed);
             } else {
-                String said = app.getResources().getQuantityString(R.plurals.library_batch_save_queued, q.size(), q.size());
+                String said = app.getResources().getQuantityString(R.plurals.library_batch_save_queued, saving, saving);
                 if (missing > 0) said += " " + app.getResources().getQuantityString(R.plurals.library_batch_save_skipped_missing, missing, missing);
                 if (notVideo > 0) said += " " + app.getResources().getQuantityString(R.plurals.library_batch_save_skipped_not_video, notVideo, notVideo);
                 m = said;
             }
-            final List<com.fadcam.service.RecordsDeletionRequestItem> go = q;
             MAIN.post(() -> {
-                if (!go.isEmpty()) RecordsMediaActions.saveToGallery(app, go, false);
+                SaveFiles.save(app, go);
                 done.onDone(m, false);
             });
         });

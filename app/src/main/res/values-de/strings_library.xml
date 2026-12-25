@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">In der Galerie speichern</string>
     <string name="library_action_open_studio">Im Studio öffnen</string>
     <string name="library_action_details">Details</string>
-    <string name="library_save_gallery_queued">Eine Kopie wird in deiner Galerie gespeichert. Den Fortschritt siehst du unter Aufnahmen und in der Benachrichtigung.</string>
     <string name="library_save_gallery_failed">Das hier ließ sich nicht in der Galerie speichern</string>
     <string name="library_action_trash">In den Papierkorb legen</string>
     <string name="library_action_trash_confirm">Nochmal tippen, um es in den Papierkorb zu legen</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">Papierkorb</string>
     <string name="library_batch_trash_again">Nochmal tippen</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">%d Video wird in deiner Galerie gespeichert. Den Fortschritt siehst du unter Aufnahmen und in der Benachrichtigung.</item>
-        <item quantity="other">%d Videos werden in deiner Galerie gespeichert. Den Fortschritt siehst du unter Aufnahmen und in der Benachrichtigung.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">%d Eintrag in den Papierkorb gelegt. Du kannst ihn von dort zurückholen.</item>
         <item quantity="other">%d Einträge in den Papierkorb gelegt. Du kannst sie von dort zurückholen.</item>

@@ -16,6 +16,7 @@ public final class VoiceWav {
     private VoiceWav() {}
 
     public static final int HEAD = 44;
+    private static final int BREATH_MS = 100;
 
     /** The head of a file with that many bytes of sound; a negative number: not known yet. */
     public static byte[] head(long dataBytes, int rate) {
@@ -31,6 +32,32 @@ public final class VoiceWav {
 
     /** How long the sound in it is, by the size of the file. */
     public static long ms(File wav, int rate) { return Math.max(0, wav.length() - HEAD) / 2 * 1000 / rate; }
+
+    /**
+     * How much of the first {@code ms} may be left out because nobody speaks yet; a click or the room's own noise is not
+     * speech. It ends a breath before the first word.
+     */
+    public static long quietMs(File wav, int rate, long ms) {
+        final int block = rate / 50, least = 4;   // 20 ms, and 80 ms of voice at once
+        byte[] b = new byte[block * 2];
+        int loud = 0;
+        try (RandomAccessFile f = new RandomAccessFile(wav, "r")) {
+            f.seek(HEAD);
+            for (long at = 0; at + 20 <= ms && f.length() - f.getFilePointer() >= b.length; at += 20) {
+                f.readFully(b);
+                double sum = 0;
+                for (int i = 0; i < b.length; i += 2) {
+                    int v = (short) ((b[i] & 255) | (b[i + 1] << 8));
+                    sum += (double) v * v;
+                }
+                loud = Math.sqrt(sum / block) > 330 ? loud + 1 : 0;   // -40 dB
+                if (loud >= least) return Math.max(0, at + 20 - least * 20 - BREATH_MS);
+            }
+        } catch (IOException e) {
+            return 0;
+        }
+        return ms;
+    }
 
     /** Writes the head anew from what is there. Those bytes lie in the file already, so it needs no room. */
     public static void mend(File wav, int rate) throws IOException {

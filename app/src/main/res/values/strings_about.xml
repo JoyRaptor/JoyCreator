@@ -57,6 +57,9 @@
     <string name="aboutjoy_localvqe">Remove room echo uses LocalVQE by Richard Palethorpe and LocalAI, under the Apache License 2.0.</string>
     <string name="aboutjoy_localvqe_read">LocalVQE licence</string>
     <string name="aboutjoy_localvqe_hint">Show the room echo model\'s licence, where it comes from and what was changed</string>
+    <string name="aboutjoy_ffmpeg">Video and sound work uses FFmpeg and x264, in FFmpegKit, with LAME, Opus, Vorbis, Ogg, Theora, libvpx, libwebp, libpng, FreeType, zimg, soxr, OpenSSL, libiconv and cpu_features. The kit is under the GNU General Public License, version 3 or later.</string>
+    <string name="aboutjoy_ffmpeg_read">FFmpeg licences</string>
+    <string name="aboutjoy_ffmpeg_hint">Show the licences of FFmpeg, x264 and the libraries with them</string>
 
     <!-- sign-off -->
     <string name="aboutjoy_made_by">Made by</string>

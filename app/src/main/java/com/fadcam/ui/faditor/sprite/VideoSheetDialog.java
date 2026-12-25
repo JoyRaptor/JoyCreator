@@ -1,12 +1,17 @@
 package com.fadcam.ui.faditor.sprite;
 
 import android.content.Context;
+import android.net.Uri;
 import android.util.TypedValue;
 import android.view.View;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
 
 import com.fadcam.R;
@@ -15,11 +20,13 @@ import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.dialogkit.DialogKind;
 
 /**
- * P059: the one question a video clip asks on its way to becoming a sprite sheet: how many frames, and whether to
- * knock out the backdrop. Frame-count chips (no typing, one thumb) and a tick box, in the Lab's own colours.
+ * P059: what a video clip asks on its way to becoming a sprite sheet: which part of it (a strip with an end to drag on
+ * either side), how many frames along that part, which of them to leave out (each is shown, tap it), and whether to
+ * knock out the backdrop. No typing, one thumb, in the Lab's own colours. What it shows is what the sheet is made of
+ * ({@link VideoPick}).
  */
 public final class VideoSheetDialog {
-    public interface Done { void go(int frames, boolean keyBackdrop); }
+    public interface Done { void go(@NonNull VideoPick pick, boolean keyBackdrop); }
     /** Called when the person backs out, so the caller can close a sheet that has no picture. */
     public interface Cancelled { void cancelled(); }
 
@@ -27,7 +34,8 @@ public final class VideoSheetDialog {
 
     private VideoSheetDialog() {}
 
-    public static void show(@NonNull Context ctx, @NonNull Done done, @NonNull Cancelled cancel) {
+    /** Shows it; returns the dialog (a test reaches into it). */
+    public static AlertDialog show(@NonNull Context ctx, @NonNull Uri video, @NonNull Done done, @NonNull Cancelled cancel) {
         int pad = dp(ctx, 20);
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -40,7 +48,60 @@ public final class VideoSheetDialog {
         hint.setPadding(0, 0, 0, dp(ctx, 12));
         root.addView(hint);
 
-        final int[] frames = {12};
+        final VideoPick pick = new VideoPick();
+        final long[] length = {0};
+        final int[] asked = {0};
+        final VideoThumbs[] thumbs = {null};
+        TextView count = new TextView(ctx);                          // "10 frames, 1.2 seconds"
+        count.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        count.setTextColor(SpriteTheme.DIM);
+        LinearLayout taken = new LinearLayout(ctx);                   // the frames themselves
+        taken.setOrientation(LinearLayout.HORIZONTAL);
+        HorizontalScrollView takenScroll = new HorizontalScrollView(ctx);
+        takenScroll.setHorizontalScrollBarEnabled(false);
+        takenScroll.addView(taken);
+
+        final Runnable say = () -> {
+            long part = (pick.toMs <= pick.fromMs ? length[0] : pick.toMs) - pick.fromMs;
+            String seconds = String.format(java.util.Locale.getDefault(), "%.1f", part / 1000f);
+            count.setText(ctx.getResources().getQuantityString(R.plurals.sprite_video_taken, pick.kept(), pick.kept(), seconds));
+        };
+        final Runnable refill = () -> {
+            final int now = ++asked[0];
+            taken.removeAllViews();
+            long[] at = pick.all(length[0]);
+            for (int i = 0; i < at.length; i++) {
+                final int n = i;
+                ImageView v = new ImageView(ctx);
+                v.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                int line = dp(ctx, 2);
+                v.setPadding(line, line, line, line);
+                paintFrame(v, pick, n);
+                v.setOnClickListener(x -> {
+                    if (!pick.flip(n)) return;
+                    paintFrame(v, pick, n);
+                    say.run();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(ctx, 56), dp(ctx, 56));
+                lp.rightMargin = dp(ctx, 6);
+                taken.addView(v, lp);
+                thumbs[0].read(at[i], dp(ctx, 56), now, () -> asked[0], v::setImageBitmap);
+            }
+            say.run();
+        };
+        final ClipPartView part = new ClipPartView(ctx, (from, to, last) -> {
+            boolean moved = from != pick.fromMs || to != (pick.toMs <= pick.fromMs ? length[0] : pick.toMs);
+            if (moved) {
+                pick.take(from, to, pick.frames);
+                asked[0]++;                                           // (the pictures still being read are of the old part)
+                say.run();
+            }
+            if (last) refill.run();
+        });
+        SheetKit.label(part, ctx.getString(R.string.hover_sprite_video_part));
+        LinearLayout.LayoutParams partLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        partLp.bottomMargin = dp(ctx, 12);
+        root.addView(part, partLp);
         final TextView[] chips = new TextView[CHOICES.length];
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -56,11 +117,21 @@ public final class VideoSheetDialog {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
             lp.rightMargin = dp(ctx, 6);
             chips[i] = t;
-            t.setOnClickListener(v -> { frames[0] = n; paint(chips, frames[0]); });
+            t.setOnClickListener(v -> {
+                pick.take(pick.fromMs, pick.toMs, n);
+                paint(chips, n);
+                if (length[0] > 0) refill.run();
+            });
             row.addView(t, lp);
         }
-        paint(chips, frames[0]);
+        paint(chips, pick.frames);
         root.addView(row);
+        LinearLayout.LayoutParams takenLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(ctx, 56));
+        takenLp.topMargin = dp(ctx, 12);
+        root.addView(takenScroll, takenLp);
+        LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        countLp.topMargin = dp(ctx, 6);
+        root.addView(count, countLp);
 
         final com.google.android.material.checkbox.MaterialCheckBox key = SheetKit.tickBox(ctx);
         key.setText(R.string.sprite_video_key);
@@ -71,14 +142,40 @@ public final class VideoSheetDialog {
         kLp.topMargin = dp(ctx, 14);
         root.addView(key, kLp);
 
+        final int seen = Math.round(ctx.getResources().getDisplayMetrics().widthPixels / (float) ClipPartView.PICTURES);
+        thumbs[0] = new VideoThumbs(ctx.getApplicationContext(), video, ms -> {
+            if (ms <= 0) return;                                      // (it cannot be read: making the sheet says so)
+            length[0] = ms;
+            part.clip(ms);
+            long[] at = VideoFramePlan.timesUs(ms, ClipPartView.PICTURES);
+            for (int i = 0; i < at.length; i++) {
+                final int n = i;
+                thumbs[0].read(at[i], Math.max(seen, dp(ctx, 48)), 0, () -> 0, b -> part.picture(n, b));
+            }
+            refill.run();
+        });
+        ScrollView scroll = new ScrollView(ctx);                      // (a phone on its side is lower than this)
+        scroll.addView(root);
+
         final boolean[] picked = {false};
-        StudioDialog.builder(ctx).kind(DialogKind.YES_NO)
+        return StudioDialog.builder(ctx).kind(DialogKind.YES_NO)
                 .setTitle(R.string.sprite_video_title)
-                .setView(root)
-                .setPositiveButton(R.string.btn_import, (d, w) -> { picked[0] = true; done.go(frames[0], key.isChecked()); })
+                .setView(scroll)
+                .setPositiveButton(R.string.btn_import, (d, w) -> { picked[0] = true; done.go(pick.copy(), key.isChecked()); })
                 .setNegativeButton(R.string.btn_cancel, null)
-                .setOnDismissListener(d -> { if (!picked[0]) cancel.cancelled(); })
+                .setOnDismissListener(d -> {
+                    thumbs[0].close();
+                    if (!picked[0]) cancel.cancelled();
+                })
                 .show();
+    }
+
+    /** A frame that is in has a line round it; one left out is faded. */
+    private static void paintFrame(ImageView v, VideoPick pick, int i) {
+        boolean out = pick.isOut(i);
+        v.setBackgroundColor(out ? SpriteTheme.CONTROL : SpriteTheme.SELECTED);
+        v.setAlpha(out ? 0.3f : 1f);
+        SheetKit.label(v, v.getContext().getString(out ? R.string.hover_sprite_video_put_in : R.string.hover_sprite_video_leave_out, i + 1));
     }
 
     private static void paint(TextView[] chips, int selected) {

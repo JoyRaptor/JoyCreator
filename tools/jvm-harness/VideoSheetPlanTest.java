@@ -1,5 +1,6 @@
 import com.fadcam.ui.faditor.sprite.CornerKey;
 import com.fadcam.ui.faditor.sprite.VideoFramePlan;
+import com.fadcam.ui.faditor.sprite.VideoPick;
 
 /** P059: the numbers behind "sprite sheet from a video": which moments, the grid, the cell, the speed, the backdrop colour. */
 public class VideoSheetPlanTest {
@@ -28,6 +29,31 @@ public class VideoSheetPlanTest {
         check("the sheet never exceeds 4096 a side", huge[0] * 8 <= 4096 && huge[1] * 8 <= 4096);
         check("8 frames over 2 s play at 4 fps", Math.abs(VideoFramePlan.fps(8, 2000) - 4f) < 0.001f);
         check("fps is held between 1 and 24", VideoFramePlan.fps(64, 1000) == 24f && VideoFramePlan.fps(1, 60000) == 1f);
+
+        long[] part = VideoFramePlan.timesUs(1000, 2000, 4);
+        check("a part of the clip: the middles of its own slices", part.length == 4 && part[0] == 1_125_000 && part[3] == 1_875_000);
+        long[] keep = VideoFramePlan.without(part, new boolean[]{false, true, false, true});
+        check("two left out", keep.length == 2 && keep[0] == part[0] && keep[1] == part[2]);
+        check("all left out is none left out", VideoFramePlan.without(part, new boolean[]{true, true, true, true}).length == 4);
+        check("the start is held before the end", java.util.Arrays.equals(VideoFramePlan.drag(0, 1000, 3000, true, 2500), new long[]{900, 1000}));
+        check("and inside the clip", java.util.Arrays.equals(VideoFramePlan.drag(500, 1000, 3000, true, -40), new long[]{0, 1000}));
+        check("the end is held after the start", java.util.Arrays.equals(VideoFramePlan.drag(2000, 3000, 3000, false, 10), new long[]{2000, 2100}));
+        check("and inside the clip too", java.util.Arrays.equals(VideoFramePlan.drag(2000, 2500, 3000, false, 9000), new long[]{2000, 3000}));
+        check("a clip of 40 ms keeps its ends", java.util.Arrays.equals(VideoFramePlan.drag(0, 40, 40, true, 30), new long[]{0, 40}));
+        check("the nearer end is taken", VideoFramePlan.takesStart(10, 0, 100) && !VideoFramePlan.takesStart(90, 0, 100));
+        VideoPick p = new VideoPick();
+        check("nothing chosen: twelve along the whole clip, as before", p.timesUs(6000).length == 12 && java.util.Arrays.equals(p.timesUs(6000), VideoFramePlan.timesUs(6000, 12)) && Math.abs(p.fps(6000) - 2f) < 0.001f);
+        p.take(1000, 3000, 8);
+        check("8 frames of 2 s play at 4 fps", p.timesUs(6000).length == 8 && p.timesUs(6000)[0] == 1_125_000 && Math.abs(p.fps(6000) - 4f) < 0.001f);
+        check("one left out", p.flip(0) && p.isOut(0) && p.kept() == 7 && p.timesUs(6000)[0] == 1_375_000);
+        check("the others keep the clip's speed", Math.abs(p.fps(6000) - 4f) < 0.001f);
+        VideoPick q = p.copy();
+        check("and back in; a copy is its own", p.flip(0) && p.kept() == 8 && q.kept() == 7);
+        for (int i = 0; i < 7; i++) p.flip(i);
+        check("the last one stays", p.kept() == 1 && !p.flip(7) && p.kept() == 1 && p.flip(3) && p.kept() == 2);
+        p.take(0, 3000, 8);
+        check("another part: none is left out", p.kept() == 8);
+        check("an end past the clip (a clip read shorter) is the clip's end", p.timesUs(1000)[7] < 1_000_000);
 
         check("green all round is the backdrop", CornerKey.pick(flat(100, 100, 0x00FF00), 100, 100) == 0xFF00FF00);
         int[] three = flat(100, 100, 0xFFFFFF);

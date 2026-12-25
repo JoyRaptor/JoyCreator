@@ -114,7 +114,11 @@ tap_text "detect_wall_trash"; sleep 2; adb exec-out screencap -p > "$OUT/deleted
 is "the four are gone, the rest stayed" "4 4" "$(sql 'select count(*) from ai_event_snapshot') $(files)"
 tap_text "=Undo"; settle 4; shot undone
 is "Undo brings them back as they were" "8 8 4" "$(sql 'select count(*) from ai_event_snapshot') $(files) $(sql "select count(*) from ai_event_snapshot where event_uid='mdog' and class_name='dog'")"
-is "and on the wall" "dog car" "$(cards)"
+is "and on the wall" "dog car person cat" "$(cards)"
+
+# Back lets go of the choice first; it does not leave the room.
+hold_text "text_gallery_title"; settle 2; key 4; settle 2; dump after_back
+is "Back ends choosing and stays in Detect" "8 pictures" "$(nodes text 'detect_wall_count$' | grep -o '^[0-9]* pictures')"
 
 # The bar's other buttons: a copy in Downloads, and a film of the chosen ones (FR1-d4).
 hold_text "text_gallery_title"; settle 2
@@ -124,6 +128,8 @@ is "four copies in Downloads, none left Detect" "4 8" "$(adb shell 'ls "/sdcard/
 hold_text "text_gallery_title"; settle 2
 tap_text "detect_wall_studio"; settle 12; shot studio
 is "Studio opens with them" FaditorEditorActivity "$(front)"
+dump studio
+is "as pictures it can show" 0 "$(grep -c -i 'relink\|MISSING' "$OUT/ui_studio.xml")"
 key 4; settle 4; [ "$(front)" = FaditorEditorActivity ] && { key 4; settle 4; }
 is "no crash" 0 "$(adb logcat -d -b crash | grep -c "Process: $PKG")"
 adb logcat -d -b crash | head -30

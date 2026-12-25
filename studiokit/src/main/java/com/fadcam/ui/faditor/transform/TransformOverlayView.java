@@ -141,6 +141,12 @@ public class TransformOverlayView extends View {
         default void endUncommittedGesture(boolean cleanBodyTap) { cancelGesture(); }
 
         /**
+         * The touch was taken away in the middle of a change (a call comes in, another button is pressed). True for a host
+         * whose writes are already in the object: the change is then committed as a lift would, with its Undo step.
+         */
+        default boolean keepsCutShort() { return false; }
+
+        /**
          * The object's absolute rotation right now, in degrees.
          *
          * <p>Canonical, in {@code (-180, 180]}. The model is allowed to hold a raw winding — SPEC A
@@ -2522,7 +2528,7 @@ public class TransformOverlayView extends View {
             boolean bm = bendMoved;
             bendDragIndex = -1;
             bendMoved = false;
-            if (bm && clean) h.commitBendGesture("Bend");
+            if (bm && (clean || h.keepsCutShort())) h.commitBendGesture("Bend");
             hudEndedAtMs = SystemClock.uptimeMillis();
             syncFromHost();
             invalidate();
@@ -2533,7 +2539,7 @@ public class TransformOverlayView extends View {
         boolean didMove = moved;
         int tapIndex = dragIndex;
         cancelGesture();
-        if (was && didMove && clean) {
+        if (was && didMove && (clean || h.keepsCutShort())) {
             // A completed drag breaks any pending tap pairing (TEXT_REPAIR_PASS, 2026-09-23).
             lastBodyTapUpMs = 0L;
             h.commitGesture(kind == HandleModel.Kind.BODY ? "Move"
@@ -3043,7 +3049,7 @@ public class TransformOverlayView extends View {
         haveRectAtGrab = false;
         cornerSnapBroken = false;
         setSnapTint(HandleModel.COLOR_SELECTION);
-        if (clean && moved) h.commitGesture("Transform");
+        if (moved && (clean || h.keepsCutShort())) h.commitGesture("Transform");
         else h.cancelGesture();
         hudEndedAtMs = SystemClock.uptimeMillis();
         moved = false;

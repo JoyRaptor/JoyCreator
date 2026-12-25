@@ -59,21 +59,25 @@ public class WikiCardTest extends WorkLossStorageTest {
     };
 
     /** Letters half as wide as high, Chinese and Japanese ones square; lines break at spaces only, as in TextBoxRenderer. */
-    static final ExplainerCard.Measure RULER = (o, h, out) -> {
+    static final ExplainerCard.Measure RULER = (o, h, out) -> size(o, h, 1f, out);
+
+    /** @param wider the preview and the film draw at other sizes than the one measured, and each letter is rounded to whole pixels */
+    static int size(TextOverlayItem o, float h, float wider, float[] out) {
         float em = o.getSizeFraction() * h, wrap = o.getWrapEm() > 0 ? o.getWrapEm() : Float.MAX_VALUE, widest = 0;
         int lines = 0;
         for (String line : o.getText().split("\n", -1)) {
             float x = 0;
             lines++;
             for (String word : line.split(" ", -1)) {
-                float w = em(word);
+                float w = em(word) * wider;
                 if (x > 0 && x + 0.5f + w > wrap + 0.001f) { lines++; x = w; } else x += (x > 0 ? 0.5f : 0) + w;
                 widest = Math.max(widest, x);
             }
         }
         out[0] = (widest + 0.7f) * em;
         out[1] = (lines * 1.25f + 0.7f) * em;
-    };
+        return lines;
+    }
 
     static float em(String s) {
         float n = 0;
@@ -272,13 +276,16 @@ public class WikiCardTest extends WorkLossStorageTest {
             check(role(card, WikiSource.TITLE) != null && role(card, WikiSource.POINTS) != null && role(card, WikiSource.CREDIT) != null
                     && (role(card, WikiSource.PICTURE) != null) == (a.picture != null), "layout: every part is there: " + what);
             check(card.get(0).getWikiSource() == null && card.get(0).isImage(), "layout: the panel is behind it all: " + what);
-            for (int i = 1; i < card.size(); i++) {
-                float[] r = box(card.get(i), f);
+            TextOverlayItem points = role(card, WikiSource.POINTS);
+            if (c[0].equals("Japanese")) check(size(points, f[1], 1f, new float[2]) == size(points, f[1], 1.03f, new float[2]),
+                    "layout: no bullet left alone on its line when letters are drawn a little wider: " + what);
+            for (float wider : new float[]{1f, 1.03f}) for (int i = 1; i < card.size(); i++) {
+                float[] r = box(card.get(i), f, wider);
                 check(r[0] >= 0 && r[1] >= 0 && r[2] <= f[0] + 1 && r[3] <= f[1] + 1, "layout: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
                 for (int k = 1; k < i; k++) {
-                    float[] q = box(card.get(k), f);
+                    float[] q = box(card.get(k), f, wider);
                     check(r[0] >= q[2] - 1 || q[0] >= r[2] - 1 || r[1] >= q[3] - 1 || q[1] >= r[3] - 1,
-                            "layout: nothing lies on anything: " + what + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
+                            "layout: nothing lies on anything: " + what + (wider > 1f ? ", letters drawn wider" : "") + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
                 }
             }
         }
@@ -291,10 +298,12 @@ public class WikiCardTest extends WorkLossStorageTest {
         check(ExplainerCard.readingMs(en.points) >= 6000 && ExplainerCard.readingMs(en.points) <= 30000, "layout: on screen as long as it takes to read");
     }
 
-    static float[] box(TextOverlayItem o, float[] f) {
+    static float[] box(TextOverlayItem o, float[] f) { return box(o, f, 1f); }
+
+    static float[] box(TextOverlayItem o, float[] f, float wider) {
         float[] wh = new float[2];
         if (o.isImage()) { wh[1] = o.getSizeFraction() * f[1]; wh[0] = wh[1] * o.getImageAspect(); }
-        else RULER.size(o, f[1], wh);
+        else size(o, f[1], wider, wh);
         float x = o.getCenterX() * f[0], y = o.getCenterY() * f[1];
         return new float[]{x - wh[0] / 2, y - wh[1] / 2, x + wh[0] / 2, y + wh[1] / 2};
     }

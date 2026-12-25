@@ -30,6 +30,12 @@ public final class ExplainerCard {
     /** The transparent margin TextBoxRenderer leaves around words, in letter heights. */
     private static final float PAD_EM = 0.35f;
 
+    /**
+     * The preview and the film draw at other sizes than the one measured here, and letters are rounded to whole pixels: words
+     * may come out this much wider. Room is kept for the extra line that can make.
+     */
+    private static final float WIDER = 0.04f;
+
     private final float w, h, margin, gap;
     private final Measure measure;
 
@@ -156,22 +162,23 @@ public final class ExplainerCard {
      */
     private String broken(TextOverlayItem o, String words, float wrapEm, Locale locale) {
         StringBuilder out = new StringBuilder();
-        float room = wrapEm * o.getSizeFraction() * h;
+        float room = wrapEm * o.getSizeFraction() * h * (1f - 1.25f * WIDER);
+        float bullet = inkWidth(o, "\u2022 x") - inkWidth(o, "x");
         for (String line : words.split("\n", -1)) {
             if (out.length() > 0 || line.isEmpty()) out.append(out.length() == 0 ? "" : "\n");
             boolean first = true;
             for (String word : line.split(" ", -1)) {
                 if (!first) out.append(' ');
                 first = false;
-                if (word.length() < 2 || inkWidth(o, word) <= room) {
+                // What is before the word on its line: only a bullet is so short that it matters.
+                float used = line.startsWith("\u2022 ") && line.indexOf(' ') + 1 == line.indexOf(word) ? bullet : 0f;
+                if (word.length() < 2 || used + inkWidth(o, word) <= room) {
                     out.append(word);
                     continue;
                 }
                 BreakIterator at = BreakIterator.getLineInstance(locale);
                 at.setText(word);
                 int from = 0, last = 0;
-                // What is before the word on its line: only a bullet is so short that it matters.
-                float used = line.startsWith("\u2022 ") && line.indexOf(' ') + 1 == line.indexOf(word) ? inkWidth(o, "\u2022 ") : 0f;
                 for (int b = at.next(); b != BreakIterator.DONE; b = at.next()) {
                     if (last > from && used + inkWidth(o, word.substring(from, b)) > room) {
                         out.append(word, from, last).append('\n');
@@ -206,6 +213,14 @@ public final class ExplainerCard {
     private float[] size(TextOverlayItem o) {
         float[] wh = new float[2];
         measure.size(o, h, wh);
+        float wrap = o.getWrapEm();
+        if (wrap > 0f) {   // as high as it can become (see WIDER)
+            float[] tight = new float[2];
+            o.setWrapEm(wrap * (1f - WIDER));
+            measure.size(o, h, tight);
+            o.setWrapEm(wrap);
+            wh[1] = Math.max(wh[1], tight[1]);
+        }
         return wh;
     }
 }

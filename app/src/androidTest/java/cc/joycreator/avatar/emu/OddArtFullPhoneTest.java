@@ -226,7 +226,9 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
 
     // ---- a phone with no room at all -------------------------------------------------------------------
 
-    private void fill() throws Exception {
+    private void fill() throws Exception { fill(app, fillers); }
+
+    static void fill(Context app, List<File> fillers) throws Exception {
         File dir = app.getExternalFilesDir(null);
         for (long piece = 512L << 20; piece >= 64 << 10; ) {
             File f = new File(dir, "TEST_fill_" + fillers.size() + ".bin");
@@ -250,7 +252,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
     }
 
     /** Whether the room says so, on a banner over it. */
-    private static boolean told(android.app.Activity a, String words, long ms) {
+    static boolean told(android.app.Activity a, String words, long ms) {
         return until(ms, () -> {
             try {
                 return ui(() -> find(a.getWindow().getDecorView(), v -> v instanceof android.widget.TextView && v.isShown() && ((android.widget.TextView) v).getText().toString().startsWith(words))) != null;

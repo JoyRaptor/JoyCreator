@@ -5942,23 +5942,31 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final Uri uri = data.getData();
         JoyFolderHome.io().execute(() -> {
             CharacterDoc d = null;
+            int no = R.string.avatar_cannot_open;
             try (InputStream in = getContentResolver().openInputStream(uri)) {
                 if (in != null) {
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     byte[] buf = new byte[64 * 1024];
                     int n;
                     while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    d = CharacterOpen.read(new String(out.toByteArray(), StandardCharsets.UTF_8));
+                    String text = new String(out.toByteArray(), StandardCharsets.UTF_8);
+                    d = CharacterOpen.read(text);
+                    if (d == null) {
+                        cc.joycreator.avatar.file.CharacterShare.Why why = cc.joycreator.avatar.file.CharacterShare.whyNot(text);
+                        if (why == cc.joycreator.avatar.file.CharacterShare.Why.NEWER) no = R.string.avatar_open_newer;
+                        else if (why == cc.joycreator.avatar.file.CharacterShare.Why.CUT) no = R.string.avatar_open_cut;
+                    }
                     if (d != null) cc.joycreator.avatar.file.CharacterShare.asImport(d);   // a file from somebody else (or the folder, by the picker) is a copy of its own
                 }
             } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "file not read", e);
             }
             final CharacterDoc opened = d;
+            final int say = no;
             main.post(() -> {
                 if (isFinishing()) return;
                 if (opened == null) {
-                    JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
+                    JoyToast.error(this, say, Toast.LENGTH_LONG).show();
                     return;
                 }
                 adopt(opened, null, true);                // not in the folder yet: Save puts it there

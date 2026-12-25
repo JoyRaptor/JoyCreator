@@ -246,17 +246,8 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Write the history with every save, so closing the project (or being killed) keeps it. No steps: no file. */
     private void writeUndoHistory() {
         try {
-            File f = undoFile();
-            if (undoStack.isEmpty() && redoStack.isEmpty()) { if (f.exists()) f.delete(); return; }
-            File dir = f.getParentFile();
-            if (dir != null && !dir.exists() && !dir.mkdirs()) return;
-            String text = UndoStore.encode(UndoStore.headOf(snapshot()),
+            UndoFile.write(undoFile(), UndoStore.headOf(snapshot()),
                     new java.util.ArrayList<>(undoStack), new java.util.ArrayList<>(redoStack));
-            File tmp = new File(f.getPath() + ".tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            }
-            if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) tmp.delete(); }
         } catch (java.io.IOException | RuntimeException e) {
             com.fadcam.FLog.i("SpriteLab", "undo history not saved: " + e);   // undo then lasts the session only
         }
@@ -265,14 +256,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
     /** Take the saved history back, but only when it ends at the sheet that was just opened. */
     private void readUndoHistory() {
         try {
-            File f = undoFile();
-            if (!f.isFile() || f.length() > 3L * UndoStore.MAX_CHARS) return;
-            byte[] raw = new byte[(int) f.length()];
-            try (java.io.DataInputStream in = new java.io.DataInputStream(new java.io.FileInputStream(f))) {
-                in.readFully(raw);
-            }
-            UndoStore.Loaded l = UndoStore.decode(new String(raw, java.nio.charset.StandardCharsets.UTF_8),
-                    UndoStore.headOf(snapshot()));
+            UndoStore.Loaded l = UndoFile.read(undoFile(), UndoStore.headOf(snapshot()), UndoFile::sameSheet);
             if (l == null) return;
             undoStack.clear();
             redoStack.clear();
@@ -312,13 +296,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             if (text == null) {
                 f.delete();
             } else {
-                File dir = f.getParentFile();
-                if (dir != null && !dir.exists() && !dir.mkdirs()) return;
-                File tmp = new File(f.getPath() + ".tmp");
-                try (FileOutputStream out = new FileOutputStream(tmp)) {
-                    out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                }
-                if (!tmp.renameTo(f)) { f.delete(); if (!tmp.renameTo(f)) { tmp.delete(); return; } }
+                com.fadcam.joyfolder.WholeFile.write(f, text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             draftOnDisk = text;
         } catch (java.io.IOException | RuntimeException e) {
@@ -815,6 +793,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
         burstAt = 0;
         boolean ok = storage.save(project);
         labDirty = !ok || pruned;
+        if (ok) writeUndoHistory();         // the kept steps end at the sheet as it is now: closed from here, Undo is still there
         if (labDirty) scheduleSave();
         syncSaveBtn();
         syncUndo();

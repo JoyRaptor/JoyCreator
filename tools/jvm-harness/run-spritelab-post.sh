@@ -12,7 +12,7 @@ S=app/src/main/java/com/fadcam/ui/faditor/sprite
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; *) SEP=":";; esac
 javac -nowarn -encoding UTF-8 -cp "$GSON" -d "$OUT" \
   -sourcepath "tools/jvm-harness/stubs${SEP}app/src/main/java${SEP}studiokit/src/main/java" \
-  $S/SpriteSheet.java $S/SequenceTiming.java $S/ClipPlayback.java $S/OnionAnchor.java $S/UndoStore.java \
+  $S/SpriteSheet.java $S/SequenceTiming.java $S/ClipPlayback.java $S/OnionAnchor.java $S/UndoStore.java $S/UndoFile.java tools/jvm-harness/undofile/UndoFileTestDoor.java \
   tools/jvm-harness/SpriteLabPostTest.java || exit 1
 [ -f "$OUT/SpriteLabPostTest.class" ] || { echo "no class file - the compile did not run"; exit 1; }
 MSYS2_ARG_CONV_EXCL="*" java -cp "$OUT$SEP$GSON" SpriteLabPostTest   # (Git Bash rewrites a list with a drive letter in it)

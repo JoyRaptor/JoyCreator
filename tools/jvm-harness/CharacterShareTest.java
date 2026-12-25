@@ -98,6 +98,61 @@ public class CharacterShareTest {
         ok(!u.isEmpty() && !u.equals("abc123abc123") && u.length() == 12, "an imported character gets a uid of its own", u);
         ok(got.root.kids.size() == CharacterDoc.parse(withUid.toString()).root.kids.size(), "an import keeps every layer", "");
 
+        // 5b. a take's voice kept beside the file goes along, or nothing goes
+        JSONObject talks = load();
+        talks.put("take", new JSONObject().put("fps", 30).put("n", 30).put("ch", new JSONObject()).put("voice", new JSONObject().put("rate", 16000).put("n", 16000).put("wav", "Test Lizard.wav")));
+        String packed;
+        try {
+            packed = CharacterShare.pack(talks, rel -> rel.equals("Test Lizard.wav") ? png : null).text;
+        } catch (JSONException e) {
+            packed = String.valueOf(e.getMessage());
+        }
+        ok(packed.contains("data:audio/wav;base64," + B64.encode(png)), "a voice beside the file is brought in", packed.length() > 300 ? packed.substring(0, 300) : packed);
+        refused = false;
+        try {
+            CharacterShare.pack(talks, rel -> null);
+        } catch (IOException e) {
+            refused = true;
+        }
+        ok(refused, "a voice that is gone refuses the share", "");
+
+        // 5c. the file on its way out: a full phone, and copies sent long ago
+        File dir = new File("tools/jvm-harness/out-avatar-share/sent");
+        dir.mkdirs();
+        File longAgo = new File(dir, "Old.character.json"), justNow = new File(dir, "New.character.json");
+        Files.write(longAgo.toPath(), png);
+        Files.write(justNow.toPath(), png);
+        long now = System.currentTimeMillis();
+        longAgo.setLastModified(now - 25L * 3600 * 1000);
+        refused = false;
+        try {
+            CharacterShare.put(dir, "Full.character.json", p1.bytes(), now, f -> new java.io.FileOutputStream(f) {
+                @Override
+                public void write(byte[] b) throws IOException {
+                    super.write(b, 0, b.length / 2);
+                    throw new IOException("write failed: ENOSPC (No space left on device)");
+                }
+            });
+        } catch (IOException e) {
+            refused = true;
+        }
+        ok(refused && String.join(",", dir.list()).equals("New.character.json"), "no room: nothing half written is left, and copies from days ago are gone", String.join(",", dir.list()));
+        File sent = CharacterShare.put(dir, "Full.character.json", p1.bytes(), now, java.io.FileOutputStream::new);
+        ok(java.util.Arrays.equals(Files.readAllBytes(sent.toPath()), p1.bytes()), "with room it is there, whole", "");
+
+        // 5d. what came does not open: why (p1 is packed as today's version)
+        String today = CharacterDoc.parse(p1.text).json.toString();
+        ok(CharacterShare.whyNot(today.replace("joycreator.character/2", "joycreator.character/3").replace("joycreator.character\\/2", "joycreator.character/3")) == CharacterShare.Why.NEWER, "from a newer app: said", today.substring(0, 80));
+        int cut = 0, all = 0;
+        for (int i = p1.text.indexOf("joycreator.character/") + 30; i < p1.text.lastIndexOf('}'); i += 97) {
+            all++;
+            if (CharacterShare.whyNot(p1.text.substring(0, i)) == CharacterShare.Why.CUT) cut++;
+        }
+        ok(all > 3 && cut == all, "only part of it: said", cut + " of " + all);
+        ok(CharacterShare.whyNot("a letter") == CharacterShare.Why.OTHER && CharacterShare.whyNot("{\"format\":\"joycreator.scene/1\"}") == CharacterShare.Why.OTHER
+                && CharacterShare.whyNot("") == CharacterShare.Why.OTHER, "something else: the old sentence", "");
+        ok(load().getString("format").equals("joycreator.character/1") && CharacterDoc.parse(load().toString()).json.optString("format").equals("joycreator.character/2"), "an older version's file opens as today's", load().getString("format"));
+
         // 6. file names
         ok(CharacterShare.fileName("  ").equals("New character.character.json"), "no name: New character", CharacterShare.fileName("  "));
         ok(!CharacterShare.fileName("a/b:c").contains("/") && !CharacterShare.fileName("a/b:c").contains(":"), "a name is made safe for a file", CharacterShare.fileName("a/b:c"));

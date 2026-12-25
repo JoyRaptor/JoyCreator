@@ -13,6 +13,7 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
   $(find tools/jvm-harness/joybot-bench/shim/org/json -name '*.java') \
   studiokit/src/main/java/com/fadcam/joyfolder/ReadableNames.java \
   studiokit/src/main/java/com/fadcam/joyfolder/FileKind.java \
+  studiokit/src/main/java/com/fadcam/joyfolder/WholeFile.java \
   app/src/main/java/cc/joycreator/avatar/perform/B64.java \
   app/src/main/java/cc/joycreator/avatar/file/Js.java \
   app/src/main/java/cc/joycreator/avatar/file/CharacterFile.java \

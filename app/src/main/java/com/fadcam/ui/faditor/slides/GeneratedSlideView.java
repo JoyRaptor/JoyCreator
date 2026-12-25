@@ -208,6 +208,12 @@ public class GeneratedSlideView extends FrameLayout {
         return calm == null || !calm.onButton(event.getX(), event.getY());
     }
 
+    /** This finger is on a card's "Try again". Asked by the layer over the preview that otherwise takes every touch. */
+    public static boolean tryAgainAt(@NonNull MotionEvent event) {
+        for (GeneratedSlideView v : ALL) if (v.calm != null && v.calm.buttonIsAt(event.getRawX(), event.getRawY())) return true;
+        return false;
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (gestureDetector != null) gestureDetector.onTouchEvent(event);

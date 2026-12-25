@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.extractor.mp3.Mp3Places;
 
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.audio.CleanSoundSource;
@@ -55,7 +56,7 @@ public final class LiveLanes implements LaneSync {
     private final Map<String, Float> gates = new ConcurrentHashMap<>();
     /** All lanes shut from outside (a voiceover is being recorded). */
     private final List<FilePieceSound> sounding = Collections.synchronizedList(new ArrayList<>());
-    private final Set<String> asked = new HashSet<>();
+    private final Set<String> asked = new HashSet<>(), counted = new HashSet<>();
 
     @Nullable private Timeline timeline;
     private List<AudioClip> clips = Collections.emptyList();
@@ -74,7 +75,7 @@ public final class LiveLanes implements LaneSync {
         read.start();
         index.start();
         indexer = new Handler(index.getLooper());
-        readers = new SourceReaders(app, new DefaultMediaSourceFactory(app, CleanSoundSource.exactExtractors()), new Handler(open.getLooper()), new Handler(read.getLooper()));
+        readers = new SourceReaders(app, new DefaultMediaSourceFactory(app, Mp3Places.with(CleanSoundSource.exactExtractors())), new Handler(open.getLooper()), new Handler(read.getLooper()));
         FilePieceSound.Tools tools = new FilePieceSound.Tools(readers, c -> { Float g = gates.get(c.getId()); return g == null ? 1f : g; }, this::cannotPlay);
         mixer = new LaneMixer(new PieceSound.Opener() {
             @Override public PieceSound open(LanePiece piece, long skip) {
@@ -126,6 +127,7 @@ public final class LiveLanes implements LaneSync {
                 long in = c.timelineToSourceMs(k[0]), out = Math.min(c.getOutPointMs(), c.timelineToSourceMs(k[1]));
                 if (k[1] <= k[0] || out <= in) continue;
                 Uri uri = c.getSourceUri();
+                if (counted.add(uri.toString())) indexer.post(() -> count(uri));
                 float fit = AacIndex.fitIfKnown(uri, in, out);
                 if (Float.isNaN(fit)) {
                     fit = 1f;
@@ -141,6 +143,14 @@ public final class LiveLanes implements LaneSync {
         gates();
         mixer.setPieces(all);
         output.poke();
+    }
+
+    /** An MP3 is gone through once here, or every piece from the middle of it would do that before it is heard. */
+    private void count(Uri uri) {
+        long t0 = SystemClock.elapsedRealtime();
+        try {
+            if (Mp3Places.learn(app, uri) > 0) FLog.d(TAG, uri.getLastPathSegment() + ": " + Mp3Places.say(uri) + ", in " + (SystemClock.elapsedRealtime() - t0) + " ms");
+        } catch (java.io.IOException | RuntimeException e) { FLog.w(TAG, "could not go through " + uri.getLastPathSegment() + ": " + e); }
     }
 
     /** A file's own clock is known now: a piece that has to be fitted is read again, the others go on as they are. */

@@ -4739,11 +4739,11 @@ open class JoyBrushActivity : Activity() {
             canvas.onViewMoved?.invoke()
             return
         }
-        val pw = canvas.pageWidth; val ph = canvas.pageHeight
-        if (!cc.joycreator.joybrush.android.picture.PageFit.wanted(pw, ph, w, h)) return
         val v = canvas.view
         if (v.zoom != 1f || v.panX != 0f || v.panY != 0f || v.rotation != 0f) return
-        fitPage(w, h)
+        val p = canvas.pageRect
+        if (cc.joycreator.joybrush.android.picture.PageFit.open(v, p.x, p.y, p.w, p.h, w, h)) fitPage(w, h)
+        else if (v.panX != 0f || v.panY != 0f) { canvas.requestRender(); canvas.onViewMoved?.invoke() }
     }
 
     /** JBO-6: how the last fit left the view; while nobody has moved it, the phone turning fits the page again. */

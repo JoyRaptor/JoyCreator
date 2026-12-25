@@ -1070,7 +1070,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
 
     /** The page follows its board through a crop, an Undo or typed numbers. UI thread. */
     private fun boardsChanged(doc: JbDocument) {
-        doc.boards.firstOrNull { it.id == pageBoardId }?.rect?.let { pageX = it.x; pageY = it.y; pageW = it.w; pageH = it.h }
+        // The page's own board deleted (another Image board left): the page is that one now, or nothing could crop it.
+        val page = doc.boards.firstOrNull { it.id == pageBoardId }
+            ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.IMAGE }?.also { pageBoardId = it.id }
+        page?.rect?.let { pageX = it.x; pageY = it.y; pageW = it.w; pageH = it.h }
         onBoardsChanged?.invoke(doc)
     }
 

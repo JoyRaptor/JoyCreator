@@ -840,12 +840,7 @@ class MediaCanvas(
         keepWater(st)
         // The stroke closes whatever its last frame meets: a frame that could not be stored (the drawing's media room full,
         // 2026-10-21 on the owner's Note 9) used to throw out of here with the stroke still open, and the app crashed.
-        // Its stores still go into its own step: written by a later frame they made a step of their own, and one stroke took two
-        // presses of Undo (paint hunt, 2026-12-25: graphics memory ran short as the pen lifted).
-        try { run(e, w, st, last = true) } catch (x: RuntimeException) {
-            try { w.flush(stores = true) } catch (y: RuntimeException) { android.util.Log.w("JoyBrushMedia", "stores after a failed last frame: ${y.message}") }
-            throw x
-        } finally {
+        try { run(e, w, st, last = true) } finally {
             e.endStroke()
             stroke = null
             paint.endMediaStroke()

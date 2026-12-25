@@ -80,6 +80,16 @@
     <string name="avatar_psd_found">Found %1$d layers in %2$d groups. Every layer is a part now; look in Layers.</string>
     <string name="avatar_step_joybot_show">Joybot: show %1$s</string>
     <string name="avatar_step_joybot_hide">Joybot: hide %1$s</string>
+    <string name="avatar_step_joybot_mouth_sheet">Joybot: mouths from a sheet</string>
+    <string name="avatar_step_joybot_mouth_sound">Joybot: mouth %1$d is %2$s</string>
+    <string name="avatar_step_mouth_sheet">Mouths from a sheet</string>
+    <string name="avatar_step_mouth_says">This is the sound %1$s</string>
+    <string name="avatar_mouth_sheet_title">One drawing per sound</string>
+    <string name="avatar_mouth_sheet">Mouth sheet</string>
+    <string name="avatar_hover_mouth_sheet">Pick a picture with many mouths on it: each is cut out, matched to its sound and put on at every head angle</string>
+    <string name="avatar_mouth_sheet_done">%1$d mouths found, %2$d of them have a sound now. Try one below; a wrong one is changed there.</string>
+    <string name="avatar_mouth_sheet_none">No sheet of mouths was found in that picture. Nothing was changed.</string>
+    <string name="avatar_mouth_sheet_no_head">Say which part is the head first (What is this?), then the mouths have a place to go.</string>
     <!-- Studio's own Undo / Redo hover names the step (shared with the Avatar room's) -->
     <string name="faditor_undo_named">Undo: %1$s</string>
     <string name="faditor_redo_named">Redo: %1$s</string>

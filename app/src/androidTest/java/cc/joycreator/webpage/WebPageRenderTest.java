@@ -312,6 +312,9 @@ public class WebPageRenderTest {
         }
     }
 
+    /** In letters this large it is taller than a strip, so it always lies across the edge of two. */
+    private static final String TALL = "The tide came in over the long flat sand and went out again and nobody on the shore could say how often it had done so or whether it would ever tire of it";
+
     private String article(int paragraphs) {
         StringBuilder b = new StringBuilder("<!DOCTYPE html><html><head><meta name=viewport content='width=device-width'><title>On the sea</title><style>"
                 + "body{margin:0;font:18px/1.5 serif;color:#111;background:#fff}header{position:fixed;top:0;left:0;right:0;height:56px;background:#c22;color:#fff}"
@@ -319,6 +322,7 @@ public class WebPageRenderTest {
                 + ".fade{opacity:0;animation:in 2s 1s forwards}@keyframes in{to{opacity:1}}</style></head><body><header>Sea news</header>"
                 + "<div id=cookies>We like cookies</div><main><h1>On the sea</h1><img src='/ok.png'>");
         for (int i = 0; i < paragraphs; i++) {
+            if (i == paragraphs / 3) b.append("<p style='font-size:40px'>Before it. ").append(TALL).append(" After it.</p>");
             if (i == paragraphs / 2) b.append("<h2>What it keeps</h2><p>Dr. Lee went down to the shore. <b>The sea</b> keeps <i>no footprints.</i> She came back before dark.</p>");
             b.append("<p>Paragraph ").append(i).append(" speaks of tides, and of boats that wait for them. It says no more than that, and it takes its time.</p>");
         }
@@ -371,6 +375,26 @@ public class WebPageRenderTest {
             for (float[] r : WebPageMark.at(quote.boxes, in.rtl(), 0, 5000)) c.drawRect(r[0], r[1], r[2], r[3], paint);
             picture("webpage_quote", shown);
             assertTrue("dark letters in the box: " + dark, dark > 200);
+
+            WebPageText.Sentence tall = null;
+            for (WebPageText.Passage p : f.passages) for (WebPageText.Sentence s : p.sentences) if (p.words(s).startsWith(TALL)) { in = p; tall = s; }
+            assertNotNull("the tall sentence", tall);
+            int top = tall.boxes.get(0)[1], end = 0;
+            for (int[] t : tall.boxes) end = Math.max(end, t[1] + t[3]);
+            Log.i(TAG, "the tall sentence: " + top + ".." + end + " in " + tall.boxes.size() + " lines");
+            assertTrue("it lies across two strips", top / WebPageFile.STRIP < (end - 1) / WebPageFile.STRIP);
+            Bitmap whole = Bitmap.createBitmap(WebPageFile.WIDTH, end - top, Bitmap.Config.ARGB_8888);
+            for (int i = top / WebPageFile.STRIP; i <= (end - 1) / WebPageFile.STRIP; i++) {
+                new android.graphics.Canvas(whole).drawBitmap(strips.strip(i), 0, i * WebPageFile.STRIP - top, null);
+            }
+            for (int[] t : tall.boxes) {
+                int in1 = count(whole, new int[]{t[0], t[1] - top, t[2], t[3]}, 0xFF111111);
+                assertTrue("letters in every line's box " + java.util.Arrays.toString(t) + ": " + in1, in1 > 500);
+            }
+            android.graphics.Canvas w = new android.graphics.Canvas(whole);
+            w.translate(0, -top);
+            for (float[] r : WebPageMark.at(tall.boxes, in.rtl(), 0, 60_000)) w.drawRect(r[0], r[1], r[2], r[3], paint);
+            picture("webpage_quote_two_strips", whole);
         }
     }
 

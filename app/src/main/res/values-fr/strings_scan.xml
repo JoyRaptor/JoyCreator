@@ -4,4 +4,5 @@
     <string name="scan_open_link">Ouvrir le lien</string>
     <string name="scan_no_camera">La caméra ne s\'ouvre pas. Vous pouvez quand même scanner une image.</string>
     <string name="scan_no_browser">Aucune application ne peut ouvrir ce lien</string>
+    <string name="scan_camera_filming">La caméra filme. Scannez une image, ou attendez la fin de la prise.</string>
 </resources>

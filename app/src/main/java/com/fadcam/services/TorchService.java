@@ -53,9 +53,9 @@ public class TorchService extends Service {
     @Override public int onStartCommand(@Nullable Intent intent, int flags, int id) {
         show();
         if (intent != null && Constants.INTENT_ACTION_TOGGLE_TORCH.equals(intent.getAction())) {
-            boolean recorders = lamp().filming();
-            lamp().toggle();
-            if (recorders) stopSelf();
+            lamp().toggle(() -> {
+                if (lamp().filming()) stopSelf();         // the recorder does it
+            });
         } else if (!lamp().burning()) stopSelf();
         return START_NOT_STICKY;
     }

@@ -71,7 +71,7 @@ public final class StudioFullFilmTest {
         String id = p.getId();
         ProjectStorage storage = new ProjectStorage(MotionEmu.ins().getTargetContext());
         assertTrue("the project saves", storage.save(p));
-        MotionEmu.log("INFO  " + timeline(p));
+        MotionEmu.log("INFO  " + about(p));
         ActivityScenario<FaditorEditorActivity> sc = null;
         try {
             Watch w = new Watch();
@@ -310,7 +310,7 @@ public final class StudioFullFilmTest {
 
     // ── the film ────────────────────────────────────────────────────────────
 
-    private static String timeline(FaditorProject p) {
+    private static String about(FaditorProject p) {
         Timeline tl = p.getTimeline();
         return tl.getClipCount() + " clips, " + tl.getTotalDurationMs() / 1000 + " s, " + tl.getLayers().size() + " + " + tl.getAudioTracks().size()
                 + " lanes, " + tl.getTextOverlays().size() + " titles, " + tl.getOverlayClips().size() + " layers, " + tl.getAudioClips().size() + " sounds";

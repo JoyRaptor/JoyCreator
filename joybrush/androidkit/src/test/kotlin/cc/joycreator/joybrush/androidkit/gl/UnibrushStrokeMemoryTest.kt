@@ -35,7 +35,19 @@ class UnibrushStrokeMemoryTest {
     @BeforeTest fun freshGpu() { GLES30.reset(); Build.VERSION.SDK_INT = 0 }
     @AfterTest fun putBackTheSdk() { Build.VERSION.SDK_INT = 29 }
 
-    private fun engine() = GlPaintEngine().also { it.initWith { }; it.addLayer(layer) }
+    private fun engine() = GlPaintEngine().also { e ->
+        e.initWith { }
+        e.addLayer(layer)
+        for (name in listOf("dabProg", "commitProg", "recordedComposeProg", "tileProg", "smudgeProg", "tuftProg", "compositeProg"))
+            GlPaintEngine::class.java.getDeclaredField(name).also { it.isAccessible = true }.set(e, stubProgram())
+    }
+
+    private fun stubProgram(): GlProgram {
+        val unsafe = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe").also { it.isAccessible = true }.get(null)
+        val p = unsafe.javaClass.getMethod("allocateInstance", Class::class.java).invoke(unsafe, GlProgram::class.java) as GlProgram
+        GlProgram::class.java.getDeclaredField("uniforms").also { it.isAccessible = true }.set(p, HashMap<String, Int>())
+        return p
+    }
 
     private fun GlPaintEngine.begin() =
         beginStroke(layer, 0xFFE0402A.toInt(), 1f, Accumulate.WASH, StrokeBlend.NORMAL, TipShape())

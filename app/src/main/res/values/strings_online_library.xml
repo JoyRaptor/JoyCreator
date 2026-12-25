@@ -2,7 +2,7 @@
 <!-- P121, "My online library": styles, pictures and fonts for cards from one web folder of the person's own. -->
 <resources>
     <string name="online_library">My online library</string>
-    <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.</string>
+    <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.\n\nThis is for full-screen cards. A card on top of the video can\'t be changed once it is added.</string>
     <string name="online_library_only_down">Joy Creator only downloads from it. Nothing of yours is sent there.</string>
     <string name="online_library_address">Web address</string>
     <string name="online_library_address_hint" translatable="false">https://example.com/my-art/</string>
@@ -12,7 +12,7 @@
     <string name="online_library_how">1. Put your files in one folder on your website: styles (.css), pictures (.png .jpg .webp .gif .svg) and fonts (.ttf .otf .woff .woff2).\n\n2. In the same folder, put a text file named joy-library.txt with one file name on each line. You can add a nicer name after an equals sign:\n\nwarm-paper.css = Warm paper\npictures/cat.png = Sleepy cat\nBrush.ttf\n\n3. Type the folder\'s web address above and tap Open.\n\nIf a name has letters like é or 猫, save the text file as UTF-8.</string>
     <!-- %1$s is a website: example.com -->
     <string name="online_library_opening">Opening %1$s…</string>
-    <string name="online_library_from">From %1$s. What you pick is copied into this project.</string>
+    <string name="online_library_from">From %1$s. What you pick goes into this full-screen card and is copied into this project.</string>
     <string name="online_library_getting">Getting %1$s…</string>
     <string name="online_library_styles">Styles</string>
     <string name="online_library_pictures">Pictures</string>
@@ -22,6 +22,9 @@
     <string name="online_library_forget">Forget address</string>
     <string name="online_library_forgotten">Address forgotten. Your projects keep what you picked.</string>
     <string name="online_library_not_kept">The address couldn\'t be remembered. Is the phone full?</string>
+    <!-- %1$s is a website: www.example.com -->
+    <string name="online_library_twin">This library is at %1$s. Use it?</string>
+    <string name="online_library_use_twin">Use it</string>
     <string name="online_library_try_again">Try again</string>
     <plurals name="online_library_left_out">
         <item quantity="one">%1$d line in your list was left out: it isn\'t a style, picture or font in that folder.</item>

@@ -15,6 +15,7 @@
     <string name="screen_page_waves_silent">This film has no sound to show.</string>
     <string name="capture_ui_mute">Mute this take</string>
     <string name="capture_ui_unmute">Sound back on</string>
+    <string name="which_lamp">Torch button lights</string>
     <string name="flip_failed">The other camera would not open.</string>
     <string name="flip_failed_goes_on">The other camera would not open. Your take goes on with this one.</string>
     <string name="flip_failed_stopped">The camera was lost, so the take stopped. What you filmed is kept.</string>

@@ -175,6 +175,7 @@ public final class HomePageFragment extends Fragment {
                 changed();
             });
         }).id(R.id.home_page_islamic_way).shown(() -> chosen == null && clock.showArabicDate()));
+        page.row(new WhichLamp(c).row(c));
         page.row(tick("contrast", R.string.home_page_dark, clock::hasBlackBackground, clock::setBlackBackground).id(R.id.home_page_dark));
         page.row(tick("verified", R.string.home_page_mark, clock::showBranding, clock::setBranding).id(R.id.home_page_mark));
 

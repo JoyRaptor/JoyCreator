@@ -468,6 +468,52 @@ Writing, closing and opening files happens on a line of its own, for the camera,
 chosen folder: the longest hole is 0.12 s in the picture and 0.02 s in the sound (it was 0.5 to 0.8 s), and nothing is missing between two files.
 A screen take whose folder cannot be reached goes on inside the app. **Proof:** Note 9, queue entry 1405, measured from the four files themselves; emulator `SlowCardTest` 2/2.
 
+## 12-24 The intro and the settings backup are ours; the watermark needs nothing more
+**Watermark:** our stamp page already does everything FadCam's does (style, own words, place and format, UTM, speed, height, compass, noise,
+weather). FadCam's is only "The old page" now.
+
+### Scoreboard: Intro
+| Job | FadCam | Ours |
+|---|---|---|
+| Into the app | swipe or arrow, then "Let me in" (2) | the same 2 |
+| The second page | words on black | the lobby's light and Joybot |
+| Back | the arrow only; the phone's own Back left the app | both go back a page |
+| What it is built on | two libraries (AppIntro, Lottie) and a permission page nobody saw | our own page; both libraries are out of the app |
+
+### Scoreboard: Settings backup
+| Job | FadCam | Ours |
+|---|---|---|
+| Save | 2 and the phone's file page | the same |
+| Look at a file before it is used | 3, and then its raw text | 2: how many settings change, by room |
+| Go back afterwards | not there: a load or a reset was for good | "Put my old settings back" |
+| Start fresh | type DELETE | 2, as it can be undone |
+| What is in the file | the remote's password, pairing code and signed-in phones too | choices only |
+| Another app's file | wiped every setting | refused, nothing changed |
+| The app lock | a load or a reset could switch it off, no PIN asked | never touched, nor where films are kept |
+| Which settings | the app's own store | also Capture's prompter and gadgets, the hover button, Studio, Joybot, the clock |
+
+FadCam's files, typed and older, are still read.
+
+## 12-24 What still leaned on the old camera Home
+Looked for with a list of every name only its files use. Since Capture became the way in (12-10) these had silently stopped, or worked by
+the old Home alone. Each is now where it is used:
+| What | Before | Now |
+|---|---|---|
+| **A muted screen take** | muted once (or the microphone refused once), **every later screen film was silent**, and Capture had no way to change it | a new take is always heard |
+| Mute in the middle of a screen take | the old screen Home only | Capture, one touch, solid while muted |
+| Asking Android to let a long take run | the old Home only, unasked | "Let long takes run", camera and screen page |
+| The sound drawn on a screen film | the old Home, a hold on a button | "Show the sound" on the screen page, seen on the film; VisLab looks too |
+| "Auto Update Check" | said On, did nothing | looks once a day, tells of a version once, only in the lobby; the Play build never |
+| The other camera will not open | a word from the old Home; in Capture nothing | told by the recorder, wherever you are |
+| Which lamp the torch button lights | the old Home, a hold on the torch | Shortcuts page, on phones with two lamps |
+
+**Goes with the old Home, on purpose:** the clock's and the counter's look (twelve sheets), the header logo, the live picture of your own
+screen inside the app, the error text to copy (the debug log has it).
+**Still tied to it by name only, goes in the same step:** `StorageSettingsFragment` and `TrashFragment` (tell it to count again), the classic
+settings page (its "coming soon" sheet), the old two-camera page (its help sheet), `MainActivity` (keys, the side sheet).
+**Stays until the watch app is rebuilt:** `HomeSidebarFragment`, which the watch opens.
+So `HomeFragment`, `FadRecHomeFragment`, `FullscreenPreviewActivity` and their helpers (about 18,000 lines) can go the day the owner says yes.
+
 ## Where it stands, 2026-12-24 (free1-ui1)
 **Waiting for the owner:** the films-and-space page (one home, pick a place, all in one; with it place in films and settings backup), the watermark
 logo, the Fan or the small bar, and taking out the Classic screens. **Next that needs nobody:** the FR1 rows in POINTS, one block each.

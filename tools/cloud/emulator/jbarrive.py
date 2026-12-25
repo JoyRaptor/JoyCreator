@@ -20,8 +20,8 @@ FILES = os.path.abspath(HERE + "/../../../joybrush/core/src/jvmTest/resources/ar
 BRUSH = "tap again for the brushes"
 
 
-def said():
-    return [x.split("import said:", 1)[1].strip() for x in sh("logcat -d -s JoyBrushImport", 60).split("\n") if "import said:" in x]
+def raw_said():
+    return [x for x in sh("logcat -d -s JoyBrushImport", 60).split("\n") if "import said:" in x]
 
 
 def bring(name, local=None, limit=240):
@@ -29,15 +29,16 @@ def bring(name, local=None, limit=240):
     j.push(local or FILES + "/" + name, name)
     sh("am force-stop " + j.PKG)
     time.sleep(1)
-    sh("logcat -c")
+    old = set(raw_said())           # clearing the log does not always take: an old answer is not this file's
     sh("am start -n %s --es jb_test_brush_import '%s'" % (j.JB, name))
     end = time.time() + limit
     while time.time() < end:
-        s = said()
+        s = [x for x in raw_said() if x not in old]
         if s:
             time.sleep(1)
-            say("INFO", "%s: %s" % (name, s[-1]))
-            return s[-1]
+            s = s[-1].split("import said:", 1)[1].strip()
+            say("INFO", "%s: %s" % (name, s))
+            return s
         time.sleep(1)
     check(False, "%s: the import said nothing in %d s" % (name, limit))
     return ""
@@ -242,6 +243,7 @@ def flow(words, limit=180):
 
 def walk_wrong():
     """Files with the wrong ending, nothing in them, or packed another way."""
+    sh("rm -f '%s'/*.brush.json" % SHELF)      # on a shelf of its own, whatever walks ran before
     j.new_drawing()
     for real, name in (("Photoshop old.abr", "Old inks.brushset"), ("Procreate set.brushset", "Pencils.zip"), ("Krita set.bundle", "Leaves.abr")):
         s = bring(name, FILES + "/" + real)
@@ -346,7 +348,7 @@ def walk_fullphone():
 def walk_many():
     """Finding and starring among hundreds."""
     j.new_drawing()
-    s = bring("Many.abr", big("Many.abr", 500), limit=1200)
+    s = bring("Many.abr", big("Many.abr", 500, 48), limit=1200)
     check(s.startswith("Added 500"), s)
     if not find("Find a brush", ui()):
         shelf()
@@ -379,9 +381,8 @@ def walk_many():
         s = flow("set removed:", 600)
         say("INFO", "removed in %.0f s" % (time.time() - t))
         check("500 brushes are in Trash" in s, s)
-        step("500 removed", look=True)
         t = time.time()
-        if check(tap("Undo", exact=True, wait=0), "Undo is still there"):
+        if check(tap("Undo", exact=True, wait=0), "Undo is offered"):
             check("is back" in flow("set put back:", 600), "back in %.0f s" % (time.time() - t))
             shelf_star = tap("Your starred brushes")
             time.sleep(3)

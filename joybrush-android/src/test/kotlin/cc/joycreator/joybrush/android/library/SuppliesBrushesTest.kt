@@ -269,7 +269,7 @@ class SuppliesBrushesTest {
         val fs = FullFs(FileJoyFs(tmp.root), 100)
         val jf = JoyFolder.open(fs)
         fs.room = 2
-        assertEquals("Added 2 brushes from \"Inks\". Your phone is full, so 4 brushes could not come in. Free some space, then import the file again for the rest.",
+        assertEquals("Added 2 brushes from \"Inks\". Your phone is full: 4 did not fit. Free some space, then import it again.",
             said(SuppliesBrushes.addCounted(jf, six)))
         assertEquals("Added 4 brushes from \"Inks\". 2 were already in your brushes.", said(SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), six)))
         tmp.root.resolve("Supplies/Brushes").deleteRecursively()

@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 287 points**
+**Total open: 288 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
+| Studio | 30 |
 | JoyBrush | 61 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **287** |
+| **Total** | **288** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 119.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 120.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -1211,3 +1211,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-lines: FRM-out closed (-2), a line let go over an animation frame's edge stays seen, on the page, in the frame or on both sides. JB-sel2 closed (-2), the brush is back in the hand once a photo, words or a paste is put down; a new board says it waits to be dragged out, and a tap cancels. Emulator pictures; not on a phone
 - 2026-12-25 FR1-d2 closed: Detect's writer is our own (`MomentPicture`, `CutMoments`); what is seen right after a cut is in the next file; a thing that fills a landscape picture is stamped now, and a narrow picture keeps its time; emulator `detect_hard`, `detect_store`, `detect_gallery`: -3
 - 2026-12-25 FR2-b closed: a Play test copy on the Note 9 picked a copy of the 12.6 GB folder: all 441 projects came back (3 more files are copies of two of them), every file the folder holds opens, the real folder unchanged (queue fld-playcopy-folder-r2-note9): -1
+- 2026-12-25 Looks in small pictures: Neon Bars and Lyric Flight's streaks as at 720 lines, and a layer made larger, smaller or softer keeps its lines (21d4e685a4 had changed those at 720 lines; every 720 picture is now within one level of what it was before). Never a row: 0

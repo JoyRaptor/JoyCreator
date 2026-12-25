@@ -96,7 +96,7 @@ public final class ReturningDrawingLooksTest {
         try (OutputStream o = new FileOutputStream(photo)) {
             b.compress(Bitmap.CompressFormat.PNG, 100, o);
         }
-        Look.main(() -> Look.call(room, "importPictures", Collections.singletonList(Uri.fromFile(photo)), 0, null));
+        Look.call(room, "importPictures", Collections.singletonList(Uri.fromFile(photo)), 0, null);
         Look.sleep(6000);
         look.shot("photo-being-placed");
         look.tree("photo-being-placed");
@@ -162,13 +162,28 @@ public final class ReturningDrawingLooksTest {
         click("Send to Studio");
         Look.sleep(2000);
         look.shot("send-to-studio-chosen");
-        click("Export");
+        clickLowest("Export");      // the sheet's own button stands under everything else that says Export
         long end = System.currentTimeMillis() + 60_000;
         while (!(Look.resumed() instanceof FaditorEditorActivity) && System.currentTimeMillis() < end) Look.sleep(1000);
         Look.sleep(6000);
         look.shot("in-studio");
         look.tree("in-studio");
         if (!(Look.resumed() instanceof FaditorEditorActivity)) throw new AssertionError("Studio did not open");
+    }
+
+    private void clickLowest(String words) {
+        AccessibilityNodeInfo root = Look.ins().getUiAutomation().getRootInActiveWindow();
+        if (root == null) throw new AssertionError("no window to look in for " + words);
+        AccessibilityNodeInfo best = null;
+        int low = -1;
+        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(words)) {
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            if (n.isClickable() && r.bottom > low) { best = n; low = r.bottom; }
+        }
+        if (best == null || !best.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            throw new AssertionError("nothing to press says " + words);
+        }
     }
 
     /** Presses a control that a view draws itself, by the words a screen reader is given for it. */

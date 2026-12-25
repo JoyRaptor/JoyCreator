@@ -258,7 +258,7 @@ public final class ReturningUserLooksTest {
         }
         Activity a = studio();
         // what the picker hands back; the picker itself is the phone's and is not touched
-        Look.main(() -> Look.call(a, "onImageAsNewLayerPicked", Uri.fromFile(png)));
+        Look.call(a, "onImageAsNewLayerPicked", Uri.fromFile(png));
         Look.sleep(6000);
         look.shot("photo-on-the-film");
         backToTimeline();
@@ -266,7 +266,7 @@ public final class ReturningUserLooksTest {
 
     private void slow() throws Exception {
         Activity a = studio();
-        Look.main(() -> Look.call(a, "selectSegment", 0));
+        Look.call(a, "selectSegment", 0);
         Look.sleep(2000);
         tool("Speed");
         look.shot("speed-open");

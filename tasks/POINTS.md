@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 294 points**
+**Total open: 288 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 32 |
-| JoyBrush | 67 |
+| JoyBrush | 61 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **294** |
+| **Total** | **288** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 125.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 119.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -78,7 +78,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (67)
+## JoyBrush (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -128,8 +128,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-c | Owner try: Distort corners (select a picture, More > Distort corners, drag one corner). Built and emulator-proven 12-17 (jb_adjust_distort run 50205376500) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
-| DAY-7 | Draw and hold for an arrow, as lines, circles and boxes do | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
-| DAY-8 | Move, size and turn several layers together | 5 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 
 ## VisLab (5)
 
@@ -1251,3 +1249,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 FLD-d3 opened on the owner's word: the Story Board in real materials, with an adversarial look at the pictures: +5
 - 2026-12-25 jb-paint (no row; found by the paint hunt): graphics memory running short while a drawing opened left holes or half a drawing, and a frame copied then failed unsaid. Room is made and it goes on, else it is said and nothing is half done. Emulator: old 0 of 4 (51771640772), new 4 of 4 (51778113355): 0
 - 2026-12-25 jb-lines: FLD-f step 2 landed (4 to 3): the recorder draws through a door that another canvas can stand behind; nothing looks or acts differently (104 contract tests green after, pictures laid beside yesterday's). Also landed, never rows: Join, Smooth and Move to layer for drawn lines; a 300-frame strip lays out only the frames that show; the cloud phone tests no longer call a run with a failure and a skip a pass. Emulator; not on a phone: -1
+- 2026-12-25 jb-tools: DAY-7 and DAY-8 closed (-6). An arrow drawn in one stroke and held becomes a clean one; paint on every layer inside a loop moves, sizes, turns and deletes together with one Undo. Found on the way and fixed: after any paint move the faded area lay as far off again. Suites run 51807807945: 36 of 37 green (core 3525); the 37th, studio / app-names, fails the same without this work (the words debug_log_older). Emulator run 51821084730: two photos on two layers moved, undone and deleted as one 14 of 14; loops added and cut, the rest, the colour tap 12 of 12. Run 51798801703: the arrow 8 of 8. Run 51807810638: the highlighter, the + and the page crop. Not on a phone.

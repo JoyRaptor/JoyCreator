@@ -88,6 +88,79 @@ public final class StudioInAHurryTest {
         end();
     }
 
+    /** Words retyped, a title just made and one thrown away, each with Undo pressed while its drawer is still there. */
+    @Test public void titleWords() throws Exception {
+        start("words");
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            TextOverlayItem it = words();
+            Runnable opens = () -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, it);
+            String said = it.getText();
+            for (boolean closes : new boolean[]{false, true}) {
+                onMain(opens);
+                Thread.sleep(1500);
+                Map<String, String> was = StudioMessyFilmTest.state(a);
+                int steps = undos();
+                onMain(() -> {
+                    android.widget.EditText words = editor((ViewGroup) a.getWindow().getDecorView(), it.getText());
+                    if (words == null) throw new AssertionError("no words to type in");
+                    words.getText().insert(words.length(), " more");
+                });
+                Thread.sleep(400);
+                if (closes) { onMain(() -> ((ObjectDrawer) get("objectDrawer")).hide()); Thread.sleep(700); }
+                check(closes ? "typed, closed" : "typed", -1, it.getText().equals(said + " more"), it.getText());
+                undo();
+                Thread.sleep(700);
+                List<String> off = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                check(closes ? "typed, closed, Undo" : "typed, Undo with the drawer open", -1, off.isEmpty() && undos() == steps && words().getText().equals(said),
+                        (undos() - steps) + " steps, says '" + words().getText() + "', " + StudioMessyFilmTest.few(off));
+                shot("typed-undone-" + closes);
+                onMain(() -> invoke(a, "performRedo", new Class<?>[0]));
+                Thread.sleep(700);
+                check("Redo of the words", -1, words().getText().equals(said + " more"), words().getText());
+                back(was, steps);
+                onMain(() -> { ObjectDrawer o = (ObjectDrawer) get("objectDrawer"); if (o.isShowing()) o.hide(); });
+                Thread.sleep(700);
+                check("closing after it makes no step", -1, undos() == steps, (undos() - steps) + " steps");
+                back(was, steps);
+            }
+
+            Map<String, String> was = StudioMessyFilmTest.state(a);
+            int steps = undos(), titles = timeline(a).getTextOverlays().size();
+            onMain(() -> invoke(a, "addTextOverlay", new Class<?>[0]));
+            Thread.sleep(2000);
+            int made = timeline(a).getTextOverlays().size() - titles;
+            undo();
+            Thread.sleep(900);
+            check("a new title, Undo with its drawer open", -1, made == 1 && timeline(a).getTextOverlays().size() == titles && undos() == steps,
+                    made + " made, " + (timeline(a).getTextOverlays().size() - titles) + " left, " + (undos() - steps) + " steps");
+            shot("new-undone");
+            back(was, steps);
+
+            onMain(opens);
+            Thread.sleep(1200);
+            Map<String, String> before = StudioMessyFilmTest.state(a);
+            Object session = get("textSession");
+            onMain(() -> invoke(a, "deleteTextOverlayNow", new Class<?>[]{TextOverlayItem.class, session.getClass()}, it, session));
+            Thread.sleep(900);
+            check("a title thrown away", -1, timeline(a).getTextOverlays().size() == titles - 1 && undos() == steps + 1, (undos() - steps) + " steps");
+            undo();
+            Thread.sleep(700);
+            List<String> off = StudioMessyFilmTest.differ(before, StudioMessyFilmTest.state(a));
+            check("and Undo brings it back", -1, off.isEmpty() && timeline(a).getTextOverlays().size() == titles, StudioMessyFilmTest.few(off));
+        }
+        end();
+    }
+
+    private static android.widget.EditText editor(ViewGroup g, String says) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof android.widget.EditText && v.isShown() && ((TextView) v).getText().toString().equals(says)) return (android.widget.EditText) v;
+            if (v instanceof ViewGroup) { android.widget.EditText e = editor((ViewGroup) v, says); if (e != null) return e; }
+        }
+        return null;
+    }
+
     private interface Root { View now(); }
 
     private FaditorEditorActivity a;
@@ -98,8 +171,37 @@ public final class StudioInAHurryTest {
     private int turn;
     private final List<String> wrong = new ArrayList<>();
 
+    /** The main thread answers every few seconds, or everybody says where they stand and the run ends. */
+    private void watch() {
+        Thread w = new Thread(() -> {
+            android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+            String on = name;
+            while (on.equals(name)) {
+                java.util.concurrent.CountDownLatch said = new java.util.concurrent.CountDownLatch(1);
+                main.post(said::countDown);
+                try {
+                    if (!said.await(60, java.util.concurrent.TimeUnit.SECONDS)) {
+                        MotionEmu.log("FAIL  " + on + ": Studio stands still");
+                        for (Map.Entry<Thread, StackTraceElement[]> t : Thread.getAllStackTraces().entrySet()) {
+                            if (t.getValue().length == 0) continue;
+                            StringBuilder where = new StringBuilder();
+                            for (int i = 0; i < Math.min(14, t.getValue().length); i++) where.append(" < ").append(t.getValue()[i]);
+                            MotionEmu.log("INFO  STILL " + t.getKey().getName() + " " + t.getKey().getState() + where);
+                        }
+                        Thread.sleep(2000);
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                    }
+                    Thread.sleep(3000);
+                } catch (InterruptedException e) { return; }
+            }
+        }, "still?");
+        w.setDaemon(true);
+        w.start();
+    }
+
     private void start(String called) throws Exception {
         name = called;
+        watch();
         p = StudioMessyFilmTest.film(false, false);
         SpriteSheet sheet = new SpriteSheet("cells", "cells", p.getTimeline().getClip(0).getSourceUri().toString());
         sheet.setGrid(3, 1);
@@ -127,6 +229,7 @@ public final class StudioInAHurryTest {
             shot("open");
             for (int tab = 0; tab < 12; tab++) {
                 int at = tab;
+                if (!opened("tab " + tab, opens, root)) break;   // the tab before may have closed it
                 String[] title = {null};
                 onMain(() -> {
                     ObjectDrawer o = (ObjectDrawer) get("objectDrawer");
@@ -143,6 +246,8 @@ public final class StudioInAHurryTest {
     }
 
     private void end() {
+        String name = this.name;
+        this.name = name + ".";   // the watch is over
         MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
         assertTrue(name + ": " + wrong.size() + " wrong: " + wrong, wrong.isEmpty());
     }

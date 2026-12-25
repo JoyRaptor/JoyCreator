@@ -3926,8 +3926,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTouchDown = false;
         releaseHeldBaselineRefresh();
         if (restFrame != null) restFrame.stop();
-        settleOpacitySession();   // saved with its Undo step
-        resumeOpacitySession();
+        settleOpenDrawers();   // saved with its Undo step
+        resumeOpenDrawers();
         // Save project on pause (e.g. user switches away) — force-flush undo history.
         saveProjectNow(true);
         editorOnScreen = false;
@@ -11054,12 +11054,34 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Undo or Redo with the Opacity drawer open: what it changed so far becomes its own step first, a finger still on
      * the slider let go of. Its changes were only written down on closing, so Undo took back an older edit instead.
      */
-    private void settleOpacitySession() {
-        if (!opacityDrawerOpen) return;
+    private void settleOpenDrawers() {
+        if (compSession != null && compSession.changed()) {
+            letGoOf(objectDrawer);
+            compSession.settle();
+        }
+        settleTextSession();
+        settleOpacitySession();
+    }
+
+    /** After {@link #settleOpenDrawers}: an open drawer goes on from what is there now. */
+    private void resumeOpenDrawers() {
+        if (compSession != null) compSession.goOnFromHere();
+        if (textSession != null) textSession.goOnFromHere();
+        resumeOpacitySession();
+    }
+
+    /** A slider still held is let go where it is. */
+    private static void letGoOf(@Nullable View drawer) {
+        if (drawer == null) return;
         long now = android.os.SystemClock.uptimeMillis();
         MotionEvent stop = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0f, 0f, 0);
-        opacityDrawer.dispatchTouchEvent(stop);
+        drawer.dispatchTouchEvent(stop);
         stop.recycle();
+    }
+
+    private void settleOpacitySession() {
+        if (!opacityDrawerOpen) return;
+        letGoOf(opacityDrawer);
         commitOpacitySession();
     }
 
@@ -19498,8 +19520,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void performUndo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
         if (angleStrip != null && angleStrip.takeBack()) return;   // a cut made while playing, not in the film yet
-        settleOpacitySession();
-        if (!undoManager.canUndo()) { resumeOpacitySession(); return; }
+        settleOpenDrawers();
+        if (!undoManager.canUndo()) { resumeOpenDrawers(); return; }
         stopTransportForHistoryStep();
         // Read the description BEFORE undoing — afterwards this entry has moved to the redo stack.
         String what = undoManager.peekUndoDescription();
@@ -19508,15 +19530,24 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<String> idsBefore = masterClipIds();
         captureAudioStateForUndoRefresh();
         snapshotRestoreFailed = false;
+        final String titleWas = textSaid(textSession);
         boolean undone = undoManager.undo();
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, "undo");
         undoManager.applyPendingPositionRestore();
         if (undone && !snapshotRestoreFailed) announceHistoryStep("Undid", what);
         else announceHistoryFailed(true);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
-        refreshEditorAfterUndoRedo();
-        resumeOpacitySession();
+        showHistoryStep(titleWas);
         scheduleAutoSave();
+    }
+
+    /** Undo or Redo happened: the editor and any open drawer show what is there now, and count their own changes from it. */
+    private void showHistoryStep(@Nullable String titleWas) {
+        if (compSession != null) compSession.goOnFromHere();   // before a drawer is built anew
+        if (textSession != null) textSession.goOnFromHere();
+        refreshEditorAfterUndoRedo();
+        showTextDrawerAgainIfChanged(titleWas);
+        resumeOpenDrawers();
     }
 
     /**
@@ -19535,8 +19566,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void performRedo() {
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
-        settleOpacitySession();
-        if (!undoManager.canRedo()) { resumeOpacitySession(); return; }
+        settleOpenDrawers();
+        if (!undoManager.canRedo()) { resumeOpenDrawers(); return; }
         stopTransportForHistoryStep();
         String what = undoManager.peekRedoDescription();
         Timeline openedOn = project == null ? null : project.getTimeline();
@@ -19544,14 +19575,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<String> idsBefore = masterClipIds();
         captureAudioStateForUndoRefresh();
         snapshotRestoreFailed = false;
+        final String titleWas = textSaid(textSession);
         boolean redone = undoManager.redo();
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, "redo");
         undoManager.applyPendingPositionRestore();
         if (redone && !snapshotRestoreFailed) announceHistoryStep("Redid", what);
         else announceHistoryFailed(false);
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
-        refreshEditorAfterUndoRedo();
-        resumeOpacitySession();
+        showHistoryStep(titleWas);
         scheduleAutoSave();
     }
 
@@ -19594,8 +19625,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * ONE UI refresh + save at the end (mirrors performUndo()/performRedo()).
      */
     private void showUndoRedoHistoryPopup(@NonNull View anchor) {
-        settleOpacitySession();   // what the open drawer changed is in the list too
-        resumeOpacitySession();
+        settleOpenDrawers();   // what the open drawer changed is in the list too
+        resumeOpenDrawers();
         java.util.List<com.fadcam.ui.faditor.undo.UndoManager.HistoryEntry> redoEntries =
                 undoManager.getRedoHistory(); // index 0 = nearest redo (+1)
         java.util.List<com.fadcam.ui.faditor.undo.UndoManager.HistoryEntry> undoEntriesOldestFirst =
@@ -19903,6 +19934,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void jumpUndoRedoBy(int steps, boolean isRedo) {
         if (steps <= 0) return;
         if (editorTimeline != null) editorTimeline.cutTouchShort();   // a trim still held is its own step, finished first
+        settleOpenDrawers();
+        stopTransportForHistoryStep();
+        final String titleWas = textSaid(textSession);
         boolean changed = false;
         Timeline openedOn = project == null ? null : project.getTimeline();
         java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
@@ -19916,8 +19950,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         endStructuralEditUnlessRestored(openedOn, anchorsBefore, isRedo ? "jumpRedo" : "jumpUndo");
         undoManager.applyPendingPositionRestore();
         clipMembershipChanged = !idsBefore.equals(masterClipIds());
-        if (!changed) return;
-        refreshEditorAfterUndoRedo();
+        if (!changed) { resumeOpenDrawers(); return; }
+        showHistoryStep(titleWas);
         scheduleAutoSave();
     }
 
@@ -19978,7 +20012,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     @Nullable
     private String captureEditorUndoSnapshot() {
         if (project == null || projectStorage == null) return null;
-        String projectJson = projectStorage.toJson(project);
+        String projectJson = projectStorage.toCompactJson(project);
         if (projectJson == null) return null;
         try {
             // All ordinary open paths wire before resetBaseline; also cover a lazy/blank baseline.
@@ -19992,9 +20026,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             String marksJson = com.fadcam.ui.faditor.markers.MarkerWorkspaceStore
                     .toSnapshotJson(snapshotMarks);
             if (marksJson == null) return projectJson;
-            org.json.JSONObject snapshot = new org.json.JSONObject(projectJson);
-            snapshot.put(UNDO_MARKER_WORKSPACE_KEY, new org.json.JSONObject(marksJson));
-            return snapshot.toString();
+            return com.fadcam.ui.faditor.markers.SnapshotMarks.with(projectJson, UNDO_MARKER_WORKSPACE_KEY, marksJson);
         } catch (Exception exception) {
             FLog.w(TAG, "Could not attach timeline marks to undo snapshot", exception);
             return projectJson;
@@ -38268,21 +38300,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // with no per-frame undo of its own (PipDrawerTabs.Host.recordUndo is declared and never
         // called from those tabs, exactly as it was for the PiP drawer) — so they get ONE
         // session-snapshot step, taken and committed the same way showPipDrawer's does.
-        final String compBefore = spec.toJson().toString();
-        pendingCompUndoCommit = () -> {
-            String compAfter = spec.toJson().toString();
-            if (compAfter.equals(compBefore)) return;   // opened and closed, or looked only
-            final com.fadcam.ui.faditor.model.CompositingSpec undoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compBefore).getAsJsonObject());
-            final com.fadcam.ui.faditor.model.CompositingSpec redoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compAfter).getAsJsonObject());
-            undoManager.recordAction(new EditActions.LambdaAction(
-                    getString(R.string.faditor_mask_title),
-                    () -> { spec.copyFrom(redoState); applyComp.run(); },
-                    () -> { spec.copyFrom(undoState); applyComp.run(); }));
-        };
+        compSession = compositingSession(spec, applyComp);
 
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
@@ -39335,7 +39353,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      *
      * @see #commitPendingCompUndo()
      */
-    @Nullable private Runnable pendingCompUndoCommit;
+    @Nullable private com.fadcam.ui.faditor.tools.CompositingSession compSession;
+
+    @NonNull
+    private com.fadcam.ui.faditor.tools.CompositingSession compositingSession(
+            @NonNull com.fadcam.ui.faditor.model.CompositingSpec spec, @NonNull Runnable apply) {
+        return new com.fadcam.ui.faditor.tools.CompositingSession(spec, apply, getString(R.string.faditor_mask_title),
+                (label, redo, undo) -> undoManager.recordAction(new EditActions.LambdaAction(label, redo, undo)));
+    }
 
     /**
      * End the current mask/chroma editing session, recording one undo step if anything actually
@@ -39348,9 +39373,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * clip's whole editing session would silently vanish from the undo stack.</p>
      */
     private void commitPendingCompUndo() {
-        Runnable r = pendingCompUndoCommit;
-        pendingCompUndoCommit = null;
-        if (r != null) r.run();
+        com.fadcam.ui.faditor.tools.CompositingSession session = compSession;
+        compSession = null;
+        if (session != null) session.settle();
     }
 
     private void showPipDrawer(@NonNull Clip c,
@@ -39598,32 +39623,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // The JSON is re-parsed into DETACHED specs before the lambdas capture them
         // (MaskKeyPanel:371 explains why): holding the live `spec` would make both directions
         // point at the same mutating object, and undo would restore the state it was undoing.
-        final String compBefore = spec.toJson().toString();
-        // The blend mode lives on the clip, not in the compositing spec, so the snapshot below
-        // never saw it: picking Multiply on a video overlay could not be undone. Same close-time
-        // idiom, one more step.
-        final String blendBefore = c.getOverlayBlendMode();
-        pendingCompUndoCommit = () -> {
-            final String blendAfter = c.getOverlayBlendMode();
-            if (blendAfter != null && !blendAfter.equals(blendBefore)) {
-                undoManager.recordAction(new EditActions.LambdaAction(
-                        getString(R.string.faditor_blend_title),
-                        () -> { c.setOverlayBlendMode(blendAfter); applyComp.run(); },
-                        () -> { c.setOverlayBlendMode(blendBefore); applyComp.run(); }));
-            }
-            String compAfter = spec.toJson().toString();
-            if (compAfter.equals(compBefore)) return;   // opened and closed, or looked only
-            final com.fadcam.ui.faditor.model.CompositingSpec undoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compBefore).getAsJsonObject());
-            final com.fadcam.ui.faditor.model.CompositingSpec redoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compAfter).getAsJsonObject());
-            undoManager.recordAction(new EditActions.LambdaAction(
-                    getString(R.string.faditor_mask_title),
-                    () -> { spec.copyFrom(redoState); applyComp.run(); },
-                    () -> { spec.copyFrom(undoState); applyComp.run(); }));
-        };
+        // The blend mode lives on the clip, not in the compositing spec: a step of its own.
+        compSession = compositingSession(spec, applyComp).andBlend(getString(R.string.faditor_blend_title),
+                c::getOverlayBlendMode, c::setOverlayBlendMode);
 
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
@@ -41349,7 +41351,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         /** The mutable span list the drawer edits through TextStyleResolver. */
         @NonNull final java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spans;
         /** The spans as the session opened them (deep copy) — the undo pre-state. */
-        @Nullable final java.util.List<com.fadcam.ui.faditor.model.StyleSpan> startSpans;
+        @Nullable java.util.List<com.fadcam.ui.faditor.model.StyleSpan> startSpans;
         /** The drawer's live selection, both {@code < 0}/equal meaning none. */
         int selStart = -1;
         int selEnd = -1;
@@ -41361,7 +41363,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         boolean addUndoRecordedHere;
 
         /** The whole-box look (colour, font, outline, glow, shadow, plate...) as the session opened. */
-        @NonNull final com.fadcam.ui.faditor.undo.TextBoxLook startLook;
+        @NonNull com.fadcam.ui.faditor.undo.TextBoxLook startLook;
+        /** The words as the session opened: retyped ones go in the same step. */
+        @Nullable String startText;
         /** A saved look put a text look on the words (or took it off): it goes in this visit's one step. The drawer
          *  re-opens right after, so no other look change can come between. */
         boolean wordsSwapped;
@@ -41372,6 +41376,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             this.spans = item.getOrCreateStyleSpans();
             this.startSpans = copySpansForUndo(item.getStyleSpans());
             this.startLook = com.fadcam.ui.faditor.undo.TextBoxLook.of(item);
+            this.startText = item.getText();
+        }
+
+        /** What changed so far has its step, or was taken back: the next one starts from here. */
+        void goOnFromHere() {
+            startSpans = copySpansForUndo(item.getStyleSpans());
+            startLook = com.fadcam.ui.faditor.undo.TextBoxLook.of(item);
+            startText = item.getText();
+            wordsSwapped = false;
+            wordsBefore = null;
+            addUndoRecordedHere = false;
         }
 
         /** True when the drawer is really editing a RANGE (not base, not a caret, not a timer). */
@@ -41552,7 +41567,49 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.background(t, g);
     }
 
-    /** One undo step for the whole session's span edits, recorded at drawer CLOSE. */
+    /** A box made in this visit is one step with whatever it was made to look like. */
+    private void recordTextAdded(@NonNull TextStyleSession session) {
+        final com.fadcam.ui.faditor.model.TextOverlayItem item = session.item;
+        if (!project.getTimeline().getTextOverlays().contains(item) || !textOverlayAddRecorded.add(item)) return;
+        session.addUndoRecordedHere = true;
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_text_overlay),
+                () -> project.getTimeline().addTextOverlay(item),
+                () -> project.getTimeline().removeTextOverlay(item)));
+    }
+
+    /** The open text drawer's visit, or null. */
+    @Nullable private TextStyleSession textSession;
+
+    /** What the open text drawer did so far becomes a step now: Undo was pressed, or Studio is left. */
+    private void settleTextSession() {
+        TextStyleSession session = textSession;
+        if (session == null || session.destroyed) return;
+        if (textOverlayCreatedHere.remove(session.item.getId())) recordTextAdded(session);
+        recordTextStyleUndo(session);
+        session.goOnFromHere();
+    }
+
+    /** After Undo or Redo took the open drawer's title somewhere else, the drawer and the words in the picture read it again. */
+    private void showTextDrawerAgainIfChanged(@Nullable String was) {
+        TextStyleSession session = textSession;
+        if (session == null || was == null || was.equals(textSaid(session))) return;
+        session.goOnFromHere();
+        if (!project.getTimeline().getTextOverlays().contains(session.item)) return;   // gone: the refresh closes it
+        if (overlayLayer != null) overlayLayer.endTextEditing();
+        showTextOverlayEditor(session.item);
+    }
+
+    @Nullable
+    private static String textSaid(@Nullable TextStyleSession session) {
+        if (session == null) return null;
+        StringBuilder all = new StringBuilder().append(session.item.getText()).append('|')
+                .append(com.fadcam.ui.faditor.undo.TextBoxLook.of(session.item).toJson());
+        java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spans = session.item.getStyleSpans();
+        if (spans != null) for (com.fadcam.ui.faditor.model.StyleSpan sp : spans) all.append('|').append(new com.google.gson.Gson().toJson(sp));
+        return all.append('|').append(session.item.getTextLook() == null ? "" : session.item.getTextLook().toJson()).toString();
+    }
+
+    /** One undo step for the whole session's span edits, recorded at drawer CLOSE or when Undo is pressed with it open. */
     private void recordTextStyleUndo(@NonNull TextStyleSession session) {
         java.util.List<com.fadcam.ui.faditor.model.StyleSpan> endSpans =
                 TextStyleSession.copySpansForUndo(session.spans);
@@ -41565,19 +41622,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final cc.joycreator.textlab.TitleLook wordsAfter = wordsNow == null ? null : wordsNow.copy();
         final boolean wordsChanged = session.wordsSwapped && !(session.wordsBefore == null ? wordsAfter == null
                 : wordsAfter != null && session.wordsBefore.toJson().equals(wordsAfter.toJson()));
-        if (!spansChanged && !lookChanged && !wordsChanged) return;
+        final String textBefore = session.startText, textAfter = session.item.getText();
+        final boolean retyped = !java.util.Objects.equals(textBefore, textAfter);
+        if (!spansChanged && !lookChanged && !wordsChanged && !retyped) return;
+        // The session goes on after a step taken with the drawer open: the step keeps its own start.
+        final java.util.List<com.fadcam.ui.faditor.model.StyleSpan> spansBefore = session.startSpans;
+        final com.fadcam.ui.faditor.undo.TextBoxLook lookBefore = session.startLook;
+        final cc.joycreator.textlab.TitleLook wordsBefore = session.wordsBefore;
         EditActions.LambdaAction act = new EditActions.LambdaAction(
-                getString(R.string.faditor_text_style_undo),
+                getString(retyped ? R.string.faditor_text_edit_title : R.string.faditor_text_style_undo),
                 () -> {
+                    if (retyped) session.item.setText(textAfter);
                     if (spansChanged) session.item.setStyleSpans(endSpans);
                     endLook.applyTo(session.item);
                     if (wordsChanged) session.item.setTextLook(wordsAfter == null ? null : wordsAfter.copy());
                     refreshOverlayPreview();
                 },
                 () -> {
-                    if (spansChanged) session.item.setStyleSpans(session.startSpans);
-                    session.startLook.applyTo(session.item);
-                    if (wordsChanged) session.item.setTextLook(session.wordsBefore == null ? null : session.wordsBefore.copy());
+                    if (retyped) session.item.setText(textBefore);
+                    if (spansChanged) session.item.setStyleSpans(spansBefore);
+                    lookBefore.applyTo(session.item);
+                    if (wordsChanged) session.item.setTextLook(wordsBefore == null ? null : wordsBefore.copy());
                     refreshOverlayPreview();
                 });
         // Fold ONLY into the add-undo this very close recorded (amendTopAction undoes the fold
@@ -43915,21 +43980,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // ── Undo for the mask and chroma-key controls (SPEC_ADJUSTMENT_LAYERS_FX §1.5) ──
         // Identical session idiom to showPipDrawer: one undo step for the whole drawer session,
         // captured as detached JSON so both directions point at immutable states.
-        final String compBefore = spec.toJson().toString();
-        pendingCompUndoCommit = () -> {
-            String compAfter = spec.toJson().toString();
-            if (compAfter.equals(compBefore)) return;   // opened and closed, or looked only
-            final com.fadcam.ui.faditor.model.CompositingSpec undoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compBefore).getAsJsonObject());
-            final com.fadcam.ui.faditor.model.CompositingSpec redoState =
-                    com.fadcam.ui.faditor.model.CompositingSpec.fromJson(
-                            com.google.gson.JsonParser.parseString(compAfter).getAsJsonObject());
-            undoManager.recordAction(new EditActions.LambdaAction(
-                    getString(R.string.faditor_mask_title),
-                    () -> { spec.copyFrom(redoState); applyComp.run(); },
-                    () -> { spec.copyFrom(undoState); applyComp.run(); }));
-        };
+        compSession = compositingSession(spec, applyComp);
         // The pins live on the PICTURE, so the drawer has to say when its tab comes and goes.
         // ensureObjectDrawer() is what CREATES it -- reaching for the field before this line is
         // a null dereference, and it crashed the editor on every double-tap of an image until
@@ -44987,7 +45038,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void deleteTextOverlayNow(
             @NonNull com.fadcam.ui.faditor.model.TextOverlayItem item,
             @NonNull TextStyleSession session) {
-        boolean wasCommitted = textOverlayAddRecorded.remove(item);
+        // Only a box made in this very visit has no step to go back to: taking it away again leaves nothing behind.
+        boolean wasCommitted = textOverlayAddRecorded.remove(item) || !textOverlayCreatedHere.contains(item.getId());
         String emptiedLane = item.getLayerId();
         project.getTimeline().removeTextOverlay(item);
         textOverlayCreatedHere.remove(item.getId());
@@ -45315,8 +45367,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // "OK" used to be: text/colour/font/style all write live as the user works, so all that
         // is left on the way out is recording the ADD undo the first time the box survives a
         // close — same convention FxPanel/PipDrawerTabs use.
+        textSession = session;
         ensureObjectDrawer().setOnClose(() -> {
             textDrawerItemId = null;
+            if (textSession == session) textSession = null;
             // Closed with the box still selected (✕, BACK, grip): its handles come back, as the
             // Text tab had stood them down. A retarget selected something else already.
             if (editorTimeline != null && transformItemId == null
@@ -45385,15 +45439,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             //
             // The intent is preserved exactly: a box created by accident in this session is
             // still one undo press away, because createdHere is true for precisely those.
-            if (createdHere
-                    && project.getTimeline().getTextOverlays().contains(item)
-                    && !textOverlayAddRecorded.contains(item)) {
-                textOverlayAddRecorded.add(item);
-                session.addUndoRecordedHere = true;
-                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_add_text_overlay),
-                        () -> project.getTimeline().addTextOverlay(item),
-                        () -> project.getTimeline().removeTextOverlay(item)));
-            }
+            if (createdHere) recordTextAdded(session);
             scheduleAutoSave();
             // W5-2: the style entry lands AFTER the add-undo so recordTextStyleUndo can fold
             // into it (amendTopAction) for a session-created item — one press undoes both.

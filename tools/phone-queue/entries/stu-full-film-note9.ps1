@@ -1,7 +1,7 @@
 param([string]$Out)
 # DEVICE: note9
-# STALL-MIN: 25
-# An hour of film, 300 clips, 20 lanes (StudioFullFilmTest): how long the screen stands still. Media volume 0. A TEST project only.
+# STALL-MIN: 45
+# An hour of film, 300 clips, 20 lanes (StudioFullFilmTest): how long the screen stands still, before and after. Media volume 0. A TEST project only.
 $tests = "com.fadcam.ui.faditor.motion.emu."
 $ErrorActionPreference = "Continue"
 $ph = "C:\+Projects\JoyCreator\.claude\worktrees\stu8h-edit-bracket-ac6239\tools\phone.ps1"
@@ -53,9 +53,9 @@ function Invoke-Build([string]$name, [string]$apk, [string]$tapk) {
     }
 }
 
-$apk = "C:\Temp\phone-queue\apk\APKDIR"
+$apk = "C:\Temp\phone-queue\apk\stu-full"
 $bat = (Invoke-Sh "dumpsys battery | grep -m1 '^  temperature'") -join " "
-Invoke-Build "now" "$apk\app-default-arm64-v8a-debug.apk" "$apk\app-default-debug-androidTest.apk"
+foreach ($side in @("old", "new")) { Invoke-Build $side "$apk-$side\app-default-arm64-v8a-debug.apk" "$apk-$side\app-default-debug-androidTest.apk" }
 Add-Result "INFO temperature before $bat after $((Invoke-Sh "dumpsys battery | grep -m1 '^  temperature'") -join ' ')"
 New-Item -ItemType Directory -Force (Join-Path $Out "pictures") | Out-Null
 foreach ($f in (Invoke-Sh "run-as com.fadcam.beta find files/motion-emu/TEST-full -name '*.png' -mmin -60")) {
@@ -63,6 +63,6 @@ foreach ($f in (Invoke-Sh "run-as com.fadcam.beta find files/motion-emu/TEST-ful
     $b = (Invoke-Sh "run-as com.fadcam.beta base64 $f") -join ""
     try { [IO.File]::WriteAllBytes((Join-Path $Out ("pictures\" + ($f -replace "^files/motion-emu/", "" -replace "/", "__"))), [Convert]::FromBase64String($b)) } catch { Add-Result "INFO picture $f not read" }
 }
-if (Get-Content $result | Where-Object { $_ -match "^RESULT.*right$" }) { Add-Result "PASS all right" } else { Add-Result "FAIL see RESULT" }
+if (Get-Content $result | Where-Object { $_ -match "^RESULT new.*right$" }) { Add-Result "PASS all right" } else { Add-Result "FAIL see RESULT" }
 & $ph key 3 | Out-Null
 exit 0

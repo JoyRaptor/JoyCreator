@@ -2769,15 +2769,19 @@ public class Timeline {
     }
 
     /**
-     * Index of the master clip covering {@code timeMs} under the HALF-OPEN rule, or -1.
-     * Delegates to {@link AnchorMath} so the editor, the export and the harness cannot drift
-     * into three different answers about which clip owns a seam.
+     * Index of the master clip covering {@code timeMs} under the HALF-OPEN rule, or -1. Where two clips overlap at a
+     * transition, the incoming one: the same clip whose start came last, as the ripple rule has it.
      */
     public int hostIndexForTime(long timeMs) {
-        int n = clips.size();
-        long[] spans = new long[n];
-        for (int i = 0; i < n; i++) spans[i] = clipSpanMs(clips.get(i));
-        return AnchorMath.hostIndexForStart(AnchorMath.startsFromSpans(spans), spans, timeMs);
+        return hostIndexForTime(timeMs, clipStarts());
+    }
+
+    /** As {@link #hostIndexForTime(long)}, for a loop that has the {@link #clipStarts()} already. */
+    public int hostIndexForTime(long timeMs, @NonNull long[] starts) {
+        for (int i = Math.min(starts.length, clips.size()) - 1; i >= 0; i--) {
+            if (starts[i] <= timeMs && timeMs < starts[i] + clipSpanMs(clips.get(i))) return i;
+        }
+        return AnchorMath.NO_HOST;
     }
 
     /**

@@ -331,6 +331,38 @@ public class OverlapClockTest {
         check(!facts.contains("at += Math.max(0, c.getVisualDurationMs());"), "step 8: the project facts read the timeline's starts");
         check(read("app/src/main/java/com/fadcam/ui/faditor/model/OverlapMigration.java").contains("public static final boolean ENABLED = true;"), "step 8: the new clock is on");
 
+        // 9. Whose footage is under a moment: the clip on the overlapped clock, the incoming one inside a blend.
+        Timeline many9 = new Timeline();
+        for (int i = 0; i < 12; i++) many9.addClip(clip(4_000));
+        for (int i = 0; i < 11; i++) many9.addTransition(new Transition(Transition.Type.values()[0], 1_000, i));
+        many9.setClipsOverlapAtTransitions(true);
+        eq(many9.hostIndexForTime(many9.getClipStartMs(9) + 1_500), 9, "step 9: a moment late in the film lies over clip 10");
+        eq(many9.hostIndexForTime(many9.getClipStartMs(9) + 200), 9, "step 9: inside a blend it goes with the incoming clip");
+        eq(many9.hostIndexForTime(many9.getClipStartMs(11) + 4_000), -1, "step 9: past the film's end lies over nothing");
+        TextOverlayItem tied = text(many9.getClipStartMs(9) + 1_500, many9.getClipStartMs(9) + 2_500);
+        many9.addTextOverlay(tied);
+        many9.attachOverlayToHostUnderStart(tied);
+        check(many9.getClip(9).getId().equals(tied.getHostClipId()), "step 9: a title is tied to the clip it lies over");
+        long lay = tied.getStartMs() - many9.getClipStartMs(9);
+        java.util.Map<String, Long> open9 = many9.beginStructural();
+        many9.getClip(8).setOutPointMs(many9.getClip(8).getInPointMs() + 3_000);
+        many9.endStructural(open9);
+        eq(tied.getStartMs() - many9.getClipStartMs(9), lay, "step 9: trimming the clip before keeps the title on its footage");
+        Random hosts = new Random(9);
+        int off9 = 0;
+        for (int k = 0; k < 400; k++) {
+            Timeline f = random(hosts, k % 2 == 0);
+            for (long at = 0; at < f.getVideoTrackDurationMs(); at += 97) {
+                int want = -1;
+                for (int i = 0; i < f.getClipCount(); i++) {
+                    long st = f.getClipStartMs(i);
+                    if (f.getClipSpanMs(i) > 0 && at >= st && at < st + f.getClipSpanMs(i)) want = i;
+                }
+                if (f.hostIndexForTime(at) != want) off9++;
+            }
+        }
+        eq(off9, 0, "step 9: 400 random films, every moment lies over the clip shown there");
+
         System.out.println("OverlapClockTest: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }

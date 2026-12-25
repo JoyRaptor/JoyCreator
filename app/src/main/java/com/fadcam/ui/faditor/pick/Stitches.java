@@ -38,18 +38,24 @@ public final class Stitches {
 
     /** Is there a film clip above this sound to go with? In gap mode nothing goes along with the film. */
     public static boolean canTie(@NonNull Timeline tl, @NonNull AudioClip a) {
+        return canTie(tl, a, tl.clipStarts());
+    }
+
+    private static boolean canTie(@NonNull Timeline tl, @NonNull AudioClip a, @NonNull long[] starts) {
         if ("gap".equals(tl.getRippleMode())) return false;
-        int i = tl.hostIndexForTime(a.getOffsetMs());
+        int i = tl.hostIndexForTime(a.getOffsetMs(), starts);
         return i >= 0 && i < FilmState.realCount(tl) && !FilmState.isGap(tl.getClip(i));
     }
 
     public void draw(@NonNull Canvas canvas, @NonNull Timeline tl, @NonNull Ties.Bars where) {
         marks.clear();
+        long[] starts = tl.clipStarts();
         for (AudioClip a : tl.getAudioClips()) {
-            if (!canTie(tl, a)) continue;
             RectF bar = where.of(a.getId());
             if (bar == null || bar.width() < BAR_DP * density) continue;
-            float x = bar.left + 17f * density, y = bar.top + 2f * density;
+            float x = bar.left + 17f * density, y = bar.top + 2f * density, out = 13f * density;
+            if (canvas.quickReject(x - out, y - out, x + out, y + out, Canvas.EdgeType.AA)) continue;   // out of sight
+            if (!canTie(tl, a, starts)) continue;
             marks.add(new Mark(a.getId(), x, y));
             boolean tied = !a.isFreeOfFilm();
             paint.setStyle(Paint.Style.FILL);

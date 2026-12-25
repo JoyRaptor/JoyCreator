@@ -2,6 +2,7 @@
 # killed, hundreds of moments deleted at once and put back, and a film that has gone. DetectHardProbe (debug builds) gives the
 # app's own recorder and index what the camera's detector would. Throwaway emulator only.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 adb root >/dev/null 2>&1; settle 5; adb wait-for-device
 DB="/data/data/$PKG/databases/digital_forensics.db"
 sql() { adb shell "sqlite3 $DB \"$1\"" 2>&1 | tr -d '\r'; }

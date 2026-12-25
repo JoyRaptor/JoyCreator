@@ -2,6 +2,7 @@
 # other pictures in a row, only the surest, film here or gone, kinds of thing, most pictures first, a mark on what is new.
 # Moments are rows written into the throwaway emulator's own store; no camera, no model.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 adb root >/dev/null 2>&1; settle 5; adb wait-for-device
 DB="/data/data/$PKG/databases/digital_forensics.db"
 SEED="/data/data/$PKG/files/seed"

@@ -2,6 +2,7 @@
 # Studio as one recording with a mark at each moment. Three made-up moments are written straight into the throwaway
 # emulator's Detect database (no camera, no model), pointing at a real 6 s test video. Logs: tag StoryBoard.
 . "$HERE_LIB/lib_app.sh"
+start_clean
 F=/sdcard/Documents/JoyCreatorTest
 adb shell mkdir -p "$F"
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15

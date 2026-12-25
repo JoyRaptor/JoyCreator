@@ -14,6 +14,18 @@ through_intro() {
     done
 }
 
+# start_clean: the app as on the day it was installed, for a walk that counts things: several walks may share one emulator, and
+# what an earlier one left (moments, a chosen folder) would be counted too. Emulator only, like everything here.
+start_clean() {
+    local p
+    adb shell pm clear "$PKG" >/dev/null; settle 2
+    for p in $(adb shell dumpsys package "$PKG" | tr -d '\r' | sed -n '/requested permissions:/,/install permissions:/p' | grep -o 'android\.permission\.[A-Z_]*'); do
+        adb shell pm grant "$PKG" "$p" >/dev/null 2>&1
+    done
+    adb shell pm disable-user --user 0 com.android.documentsui >/dev/null 2>&1       # no folder picker, no folder to choose first
+    settle 2
+}
+
 # make_test_png <path>: a 512x512 PNG (a coloured star-ish blob on transparent) with only the standard library
 make_test_png() {
     python3 - "$1" <<'PY'

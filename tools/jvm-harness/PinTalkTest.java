@@ -117,6 +117,14 @@ public class PinTalkTest {
         ok(PinTalk.follow(topps, body, Arrays.asList(0, 1), "my shoulders", 100, null, false, box, arms, 40).why == null, "shoulders");
         ok(PinTalk.follow(topps, body, Arrays.asList(3), "sway", 100, null, false, box, arms, 40).why == null, "sway");
         CharacterSolver sv = new CharacterSolver(topps, pics);
+        double[] hip = PinTalk.place(body, "bottom right", box, arms, on);
+        JSONObject copy = new JSONObject(body.toString());
+        cc.joycreator.avatar.file.Reshape.Warp warp = (n, x, y, m) -> sv.warpAt(n, x, y, m);
+        String rode = cc.joycreator.avatar.file.Reshape.dropPin(copy, null, hip[0], hip[1], warp).getString("id");
+        ok(!does(copy, rode).isEmpty(), "(a pin put in by hand rides along with every shape: " + does(copy, rode) + ")");
+        String hold = PinTalk.add(body, hip[0], hip[1], warp).getString("id");
+        eq("", does(body, hold), "a pin added by talking holds still, whatever its neighbours were told to follow");
+        ok(PinTalk.follows(topps, body, hold).isEmpty(), "and says so");
         Signals s = new Signals();
         int[][] w = {{-1}, {-1}, {-1}, {-1}};
         double[][] rest = new double[4][], up = new double[4][], sway = new double[4][];

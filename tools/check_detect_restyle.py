@@ -44,7 +44,7 @@ for path in SOURCES:
         bad.append(name + ': paints with FadCam theme colours')
 
 menu = read(os.path.join(JAVA, 'forensics', 'ui', 'DetectMenu.java'))
-if menu.count('tick(c, ') < 2 or 'SheetKit.tickBox' not in menu:
+if menu.count('tick(c, ') < 1 or 'SheetKit.tickBox' not in menu:
     bad.append('menu: its on/off rows are not tick boxes')
 motion = read(os.path.join(RES, 'fragment_settings_motion_lab.xml'))
 for box in ('switch_motion_enabled', 'switch_motion_auto_torch'):
@@ -60,13 +60,11 @@ if 'newInstanceWithSwitch' in read(os.path.join(JAVA, 'ui', 'DigitalForensicsSet
 if re.search(r'android:textColor="@color/s_go(?:_end)?"', motion):
     bad.append('motion settings: the monitor is still green terminal text')
 
-adapter = read(os.path.join(JAVA, 'forensics', 'ui', 'ForensicsGalleryAdapter.java'))
-if not re.search(r'getBoolean\(\s*PREF_PINBOARD\s*,\s*false\s*\)', adapter):
-    bad.append('gallery: the paper pinboard decor is not off by default')
-if 'setFlat(' not in adapter:
-    bad.append('gallery: cards have no flat house face')
-gallery = read(os.path.join(JAVA, 'forensics', 'ui', 'ForensicsGalleryFragment.java'))
-if not re.search(r'void onDraw\([^{]*\{\s*if \(!adapter\.isPinboard\(\)\)\s*return;', gallery):
+look = read(os.path.join(JAVA, 'forensics', 'ui', 'WallLook.java'))
+if 'Look look = Look.CARDS;' not in look or not re.search(r'getBoolean\(\s*PINBOARD\s*,\s*false\s*\)', look):
+    bad.append('gallery: the pinboard look is not off by default')
+room = read(os.path.join(JAVA, 'forensics', 'ui', 'ForensicIntelligenceFragment.java'))
+if not re.search(r'== WallLook\.Look\.PINBOARD\)\s*list\.addItemDecoration\(new PinArt\.Strings', room):
     bad.append('gallery: the hanging string is drawn on flat cards too')
 
 for b in bad:

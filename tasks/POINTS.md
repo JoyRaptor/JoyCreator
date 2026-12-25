@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 303 points**
+**Total open: 299 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 79 |
+| FadCam freedom | 75 |
 | Library/files/safety | 12 |
 | App-wide UI | 16 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **303** |
+| **Total** | **299** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 131.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -201,13 +201,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (79)
+## FadCam freedom (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-TURN | Owner 12-15: a screen recording turned to landscape partway shrank the landscape screen between big black bars in a portrait file (his 40-minute take). **Built 12-16:** a turned screen is captured at the file's full size and laid sideways, and a file mostly sideways is tagged to play turned (`fadrec/TurnedScreen`, `fadrec/Mp4Rotation`, `ScreenRecordingPipeline`). Emulator `ScreenTurnRecordingTest` (Android 13): fixed twice OK (black rows 0%, tag 90), control FAIL (black rows 100%, no tag). Left: a phone look (Note 9). **12-16: the queue cannot turn the screen (the rotation rule), so this is an owner look or a cloud emulator run, not a queue check.** The camera recorder ignores how the phone is held (default portrait): not changed. | 1 | owner report 12-15 | owner |
 | FR1-engine | FadCam lines in the recording engine: camera, screen and two-camera recorders, the drawing pipeline, the file writer (20,800 lines, `RecordingService` 6,600 of them). Rebuilt part by part behind the take tests; the old one stays selectable until ours has run on real phones. Never lose a take | 13 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-home | The old camera Home and what hangs on it: `HomeFragment` (12,500 lines), the old screen-recorder home, the full-screen preview, `MainActivity`'s old tabs (20,200 lines). Capture does its work already; left: what still leans on it, then take it out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-home | The old camera Home and what hangs on it (20,200 FadCam lines). Nothing in Capture leans on it any more since 12-24 (list on the card). Left: take it out **after the owner's yes**, and see on a real phone that the sound button, long takes and the sound on the film do their work | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-d2 | Detect: The writer (recorder and index): cutting the picture out, its stamp, noting the film, and what is seen between the cut and the next file having a name | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d3 | Detect: Motion: watching and deciding (frame difference, start/stop rules, the detector's wrapper), old and new on the same recorded frames; a real phone before it lands | 4 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d4 | Detect: The gallery: photo wall, filters, selecting, saving, deleting; needs the owner's picks | 6 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
@@ -215,7 +215,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d6 | Detect: Insights | 3 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-pages | Settings pages still FadCam's: backup, watermark extras, intro; shortcuts and appearance are ours since 12-24 (13,900 lines, the old recorder pages kept as "old page" among them). Films and space waits for the owner's pick of three designs | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-pages | Settings pages: all are ours since 12-24 but films and space, which waits for the owner's pick of three designs. Then the kept "old pages" (12,700 lines) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-rest | The rest: the settings store, the film index and scanner, small tools (torch, QR), widgets, the picture viewer, the watch app, bits left in Studio (about 34,000 lines) | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
@@ -1203,3 +1203,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 FR1-d9 closed: what only the old events list could do is in Detect's gallery; emulator `detect_gallery`: -1
 - 2026-12-24 STU-1tp closed: lyric looks on the Note 9, all four checks pass and were looked at (1449d, 1449e): the same words and stars in preview and film. The glow is wider in the preview: it is so many pixels, fix on claude/vis-size. Paused picture and marks stepper right on the Note 9 too (1505): -1
 - 2026-12-24 jb-lines: lines work on tiled boards and every export was compared with the canvas (EXP-H in the JoyBrush roadmap); five faults fixed on the spot, none on this list. New row FRM-out +2
+- 2026-12-24 FadCam freedom -4: the intro and the settings backup are ours (FR1-pages 2 to 1); Capture stands without the old camera Home (FR1-home 5 to 2). Found on the way and fixed: muted once, every later screen film was silent. FadCam's share 19.0% (134,100 of 707,000 lines)

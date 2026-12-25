@@ -18,19 +18,19 @@
 
 ## What is left, block by block (12-24)
 `python tools/fadcam_share.py` counts it (FREE-1's own way since 10-28: lines of ours that git still finds in the fork's last commit). Today
-136,797 of 701,826 lines, 19.5% (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
+134,091 of 706,953 lines, 19.0% (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
 
 | Block | FadCam lines | Row | What ends it |
 |---|---|---|---|
 | Players and classic screens | 24,879 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
-| The rest | 24,444 | FR1-rest | settings store, film index, small tools, widgets, picture viewer |
-| Recording engine | 20,766 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
-| Camera Home | 20,226 | FR1-home | Capture does its work; what still leans on it moves, then it goes after the owner's yes |
+| The rest | 23,376 | FR1-rest | settings store, film index, small tools, widgets, picture viewer |
+| Recording engine | 20,635 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
+| Camera Home | 20,220 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
 | Screen drawing | 14,410 | FLD-f | designed, waits for its build order |
-| Old settings pages | 13,866 | FR1-pages | the last pages, then the kept "old pages" go after the owner's yes |
-| Detection | 8,586 | FR1-detect | the settings pages, then the finder, its list and gallery |
-| Studio | 6,920 | FR1-rest | bits of the fork's first editor |
-| Watch | 2,312 | FR1-rest | the watch app |
+| Old settings pages | 12,708 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
+| Detection | 8,247 | FR1-detect | the settings pages, then the finder, its list and gallery |
+| Studio | 6,918 | FR1-rest | bits of the fork's first editor |
+| Watch | 2,310 | FR1-rest | the watch app |
 | Remote | 388 | FR1-rest | leftovers of the old server |
 
 Nothing classic is taken out before the owner says so.
@@ -512,6 +512,10 @@ screen inside the app, the error text to copy (the debug log has it).
 **Still tied to it by name only, goes in the same step:** `StorageSettingsFragment` and `TrashFragment` (tell it to count again), the classic
 settings page (its "coming soon" sheet), the old two-camera page (its help sheet), `MainActivity` (keys, the side sheet).
 **Stays until the watch app is rebuilt:** `HomeSidebarFragment`, which the watch opens.
+**Not proven by a test:** the words for a camera that will not open (read in the code only).
+Pictures: `tasks/screens/fadcam-pages-20261224/` (`intro_before_after`, `settings_backup`, `capture_without_old_home`). **Proof:** emulator, Android 11:
+`HomeLeanTest` fails 4/4 on the app before and passes 4/4 now; `UpdateDailyTest`, `IntroTest`, `SettingsFileTest` 3/3. **Left:** a look on a real phone.
+
 So `HomeFragment`, `FadRecHomeFragment`, `FullscreenPreviewActivity` and their helpers (about 18,000 lines) can go the day the owner says yes.
 
 ## Where it stands, 2026-12-24 (free1-ui1)

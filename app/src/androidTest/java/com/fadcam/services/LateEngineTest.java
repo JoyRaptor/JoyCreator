@@ -17,7 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.opengl.GLRecordingPipeline;
+import com.fadcam.opengl.EngineWait;
 
 import org.junit.After;
 import org.junit.Assume;
@@ -36,7 +36,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class LateEngineTest {
     private final Context app = InstrumentationRegistry.getInstrumentation().getTargetContext().getApplicationContext();
     private final SharedPreferencesManager prefs = SharedPreferencesManager.getInstance(app);
-    private final long usualWait = GLRecordingPipeline.engineWaitMs;
+    private final long usualWait = EngineWait.ms;
     private final List<Intent> heard = new CopyOnWriteArrayList<>();
     private final BroadcastReceiver ear = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) { heard.add(i); }
@@ -54,8 +54,8 @@ public class LateEngineTest {
     }
 
     @After public void back() {
-        GLRecordingPipeline.engineWaitMs = usualWait;
-        GLRecordingPipeline.engineLateForTestMs = 0;
+        EngineWait.ms = usualWait;
+        EngineWait.lateForTestMs = 0;
         try { app.unregisterReceiver(ear); } catch (IllegalArgumentException ignored) { }
         app.stopService(new Intent(app, RecordingService.class));
         prefs.setRecordingInProgress(false);
@@ -63,7 +63,7 @@ public class LateEngineTest {
     }
 
     @Test public void aLateEngineStillFilms() {
-        GLRecordingPipeline.engineLateForTestMs = 3000;
+        EngineWait.lateForTestMs = 3000;
         send(Constants.INTENT_ACTION_START_RECORDING);
         SystemClock.sleep(25_000);
         send(Constants.INTENT_ACTION_STOP_RECORDING);
@@ -75,8 +75,8 @@ public class LateEngineTest {
     }
 
     @Test public void aTakeThatNeverBeganLeavesNothing() {
-        GLRecordingPipeline.engineWaitMs = 500;
-        GLRecordingPipeline.engineLateForTestMs = 4000;
+        EngineWait.ms = 500;
+        EngineWait.lateForTestMs = 4000;
         send(Constants.INTENT_ACTION_START_RECORDING);
         SystemClock.sleep(25_000);
         assertFalse("the app still says it is recording", prefs.isRecordingInProgress());
@@ -84,8 +84,8 @@ public class LateEngineTest {
         assertFalse("nobody was told that it stopped", heard.isEmpty());
         assertFalse("nothing is called saved", heard.get(0).getBooleanExtra(Constants.EXTRA_RECORDING_SUCCESS, true));
         // The next take is an ordinary one: camera and encoder were let go.
-        GLRecordingPipeline.engineWaitMs = Math.max(usualWait, 10_000);
-        GLRecordingPipeline.engineLateForTestMs = 0;
+        EngineWait.ms = Math.max(usualWait, 10_000);
+        EngineWait.lateForTestMs = 0;
         send(Constants.INTENT_ACTION_START_RECORDING);
         SystemClock.sleep(20_000);
         send(Constants.INTENT_ACTION_STOP_RECORDING);

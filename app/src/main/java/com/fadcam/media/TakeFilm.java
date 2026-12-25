@@ -1,0 +1,232 @@
+package com.fadcam.media;
+
+import android.media.MediaCodec;
+import android.media.MediaFormat;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.FLog;
+import com.fadcam.streaming.RemoteStreamManager;
+
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.ArrayDeque;
+
+/**
+ * The film of a take, in one file or several: pictures and sound go in, each from its own thread. It begins when both have
+ * said what they are, and what comes before that waits; a full file is followed by the next at a whole picture, with nothing
+ * left out between them.
+ */
+public final class TakeFilm {
+
+    /** Opens the file a take goes on in; called on the files' thread when the one before is closed. */
+    public interface Next { @NonNull FileOutputStream open(int number) throws IOException; }
+
+    /** What the film has to say to whoever makes it. Called on the encoders' threads. */
+    public interface Tell {
+        /** The next file begins with this picture. */
+        void cut(int number);
+        /** A whole picture is needed soon. */
+        void whole();
+        /** No sound came, so the film goes on without. */
+        void silent();
+    }
+
+    private static final String TAG = "TakeFilm";
+    /** Sound is waited for as long as this much film; and what waits never takes more room than this. */
+    private static final long SOUND_WAIT_US = 5_000_000L, MOST_WAITING = 48L << 20, ASK_AGAIN_US = 1_000_000L;
+
+    private static final class Held {
+        final boolean picture;
+        final ByteBuffer data;
+        final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+
+        Held(boolean picture, ByteBuffer from, MediaCodec.BufferInfo i) {
+            this.picture = picture;
+            data = ByteBuffer.allocateDirect(from.remaining());
+            data.put(from.duplicate());
+            data.flip();
+            info.set(0, data.limit(), i.presentationTimeUs, i.flags);
+        }
+    }
+
+    private final FileLine files = new FileLine();
+    private final TakeZero.Shared zero;
+    private final ArrayDeque<Held> waiting = new ArrayDeque<>();
+    private final long most;
+    private final Next next;
+    private final Tell tell;
+    private final boolean onRemote;
+    @Nullable private final float[] place;
+
+    @Nullable private FilmFile file;
+    @Nullable private MediaFormat pictureIs, soundIs;
+    private int pictureTrack = -1, soundTrack = -1, number;
+    private boolean begun, sound, over;
+    private long bytes, waitingBytes, firstWaiting = -1, asked = Long.MIN_VALUE;
+    @Nullable private volatile Runnable lost;
+    private volatile long pictures, sounds, lastPicture, lastSound;
+
+    /**
+     * @param sound there is a microphone, so the film waits for what it says
+     * @param most  bytes a file may have before the next one follows; 0 for no end
+     * @param place where it is filmed, or null
+     * @param zero  gets the moment the film begins, for a second film of the same take
+     */
+    public TakeFilm(boolean sound, long most, int number, @Nullable float[] place, boolean onRemote,
+                    @NonNull TakeZero.Shared zero, @NonNull Next next, @NonNull Tell tell) {
+        this.sound = sound;
+        this.most = most <= 0 ? Long.MAX_VALUE : most;
+        this.number = number;
+        this.place = place;
+        this.onRemote = onRemote;
+        this.zero = zero;
+        this.next = next;
+        this.tell = tell;
+    }
+
+    /** The first file. */
+    public synchronized void open(@Nullable String path, @Nullable FileDescriptor fd) throws IOException {
+        file = fd != null ? FilmFile.at(fd, files) : FilmFile.at(path, files);
+        about(file);
+    }
+
+    private void about(FilmFile f) {
+        if (onRemote) f.showOnRemote();
+        f.leads(zero);
+        f.setWriteFailureListener(this::lose);
+        if (place != null) f.setLocation(place[0], place[1]);
+    }
+
+    /** Told when a file can no longer be written. */
+    public void onLost(@Nullable Runnable listener) { lost = listener; }
+
+    private void lose() {
+        Runnable l = lost;
+        if (l != null) l.run();
+    }
+
+    public long pictures() { return pictures; }
+
+    /** For the log: how much is in it, and until when. */
+    @NonNull @Override public String toString() {
+        return pictures + " pictures to " + lastPicture / 1000 + " ms, " + sounds + " sounds to " + lastSound / 1000 + " ms";
+    }
+
+    // ---- what goes in
+
+    synchronized void pictureIs(@NonNull MediaFormat f) {
+        if (pictureIs != null || over) return;      // the same encoder saying it again
+        pictureIs = f;
+        if (file != null) pictureTrack = file.addTrack(f);
+        begin();
+    }
+
+    synchronized void soundIs(@NonNull MediaFormat f) {
+        if (soundIs != null || over) return;
+        soundIs = f;        // when the film has gone on without it, the next file has it again
+        if (file != null && !begun) soundTrack = file.addTrack(f);
+        begin();
+    }
+
+    /** There will be no sound after all. */
+    public synchronized void withoutSound() {
+        sound = false;
+        begin();
+    }
+
+    private void begin() {
+        if (begun || over || file == null || pictureTrack < 0 || sound && soundTrack < 0) return;
+        file.start();
+        begun = true;
+        for (Held h; (h = waiting.poll()) != null; ) write(h.picture, h.data, h.info);
+        waitingBytes = 0;
+    }
+
+    synchronized void add(boolean picture, @NonNull ByteBuffer data, @NonNull MediaCodec.BufferInfo info) {
+        if (over || file == null) return;
+        if (!begun) {
+            hold(picture, data, info);
+            return;
+        }
+        if (picture && bytes >= most) {
+            if ((info.flags & MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0) goOn();
+            else if (asked == Long.MIN_VALUE || info.presentationTimeUs - asked >= ASK_AGAIN_US) {
+                asked = info.presentationTimeUs;
+                tell.whole();
+            }
+        }
+        write(picture, data, info);
+    }
+
+    private void hold(boolean picture, ByteBuffer data, MediaCodec.BufferInfo info) {
+        Held h = new Held(picture, data, info);
+        waiting.add(h);
+        waitingBytes += h.data.limit();
+        if (picture && firstWaiting < 0) firstWaiting = info.presentationTimeUs;
+        boolean enough = picture && info.presentationTimeUs - firstWaiting >= SOUND_WAIT_US || waitingBytes > MOST_WAITING;
+        if (enough && pictureTrack >= 0) {
+            FLog.w(TAG, "No sound has come; the film goes on without it");
+            withoutSound();
+            tell.silent();
+        }
+        while (!begun && waitingBytes > MOST_WAITING) {     // no picture came: only sound can be waiting
+            Held old = waiting.poll();
+            if (old == null) break;
+            waitingBytes -= old.data.limit();
+        }
+    }
+
+    private void write(boolean picture, ByteBuffer data, MediaCodec.BufferInfo info) {
+        int track = picture ? pictureTrack : soundTrack;
+        if (track < 0) return;
+        bytes += info.size;      // sound too: without it a file grew past the size it may have
+        try {
+            file.writeSampleData(track, data, info);
+        } catch (RuntimeException e) {
+            FLog.e(TAG, "A piece could not be written", e);
+            return;
+        }
+        if (onRemote) RemoteStreamManager.getInstance().onSample(track, data, info);
+        if (picture) {
+            pictures++;
+            lastPicture = info.presentationTimeUs;
+        } else {
+            sounds++;
+            lastSound = info.presentationTimeUs;
+        }
+    }
+
+    /** The file is full: the next one begins with the picture in hand. */
+    private void goOn() {
+        final int to = ++number;
+        FLog.i(TAG, "File " + to + " begins; so far " + this);
+        tell.cut(to);
+        file.releaseLater();
+        file = FilmFile.next(files, () -> next.open(to));
+        about(file);
+        file.goesOn();
+        bytes = 0;
+        asked = Long.MIN_VALUE;
+        pictureTrack = file.addTrack(pictureIs);
+        soundTrack = soundIs == null ? -1 : file.addTrack(soundIs);
+        file.start();
+    }
+
+    // ---- the end
+
+    /** All that came is in the file, and the file is closed. */
+    public synchronized void end() {
+        if (over) return;
+        if (!begun && firstWaiting >= 0) withoutSound();       // pictures alone are a film too
+        over = true;
+        waiting.clear();
+        if (file == null) return;
+        file.stop();
+        file.release();
+        FLog.i(TAG, "The film has " + this);
+    }
+}

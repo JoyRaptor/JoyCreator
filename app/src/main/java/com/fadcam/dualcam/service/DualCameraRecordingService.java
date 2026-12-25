@@ -43,7 +43,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.dualcam.DualCameraCapability;
 import com.fadcam.dualcam.DualCameraConfig;
 import com.fadcam.dualcam.DualCameraState;
-import com.fadcam.opengl.GLRecordingPipeline;
+import com.fadcam.opengl.CameraFilm;
 import com.fadcam.opengl.WatermarkInfoProvider;
 import com.fadcam.utils.PhotoStorageHelper;
 import com.fadcam.utils.RecordingStoragePaths;
@@ -59,7 +59,7 @@ import java.util.Collections;
  * Foreground service for dual camera (PiP) recording.
  *
  * <p>Manages <b>two</b> {@link CameraDevice} instances (front + back) simultaneously
- * and delegates compositing/encoding to {@link GLRecordingPipeline} with PiP support.
+ * and delegates compositing/encoding to {@link CameraFilm} with PiP support.
  *
  * <h3>Intent Actions</h3>
  * <ul>
@@ -113,7 +113,7 @@ public class DualCameraRecordingService extends Service {
     // ── Pipeline ───────────────────────────────────────────────────────
 
     /** Unified recording pipeline — same as single-camera mode, but with PiP enabled. */
-    private GLRecordingPipeline recordingPipeline;
+    private CameraFilm recordingPipeline;
 
     // ── State ──────────────────────────────────────────────────────────
 
@@ -1162,7 +1162,7 @@ public class DualCameraRecordingService extends Service {
     // ════════════════════════════════════════════════════════════════════
 
     /**
-     * Builds the {@link GLRecordingPipeline} with PiP support, prepares surfaces,
+     * Builds the {@link CameraFilm} with PiP support, prepares surfaces,
      * creates Camera2 capture sessions, and starts encoding.
      *
      * <p>Uses the same proven pipeline as single-camera recording, but with
@@ -1217,48 +1217,15 @@ public class DualCameraRecordingService extends Service {
             stamp.wake();
             WatermarkInfoProvider watermarkProvider = stamp;
             
-            // ── Build unified pipeline with DualCameraConfig ──────────
-            if (safRecordingPfd != null) {
-                // SAF mode: use FileDescriptor constructor
-                FLog.d(TAG, "Building unified pipeline with FileDescriptor (SAF mode)");
-                recordingPipeline = new GLRecordingPipeline(
-                        this,
-                        watermarkProvider,
-                        videoWidth, videoHeight,
-                        fps,
-                        safRecordingPfd.getFileDescriptor(),
-                        Long.MAX_VALUE,     // No segment splitting for dual cam
-                        1,                  // Segment number
-                        null,               // No segment callback
-                        null,               // Preview surface (set later if available)
-                        orientation,
-                        sensorOrientation,
-                        codec,
-                        null, null,         // No location metadata for now
-                        config);            // DualCameraConfig enables PiP
-            } else {
-                // Internal storage mode: use file path constructor
-                if (outputFile == null) {
-                    transitionToError("Cannot create output file");
-                    return;
-                }
-                FLog.d(TAG, "Building unified pipeline with file path (internal mode)");
-                recordingPipeline = new GLRecordingPipeline(
-                        this,
-                        watermarkProvider,
-                        videoWidth, videoHeight,
-                        fps,
-                        outputFile.getAbsolutePath(),
-                        Long.MAX_VALUE,     // No segment splitting for dual cam
-                        1,                  // Segment number
-                        null,               // No segment callback
-                        null,               // Preview surface (set later if available)
-                        orientation,
-                        sensorOrientation,
-                        codec,
-                        null, null,         // No location metadata for now
-                        config);            // DualCameraConfig enables PiP
+            if (safRecordingPfd == null && outputFile == null) {
+                transitionToError("Cannot create output file");
+                return;
             }
+            recordingPipeline = CameraFilm.make(new CameraFilm.Plan(this, watermarkProvider)
+                    .picture(videoWidth, videoHeight, fps, codec, orientation, sensorOrientation)
+                    .into(safRecordingPfd != null ? null : outputFile.getAbsolutePath(),
+                            safRecordingPfd != null ? safRecordingPfd.getFileDescriptor() : null)
+                    .both(config));     // one file, however long; the page comes later
 
             recordingPipeline.prepareSurfaces();
             Size second = com.fadcam.media.CameraSizes.fit(this,
@@ -1270,7 +1237,7 @@ public class DualCameraRecordingService extends Service {
             // ── Create capture sessions ───────────────────────────────
             createCaptureSession(
                     primaryCameraDevice,
-                    recordingPipeline.getPrimaryCameraInputSurface(),
+                    recordingPipeline.getCameraInputSurface(),
                     true /* isPrimary */);
 
             if (!fallbackMode && secondaryCameraDevice != null) {

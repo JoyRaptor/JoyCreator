@@ -32,6 +32,25 @@ class BoardChromeLayoutTest {
         val beside=BoardChromeLayout.layout(under.copy(covers=listOf(BoardChromeLayout.Rect(0f,50f,63f,300f))))
         assertTrue(beside.elements.any { it.id=="kind" });assertTrue(beside.controls.any { it.id=="kind" })
     }
+    /** BRD-col: on a narrow phone the selected board's side column hid under the tool strip. */
+    @Test fun theSideColumnStaysReachableWhenTheStripWouldCoverIt(){
+        val strip=BoardChromeLayout.Rect(0f,0f,66f,600f)
+        fun at(left:Float,width:Float,screenRight:Float,kind:BoardKind=BoardKind.ANIMATION)=BoardChromeLayout.Input(
+            BoardChromeLayout.Rect(left,100f,left+width,226f),1f,kind,selected=true,covers=listOf(strip),
+            screen=BoardChromeLayout.Rect(0f,0f,screenRight,600f))
+        for(kind in listOf(BoardKind.ANIMATION,BoardKind.CANVAS,BoardKind.SPRITE)) {
+            // Room on the board's right: the column goes there.
+            val right=BoardChromeLayout.layout(at(80f,100f,360f,kind))
+            assertEquals(190f,right.elements.first { it.id=="pill" }.rect.left,"$kind")
+            // No room there: it comes just past the strip.
+            val past=BoardChromeLayout.layout(at(80f,270f,360f,kind))
+            assertEquals(68f,past.elements.first { it.id=="pill" }.rect.left,"$kind")
+            for(l in listOf(right,past)) for(id in listOf("kind","lock","export"))
+                assertFalse(l.controls.first { it.id==id }.visual.intersects(strip),"$kind $id")
+        }
+        // The board's own edge is far under the strip (zoomed in or panned away): nothing is pinned over the art.
+        assertEquals(-24f,BoardChromeLayout.layout(at(20f,300f,360f)).elements.first { it.id=="pill" }.rect.left)
+    }
     @Test fun onlyAnimationPastFrameOneHasRestNumber(){assertEquals("3",element(input().copy(currentFrame=3),"rest-frame").text)
         assertEquals(131f,element(input().copy(currentFrame=3),"rest-frame").rect.top)
         assertFalse(BoardChromeLayout.layout(input(BoardKind.SPRITE).copy(currentFrame=3)).elements.any {it.id=="rest-frame"})}

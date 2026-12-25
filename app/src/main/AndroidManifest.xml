@@ -87,6 +87,10 @@
         <intent>
             <action android:name="android.intent.action.OPEN_DOCUMENT_TREE" />
         </intent>
+        <!-- P073: the phone's speech voices. Without this a voiceover from text finds no voice from Android 11 on. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
         <package android:name="com.openai.chatgpt" />
         <package android:name="com.google.android.apps.bard" />
         <package android:name="com.anthropic.claude" />

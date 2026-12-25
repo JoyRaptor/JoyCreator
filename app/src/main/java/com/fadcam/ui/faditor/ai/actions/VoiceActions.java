@@ -63,6 +63,9 @@ final class VoiceActions {
         AudioClip ac = new AudioClip(Uri.fromFile(made.file), made.durationMs);
         ac.setLabel("Voiceover: " + SpeechChunks.label(text, 32));
         ac.setOffsetMs(at);
+        com.fadcam.ui.faditor.transcript.NamedTranscript words = made.transcript(java.util.UUID.randomUUID().toString(),
+                ctx.app.getString(com.fadcam.R.string.voiceover_text_typed));
+        if (words != null) ac.addTranscript(words);   // its captions are there to be turned on
         ctx.project.getTimeline().addAudioClip(ac);
         return ActionResult.changed("Added a voiceover (" + StudioCtx.clock(made.durationMs) + ") at "
                 + StudioCtx.clock(at) + ".", Collections.singletonList(ac.getId()));

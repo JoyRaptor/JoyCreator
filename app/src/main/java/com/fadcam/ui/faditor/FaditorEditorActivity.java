@@ -39816,7 +39816,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // AUD-1 (owner's picks A1, B1, F1, 12-10): three tabs, Sound · Effects · Move. The old
         // A/V Sync tab (a setting of this PHONE, not the clip) moved to Studio settings, with a
         // link on Move; the old Clean tab's clean-ups are now cards at the top of Effects.
-        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> withGroupSection(ctx, com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host),
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.aud1_tab_sound), getString(R.string.aud1_tab_sound), R.drawable.ic_volume_up_24, ctx -> withGroupSection(ctx, withSpokenWords(com.fadcam.ui.faditor.tools.AudioDrawerTabs.levelTab(ctx, ac, host), ac),
                 com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId()))));
         tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.build(ctx, ac, host)));
         // STU-8v: the merged Move tab (lanes within the sound band, time, line up); a locked clip's buttons say it is
@@ -58493,10 +58493,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onVoiceoverFromTextSelected() {   // P073
                 if (project == null) return;
-                VoiceoverFromTextDialog.show(FaditorEditorActivity.this,
-                        editorTimeline.getPlayheadPositionMs(),
-                        new java.io.File(projectStorage.projectDir(project.getId()), "assets"),
-                        FaditorEditorActivity.this::addTextVoiceover);
+                final long at = editorTimeline.getPlayheadPositionMs();
+                VoiceoverFromTextDialog.show(FaditorEditorActivity.this, null, new java.io.File(projectStorage.projectDir(project.getId()), "assets"),
+                        (made, label) -> addTextVoiceover(made, label, at));
             }
 
             @Override
@@ -59152,19 +59151,103 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** P073: a voiceover made from typed words lands at its start time, one undo step (like a recorded one). */
-    private void addTextVoiceover(@NonNull java.io.File wav, long durationMs, @NonNull String label, long startMs) {
-        if (project == null) { wav.delete(); return; }
-        final com.fadcam.ui.faditor.model.AudioClip ac =
-                new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.fromFile(wav), Math.max(1L, durationMs));
+    private void addTextVoiceover(@NonNull com.fadcam.ui.faditor.audio.TextVoiceover.Made made, @NonNull String label, long startMs) {
+        if (project == null) { made.file.delete(); return; }
+        final AudioClip ac = new AudioClip(android.net.Uri.fromFile(made.file), Math.max(1L, made.durationMs));
         ac.setLabel(getString(R.string.voiceover_text_row) + ": " + label);
         ac.setOffsetMs(startMs);
+        com.fadcam.ui.faditor.transcript.NamedTranscript words = made.transcript(java.util.UUID.randomUUID().toString(), getString(R.string.voiceover_text_typed));
+        if (words != null) ac.addTranscript(words);   // its captions are there to be turned on
         project.getTimeline().addAudioClip(ac);
         showAddedAudio(ac);
         undoManager.recordAction(new EditActions.AddAudioClipAction(project.getTimeline(), ac, null, false, 1f));
         prepareAudioPlayer();
         scheduleAutoSave();
-        JoyToast.done(this, getString(R.string.voiceover_text_added, durationMs / 1000f, startMs / 1000f),
+        JoyToast.done(this, getString(R.string.voiceover_text_added, made.durationMs / 1000f, startMs / 1000f),
                 android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** P073: what the voice in this clip was given to say, or null for any other sound. A clean-up made a copy: ask its original. */
+    @Nullable
+    private com.fadcam.ui.faditor.audio.SpokenNote spokenNoteOf(@NonNull AudioClip ac) {
+        android.net.Uri from = ac.isBakedSource() ? android.net.Uri.parse(ac.getBakedFromUri()) : ac.getSourceUri();
+        String path = "file".equals(from.getScheme()) ? from.getPath() : null;
+        return path == null || !path.endsWith(".wav") ? null : com.fadcam.ui.faditor.audio.SpokenNote.read(new java.io.File(path));
+    }
+
+    /** P073: "Change the words" over the Sound tab of a voiceover made from text. */
+    @NonNull
+    private View withSpokenWords(@NonNull View tab, @NonNull AudioClip ac) {
+        final com.fadcam.ui.faditor.audio.SpokenNote note = spokenNoteOf(ac);
+        if (note == null) return tab;
+        android.widget.LinearLayout col = new android.widget.LinearLayout(this);
+        col.setOrientation(android.widget.LinearLayout.VERTICAL);
+        TextView change = com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.chip(this, getString(R.string.voiceover_text_change_title));
+        change.setTooltipText(getString(R.string.voiceover_text_change_hover));
+        change.setContentDescription(getString(R.string.voiceover_text_change_hover));
+        change.setOnClickListener(v -> {
+            if (project == null || !project.getTimeline().getAudioClips().contains(ac)) return;
+            if (ac.isLocked()) { JoyToast.warn(this, R.string.voiceover_text_locked, Toast.LENGTH_SHORT).show(); return; }
+            VoiceoverFromTextDialog.show(this, note, new java.io.File(projectStorage.projectDir(project.getId()), "assets"),
+                    (made, label) -> changeTextVoiceover(ac, made, label));
+        });
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(Math.round(14 * getResources().getDisplayMetrics().density));
+        col.addView(change, lp);
+        col.addView(tab);
+        return col;
+    }
+
+    /**
+     * P073: the clip says the new words from its own start, with its level, fades, effects and captions as they were. What
+     * comes after it moves by the difference or stays, the same choice as when a sound's gaps are cut; one Undo.
+     */
+    private void changeTextVoiceover(@NonNull AudioClip old, @NonNull com.fadcam.ui.faditor.audio.TextVoiceover.Made made, @NonNull String label) {
+        final Timeline tl = project == null ? null : project.getTimeline();
+        if (tl == null || !tl.getAudioClips().contains(old)) { made.file.delete(); return; }
+        playerManager.pause();
+        final com.fadcam.ui.faditor.model.RippleAnswer.Times before = com.fadcam.ui.faditor.model.RippleAnswer.capture(tl);
+        final AudioClip now = new AudioClip(old);
+        now.setSourceUri(android.net.Uri.fromFile(made.file));
+        now.setSourceDurationMs(Math.max(1L, made.durationMs));
+        now.setInPointMs(0);
+        now.setOutPointMs(Math.max(1L, made.durationMs));
+        now.setBakedFrom(null, null);
+        now.setParkedBakeFile(null);
+        now.setBakeKind(null);
+        now.setWaveform(null);
+        now.setLabel(getString(R.string.voiceover_text_row) + ": " + label);
+        // The captions keep their look and place: the new words take the old ones' id.
+        com.fadcam.ui.faditor.transcript.NamedTranscript had = now.getActiveNamedTranscript();
+        com.fadcam.ui.faditor.transcript.NamedTranscript words = made.transcript(
+                had == null ? java.util.UUID.randomUUID().toString() : had.id, getString(R.string.voiceover_text_typed));
+        now.getTranscripts().clear();
+        now.setActiveTranscriptIndex(-1);
+        if (words != null) now.addTranscript(words);
+        final java.util.List<AudioClip> was = java.util.Collections.singletonList(old), is = java.util.Collections.singletonList(now);
+        tl.carryLinks(old.getId(), now.getId());
+        swapSounds(tl, was, is);
+        final long oldEnd = old.getEndOnTimelineMs(), newEnd = now.getEndOnTimelineMs();
+        final com.fadcam.ui.faditor.model.RippleAnswer.Outcome layers = newEnd == oldEnd ? null
+                : newEnd > oldEnd ? com.fadcam.ui.faditor.model.SoundCutRipple.closeOpened(tl, oldEnd, newEnd - oldEnd, is, java.util.Collections.emptyMap())
+                : com.fadcam.ui.faditor.model.SoundCutRipple.closeWithout(tl, java.util.Collections.singletonList(new long[]{newEnd, oldEnd}), is, java.util.Collections.emptyMap());
+        final Runnable change = () -> {
+            swapSounds(tl, was, is);   // the first run: it is in already, and nothing happens
+            if (layers != null) com.fadcam.ui.faditor.model.RippleAnswer.place(tl, layers.asDone);
+            afterAudioClipsReplaced(now.getId());
+        };
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.voiceover_text_change_title), change, () -> {
+            swapSounds(tl, is, was);
+            com.fadcam.ui.faditor.model.RippleAnswer.place(tl, before);
+            afterAudioClipsReplaced(old.getId());
+        }));
+        change.run();
+        com.fadcam.ui.faditor.audio.SourceWaveform.refresh(this, now, () -> { if (editorTimeline != null) editorTimeline.invalidate(); });
+        if (objectDrawer != null && objectDrawer.isShowing()) showAudioDrawer(now);   // the open drawer was the old clip's
+        JoyToast.done(this, getString(R.string.voiceover_text_changed, made.durationMs / 1000f), Toast.LENGTH_SHORT).show();
+        if (layers != null && com.fadcam.ui.faditor.model.RippleCheck.ENABLED && layers.layersThatDiffer() > 0) {
+            com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), layers, newEnd - oldEnd);
+        }
     }
 
     /** The play button's own click while the voice is recorded: the film goes, or stops. */

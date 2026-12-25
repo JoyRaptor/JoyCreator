@@ -506,7 +506,7 @@ public class FragmentedMp4MuxerWrapper {
         }
         try {
             muxer.addMetadataEntry(new androidx.media3.container.Mp4LocationData(latitude, longitude));
-            FLog.d(TAG, "Location metadata set: " + latitude + ", " + longitude);
+            FLog.d(TAG, "Location metadata set");
         } catch (Exception e) {
             FLog.w(TAG, "Failed to set location metadata (may not be supported)", e);
         }

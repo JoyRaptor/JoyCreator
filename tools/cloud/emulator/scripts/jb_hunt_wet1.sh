@@ -1,4 +1,4 @@
-# Every brush of its kind through PaintHuntBench (12-24): watercolour as shipped, share 1 of 3.
+# Every brush of its kind through PaintHuntBench (12-24): watercolour with the wet sheet off, share 2 of 4.
 . "$HERE_LIB/lib_hunt.sh"
 l2_big_heap
-hunt wet1 "media:wet:#1/3" --ez jb_wet_sheet false
+hunt wet1 "media:wet:#1/4" --ez jb_wet_sheet false

@@ -6,6 +6,10 @@
 
 ## 12-25 (store lane)
 
+- **Next step (paused 12-25, light sip):** rewrite the privacy answers in About (`strings.xml` 685 to 690, every language; wording in
+  [owner-questions](../launch/store/owner-questions.md) 18), then bring `PRIVACY.md` and `docs/privacy.html` up to date as drafts, after checking whether GitHub
+  publishes `docs/` by itself. After that, not started: "VisLab" to MusicScape in `strings_capture_more.xml` 11-12, all languages; FanButton's RAINBOW as
+  an explained exception in `check_palette_hex`; the 12 languages for `strings_fleet.xml` and `strings_online_library.xml`.
 - **SH1-c closed: the base is 116 MB** (321 MB before). JoyBrush's 231 papers, grains and watercolour pictures (211 MB) ride in an install-time pack,
   `:joyassets`: it comes with the app, nothing to tap or fetch. Nothing was dropped or shrunk: `check_play_bundle.py` compares every picture byte for byte
   (run 51750916116). Only bundles use the pack; every other build keeps the pictures inside. Proven installed from the bundle's own pieces, as Google Play

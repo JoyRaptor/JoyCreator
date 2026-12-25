@@ -228,7 +228,8 @@ final class WebPageRender {
         boolean blocked = s.getBlockNetworkLoads(), files = s.getAllowFileAccess(), content = s.getAllowContentAccess();
         int cache = s.getCacheMode();
         workers = () -> {
-            c.setServiceWorkerClient(null);
+            // One that leaves all to the WebView. Never null: on Android 11 the next worker's request then ends the app.
+            c.setServiceWorkerClient(new ServiceWorkerClient());
             s.setBlockNetworkLoads(blocked);
             s.setAllowFileAccess(files);
             s.setAllowContentAccess(content);

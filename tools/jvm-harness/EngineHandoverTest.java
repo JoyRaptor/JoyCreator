@@ -63,7 +63,7 @@ public class EngineHandoverTest {
         check("the rebuild asks EngineHandover", m.contains("EngineHandover.plan(fromOldPlayer, oldPlaying, oldClipId, oldMs,"));
         check("the old player's position is read before the engine answers for it",
                 m.indexOf("long oldMs = fromOldPlayer ? getCurrentPosition() : 0L;")
-                        < m.indexOf("boolean ok = gaplessEngine.prepareTimeline(gaplessTimeline, playerView);")
+                        < m.indexOf("boolean ok = gaplessEngine.prepareTimeline(film(), playerView);")
                         && m.contains("long oldMs = fromOldPlayer ? getCurrentPosition() : 0L;"));
         int pause = m.indexOf("    public void pause() {");
         int pauseEnd = m.indexOf("\n    }", pause);

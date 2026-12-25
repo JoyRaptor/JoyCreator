@@ -471,12 +471,17 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
 
     private boolean isVideo(@NonNull Uri src) {
         String t = getContentResolver().getType(src);
+        if (t == null || t.equals("application/octet-stream")) {      // (some file apps do not say what it is: its name does)
+            String n = fileName(src);
+            int dot = n == null ? -1 : n.lastIndexOf('.');
+            t = dot < 0 ? null : android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(n.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+        }
         return t != null && t.startsWith("video/");
     }
 
     /** P059: ask how many frames, make the sheet off the UI thread, then fill the sheet like a GIF import does. */
     private void importVideo(@NonNull Uri src) {
-        VideoSheetDialog.show(this, (frames, key) -> {
+        videoAsk = VideoSheetDialog.show(this, src, (pick, key) -> {
             // Held behind a working card: the sheet has no picture yet, and Save read that as "picker cancelled" and
             // closed the room, throwing the video away.
             videoBusy = busyDialog(getString(R.string.sprite_video_working));
@@ -484,11 +489,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
             File assetsDir = new File(storage.projectDir(project.getId()), "assets");
             Context app = getApplicationContext();
             new Thread(() -> {
-                VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, frames, key, assetsDir);
+                VideoSheetBuilder.Result r = VideoSheetBuilder.build(app, src, pick, key, assetsDir);
                 runOnUiThread(() -> finishVideoImport(src, r, key));
             }, "video-sheet").start();
         }, () -> { if (sheet.getSheetUri().isEmpty()) finish(); });
     }
+
+    /** The question a video asks on its way in. */
+    @Nullable private android.app.Dialog videoAsk;
 
     /** The working card over the room while a video becomes a sheet. */
     @Nullable private android.app.Dialog videoBusy;

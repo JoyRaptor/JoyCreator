@@ -5,7 +5,6 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
-import android.util.Size;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -22,7 +21,7 @@ import com.fadcam.shortcuts.HomeShortcut;
 import com.fadcam.shortcuts.ShortcutsPreferences;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.type.Type;
-import com.fadcam.widgets.ClockWidgetProvider;
+import cc.joycreator.clock.ClockFace;
 
 import java.util.EnumMap;
 import java.util.List;
@@ -152,6 +151,6 @@ final class HomeLook extends LinearLayout {
         float d = getResources().getDisplayMetrics().density;
         int w = Math.round((clockWide - clock.getPaddingLeft() - clock.getPaddingRight()) / d);
         clock.removeAllViews();
-        clock.addView(ClockWidgetProvider.look(getContext(), new Size(w, 82), w).apply(getContext().getApplicationContext(), clock));
+        clock.addView(ClockFace.look(getContext(), w, 82).apply(getContext().getApplicationContext(), clock));
     }
 }

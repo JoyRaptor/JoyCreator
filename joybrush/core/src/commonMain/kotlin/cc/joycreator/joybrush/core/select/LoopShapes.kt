@@ -52,12 +52,12 @@ object LoopShapes {
     }
 
     /** The outline of what [mask] covers by at least half, strung. */
-    fun trace(mask: SelectionMask): List<Pt> = strung(outlines(mask))
+    fun trace(mask: SelectionMask, near: Double = NEAR, speck: Double = SPECK): List<Pt> = strung(outlines(mask, near, speck))
 
     // A corner's four edges out of it: right, down, left, up. The inside is on the right hand of each.
     private const val E = 1; private const val S = 2; private const val W = 4; private const val N = 8
 
-    private fun outlines(mask: SelectionMask): List<List<Pt>> {
+    private fun outlines(mask: SelectionMask, near: Double, speck: Double): List<List<Pt>> {
         val s = Tiles.SIZE
         val edges = HashMap<Long, Int>()
         fun corner(x: Int, y: Int) = (x.toLong() shl 32) or (y.toLong() and 0xFFFFFFFFL)
@@ -94,7 +94,7 @@ object LoopShapes {
                     way = next
                     when (way) { E -> x++; S -> y++; W -> x--; else -> y-- }
                 } while (corner(x, y) != start)
-                if (abs(area(ring)) >= SPECK) found += simplified(ring)
+                if (abs(area(ring)) >= speck) found += simplified(ring, near)
             }
         }
         // the largest first: it is the one the rest hang from
@@ -118,7 +118,7 @@ object LoopShapes {
     }
 
     /** Pixel steps back into the line that made them: short steps give their middles, long straight sides keep their ends. */
-    private fun simplified(ring: List<IntArray>): List<Pt> {
+    private fun simplified(ring: List<IntArray>, near: Double): List<Pt> {
         val pts = ArrayList<Pt>(ring.size)
         fun put(x: Double, y: Double) { val p = Pt(x, y); if (pts.lastOrNull() != p) pts += p }
         for (i in ring.indices) {
@@ -131,20 +131,20 @@ object LoopShapes {
         var far = 0; var most = 0.0
         for (i in pts.indices) { val d = hypot(pts[i].x - pts[0].x, pts[i].y - pts[0].y); if (d > most) { most = d; far = i } }
         val keep = BooleanArray(pts.size); keep[0] = true; keep[far] = true
-        thin(pts, 0, far, keep); thin(pts, far, pts.size, keep)
+        thin(pts, 0, far, keep, near); thin(pts, far, pts.size, keep, near)
         val out = pts.filterIndexed { i, _ -> keep[i] }
         return if (out.size >= 3) out else pts
     }
 
     /** Douglas-Peucker from [from] to [to] (one past the end is the start again), without recursion: outlines are long. */
-    private fun thin(pts: List<Pt>, from: Int, to: Int, keep: BooleanArray) {
+    private fun thin(pts: List<Pt>, from: Int, to: Int, keep: BooleanArray, near: Double) {
         val todo = ArrayDeque<IntArray>().apply { add(intArrayOf(from, to)) }
         while (todo.isNotEmpty()) {
             val (i, j) = todo.removeLast()
             if (j - i < 2) continue
             val a = pts[i]; val b = pts[j % pts.size]
             val dx = b.x - a.x; val dy = b.y - a.y; val n = hypot(dx, dy)
-            var worst = -1; var off = NEAR
+            var worst = -1; var off = near
             for (k in i + 1 until j) {
                 val p = pts[k]
                 val d = if (n < 1e-9) hypot(p.x - a.x, p.y - a.y) else abs((p.x - a.x) * dy - (p.y - a.y) * dx) / n
@@ -155,7 +155,7 @@ object LoopShapes {
     }
 
     private const val LONG = 8
-    private const val NEAR = 0.6
+    internal const val NEAR = 0.6
     /** Smaller than this (px) is a crumb left where two edges nearly met. */
     private const val SPECK = 6.0
 }

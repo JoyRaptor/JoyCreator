@@ -95,6 +95,24 @@ def main():
     time.sleep(3)
     got = spots(at)
     check(got["first"] and got["hole"] and not got["second"] and not got["between"], "only the loop's piece is left (%s)" % got)
+    # DAY-9: a tap takes the paint of one colour
+    if find(TICK):
+        tap(TICK)
+        time.sleep(1)
+    if not find("A tap selects by colour: on", ui()):
+        tap("tap a line to pick it")
+    check(tap("A tap selects by colour: on"), "Select's settings have the colour tap")
+    j.back()
+    time.sleep(1)
+    w, h = j.size_now
+    j.tap_xy(int(w * .25), int(h * .40))
+    time.sleep(3)
+    n = step("a colour tapped", look=True)
+    check(bool(find("How close a colour counts", n)), "the bar has how close a colour counts")
+    tap("Delete", n, exact=True)
+    time.sleep(3)
+    step("the colour deleted", look=True)
+    check(not spots(at)["first"], "the piece of that colour is gone")
     check(j.in_jb(), "JoyBrush is still in front")
 
 

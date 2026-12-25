@@ -31,6 +31,15 @@ def corner(colour):
     return x0, y0
 
 
+def loop(x0, y0, x1, y1):
+    """A loop that took something: on a phone still starting up, the first one can go to shutting Select's settings."""
+    for i in range(3):
+        ring(x0, y0, x1, y1)
+        if find("More actions for the selected paint"):
+            return
+        say("INFO", "loop %d took nothing" % (i + 1))
+
+
 def main():
     j.png("/tmp/a.png", 900, 700, ORANGE)
     j.png("/tmp/b.png", 900, 700, BLUE)
@@ -54,7 +63,7 @@ def main():
     tap("tap a line to pick it")
     if find("Select all lines", ui()):
         j.back()
-    ring(.05, .07, .95, .93)
+    loop(.05, .07, .95, .93)
     n = step("a loop round both", look=True)
     check(bool(find("Every layer", n)), "the every-layer button is there for paint")
     chip("every layer")
@@ -79,7 +88,7 @@ def main():
     if find(TICK):
         tap(TICK)
         time.sleep(2)
-    ring(.05, .07, .95, .93)
+    loop(.05, .07, .95, .93)
     chip("every layer")
     time.sleep(2)
     tap("Delete", exact=True)
@@ -95,7 +104,7 @@ def main():
     if find(TICK):
         tap(TICK)
         time.sleep(2)
-    ring(.25, .15, .75, .85)
+    loop(.25, .15, .75, .85)
     chip("every layer")
     time.sleep(2)
     swipe(540, 1600, 610, 1660, 900)

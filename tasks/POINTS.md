@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 288 points**
+**Total open: 297 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 68 |
+| FadCam freedom | 77 |
 | Library/files/safety | 12 |
 | App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **288** |
+| **Total** | **297** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 120.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 129.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -200,7 +200,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (68)
+## FadCam freedom (77)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -214,7 +214,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-d7 | Detect: Export: old and new output compared | 1 | [order](specs/DETECT_REBUILD_ORDER.md) | worker |
 | FR1-classic | The classic Records, players, Trash and Gallery, and the file jobs under them (24,900 lines). The Library and our player do their work; left: move the file jobs over, then take the screens out **after the owner's yes** | 5 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-pages | Settings pages: all are ours since 12-24 but films and space, which waits for the owner's pick of three designs. Then the kept "old pages" (12,700 lines) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-rest | The rest: the settings store, the film index and scanner, small tools (torch, QR), widgets, the picture viewer, the watch app, bits left in Studio (about 34,000 lines) | 8 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-index | The film index: which files are takes, and as what (`FastFileScanner`, `VideoIndexRepository`, `RecordingStoragePaths` and their database, 1,900 FadCam lines). Ours is written and held against a record of what the old one finds; its tests are running | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-tools | Small tools: torch, QR scanner, the sensors, place, noise and weather that write on a film, the tool grid (4,500 lines) | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-widgets | The home-screen clock, the shortcuts that film or photograph at once, the photo door (1,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-viewer | The picture viewer the classic lists, Detect and the Library open (490 lines) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
+| FR1-bits | The rest under everything: About, the log and its sheet, drawn numbers and chips, the photo saver, small camera helpers, `Constants` (8,500 lines). About 2,000 of them (list caches, rings, moving digits) only serve the classic lists and the old camera Home and go with those | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
@@ -1212,3 +1218,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 FR1-d2 closed: Detect's writer is our own (`MomentPicture`, `CutMoments`); what is seen right after a cut is in the next file; a thing that fills a landscape picture is stamped now, and a narrow picture keeps its time; emulator `detect_hard`, `detect_store`, `detect_gallery`: -3
 - 2026-12-25 FR2-b closed: a Play test copy on the Note 9 picked a copy of the 12.6 GB folder: all 441 projects came back (3 more files are copies of two of them), every file the folder holds opens, the real folder unchanged (queue fld-playcopy-folder-r2-note9): -1
 - 2026-12-25 Looks in small pictures: Neon Bars and Lyric Flight's streaks as at 720 lines, and a layer made larger, smaller or softer keeps its lines (21d4e685a4 had changed those at 720 lines; every 720 picture is now within one level of what it was before). Never a row: 0
+- 2026-12-25 FadCam freedom +9: FR1-rest split into honest rows (it stood at 8 for 33,000 FadCam lines): settings store 2 (done the same night: ours, every key and value as before), index 3, tools 3, widgets 2, viewer 1, watch 2, studio 3, bits 3. No new work: it was there and not counted. The hover button's old parts (1,240 lines) stay with CAP-OVL. FadCam's share 18.6% (131,700 of 708,000 lines)

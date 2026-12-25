@@ -18,20 +18,20 @@
 
 ## What is left, block by block (12-24)
 `python tools/fadcam_share.py` counts it (FREE-1's own way since 10-28: lines of ours that git still finds in the fork's last commit). Today
-134,091 of 706,953 lines, 19.0% (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
+131,658 of 707,978 lines, 18.6% on 12-25 (10-28: 160,576 of 436,804). `--files "Camera Home"` names the files of a block.
 
 | Block | FadCam lines | Row | What ends it |
 |---|---|---|---|
-| Players and classic screens | 24,879 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
-| The rest | 23,376 | FR1-rest | settings store, film index, small tools, widgets, picture viewer |
+| Players and classic screens | 24,175 | FR1-classic | the file jobs under them move over; the screens go after the owner's yes |
+| The rest | 21,016 | FR1-index, -tools, -widgets, -viewer, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store is ours; 1,240 lines are the hover button's old parts and wait for the Fan |
 | Recording engine | 20,635 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
-| Camera Home | 20,220 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
+| Camera Home | 20,085 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
 | Screen drawing | 14,410 | FLD-f | designed, waits for its build order |
 | Old settings pages | 12,708 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
 | Detection | 8,247 | FR1-detect | the settings pages, then the finder, its list and gallery |
-| Studio | 6,918 | FR1-rest | bits of the fork's first editor |
-| Watch | 2,310 | FR1-rest | the watch app |
-| Remote | 388 | FR1-rest | leftovers of the old server |
+| Studio | 6,918 | FR1-studio | bits of the fork's first editor |
+| Watch | 2,310 | FR1-watch | the watch app |
+| Remote | 388 | FR1-bits | leftovers of the old server |
 
 Nothing classic is taken out before the owner says so.
 
@@ -524,3 +524,21 @@ logo, the Fan or the small bar, and taking out the Classic screens. **Next that 
 **Detect** is the Cloud jobs session's now (FR1-detect). The recorder tells it where each next file of a camera take begins, at the cut itself
 (`onNextFile`; `SlowCardTest`: within 0.6 s of the film with a card that needs 6 seconds).
 
+## 12-25 The settings store is ours
+`SharedPreferencesManager` was 2,880 lines, 2,705 of them FadCam's, and 201 files read or write their settings through it. It is now 790 lines
+of ours: one door a line, saying what a setting is called in the file and what it is before anybody chose. What was no storage moved out:
+`cc.joycreator.settings.Disguise` (what a disguised notification says), `LensReach` (how far a lens zooms), `ClockColour`; icon names come from `AppIcon`.
+
+| What FadCam's did | Clumsy about it | Ours |
+|---|---|---|
+| Kept about 180 settings under fixed names | - | The same names and values, to the letter |
+| Moved two old settings over when read (one frame rate for both cameras; "city_country") | - | Kept |
+| Wrote zoom, light and focus at once, because the recorder reads them in the same breath | - | Kept |
+| 24 doors and 21 names nobody used | they looked alive | gone |
+
+**Proof:** `SettingsStoreTest` ran on the old store first and wrote down 1,725 answers: every question asked in about 110 saved states (odd and broken
+ones too), and every change made from an empty and from a full file (`androidTest/assets/settings_store.txt`, `old_settings.xml`). Ours gives the same
+answers. Two mistakes put in on purpose (one default, one key) were both named, and nothing else (run 51733331124). Emulator run 51727954974, 20 of 20 with the settings, look, camera, screen and lean-Home tests.
+**Not done:** the same on a real phone's own settings file. `Constants.java` stays: most of it is names people's phones hold, and shuffling them would
+only please the count.
+**Also gone:** 20 files, 4 layouts, 18 names and the FadSec Lab launcher icon, which nothing opened (3,265 lines).

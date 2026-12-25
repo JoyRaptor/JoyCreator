@@ -15,11 +15,8 @@ import java.util.UUID;
 import com.fadcam.ui.faditor.effects.EffectStack;
 
 /**
- * Represents a single video segment in the editor timeline.
- * Maps directly to a Media3 MediaItem with ClippingConfiguration.
- *
- * <p>Immutable-style: use setters sparingly; prefer creating new instances
- * or using the Builder when scaling to multi-clip editing.</p>
+ * One piece of film, or a still, on the timeline: which part of which file, and everything done to it. The same class serves
+ * the film itself and the pictures over it ({@link #isOverlayClip()}).
  */
 public class Clip implements AudioParams, MotionBlurItem {
 
@@ -57,23 +54,16 @@ public class Clip implements AudioParams, MotionBlurItem {
     @NonNull
     private Uri sourceUri;
 
-    /** Start position within the source video (milliseconds). */
-    private long inPointMs;
+    /** The part of the file that is used, and how long the file is, in the file's own milliseconds. */
+    private long inPointMs, outPointMs, sourceDurationMs;
 
-    /** End position within the source video (milliseconds). */
-    private long outPointMs;
-
-    /** Original (un-trimmed) duration of the source video (milliseconds). */
-    private long sourceDurationMs;
-
-    /** Playback speed multiplier (0.1 – 10.0, default 1.0). */
+    /** 0.1 to 10; 2 is twice as fast. */
     private float speedMultiplier = 1.0f;
 
     /** Whether pitch is kept constant when speed changes (default true). */
     private boolean pitchCompensation = true;
 
-    /** Whether audio is muted for this clip. */
-    private boolean audioMuted = false;
+    private boolean audioMuted;
 
     /**
      * Per-clip opt-in to the real-time VOICE chain (see {@link AudioParams#isVoiceFxEnabled}).
@@ -114,46 +104,25 @@ public class Clip implements AudioParams, MotionBlurItem {
      */
     private boolean overlayAudioEnabled = false;
 
-    /** Volume level (0.0 = silence, 1.0 = original, 2.0 = 200%). */
+    /** 0 is silence, 1 as filmed, 2 twice as loud. */
     private float volumeLevel = 1.0f;
-
 
     /** Punch-in zoom: 1.0 = no zoom, 2.0 = 2x centered. */
     private float zoomLevel = 1.0f;
     private float zoomCenterX = 0.5f;
     private float zoomCenterY = 0.5f;
 
-    /** Rotation in degrees: 0, 90, 180, 270. */
-    private int rotationDegrees = 0;
+    /** Quarter turns only. */
+    private int rotationDegrees;
+    private boolean flipHorizontal, flipVertical;
 
-    /** Whether the video is flipped horizontally (mirror). */
-    private boolean flipHorizontal = false;
+    /** "none", a shape ("16:9"; see {@link #cropRectNdc}) or "custom", which is what the four sides below are for. */
+    @NonNull private String cropPreset = "none";
+    /** Parts of the picture, from its top left corner. */
+    private float cropLeft, cropTop, cropRight = 1f, cropBottom = 1f;
 
-    /** Whether the video is flipped vertically. */
-    private boolean flipVertical = false;
-
-    /**
-     * Crop aspect ratio preset key.
-     * Values: "none", "16:9", "9:16", "4:3", "3:4", "1:1", "21:9", "custom"
-     */
-    @NonNull
-    private String cropPreset = "none";
-
-    /**
-     * Custom crop bounds (normalised 0.0 – 1.0).
-     * Only used when {@link #cropPreset} is "custom".
-     */
-    private float cropLeft = 0f;
-    private float cropTop = 0f;
-    private float cropRight = 1f;
-    private float cropBottom = 1f;
-
-    /**
-     * Whether this clip is a still image (not a video).
-     * Image clips have a fixed playback duration (e.g. 5 seconds)
-     * and display as a single still frame during preview/export.
-     */
-    private boolean imageClip = false;
+    /** A still: it has no clock of its own and lasts as long as it is given. */
+    private boolean imageClip;
 
     /**
      * Source-time spans (ms, each {start,end}) removed by transcript editing.
@@ -609,70 +578,36 @@ public class Clip implements AudioParams, MotionBlurItem {
     @Nullable
     private GeneratedSource generatedSource;
 
-    /**
-     * Create a new Clip from a video URI.
-     *
-     * @param sourceUri        URI of the source video file
-     * @param sourceDurationMs total duration of the source video in ms
-     */
+    /** All of a file. */
     public Clip(@NonNull Uri sourceUri, long sourceDurationMs) {
-        this.id = UUID.randomUUID().toString();
-        this.sourceUri = sourceUri;
-        this.inPointMs = 0;
-        this.outPointMs = sourceDurationMs;
-        this.sourceDurationMs = sourceDurationMs;
+        this(UUID.randomUUID().toString(), sourceUri, 0, sourceDurationMs, sourceDurationMs);
     }
 
-    /**
-     * Constructor for deserialization / cloning.
-     */
-    public Clip(@NonNull String id, @NonNull Uri sourceUri,
-         long inPointMs, long outPointMs, long sourceDurationMs,
-         float speedMultiplier, boolean audioMuted, float volumeLevel,
-         int rotationDegrees, boolean flipHorizontal, boolean flipVertical,
-         @NonNull String cropPreset,
-         float cropLeft, float cropTop, float cropRight, float cropBottom) {
+    /** A part of a file, under an id that is already known: one read from disk, or one another step has to find again. */
+    public Clip(@NonNull String id, @NonNull Uri sourceUri, long inPointMs, long outPointMs, long sourceDurationMs) {
         this.id = id;
         this.sourceUri = sourceUri;
         this.inPointMs = inPointMs;
         this.outPointMs = outPointMs;
         this.sourceDurationMs = sourceDurationMs;
-        this.speedMultiplier = speedMultiplier;
-        this.audioMuted = audioMuted;
-        this.volumeLevel = volumeLevel;
-        this.rotationDegrees = rotationDegrees;
-        this.flipHorizontal = flipHorizontal;
-        this.flipVertical = flipVertical;
-        this.cropPreset = cropPreset;
-        this.cropLeft = cropLeft;
-        this.cropTop = cropTop;
-        this.cropRight = cropRight;
-        this.cropBottom = cropBottom;
     }
 
-    /**
-     * Deep copy constructor. Creates a new clip with a fresh ID
-     * but identical source, trim, and all effect settings.
-     *
-     * @param other the clip to copy
-     */
+    /** The same again as another clip, with an id of its own. */
     public Clip(@NonNull Clip other) {
         this(other, UUID.randomUUID().toString());
     }
 
-    /**
-     * Deep copy with an explicit id. Used when splitting a clip into two children
-     * whose ids must be known to a follow-up operation (e.g. {@code REORDER_CLIPS}).
-     *
-     * @param other the clip to copy
-     * @param newId the id to assign the copy
-     */
+    /** The same again under a given id: the halves of a cut, which a later step has to find. */
     public Clip(@NonNull Clip other, @NonNull String newId) {
-        this.id = newId;
-        this.sourceUri = other.sourceUri;
-        this.inPointMs = other.inPointMs;
-        this.outPointMs = other.outPointMs;
-        this.sourceDurationMs = other.sourceDurationMs;
+        this(other, newId, other.sourceUri);
+    }
+
+    /**
+     * Everything done to {@code other}, on another file. The ONE place a clip is copied: {@link #relinked} used to be a list of
+     * its own, and forgot the name, the fades, the volume keys, the effects and the found silences in turn.
+     */
+    private Clip(@NonNull Clip other, @NonNull String newId, @NonNull Uri source) {
+        this(newId, source, other.inPointMs, other.outPointMs, other.sourceDurationMs);
         // label and hidden travel with a copy. SPLIT builds both halves through this
         // constructor, so leaving them out meant cutting a clip in two silently threw away
         // its name and un-hid a hidden clip. Both are plain values with no aliasing risk,
@@ -810,120 +745,17 @@ public class Clip implements AudioParams, MotionBlurItem {
     }
 
     /**
-     * Returns a copy of this clip pointing at a NEW source URI but keeping every
-     * edit (trim, speed, volume, crop, rotation, removed spans). Used to relink
-     * a clip whose original source can no longer be accessed.
+     * This clip on another file (the film was moved, mended or swapped), with every edit. It stays the same clip: it keeps its
+     * id, and so its link to the clip recorded with it.
      */
     @NonNull
     public Clip relinked(@NonNull Uri newUri) {
-        Clip c = new Clip(id, newUri, inPointMs, outPointMs, sourceDurationMs,
-                speedMultiplier, audioMuted, volumeLevel, rotationDegrees,
-                flipHorizontal, flipVertical, cropPreset,
-                cropLeft, cropTop, cropRight, cropBottom);
-        // The clip's own fade in/out (its knobs on the spine) were dropped too; the copy lint
-        // (run-copy-lint.sh) caught it 11-13.
-        c.masterFadeInMs = masterFadeInMs;
-        c.masterFadeOutMs = masterFadeOutMs;
-        // These five were dropped, and relinked()'s own javadoc promises to keep "every
-        // edit". Relinking happens when media has moved or been restored — precisely when
-        // the user is already worried about their work — so losing their clip's name, its
-        // visibility, its touch behaviour, its voice-FX choice and its whole visual effect
-        // stack is the worst possible moment to lose anything at all.
-        //
-        // fx is DEEP-copied: `c.fx = fx` would alias the stack, so editing the relinked
-        // clip would edit the original that is still in the project.
-        c.label = label;
-        c.hidden = hidden;
-        c.passThrough = passThrough;
-        c.voiceFxEnabled = voiceFxEnabled;
-        c.pan = pan;
-        c.channelMode = channelMode;
-        c.panKeys.putAll(panKeys);
-        c.cleanSoundFile = cleanSoundFile;
-        c.parkedCleanSound = parkedCleanSound;
-        c.cleanSoundKind = cleanSoundKind;
-        c.fx = fx == null ? null : fx.copy();
-        c.audioFx = audioFx == null ? null : audioFx.copy();
-        c.imageClip = imageClip;
-        c.removedSpans.addAll(removedSpans);
-        c.transcripts.addAll(transcripts); // shared, not forked — see the copy constructor
-        c.activeTranscriptIndex = activeTranscriptIndex;
-        c.displayName = displayName;
-        c.name = name;
-        c.captionsEnabled = captionsEnabled;
-        c.captionStyleId = captionStyleId;
-        c.captionCenterX = captionCenterX;
-        c.captionCenterY = captionCenterY;
-        c.captionSizeFraction = captionSizeFraction;
-        for (CaptionBinding b : captionBindings) {
-            c.captionBindings.add(b.copy());
-        }
-        c.captionAnimPreset = captionAnimPreset;
-        c.captionAnimGranularity = captionAnimGranularity;
-        c.captionAnimInPct = captionAnimInPct;
-        c.captionAnimOutPct = captionAnimOutPct;
-        c.effectStack = new EffectStack(effectStack);
-        c.pitchCompensation = pitchCompensation;
-        c.overlayAudioEnabled = overlayAudioEnabled;
-        c.zoomLevel = zoomLevel;
-        c.zoomCenterX = zoomCenterX;
-        c.zoomCenterY = zoomCenterY;
-        // Same omission as the copy constructor: relinking media must not silently discard
-        // the clip's volume automation.
-        for (VolumeKeyframe kf : volumeKeyframes) {
-            c.volumeKeyframes.add(new VolumeKeyframe(kf.timeMs, kf.volume));
-        }
-        for (OpacityKeyframe kf : opacityKeyframes) {
-            c.opacityKeyframes.add(new OpacityKeyframe(kf.timeMs, kf.opacity));
-        }
-        for (CaptionStyleKeyframe kf : captionStyleKeyframes) {
-            c.captionStyleKeyframes.add(new CaptionStyleKeyframe(kf.timeMs, kf.styleId));
-        }
-        c.generatedSource = generatedSource != null ? generatedSource.copy() : null;
-        c.loopMode = loopMode;
-        c.loopBeforeMs = loopBeforeMs;
-        c.loopAfterMs = loopAfterMs;
-        // Floating overlay (PiP) identity/placement — a relinked PiP must remain
-        // a PiP on its layer (M-COMP-2 review fix).
-        c.layerId = layerId;
-        c.overlayStartMs = overlayStartMs;
-        c.overlayTransform = overlayTransform != null ? overlayTransform.copy() : null;
-        c.overlayBlendMode = overlayBlendMode;
-        c.compositing = compositing != null ? compositing.copy() : null;
-        // Relink preserves the clip id, so its dual-stream partner link stays valid.
+        Clip c = new Clip(this, id, newUri);
         c.linkedClipId = linkedClipId;
-        c.takeId = takeId;
-        // SPINE_TRANSFORM: relinked()'s own javadoc promises to keep "every edit", and the
-        // placement of a clip on the canvas is one — losing it while the user is already
-        // recovering from moved media is exactly the wrong moment.
-        c.spineCenterX = spineCenterX;
-        c.spineCenterY = spineCenterY;
-        c.spineScale = spineScale;
-        c.spineScaleX = spineScaleX;
-        c.spineScaleY = spineScaleY;
-        c.spineRotationDeg = spineRotationDeg;
-        c.rigidMotionBlur = rigidMotionBlur;
-        c.motionBlurOff = motionBlurOff;
-        c.motionBlurExportOnly = motionBlurExportOnly;
-        c.rigidMotionShutter = rigidMotionShutter;
-        c.rigidMotionShutterKeys = rigidMotionShutterKeys;
-        c.motionBorrow = motionBorrow;
-        c.spineTransform = spineTransform != null ? spineTransform.copy() : null;
-        // SPEC ZB: relinked()'s own javadoc promises to keep "every edit", and the warp is
-        // one. Deep, like the copy constructor above, for the same aliasing reason.
-        System.arraycopy(cornerPin, 0, c.cornerPin, 0, CornerPin.SIZE);
-        c.mesh = mesh == null ? null : mesh.copy();
-        if (c.mesh != null) c.installMeshCurve();
-        c.puppet = puppet == null ? null : puppet.copy();
         return c;
     }
 
-    // ── Getters ──────────────────────────────────────────────────────
-
-    @NonNull
-    public String getId() {
-        return id;
-    }
+    @NonNull public String getId() { return id; }
 
     @Nullable
     public String getLabel() {
@@ -935,10 +767,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.label = label;
     }
 
-    @NonNull
-    public Uri getSourceUri() {
-        return sourceUri;
-    }
+    @NonNull public Uri getSourceUri() { return sourceUri; }
 
     @Override
     public void setSourceUri(@NonNull Uri uri) {
@@ -1001,23 +830,13 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.sourceUri = uri;
     }
 
-    public long getInPointMs() {
-        return inPointMs;
-    }
-
-    public long getOutPointMs() {
-        return outPointMs;
-    }
-
-    public long getSourceDurationMs() {
-        return sourceDurationMs;
-    }
+    public long getInPointMs() { return inPointMs; }
+    public long getOutPointMs() { return outPointMs; }
+    public long getSourceDurationMs() { return sourceDurationMs; }
 
     @Override public float soundSpeed() { return getSpeedMultiplier(); }
 
-    public float getSpeedMultiplier() {
-        return speedMultiplier;
-    }
+    public float getSpeedMultiplier() { return speedMultiplier; }
 
     public boolean isPitchCompensationEnabled() {
         return pitchCompensation;
@@ -1027,9 +846,7 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.pitchCompensation = enabled;
     }
 
-    public boolean isAudioMuted() {
-        return audioMuted;
-    }
+    public boolean isAudioMuted() { return audioMuted; }
 
     /** OVERLAY clips: does this PiP contribute audio? See {@link #overlayAudioEnabled}. */
     public boolean isOverlayAudioEnabled() {
@@ -1040,27 +857,12 @@ public class Clip implements AudioParams, MotionBlurItem {
         this.overlayAudioEnabled = enabled;
     }
 
-    public float getVolumeLevel() {
-        return volumeLevel;
-    }
+    public float getVolumeLevel() { return volumeLevel; }
+    public int getRotationDegrees() { return rotationDegrees; }
+    public boolean isFlipHorizontal() { return flipHorizontal; }
+    public boolean isFlipVertical() { return flipVertical; }
 
-    public int getRotationDegrees() {
-        return rotationDegrees;
-    }
-
-    public boolean isFlipHorizontal() {
-        return flipHorizontal;
-    }
-
-    public boolean isFlipVertical() {
-        return flipVertical;
-    }
-
-    @NonNull
-    public String getCropPreset() {
-        return cropPreset;
-    }
-
+    @NonNull public String getCropPreset() { return cropPreset; }
     public float getCropLeft() { return cropLeft; }
     public float getCropTop() { return cropTop; }
     public float getCropRight() { return cropRight; }
@@ -1155,12 +957,8 @@ public class Clip implements AudioParams, MotionBlurItem {
         return cropRectNdc(cropPreset);
     }
 
-    /**
-     * Whether this clip represents a still image rather than a video.
-     */
-    public boolean isImageClip() {
-        return imageClip;
-    }
+    public boolean isImageClip() { return imageClip; }
+    public void setImageClip(boolean still) { imageClip = still; }
 
     /**
      * Source-time removed spans (each {startMs,endMs}), mutate-in-place list.
@@ -1210,86 +1008,40 @@ public class Clip implements AudioParams, MotionBlurItem {
         return (long) (Math.max(0, raw) / speedMultiplier);
     }
 
-    /**
-     * Trimmed duration in milliseconds (respects speed multiplier).
-     */
-    public long getTrimmedDurationMs() {
-        long raw = outPointMs - inPointMs;
-        return (long) (raw / speedMultiplier);
-    }
+    /** How long it runs: its part of the file at its speed, whatever was cut out within it ({@link #getEffectiveDurationMs}). */
+    public long getTrimmedDurationMs() { return (long) ((outPointMs - inPointMs) / speedMultiplier); }
 
-    // ── Setters (for trim handle updates) ────────────────────────────
-
-    /**
-     * Set the rotation in degrees (clamped to 0, 90, 180, 270).
-     *
-     * @param degrees rotation angle; rounded to nearest 90°
-     */
+    /** To the nearest quarter turn. */
     public void setRotationDegrees(int degrees) {
-        this.rotationDegrees = ((degrees % 360) + 360) % 360;
-        // Snap to nearest 90
-        this.rotationDegrees = (Math.round(this.rotationDegrees / 90f) * 90) % 360;
+        rotationDegrees = Math.round(Math.floorMod(degrees, 360) / 90f) % 4 * 90;
     }
 
-    public void setFlipHorizontal(boolean flip) {
-        this.flipHorizontal = flip;
-    }
+    public void setFlipHorizontal(boolean flip) { flipHorizontal = flip; }
+    public void setFlipVertical(boolean flip) { flipVertical = flip; }
 
-    public void setFlipVertical(boolean flip) {
-        this.flipVertical = flip;
-    }
+    public void setCropPreset(@NonNull String preset) { cropPreset = preset; }
 
-    /**
-     * Set the crop preset.
-     *
-     * @param preset one of "none", "16:9", "9:16", "4:3", "3:4", "1:1", "21:9", "custom"
-     */
-    public void setCropPreset(@NonNull String preset) {
-        this.cropPreset = preset;
-    }
-
-    /**
-     * Set custom crop bounds (normalised 0.0 – 1.0).
-     * Automatically sets cropPreset to "custom".
-     */
+    /** Four sides of the person's own, as parts of the picture; that makes the crop "custom". */
     public void setCustomCropBounds(float left, float top, float right, float bottom) {
-        this.cropPreset = "custom";
-        this.cropLeft = Math.max(0f, Math.min(left, 1f));
-        this.cropTop = Math.max(0f, Math.min(top, 1f));
-        this.cropRight = Math.max(0f, Math.min(right, 1f));
-        this.cropBottom = Math.max(0f, Math.min(bottom, 1f));
+        cropPreset = "custom";
+        cropLeft = part(left);
+        cropTop = part(top);
+        cropRight = part(right);
+        cropBottom = part(bottom);
     }
 
-    /**
-     * Set the in-point (start trim position).
-     *
-     * @param ms milliseconds from start of source; clamped to [0, outPointMs)
-     */
-    public void setInPointMs(long ms) {
-        this.inPointMs = Math.max(0, Math.min(ms, outPointMs - 1));
-    }
+    private static float part(float v) { return Math.max(0f, Math.min(v, 1f)); }
 
-    /**
-     * Set the out-point (end trim position).
-     *
-     * @param ms milliseconds from start of source; clamped to (inPointMs, sourceDurationMs]
-     */
-    public void setOutPointMs(long ms) {
-        this.outPointMs = Math.max(inPointMs + 1, Math.min(ms, sourceDurationMs));
-    }
+    /** Both ends stay within the file and a millisecond apart, so moving one never turns the clip inside out. */
+    public void setInPointMs(long ms) { inPointMs = Math.max(0, Math.min(ms, outPointMs - 1)); }
+    public void setOutPointMs(long ms) { outPointMs = Math.max(inPointMs + 1, Math.min(ms, sourceDurationMs)); }
 
-    public void setSpeedMultiplier(float speed) {
-        this.speedMultiplier = Math.max(0.1f, Math.min(speed, 10.0f));
-    }
+    /** The file turned out longer or shorter than was first read (a film in fragments does not say). The ends stay. */
+    public void setSourceDurationMs(long ms) { sourceDurationMs = Math.max(1, ms); }
 
-    public void setAudioMuted(boolean muted) {
-        this.audioMuted = muted;
-    }
-
-    public void setVolumeLevel(float level) {
-        this.volumeLevel = Math.max(0f, Math.min(level, 2.0f));
-    }
-
+    public void setSpeedMultiplier(float speed) { speedMultiplier = Math.max(0.1f, Math.min(speed, 10f)); }
+    public void setAudioMuted(boolean muted) { audioMuted = muted; }
+    public void setVolumeLevel(float level) { volumeLevel = Math.max(0f, Math.min(level, 2f)); }
 
     public float getZoomLevel() { return zoomLevel; }
     public void setZoomLevel(float zoom) {
@@ -1300,25 +1052,6 @@ public class Clip implements AudioParams, MotionBlurItem {
     public void setZoomCenter(float x, float y) {
         this.zoomCenterX = Math.max(0f, Math.min(1f, x));
         this.zoomCenterY = Math.max(0f, Math.min(1f, y));
-    }
-
-    /**
-     * Mark this clip as a still image clip (not video).
-     *
-     * @param imageClip true if this clip represents a still image
-     */
-    public void setImageClip(boolean imageClip) {
-        this.imageClip = imageClip;
-    }
-
-    /**
-     * Correct the source duration (e.g. after ExoPlayer reports the real duration
-     * for fragmented MP4 files where MediaMetadataRetriever was inaccurate).
-     *
-     * @param ms corrected source duration in milliseconds
-     */
-    public void setSourceDurationMs(long ms) {
-        this.sourceDurationMs = Math.max(1, ms);
     }
 
     @NonNull
@@ -2812,15 +2545,8 @@ public class Clip implements AudioParams, MotionBlurItem {
     @NonNull
     @Override
     public String toString() {
-        return "Clip{id=" + id
-                + ", in=" + inPointMs
-                + ", out=" + outPointMs
-                + ", speed=" + speedMultiplier
-                + ", muted=" + audioMuted
-                + ", rot=" + rotationDegrees
-                + ", flipH=" + flipHorizontal
-                + ", flipV=" + flipVertical
-                + ", crop=" + cropPreset
-                + ", loop=" + loopMode + "(" + loopBeforeMs + "+" + loopAfterMs + ")"
-                + "}";
-    }}
+        return "Clip " + id + " " + inPointMs + ".." + outPointMs + " x" + speedMultiplier + (audioMuted ? " muted" : "")
+                + " turn " + rotationDegrees + (flipHorizontal ? " H" : "") + (flipVertical ? " V" : "") + " crop " + cropPreset
+                + " loop " + loopMode + " (" + loopBeforeMs + "+" + loopAfterMs + ")";
+    }
+}

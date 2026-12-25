@@ -478,6 +478,11 @@ public final class StudioEveryEffectTest {
         verdict();
     }
 
+    /** Not a check: clears the films an earlier run of this class left in the phone's own Joy Creator folder. */
+    @Test public void tidyFilmsLeftOnThePhone() throws Exception {
+        MotionEmu.log("EVERY films cleared: " + JoyFolderFilms.tidy(app, "TEST every "));
+    }
+
     private void verdict() {
         MotionEmu.log("EVERY looked at " + looked + ", wrong " + wrong.size());
         assertTrue(wrong.size() + " of " + looked + " differ between preview and film:\n" + String.join("\n", wrong),
@@ -500,6 +505,7 @@ public final class StudioEveryEffectTest {
         int n = times.length;
         Bitmap[] film = filmed(sheet, p, times), plain = untouched(sheet, bare, times), seen = paused(sheet, names, p, times, film);
         Bitmap all = Bitmap.createBitmap(n * CW, 3 * CH, Bitmap.Config.ARGB_8888);
+        all.setDensity(Bitmap.DENSITY_NONE);   // or a phone set to another density has its screenshots drawn larger here
         Canvas c = new Canvas(all);
         for (int i = 0; i < n; i++) {
             Bitmap[] rows = {plain[i], film[i], seen[i]};

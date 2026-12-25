@@ -22,8 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The message banner's buttons in the phone's larger letters: their word is never shaved, and they take a touch 48 dp tall. In
- * the usual letters nothing looks different. Pictures: files/avatar-emu/banner-letters.
+ * The message banner's buttons in the phone's larger letters, on a phone as it is and 360 dp wide, with the app's own
+ * sentences: their word is never cut, they are whole on the screen, and they take a touch 48 dp tall. In the usual letters
+ * nothing looks different: 1.0-undo.png beside ToastOnTopTest's 9-undo.png (the same message). Pictures: files/avatar-emu/banner-letters.
  */
 @RunWith(AndroidJUnit4.class)
 public class BannerLettersTest extends EdgeChecks {
@@ -39,53 +40,100 @@ public class BannerLettersTest extends EdgeChecks {
         Emu.turn();
         out = Emu.dir("banner-letters");
         was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
-        for (String size : new String[] {"1.0", "1.3", "2.0"}) step("letters " + size, () -> letters(size));
+        for (String size : new String[] {"1.0", "1.3", "2.0"}) step("letters " + size, () -> letters(size, false));
+        for (String size : new String[] {"1.0", "2.0"}) step("letters " + size + ", 360 dp wide", () -> letters(size, true));
         Assert.assertEquals(log.toString(), 0, fails);
     }
 
-    private void letters(String size) throws Exception {
+    private void letters(String size, boolean narrow) throws Exception {
         Emu.shell("settings put system font_scale " + size);
-        Emu.sleep(3000);
-        a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "undo"));
-        Emu.sleep(1500);
-        float scale = ui(() -> a.getResources().getConfiguration().fontScale);
-        check(Math.abs(scale - Float.parseFloat(size)) < .01f, size + ": (the letters are that size: " + scale + ")");
-
-        whole(size, "undo", () -> JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> taps++).show());
-        if (size.equals("1.0")) {
-            float dp = a.getResources().getDisplayMetrics().density;
-            View undo = buttons().get(0);
-            check(Math.abs(undo.getHeight() - 36 * dp) <= 1, "1.0: Undo is 36 dp tall, as ever (" + undo.getHeight() / dp + ")");
-            for (int side : new int[] {-1, 1}) {
-                ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> taps++).show(); return null; });
-                Emu.sleep(900);
-                Rect r = rect(buttons().get(0));
-                int had = taps;
-                long t = android.os.SystemClock.uptimeMillis();
-                float y = side < 0 ? r.top - 5 * dp : r.bottom + 5 * dp;
-                Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, r.exactCenterX(), y);
-                Emu.touch(t, t + 60, android.view.MotionEvent.ACTION_UP, r.exactCenterX(), y);
-                check(until(2000, () -> taps == had + 1), "1.0: a touch 5 dp " + (side < 0 ? "above" : "below") + " Undo presses it, once");
-            }
+        if (narrow) {
+            int px = Math.min(app.getResources().getDisplayMetrics().widthPixels, app.getResources().getDisplayMetrics().heightPixels);
+            Emu.shell("wm density " + Math.round(px * 160f / 360));
         }
-        whole(size, "long", () -> JoyToast.makeText(a, "This one comes from the web", JoyToast.LENGTH_LONG).action("Save a copy here", () -> { }).show());
-        whole(size, "three", () -> JoyToast.done(a, "Your film is ready", JoyToast.LENGTH_LONG).first("Share", () -> { })
-                .action("Watch", () -> { }).action2("Library", () -> { }).show());
+        Emu.sleep(3000);
+        // the bench wears the app's theme only for its sheets: it opens one, and Back closes it (as ToastOnTopTest does)
+        a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
+        until(8000, () -> !front());
+        Emu.sleep(800);
+        for (int i = 0; i < 3 && !front(); i++) { back(); Emu.sleep(900); }
+        String at = size + (narrow ? "-narrow" : "");
+        android.content.res.Configuration c = ui(() -> a.getResources().getConfiguration());
+        check(front() && Emu.resumed() == a, at + ": (the bench stands with nothing open)");
+        check(Math.abs(c.fontScale - Float.parseFloat(size)) < .01f, at + ": (the letters are that size: " + c.fontScale + ")");
+        if (narrow) check(Math.abs(c.screenWidthDp - 360) <= 1, at + ": (the screen is 360 dp wide: " + c.screenWidthDp + ")");
+        float dp = ui(() -> a.getResources().getDisplayMetrics().density);
+
+        whole(at, "undo", 1, () -> JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> taps++).show());
+        if (size.equals("1.0")) {
+            int h = buttons().get(0).getHeight();
+            check(Math.abs(h - 36 * dp) <= 1, at + ": Undo is 36 dp tall, as ever (" + h / dp + ")");
+        }
+        for (int side : new int[] {-1, 1}) {
+            ui(() -> { JoyToast.done(a, "Taken away", JoyToast.LENGTH_LONG).action("Undo", () -> taps++).show(); return null; });
+            Emu.sleep(900);
+            Rect r = rect(buttons().get(0));
+            float beyond = Math.max(0, 48 * dp - r.height()) / 2 - dp;         // 1 dp inside the edge of the 48 dp
+            if (beyond <= 0) beyond = -2 * dp;                                   // (it is that tall by itself: just inside the button)
+            float y = side < 0 ? r.top - beyond : r.bottom + beyond;
+            int had = taps;
+            long t = android.os.SystemClock.uptimeMillis();
+            Emu.touch(t, t, android.view.MotionEvent.ACTION_DOWN, r.exactCenterX(), y);
+            Emu.touch(t, t + 60, android.view.MotionEvent.ACTION_UP, r.exactCenterX(), y);
+            until(2000, () -> taps > had);
+            Emu.sleep(500);
+            check(taps == had + 1, at + ": a touch " + beyond / dp + " dp " + (side < 0 ? "above" : "below") + " Undo presses it once (" + (taps - had) + ")");
+        }
+        // the app's own sentences, as it says them
+        String song = app.getString(com.fadcam.R.string.stf_song_past_film, app.getString(com.fadcam.R.string.stf_minutes, 2, 45));
+        whole(at, "song", 1, () -> JoyToast.makeText(a, song, JoyToast.LENGTH_LONG).kind(JoyBanner.Kind.SOUND)
+                .action(app.getString(com.fadcam.R.string.stf_song_end_with_film), () -> { }).show());
+        whole(at, "song-undo", 1, () -> JoyToast.makeText(a, song, JoyToast.LENGTH_LONG).kind(JoyBanner.Kind.SOUND).action("Undo", () -> { }).show());
+        whole(at, "clips", 1, () -> JoyToast.makeText(a, app.getString(com.fadcam.R.string.stf_added_several_before, 12, 10), JoyToast.LENGTH_LONG).kind(JoyBanner.Kind.DONE)
+                .action(app.getString(com.fadcam.R.string.stf_move_several_to_end), () -> { }).show());
+        whole(at, "web", 1, () -> JoyToast.makeText(a, words(com.fadcam.R.string.slide_web_offer_copy), JoyToast.LENGTH_LONG)
+                .action(words(com.fadcam.R.string.slide_web_save_copy), () -> { }).show());
+        whole(at, "three", 3, () -> JoyToast.done(a, "Your film is ready", JoyToast.LENGTH_LONG).first("Share", () -> { })
+                .action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
         ui(() -> { JoyBanner.cancelShowing(); a.finish(); return null; });
         Emu.sleep(800);
     }
 
-    /** Says it, takes the picture, and looks at each of its buttons. */
-    private void whole(String size, String name, Runnable say) throws Exception {
+    private String words(int id) { return app.getString(id); }
+
+    /** Nothing of the app's lies over the bench. */
+    private boolean front() {
+        boolean[] one = {false};
+        Emu.ins().runOnMainSync(() -> one[0] = android.view.inspector.WindowInspector.getGlobalWindowViews().size() == 1);
+        return one[0];
+    }
+
+    /** Says it, takes the picture, and looks at each of its buttons: every letter of its word drawn, and all of it on the screen. */
+    private void whole(String at, String name, int many, Runnable say) throws Exception {
         ui(() -> { say.run(); return null; });
         Emu.sleep(1000);
-        shot(name + "-" + size);
+        shot(at + "-" + name);
         List<Button> all = buttons();
-        check(!all.isEmpty(), size + ": " + name + " has its buttons");
+        check(all.size() == many, at + ", " + name + ": its " + many + " button(s) are there (" + all.size() + ")");
         for (Button b : all) {
-            String what = size + ": '" + b.getText() + "' ";
-            check(ui(() -> b.getLayout() != null && b.getLayout().getHeight() <= b.getHeight() - b.getTotalPaddingTop() - b.getTotalPaddingBottom()),
-                    what + "is not shaved at the top or bottom (" + b.getHeight() + " px tall, its word " + b.getLayout().getHeight() + ")");
+            String wrong = ui(() -> {
+                android.text.Layout l = b.getLayout();
+                if (l == null) return "it was never laid out";
+                int w = b.getWidth() - b.getTotalPaddingLeft() - b.getTotalPaddingRight(), h = b.getHeight() - b.getTotalPaddingTop() - b.getTotalPaddingBottom();
+                String word = b.getText().toString();
+                if (l.getHeight() > h) return "shaved: its word is " + l.getHeight() + " px tall, the room " + h;
+                if (l.getLineEnd(l.getLineCount() - 1) < word.length()) return "its last letters are missing";
+                for (int i = 0; i < l.getLineCount(); i++) {
+                    if (l.getEllipsisCount(i) > 0) return "it ends in dots";
+                    if (l.getLineWidth(i) > w + 1) return "line " + i + " is " + l.getLineWidth(i) + " px wide, the room " + w;
+                    int end = l.getLineEnd(i);
+                    if (end < word.length() && !Character.isWhitespace(word.charAt(end - 1))) return "a word is broken in two";
+                }
+                Rect r = new Rect();
+                if (!b.getGlobalVisibleRect(r) || r.width() < b.getWidth() || r.height() < b.getHeight()) return "part of it is off the screen or covered: " + r + " of " + b.getWidth() + "x" + b.getHeight();
+                return null;
+            });
+            check(wrong == null, at + ", " + name + ": '" + b.getText() + "' is whole" + (wrong == null ? "" : ": " + wrong));
         }
     }
 

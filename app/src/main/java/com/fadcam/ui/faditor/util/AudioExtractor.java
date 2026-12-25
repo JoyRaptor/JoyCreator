@@ -1,409 +1,295 @@
 package com.fadcam.ui.faditor.util;
 
-import com.fadcam.ui.faditor.waveform.DecodedSound;
-import com.fadcam.Log;
-import com.fadcam.FLog;
 import android.content.Context;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMuxer;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.fadcam.FLog;
+import com.fadcam.ui.faditor.waveform.DecodedSound;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Utility to extract audio from a video file and generate waveform data.
- *
- * <p>Extraction produces an AAC (.m4a) file in the app's cache directory.
- * Waveform generation decodes the audio to PCM and downsamples to an amplitude array.</p>
+ * Takes the sound out of a film as a file of its own, and reads how loud a sound is from moment to moment for the line
+ * that is drawn of it. One thing at a time, off the main thread; the answers come on the main thread.
  */
 public class AudioExtractor {
 
     private static final String TAG = "AudioExtractor";
 
-    /**
-     * Milliseconds of audio represented by each value returned from
-     * {@link #generateWaveform}. Consumers map source-time → index as
-     * {@code timeMs / WAVEFORM_WINDOW_MS} (exact, independent of the file's
-     * reported duration, which is unreliable for fragmented MP4).
-     */
+    /** How long each number of a line stands for. Time over this is its place, whatever length a file claims to have. */
     public static final int WAVEFORM_WINDOW_MS = 20;
 
-    private final Context context;
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** 2: songs that were once misread are read again. */
+    private static final int WAVEFORM_CACHE_VERSION = 2;
+    private static final long WAIT_US = 10_000;
 
-    /**
-     * Callback for extraction operations.
-     */
     public interface ExtractionCallback {
-        /** Called on success with the output file and its duration in ms. */
+        /** @param durationMs how long it is, 0 when the file does not say */
         void onSuccess(@NonNull File outputFile, long durationMs);
-        /** Called on failure. */
         void onError(@NonNull Exception error);
     }
 
-    /**
-     * Callback for waveform generation.
-     */
     public interface WaveformCallback {
-        /** Called with the downsampled amplitude array (0–255 per sample). */
+        /** The loudest of every {@link #WAVEFORM_WINDOW_MS}, 0 to 255; empty when the file has no sound. */
         void onWaveformReady(@NonNull int[] waveform);
-        /** Called on failure. */
         void onError(@NonNull Exception error);
     }
 
-    public AudioExtractor(@NonNull Context context) {
-        this.context = context.getApplicationContext();
+    /** The film has no sound to take. */
+    public static final class NoSound extends IOException {
+        NoSound() { super("no sound in this file"); }
     }
 
-    /**
-     * Extract the audio track from a video/audio file to a standalone .m4a file.
-     * Runs on a background thread.
-     *
-     * @param sourceUri the video/audio URI
-     * @param callback  result callback (called on main thread)
-     */
-    public void extractAudio(@NonNull Uri sourceUri, @NonNull ExtractionCallback callback) {
-        executor.execute(() -> {
+    private interface Work<T> { T get() throws Exception; }
+
+    private interface Told<T> { void with(T result); }
+
+    private final Context context;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+
+    public AudioExtractor(@NonNull Context context) { this.context = context.getApplicationContext(); }
+
+    /** The sound of a film as an .m4a, sample for sample as it was recorded. */
+    public void extractAudio(@NonNull Uri film, @NonNull ExtractionCallback callback) {
+        long[] length = {0};
+        run(() -> {
+            File sound = takeOut(film);
+            length[0] = lengthOf(sound);
+            return sound;
+        }, sound -> callback.onSuccess(sound, length[0]), callback::onError);
+    }
+
+    /** The line of a sound. A long one takes minutes to read, so it is kept and the next time comes at once. */
+    public void generateWaveform(@NonNull Uri sound, @NonNull WaveformCallback callback) {
+        run(() -> {
+            int[] line = kept(sound);
+            if (line == null) {
+                line = read(sound);
+                keep(sound, line);
+            }
+            return line;
+        }, callback::onWaveformReady, callback::onError);
+    }
+
+    /** What was asked for and has not begun is dropped. */
+    public void shutdown() { worker.shutdownNow(); }
+
+    private <T> void run(Work<T> work, Told<T> done, Told<Exception> failed) {
+        worker.execute(() -> {
             try {
-                File output = doExtract(sourceUri);
-                long durationMs = getAudioDuration(output);
-                runOnMain(() -> callback.onSuccess(output, durationMs));
-            } catch (Exception e) {
-                FLog.e(TAG, "Audio extraction failed", e);
-                runOnMain(() -> callback.onError(e));
+                T result = work.get();
+                main.post(() -> done.with(result));
+            } catch (Throwable t) {   // a broken file can even run out of memory: it costs its line, never the app
+                FLog.e(TAG, "This sound could not be read", t);
+                Exception e = t instanceof Exception ? (Exception) t : new RuntimeException(t);
+                main.post(() -> failed.with(e));
             }
         });
     }
 
-    /**
-     * Generate waveform amplitude data from an audio file.
-     * Runs on a background thread.
-     *
-     * @param audioUri  the audio file URI
-     * @param callback  result callback (called on main thread)
-     */
-    public void generateWaveform(@NonNull Uri audioUri, @NonNull WaveformCallback callback) {
-        executor.execute(() -> {
-            try {
-                // F3a (PERF_SPEC_LONGFILE_20260718): this decode covers the ENTIRE audio
-                // track (a 45-min source = minutes of MediaCodec work) and used to re-run
-                // on EVERY editor open — it was the visible "loading the audio" wait.
-                // Disk-cache the tiny int[] (one byte-range value per 20ms bin) keyed by
-                // source identity so a project reopen loads it instantly.
-                int[] waveform = readWaveformCache(audioUri);
-                if (waveform == null) {
-                    waveform = doGenerateWaveform(audioUri);
-                    writeWaveformCache(audioUri, waveform);
-                }
-                final int[] result = waveform;
-                runOnMain(() -> callback.onWaveformReady(result));
-            } catch (Throwable e) {
-                // Catch Throwable (incl. OutOfMemoryError) so a pathological file
-                // can never crash the whole app — just skip its waveform.
-                FLog.e(TAG, "Waveform generation failed", e);
-                Exception ex = (e instanceof Exception)
-                        ? (Exception) e : new RuntimeException(e);
-                runOnMain(() -> callback.onError(ex));
-            }
-        });
+    /** Opens {@code x} on the first sound of a file. @return what it is, or null when there is none */
+    @Nullable
+    private MediaFormat open(MediaExtractor x, Uri file) throws IOException {
+        x.setDataSource(context, file, null);
+        for (int i = 0; i < x.getTrackCount(); i++) {
+            MediaFormat track = x.getTrackFormat(i);
+            String kind = track.getString(MediaFormat.KEY_MIME);
+            if (kind == null || !kind.startsWith("audio/")) continue;
+            x.selectTrack(i);
+            return track;
+        }
+        return null;
     }
 
-    private static final int WAVEFORM_CACHE_VERSION = 2;   // 2: songs once misread are read again
+    // ── taking it out ──
+
+    /** Into the app's own files, not its cache: a project plays this file from now on, and Android empties caches. */
+    private File takeOut(Uri film) throws IOException {
+        MediaExtractor from = new MediaExtractor();
+        File out = null;
+        MediaMuxer into = null;
+        boolean whole = false;
+        try {
+            MediaFormat track = open(from, film);
+            if (track == null) throw new NoSound();
+            File dir = new File(context.getFilesDir(), "faditor_audio");
+            dir.mkdirs();
+            out = new File(dir, "audio_" + System.currentTimeMillis() + ".m4a");
+            into = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+            int to = into.addTrack(track);
+            into.start();
+            ByteBuffer some = ByteBuffer.allocate(1 << 20);
+            MediaCodec.BufferInfo about = new MediaCodec.BufferInfo();
+            for (int size; (size = from.readSampleData(some, 0)) >= 0; from.advance()) {
+                about.set(0, size, from.getSampleTime(), from.getSampleFlags());
+                into.writeSampleData(to, some, about);
+            }
+            into.stop();
+            whole = true;
+            return out;
+        } finally {
+            from.release();
+            if (into != null) try { into.release(); } catch (RuntimeException ignored) { }
+            if (!whole && out != null) out.delete();   // a cut-off file is of no use to anyone
+        }
+    }
+
+    private long lengthOf(File sound) {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            MediaFormat track = open(x, Uri.fromFile(sound));
+            return track != null && track.containsKey(MediaFormat.KEY_DURATION) ? track.getLong(MediaFormat.KEY_DURATION) / 1000 : 0;
+        } catch (IOException | RuntimeException e) {
+            FLog.w(TAG, "The sound does not say how long it is", e);
+            return 0;
+        } finally {
+            x.release();
+        }
+    }
+
+    // ── its line ──
+
+    /** The loudest moment of every window, set down as they come. */
+    private static final class Line {
+        private int[] peaks = new int[1024];
+        private int length;
+
+        void add(int window, int loud) {
+            if (window >= peaks.length) peaks = Arrays.copyOf(peaks, Math.max(peaks.length * 2, window + 1));
+            peaks[window] = Math.max(peaks[window], Math.min(255, loud * 255 / 32768));
+            length = Math.max(length, window + 1);
+        }
+
+        int[] whole() { return Arrays.copyOf(peaks, Math.max(1, length)); }
+    }
+
+    private int[] read(Uri sound) throws IOException {
+        MediaExtractor from = new MediaExtractor();
+        MediaCodec decoder = null;
+        try {
+            MediaFormat track = open(from, sound);
+            if (track == null) return new int[0];
+            decoder = MediaCodec.createDecoderByType(track.getString(MediaFormat.KEY_MIME));
+            decoder.configure(track, null, null, 0);
+            decoder.start();
+            DecodedSound heard = new DecodedSound(track);
+            Line line = new Line();
+            MediaCodec.BufferInfo about = new MediaCodec.BufferInfo();
+            boolean fed = false;
+            while (true) {
+                if (!fed) fed = feed(from, decoder);
+                int at = decoder.dequeueOutputBuffer(about, WAIT_US);
+                if (at == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) heard.changed(decoder.getOutputFormat());
+                if (at < 0) continue;
+                ByteBuffer some = decoder.getOutputBuffer(at);
+                if (some != null && about.size > 0) listen(heard, heard.read(some, about), about.presentationTimeUs / 1000.0, line);
+                decoder.releaseOutputBuffer(at, false);
+                if ((about.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return line.whole();
+            }
+        } finally {
+            if (decoder != null) {
+                try { decoder.stop(); } catch (RuntimeException ignored) { }
+                try { decoder.release(); } catch (RuntimeException ignored) { }
+            }
+            from.release();
+        }
+    }
+
+    /** Gives the decoder the next piece, when it has room for one. True after the last. */
+    private static boolean feed(MediaExtractor from, MediaCodec decoder) {
+        int at = decoder.dequeueInputBuffer(WAIT_US);
+        ByteBuffer room = at < 0 ? null : decoder.getInputBuffer(at);
+        if (room == null) return false;
+        int size = from.readSampleData(room, 0);
+        if (size < 0) {
+            decoder.queueInputBuffer(at, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+            return true;
+        }
+        decoder.queueInputBuffer(at, 0, size, from.getSampleTime(), 0);
+        from.advance();
+        return false;
+    }
 
     /**
-     * Cache file keyed by the URI string plus the source's length+mtime when it resolves
-     * to a readable file (so a re-recorded/replaced source invalidates naturally). The
-     * URI here should be the clip's ORIGINAL source URI — a resolved playback URI flips
-     * between raw and remuxed cache paths across sessions and silently splits the key.
+     * {@code ms} is the time the decoder itself gives these samples, asked again for every piece: counted from zero, the
+     * silence a decoder begins with would push the whole line off what is heard, and a long one would drift.
      */
+    private static void listen(DecodedSound heard, int samples, double ms, Line line) {
+        double each = 1000.0 / heard.rate;
+        for (int frame = 0, at = 0; at + heard.channels <= samples; frame++) {
+            int loud = 0;
+            for (int c = 0; c < heard.channels; c++) loud = Math.max(loud, Math.abs(heard.pcm[at++]));
+            line.add((int) Math.max(0, (ms + frame * each) / WAVEFORM_WINDOW_MS), loud);
+        }
+    }
+
+    /** The same line in no more than {@code most} numbers, none of its loud moments lost. */
+    @NonNull
+    public static int[] atMost(@NonNull int[] line, int most) {
+        if (line.length <= most) return line;
+        int[] less = new int[most];
+        for (int i = 0; i < line.length; i++) {
+            int at = (int) ((long) i * most / line.length);
+            less[at] = Math.max(less[at], line[i]);
+        }
+        return less;
+    }
+
+    // ── keeping it ──
+
+    /** Goes by the file's own address, size and date: a file that is replaced under its name is read again. */
     @NonNull
     private File waveformCacheFile(@NonNull Uri uri) {
-        File dir = DurableCache.dir(context, "waveform_legacy");
-        long len = 0, mtime = 0;
-        if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
-            File f = new File(uri.getPath());
-            len = f.length();
-            mtime = f.lastModified();
-        }
-        String key = Integer.toHexString(uri.toString().hashCode())
-                + "_" + len + "_" + Long.toHexString(mtime);
-        return new File(dir, key + ".bin");
+        File f = "file".equals(uri.getScheme()) && uri.getPath() != null ? new File(uri.getPath()) : null;
+        return new File(DurableCache.dir(context, "waveform_legacy"), Integer.toHexString(uri.toString().hashCode())
+                + "_" + (f == null ? 0 : f.length()) + "_" + Long.toHexString(f == null ? 0 : f.lastModified()) + ".bin");
     }
 
     @Nullable
-    private int[] readWaveformCache(@NonNull Uri uri) {
-        File f = waveformCacheFile(uri);
+    private int[] kept(Uri sound) {
+        File f = waveformCacheFile(sound);
         if (!f.exists()) return null;
-        try (java.io.DataInputStream in = new java.io.DataInputStream(
-                new java.io.BufferedInputStream(new java.io.FileInputStream(f)))) {
-            if (!DecodedSound.stillHolds(context, uri, f, in.readInt(), WAVEFORM_CACHE_VERSION, 1)) return null;
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(new FileInputStream(f)))) {
+            if (!DecodedSound.stillHolds(context, sound, f, in.readInt(), WAVEFORM_CACHE_VERSION, 1)) return null;
             int n = in.readInt();
-            if (n < 0 || n > 20_000_000) return null; // sanity: ~110h at 20ms bins
-            int[] bins = new int[n];
-            for (int i = 0; i < n; i++) bins[i] = in.readUnsignedByte();
-            FLog.d(TAG, "Waveform cache HIT (" + n + " bins): " + f.getName());
-            return bins;
-        } catch (Exception e) {
-            FLog.w(TAG, "Waveform cache read failed; re-decoding", e);
+            if (n < 0 || n > 20_000_000) return null;   // over 100 hours: not one of ours
+            int[] line = new int[n];
+            for (int i = 0; i < n; i++) line[i] = in.readUnsignedByte();
+            return line;
+        } catch (IOException | RuntimeException e) {
+            FLog.w(TAG, "A kept line cannot be read; the sound is read again", e);
             return null;
         }
     }
 
-    private void writeWaveformCache(@NonNull Uri uri, @NonNull int[] bins) {
-        File f = waveformCacheFile(uri);
-        try (java.io.DataOutputStream out = new java.io.DataOutputStream(
-                new java.io.BufferedOutputStream(new java.io.FileOutputStream(f)))) {
+    private void keep(Uri sound, int[] line) {
+        try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(waveformCacheFile(sound))))) {
             out.writeInt(WAVEFORM_CACHE_VERSION);
-            out.writeInt(bins.length);
-            for (int b : bins) out.writeByte(Math.max(0, Math.min(255, b)));
-        } catch (Exception e) {
-            FLog.w(TAG, "Waveform cache write failed", e);
+            out.writeInt(line.length);
+            for (int loud : line) out.writeByte(loud);
+        } catch (IOException e) {
+            FLog.w(TAG, "The line could not be kept", e);
         }
-    }
-
-    /**
-     * Shutdown the background executor. Call when no longer needed.
-     */
-    public void shutdown() {
-        executor.shutdownNow();
-    }
-
-    // ── Internal extraction ──────────────────────────────────────────
-
-    @NonNull
-    private File doExtract(@NonNull Uri sourceUri) throws Exception {
-        MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(context, sourceUri, null);
-
-            // Find audio track
-            int audioTrackIndex = -1;
-            MediaFormat audioFormat = null;
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
-                MediaFormat format = extractor.getTrackFormat(i);
-                String mime = format.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) {
-                    audioTrackIndex = i;
-                    audioFormat = format;
-                    break;
-                }
-            }
-
-            if (audioTrackIndex < 0 || audioFormat == null) {
-                throw new IllegalStateException("No audio track found in source");
-            }
-
-            extractor.selectTrack(audioTrackIndex);
-
-            // Create output file. DURABILITY (road_map Tier-1): extracted audio becomes an AudioClip's
-            // PERSISTED sourceUri — it must survive the OS wiping the cache dir, else the track silently
-            // breaks (recoverStaleCachePaths only recovers VIDEO clips). Use getFilesDir() (app-internal,
-            // not OS-cleared) like the images dir, NOT getCacheDir().
-            File audioDir = new File(context.getFilesDir(), "faditor_audio");
-            if (!audioDir.exists()) audioDir.mkdirs();
-            File outputFile = new File(audioDir,
-                    "audio_" + System.currentTimeMillis() + ".m4a");
-
-            // Mux audio track to output
-            MediaMuxer muxer = new MediaMuxer(
-                    outputFile.getAbsolutePath(),
-                    MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-
-            int dstTrackIndex = muxer.addTrack(audioFormat);
-            muxer.start();
-
-            ByteBuffer buffer = ByteBuffer.allocate(1024 * 1024); // 1MB buffer
-            MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-
-            while (true) {
-                int sampleSize = extractor.readSampleData(buffer, 0);
-                if (sampleSize < 0) break;
-
-                bufferInfo.offset = 0;
-                bufferInfo.size = sampleSize;
-                bufferInfo.presentationTimeUs = extractor.getSampleTime();
-                bufferInfo.flags = extractor.getSampleFlags();
-
-                muxer.writeSampleData(dstTrackIndex, buffer, bufferInfo);
-                extractor.advance();
-            }
-
-            muxer.stop();
-            muxer.release();
-
-            FLog.d(TAG, "Audio extracted to: " + outputFile.getAbsolutePath()
-                    + " (" + outputFile.length() + " bytes)");
-            return outputFile;
-
-        } finally {
-            extractor.release();
-        }
-    }
-
-    /**
-     * Get audio duration from a file using MediaExtractor.
-     */
-    private long getAudioDuration(@NonNull File file) {
-        MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(file.getAbsolutePath());
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
-                MediaFormat format = extractor.getTrackFormat(i);
-                String mime = format.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) {
-                    if (format.containsKey(MediaFormat.KEY_DURATION)) {
-                        return format.getLong(MediaFormat.KEY_DURATION) / 1000; // µs → ms
-                    }
-                }
-            }
-        } catch (Exception e) {
-            FLog.e(TAG, "Failed to get audio duration", e);
-        } finally {
-            extractor.release();
-        }
-        return 0;
-    }
-
-    // ── Internal waveform generation ─────────────────────────────────
-
-    @NonNull
-    private int[] doGenerateWaveform(@NonNull Uri audioUri) throws Exception {
-        MediaExtractor extractor = new MediaExtractor();
-        MediaCodec codec = null;
-        try {
-            extractor.setDataSource(context, audioUri, null);
-
-            // Find audio track
-            int trackIndex = -1;
-            MediaFormat inputFormat = null;
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
-                MediaFormat format = extractor.getTrackFormat(i);
-                String mime = format.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("audio/")) {
-                    trackIndex = i;
-                    inputFormat = format;
-                    break;
-                }
-            }
-            if (trackIndex < 0 || inputFormat == null) {
-                // No audio track present
-                return new int[0];
-            }
-
-            extractor.selectTrack(trackIndex);
-            String mime = inputFormat.getString(MediaFormat.KEY_MIME);
-            if (mime == null) return new int[0];
-
-            // Decode to PCM
-            codec = MediaCodec.createDecoderByType(mime);
-            codec.configure(inputFormat, null, null, 0);
-            codec.start();
-
-            DecodedSound sound = new DecodedSound(inputFormat);
-            // Time advance per audio frame (one sample across all channels).
-            double msPerFrame = 1000.0 / sound.rate;
-
-            // Bin index = realTimeMs / WAVEFORM_WINDOW_MS. We place each window at
-            // the decoder's REPORTED presentation timestamp (not a count from zero),
-            // so codec priming / encoder delay can't shift the envelope. This keeps
-            // peaks aligned with playback. Memory: one int per 20 ms (tiny).
-            int[] bins = new int[1024];
-            int maxBin = -1;
-
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            boolean inputDone = false;
-            boolean outputDone = false;
-            long timeoutUs = 10_000; // 10ms
-
-            while (!outputDone) {
-                // Feed input
-                if (!inputDone) {
-                    int inputBufIndex = codec.dequeueInputBuffer(timeoutUs);
-                    if (inputBufIndex >= 0) {
-                        ByteBuffer inputBuf = codec.getInputBuffer(inputBufIndex);
-                        if (inputBuf != null) {
-                            int sampleSize = extractor.readSampleData(inputBuf, 0);
-                            if (sampleSize < 0) {
-                                codec.queueInputBuffer(inputBufIndex, 0, 0, 0,
-                                        MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                                inputDone = true;
-                            } else {
-                                long pts = extractor.getSampleTime();
-                                codec.queueInputBuffer(inputBufIndex, 0, sampleSize, pts, 0);
-                                extractor.advance();
-                            }
-                        }
-                    }
-                }
-
-                // Drain output — bin peaks by presentation timestamp
-                int outputBufIndex = codec.dequeueOutputBuffer(info, timeoutUs);
-                if (outputBufIndex >= 0) {
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        outputDone = true;
-                    }
-                    ByteBuffer outputBuf = codec.getOutputBuffer(outputBufIndex);
-                    if (outputBuf != null && info.size > 0) {
-                        int shorts = sound.read(outputBuf, info), channels = sound.channels, at = 0;
-
-                        // Time of the first frame in this buffer (re-anchored each
-                        // buffer from pts to avoid float drift over long files).
-                        double tMs = info.presentationTimeUs / 1000.0;
-                        int bin = tMs > 0 ? (int) (tMs / WAVEFORM_WINDOW_MS) : 0;
-                        double nextBoundaryMs = (bin + 1) * (double) WAVEFORM_WINDOW_MS;
-
-                        int frames = shorts / channels;
-                        for (int f = 0; f < frames; f++) {
-                            int peak = 0;
-                            for (int c = 0; c < channels; c++) {
-                                int a = Math.abs(sound.pcm[at++]);
-                                if (a > peak) peak = a;
-                            }
-                            while (tMs >= nextBoundaryMs) {
-                                bin++;
-                                nextBoundaryMs += WAVEFORM_WINDOW_MS;
-                            }
-                            if (bin >= 0) {
-                                if (bin >= bins.length) {
-                                    bins = Arrays.copyOf(bins,
-                                            Math.max(bins.length * 2, bin + 1));
-                                }
-                                int norm = Math.min(255, (peak * 255) / 32768);
-                                if (norm > bins[bin]) bins[bin] = norm;
-                                if (bin > maxBin) maxBin = bin;
-                            }
-                            tMs += msPerFrame;
-                        }
-                    }
-                    codec.releaseOutputBuffer(outputBufIndex, false);
-                } else if (outputBufIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    sound.changed(codec.getOutputFormat());
-                    msPerFrame = 1000.0 / sound.rate;
-                }
-            }
-
-            int binCount = maxBin + 1;
-
-            return Arrays.copyOf(bins, Math.max(1, binCount));
-
-        } finally {
-            if (codec != null) {
-                try { codec.stop(); } catch (Exception ignored) {}
-                try { codec.release(); } catch (Exception ignored) {}
-            }
-            extractor.release();
-        }
-    }
-
-    private void runOnMain(@NonNull Runnable r) {
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(r);
     }
 }

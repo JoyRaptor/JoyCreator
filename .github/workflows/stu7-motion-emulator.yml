@@ -271,7 +271,7 @@ jobs:
             reader) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioReaderTest ;;
             messy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest ;;
             speed) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioSpeedTest ;;
-            speedexport) CLASSES=$(for t in frozenEndFast frozenEndSlow ownSoundVerySlow ownSoundFast ownSoundFastAgain ownSoundFastOnceMore ownSoundThreeTimes soundAfterTenTimes pictureAtEverySpeed pictureAtEverySpeedOverlapping; do printf 'com.fadcam.ui.faditor.motion.emu.StudioMessyExportTest#%s,' $t; done | sed 's/,$//') ;;
+            speedexport) CLASSES=$(for t in frozenEndFast frozenEndSlow ownSoundVerySlow ownSoundFast ownSoundFastAgain ownSoundFastOnceMore ownSoundThreeTimes soundAfterTenTimes pictureAtEverySpeed pictureAtEverySpeedOverlapping pictureInTwoBlendsOfAFastClip; do printf 'com.fadcam.ui.faditor.motion.emu.StudioMessyExportTest#%s,' $t; done | sed 's/,$//') ;;
             cutshort) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest ;;
             stillshade) CLASSES=com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;
             pictureshade) CLASSES=com.fadcam.ui.faditor.motion.emu.PictureShadeTest,com.fadcam.ui.faditor.motion.emu.StillHoldShadeTest ;;

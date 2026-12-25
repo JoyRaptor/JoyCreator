@@ -153,14 +153,16 @@ public final class StudioMessyExportTest {
      * Something moving, very slow, then very fast, then slow again, blending from one into the next (the fast clip is shorter
      * than the blend asks for), keys and a title over them: the film shows what the paused preview shows.
      */
-    @Test public void pictureAtEverySpeed() throws Exception { pictures(false); }
-    @Test public void pictureAtEverySpeedOverlapping() throws Exception { pictures(true); }
+    @Test public void pictureAtEverySpeed() throws Exception { pictures(false, false); }
+    @Test public void pictureAtEverySpeedOverlapping() throws Exception { pictures(true, false); }
+    /** The fast clip blends on both sides: each blend gets its share of its 400 ms, 240 and 160. */
+    @Test public void pictureInTwoBlendsOfAFastClip() throws Exception { pictures(true, true); }
 
-    private static void pictures(boolean overlap) throws Exception {
+    private static void pictures(boolean overlap, boolean both) throws Exception {
         android.content.Context app = MotionEmu.ins().getTargetContext();
         java.io.File film = new java.io.File(app.getCacheDir(), "TEST_moving.mp4");
         if (!film.isFile()) MotionFootageTransitionTest.film(film, 640, 360, 120);
-        FaditorProject p = new FaditorProject("TEST-speeds-" + overlap);
+        FaditorProject p = new FaditorProject("TEST-speeds-" + overlap + both);
         Timeline tl = p.getTimeline();
         float[] speeds = {0.25f, 10f, 0.5f, 4f};
         for (float s : speeds) {
@@ -176,6 +178,7 @@ public final class StudioMessyExportTest {
         tl.setClipsOverlapAtTransitions(overlap);
         tl.addTransition(new com.fadcam.ui.faditor.model.Transition(com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE, 600, 0));
         tl.addTransition(new com.fadcam.ui.faditor.model.Transition(com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE, 400, 2));
+        if (both) tl.addTransition(new com.fadcam.ui.faditor.model.Transition(com.fadcam.ui.faditor.model.Transition.Type.CROSS_DISSOLVE, 400, 1));
         com.fadcam.ui.faditor.model.TextOverlayItem o = new com.fadcam.ui.faditor.model.TextOverlayItem("FAST", 0xFFFFFFFF, 0.5f, 0.8f, 0.1f, 0f);
         o.setTimeRange(tl.getClipStartMs(1), tl.getClipStartMs(2) + 1000);
         o.setLayerId("words");
@@ -187,7 +190,7 @@ public final class StudioMessyExportTest {
         all.setDurationMs(tl.getTotalDurationMs());
         all.getFx().add("invert");
         tl.addAdjustmentLayer(all);
-        java.io.File dir = MotionEmu.dir("speeds-" + overlap), out = KeyframesFilmTest.export(app, p);
+        java.io.File dir = MotionEmu.dir("speeds-" + (both ? "both" : "" + overlap)), out = KeyframesFilmTest.export(app, p);
         android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
         java.util.List<String> bad = new ArrayList<>();
         try {
@@ -200,10 +203,12 @@ public final class StudioMessyExportTest {
             long second = tl.getClipStartMs(1), third = tl.getClipStartMs(2), fourth = tl.getClipStartMs(3);
             // A slowed clip has few pictures of its own; what moves over it (blend, fade, title) needs its steps all the same.
             long gap = longestGap(out);
-            MotionEmu.log((gap > 50 ? "FAIL  " : "OK    ") + "speeds " + overlap + ": the longest a picture stands is " + gap + " ms");
+            MotionEmu.log((gap > 50 ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + ": the longest a picture stands is " + gap + " ms");
             if (gap > 50) bad.add("a picture stands " + gap + " ms");
-            long[] at = overlap ? new long[]{900, 3000, second + 100, second + 300, third + 700, third + 2500, fourth + 600}
-                    : new long[]{900, 3000, third + 700, third + 2500, fourth + 600};
+            // On a picture of the source each time: between two, a paused preview shows the next one and a film still the last.
+            long[] at = both ? new long[]{3800, 3900, third + 80, third + 266}
+                    : overlap ? new long[]{933, 3066, second + 100, second + 300, third + 666, third + 2466, fourth + 600}
+                    : new long[]{933, 3066, third + 666, third + 2466, fourth + 600};
             for (long ms : at) {
                 long earlier = overlap || ms < second ? 0 : ms < fourth ? 400 : 800;
                 android.graphics.Bitmap f = r.getFrameAtTime((ms - earlier) * 1000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST);
@@ -213,14 +218,14 @@ public final class StudioMessyExportTest {
                 MotionEmu.save(f, new java.io.File(dir, ms + "-film.png"));
                 MotionEmu.save(v, new java.io.File(dir, ms + "-preview.png"));
                 double x = MotionFootageTransitionTest.differs(v, f);
-                MotionEmu.log((x > 0.06 ? "FAIL  " : "OK    ") + "speeds " + overlap + " at " + ms + ": " + Math.round(x * 1000) / 10.0 + " % differs");
+                MotionEmu.log((x > 0.06 ? "FAIL  " : "OK    ") + "speeds " + (both ? "both" : "" + overlap) + " at " + ms + ": " + Math.round(x * 1000) / 10.0 + " % differs");
                 if (x > 0.06) bad.add(ms + ": " + Math.round(x * 100) + " %");
             }
         } finally {
             r.release();
             out.delete();
         }
-        assertTrue("speeds " + overlap + ": " + bad, bad.isEmpty());
+        assertTrue("speeds " + (both ? "both" : "" + overlap) + ": " + bad, bad.isEmpty());
     }
 
     private static com.fadcam.ui.faditor.model.Clip filmed(java.io.File f) {

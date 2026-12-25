@@ -19,7 +19,7 @@ import com.fadcam.R;
 /** The home-screen clock as the person set it, for a place of a given size: everything whole, whatever the day is called. */
 public final class ClockFace {
 
-    private static final float EDGE = 6f, GAP = 10f;
+    private static final float EDGE = 6f, GAP = 10f, SMALLEST = 8f;
 
     private ClockFace() { }
 
@@ -29,28 +29,33 @@ public final class ClockFace {
         ClockChoices set = new ClockChoices(c);
         boolean h24 = set.is24HourFormat(), date = set.showDate(), islamic = set.showArabicDate(), days = date || islamic;
         float wide = w - 2 * EDGE, high = h - 2 * EDGE;
-        boolean stack = days && w < 190 && h >= 84;                 // too narrow for the date beside the time
+        String other = islamic ? IslamicDate.today(set.getArabicDateFormat()) : "", longest = date ? longest(set.getDateFormat()) : "";
+        // Beside the time the days get what they need to be read, and the time what is left; too little left, and they stand under it.
+        float need = 1.06f * Math.max(width(c, longest, 9.5f), width(c, other, 9.5f));
+        float beside = days ? Math.min(wide * 0.6f, wide - GAP - need - (h24 ? 0 : 4)) : wide;
+        boolean stack = days && (w < 190 && h >= 84 || beside < 60);
+        if (stack) beside = wide;
         RemoteViews v = new RemoteViews(c.getPackageName(), stack ? R.layout.widget_clock_narrow : R.layout.widget_clock);
 
-        String other = islamic ? IslamicDate.today(set.getArabicDateFormat()) : "";
-        float beside = days && !stack ? wide * 0.6f : wide;
         float time = Math.max(20f, Math.min(112f, 56f * Math.min(w / 250f, h / 110f)));
         time = Math.max(time, Math.min(42f, 0.8f * high));
         // The time and its PM grow and shrink together.
         float needs = width(c, "00:00", time) + (h24 ? 0 : width(c, "MM", time / 4));
         time *= Math.min(1f, (h24 ? beside : beside - 4) / (1.04f * needs));
-        time = Math.min(time, (stack ? high * 0.55f : high) / 1.2f / text(c));
+        int lines = (date ? 1 : 0) + (other.isEmpty() ? 0 : 1);
+        float top = stack ? high * (lines == 2 ? 0.48f : 0.55f) : high;
+        time = Math.min(time, top / 1.2f / text(c));
         live(v, R.id.clock_time, h24 ? "HH:mm" : "h:mm", time);
         if (h24) v.setViewVisibility(R.id.clock_ampm, View.GONE); else live(v, R.id.clock_ampm, "a", Math.max(8f, time / 4));
 
         float room = stack ? wide : wide - GAP - width(c, "00:00", time) - (h24 ? 0 : 4 + width(c, "MM", Math.max(8f, time / 4)));
-        float line = (stack ? high * 0.45f : high) / (date && islamic ? 2 : 1) / 1.3f / text(c);
-        if (date) live(v, R.id.clock_date, set.getDateFormat(), Math.max(9f, Math.min(line, fit(c, longest(set.getDateFormat()), 16f, room))));
+        float line = ((stack ? high - top : high) - 2) / Math.max(1, lines) / 1.29f / text(c), least = SMALLEST / text(c);
+        if (date) live(v, R.id.clock_date, set.getDateFormat(), Math.max(least, Math.min(line, fit(c, longest, 16f, room))));
         else v.setViewVisibility(R.id.clock_date, View.GONE);
         if (other.isEmpty()) v.setViewVisibility(R.id.clock_date_arabic, View.GONE);
         else {
             v.setTextViewText(R.id.clock_date_arabic, other);
-            v.setTextViewTextSize(R.id.clock_date_arabic, TypedValue.COMPLEX_UNIT_SP, Math.max(9f, Math.min(line, fit(c, other, 14f, room))));
+            v.setTextViewTextSize(R.id.clock_date_arabic, TypedValue.COMPLEX_UNIT_SP, Math.max(least, Math.min(line, fit(c, other, 14f, room))));
             v.setViewVisibility(R.id.clock_date_arabic, View.VISIBLE);
         }
 

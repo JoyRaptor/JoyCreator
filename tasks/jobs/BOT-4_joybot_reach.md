@@ -173,7 +173,7 @@ SpriteLab: grid, names, animations, sequences.
 - [x] "Undo that" over the person's own change names it and asks (`UndoAsk`, `WhoseStep`), in Studio, MusicScape, TitleScreen,
   Avatar Studio, Story Board and the player. The player's jump lands on the moment he names.
 - Tests: `run-joybot-bench.sh --effects`, `run-joybot-undoask.sh`; on the emulator `JoybotUndoRoomsTest`, `JoybotPlayerTest`,
-  `JoybotSoundToolsTest`. Not heard by a person, and not tried with a live AI.
+  `JoybotSoundToolsTest`. Not heard by a person, and not tried with a live AI. The clean-up itself runs only on a phone's processor: queued for the Note 9 (`1507-jb-ears-note9`).
 - **Points, a proposal for the project lead** (nothing is in the ship countdown): 95 were found, these two were 10, **85 are
   left**; room by room in [REACH_PER_ROOM](../joybot/REACH_PER_ROOM_20261224.md).
 - Seen on the way, not touched: the Studio's own cross-fade pill is drawn but not heard; its Beats marks are not saved with

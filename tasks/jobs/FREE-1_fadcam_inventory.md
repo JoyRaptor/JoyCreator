@@ -613,10 +613,10 @@ torch button; close; every find is kept in the Library. Faults: the camera goes 
 | Torch | "On" written down when the lamp refused; the page ignored the chosen lamp; no time and no notification once the page was closed | One lamp for the page, the home-screen button, the remote and the notification (`cc.joycreator.torch.Lamp`); our page (`LivePage`); any time you like; it blinks and goes out by itself with the screen off; a light lit elsewhere is shown and can be put out; the notification counts down |
 | QR scanner | Went on scanning after a find; a link could not be opened; closed itself without the camera | Says what a code is and opens the right page of the phone, filled in (link, Wi-Fi, number, message, mail, place, contact, event, product); white on black, on its side, grainy; two fingers zoom; without the camera it still reads pictures |
 
-**Two faults found in review and fixed** (the rules behind them failed first and pass on the PC; the emulator tests of them had not run when this was written)
+**Two faults found in review and fixed** (the tests of both failed on the code before: 51748959947)
 1. **The scanner took the camera from a take** (FadCam's did too). It now leaves the camera to a take that runs or stands paused, says so, and reads pictures;
    lets go when a take begins; looks again when it ends. `cc.joycreator.filming.Filming` answers "does a recorder have the camera?" for the scanner and the torch.
-2. **A scan could be lost without a word**: the second in one second, no folder, a full phone. Each has a folder of its own (`_2`, `_3`), nothing half is left, the person is told.
+2. **A scan could be lost without a word**: the second in one second, no folder, a full phone. Each has a folder of its own (`_2`, `_3`), nothing half is left, and the card itself says so.
 
 **What "a recording is on" (`PREF_IS_RECORDING_IN_PROGRESS`) is worth, for the next one who needs it**
 - One camera: true from before the camera opens, **false in a pause**, false at the end. Front and back: true only once both cameras run, so late; true in a pause.
@@ -628,5 +628,5 @@ torch button; close; every find is kept in the Library. Faults: the camera goes 
 Share: 133,994 of 710,251 lines (18.9%) before, 131,264 of 709,958 (18.5%) after.
 Proof on the PC: `run-picturelook` 28/0, `run-torchbeat` 25/0, `run-scanread` 46/0 and 11/0, `run-filmrule` 22/0.
 Emulator: viewer 10/10 (51732648240; the old one failed 5), scanner 6/6 and torch 7/8 at f71f351f8 (the eighth expected Back to put the lamp out, which it never did).
-Everything after f71f351f8 is owed on the emulator: run 51749001960 (all five classes) and 51748959947 (the new tests on the old code, where they are to fail).
+Before the rebase, all green: `ScanTakeTest` 7 and `ScanPageTest` 10 (f91e199d6, 51755676855), `TorchPageTest` 12 (71a6e9448, 51755183452), `PictureViewerTest` 10 and `KeyboardSheetsTest` 2 (abd41bbfa, 51749001960). A take of 15.4 s with the scanner opened over it is a film of 15.8 s.
 Never tried: a real camera, a real lamp, the webcam bubble, zoom, a real network joined.

@@ -8764,6 +8764,17 @@ if (sd.clip.hasVolumeKeyframes()) {
             postPinchLastX = Float.NaN;
         }
 
+        // The finger that holds something lifts, and another is still down: that is the lift. Followed on, what is held
+        // jumped to the finger that stayed.
+        if (e.getActionMasked() == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == 0
+                && (holdsSomething() || m6RowScrubPassthroughActive || m6RowDragActive)) {
+            MotionEvent up = MotionEvent.obtain(e.getDownTime(), e.getEventTime(), MotionEvent.ACTION_UP, e.getX(), e.getY(), e.getMetaState());
+            onTouchEvent(up);
+            up.recycle();
+            touchCutShort = true;
+            return true;
+        }
+
         // The pen's side button draws the box at once, wherever it comes down on the lanes or the film.
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN && holdPicks && isPenButton(e)
                 && e.getY() >= rulerHeightPx) {
@@ -8851,6 +8862,9 @@ if (sd.clip.hasVolumeKeyframes()) {
     private final com.fadcam.ui.faditor.pick.EndGrab endGrab = new com.fadcam.ui.faditor.pick.EndGrab();
     /** This touch came down on an end, of a clip, a layer, a sound, a transition or a slide's rest. */
     private boolean endHeld;
+
+    /** An end, a knob, a thing on a lane or a carried clip is under the finger. */
+    private boolean holdsSomething() { return activeDrag != Drag.NONE || m7ItemGestureActive || carryActive; }
 
     private boolean holdsAnEnd() {
         switch (activeDrag) {
@@ -12867,6 +12881,10 @@ if (sd.clip.hasVolumeKeyframes()) {
             // by a later gesture — driving a stale scrub with a stale m6RowPendingLastX (the
             // "stick + jump"). Tear the row gesture down cleanly here, the same way we just
             // cancelled the long-presses above.
+            // What is held ends here as when the system takes the touch: a trim already written into the film is one
+            // step, a thing being carried goes back. Left held, a trim had no Undo and the next touch went on with it,
+            // and the next tap dropped the clip.
+            if (holdsSomething()) onUp(downX, downY, false);
             resetRowGestureFlags("pinch(onScaleBegin)");
             initialZoom = zoomLevel;
             scaleAccumulator = 1f;

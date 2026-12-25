@@ -20,7 +20,7 @@ android {
     val isBundle = gradle.startParameter.taskNames.any { it.lowercase().contains("bundle") }
 
     // SHOW-1: JoyBrush's papers, grains and watercolour pictures (211 MB) ride in the install-time asset pack
-    // :joyassets instead of the base module, which Play caps at 200 MB. Only bundle builds do this; APK builds keep
+    // :joyassets instead of the base module, which stays under 200 MB (Play itself takes 500, its page on 12-25). Only bundle builds do this; APK builds keep
     // the pictures inside the library jar.
     assetPacks += listOf(":joyassets")
 

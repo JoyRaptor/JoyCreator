@@ -25,7 +25,7 @@ Legend: **O** = owner's hands (his account, his money, his signature), **W** = a
 |---|---|---|---|---|
 | B1 | **Target SDK:** `targetSdk = 36`, `compileSdk = 36` (`app/build.gradle.kts` lines 17, 35). Play's yearly rule asks new apps to target a recent level (35 since Aug 2025; expect 36 for apps from Aug 2026). Already met | - | - | ✅ |
 | B2 | **16 KB native libraries:** all 22 arm64 libraries 16 KB aligned (12-09); `tools/play/check_play_bundle.py` fails the cloud build otherwise | - | - | ✅ |
-| B3 | **200 MB base size (SH1-c):** the 12-09 bundle was 293.6 MB (base 292.8 MB; JoyBrush papers 210.9 MB). Ship step by owner ruling: trim papers after his S21 picks, move extras into a downloadable pack, base under 200 MB. Parked starting point: branch `claude/pad-assets-1209` (never merge as is) | W after O's S21 | SH1-c (3), S21 | 🔴 over until done |
+| B3 | **Base size (SH1-c): done 12-25.** Base 116 MB; JoyBrush's pictures (211 MB) come in a pack installed with the app, none dropped or shrunk. Google's limit is 500 MB for the base since we last looked (200 before) | - | - | ✅ |
 | B4 | Play build smoke (SH1-a ✅ 12-17), storage without all-files (SH1-d ✅ 12-17), live person / speech / face tracking (SH1-b) | W | SH1-b (2) | 2 of 3 proven |
 | B5 | Build `playRelease` bundle from today's `joy-creator` with the cloud tool | W | SH2-h | after B3 |
 

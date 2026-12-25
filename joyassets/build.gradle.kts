@@ -1,6 +1,7 @@
 // SHOW-1: the Play Asset Delivery pack that carries JoyBrush's papers, grains and watercolour pictures.
 //
-// Why: Google Play refuses a base download over 200 MB, and those pictures were 211 MB of a 294 MB bundle. An
+// Why: the base stays under 200 MB (Google Play took no more then; its page says 500 MB on 12-25), and those
+// pictures were 211 MB of a 294 MB bundle. An
 // install-time pack arrives with the app (the person sees one install, nothing extra to tap) and is not counted
 // in the base. The app reads the files through AssetManager at the same relative path the jar uses
 // (joybrush/assets/...), see joybrush-android JoyBrushAssets and androidkit PackagedAssets.

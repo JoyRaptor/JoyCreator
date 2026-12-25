@@ -4,6 +4,19 @@
 
 > **Owner, 2026-12-06:** the "Avatar only until 12-11" pause is **lifted** (new account, full speed on all of Joy Creator). Any "after 11 Dec" / "after 12-11" in this card or in its side branch's resume note no longer applies: resume now. The session that held this job is gone and its BOARD claim was released; claim it afresh. Where it stopped: [move triage](../audits/MOVE_TRIAGE_20261206.md).
 
+## 12-25 (store lane)
+
+- **SH1-c closed: the base is 116 MB** (321 MB before). JoyBrush's 231 papers, grains and watercolour pictures (211 MB) ride in an install-time pack,
+  `:joyassets`: it comes with the app, nothing to tap or fetch. Nothing was dropped or shrunk: `check_play_bundle.py` compares every picture byte for byte
+  (run 51750916116). Only bundles use the pack; every other build keeps the pictures inside. Proven installed from the bundle's own pieces, as Google Play
+  does it, with the internet off: three papers chosen and seen on the page (`play_papers`, run 51758662806); every wing opens (`sh1a_play_smoke`, 16 of 16, run
+  51750969666). Not tried: Google Play's own delivery (needs an upload).
+- **Google's limit is 500 MB for the base now, not 200** ([their page](https://support.google.com/googleplay/android-developer/answer/9859372), read 12-25;
+  500 MB per module, 4 GB with install-time packs; above 200 MB people on mobile data get a notice). So the papers never have to be trimmed
+  for Google; a smaller download is the only reason left (S21, the owner's).
+- The cloud emulator can install the bundle's pieces (`emulator <ref> <script> phone "" playBundle`) and lay an older version ready for an
+  update (`EMU_OLD_RUN=<run>`).
+
 ## 12-17 (ava-vislab-textlab close-out side session)
 
 - The cloud emulator can now run the Play build: `tools/cloud-build.ps1 emulator <ref> <script> phone "" playRelease` (play flavour,
@@ -13,7 +26,7 @@
 - **SH1-d proven:** `sh1d_play_storage` run 50223458662 passed. A folder was picked in Android's picker; a Studio project was saved into
   it and was still there after a close and reopen; a JoyBrush JPEG was exported into it.
 - Speech to text proven in the Play build on the Note 9, 12-22 (7 of 7 words, silent control none).
-- Open: SH1-b (live tracking, needs a person), SH1-c (ship-time trim), S6 (owner).
+- Open: SH1-b (live tracking, needs a person), S6 (owner).
 - **12-22:** Play manifest tidied and version 1.0.0 (SH2-d). The bundle's base is now about 321 MB against Play's 200 MB (SH1-c).
 - **12-22, SH1-b:** a missing MediaPipe library closed the app from the face bench; fixed (runs 51047063383 before, 51052747665 after).
   `capture_sh1b_play` cannot prove speech or faces on the cloud emulator: ffmpeg-kit and MediaPipe ship no x86_64 library. Both need

@@ -32,7 +32,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | FadCam freedom | 71 |
 | Library/files/safety | 10 |
 | App-wide UI | 15 |
-| Play build | 6 |
+| Play build | 3 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
 | **Total** | **291** |
@@ -285,12 +285,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | ACC-1e | Owner picks how light the faintest greys are ([one picture](screens/access-20261223/greys_options.png): as is, a step lighter, as light as Google asks) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 | ACC-1f | Not tried yet: real TalkBack on a real phone (needs the owner's yes; the emulator half is done) | 1 | [ACC-1](jobs/ACC-1_sees_hears_moves_differently.md) | owner |
 
-## Play build (6)
+## Play build (3)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
-| SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
 ## Store and legal (22)
@@ -1233,3 +1232,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 Rooms in a hurry, what was left: MusicScape's brand colours go to Studio, slow title videos are not cut short, misread songs are read again, the look book sets Hebrew right (files only, nothing published); Avatar and Sprite Lab with photographed, huge, tiny, empty and broken pictures, a full phone and a cut-off save: eight finds fixed on the spot. Points unchanged: found and closed the same day
 - 2026-12-25 jb-lines: FLD-f step 1 landed (5 to 4): Joybot, Files, "Open a screen drawing" opens a copy in JoyBrush, every page the same picture as the recorder's to the pixel, the original untouched; the floating widget not touched. Library pictures of drawings with many layers read each tile once (found on the way, never a row). Emulator; not on a phone: -1
 - 2026-12-25 FREE-1 (the Surface): the picture viewer, the torch and the QR scanner are ours; the scanner leaves the camera to a take, two scans in one second are both kept, and a scan that was not kept says so. Emulator 41 of 41 (51759295342), Studio list 452/0 (51759914537). FR1-viewer 1 -> 0, FR1-tools 3 -> 2: -2
+- 2026-12-25 SH1-c closed: JoyBrush's 231 pictures come in a pack installed with the app; the Play bundle's base is 116 MB (321 before), every picture the same byte for byte, papers seen on the page from a bundle install with no internet: -3. Google's base limit is 500 MB now, so no paper has to go for it

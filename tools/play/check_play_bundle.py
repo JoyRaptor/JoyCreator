@@ -85,7 +85,8 @@ def main(path):
     print(f"  {'versionName 1.0.0' if vok else 'versionName is not 1.0.0 (bad)'}")
     ok = ok and vok
 
-    # SHOW-1: Play refuses a base download over 200 MB. The papers (joybrush/assets) must ride in the install-time
+    # SHOW-1: our own ceiling. Play takes a base of 500 MB (its page, read 12-25), but warns people on mobile data
+    # above 200 MB. The papers (joybrush/assets) must ride in the install-time
     # asset pack, not in the base module. Compressed bytes are what the phone downloads (arm64 only, so this is a
     # slightly high estimate: the bundle also holds the other ABIs' libraries).
     base_mb = sizes["base"][0] / 1e6

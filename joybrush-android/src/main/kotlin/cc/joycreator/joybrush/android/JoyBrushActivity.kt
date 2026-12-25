@@ -302,6 +302,8 @@ private val OPENABLE_TYPES = arrayOf(JB_MIMETYPE, "application/zip", "applicatio
  * An idle thread costs nothing on a phone, and the process ends with the app.
  */
 private val fileIo = Executors.newSingleThreadExecutor()
+// A drawing's Library pictures, never on the thread that saves and opens drawings (16 s on the Note 9).
+private val pictureIo = Executors.newSingleThreadExecutor()
 /**
  * The pinned reference photo is read here, never on [fileIo]: a photo that lives only in the cloud takes as long as the
  * network likes, and on the save thread it held up opening the drawing and every save behind it (bug hunt C7, 2026-11-15).
@@ -4346,14 +4348,18 @@ open class JoyBrushActivity : Activity() {
                                 "${file.length() shr 10} KB in ${android.os.SystemClock.elapsedRealtime() - began} ms")
                             val saved = android.os.SystemClock.elapsedRealtime()
                             recovery.rememberWorking(file)
-                            if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file)
+                            val version = if (benchLifeFile == null) cc.joycreator.joybrush.androidkit.io.DrawingVersions.keep(file) else null
                             val kept = android.os.SystemClock.elapsedRealtime()
                             // Thumbnail and the Joy Creator folder copy; never fails the save.
-                            if (benchLifeFile == null) cc.joycreator.joybrush.android.library.DrawingLibrary.onSaved(this, file, contents, whole = given.whole && !given.streamed, leaving = leaving, view = shownView)
+                            if (benchLifeFile == null) cc.joycreator.joybrush.android.library.DrawingLibrary.onSaved(this, file, contents,
+                                whole = given.whole && !given.streamed, leaving = leaving, view = shownView, pictures = pictureIo) {
+                                // The version kept above was given the picture from before this save, or none.
+                                version?.let { cc.joycreator.joybrush.androidkit.io.DrawingVersions.keepPicture(file, it) }
+                            }
                             // Codex audit round 4, JB-SAVE-IO: each part of the save timed on its own (the folder copy runs on its
                             // own thread afterwards and logs under JoyBrushLibrary).
                             android.util.Log.i("JoyBrushSave", "save parts: working file ${saved - began} ms, kept for a restore (${recovery.lastKept}) in ${kept - saved} ms " +
-                                "(${file.length() shr 10} KB file), thumbnail ${android.os.SystemClock.elapsedRealtime() - kept} ms")
+                                "(${file.length() shr 10} KB file), list ${android.os.SystemClock.elapsedRealtime() - kept} ms")
                         }
                         is SaveDest.Copy -> writeCopy(dest.uri, contents)
                         is SaveDest.Open -> DrawingHistory.preserve(historyDirectory(), contents).let { kept ->

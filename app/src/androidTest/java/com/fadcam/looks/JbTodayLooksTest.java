@@ -131,6 +131,7 @@ public class JbTodayLooksTest {
     private void place(Activity room, String kind, boolean tile, Rect r, float fx0, float fy0, float fx1, float fy1)
             throws Exception {
         Object boards = Look.get(room, "boardController");
+        int before = boardCount(boards);
         Class<?> kinds = Class.forName("cc.joycreator.joybrush.core.doc.BoardKind");
         Object found = null;
         for (Object c : kinds.getEnumConstants()) if (c.toString().equals(kind)) found = c;
@@ -151,9 +152,14 @@ public class JbTodayLooksTest {
         Look.main(() -> apply[0] = Look.first(v -> Look.says(v, "Apply", true)));
         if (apply[0] != null) look.tap(apply[0]);
         Look.sleep(2500);
+        int after = boardCount(boards);
+        if (after != before + 1) throw new AssertionError("placing took the boards from " + before + " to " + after);
+    }
+
+    /** A new drawing already has one board, its page, which is there before the boards are first read. */
+    private static int boardCount(Object boards) throws Exception {
         Object doc = Look.get(boards, "doc");
-        int made = doc == null ? 0 : ((java.util.List<?>) doc.getClass().getMethod("getBoards").invoke(doc)).size();
-        if (made != 1) throw new AssertionError("placing made " + made + " boards, not 1");
+        return doc == null ? 1 : ((java.util.List<?>) doc.getClass().getMethod("getBoards").invoke(doc)).size();
     }
 
     private void columnClearOfStrip(Activity room) throws Exception {

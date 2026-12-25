@@ -95,7 +95,10 @@ public final class VoiceTakeTest {
         TakeClock c = new TakeClock(9000);
         for (long t = 0; t < 5000; t += 16) c.heard(t, 9000);
         check(at(TakeClock.place(spoken, 44100, 9000, c.apartMs()), 9000, 0), "nothing plays: exactly where it was pressed");
-        c = new TakeClock(5000);
+        c = new TakeClock(3000);
+        for (long t = 0; t < 6000; t += 16) c.heard(t, 3000 + Math.max(0, t - 3900));
+        check(Math.abs(c.apartMs() - 3900) < 20, "a slow phone's film may take seconds to start: " + c.apartMs());
+        c = new TakeClock(9000);
         for (long t = 0; t < 1200; t += 16) c.heard(t, 100 + t);
         check(c.apartMs() == 0, "a loop that jumped back tells nothing");
         for (File x : dir.listFiles()) x.delete();

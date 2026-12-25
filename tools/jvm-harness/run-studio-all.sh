@@ -31,6 +31,7 @@ STUDIO_SUITES="$STUDIO_SUITES compsession" # Mask, Key and Blend in an open draw
 STUDIO_SUITES="$STUDIO_SUITES turned-screen" # REC-TURN a screen turned mid-recording (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceover" # P073 voiceover from text (own line)
 STUDIO_SUITES="$STUDIO_SUITES detectmoments" # Detect used hard (own line)
+STUDIO_SUITES="$STUDIO_SUITES saverun" # saving into Downloads (own line)
 STUDIO_SUITES="$STUDIO_SUITES remotefeed" # Remote shows the camera only (12-23)
 STUDIO_SUITES="$STUDIO_SUITES versions" # P084 earlier versions kept in the folder (own line)
 STUDIO_SUITES="$STUDIO_SUITES ideas" # P002 lecture mode card + Joybot's suggestion tree (IdeaEngineTest; own line)

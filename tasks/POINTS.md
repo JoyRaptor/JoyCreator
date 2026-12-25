@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 294 points**
+**Total open: 293 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 74 |
+| FadCam freedom | 73 |
 | Library/files/safety | 10 |
 | App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **294** |
+| **Total** | **293** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 126.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 125.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -202,7 +202,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (74)
+## FadCam freedom (73)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -237,7 +237,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone, a real take on a real phone, the small bar in the new look | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | REM-trust | Trust this Wi-Fi: built and landed 12-23 (67d6c6470). Owed: one try on a real phone and a browser on a secured Wi-Fi (an emulator cannot prove that trusting works there, only that it refuses). Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | owner |
-| FLD-f | Annotation becomes a JoyBrush layer. Design written 12-24, nothing built: [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-f | Annotation becomes a JoyBrush layer. Step 1 landed 12-25 (JoyBrush opens a copy of a screen drawing). Left: 2 the door (1, [plan](PLAN_FLDF2_THE_DOOR.md), waits for the go-ahead), 3 JoyBrush in the window (1), 4 the brushes in the Fan (2, waits for the owner's [picks](FLDF_BRUSH_OPTIONS.html)): [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 4 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -1232,3 +1232,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 SpriteLab in right-to-left languages (no row; card ACC-1): its film strip runs left to right like its time bar and Studio; `strip_order.py` fails on the old picture, passes on the new (run 51748703444): 0
 - 2026-12-25 speed and carried clips (no row; card KEYS-1), 4aff74a48a: layers stay on their moment when a clip's speed changes, exports of sped and slowed clips play evenly and always finish, a carried clip survives a call, a turn or leaving; the new tests fail on the old code and pass now on the cloud emulator: 0
 - 2026-12-25 Rooms in a hurry, what was left: MusicScape's brand colours go to Studio, slow title videos are not cut short, misread songs are read again, the look book sets Hebrew right (files only, nothing published); Avatar and Sprite Lab with photographed, huge, tiny, empty and broken pictures, a full phone and a cut-off save: eight finds fixed on the spot. Points unchanged: found and closed the same day
+- 2026-12-25 jb-lines: FLD-f step 1 landed (5 to 4): Joybot, Files, "Open a screen drawing" opens a copy in JoyBrush, every page the same picture as the recorder's to the pixel, the original untouched; the floating widget not touched. Library pictures of drawings with many layers read each tile once (found on the way, never a row). Emulator; not on a phone: -1

@@ -26,7 +26,7 @@
 | The rest | 17,688 | FR1-tools, -widgets, -viewer, -bits; CAP-OVL | one row each since 12-25 (POINTS); the settings store and the film index are ours; 1,240 lines are the hover button's old parts and wait for the Fan |
 | Recording engine | 20,635 | FR1-engine | rebuilt part by part behind the take tests, the old one selectable until ours has run on real phones |
 | Camera Home | 20,085 | FR1-home | nothing in Capture leans on it any more; it goes after the owner's yes |
-| Screen drawing | 14,410 | FLD-f | designed, waits for its build order |
+| Screen drawing | 14,410 | FLD-f | step 1 landed 12-25 (its drawings open in JoyBrush); step 2 planned, waits for its go-ahead |
 | Old settings pages | 12,708 | FR1-pages | films and space (the owner's pick), then the kept "old pages" go after the owner's yes |
 | Detection | 8,247 | FR1-detect | the settings pages, then the finder, its list and gallery |
 | Studio | 6,918 | FR1-studio | bits of the fork's first editor |

@@ -1,4 +1,4 @@
-# Drawing on the screen with JoyBrush (FLD-f): design, nothing built
+# Drawing on the screen with JoyBrush (FLD-f): step 1 landed 12-25, the rest is design
 
 Written 2026-12-24 from the code. The floating recorder is the owner's favourite tool, so this is the order of work and its gates,
 not a go-ahead. Every line of [HOVER_WIDGET_CONTRACT.md](HOVER_WIDGET_CONTRACT.md) stays true at each step.
@@ -36,10 +36,10 @@ with its layers. The buttons, the Fan, Layers, Pages and the project list stay a
 
 | Step | What a person gets | Points | Passes when |
 |---|---|---|---|
-| 1. Open in JoyBrush | A button in the drawing list: a copy opens in JoyBrush, one layer for each layer, see-through, right names and strengths; each page its own board | 1 | Every page compared picture to picture with the screen; the original's bytes unchanged |
-| 2. The door | Nothing | 1 | Whole hover contract green, classic and Fan |
+| 1. Open in JoyBrush (LANDED 12-25, from JoyBrush's own Files menu; the button in the recorder's list is widget code and comes with step 2 or later) | A button in the drawing list: a copy opens in JoyBrush, one layer for each layer, see-through, right names and strengths; each page its own board | 1 | Every page compared picture to picture with the screen; the original's bytes unchanged |
+| 2. The door ([plan](PLAN_FLDF2_THE_DOOR.md)) | Nothing | 1 | Whole hover contract green, classic and Fan |
 | 3. JoyBrush in the window, in a test build | Nothing yet | 1 | On the Note 9, silent: the app shows through, the film holds its picture rate within 1 a second of today's, first mark no later than today's, memory back after drawing is switched off, a take of 20 minutes, JoyBrush itself open below |
-| 4. The choice in settings | Pencil, ink pen, marker and highlighter with pressure and tilt | 2 | Whole contract on both canvases; killed app loses no more than today; turned phone; old drawings open |
+| 4. The choice in settings ([brush options](FLDF_BRUSH_OPTIONS.html)) | Pencil, ink pen, marker and highlighter with pressure and tilt | 2 | Whole contract on both canvases; killed app loses no more than today; turned phone; old drawings open |
 
 If step 3 fails its measures, steps 1 and 2 stand and the rest stops there.
 

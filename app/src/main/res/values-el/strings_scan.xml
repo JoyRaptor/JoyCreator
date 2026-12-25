@@ -5,4 +5,5 @@
     <string name="scan_no_camera">Η κάμερα δεν ανοίγει. Μπορείς όμως να σαρώσεις μια εικόνα.</string>
     <string name="scan_no_browser">Καμία εφαρμογή δεν ανοίγει αυτόν τον σύνδεσμο</string>
     <string name="scan_camera_filming">Η κάμερα καταγράφει. Σάρωσε από εικόνα ή μετά τη λήψη.</string>
+    <string name="scan_not_kept">Αυτή η σάρωση δεν αποθηκεύτηκε στη Βιβλιοθήκη</string>
 </resources>

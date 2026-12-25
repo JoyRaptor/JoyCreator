@@ -5,4 +5,5 @@
     <string name="scan_no_camera">Kamera açılmıyor. Yine de bir resmi tarayabilirsin.</string>
     <string name="scan_no_browser">Bu bağlantıyı açabilecek uygulama yok</string>
     <string name="scan_camera_filming">Kamera çekimde. Bir resimden tara ya da çekim bitince dene.</string>
+    <string name="scan_not_kept">Bu tarama Kitaplık\'ta saklanamadı</string>
 </resources>

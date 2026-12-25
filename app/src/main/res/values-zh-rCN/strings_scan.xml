@@ -5,4 +5,5 @@
     <string name="scan_no_camera">相机无法打开，但仍可扫描图片。</string>
     <string name="scan_no_browser">没有应用可以打开此链接</string>
     <string name="scan_camera_filming">相机正在录像。可以扫描图片，或等录完再扫。</string>
+    <string name="scan_not_kept">无法将此次扫描保存到媒体库</string>
 </resources>

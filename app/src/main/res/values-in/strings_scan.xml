@@ -5,4 +5,5 @@
     <string name="scan_no_camera">Kamera tidak bisa dibuka. Kamu tetap bisa memindai gambar.</string>
     <string name="scan_no_browser">Tidak ada aplikasi yang bisa membuka tautan ini</string>
     <string name="scan_camera_filming">Kamera sedang merekam. Pindai dari gambar, atau setelah rekaman selesai.</string>
+    <string name="scan_not_kept">Pindaian ini tidak bisa disimpan di Pustaka</string>
 </resources>

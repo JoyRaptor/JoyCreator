@@ -145,6 +145,23 @@ public class OldNewTest {
         }
     }
 
+    /** Up to twelve of this phone's camera films, spread over all there are. */
+    static void films(Context c, List<File> to) {
+        List<File> all = new java.util.ArrayList<>();
+        for (File d : new File[]{c.getExternalFilesDir(null), c.getFilesDir()}) any(d, all);
+        all.sort((x, y) -> x.getName().compareTo(y.getName()));
+        for (int i = 0; i < 12 && i < all.size(); i++) to.add(all.get(all.size() <= 12 ? i : i * (all.size() - 1) / 11));
+    }
+
+    private static void any(File d, List<File> to) {
+        File[] all = d == null ? null : d.listFiles();
+        if (all == null) return;
+        for (File f : all) {
+            if (f.isDirectory()) any(f, to);
+            else if (f.getName().endsWith(".mp4") && f.length() > 700_000 && f.getPath().contains("Camera") && f.canRead()) to.add(f);
+        }
+    }
+
     private static void collect(File d, List<File> to) {
         File[] all = d == null ? null : d.listFiles();
         if (all == null) return;
@@ -154,7 +171,7 @@ public class OldNewTest {
         }
     }
 
-    private static byte[] nv21(Bitmap b, int w, int h) {
+    static byte[] nv21(Bitmap b, int w, int h) {
         int[] px = new int[w * h];
         b.getPixels(px, 0, w, 0, 0, w, h);
         byte[] out = new byte[w * h * 3 / 2];

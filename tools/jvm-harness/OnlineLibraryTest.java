@@ -464,5 +464,10 @@ public final class OnlineLibraryTest {
         r.free(true, 21000, 3000);
         check("another card brings it again", r.showing(21000));
         check("a tap nobody saw begin opens nothing", !r.tap(21300, 3000));
+
+        check("letters that fit stay the size the person chose", WayInRule.letters(68, 250, 540, 26) == 68);
+        check("in a small preview they shrink until the longest word is whole", WayInRule.letters(68, 250, 148, 26) == 40);
+        check("nobody can read them smaller: then they stay away", WayInRule.letters(68, 250, 90, 26) == 0);
+        check("no room at all", WayInRule.letters(68, 250, 0, 26) == 0 && WayInRule.letters(68, 250, -20, 26) == 0);
     }
 }

@@ -15651,6 +15651,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // JoyRaptor 2026-07-16: double-tap the slide in the preview → its code
         // editor (view / tweak / paste-replace the HTML, then re-render).
         slidePreview.setOnDoubleTapListener(this::showSlideCodeSheetForCurrentSlide);
+        cc.joycreator.library.CardWayIn.on(slidePreview, playerContainer, () -> transformOverlay, () -> oldOrderLine, this::showOnlineLibraryForCurrentSlide);
         return true;
     }
 
@@ -59355,6 +59356,22 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void showSlideCodeSheetForCurrentSlide() {
         showSlideCodeSheet(findClipById(loadedSlideClipId));
+    }
+
+    /** "Style, picture, font" on the card in the preview: My online library, without the code. */
+    private void showOnlineLibraryForCurrentSlide() {
+        Clip shown = findClipById(loadedSlideClipId);   // none for a moment after Joybot or another screen changed the project
+        final Clip clip = shown != null ? shown : getSelectedClip();
+        if (clip == null || !clip.isGeneratedSlide()) return;
+        java.io.File file = slideHtmlFile(clip.getGeneratedSource().htmlUri);
+        final String html = file == null ? null : com.fadcam.ui.faditor.slides.SlideHtmlReader.read(file);
+        if (html == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_code_not_found, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        cc.joycreator.library.OnlineLibrarySheet.over(html,
+                com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectStorage.projectDir(project.getId())),
+                picked -> applySlideCodeEdit(clip, html, picked, false)).show(getSupportFragmentManager(), "onlineLibrary");
     }
 
     private void showSlideCodeSheet(@Nullable Clip clipArg) {

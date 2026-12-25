@@ -8,6 +8,7 @@ import cc.joycreator.library.LibraryList;
 import cc.joycreator.library.LibraryTrouble;
 import cc.joycreator.library.OnlineLibrary;
 import cc.joycreator.library.StyleCleaner;
+import cc.joycreator.library.WayInRule;
 
 import com.fadcam.ui.faditor.slides.SlideContract;
 import com.fadcam.ui.faditor.slides.SlideDesigns;
@@ -64,6 +65,7 @@ public final class OnlineLibraryTest {
         copies();
         cards();
         whole();
+        wayIn();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -430,5 +432,37 @@ public final class OnlineLibraryTest {
         }
         String kept = everything.toString("ISO-8859-1");
         check("the project never holds the address or its token", !kept.contains("SECRET") && !kept.contains("example.com"));
+    }
+
+    /** "Style, picture, font" on the card in the preview. */
+    private static void wayIn() {
+        WayInRule r = new WayInRule();
+        r.down(true, 0);
+        check("no card, nothing to press", !r.showing(0) && !r.tap(300, 3000) && !r.showing(300));
+
+        r.free(true, 1000, 3000);
+        check("it comes with the card", r.showing(1000) && r.left(1000) == 3000);
+        r.free(true, 2000, 3000);
+        check("the same card said twice doesn't start it again", r.left(2000) == 2000);
+        check("it fades", r.showing(3999) && !r.showing(4000) && r.left(4000) == 0);
+
+        r.down(true, 5000);
+        check("once faded, a tap where it was opens nothing", !r.tap(5300, 3000));
+        check("and only brings it back", r.showing(5300));
+        r.down(true, 5400);
+        check("now that it is seen, a tap opens the library", r.tap(5700, 3000));
+
+        r.down(false, 6000);
+        check("a tap beside it opens nothing", !r.tap(6300, 3000));
+        check("and keeps it", r.left(6300) == 3000);
+
+        r.down(true, 9299);
+        check("seen when the finger came down, faded when the tap was sure: it opens", !r.showing(9300) && r.tap(9600, 3000));
+        r.down(true, 20000);
+        r.free(false, 20100, 3000);
+        check("the card went away under the finger", !r.tap(20300, 3000) && !r.showing(20300));
+        r.free(true, 21000, 3000);
+        check("another card brings it again", r.showing(21000));
+        check("a tap nobody saw begin opens nothing", !r.tap(21300, 3000));
     }
 }

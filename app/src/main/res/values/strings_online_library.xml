@@ -2,6 +2,9 @@
 <!-- P121, "My online library": styles, pictures and fonts for cards from one web folder of the person's own. -->
 <resources>
     <string name="online_library">My online library</string>
+    <!-- Small words on a card in Studio's preview, and what they do, for the mouse and the screen reader. -->
+    <string name="card_way_in">Style, picture, font</string>
+    <string name="card_way_in_tip">Pick a style, picture or font for this card from my online library</string>
     <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.\n\nThis is for full-screen cards. A card on top of the video can\'t be changed once it is added.</string>
     <string name="online_library_only_down">Joy Creator only downloads from it. Nothing of yours is sent there.</string>
     <string name="online_library_address">Web address</string>

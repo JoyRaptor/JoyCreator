@@ -821,6 +821,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
     /** Bench (L6-c): a line is checked at the pen's lift the old way, by laying its dabs once more. */
     fun benchLiftOld(on: Boolean) = onGl { engine.benchWholeLiftCheck = on }
+    /** Bench (L6-c): the lift's layer tiles made while the stroke is painted, or all at the lift. */
+    fun benchLiftAhead(on: Boolean) = onGl { engine.tilesAhead = on }
     fun benchWcFinishCheck(on: Boolean) = onGl { engine.wcFinishCheck = on; engine.wcFinishChecked = 0; engine.wcFinishWrong = 0; engine.wcLiftChecked = 0; engine.wcLiftWrong = 0 }
     fun benchWcFinishReport(ready: (String) -> Unit) = onGl {
         val line = "${engine.wcFinishChecked} tile finishes checked against a whole-tile finish, ${engine.wcFinishWrong} differ; " +
@@ -2189,6 +2191,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 }
                 frameStats.afterDisplay()
                 answerScreenSample()
+                engine.makeTileAhead()
                 while (afterFrameWork.isNotEmpty()) afterFrameWork.removeFirst()()
             }
         })

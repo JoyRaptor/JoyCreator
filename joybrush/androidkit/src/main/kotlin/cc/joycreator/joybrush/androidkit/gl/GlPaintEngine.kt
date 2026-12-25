@@ -10410,6 +10410,25 @@ class GlPaintEngine(
         return freeLayerTex.removeLastOrNull() ?: newTexture(size, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
     }
 
+    /** Off (bench, `jb_lift_ahead false`): every layer tile is made at the pen's lift, as until 2026-12-25. */
+    @Volatile var tilesAhead = true
+    private var aheadRefused = false
+
+    /**
+     * L6-c: the layer tiles a stroke's commit writes were all made in the one frame of the pen's lift. While the stroke is
+     * painted one is made a frame and waits in the pool, no more than the stroke has crossed. No memory for it: the lift
+     * asks again, and its refusal is the one said. End of a drawn frame, GL thread.
+     */
+    fun makeTileAhead() {
+        if (!tilesAhead || aheadRefused || strokeLayer == null || freeLayerTex.size >= minOf(strokeTiles.size, 48)) return
+        try {
+            val tex = newTexture(size, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
+            initializeTile(tex, null, false)   // the driver finds the memory at the first use, not when the texture is named
+            GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
+            recycleLayerTex(tex)
+        } catch (e: GraphicsMemoryException) { aheadRefused = true; GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0) }
+    }
+
     private fun newStrokeTile(): Int {
         val tex = if (strokeIsRgba) {
             freeSmudgeTex.removeLastOrNull() ?: newTexture(size, smudgeInternal, GLES30.GL_RGBA, smudgeType)
@@ -10426,7 +10445,7 @@ class GlPaintEngine(
     }
 
     private fun releaseStrokeTiles() {
-        tileDabs.clear(); tileTufts.clear(); stampRuns.clear()
+        tileDabs.clear(); tileTufts.clear(); stampRuns.clear(); aheadRefused = false
         var tipFailure: Throwable? = null
         try { endStampTipMasks() } catch (error: Throwable) { tipFailure = error }
         try {

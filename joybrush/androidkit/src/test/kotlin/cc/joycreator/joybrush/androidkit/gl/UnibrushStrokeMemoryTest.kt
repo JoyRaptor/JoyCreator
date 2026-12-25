@@ -73,6 +73,44 @@ class UnibrushStrokeMemoryTest {
         assertDroppedWhole(e)
     }
 
+    /** L6-c: how many textures the pen's lift makes for a stroke over [tiles] tiles, [frames] frames after it began. */
+    private fun madeAtTheLift(e: GlPaintEngine, tiles: Int, frames: Int): Int {
+        e.begin()
+        e.addDabs((0 until tiles).flatMap { dabIn(it) })
+        repeat(frames) { e.makeTileAhead() }
+        val before = GLES30.liveTextures()
+        assertEquals(tiles, e.endStroke())
+        return (GLES30.liveTextures() - before).size
+    }
+
+    @Test fun theLiftsTilesAreMadeAFrameAtATimeWhileTheStrokeIsPainted() {
+        assertEquals(5, madeAtTheLift(engine().also { it.tilesAhead = false }, 5, 9), "the old way makes them all at the lift")
+        GLES30.reset()
+        val e = engine()
+        assertEquals(0, madeAtTheLift(e, 5, 9))
+        assertEquals(5, e.tileCount(layer))
+        assertEquals(e.heldTextureNames(), GLES30.liveTextures().size)
+        GLES30.reset()
+        assertEquals(2, madeAtTheLift(engine(), 5, 3), "a quick stroke has only some of them ready")
+    }
+
+    @Test fun noMemoryForATileAheadIsNoRefusalOfTheStroke() {
+        val e = engine()
+        e.begin(); e.addDabs(dabIn(0) + dabIn(1))
+        GLES30.refuseStorageAt = 1
+        e.makeTileAhead(); e.makeTileAhead()
+        assertTrue(e.strokeInProgress)
+        assertTrue(GLES30.liveTextures().all(GLES30::hasStorage), "a texture without memory was kept for the lift")
+        assertEquals(2, e.endStroke())
+        assertTrue(e.undo.canUndo)
+    }
+
+    @Test fun nothingIsMadeAheadWithoutAStroke() {
+        val e = engine(); val before = GLES30.liveTextures().size
+        repeat(5) { e.makeTileAhead() }
+        assertEquals(before, GLES30.liveTextures().size)
+    }
+
     @Test fun theNextStrokeAfterARefusalPaintsWithTexturesThatHaveMemory() {
         val e = engine()
         e.begin()

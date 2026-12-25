@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import cc.joycreator.joybrush.androidkit.BrushLibrary
 import cc.joycreator.joybrush.androidkit.JbCanvasView
+import cc.joycreator.joybrush.core.input.PenSample
 import cc.joycreator.joybrush.core.media.PasteSpacing
 import cc.joycreator.joybrush.androidkit.input.ShapeDraft
 import cc.joycreator.joybrush.core.brush.BrushPreset
@@ -50,7 +51,7 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
     fun abort(): Boolean { if (!active) return false; cleanup(); return true }
     private fun cleanup() {
         active = false; ui.removeCallbacksAndMessages(null)
-        ShapeDraft.on = true; canvas.benchLuck = null; PasteSpacing.fixed = null
+        ShapeDraft.on = true; PasteSpacing.fixed = null
         dot?.let { (it.parent as? ViewGroup)?.removeView(it) }
         canvas.fingerSettings = fingers; canvas.editableLines = editable; canvas.onRefused = refused; canvas.onStrokeEnded = ended; canvas.onRawEvent = raw; canvas.symmetryGuide = null
     }
@@ -161,29 +162,49 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
     }
 
     /**
-     * JB-2.11c: the shape that stays, the same stroke with the same grain, drawn by way of the quick line and the old way, and the
-     * old way again; then with another grain, which must differ or the comparison is worth nothing. The wet sheet runs by the clock.
+     * JB-2.11c: the shape that stays, from the very same points with the same grain: by way of the quick line, the old way, the
+     * old way again, and with another grain. The old way twice must be alike and another grain must not, or nothing was compared.
      */
-    private fun same(b: BrushPreset, drag: List<P>, then: () -> Unit) {
+    private fun same(b: BrushPreset, then: () -> Unit) {
         PasteSpacing.fixed = 1.0
         val got = ArrayList<BenchPage>(); val ms = ArrayList<Long>()
+        fun ring(k: Float): List<PenSample> = List(120) { i -> val a = i * 2 * PI / 119
+            val (x, y) = canvas.view.screenToDoc(w * .5f + w * k * cos(a).toFloat(), h * .42f + w * k * sin(a).toFloat())
+            PenSample(x, y, i * 8.0, pressure = .45f + .15f * sin(a).toFloat()) }
         fun go(i: Int) {
             if (i == 4) {
-                val wet = b.media?.medium == MEDIUM_WET
                 val now = got[0].off(got[1]); val again = got[1].off(got[2]); val other = got[1].off(got[3])
                 val problems = ArrayList<String>()
-                if (!wet && now > maxOf(1, again)) problems += "what stays is off by $now (the old way twice: $again)"
-                if (!wet && other < 8) problems += "another grain looks the same: nothing was compared"
+                if (got[1].box == null) problems += "nothing was painted"
+                if (again > 1) problems += "the old way twice is off by $again: nothing was compared"
+                if (now > again) problems += "what stays is off by $now (the old way twice: $again)"
+                if (other < 8) problems += "another grain looks the same: nothing was compared"
                 if (heard.isNotEmpty()) problems += heard.distinct().take(3).joinToString(" / ")
-                PasteSpacing.fixed = null; ShapeDraft.on = true; canvas.benchLuck = null
+                PasteSpacing.fixed = null
                 report("same shape in ${b.name}", problems, JSONObject().put("newOld", now).put("oldOld", again).put("otherGrain", other)
-                    .put("steps", got.map { it.undo }.toString()).put("box", got[0].box?.toList().toString()))
+                    .put("ms", ms.toString()).put("steps", got.map { it.undo }.toString()).put("box", got[0].box?.toList().toString()))
                 then(); return
             }
             fresh(b, false) {
-                ShapeDraft.on = i == 0; canvas.benchLuck = if (i == 3) 987_654L else 123_456L
-                Log.i(BenchRunner.TAG, "shape same ${b.name}: ${listOf("new", "old", "old again", "old, other grain")[i]}")
-                draw(path(20) { P(w * (.3f + .4f * it), h * .5f) }, 300, 0) { draw(circle(), 420, 1500, drag, 2000) { page { got += it; go(i + 1) } } }
+                val moves = List(12) { ring(.18f + .01f * it) }
+                val t0 = SystemClock.uptimeMillis()
+                canvas.benchShape(moves, ring(.29f), quick = i == 0, seed = if (i == 3) 987_654L else 123_456L) {
+                    ms += SystemClock.uptimeMillis() - t0
+                    later(900) { page { got += it; go(i + 1) } }
+                }
+            }
+        }
+        go(0)
+    }
+
+    /** The same drag by hand, with the quick line and without: how many drawings the hand saw ("settled" in the log). */
+    private fun pace(b: BrushPreset, drag: List<P>, then: () -> Unit) {
+        fun go(i: Int) {
+            if (i == 4) { ShapeDraft.on = true; then(); return }
+            fresh(b, false) {
+                ShapeDraft.on = i == 0 || i == 3
+                Log.i(BenchRunner.TAG, "shape pace ${b.name}: ${if (ShapeDraft.on) "new" else "old"}")
+                draw(path(20) { P(w * (.3f + .4f * it), h * .5f) }, 300, 0) { draw(circle(), 420, 1500, drag, 2000) { go(i + 1) } }
             }
         }
         go(0)
@@ -210,8 +231,13 @@ class ShapeHoldBench(private val canvas: JbCanvasView, private val film: Boolean
         val drag = path(20) { P(.10f * w * it, .05f * h * it) }
         val steps = ArrayDeque<(() -> Unit) -> Unit>()
         if (same) {
-            for (id in listOf("media:dry:Proto Pencil", "media:dry:2B", "media:paste:All-round", "media:paste:Palette knife 1", "media:wet:All-round"))
-                all.firstOrNull { it.id == id }?.let { b -> steps += { n -> same(b, drag, n) } }
+            val fine = path(140) { P(-.12f * w * it, .05f * h * it) }
+            val heavy = listOf("media:dry:Proto Pencil", "media:dry:2B", "media:paste:All-round", "media:paste:Palette knife 1", "media:paste:Fan blender")
+                .mapNotNull { id -> all.firstOrNull { it.id == id } }
+            for (b in heavy) steps += { n -> pace(b, fine, n) }
+            all.firstOrNull { it.id == "media:wet:All-round" }?.let { b -> steps += { n -> pace(b, fine, n) } }
+            steps += { n -> pace(ink, fine, n) }
+            for (b in heavy) steps += { n -> same(b, n) }
         } else if (film) {
             dot = View(canvas.context).also { v ->
                 v.background = android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(0x5500BCD4); setStroke(3, 0xFF00BCD4.toInt()) }

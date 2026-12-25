@@ -86,7 +86,7 @@ public final class OldFilmTest {
     }
 
     static Clip piece(Uri u, long in, long out, String id) {
-        Clip c = new Clip(id, u, in, out, 30_000, 1f, false, 1f, 0, false, false, "none", 0f, 0f, 1f, 1f);
+        Clip c = new Clip(id, u, in, out, 30_000);
         c.setDisplayName("Screen " + id);
         return c;
     }

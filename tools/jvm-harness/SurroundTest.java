@@ -144,7 +144,7 @@ public class SurroundTest {
         String es = read("app/src/main/java/com/fadcam/ui/faditor/model/ExportSettings.java");
         check(es.contains("private boolean surround51 = false;"), "5.1 is off by default");
         String ps = read("app/src/main/java/com/fadcam/ui/faditor/project/ProjectStorage.java");
-        check(ps.contains("addProperty(\"surround51\"") && ps.contains("expObj, \"surround51\""),
+        check(ps.contains("addProperty(\"surround51\"") && ps.contains("e.setSurround51(o.get(\"surround51\")"),
                 "the choice is saved with the project (and reaches the export process)");
 
         String strings = read("app/src/main/res/values/strings.xml");

@@ -6,7 +6,6 @@ import com.fadcam.ui.faditor.model.PreviewClock;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.Log;
 import com.fadcam.FLog;
-import com.fadcam.ui.faditor.project.AssetResolver;
 import com.fadcam.ui.faditor.project.ProjectBundle;
 import com.fadcam.ui.faditor.project.ProjectConsolidator;
 import android.animation.ValueAnimator;
@@ -56,8 +55,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.media3.common.Player;
 import androidx.media3.transformer.ExportResult;
 import androidx.media3.ui.PlayerView;
@@ -66,7 +63,6 @@ import com.fadcam.R;
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.playback.FragmentedMp4Remuxer;
-import com.fadcam.ui.InputActionBottomSheetFragment;
 import com.fadcam.ui.faditor.assetbrowser.AssetItem;
 import com.fadcam.ui.faditor.export.ExportManager;
 import com.fadcam.ui.faditor.compositor.MasterPlaybackEngine;
@@ -98,15 +94,9 @@ import com.fadcam.ui.faditor.undo.UndoManager;
 import com.fadcam.ui.faditor.util.SilenceDetector;
 import com.fadcam.ui.faditor.util.TimeFormatter;
 
-import android.media.MediaCodec;
-import android.media.MediaExtractor;
-import android.media.MediaFormat;
-import android.media.MediaMuxer;
 import android.media.MediaPlayer;
 
 import java.io.File;
-import java.nio.ByteBuffer;
-import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -600,17 +590,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private TextView remuxProgressText;
     /** True while the open-time "Opening project…" overlay waits for the first STATE_READY. */
     private boolean openingOverlayPending = false;
-    private com.fadcam.ui.faditor.crop.CropOverlayView cropOverlay;
-    /**
-     * Installed on the PlayerView for as long as the crop tool is open, so the overlay's idea of
-     * where the picture is can never outlive a relayout. See {@link #enterCropMode()}.
-     */
-    @Nullable
-    private View.OnLayoutChangeListener cropRelayoutListener;
+    /** Crop's frame and bar. */
+    @Nullable private com.fadcam.ui.faditor.crop.CropTool cropTool;
     private android.widget.ImageView imagePreview;
 
-    // ── Crop mode state ──────────────────────────────────────────────
-    private boolean inCropMode = false;
     // Last known non-zero decoded video size. getPlayer().getVideoSize() returns 0
     // right after a seek/clip-switch, which made the crop-zoom preview flip between
     // "filled" and "not filled" as it recomputed against a bogus size. We fall back
@@ -619,18 +602,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private int lastDecodedVideoH = 0;
     private long lastBackPressTime = 0;
     private static final long BACK_PRESS_INTERVAL_MS = 2000;
-    private String preCropPreset;           // saved on entering crop mode
-    private float preCropLeft, preCropTop, preCropRight, preCropBottom; // saved custom bounds
     // Saved overlay visibilities while in crop mode (so we can't accidentally
     // nudge the visualizer / captions while dragging crop handles).
     private int preCropVisualizerVis = View.VISIBLE;
     private int preCropCaptionVis = View.GONE;
     private int preCropAudioCaptionVis = View.GONE;
-    private View cropToolbar;
-    private View controlsSection;
-    private TextView cropSnapCenter;
-    private TextView cropAutoCrop;
-    private boolean cropSnapToCenter = false;
 
     // ── Tool buttons ─────────────────────────────────────────────────
     private View toolSpeed;
@@ -1774,11 +1750,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateSplitHealButton();
 
         // Deactivate crop overlay when switching segments (or reselecting)
-        if (inCropMode) {
-            exitCropMode(false);
-        } else if (cropOverlay != null && cropOverlay.isActive()) {
-            cropOverlay.deactivate();
-        }
+        cropTool.leave();
 
         // Only reload and reset playhead if selecting a different segment
         if (!isReselection) {
@@ -4133,7 +4105,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
         }
         waveformExtractor = new com.fadcam.ui.faditor.waveform.WaveformExtractor(this);
-        cropOverlay = findViewById(R.id.crop_overlay);
+        cropTool = new com.fadcam.ui.faditor.crop.CropTool(this, playerView, findViewById(R.id.controls_section), cropEditor());
         imagePreview = findViewById(R.id.image_preview);
         canvasFrame = findViewById(R.id.canvas_frame);
         safeZoneOverlay = findViewById(R.id.safe_zone_overlay);
@@ -4142,8 +4114,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // a few lines up) ran with most of them still null and set almost nothing — which the
         // STACKZ probe reported on the device as "NO elevation" for ten layers at once.
         applyPreviewStackElevations();
-        controlsSection = findViewById(R.id.controls_section);
-        cropToolbar = findViewById(R.id.crop_toolbar);
         editorTimeline = findViewById(R.id.editor_timeline_view);
         editorTitle = findViewById(R.id.editor_title);
         editorTitle.setOnClickListener(v -> showRenameProjectDialog());
@@ -5298,8 +5268,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         toolTranscript = findViewById(R.id.tool_transcript);
         toolSplitIcon = findViewById(R.id.tool_split_icon);
         toolSplitLabel = findViewById(R.id.tool_split_label);
-        cropSnapCenter = findViewById(R.id.crop_btn_snap_center);
-        cropAutoCrop = findViewById(R.id.crop_btn_auto_crop);
 
         // Undo/Redo buttons with count badges
         btnUndo = findViewById(R.id.btn_undo);
@@ -5509,8 +5477,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Close button — show confirmation bottom sheet
         findViewById(R.id.btn_close).setOnClickListener(v -> {
-            if (inCropMode) {
-                exitCropMode(false);
+            if (cropping()) {
+                cropTool.close(false);
                 return;
             }
             showCloseConfirmation();
@@ -8564,9 +8532,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // looked inconsistent and captions resized when scrubbing. Recompute
                 // them here so the preview converges to the correct, export-matching
                 // result instead of whatever transient size was current earlier.
-                if (!inCropMode) {
-                    updatePreviewTransforms();
-                }
+                if (!cropping()) updatePreviewTransforms();
                 if (overlayLayer != null) {
                     overlayLayer.post(() -> overlayLayer.rebuild());
                 }
@@ -10043,7 +10009,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         toolFlip.setOnClickListener(v -> showFlipPicker());
 
         // Crop picker
-        toolCrop.setOnClickListener(v -> enterCropMode());
+        toolCrop.setOnClickListener(v -> cropTool.open());
 
         // Canvas picker (project-level aspect ratio)
         toolCanvas.setOnClickListener(v -> showCanvasPicker());
@@ -11743,17 +11709,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onSpeedCommitted() {
-                // The whole sheet is ONE undo step, as for a sound. Until 12-25 every tick of the slider was a step of its
-                // own, all of them back to the same old speed: a drag took dozens of presses and pushed real steps out.
-                float newSpeed = clip.getSpeedMultiplier();
-                boolean newPitch = clip.isPitchCompensationEnabled();
-                if (newSpeed != oldSpeed || newPitch != oldPitch) {
-                    EditActions.SpeedAction step = new EditActions.SpeedAction(clip, oldSpeed, newSpeed, keysBefore);
-                    undoManager.recordAction(newPitch == oldPitch ? step : new EditActions.LambdaAction(
-                            newSpeed == oldSpeed ? getString(R.string.studio_speed_maintain_pitch) : step.getDescription(),
-                            () -> { clip.setPitchCompensationEnabled(newPitch); step.execute(); },
-                            () -> { clip.setPitchCompensationEnabled(oldPitch); step.undo(); }));
-                }
                 // Only re-bake if the speed ACTUALLY changed: a rebuild is a visible hitch,
                 // and merely peeking at the sheet during playback used to cost one. The gapless
                 // bake is the MASTER clip's concern — a PiP's speed rides the model/compositor.
@@ -12165,7 +12120,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         updateRotateUI(film != null ? film.getRotationDegrees() : 0);
         updateFlipUI(film != null && film.isFlipHorizontal(), film != null && film.isFlipVertical());
         // In crop mode the tile shows the crop being drawn, which is not in the project until it is accepted.
-        if (!inCropMode) updateCropUI(film != null ? film.getCropPreset() : "none");
+        if (!cropping()) updateCropUI(film != null ? film.getCropPreset() : "none");
         updateFilterUI(selectedTargetClip());
     }
 
@@ -12204,19 +12159,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void updateRotateUI(int degrees) {
-        boolean active = degrees != 0;
-        int color = active ? Studio.GO : Studio.INK_FAINT;
-        if (toolRotateIcon != null) {
-            // Visually rotate the icon to show current rotation
-            toolRotateIcon.setRotation(degrees);
-        }
-        if (toolRotateLabel != null) {
-            toolRotateLabel.setText(active ? (degrees + "\u00B0") : getString(R.string.faditor_tool_rotate));
-        }
-        tintToolTile("rotate", color, toolRotateIcon, toolRotateLabel);
+        boolean turned = degrees != 0;
+        if (toolRotateIcon != null) toolRotateIcon.setRotation(degrees);   // it lies as the clip does
+        if (toolRotateLabel != null) toolRotateLabel.setText(turned ? degrees + "\u00B0" : getString(R.string.faditor_tool_rotate));
+        tintToolTile("rotate", turned ? Studio.GO : Studio.INK_FAINT, toolRotateIcon, toolRotateLabel);
     }
-
-    // ── Flip ─────────────────────────────────────────────────────────
 
     private void showFlipPicker() {
         Clip clip = getSelectedClip();
@@ -12224,532 +12171,102 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        boolean oldH = clip.isFlipHorizontal();
-        boolean oldV = clip.isFlipVertical();
-        FlipPickerBottomSheet sheet = FlipPickerBottomSheet.newInstance(
-                clip.isFlipHorizontal(), clip.isFlipVertical());
-        sheet.setCallback((flipH, flipV) -> {
-            if (oldH != flipH || oldV != flipV) {
+        boolean across = clip.isFlipHorizontal(), down = clip.isFlipVertical();
+        FlipPickerBottomSheet sheet = FlipPickerBottomSheet.newInstance(across, down);
+        sheet.setCallback((h, v) -> {
+            if (across != h || down != v) {
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_flip),
-                        () -> { clip.setFlipHorizontal(flipH); clip.setFlipVertical(flipV); },
-                        () -> { clip.setFlipHorizontal(oldH); clip.setFlipVertical(oldV); }));
+                        () -> { clip.setFlipHorizontal(h); clip.setFlipVertical(v); },
+                        () -> { clip.setFlipHorizontal(across); clip.setFlipVertical(down); }));
             }
-            clip.setFlipHorizontal(flipH);
-            clip.setFlipVertical(flipV);
-            updateFlipUI(flipH, flipV);
+            clip.setFlipHorizontal(h);
+            clip.setFlipVertical(v);
+            updateFlipUI(h, v);
             updatePreviewTransforms();
             scheduleAutoSave();
         });
         sheet.show(getSupportFragmentManager(), "flipPicker");
     }
 
-    private void updateFlipUI(boolean flipH, boolean flipV) {
-        boolean active = flipH || flipV;
-        int color = active ? Studio.GO : Studio.INK_FAINT;
-        if (toolFlipIcon != null) {
-            // Mirror the icon when horizontally flipped
-            toolFlipIcon.setScaleX(flipH ? -1f : 1f);
-            toolFlipIcon.setScaleY(flipV ? -1f : 1f);
+    private void updateFlipUI(boolean across, boolean down) {
+        if (toolFlipIcon != null) {   // mirrored as the clip is
+            toolFlipIcon.setScaleX(across ? -1f : 1f);
+            toolFlipIcon.setScaleY(down ? -1f : 1f);
         }
         if (toolFlipLabel != null) {
-            String label;
-            if (flipH && flipV) label = "H+V";
-            else if (flipH) label = "H";
-            else if (flipV) label = "V";
-            else label = getString(R.string.faditor_tool_flip);
-            toolFlipLabel.setText(label);
+            toolFlipLabel.setText(across ? (down ? "H+V" : "H") : down ? "V" : getString(R.string.faditor_tool_flip));
         }
-        tintToolTile("flip", color, toolFlipIcon, toolFlipLabel);
+        tintToolTile("flip", across || down ? Studio.GO : Studio.INK_FAINT, toolFlipIcon, toolFlipLabel);
     }
 
-    // ── Crop ─────────────────────────────────────────────────────────
+    // ── Crop ──
 
-    /** The aspect ratio presets shown in crop mode. */
-    private static final String[][] CROP_ASPECT_PRESETS = {
-        {"free",  "Free"},
-        {"1_1",   "1:1"},
-        {"4_5",   "4:5"},
-        {"4_3",   "4:3"},
-        {"3_4",   "3:4"},
-        {"16_9",  "16:9"},
-        {"9_16",  "9:16"},
-        {"custom_ratio", "Custom"},
-    };
+    private boolean cropping() { return cropTool != null && cropTool.isOpen(); }
 
-    /** Last-entered custom crop ratio W:H (persisted in-session so the Custom chip re-applies it). */
-    private float customCropRatioW = 0f;
-    private float customCropRatioH = 0f;
-
-    /**
-     * Enters crop mode: shows the crop overlay on the video preview and
-     * replaces the bottom controls with a crop-specific toolbar containing
-     * Cancel, aspect-ratio presets, and Done buttons.
-     */
-    private void enterCropMode() {
-        if (inCropMode) return;
-        inCropMode = true;
-        // THE CROP TOOL CROPS THE CLIP YOU CAN SEE.
-        //
-        // Every method below asks getSelectedClip(), which is the clip the user last TAPPED and
-        // falls back to index 0 when nothing has been tapped — the exact hazard
-        // FxLivePreviewController names in its own crop block ("never the selection … silently
-        // crops by the wrong clip"). The PREVIEW, meanwhile, shows clipUnderPlayhead(). Scrub to
-        // clip 5 without tapping it, open Crop, and the tool read CLIP 0's bounds: a clip with
-        // cropPreset "none" opens the box at FULL FRAME, which is what "my crops have gone
-        // missing" looks like from the outside — and pressing Done then wrote the box onto clip
-        // 0, a clip that is not on screen. Nothing was ever lost from the file; the tool was
-        // simply pointed at the wrong row.
-        //
-        // Reconciled through syncSelectedIndexToSegment so the timeline row highlights too —
-        // the single authority for this index, rather than a second assignment to the field.
-        if (editorTimeline != null) {
-            int segAtPlayhead = editorTimeline.getSegmentAtPlayhead();
-            if (segAtPlayhead >= 0) syncSelectedIndexToSegment(segAtPlayhead);
-        }
-        // The GL chain must show the FULL frame while the crop overlay is up — the user is
-        // dragging a rectangle over it. syncAdjustmentPreview reads suppressPreviewCrop().
-        syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-
-        // Hide ALL interactive overlays while cropping so they can't capture
-        // touches / be nudged: text overlays, the audio visualizer, and captions.
-        if (overlayLayer != null) overlayLayer.setVisibility(View.GONE);
-        if (waveformOverlayView != null) {
-            preCropVisualizerVis = waveformOverlayView.getVisibility();
-            waveformOverlayView.setVisibility(View.GONE);
-        }
-        if (captionOverlay != null) {
-            preCropCaptionVis = captionOverlay.getVisibility();
-            captionOverlay.setVisibility(View.GONE);
-        }
-        if (audioCaptionOverlay != null) {
-            preCropAudioCaptionVis = audioCaptionOverlay.getVisibility();
-            audioCaptionOverlay.setVisibility(View.GONE);
-        }
-
-        Clip clip = getSelectedClip();
-
-        // Save current state for cancel restoration
-        preCropPreset = clip.getCropPreset();
-        preCropLeft   = clip.getCropLeft();
-        preCropTop    = clip.getCropTop();
-        preCropRight  = clip.getCropRight();
-        preCropBottom = clip.getCropBottom();
-
-        // Pause playback while cropping
-        if (playerManager != null && playerManager.isPlaying()) {
-            playerManager.pause();
-            pauseAudioPlayer();
-            updatePlayPauseButton(false);
-        }
-
-        // Swap UI FIRST so the layout reflows before we compute the video rect.
-        // The player_container grows taller when controls_section is hidden.
-        if (controlsSection != null) controlsSection.setVisibility(View.GONE);
-        if (cropToolbar != null) cropToolbar.setVisibility(View.VISIBLE);
-
-        // Build aspect preset chips and wire buttons
-        buildCropPresetChips();
-        findViewById(R.id.crop_btn_done).setContentDescription(getString(R.string.desc_done));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_done), getString(R.string.desc_done));
-        findViewById(R.id.crop_btn_done).setOnClickListener(v -> exitCropMode(true));
-        findViewById(R.id.crop_btn_cancel).setOnClickListener(v -> exitCropMode(false));
-        findViewById(R.id.crop_btn_reset).setContentDescription(getString(R.string.desc_reset));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_reset), getString(R.string.desc_reset));
-        findViewById(R.id.crop_btn_reset).setOnClickListener(v -> {
-            if (cropOverlay != null) {
-                cropOverlay.setLockedAspectRatio(0f);
-                cropOverlay.setSnapToCenter(cropSnapToCenter);
-                // Re-compute videoRect after reset since container may have changed
-                android.graphics.RectF videoRect = computeVideoContentRect();
-                cropOverlay.setVideoContentRect(videoRect);
-                cropOverlay.setSnapToCenter(cropSnapToCenter);
-                cropOverlay.activate();
-                Clip c = getSelectedClip();
-                c.setCustomCropBounds(0f, 0f, 1f, 1f);
-                highlightActivePresetChip("free");
-                updateCropUI("custom");
-            }
-            JoyToast.done(this, R.string.faditor_crop_reset, Toast.LENGTH_SHORT).show();
-        });
-        findViewById(R.id.crop_btn_auto_crop).setContentDescription(getString(R.string.desc_crop_auto));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_auto_crop), getString(R.string.desc_crop_auto));
-        findViewById(R.id.crop_btn_auto_crop).setOnClickListener(v -> autoCropBlackBars());
-        findViewById(R.id.crop_btn_snap_center).setContentDescription(getString(R.string.desc_crop_snap_center));
-        androidx.appcompat.widget.TooltipCompat.setTooltipText(findViewById(R.id.crop_btn_snap_center), getString(R.string.desc_crop_snap_center));
-        findViewById(R.id.crop_btn_snap_center).setOnClickListener(v -> toggleCropSnapCenter());
-
-        // Set clip to "custom" and defer crop overlay activation until layout is complete.
-        // Using OnGlobalLayoutListener ensures the player container has its final
-        // dimensions after the controls section went GONE.
-        clip.setCropPreset("custom");
-        FrameLayout container = findViewById(R.id.player_container);
-        container.getViewTreeObserver().addOnGlobalLayoutListener(
-                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                    @Override
-                    public void onGlobalLayout() {
-                        container.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        activateFreeCrop();
-                    }
-                });
-        // AND KEEP RE-MEASURING FOR AS LONG AS THE TOOL IS OPEN.
-        //
-        // The one-shot listener above fires on the FIRST layout after the controls section went
-        // GONE — but that pass is not the last one. The container's own layout listener runs
-        // reflowPreview() in the same pass, and reflowPreview calls applyCanvasFrame(), which
-        // sets NEW LayoutParams on the PlayerView; that schedules a SECOND traversal. Anything
-        // that measured the PlayerView before it froze a stale box.
-        //
-        // How much staleness costs depends entirely on the CANVAS ASPECT, which is why this is
-        // a portrait-only complaint. On a 1080-wide phone with a ~900px player area that grows
-        // to ~1400px when the controls hide:
-        //   9:16 canvas — height-limited: 506x900  ->  787x1400. The box changes by x1.55 in
-        //                 BOTH axes, so a stale rect is a badly wrong rectangle.
-        //   16:9 canvas — width-limited: 1080x608 -> 1080x608. IDENTICAL. Nothing to get wrong,
-        //                 which is exactly why the same tool "behaves correctly in 16:9".
-        //
-        // Re-deriving on every layout change makes the overlay self-correcting instead of
-        // depending on which callback wins the race. It costs one rect computation per layout
-        // pass, and only while the crop toolbar is up.
-        if (playerView != null) {
-            if (cropRelayoutListener == null) {
-                cropRelayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
-                    if (!inCropMode) return;
-                    if (l == ol && t == ot && r == or && b == ob) return;
-                    v.post(this::refreshCropOverlayRect);
-                };
-            }
-            playerView.removeOnLayoutChangeListener(cropRelayoutListener);
-            playerView.addOnLayoutChangeListener(cropRelayoutListener);
-        }
-
-        FLog.d(TAG, "Entered crop mode (saved: preset=" + preCropPreset
-                + ", bounds=[" + preCropLeft + "," + preCropTop
-                + "," + preCropRight + "," + preCropBottom + "])");
-    }
-
-    /**
-     * Exit crop mode.
-     *
-     * @param apply {@code true} to keep the crop, {@code false} to revert
-     */
-    private void exitCropMode(boolean apply) {
-        if (!inCropMode) return;
-        inCropMode = false;
-        // Back to showing the crop (or the new one, if applied) in the GL chain.
-        syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
-
-        // Restore text overlays after cropping.
-        if (overlayLayer != null) {
-            overlayLayer.setVisibility(View.VISIBLE);
-            overlayLayer.post(() -> overlayLayer.rebuild());
-        }
-        // Restore the visualizer + captions to their pre-crop visibility.
-        if (waveformOverlayView != null) waveformOverlayView.setVisibility(preCropVisualizerVis);
-        if (captionOverlay != null) captionOverlay.setVisibility(preCropCaptionVis);
-        if (audioCaptionOverlay != null) audioCaptionOverlay.setVisibility(preCropAudioCaptionVis);
-
-        Clip clip = getSelectedClip();
-
-        if (apply) {
-            // Keep current overlay bounds — they were already saved to the clip
-            // via the OnCropChangeListener. Determine if user made a meaningful crop.
-            boolean isFullFrame = Math.abs(clip.getCropLeft()) < 0.01f
-                    && Math.abs(clip.getCropTop()) < 0.01f
-                    && Math.abs(clip.getCropRight() - 1f) < 0.01f
-                    && Math.abs(clip.getCropBottom() - 1f) < 0.01f;
-            if (isFullFrame) {
-                clip.setCropPreset("none");
-                clip.setCustomCropBounds(0f, 0f, 1f, 1f);
-            }
-            // Record undo action for crop change
-            String newPreset = clip.getCropPreset();
-            float newL = clip.getCropLeft(), newT = clip.getCropTop();
-            float newR = clip.getCropRight(), newB = clip.getCropBottom();
-            if (!preCropPreset.equals(newPreset)
-                    || preCropLeft != newL || preCropTop != newT
-                    || preCropRight != newR || preCropBottom != newB) {
-                undoManager.recordAction(new EditActions.CropAction(
-                        clip,
-                        preCropPreset, preCropLeft, preCropTop, preCropRight, preCropBottom,
-                        newPreset, newL, newT, newR, newB));
-            }
-            // else keep "custom" preset with current bounds
-            JoyToast.done(this, R.string.faditor_crop_applied, Toast.LENGTH_SHORT).show();
-            FLog.d(TAG, "Crop applied: preset=" + clip.getCropPreset()
-                    + ", bounds=[" + clip.getCropLeft() + "," + clip.getCropTop()
-                    + "," + clip.getCropRight() + "," + clip.getCropBottom() + "]");
-        } else {
-            // Revert to saved state
-            clip.setCropPreset(preCropPreset);
-            clip.setCustomCropBounds(preCropLeft, preCropTop, preCropRight, preCropBottom);
-            JoyToast.makeText(this, R.string.faditor_crop_cancelled, Toast.LENGTH_SHORT).show();
-            FLog.d(TAG, "Crop cancelled, reverted to: " + preCropPreset);
-        }
-
-        // Deactivate the overlay
-        if (playerView != null && cropRelayoutListener != null) {
-            playerView.removeOnLayoutChangeListener(cropRelayoutListener);
-        }
-        if (cropOverlay != null && cropOverlay.isActive()) {
-            cropOverlay.deactivate();
-        }
-
-        // Swap: show controls, hide crop toolbar
-        if (cropToolbar != null) cropToolbar.setVisibility(View.GONE);
-        if (controlsSection != null) controlsSection.setVisibility(View.VISIBLE);
-
-        updateCropUI(clip.getCropPreset());
-
-        // Defer preview transforms until layout has settled — the player container
-        // changes size when the controls section becomes visible again.
-        FrameLayout container = findViewById(R.id.player_container);
-        container.getViewTreeObserver().addOnGlobalLayoutListener(
-                new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
-                    @Override
-                    public void onGlobalLayout() {
-                        container.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        updatePreviewTransforms();
-                    }
-                });
-
-        scheduleAutoSave();
-    }
-
-    /**
-     * Builds the aspect-ratio preset chips inside the crop toolbar.
-     */
-    private void buildCropPresetChips() {
-        LinearLayout row = findViewById(R.id.crop_presets_row);
-        if (row == null) return;
-        row.removeAllViews();
-
-        float dp = getResources().getDisplayMetrics().density;
-        Typeface materialIcons = ResourcesCompat.getFont(this, R.font.materialicons);
-
-        for (String[] preset : CROP_ASPECT_PRESETS) {
-            String key   = preset[0];
-            String label = preset[1];
-
-            TextView chip = new TextView(this);
-            chip.setText(label);
-            chip.setTextSize(13);
-            chip.setTextColor(Studio.INK_DIM);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding((int)(14 * dp), (int)(8 * dp), (int)(14 * dp), (int)(8 * dp));
-            chip.setBackgroundResource(R.drawable.settings_home_row_bg);
-            chip.setTag(key);
-
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMarginEnd((int)(6 * dp));
-            chip.setLayoutParams(lp);
-
-            chip.setOnClickListener(v -> applyCropAspectPreset(key));
-            row.addView(chip);
-        }
-
-        // Highlight the default ("free")
-        highlightActivePresetChip("free");
-    }
-
-    /**
-     * Applies an aspect ratio preset to the crop overlay.
-     */
-    private void applyCropAspectPreset(String key) {
-        if (cropOverlay == null || !cropOverlay.isActive()) return;
-
-        if ("custom_ratio".equals(key)) {
-            showCustomCropRatioDialog();
-            return;
-        }
-
-        float ratio;
-        switch (key) {
-            case "1_1":  ratio = 1f;            break;
-            case "4_5":  ratio = 4f / 5f;       break;
-            case "4_3":  ratio = 4f / 3f;       break;
-            case "3_4":  ratio = 3f / 4f;       break;
-            case "16_9": ratio = 16f / 9f;      break;
-            case "9_16": ratio = 9f / 16f;      break;
-            default:     ratio = 0f;             break; // free
-        }
-
-        cropOverlay.setLockedAspectRatio(ratio);
-        highlightActivePresetChip(key);
-    }
-
-    /**
-     * Prompt for a custom W:H crop aspect ratio (road_map "numeric ratio entry"). Two number fields;
-     * on confirm, locks the crop overlay to W/H and highlights the Custom chip. Invalid/blank input is
-     * ignored (keeps the current lock). The last-entered ratio is remembered for the session so tapping
-     * Custom again pre-fills it.
-     */
-    private void showCustomCropRatioDialog() {
-        if (cropOverlay == null || !cropOverlay.isActive()) return;
-        float dp = getResources().getDisplayMetrics().density;
-        LinearLayout rowLayout = new LinearLayout(this);
-        rowLayout.setOrientation(LinearLayout.HORIZONTAL);
-        rowLayout.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = (int) (20 * dp);
-        rowLayout.setPadding(pad, (int) (8 * dp), pad, 0);
-
-        android.widget.EditText wField = new android.widget.EditText(this);
-        wField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        wField.setHint("W"); // L18-ok: a width letter on a size field
-        wField.setGravity(Gravity.CENTER);
-        if (customCropRatioW > 0f) wField.setText(com.fadcam.ui.faditor.util.TypedNumber.shown(trimNum(customCropRatioW)));
-        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        wField.setLayoutParams(wLp);
-        rowLayout.addView(wField);
-
-        TextView colon = new TextView(this);
-        colon.setText(":");
-        colon.setTextSize(20);
-        colon.setPadding((int) (12 * dp), 0, (int) (12 * dp), 0);
-        rowLayout.addView(colon);
-
-        android.widget.EditText hField = new android.widget.EditText(this);
-        hField.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
-                | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        hField.setHint("H"); // L18-ok: a height letter on a size field
-        hField.setGravity(Gravity.CENTER);
-        if (customCropRatioH > 0f) hField.setText(com.fadcam.ui.faditor.util.TypedNumber.shown(trimNum(customCropRatioH)));
-        LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        hField.setLayoutParams(hLp);
-        rowLayout.addView(hField);
-
-        StudioDialog.builder(this).kind(DialogKind.NUMBER)
-                .setTitle(R.string.faditor_crop_custom_ratio_title)
-                .setView(rowLayout)
-                .setPositiveButton(android.R.string.ok, (d, which) -> {
-                    try {
-                        float w = (float) com.fadcam.ui.faditor.util.TypedNumber.parse(wField.getText().toString());
-                        float h = (float) com.fadcam.ui.faditor.util.TypedNumber.parse(hField.getText().toString());
-                        if (w > 0f && h > 0f) {
-                            customCropRatioW = w;
-                            customCropRatioH = h;
-                            cropOverlay.setLockedAspectRatio(w / h);
-                            highlightActivePresetChip("custom_ratio");
-                        }
-                    } catch (NumberFormatException ignored) { /* keep current lock */ }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-    }
-
-    /** Format a positive float as a compact ratio component (drops a trailing ".0"). */
-    private static String trimNum(float v) {
-        if (v == Math.rint(v)) return String.valueOf((int) v);
-        return String.valueOf(v);
-    }
-
-    /**
-     * Highlights the active aspect ratio chip and dims the others.
-     */
-    private void highlightActivePresetChip(String activeKey) {
-        LinearLayout row = findViewById(R.id.crop_presets_row);
-        if (row == null) return;
-
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View child = row.getChildAt(i);
-            if (child instanceof TextView) {
-                boolean isActive = activeKey.equals(child.getTag());
-                ((TextView) child).setTextColor(isActive ? Studio.GO : Studio.INK_DIM);
-                ((TextView) child).setTypeface(null,
-                        isActive ? Typeface.BOLD : Typeface.NORMAL);
-            }
-        }
-    }
-
-    /**
-     * Activate the free crop overlay on top of the video preview.
-     */
-    private void activateFreeCrop() {
-        if (cropOverlay == null) return;
-
-        // Compute the video content rect inside the player view
-        // PlayerView with resize_mode="fit" centres the video
-        playerView.post(() -> {
-            android.graphics.RectF videoRect = computeVideoContentRect();
-            // EVERY NUMBER THE BOX IS DERIVED FROM, in one line. The overlay's rect is only as
-            // right as the PlayerView's laid-out box and the decoded size; when a report says
-            // "the crop tool framed the wrong part of the picture", this line settles which of
-            // the two was wrong without another round trip to the device.
-            int[] dbgSrc = effectiveVideoSize();
-            FLog.d(TAG, "activateFreeCrop: videoRect=" + videoRect
-                    + ", playerView=" + playerView.getWidth() + "x" + playerView.getHeight()
-                    + "@" + playerView.getLeft() + "," + playerView.getTop()
-                    + ", canvasSized=" + playerViewIsCanvasSized
-                    + ", canvasRect=" + computeCanvasRect()
-                    + ", decoded=" + (dbgSrc == null ? "null" : dbgSrc[0] + "x" + dbgSrc[1])
-                    + ", clipIdx=" + selectedClipIndex
-                    + ", cropOverlay size=" + cropOverlay.getWidth() + "x" + cropOverlay.getHeight());
-            cropOverlay.setVideoContentRect(videoRect);
-            cropOverlay.setSnapToCenter(cropSnapToCenter);
-
-            Clip clip = getSelectedClip();
-            if ("custom".equals(clip.getCropPreset())
-                    && (clip.getCropLeft() > 0 || clip.getCropTop() > 0
-                    || clip.getCropRight() < 1 || clip.getCropBottom() < 1)) {
-                // Restore previous custom crop bounds
-                FLog.d(TAG, "activateFreeCrop: restoring bounds ["
-                        + clip.getCropLeft() + "," + clip.getCropTop()
-                        + "," + clip.getCropRight() + "," + clip.getCropBottom() + "]");
-                cropOverlay.activate(
-                        clip.getCropLeft(), clip.getCropTop(),
-                        clip.getCropRight(), clip.getCropBottom());
-            } else {
-                FLog.d(TAG, "activateFreeCrop: full frame (no prior custom bounds)");
-                cropOverlay.activate();
-            }
-
-            cropOverlay.setOnCropChangeListener((left, top, right, bottom) -> {
-                clip.setCustomCropBounds(left, top, right, bottom);
-                if (!inCropMode) updatePreviewTransforms();
-                scheduleAutoSave();
-            });
-        });
-    }
-
-    /**
-     * Re-derive the crop overlay's picture rect after a preview relayout, KEEPING the rectangle
-     * the user has drawn.
-     *
-     * <p>The box is re-laid from the CLIP's fractions, not from the overlay's own pixels. The
-     * overlay writes every drag straight back to the clip through its change listener, so the
-     * clip is the live value; re-reading the overlay would mean trusting a rect that was measured
-     * against the box we are here to replace, and would return {@code 0,0,1,1} — silently
-     * un-cropping the clip — if that box had ever been degenerate.</p>
-     *
-     * <p>Re-activating does NOT notify the listener, so this never writes to the model: a
-     * relayout can move the rectangle on screen but can never change the crop.</p>
-     */
-    private void refreshCropOverlayRect() {
-        if (!inCropMode || cropOverlay == null || !cropOverlay.isActive()) return;
-        Clip clip = getSelectedClip();
-        if (clip == null) return;
-        android.graphics.RectF videoRect = computeVideoContentRect();
-        if (videoRect.width() <= 0f || videoRect.height() <= 0f) return;
-        cropOverlay.setVideoContentRect(videoRect);
-        float l = clip.getCropLeft(), t = clip.getCropTop();
-        float r = clip.getCropRight(), b = clip.getCropBottom();
-        if (r - l > 0.001f && b - t > 0.001f) {
-            cropOverlay.activate(l, t, r, b);
-        } else {
-            cropOverlay.activate();
-        }
-        cropOverlay.setSnapToCenter(cropSnapToCenter);
-    }
-
-    /**
-     * Compute where the video content is rendered inside the PlayerView.
-     * Accounts for letterboxing (fit mode).
-     */
     @NonNull
+    private com.fadcam.ui.faditor.crop.CropTool.Editor cropEditor() {
+        return new com.fadcam.ui.faditor.crop.CropTool.Editor() {
+            @Override public Clip clip() { return getSelectedClip(); }
+
+            @Override public void clearTheWay() {
+                // THE CROP TOOL CROPS THE CLIP YOU CAN SEE. getSelectedClip() is the clip last TAPPED, while the
+                // preview shows the one under the playhead: scrubbed to clip 5 without tapping it, Crop used to open
+                // with another clip's frame ("my crops have gone missing"), and Done wrote it onto that one, unseen.
+                // Through syncSelectedIndexToSegment, the one authority for this index, so the timeline shows it too.
+                if (editorTimeline != null) {
+                    int seen = editorTimeline.getSegmentAtPlayhead();
+                    if (seen >= 0) syncSelectedIndexToSegment(seen);
+                }
+                if (overlayLayer != null) overlayLayer.setVisibility(View.GONE);
+                preCropVisualizerVis = hide(waveformOverlayView, preCropVisualizerVis);
+                preCropCaptionVis = hide(captionOverlay, preCropCaptionVis);
+                preCropAudioCaptionVis = hide(audioCaptionOverlay, preCropAudioCaptionVis);
+                if (playerManager != null && playerManager.isPlaying()) {
+                    playerManager.pause();
+                    pauseAudioPlayer();
+                    updatePlayPauseButton(false);
+                }
+            }
+
+            private int hide(@Nullable View v, int was) {
+                if (v == null) return was;
+                int now = v.getVisibility();
+                v.setVisibility(View.GONE);
+                return now;
+            }
+
+            @Override public void bringBack() {
+                if (overlayLayer != null) {
+                    overlayLayer.setVisibility(View.VISIBLE);
+                    overlayLayer.post(() -> overlayLayer.rebuild());
+                }
+                if (waveformOverlayView != null) waveformOverlayView.setVisibility(preCropVisualizerVis);
+                if (captionOverlay != null) captionOverlay.setVisibility(preCropCaptionVis);
+                if (audioCaptionOverlay != null) audioCaptionOverlay.setVisibility(preCropAudioCaptionVis);
+            }
+
+            @Override public void redraw() { syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs)); }
+
+            @Override public void fitPicture() { updatePreviewTransforms(); }
+
+            @NonNull @Override public android.graphics.RectF picture() { return computeVideoContentRect(); }
+
+            @Override public void changed(@NonNull Clip clip, @NonNull com.fadcam.ui.faditor.crop.CropTool.Crop was) {
+                undoManager.recordAction(new EditActions.CropAction(clip, was.preset, was.left, was.top, was.right, was.bottom,
+                        clip.getCropPreset(), clip.getCropLeft(), clip.getCropTop(), clip.getCropRight(), clip.getCropBottom()));
+            }
+
+            @Override public void showOnButton(@NonNull String preset) { updateCropUI(preset); }
+
+            @Nullable @Override public float[] edges(@NonNull Clip clip) {
+                float[] bars = detectBlackBarCropBounds(clip);
+                return bars != null ? bars : autoAspectCropBounds(clip);
+            }
+
+            @Override public void save() { scheduleAutoSave(); }
+        };
+    }
+
     /**
      * Stable rect representing the OUTPUT CANVAS in preview screen-space. When a
      * fixed canvas preset is active, {@link #applyCanvasFrame()} sizes the
@@ -12772,6 +12289,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * relative positions and sizes" jank. The PlayerView's bounds are the canvas in BOTH cases;
      * the only true unknown is an unresolvable aspect, which is what the fallback is now for.</p>
      */
+    @NonNull
     private android.graphics.RectF computeCanvasRect() {
         // playerViewIsCanvasSized, NOT resolveCanvasAspect(): for the "original" preset that
         // method reaches MediaMetadataRetriever, and this runs on every overlay draw. The
@@ -12812,45 +12330,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return null;
     }
 
+    /** Where the picture itself lies in the preview: inside the player, between its black bars if it has any. */
+    @NonNull
     private android.graphics.RectF computeVideoContentRect() {
-        int viewW = playerView.getWidth();
-        int viewH = playerView.getHeight();
-
-        // Offset for PlayerView position within its parent (e.g. when canvas preview
-        // constrains PlayerView to a smaller centered area inside the container).
-        // The crop overlay is match_parent on the container, so we need absolute offsets.
-        float offsetX = playerView.getLeft();
-        float offsetY = playerView.getTop();
-
-        // Use the decoded video dimensions (with stable fallback)
-        int[] vsz = effectiveVideoSize();
-        if (vsz != null) {
-            int videoW = vsz[0];
-            int videoH = vsz[1];
-
-            if (videoW > 0 && videoH > 0) {
-                float videoAspect = (float) videoW / videoH;
-                float viewAspect = (float) viewW / viewH;
-
-                float renderW, renderH;
-                if (videoAspect > viewAspect) {
-                    // Video is wider — letterbox top/bottom
-                    renderW = viewW;
-                    renderH = viewW / videoAspect;
-                } else {
-                    // Video is taller — pillarbox left/right
-                    renderH = viewH;
-                    renderW = viewH * videoAspect;
-                }
-
-                float left = offsetX + (viewW - renderW) / 2f;
-                float top = offsetY + (viewH - renderH) / 2f;
-                android.graphics.RectF result = new android.graphics.RectF(
-                        left, top, left + renderW, top + renderH);
-                // (F4 PERF_SPEC_LONGFILE_20260718: no per-call log here — this runs on every
-                // 50ms playhead tick and FLog's redaction regexes made it a hot-path cost.)
-                return result;
-            }
+        int viewW = playerView.getWidth(), viewH = playerView.getHeight();
+        float x = playerView.getLeft(), y = playerView.getTop();   // the player is smaller than its box under a canvas shape
+        int[] film = effectiveVideoSize();
+        if (film != null) {   // (no log here: this runs on every tick of the playhead)
+            float shape = (float) film[0] / film[1];
+            boolean wider = shape > (float) viewW / viewH;
+            float w = wider ? viewW : viewH * shape, h = wider ? viewW / shape : viewH;
+            x += (viewW - w) / 2f;
+            y += (viewH - h) / 2f;
+            return new android.graphics.RectF(x, y, x + w, y + h);
         }
 
         // Fallback: assume full view.
@@ -12873,64 +12365,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // at that moment knows the box at all.
         FLog.d(TAG, "computeVideoContentRect: FALLBACK to full view (view=" + viewW + "x" + viewH
                 + " — UNMEASURED if 0)");
-        return new android.graphics.RectF(offsetX, offsetY, offsetX + viewW, offsetY + viewH);
+        return new android.graphics.RectF(x, y, x + viewW, y + viewH);
     }
 
     private void updateCropUI(@NonNull String preset) {
-        boolean active = !"none".equals(preset);
-        int color = active ? Studio.GO : Studio.INK_FAINT;
+        boolean cropped = !"none".equals(preset);
         if (toolCropLabel != null) {
-            String label;
-            if ("custom".equals(preset)) {
-                label = getString(R.string.faditor_tool_crop_free);
-            } else if (active) {
-                label = preset;
-            } else {
-                label = getString(R.string.faditor_tool_crop);
-            }
-            toolCropLabel.setText(label);
+            toolCropLabel.setText("custom".equals(preset) ? getString(R.string.faditor_tool_crop_free)
+                    : cropped ? preset : getString(R.string.faditor_tool_crop));
         }
-        tintToolTile("crop", color, toolCropIcon, toolCropLabel);
-        if (cropSnapCenter != null) {
-            cropSnapCenter.setTextColor(cropSnapToCenter ? Studio.GO : Studio.INK_FAINT);
-            cropSnapCenter.setAlpha(cropSnapToCenter ? 1f : 0.55f);
-        }
-    }
-
-    private void toggleCropSnapCenter() {
-        cropSnapToCenter = !cropSnapToCenter;
-        if (cropOverlay != null) {
-            cropOverlay.setSnapToCenter(cropSnapToCenter);
-        }
-        updateCropUI(getSelectedClip() != null ? getSelectedClip().getCropPreset() : "custom");
-        JoyToast.makeText(this,
-                cropSnapToCenter ? R.string.faditor_crop_snap_on : R.string.faditor_crop_snap_off,
-                Toast.LENGTH_SHORT).show();
-    }
-
-    private void autoCropBlackBars() {
-        Clip clip = getSelectedClip();
-        if (clip == null || clip.isImageClip()) {
-            JoyToast.selectFirst(this, R.string.faditor_crop_error, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        float[] detected = detectBlackBarCropBounds(clip);
-        if (detected == null) {
-            detected = autoAspectCropBounds(clip);
-        }
-        if (detected == null) {
-            JoyToast.makeText(this, R.string.faditor_crop_no_black_bars, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        clip.setCropPreset("custom");
-        clip.setCustomCropBounds(detected[0], detected[1], detected[2], detected[3]);
-        if (cropOverlay != null) {
-            cropOverlay.activate(detected[0], detected[1], detected[2], detected[3]);
-            cropOverlay.setSnapToCenter(cropSnapToCenter);
-        }
-        updateCropUI("custom");
-        updatePreviewTransforms();
-        JoyToast.done(this, R.string.faditor_crop_auto_applied, Toast.LENGTH_SHORT).show();
+        tintToolTile("crop", cropped ? Studio.GO : Studio.INK_FAINT, toolCropIcon, toolCropLabel);
     }
 
     @Nullable
@@ -13418,302 +12862,88 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     // ── Audio ─────────────────────────────────────────────────────────
 
-    /**
-     * Extracts the audio track from the currently selected video clip,
-     * saves it to an AAC file, generates a waveform, and adds an AudioClip
-     * to the timeline.
-     */
+    /** The selected clip's sound as a sound of its own on the timeline, where the clip plays it; the clip itself goes quiet. */
     private void extractAudioFromCurrentClip() {
         Clip clip = getSelectedClip();
         if (clip == null || clip.isImageClip()) {
             JoyToast.error(this, R.string.faditor_audio_no_track, Toast.LENGTH_SHORT).show();
             return;
         }
-
-        Uri videoUri = clip.getSourceUri();
         // The clip the audio is taken FROM, by id: the work takes seconds and the selection can move.
-        final String extractFromClipId = clip.getId();
+        String from = clip.getId();
+        long filmMs = clip.getSourceDurationMs();
         JoyToast.makeText(this, R.string.faditor_audio_extracting, Toast.LENGTH_SHORT).show();
-
-        audioExecutor.execute(() -> {
-            try {
-                // ── Step 1: Extract raw audio to AAC file ────────────────
-                MediaExtractor extractor = new MediaExtractor();
-                extractor.setDataSource(this, videoUri, null);
-
-                int audioTrackIndex = -1;
-                MediaFormat audioFormat = null;
-                for (int i = 0; i < extractor.getTrackCount(); i++) {
-                    MediaFormat fmt = extractor.getTrackFormat(i);
-                    String mime = fmt.getString(MediaFormat.KEY_MIME);
-                    if (mime != null && mime.startsWith("audio/")) {
-                        audioTrackIndex = i;
-                        audioFormat = fmt;
-                        break;
-                    }
-                }
-
-                if (audioTrackIndex < 0 || audioFormat == null) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            R.string.faditor_audio_no_track, Toast.LENGTH_SHORT).show());
-                    extractor.release();
-                    return;
-                }
-
-                long durationUs = audioFormat.containsKey(MediaFormat.KEY_DURATION)
-                        ? audioFormat.getLong(MediaFormat.KEY_DURATION) : 0;
-                long durationMs = durationUs / 1000;
-                if (durationMs <= 0) {
-                    // Fallback: use video duration
-                    durationMs = clip.getSourceDurationMs();
-                }
-
-                // Mux audio track into a proper M4A container (MediaPlayer needs headers).
-                // DURABILITY (road_map Tier-1): this file's Uri becomes the AudioClip's PERSISTED
-                // sourceUri, so it must survive the OS clearing the cache dir — use getFilesDir()
-                // (app-internal, not OS-cleared) like the images dir, NOT getCacheDir(). A cache-dir
-                // path would also be silently unrecoverable (recoverStaleCachePaths handles only video).
-                extractor.selectTrack(audioTrackIndex);
-                File audioDir = new File(getFilesDir(), "faditor_audio");
-                if (!audioDir.exists()) audioDir.mkdirs();
-                File audioFile = new File(audioDir,
-                        "audio_" + System.currentTimeMillis() + ".m4a");
-
-                MediaMuxer muxer = new MediaMuxer(audioFile.getAbsolutePath(),
-                        MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-                int muxerTrackIndex = muxer.addTrack(audioFormat);
-                muxer.start();
-
-                ByteBuffer buffer = ByteBuffer.allocate(64 * 1024);
-                MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
-                while (true) {
-                    buffer.clear();
-                    int sampleSize = extractor.readSampleData(buffer, 0);
-                    if (sampleSize < 0) break;
-                    bufferInfo.offset = 0;
-                    bufferInfo.size = sampleSize;
-                    bufferInfo.presentationTimeUs = extractor.getSampleTime();
-                    bufferInfo.flags = extractor.getSampleFlags();
-                    muxer.writeSampleData(muxerTrackIndex, buffer, bufferInfo);
-                    extractor.advance();
-                }
-
-                muxer.stop();
-                muxer.release();
-                extractor.release();
-
-                Uri audioUri = Uri.fromFile(audioFile);
-                final long finalDurationMs = durationMs;
-
-                // ── Step 2: Generate waveform ────────────────────────────
-                int[] waveform = generateWaveform(videoUri, audioTrackIndex, 800);
-
-                final String label = getString(R.string.faditor_audio_extract_current);
-
-                runOnUiThread(() -> {
-                    // The editor may have closed while this ran: nothing to add the sound to.
-                    if (isFinishing() || isDestroyed() || project == null) return;
-                    // The clip it was taken from. This used to ask for the SELECTED clip here, after
-                    // seconds of work: tap another clip meanwhile and that one was muted instead,
-                    // the source kept its sound (now doubled), and Undo restored the wrong clip
-                    // (code review 2026-11-11).
-                    Clip srcClip = findClipById(extractFromClipId);
-                    if (srcClip == null) {
-                        // Deleted while the sound was being taken out: nowhere to put it in step.
-                        FLog.w(TAG, "Extract audio: the clip it came from is gone; nothing added");
-                        return;
-                    }
-                    // Capture pre-extraction state for undo
-                    boolean prevMuted = srcClip.isAudioMuted();
-                    float prevVolume = srcClip.getVolumeLevel();
-                    // Step 3: the sound plays what the clip played, where it plays it NOW (12-22: it
-                    // used to land at 0:00 at full length and 1x, out of step with its muted clip).
-                    Timeline tlNow = project.getTimeline();
-                    AudioClip audioClip = ExtractedSound.make(srcClip,
-                            tlNow.getClipStartMs(tlNow.indexOfClip(srcClip)), audioUri, finalDurationMs,
-                            prevVolume, prevMuted, waveform, label);
-
-                    project.getTimeline().addAudioClip(audioClip);
-                    showAddedAudio(audioClip);   // SPEC_U §3 + STU-4: drawn at once
-
-                    // Record undo action for adding audio clip
-                    undoManager.recordAction(new EditActions.AddAudioClipAction(
-                            project.getTimeline(), audioClip,
-                            srcClip, prevMuted, prevVolume));
-
-                    // Mute the source video clip since audio is now on a separate track
-                    {
-                        srcClip.setAudioMuted(true);
-                        srcClip.setVolumeLevel(0f);
-                        // The player and the volume control show the SELECTED clip: touch them only
-                        // when that is the clip just muted.
-                        if (srcClip == getSelectedClip()) {
-                            playerManager.setVolume(0f);
-                            updateVolumeUI(0f, true);
-                        }
-                        FLog.i(TAG, "Auto-muted video clip after audio extraction: "
-                                + "audioMuted=" + srcClip.isAudioMuted()
-                                + ", volumeLevel=" + srcClip.getVolumeLevel());
+        com.fadcam.ui.faditor.util.AudioExtractor worker = new com.fadcam.ui.faditor.util.AudioExtractor(this);
+        worker.extractAudio(clip.getSourceUri(), new com.fadcam.ui.faditor.util.AudioExtractor.ExtractionCallback() {
+            @Override
+            public void onSuccess(@NonNull File sound, long soundMs) {
+                worker.generateWaveform(Uri.fromFile(sound), new com.fadcam.ui.faditor.util.AudioExtractor.WaveformCallback() {
+                    @Override
+                    public void onWaveformReady(@NonNull int[] waveform) {
+                        // (it is saved with the project, so an hour of film is held to the size of two minutes)
+                        addTheSoundOf(from, sound, soundMs > 0 ? soundMs : filmMs,
+                                waveform.length == 0 ? null : com.fadcam.ui.faditor.util.AudioExtractor.atMost(waveform, 6000));
+                        worker.shutdown();
                     }
 
-                    updateAudioToolUI();
-                    prepareAudioPlayer();
-                    scheduleAutoSave();
-                    JoyToast.done(this, R.string.faditor_audio_extracted,
-                            Toast.LENGTH_SHORT).show();
+                    @Override
+                    public void onError(@NonNull Exception error) {
+                        addTheSoundOf(from, sound, soundMs > 0 ? soundMs : filmMs, null);
+                        worker.shutdown();
+                    }
                 });
+            }
 
-            } catch (Exception e) {
-                FLog.e(TAG, "Audio extraction failed", e);
-                runOnUiThread(() -> Toast.makeText(this,
-                        R.string.faditor_audio_extract_failed, Toast.LENGTH_SHORT).show());
+            @Override
+            public void onError(@NonNull Exception error) {
+                worker.shutdown();
+                if (isFinishing() || isDestroyed()) return;
+                JoyToast.error(FaditorEditorActivity.this, error instanceof com.fadcam.ui.faditor.util.AudioExtractor.NoSound
+                        ? R.string.faditor_audio_no_track : R.string.faditor_audio_extract_failed, Toast.LENGTH_SHORT).show();
             }
         });
     }
 
-    /**
-     * Decodes audio from the given URI and produces a downsampled amplitude
-     * array for waveform visualisation.
-     *
-     * @param uri              source media URI
-     * @param audioTrackIndex  index of the audio track in the container
-     * @param targetSamples    desired number of waveform bars
-     * @return amplitude array (0–255), or null on failure
-     */
-    @Nullable
-    private int[] generateWaveform(@NonNull Uri uri, int audioTrackIndex, int targetSamples) {
-        try {
-            MediaExtractor extractor = new MediaExtractor();
-            extractor.setDataSource(this, uri, null);
-            extractor.selectTrack(audioTrackIndex);
-
-            MediaFormat format = extractor.getTrackFormat(audioTrackIndex);
-            String mime = format.getString(MediaFormat.KEY_MIME);
-            if (mime == null) {
-                extractor.release();
-                return null;
-            }
-
-            MediaCodec codec = MediaCodec.createDecoderByType(mime);
-            codec.configure(format, null, null, 0);
-            codec.start();
-
-            ByteBuffer[] inputBuffers = codec.getInputBuffers();
-            ByteBuffer[] outputBuffers = codec.getOutputBuffers();
-            MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-
-            // Peaks of short runs of samples, as plain ints. This used to keep EVERY sample as a
-            // boxed Short in a list: about 24 bytes each, so five minutes of stereo was over 600 MB
-            // and the app died of it (an Error, which the catch below does not catch). Code review
-            // 2026-11-11. A run is 64 samples (about 1 ms): far finer than any bar drawn from it.
-            final int run = 64;
-            int[] runPeaks = new int[8192];
-            int runCount = 0, inRun = 0, runPeak = 0;
-            long totalSamples = 0;
-            boolean inputDone = false;
-            boolean outputDone = false;
-
-            while (!outputDone) {
-                // Feed input
-                if (!inputDone) {
-                    int inIdx = codec.dequeueInputBuffer(10_000);
-                    if (inIdx >= 0) {
-                        ByteBuffer buf = inputBuffers[inIdx];
-                        int sampleSize = extractor.readSampleData(buf, 0);
-                        if (sampleSize < 0) {
-                            codec.queueInputBuffer(inIdx, 0, 0, 0,
-                                    MediaCodec.BUFFER_FLAG_END_OF_STREAM);
-                            inputDone = true;
-                        } else {
-                            codec.queueInputBuffer(inIdx, 0, sampleSize,
-                                    extractor.getSampleTime(), 0);
-                            extractor.advance();
-                        }
-                    }
-                }
-
-                // Drain output
-                int outIdx = codec.dequeueOutputBuffer(info, 10_000);
-                if (outIdx >= 0) {
-                    if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
-                        outputDone = true;
-                    }
-                    ByteBuffer outBuf = outputBuffers[outIdx];
-                    outBuf.position(info.offset);
-                    outBuf.limit(info.offset + info.size);
-                    ShortBuffer shorts = outBuf.asShortBuffer();
-                    while (shorts.hasRemaining()) {
-                        int a = Math.abs((int) shorts.get());
-                        if (a > runPeak) runPeak = a;
-                        totalSamples++;
-                        if (++inRun == run) {
-                            if (runCount == runPeaks.length) runPeaks = java.util.Arrays.copyOf(runPeaks, runCount * 2);
-                            runPeaks[runCount++] = runPeak;
-                            runPeak = 0;
-                            inRun = 0;
-                        }
-                    }
-                    codec.releaseOutputBuffer(outIdx, false);
-                } else if (outIdx == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                    outputBuffers = codec.getOutputBuffers();
-                }
-            }
-
-            codec.stop();
-            codec.release();
-            extractor.release();
-
-            if (inRun > 0) {
-                if (runCount == runPeaks.length) runPeaks = java.util.Arrays.copyOf(runPeaks, runCount + 1);
-                runPeaks[runCount++] = runPeak;
-            }
-            if (totalSamples == 0 || runCount == 0) return null;
-
-            // Downsample to PEAK bins. W1 accuracy (JoyRaptor 2026-07-06): store the peak (max |sample|)
-            // per bin, NOT the mean — averaging smeared out onsets/transients so words couldn't be
-            // lined up by ear. Resolution scales with duration (~60 bins/sec, capped) so a long clip
-            // isn't crushed into a coarse 800-bin smear; short clips keep the caller's fine target.
-            int channels = 1;
-            try { channels = Math.max(1, format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)); } catch (Exception ignore) {}
-            int sampleRate = 44100;
-            try { sampleRate = Math.max(8000, format.getInteger(MediaFormat.KEY_SAMPLE_RATE)); } catch (Exception ignore) {}
-            float durationSec = (totalSamples / (float) channels) / sampleRate;
-            int target = Math.max(targetSamples, Math.min(6000, Math.round(durationSec * 60f)));
-            int[] waveform = new int[Math.min(target, runCount)];
-            for (int i = 0; i < waveform.length; i++) {
-                int start = (int) ((long) i * runCount / waveform.length);
-                int end = Math.max(start + 1, (int) ((long) (i + 1) * runCount / waveform.length));
-                int peak = 0;
-                for (int j = start; j < end && j < runCount; j++) {
-                    if (runPeaks[j] > peak) peak = runPeaks[j];
-                }
-                // Normalise to 0–255.
-                waveform[i] = (int) Math.min(255, ((long) peak * 255) / 32768);
-            }
-            return waveform;
-
-        } catch (Exception e) {
-            FLog.e(TAG, "Waveform generation failed", e);
-            return null;
+    private void addTheSoundOf(@NonNull String clipId, @NonNull File sound, long soundMs, @Nullable int[] waveform) {
+        // The editor may have closed while this ran: nothing to add the sound to.
+        if (isFinishing() || isDestroyed() || project == null) return;
+        Clip film = findClipById(clipId);
+        if (film == null) {
+            // Deleted while the sound was being taken out: nowhere to put it in step.
+            FLog.w(TAG, "Extract audio: the clip it came from is gone; nothing added");
+            sound.delete();
+            return;
         }
+        boolean wasMuted = film.isAudioMuted();
+        float wasVolume = film.getVolumeLevel();
+        // It plays what the clip played, where the clip plays NOW (12-22: it used to land at 0:00 at full length and 1x).
+        Timeline timeline = project.getTimeline();
+        AudioClip added = ExtractedSound.make(film, timeline.getClipStartMs(timeline.indexOfClip(film)), Uri.fromFile(sound), soundMs,
+                wasVolume, wasMuted, waveform, getString(R.string.faditor_audio_extract_current));
+        timeline.addAudioClip(added);
+        showAddedAudio(added);   // SPEC_U §3 + STU-4: drawn at once
+        undoManager.recordAction(new EditActions.AddAudioClipAction(timeline, added, film, wasMuted, wasVolume));
+        film.setAudioMuted(true);
+        film.setVolumeLevel(0f);
+        if (film == getSelectedClip()) {   // the player and the volume control show the SELECTED clip
+            playerManager.setVolume(0f);
+            updateVolumeUI(0f, true);
+        }
+        updateAudioToolUI();
+        prepareAudioPlayer();
+        scheduleAutoSave();
+        JoyToast.done(this, R.string.faditor_audio_extracted, Toast.LENGTH_SHORT).show();
     }
 
-    /**
-     * Updates the audio tool button UI based on whether audio clips exist.
-     */
+    /** The Sound tool is lit while the project has a sound of its own. */
     private void updateAudioToolUI() {
-        boolean hasAudio = project != null && project.getTimeline().hasAudioClips();
-        int color = hasAudio ? Studio.GO : Studio.INK_FAINT;
+        int color = project != null && project.getTimeline().hasAudioClips() ? Studio.GO : Studio.INK_FAINT;
         if (toolAudioIcon != null) toolAudioIcon.setTextColor(color);
         if (toolAudioLabel != null) toolAudioLabel.setTextColor(color);
     }
 
     // ── Audio player (playback sync) ─────────────────────────────────
 
-    /**
-     * Prepares MediaPlayers for ALL audio clips in the timeline.
-     * One MediaPlayer per clip, each pre-prepared for instant playback.
-     */
     /**
      * The player for audio clip {@code index}, but only once it can actually be driven —
      * otherwise null.
@@ -13743,6 +12973,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** Gets every sound of the project ready to play, in place of what was ready before. */
     private void prepareAudioPlayer() {
         if (project != null) com.fadcam.ui.faditor.model.SoundHandOver.apply(project.getTimeline());
         if (project != null) com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.home = new java.io.File(
@@ -13753,100 +12984,73 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playheadHandler.post(this::lookAtPreviewWay);   // many more sounds than before may want the other way
 
         List<AudioClip> clips = project.getTimeline().getAudioClips();
+        long head = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
         if (liveLanes != null) {   // one mix: it compares the lanes with what it has, and plays on
             audioPlayers.addAll(liveLanes.players(clips));
             liveLanes.bind(project.getTimeline(), clips, audioPlayers);
-            if (editorTimeline != null) liveLanes.onPlayheadScrubbed(editorTimeline.getPlayheadPositionMs());
+            if (editorTimeline != null) liveLanes.onPlayheadScrubbed(head);
             return;
         }
-        for (int i = 0; i < clips.size(); i++) {
-            AudioClip ac = clips.get(i);
-            if (ac == null) continue;
-            final int idx = i;
-
-            try {
-                com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player =
-                        new com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer(
-                                this, ac, /* projectRate: preview needs no container resample */ -1,
-                                com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
-                                // Same per-clip intent export uses, so what is heard is what
-                                // is written.
-                                ac.isVoiceFxEnabled());
-                audioPlayers.add(player);
-
-                player.prepareAsync();
-            } catch (Exception e) {
-                FLog.e(TAG, "Failed to prepare audio player[" + i + "]", e);
-                // Keep the slot: players are matched to audio clips by position, so a missing
-                // entry would move every later player onto the wrong clip. Null is skipped
-                // everywhere the list is read.
-                if (audioPlayers.size() == idx) audioPlayers.add(null);
-            }
-        }
-        // Bind for drift/latency sync
+        // A player for each, in the same order as the sounds: one that cannot be made leaves its place empty, or every
+        // later one would play the wrong sound.
+        for (AudioClip sound : clips) audioPlayers.add(sound == null ? null : playerFor(sound));
         try {
-            audioLayerSync.bind(project.getTimeline(),
-                    project.getTimeline().getAudioClips(), audioPlayers);
-            // Pre-park at current playhead while paused
-            long ph = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
-            audioLayerSync.onPlayheadScrubbed(ph);
+            audioLayerSync.bind(project.getTimeline(), clips, audioPlayers);
+            audioLayerSync.onPlayheadScrubbed(head);
         } catch (Exception ignored) {}
     }
 
-    /**
-     * Syncs and plays the correct audio player(s) for the current playhead position.
-     * Called once when user presses play.
-     */
+    @Nullable
+    private com.fadcam.ui.faditor.audio.live.LanePlayer playerFor(@NonNull AudioClip sound) {
+        try {
+            com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer player = new com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer(
+                    this, sound, /* projectRate: preview needs no container resample */ -1,
+                    com.fadcam.ui.faditor.tools.AudioDrawerTabs.fxChainBypassed,
+                    sound.isVoiceFxEnabled());   // as the export asks it, so what is heard is what is written
+            player.prepareAsync();
+            return player;
+        } catch (Exception e) {
+            FLog.e(TAG, "No player for the sound " + sound.getId(), e);
+            return null;
+        }
+    }
+
+    /** Play was pressed: every sound under the playhead starts from there, and any other stops. */
     private void syncAndPlayAudioPlayer() {
         if (project == null || !project.getTimeline().hasAudioClips()) return;
-
-        long playheadMs = editorTimeline.getPlayheadPositionMs();
+        long head = editorTimeline.getPlayheadPositionMs();
         List<AudioClip> clips = project.getTimeline().getAudioClips();
-
-        for (int i = 0; i < clips.size() && i < audioPlayers.size(); i++) {
-            if (readyAudioPlayer(i) == null) continue;
-            AudioClip ac = clips.get(i);
-            com.fadcam.ui.faditor.audio.live.LanePlayer mp = audioPlayers.get(i);
-            if (ac == null || mp == null) continue;
-
-            long audioStartMs = ac.getOffsetMs();
-            long audioEndMs = ac.getEndOnTimelineMs();
-
+        for (int i = 0; i < clips.size(); i++) {
+            AudioClip sound = clips.get(i);
+            com.fadcam.ui.faditor.audio.live.LanePlayer player = readyAudioPlayer(i);
+            if (sound == null || player == null) continue;
             try {
-                if (playheadMs >= audioStartMs && playheadMs < audioEndMs) {
-                    long seekPos = ac.timelineToSourceMs(playheadMs);
-                    // Guard against seeking past the audio file's actual duration
-                    long mediaDuration = mp.getDuration();
-                    if (mediaDuration > 0 && seekPos >= mediaDuration) {
-                        FLog.w(TAG, "AudioPlayer[" + i + "] seekPos=" + seekPos
-                                + " exceeds mediaDuration=" + mediaDuration + ", clamping");
-                        seekPos = Math.max(0, mediaDuration - 100); // seek near end
-                    }
-                    mp.seekTo(seekPos);
-                    float vol = com.fadcam.ui.faditor.compositor.LayerPreviewController
-                            .effectivePreviewVolume(project.getTimeline(), ac);
-                    mp.setVolume(vol, vol);
-                    mp.start();
-                } else {
-                    if (mp.isPlaying()) mp.pause();
+                if (head < sound.getOffsetMs() || head >= sound.getEndOnTimelineMs()) {
+                    if (player.isPlaying()) player.pause();
+                    continue;
                 }
+                player.seekTo(insideSound(player, sound.timelineToSourceMs(head)));
+                float volume = com.fadcam.ui.faditor.compositor.LayerPreviewController.effectivePreviewVolume(project.getTimeline(), sound);
+                player.setVolume(volume, volume);
+                player.start();
             } catch (Exception e) {
-                FLog.e(TAG, "AudioPlayer[" + i + "] sync error", e);
+                FLog.e(TAG, "Sound " + i + " did not start", e);
             }
         }
     }
 
-    /**
-     * Periodically called from playheadUpdater to start/stop audio players
-     * as the playhead enters/exits each audio clip range during playback.
-     */
+    /** {@code ms}, or just before the end for a file that is shorter than its clip says. */
+    private static long insideSound(@NonNull com.fadcam.ui.faditor.audio.live.LanePlayer player, long ms) {
+        long lasts = player.getDuration();
+        return lasts > 0 && ms >= lasts ? Math.max(0, lasts - 100) : ms;
+    }
+
+    /** On every tick: AudioLayerSync starts, stops and holds the sounds to the playhead; nothing else does. */
     private void syncAudioPlayerWithPlayhead() {
         if (project == null || !project.getTimeline().hasAudioClips()) return;
-        boolean playing = (playerManager != null && playerManager.isPlaying())
-                || imagePlaybackActive || audioTailActive;
-        long playheadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
-        // Delegate all drift/park/trim logic to AudioLayerSync (single source of truth).
-        audioLayerSync.tick(playheadMs, playing, playheadReadNs != 0 ? playheadReadNs : System.nanoTime());
+        boolean playing = imagePlaybackActive || audioTailActive || (playerManager != null && playerManager.isPlaying());
+        audioLayerSync.tick(editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L, playing,
+                playheadReadNs != 0 ? playheadReadNs : System.nanoTime());
     }
 
     /**
@@ -13875,21 +13079,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
-    /**
-     * Pauses all audio players.
-     */
     private void pauseAudioPlayer() {
         for (int i = 0; i < audioPlayers.size(); i++) {
-            if (readyAudioPlayer(i) == null) continue;
+            com.fadcam.ui.faditor.audio.live.LanePlayer player = readyAudioPlayer(i);
             try {
-            com.fadcam.ui.faditor.audio.live.LanePlayer mp = audioPlayers.get(i);
-                if (mp != null && mp.isPlaying()) mp.pause();
+                if (player != null && player.isPlaying()) player.pause();
             } catch (Exception ignored) {}
         }
         // SPEC_20260829_AUDIO_SYNC_TRUTH §3.1: park on pause for instant resume.
         try {
-            long ph = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L;
-            audioLayerSync.parkOnPause(ph);
+            audioLayerSync.parkOnPause(editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0L);
         } catch (Exception ignored) {}
         playheadHandler.post(this::lookAtPreviewWay);
     }
@@ -13990,13 +13189,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             long audioEndMs = ac.getEndOnTimelineMs();
             try {
                 if (playheadMs >= audioStartMs && playheadMs < audioEndMs) {
-                    long seekPos = ac.timelineToSourceMs(playheadMs);
-                    long mediaDuration = mp.getDuration();
-                    if (mediaDuration > 0 && seekPos >= mediaDuration) {
-                        seekPos = Math.max(0, mediaDuration - 100);
-                    }
-                    // ExoPlayer seeks are frame-exact; the SEEK_CLOSEST branch is legacy.
-                    mp.seekTo(seekPos);
+                    mp.seekTo(insideSound(mp, ac.timelineToSourceMs(playheadMs)));
                     if (mp.isPlaying()) {
                         // Pushes the live model into the processors (A9 contract).
                         float vol = com.fadcam.ui.faditor.compositor.LayerPreviewController
@@ -14012,14 +13205,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         try { audioLayerSync.onPlayheadScrubbed(playheadMs); } catch (Exception ignored) {}
     }
 
-    /**
-     * Releases all audio player resources.
-     */
     private void releaseAudioPlayer() {
-        for (com.fadcam.ui.faditor.audio.live.LanePlayer mp : audioPlayers) {
-            if (mp != null) {
-                try { mp.release(); } catch (Exception ignored) {}
-            }
+        for (com.fadcam.ui.faditor.audio.live.LanePlayer player : audioPlayers) {
+            try {
+                if (player != null) player.release();
+            } catch (Exception ignored) {}
         }
         audioPlayers.clear();
         // the last sound was taken away: the mix has nothing more to play
@@ -14604,8 +13794,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 if (soundDesk != null && soundDesk.back()) return;
 
                 // If in crop mode, back = cancel crop
-                if (inCropMode) {
-                    exitCropMode(false);
+                if (cropping()) {
+                    cropTool.close(false);
                     return;
                 }
 
@@ -16754,7 +15944,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 captionOverlay,
                 captionMultiContainer,
                 captionStyleBar,
-                cropOverlay,
+                cropTool == null ? null : cropTool.frame(),
                 safeZoneOverlay,
                 missingOverlayView,
                 previewHandlesOverlay,
@@ -17783,11 +16973,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         FLog.d(TAG, "Auto-advancing to segment " + nextIndex);
 
         // Deactivate crop overlay when switching segments
-        if (inCropMode) {
-            exitCropMode(false);
-        } else if (cropOverlay != null && cropOverlay.isActive()) {
-            cropOverlay.deactivate();
-        }
+        cropTool.leave();
 
         Timeline timeline = project.getTimeline();
         selectedClipIndex = nextIndex;
@@ -26849,7 +26035,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Place a waveform/spectrum visualizer over the selected clip, driven by its audio. */
     private void addWaveformVisualizer() {
         if (project == null) return;
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
         Clip clip = getSelectedClip();
         if (clip == null) {
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
@@ -26895,7 +26081,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Open the color/filter editor for the selected clip; live-applies to the preview. */
     private void openFilterSheet() {
         if (project == null) return;
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
         Clip clip = selectedTargetClip();   // §3.5: a selected PiP grades itself, not the master
         if (clip == null) {
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
@@ -31405,9 +30591,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void addTextOverlay() {
         if (project == null) return;
-        if (inCropMode) {
-            exitCropMode(false);
-        }
+        cropTool.leave();
         // WHITE, as a literal. New text is CONTENT: this colour is burned into the exported
         // video. It was 0xFFFFFFFF until a palette sweep pointed it at Studio.INK, which then
         // became #E4E4E7 when the ink ramp was corrected — so every new title came in grey.
@@ -33084,9 +32268,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Launch the system picker to choose a PNG/image to overlay on the video. */
     private void pickImageOverlay() {
-        if (inCropMode) {
-            exitCropMode(false);
-        }
+        cropTool.leave();
         overlayImagePickerLauncher.launch(openDocumentIntent("image/*"));
     }
 
@@ -33106,7 +32288,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Long-press sheet: Image as clip (spine) — the rare path, same payload as Add > More. */
     private void showImageStickerLongPressSheet() {
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
         // Small chooser so the gesture is not hidden and the two paths stay discoverable.
         // Reuses the SAME clip insertion as AddAssetBottomSheet's demoted row.
         com.google.android.material.dialog.MaterialAlertDialogBuilder b =
@@ -37371,8 +36553,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             if (layerImageOverlay != null) layerImageOverlay.setAlpha(routed ? 0f : 1f);
                         }
                         @Override public boolean suppressPreviewCrop() {
-                            // Crop EDITING shows the full frame; see enterCropMode.
-                            return inCropMode;
+                            return cropping();   // which shows the whole picture
                         }
                         @Override public void onCaptionGlOwned(@NonNull java.util.Set<String> ids) {
                             // When a caption binding is GL-owned, hide its Canvas view to avoid double draw.
@@ -46246,7 +45427,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Add > Document: choose one from the folder (or start a new one), then it lands at the playhead. */
     private void pickStudioDocument() {
         if (project == null) return;
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
         new com.fadcam.ui.capture.prompter.PrompterPicker(this, (rel, isNew) -> {
             addDocumentOverlay(rel);
             if (isNew) editDocumentWords(rel);
@@ -53409,7 +52590,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     /** Opens the panel; reuses an existing transcript, picks a model, or transcribes. */
     private void openTranscriptPanel() {
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
 
         // Determine whether we're editing an audio clip's transcript or a video clip's.
         resolveTranscriptTarget();
@@ -55310,7 +54491,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.warn(this, R.string.faditor_silence_image, Toast.LENGTH_SHORT).show();
             return;
         }
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
 
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         android.widget.LinearLayout root = new android.widget.LinearLayout(this);
@@ -56263,7 +55444,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.warn(this, R.string.faditor_silence_image, Toast.LENGTH_SHORT).show();
             return;
         }
-        if (inCropMode) exitCropMode(false);
+        cropTool.leave();
 
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         android.widget.LinearLayout root = new android.widget.LinearLayout(this);
@@ -59356,8 +58537,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             Clip fresh = new Clip(oldClip.getId(), Uri.fromFile(renderMp4),
                     0, durationMs,
-                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS,
-                    1.0f, false, 1.0f, 0, false, false, "none", 0f, 0f, 1f, 1f);
+                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS);
             com.fadcam.ui.faditor.model.GeneratedSource oldGs = oldClip.getGeneratedSource();
             com.fadcam.ui.faditor.model.GeneratedSource gs =
                     new com.fadcam.ui.faditor.model.GeneratedSource(
@@ -59981,117 +59161,65 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
-    /**
-     * Split the selected segment at the current playhead position.
-     */
+    /** Cuts what is selected in two at the playhead: a sound, a layer, or else the film's clip there. */
     private void splitAtPlayhead() {
         try {
-            // Check if an audio clip is selected — split that
-            int audioIdx = editorTimeline.getSelectedAudioIndex();
-            if (audioIdx >= 0) {
-                splitAudioAtPlayhead(audioIdx);
+            int sound = editorTimeline.getSelectedAudioIndex();
+            if (sound >= 0) {
+                splitAudioAtPlayhead(sound);
                 return;
             }
-
-            // An adjustment layer is a real lane object, so Split has to mean something for it
-            // too. Checked BEFORE getSelectedClip, which returns the master clip under the
-            // playhead and would have split THAT while an adjustment layer was selected —
-            // cutting the wrong object is worse than doing nothing.
+            // BEFORE the film: with an adjustment layer selected, the clip under the playhead used to be cut instead.
+            // Cutting the wrong object is worse than doing nothing.
             if (splitSelectedLayerItem()) return;   // §3.5: text/sprite/PiP split their OWN span
             if (splitSelectedAdjustmentLayer()) return;
 
-            Clip clip = clipUnderPlayhead();
-            if (clip == null) return;
-            int playheadIdx = -1;
-            for (int i = 0; i < project.getTimeline().getClipCount(); i++) {
-                Clip c = project.getTimeline().getClip(i);
-                if (c != null && c.getId().equals(clip.getId())) { playheadIdx = i; break; }
-            }
-            if (playheadIdx < 0) return;
+            Timeline timeline = project.getTimeline();
+            int at = timeline.indexOfClip(clipUnderPlayhead());
+            if (at < 0) return;
             // Two clips hold the playhead where they overlap at a transition: the selected one is the one meant. And the
             // clip measured is the clip cut: with the other one still selected, the cut landed in it, at this one's moment.
-            Timeline cutTl = project.getTimeline();
-            long cutHead = editorTimeline.getPlayheadPositionMs();
-            if (selectedClipIndex >= 0 && selectedClipIndex < cutTl.getClipCount() && cutHead >= cutTl.getClipStartMs(selectedClipIndex)
-                    && cutHead < cutTl.getClipStartMs(selectedClipIndex) + cutTl.getClipSpanMs(selectedClipIndex)) {
-                playheadIdx = selectedClipIndex;
-                clip = cutTl.getClip(playheadIdx);
-            } else {
-                selectedClipIndex = playheadIdx;
+            long head = editorTimeline.getPlayheadPositionMs();
+            if (selectedClipIndex >= 0 && selectedClipIndex < timeline.getClipCount()) {
+                long from = timeline.getClipStartMs(selectedClipIndex);
+                if (head >= from && head < from + timeline.getClipSpanMs(selectedClipIndex)) at = selectedClipIndex;
             }
+            selectedClipIndex = at;
+            Clip whole = timeline.getClip(at);
 
+            // Where the cut falls in the file goes by the playhead as it is DRAWN: a seek may still be under way.
             pauseOnPicture();
+            long into = Math.max(0, editorTimeline.getPlayheadPositionMs() - editorTimeline.getSegmentStartTimeMs(at));
+            long cut = whole.getInPointMs() + PreviewClock.mediaSpan(whole.getSpeedMultiplier(), into);
+            cut = Math.max(whole.getInPointMs(), Math.min(cut, whole.getOutPointMs()));
 
-            // Derive the split point from the VISUAL timeline playhead (authoritative)
-            // rather than playerManager.getCurrentPosition(), which may not have settled
-            // yet if a seek was still in-flight when the user tapped the split button.
-            long playheadMs = editorTimeline.getPlayheadPositionMs();
-            long segStartMs = editorTimeline.getSegmentStartTimeMs(playheadIdx);
-            long localEffectiveMs = Math.max(0, playheadMs - segStartMs);
-            // Convert effective (timeline) time → absolute source position (accounts for speed)
-            long absoluteSplitMs = clip.getInPointMs()
-                    + PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localEffectiveMs);
-            absoluteSplitMs = Math.max(clip.getInPointMs(),
-                    Math.min(absoluteSplitMs, clip.getOutPointMs()));
-
-            FLog.d(TAG, "splitAtPlayhead: playhead=" + playheadMs + " segStart=" + segStartMs
-                    + " local=" + localEffectiveMs + " absoluteSplit=" + absoluteSplitMs);
-
-            // Save reference to original clip before split
-            Clip originalClip = clip;
-            int originalIndex = selectedClipIndex;
-
-            Timeline timeline = project.getTimeline();
-            // Snapshot BEFORE the index shift below: shiftTransitionsAfterSplit renumbers
-            // clipIndex in place and re-joining the halves does not undo it, so without this
-            // an undone split left every later transition one seam too far right.
-            final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBeforeSplit =
-                    timeline.snapshotTransitions();
-            int newIndex = timeline.splitAt(selectedClipIndex, absoluteSplitMs);
-            if (newIndex < 0) {
+            // Taken BEFORE the shift below renumbers them: joining the halves again does not undo that, and an undone
+            // split left every later transition one seam too far right.
+            final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBefore = timeline.snapshotTransitions();
+            int first = timeline.splitAt(at, cut);
+            if (first < 0) {
                 JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
                 return;
             }
-            timeline.shiftTransitionsAfterSplit(newIndex);
-
-            // Record undo action with the two new clips
-            Clip clipA = timeline.getClip(newIndex);
-            Clip clipB = timeline.getClip(newIndex + 1);
-            // Dual-stream Phase 4: if the master was linked, split the partner overlay at
-            // the SAME source-relative point and re-link the halves pairwise (A↔left,
-            // B↔right) as ONE undo step. Otherwise the plain single-clip split undo.
-            Clip splitPartner = timeline.findLinkedClip(originalClip);
-            if (splitPartner != null && splitPartner.isOverlayClip()) {
-                splitLinkedPartnerAndRecord(timeline, originalIndex, originalClip,
-                        clipA, clipB, splitPartner, absoluteSplitMs, transitionsBeforeSplit);
+            timeline.shiftTransitionsAfterSplit(first);
+            Clip left = timeline.getClip(first), right = timeline.getClip(first + 1);
+            Clip partner = timeline.findLinkedClip(whole);
+            if (partner != null && partner.isOverlayClip()) {   // it is cut at the same place, as the same undo step
+                splitLinkedPartnerAndRecord(timeline, at, whole, left, right, partner, cut, transitionsBefore);
             } else {
-                undoManager.recordAction(new EditActions.SplitClipAction(
-                        timeline, originalIndex, originalClip, clipA, clipB,
-                        transitionsBeforeSplit));
+                undoManager.recordAction(new EditActions.SplitClipAction(timeline, at, whole, left, right, transitionsBefore));
             }
 
             if (playerManager.isGapless()) {
-                // GAPLESS: the ClippingConfiguration playlist still has ONE window for the
-                // pre-split clip, so playback would run straight through the new seam (the
-                // 2026-07-18 bug). Rebuild and home to the seam — start of clip B — so the tape
-                // playhead (which sits at the split point) and the engine agree, and a play()
-                // from here continues correctly into clip B instead of the old continuous window.
-                resyncGaplessAfterStructuralEdit(clipB.getId(), 0L, false);
+                // Its playlist still has ONE window for the clip that was cut, and would play straight through the new
+                // seam (07-18). Rebuilt, and put at the start of the right half, which is where the playhead stands.
+                resyncGaplessAfterStructuralEdit(right.getId(), 0L, false);
             } else {
-                // LEGACY single-clip path (unchanged): update the trim end to clip A's new
-                // out-point via updateTrimEndOnly so we DON'T trigger an unwanted seekTo(0),
-                // then park 1 ms before the trim end (avoids pos == trimEndMs reading as
-                // out-of-bounds when play() is next pressed).
-                // Adopt clip A BY IDENTITY. updateTrimEndOnly only knows a number; the player
-                // was still holding the pre-split clip, whose id no longer exists on the
-                // timeline, so every later seekInClip was refused by the id guard and dropped
-                // without a word. This also removes the model write that used to truncate the
-                // clip SplitClipAction restores on undo.
-                playerManager.adoptClipSilently(clipA);
-                long trimmedMs = clipA.getOutPointMs() - clipA.getInPointMs();
-                if (trimmedMs > 1) {
-                    playerManager.seekTo(trimmedMs - 1);
-                }
+                // The player still holds a clip that is not on the timeline any more, and every later seek would be
+                // refused without a word. Its end by itself reads as past the end when play is pressed: 1 ms before it.
+                playerManager.adoptClipSilently(left);
+                long lastsMs = left.getOutPointMs() - left.getInPointMs();
+                if (lastsMs > 1) playerManager.seekTo(lastsMs - 1);
             }
 
             selectSegment(selectedClipIndex);
@@ -60169,54 +59297,29 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 getString(R.string.studio_tail_split_linked_pair), apply, revert));
     }
 
-    /**
-     * Split the selected audio clip at the current playhead position.
-     * Creates two audio clips from the original at the split point.
-     */
     private void splitAudioAtPlayhead(int audioIdx) {
         Timeline timeline = project.getTimeline();
-        AudioClip ac = timeline.getAudioClip(audioIdx);
-        if (ac == null) return;
-
-        long playheadMs = editorTimeline.getPlayheadPositionMs();
-        long audioStartOnTimeline = ac.getOffsetMs();
-        long audioEndOnTimeline = ac.getEndOnTimelineMs();
-
-        // Check if playhead is within the audio clip
-        if (playheadMs <= audioStartOnTimeline || playheadMs >= audioEndOnTimeline) {
-            JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
+        AudioClip whole = timeline.getAudioClip(audioIdx);
+        if (whole == null) return;
+        long head = editorTimeline.getPlayheadPositionMs();
         // STU-8 C-1: two new clips from the one cut rule (ItemOpsBind.cut), each at least SOUND_MIN_LEN_MS. The right
         // piece's volume and pan curves are re-timed from ITS start, so a fade-out stays at the end and a dip
         // stays on its word; before, the right piece kept the whole clip's curve counted from the old start, so
         // it began with the original's fade-in again and its fade-out fell off the end.
-        AudioClip[] halves = com.fadcam.ui.faditor.model.ItemOpsBind.cut(ac, playheadMs,
-                com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS);
+        AudioClip[] halves = head <= whole.getOffsetMs() || head >= whole.getEndOnTimelineMs() ? null
+                : com.fadcam.ui.faditor.model.ItemOpsBind.cut(whole, head, com.fadcam.ui.faditor.model.ItemOpsBind.SOUND_MIN_LEN_MS);
         if (halves == null) {
             JoyToast.warn(this, R.string.faditor_split_error, Toast.LENGTH_SHORT).show();
             return;
         }
-        AudioClip left = halves[0];
-        AudioClip right = halves[1];
-
-        // Record undo action before modifying timeline
-        undoManager.recordAction(new EditActions.SplitAudioClipAction(
-                timeline, ac, left, right));
-
-        // Remove original, add the two new clips
+        undoManager.recordAction(new EditActions.SplitAudioClipAction(timeline, whole, halves[0], halves[1]));
         timeline.removeAudioClip(audioIdx);
-        timeline.addAudioClip(left, false);
-        timeline.addAudioClip(right, false);
-
+        for (AudioClip half : halves) timeline.addAudioClip(half, false);
         editorTimeline.setAudioClips(timeline.getAudioClips());
-        // Re-feed the audio rows NOW (the original id is gone), then keep the LEFT half
-        // selected — mirrors the master-split behavior of selectSegment(sameIndex).
-        // Without this the controller's selection points at the removed original and
-        // every selection-derived toolbar op falls back to the master clip.
+        // The rows are fed NOW, and the LEFT half stays selected as it does for film: with the clip that is gone still
+        // selected, every tool would fall back to the film.
         syncTimelineOverlays();
-        editorTimeline.selectLayerItemById(left.getId());
+        editorTimeline.selectLayerItemById(halves[0].getId());
         prepareAudioPlayer();
         scheduleAutoSave();
         JoyToast.done(this, R.string.faditor_split_success, Toast.LENGTH_SHORT).show();
@@ -60451,34 +59554,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .show();
     }
 
-    /**
-     * Deletes the selected audio clip from the timeline.
-     */
     private void deleteSelectedAudioClip(int audioIndex) {
         Timeline timeline = project.getTimeline();
         if (audioIndex < 0 || audioIndex >= timeline.getAudioClipCount()) return;
-
-        // Record undo action before deletion
-        AudioClip deletedClip = timeline.getAudioClip(audioIndex);
-        undoManager.recordAction(new EditActions.DeleteAudioClipAction(
-                timeline, deletedClip));
-
+        undoManager.recordAction(new EditActions.DeleteAudioClipAction(timeline, timeline.getAudioClip(audioIndex)));
         timeline.removeAudioClip(audioIndex);
         editorTimeline.setAudioClips(timeline.getAudioClips());
         syncTimelineOverlays();
         editorTimeline.invalidate();
-        releaseAudioPlayer();
-        if (timeline.hasAudioClips()) {
-            prepareAudioPlayer();
-        }
+        prepareAudioPlayer();   // which lets the old players go, also when no sound is left
         updateAudioToolUI();
         saveProjectNow();
         JoyToast.done(this, R.string.faditor_segment_deleted, Toast.LENGTH_SHORT).show();
     }
 
-    /**
-     * Duplicate the currently selected segment (inserts a copy right after it).
-     */
     /**
      * Duplicate the selected floating OBJECT onto its own new lane, at the SAME time position
      * (JoyRaptor's request, recorded in START_HERE §3D).
@@ -60949,25 +60038,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             Timeline timeline = project.getTimeline();
             // Owner 12-13: layers over later clips move with them when the copy pushes them along.
             java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
-            int newIndex = timeline.duplicateClip(selectedClipIndex);
+            int at = timeline.duplicateClip(selectedClipIndex);
             endStructuralEdit(anchorsBefore, "insert");
-            if (newIndex < 0) return;
-            timeline.shiftTransitionsAfterInsert(newIndex);
-
-            // Record undo action for the duplication
-            Clip duplicated = timeline.getClip(newIndex);
-            undoManager.recordAction(new EditActions.DuplicateClipAction(
-                    timeline, duplicated, newIndex));
-            justAdded().added(duplicated);
-
-            selectSegment(newIndex);
+            if (at < 0) return;
+            timeline.shiftTransitionsAfterInsert(at);
+            Clip copy = timeline.getClip(at);
+            undoManager.recordAction(new EditActions.DuplicateClipAction(timeline, copy, at));
+            justAdded().added(copy);
+            selectSegment(at);
             editorTimeline.setTransitions(timeline.getTransitions());
             syncTimelineOverlays();
             editorTimeline.invalidate();
             saveProjectNow();
             JoyToast.done(this, R.string.faditor_segment_duplicated, Toast.LENGTH_SHORT).show();
-        } catch (Exception e) {
-            FLog.e(TAG, "duplicateSelectedSegment failed", e);
+        } catch (RuntimeException e) {
+            FLog.e(TAG, "The clip could not be copied", e);
         }
     }
 

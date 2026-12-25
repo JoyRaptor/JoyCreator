@@ -397,7 +397,9 @@ public final class StudioEveryEffectTest {
             }
             double apart = MotionFootageTransitionTest.differs(quarter(seen[i]), quarter(film[i])), off = off(seen[i], film[i]);
             double does = off(film[i], plain[i]), shows = off(seen[i], plain[i]);
-            boolean bad = bad(sheet, seen[i], film[i]);
+            boolean bad = bad(sheet, seen[i], film[i], names.get(i).equals("HARD_MIX"));
+            // Every effect of that short list shows on a sprite: none showing means there was no sprite (12-25).
+            if (does < 0.5 && sheet.contains("-sprite")) bad = true;
             String line = name + ": apart " + two(apart * 100) + "%, off " + two(off) + "; film changed by " + two(does)
                     + ", preview by " + two(shows) + (does < 0.5 ? " NOTHING" : "") + (bad ? " WRONG" : "");
             MotionEmu.log("EVERY " + line);
@@ -467,10 +469,11 @@ public final class StudioEveryEffectTest {
         return had;
     }
 
-    private static boolean bad(String sheet, Bitmap seen, Bitmap film) {
+    /** @param allOrNothing the case turns each colour full on or off, so one level's difference can turn a pixel over */
+    private static boolean bad(String sheet, Bitmap seen, Bitmap film, boolean allOrNothing) {
         boolean small = sheet.contains("-pip") || sheet.contains("-title")
                 || sheet.contains("-turned") || sheet.contains("-sprite");
-        return MotionFootageTransitionTest.differs(quarter(seen), quarter(film)) > (small ? APART_SMALL : APART) || off(seen, film) > OFF;
+        return MotionFootageTransitionTest.differs(quarter(seen), quarter(film)) > (small || allOrNothing ? APART_SMALL : APART) || off(seen, film) > OFF;
     }
 
     /**
@@ -497,10 +500,10 @@ public final class StudioEveryEffectTest {
                     last = now;
                 }
                 if (out[i] == null) out[i] = last;
-                for (int k = 1; k <= 20 && film[i] != null && bad(sheet, out[i], film[i]); k++) {
+                for (int k = 1; k <= 20 && film[i] != null && bad(sheet, out[i], film[i], names.get(i).equals("HARD_MIX")); k++) {
                     Thread.sleep(1000);
                     out[i] = MotionOrderParityTest.halved(onScreen(ed.get()));
-                    if (!bad(sheet, out[i], film[i])) MotionEmu.log("EVERY " + sheet + " " + names.get(i) + ": LATE, right after " + k + " more looks");
+                    if (!bad(sheet, out[i], film[i], names.get(i).equals("HARD_MIX"))) MotionEmu.log("EVERY " + sheet + " " + names.get(i) + ": LATE, right after " + k + " more looks");
                 }
             }
         }
@@ -596,6 +599,7 @@ public final class StudioEveryEffectTest {
                     }
                     com.fadcam.ui.faditor.sprite.SpriteOverlayItem s =
                             com.fadcam.ui.faditor.sprite.SpriteOverlayItem.create("every-sheet");
+                    s.getFrameTrack().put(com.fadcam.ui.faditor.sprite.FrameTrack.Key.ofCell(0, 0));   // or it shows nothing
                     s.setTimeRange(from, from + SLOT);
                     s.setSizeFraction(0.6f);
                     s.setCenter(0.5f, 0.45f);

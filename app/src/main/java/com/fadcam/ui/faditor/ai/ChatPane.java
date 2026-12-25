@@ -5416,6 +5416,7 @@ public final class ChatPane extends android.content.ContextWrapper {
         root.addView(readAloud);
 
         // How the chat opens and Joybot arrives (owner, 15 Nov): applies the next time it opens.
+        cc.joycreator.joybot.LookPicker.addTo(act, root);
         com.fadcam.ui.lobby.arrival.ArrivalSettings.addTo(act, root);
 
         // Custom title: mascot icon (flipped inward, facing right toward the label) + text.

@@ -298,7 +298,7 @@ public final class PlayLook extends FrameLayout {
             super(c);
             Context app = c.getApplicationContext();
             new Thread(() -> {
-                JoybotActs all = JoybotActs.get(app);
+                JoybotActs all = JoybotActs.shipped(app);
                 JoybotActs.Act act = all == null ? null : all.named("spin");
                 Bitmap b = act == null ? null : all.openNow(act);
                 new Handler(Looper.getMainLooper()).post(() -> {

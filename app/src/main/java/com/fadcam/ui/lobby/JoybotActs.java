@@ -182,10 +182,17 @@ public final class JoybotActs {
         }
     }
 
-    /** The shipped animations, or null when the app has none. Blocking the first time. */
+    /** His animations, or null when he keeps his stills: the look picked for him is the line drawing, or the app has none. */
     @WorkerThread
     @Nullable
-    public static synchronized JoybotActs get(@NonNull Context c) {
+    public static JoybotActs get(@NonNull Context c) {
+        return cc.joycreator.joybot.JoybotLook.now(c) == cc.joycreator.joybot.JoybotLook.DRAWN ? null : shipped(c);
+    }
+
+    /** The shipped animations whatever his look, or null when the app has none. Blocking the first time. */
+    @WorkerThread
+    @Nullable
+    public static synchronized JoybotActs shipped(@NonNull Context c) {
         if (tried) return instance;
         tried = true;
         try {
@@ -346,7 +353,7 @@ public final class JoybotActs {
 
     /** The way in, then the loop. */
     @NonNull
-    JoybotFilm film(@NonNull Act a, @NonNull Bitmap picture) { return film(a, picture, false, false); }
+    public JoybotFilm film(@NonNull Act a, @NonNull Bitmap picture) { return film(a, picture, false, false); }
 
     @NonNull
     JoybotFilm film(@NonNull Act a, @NonNull Bitmap picture, boolean mirror, boolean flip) {

@@ -94,7 +94,7 @@ public final class JoybotPulse {
     public static void dressWhenReady(@NonNull JoybotView bot) {
         final Context app = bot.getContext().getApplicationContext();
         IO.execute(() -> {
-            java.util.Map<JoybotView.Mood, com.fadcam.ui.lobby.JoybotFilm> films = JoybotSheet.load(app);
+            java.util.Map<JoybotView.Mood, com.fadcam.ui.lobby.JoybotFilm> films = JoybotSheet.worn(app);
             if (films.isEmpty()) return;
             MAIN.post(() -> JoybotSheet.dress(bot, films));
         });
@@ -108,7 +108,7 @@ public final class JoybotPulse {
     public static void actWhenReady(@NonNull JoybotView bot) {
         final Context app = bot.getContext().getApplicationContext();
         IO.execute(() -> {
-            java.util.Map<JoybotView.Mood, com.fadcam.ui.lobby.JoybotFilm> films = JoybotSheet.load(app);
+            java.util.Map<JoybotView.Mood, com.fadcam.ui.lobby.JoybotFilm> films = JoybotSheet.worn(app);
             com.fadcam.ui.lobby.JoybotActs acts = films.isEmpty() ? com.fadcam.ui.lobby.JoybotActs.get(app) : null;
             MAIN.post(() -> {
                 if (!films.isEmpty()) JoybotSheet.dress(bot, films);

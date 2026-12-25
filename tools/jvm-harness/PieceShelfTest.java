@@ -115,6 +115,7 @@ public class PieceShelfTest {
         FilmPieces t = PieceScan.of(rec);
         check("sound and picture in pieces of their own: 3 pictures of 1 s, each with the sound before it, got " + t.count + ", " + t.durationUs,
                 t.count == 3 && t.durationUs == 3_000_000L && t.startUs[2] == 2_000_000L && t.at[1] == t.at[0] + t.bytes[0]);
+        check("the last sound goes on after the last picture: " + tail(rec), tail(rec) == 3_500_000L);
         Files.write(rec.toPath(), Arrays.copyOf(bytes, bytes.length - 500));
         check("a recording cut short keeps its pieces", PieceScan.of(rec).count == 1574 && PieceScan.of(rec).complete);
         Files.write(rec.toPath(), new byte[0]);
@@ -160,6 +161,14 @@ public class PieceShelfTest {
             all.write(box("mdat", new byte[64]));
         }
         return all.toByteArray();
+    }
+
+    static long tail(File rec) throws Exception {
+        java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+        all.write(turns());
+        all.write(box("moof", box("mfhd", ints(0, 1)), box("traf", box("tfhd", ints(8, 3, 800)), box("tfdt", ints(0, 144000)), box("trun", ints(0, 30)))));
+        Files.write(rec.toPath(), all.toByteArray());
+        return length(rec);
     }
 
     /** One piece: 2 s of picture in track 7, a little more of sound in track 3, which comes first. */

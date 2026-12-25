@@ -220,6 +220,23 @@ def walk_film():
     p.done()
 
 
+def walk_studio():
+    """The Studio half on clips from the phone: the emulator cannot open a screen take (no ffmpeg build for its chip)."""
+    p = Person("new user")
+    fresh()
+    s.media()
+    to_lobby(p)
+    s.new_film(p, ["beach"])
+    s.coach(p)
+    row = tools_row(p)
+    s.title(p, "My first film")
+    captions(p, row)
+    voiceover(p)
+    if s.export(p):
+        s.share(p)
+    p.done()
+
+
 def walk_photo():
     p = Person("new user")
     fresh()
@@ -326,5 +343,5 @@ def walk_photo():
 
 
 if __name__ == "__main__":
-    {"film": walk_film, "photo": walk_photo}[sys.argv[1]]()
+    {"film": walk_film, "photo": walk_photo, "studio": walk_studio}[sys.argv[1]]()
     j.finish()

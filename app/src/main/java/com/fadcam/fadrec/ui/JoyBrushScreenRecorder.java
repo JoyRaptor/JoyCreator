@@ -67,6 +67,18 @@ public final class JoyBrushScreenRecorder implements JbScreenRecorder.Host {
                 .setAction(Constants.INTENT_ACTION_STOP_SCREEN_RECORDING));
     }
 
+    @Override
+    public void pause(@NonNull Context context) {
+        context.startService(new Intent(context, ScreenRecordingService.class)
+                .setAction(Constants.INTENT_ACTION_PAUSE_SCREEN_RECORDING));
+    }
+
+    @Override
+    public void resume(@NonNull Context context) {
+        context.startService(new Intent(context, ScreenRecordingService.class)
+                .setAction(Constants.INTENT_ACTION_RESUME_SCREEN_RECORDING));
+    }
+
     @NonNull
     @Override
     public AutoCloseable watch(@NonNull Context context, @NonNull Runnable onChange) {

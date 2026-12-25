@@ -25,6 +25,10 @@ object JbScreenRecorder {
 
         fun stop(context: Context)
 
+        /** DAY-11: the same video goes on after [resume]. */
+        fun pause(context: Context) {}
+        fun resume(context: Context) {}
+
         /** [onChange] runs on the main thread whenever a recording starts, pauses, resumes or stops, until closed. */
         fun watch(context: Context, onChange: Runnable): AutoCloseable
     }
@@ -43,6 +47,10 @@ object JbScreenRecorder {
     fun start(context: Context, withSound: Boolean) { try { host?.start(context, withSound) } catch (_: RuntimeException) { } }
 
     fun stop(context: Context) { try { host?.stop(context) } catch (_: RuntimeException) { } }
+
+    fun pause(context: Context) { try { host?.pause(context) } catch (_: RuntimeException) { } }
+
+    fun resume(context: Context) { try { host?.resume(context) } catch (_: RuntimeException) { } }
 
     fun watch(context: Context, onChange: Runnable): AutoCloseable =
         try { host?.watch(context, onChange) } catch (_: RuntimeException) { null } ?: AutoCloseable { }

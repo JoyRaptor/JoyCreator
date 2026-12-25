@@ -26,7 +26,7 @@ def used_by():
     """The place each look has for its picture."""
     out = {}
     for l in sh("cd %s/Supplies/Looks && grep -o '\"photo\": *\"[^\"]*\"' *.text.json" % F, 60).splitlines():
-        if ":" in l:
+        if '"photo"' in l:       # (a look being written this moment is not there: grep says so)
             n, rest = l.split(":", 1)
             out[n] = json.loads("{" + rest + "}")["photo"]
     return out

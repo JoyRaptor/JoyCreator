@@ -26,6 +26,7 @@ def face():
         sh("settings put system user_rotation 0")
         time.sleep(1.5)
         j.turn(1)
+    j.size_now = j.size()       # a card over another app keeps that app's way up
 
 
 def shots(name):
@@ -73,7 +74,7 @@ def reach(what, *words):
                 check(True, "%s: '%s' can be reached%s" % (what, x.strip("="), " (%d scrolls)" % i if i else ""))
                 return n
         if i < 8:
-            j.swipe(w // 2, int(hh * .72), w // 2, int(hh * .32), 500)
+            j.swipe(w // 2, int(hh * (.6 if SIDE else .72)), w // 2, int(hh * (.25 if SIDE else .32)), 500)
             time.sleep(1)
     shots(what + " not reached")
     check(False, "%s: none of %s can be reached; on the screen: %s" % (what, words, h.words()[:260]))
@@ -203,6 +204,7 @@ if __name__ == "__main__":
         sh("am force-stop %s; am start -n %s/com.fadcam.MainActivity" % (j.PKG, j.PKG))
         time.sleep(9)
         a.pages("lobby", 2)
+        check(bool(find("Start one")) or not find("Start new project"), "lobby: scrolling on it opens nothing")
         reach("lobby", "Open the library")
         for part in (library, share, rest, first_run):
             try:

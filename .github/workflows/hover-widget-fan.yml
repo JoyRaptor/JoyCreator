@@ -27,6 +27,11 @@ on:
 permissions:
   contents: read
 
+# 12-25: of several pushes that still wait, only the newest runs (its tree holds the others); one that runs is left to finish.
+concurrency:
+  group: hover-widget-fan-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   contract:
     uses: ./.github/workflows/avatar-emulator.yml

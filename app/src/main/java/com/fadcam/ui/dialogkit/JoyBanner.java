@@ -59,6 +59,8 @@ public final class JoyBanner {
     private static final float PILL_H = 36f;
     /** Letters this much larger than usual: a button goes under the message, and the card may be wider. */
     private static final float LARGE = 1.3f;
+    /** The most of the screen's height a message and its buttons take: what is being worked on stays in sight. A longer one ends in an ellipsis. */
+    private static final float MOST = .5f;
     /** Its round-over, dp: a full pill up to 48 tall; a taller one (words on two lines) keeps its letters off the corners. */
     private static final float PILL_ROUND = 24f;
 
@@ -116,6 +118,8 @@ public final class JoyBanner {
         card.setRadius(24f);
         LinearLayout row = card.content();
         final float letters = a.getResources().getConfiguration().fontScale;
+        final int most = Math.round(a.getResources().getDisplayMetrics().heightPixels * MOST);
+        final int inRow = most - Math.round(16 * d);                      // (the row's own 8 dp above and below)
         BannerParts.Column whole = null;
         if (first != null) {
             row.setClipChildren(false);
@@ -144,6 +148,7 @@ public final class JoyBanner {
         }
         BannerParts.Words t = new BannerParts.Words(a);
         t.setText(words);
+        t.most = inRow;
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
@@ -161,6 +166,7 @@ public final class JoyBanner {
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             whole.share(t, pills, Math.round(16 * d));
+            whole.limit = most;
         } else if (!below) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
@@ -173,6 +179,7 @@ public final class JoyBanner {
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
             col.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             col.share(t, pills, 0);
+            col.limit = inRow;
             if (com.fadcam.BuildConfig.DEBUG) {
                 // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
                 pills.postDelayed(() -> {

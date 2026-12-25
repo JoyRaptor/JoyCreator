@@ -1,6 +1,8 @@
 import com.fadcam.ui.faditor.sprite.ClipPlayback;
 import com.fadcam.ui.faditor.sprite.OnionAnchor;
 import com.fadcam.ui.faditor.sprite.SpriteSheet;
+import com.fadcam.ui.faditor.sprite.UndoFile;
+import com.fadcam.ui.faditor.sprite.UndoFileTestDoor;
 import com.fadcam.ui.faditor.sprite.UndoStore;
 import com.google.gson.JsonObject;
 
@@ -83,6 +85,61 @@ public class SpriteLabPostTest {
         eq("pin changes the snapshot", before.equals(s.toJson().toString()), false);
     }
 
+    /** A phone with room for so many bytes, then none. */
+    static com.fadcam.joyfolder.WholeFile.Opener room(int bytes) {
+        return f -> new java.io.FileOutputStream(f) {
+            @Override public void write(byte[] b) throws java.io.IOException {
+                super.write(b, 0, Math.min(b.length, bytes));
+                if (b.length > bytes) throw new java.io.IOException("write failed: ENOSPC (No space left on device)");
+            }
+        };
+    }
+
+    /** The file itself: a full phone, an older version's sheet, a sheet renamed or changed while it was away. */
+    static void kept() {
+        java.io.File dir = new java.io.File("tools/jvm-harness/out-spritelab-post/kept"), f = new java.io.File(dir, "s.sprite-undo"), tmp = new java.io.File(f.getPath() + ".tmp");
+        try {
+            SpriteSheet s = SpriteSheet.create("walk", "a.png");
+            s.setGrid(4, 2);
+            String head = s.toJson().toString();
+            List<String> undo = new ArrayList<>(), none = new ArrayList<>();
+            StringBuilder pad = new StringBuilder();
+            for (int i = 0; i < 100_000; i++) pad.append('x');
+            for (int i = 0; i < 20; i++) undo.add(snap("{\"step\":" + i + ",\"p\":\"" + pad + "\"}", "loop|0|"));
+            UndoFileTestDoor.write(f, head, undo, none, room(Integer.MAX_VALUE));
+            UndoStore.Loaded l = UndoFile.read(f, head, UndoFile::sameSheet);
+            eq("written and read: every step", l == null ? -1 : l.undo.size(), 20);
+            long before = f.length();
+            boolean refused = false;
+            try { UndoFileTestDoor.write(f, head, undo, none, room(10)); } catch (java.io.IOException e) { refused = true; }
+            eq("no room at all: said to the room", refused, true);
+            eq("no room at all: the file before stays", f.length(), before);
+            eq("no room at all: no scrap is left holding the last of it", tmp.exists(), false);
+            UndoFileTestDoor.write(f, head, undo, none, room(700_000));
+            l = UndoFile.read(f, head, UndoFile::sameSheet);
+            eq("little room: the newest steps are kept", l != null && l.undo.size() >= 5 && l.undo.get(0).equals(undo.get(0)), true);
+            eq("little room: no scrap", tmp.exists(), false);
+            com.google.gson.JsonObject old = com.google.gson.JsonParser.parseString(head).getAsJsonObject();
+            old.remove("spriteSchemaVersion");
+            old.remove("fps");
+            UndoFileTestDoor.write(f, old.toString(), undo.subList(0, 3), none, room(Integer.MAX_VALUE));
+            String now = SpriteSheet.fromJson(old).toJson().toString();
+            eq("(an older version wrote it otherwise)", now.equals(old.toString()), false);
+            l = UndoFile.read(f, now, UndoFile::sameSheet);
+            eq("kept by an older version: still there", l == null ? -1 : l.undo.size(), 3);
+            s.setName("run");
+            UndoFileTestDoor.write(f, head, undo.subList(0, 3), none, room(Integer.MAX_VALUE));
+            l = UndoFile.read(f, s.toJson().toString(), UndoFile::sameSheet);
+            eq("renamed somewhere else: still there", l == null ? -1 : l.undo.size(), 3);
+            s.setGrid(5, 2);
+            eq("cut otherwise somewhere else: dropped", UndoFile.read(f, s.toJson().toString(), UndoFile::sameSheet) == null, true);
+            UndoFileTestDoor.write(f, head, none, none, room(10));
+            eq("no steps: no file", f.exists(), false);
+        } catch (Exception e) {
+            eq("the kept file: " + e, false, true);
+        }
+    }
+
     static String snap(String sheetJson, String roll) { return sheetJson + '\0' + roll; }
 
     static void p061() {
@@ -106,9 +163,13 @@ public class SpriteLabPostTest {
         eq("changed sheet drops history", UndoStore.decode(text, head + " ") == null, true);
         // Damaged files are no history, never an exception.
         eq("truncated file", UndoStore.decode(text.substring(0, text.length() / 2), head) == null, true);
+        int taken = 0;
+        for (int cut = 0; cut < text.length(); cut++) if (UndoStore.decode(text.substring(0, cut), head) != null) taken++;
+        eq("cut anywhere, inside the last step too: no history (cuts taken for whole)", taken, 0);
         eq("garbage", UndoStore.decode("hello", head) == null, true);
         eq("empty", UndoStore.decode("", head) == null, true);
         eq("null", UndoStore.decode(null, head) == null, true);
+        kept();
         // An empty history is legal and reads back empty.
         UndoStore.Loaded none = UndoStore.decode(UndoStore.encode(head, new ArrayList<>(), new ArrayList<>()), head);
         eq("empty history round trip", none != null && none.undo.isEmpty() && none.redo.isEmpty(), true);

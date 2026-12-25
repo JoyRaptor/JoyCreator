@@ -3,10 +3,12 @@ package cc.joycreator.avatar.file;
 import cc.joycreator.avatar.perform.B64;
 
 import com.fadcam.joyfolder.ReadableNames;
+import com.fadcam.joyfolder.WholeFile;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -66,6 +68,14 @@ public final class CharacterShare {
                 inlined++;
             }
         }
+        JSONObject take = out.optJSONObject("take"), voice = take == null ? null : take.optJSONObject("voice");
+        String wav = voice == null ? "" : voice.optString("wav", "");
+        if (!wav.isEmpty() && !wav.startsWith("data:")) {          // a take's voice kept beside the file: silent on the other phone without it
+            byte[] b = beside == null ? null : beside.read(wav);
+            if (b == null || b.length == 0) throw new IOException("the take's voice is empty or missing");
+            voice.put("wav", "data:audio/wav;base64," + B64.encode(b));
+            inlined++;
+        }
         List<FormatCheck.Problem> bad = FormatCheck.check(out);
         if (!bad.isEmpty()) throw new JSONException("not shareable: " + bad.get(0));
         String name = out.optString("name", "");
@@ -90,6 +100,39 @@ public final class CharacterShare {
             throw new IllegalStateException(e);
         }
         return d;
+    }
+
+    /** How long a copy that was sent is kept for the app that got it. */
+    static final long KEEP_MS = 24L * 60 * 60 * 1000;
+
+    /**
+     * The packed file in {@code dir}, whole or not there at all. Copies sent more than a day ago go first: every character ever
+     * sent stayed there, pictures and all.
+     */
+    public static File put(File dir, String fileName, byte[] bytes, long now, WholeFile.Opener opener) throws IOException {
+        File[] old = dir.listFiles();
+        if (old != null) for (File f : old) if (f.isFile() && now - f.lastModified() > KEEP_MS) f.delete();
+        File out = new File(dir, fileName);
+        WholeFile.write(out, bytes, opener);
+        return out;
+    }
+
+    /** Why a file somebody sent does not open. */
+    public enum Why { NEWER, CUT, OTHER }
+
+    private static final String FAMILY = "joycreator.character/";
+
+    /** The reason, from the file's own text: made by a newer app, only part of it arrived, or not a character at all. */
+    public static Why whyNot(String text) {
+        try {
+            String f = new JSONObject(text).optString("format", "");
+            return f.startsWith(FAMILY) && Integer.parseInt(f.substring(FAMILY.length()))
+                    > Integer.parseInt(CharacterFile.CHARACTER.substring(FAMILY.length())) ? Why.NEWER : Why.OTHER;
+        } catch (JSONException e) {
+            return text.trim().startsWith("{") && text.replace("\\/", "/").contains(FAMILY) ? Why.CUT : Why.OTHER;
+        } catch (NumberFormatException e) {
+            return Why.OTHER;
+        }
     }
 
     private static String mime(String path) {

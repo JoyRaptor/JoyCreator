@@ -187,7 +187,11 @@ public final class RawFilm {
             }
         }
 
-        @Override public void seek(long position, long timeUs) { film.seek(position, timeUs); }
+        @Override
+        public void seek(long position, long timeUs) {
+            FLog.d(TAG, "seek() called: position=" + position + ", timeUs=" + timeUs);   // the emulator's walk reads this
+            film.seek(position, timeUs);
+        }
 
         @Override public void release() { film.release(); }
     }

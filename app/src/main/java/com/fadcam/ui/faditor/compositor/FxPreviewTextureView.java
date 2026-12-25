@@ -1503,7 +1503,7 @@ public class FxPreviewTextureView extends TextureView
     /** GL thread: this draw builds the trails up ({@link FxHistory#settle}). */
     private boolean settlingTrails;
     private final Runnable settleTrails = () -> {
-        if (previewPlaying) return;
+        if (this.previewPlaying) return;
         settlingTrails = true;
         try {
             drawFrame();

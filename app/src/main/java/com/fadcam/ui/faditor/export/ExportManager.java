@@ -7109,6 +7109,7 @@ public class ExportManager {
 
     private void readSoundLayers(@NonNull Timeline timeline) {
         com.fadcam.ui.faditor.audio.StepBack.apply(timeline);   // W1-P014: music steps back where the project knows of talk
+        com.fadcam.ui.faditor.model.SoundHandOver.apply(timeline);   // the cross-fade pills between the sound lanes
         soundLayers = com.fadcam.ui.faditor.audio.bus.SoundLayers.over(timeline, null);
         filmStartMs.clear();
         if (soundLayers.isEmpty()) return;

@@ -173,10 +173,18 @@ SpriteLab: grid, names, animations, sequences.
 - [x] "Undo that" over the person's own change names it and asks (`UndoAsk`, `WhoseStep`), in Studio, MusicScape, TitleScreen,
   Avatar Studio, Story Board and the player. The player's jump lands on the moment he names.
 - Tests: `run-joybot-bench.sh --effects`, `run-joybot-undoask.sh`; on the emulator `JoybotUndoRoomsTest`, `JoybotPlayerTest`,
-  `JoybotSoundToolsTest`. Not heard by a person, and not tried with a live AI. The clean-up itself runs only on a phone's processor: queued for the Note 9 (`1507-jb-ears-note9`).
+  `JoybotSoundToolsTest`. Not heard by a person, and not tried with a live AI. The clean-up itself runs only on a phone's processor: it passed on the Note 9 (`1507-jb-ears-note9`, 12-24).
 - **Points, a proposal for the project lead** (nothing is in the ship countdown): 95 were found, these two were 10, **85 are
   left**; room by room in [REACH_PER_ROOM](../joybot/REACH_PER_ROOM_20261224.md).
-- Seen on the way, not touched: the Studio's own cross-fade pill is drawn but not heard; its Beats marks are not saved with
-  the project; its Align button seems to move the sound the wrong way (`offsetMs` is added, the aligner's own tests say
-  subtract); keys on a film clip's sound effect look written on the timeline's clock while the player reads the clip's own, so
-  they are off for clips that don't begin at 0; the Story Board has no redo.
+- [x] Seen on the way, mended the same day:
+  - **Align** moved the sound the wrong way: one sum for the button and for Joybot (`waveform/LineUp`), a lane of its own when
+    the two overlap, one Undo; a start before the film is refused in words.
+  - **The cross-fade pill** is heard, in the preview and in the film, from one curve that also draws the shading (`SoundHandOver`).
+  - **Beat marks** are saved with the project; older projects open as before. Find beats and Clear beats are one Undo each.
+  - **Keys of a sound effect on a film clip** are set on the clip's own clock (`SoundClock`). Keys saved at the wrong time by
+    an earlier version are not moved: they can't be told from a trimmed clip's.
+  - **The Story Board has a Redo** (`StoryBoardSteps`), offered after an Undo, and `storyboard_undo redo`. It is let go when
+    something else was put on the board meanwhile.
+  - Tests: `run-align.sh`, `run-xfade.sh`, `run-audioid.sh`, the bench's `--effects`, `tools/joyfolder-tests`; on the emulator
+    `StudioSoundHeardTest` (two tones under a pill, measured in the preview and in the exported sound; the Align and Find beats
+    buttons) and `JoybotUndoRoomsTest`. Not heard by a person yet.

@@ -68,6 +68,17 @@ class GuideHistoryTest {
         assertEquals(5, n)
     }
 
+    @Test fun itSaysWhatIsNextWithoutMoving() {
+        val h = GuideHistory()
+        assertFalse(h.nextIsGuide(false)); assertFalse(h.nextIsGuide(true))
+        h.noteGuide(at(1.0), at(2.0)); h.noteCanvasStep()
+        assertFalse(h.nextIsGuide(false))
+        h.undo(true)
+        assertTrue(h.nextIsGuide(false)); assertFalse(h.nextIsGuide(true))
+        h.undo(true)
+        assertTrue(h.nextIsGuide(true)); assertTrue(h.nextIsGuide(true)); assertFalse(h.nextIsGuide(false))
+    }
+
     @Test fun clearForgetsEverything() {
         val h = GuideHistory()
         h.noteGuide(at(1.0), at(2.0)); h.clear()

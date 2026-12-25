@@ -136,7 +136,6 @@
     <string name="studio_beats_none_detected">还没有检测到节拍</string>
     <string name="studio_beats_found_toast">找到 %1$d 个节拍，速度 %2$.1f BPM</string>
     <string name="studio_align_no_match">没找到匹配：这些片段毫无共同点（置信度 %1$s）</string>
-    <string name="studio_align_done">已对齐：移动了 %1$s 秒（置信度 %2$s）</string>
     <string name="studio_silence_none">这个灵敏度下没有空隙</string>
     <string name="studio_silence_summary">%1$d 处空隙：会裁掉 %2$.1f 秒</string>
     <string name="studio_slide_prompt_copied">提示词已复制：发给任意 AI 聊天机器人，再把它写出的 HTML 粘贴回来</string>

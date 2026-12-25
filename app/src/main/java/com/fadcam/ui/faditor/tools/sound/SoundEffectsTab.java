@@ -90,6 +90,17 @@ public final class SoundEffectsTab {
 
     private SoundEffectsTab() {}
 
+    /** The clock the cards' keys are set on: the sound's own, which the preview and the film read them on. */
+    @NonNull
+    static CardKeys.Time clock(@NonNull AudioParams clip, @NonNull Host host, @NonNull java.util.List<Runnable> ticks) {
+        return new CardKeys.Time() {
+            @Override public long now() { return host.playheadMs() - host.soundFromMs(clip); }
+            @Override public void go(long clipMs) { host.seekTo(host.soundFromMs(clip) + clipMs); }
+            @Override public long lengthMs() { return clip.getTrimmedDurationMs(); }
+            @Override public void follow(@NonNull Runnable r) { ticks.add(r); }
+        };
+    }
+
     @NonNull
     public static View build(@NonNull Context ctx, @NonNull AudioParams clip, @NonNull Host host) {
         // A video clip or picture-in-picture has the same cards, voice clean-up and clean-up copies (AUD-1c);
@@ -102,12 +113,7 @@ public final class SoundEffectsTab {
         final Runnable[] fill = new Runnable[1];
         final String[] shown = {""};
         final java.util.List<Runnable> ticks = new java.util.ArrayList<>();
-        final CardKeys.Time time = new CardKeys.Time() {
-            @Override public long now() { return host.playheadMs() - clip.getOffsetMs(); }
-            @Override public void go(long clipMs) { host.seekTo(clip.getOffsetMs() + clipMs); }
-            @Override public long lengthMs() { return clip.getTrimmedDurationMs(); }
-            @Override public void follow(@NonNull Runnable r) { ticks.add(r); }
-        };
+        final CardKeys.Time time = clock(clip, host, ticks);
         // VOX-3b: leaving the Effects tab (or the drawer) ends a preview: it stops playing and its files go
         root.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@NonNull View v) { }

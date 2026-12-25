@@ -137,7 +137,6 @@
     <string name="studio_beats_none_detected">Aún no se detectaron pulsos</string>
     <string name="studio_beats_found_toast">Se encontraron %1$d pulsos a %2$.1f BPM</string>
     <string name="studio_align_no_match">No se encontró coincidencia — los clips no comparten nada (confianza %1$s)</string>
-    <string name="studio_align_done">Alineado: se movió %1$ss (confianza %2$s)</string>
     <string name="studio_silence_none">No hay pausas con esta sensibilidad</string>
     <string name="studio_silence_summary">%1$d pausas — se recortarían %2$.1fs</string>
     <string name="studio_slide_prompt_copied">Instrucción copiada — envíala a cualquier chatbot de AI y pega de vuelta el HTML que escriba</string>

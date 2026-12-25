@@ -13773,7 +13773,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return (p != null && p.isReady()) ? p : null;
     }
 
+    /** After any edit: a pill, a sound or a lane may have moved, so what each sound does under the pills may be another. */
+    private void hearHandOvers() {
+        if (project == null) return;
+        List<AudioClip> other = com.fadcam.ui.faditor.model.SoundHandOver.apply(project.getTimeline());
+        if (other.isEmpty()) return;
+        List<AudioClip> all = project.getTimeline().getAudioClips();
+        for (AudioClip c : other) {
+            int i = all.indexOf(c);
+            if (i >= 0 && i < audioPlayers.size() && audioPlayers.get(i) != null) audioPlayers.get(i).refresh();
+        }
+    }
+
     private void prepareAudioPlayer() {
+        if (project != null) com.fadcam.ui.faditor.model.SoundHandOver.apply(project.getTimeline());
         if (project != null) com.fadcam.ui.faditor.audio.fx.CleanPatchProcessor.home = new java.io.File(
                 projectStorage.projectDir(project.getId()), com.fadcam.ui.faditor.audio.BakedAudioCache.BAKE_DIR);
         releaseAudioPlayer();
@@ -37716,6 +37729,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             host = new com.fadcam.ui.faditor.tools.sound.SoundEffectsTab.Host() {
                 private com.fadcam.ui.faditor.audio.BakedAudioCache cache;
                 @Override public void refreshCards() { refreshClipSoundCards(clip); }
+                @Override public long soundFromMs(@NonNull com.fadcam.ui.faditor.model.AudioParams of) {
+                    return com.fadcam.ui.faditor.model.SoundClock.startOf(project.getTimeline(), of == clip ? clip : synth);
+                }
                 @Override public void runStudioVoice() { applyStudioVoice(clip, this); }
                 @Override public void onCleanSoundChanged() {
                     // AUD-1c: a PiP's players rebind on their next tick (they compare the clean copy they hold);
@@ -55976,6 +55992,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .setView(root)
                 .setPositiveButton(R.string.studio_ui_find_beats, (d,w) -> {
                     float sens = sensSlider.getValue();
+                    final long[] oldBeats = editorTimeline.getBeatMarkers();
+                    final float oldBpm = editorTimeline.getLastDetectedBpm();
                     boolean ok = editorTimeline.detectBeatsForAudioClip(clip, sens);
                     if (!ok) {
                         JoyToast.warn(this, R.string.studio_toast_waveform_not_ready_try_again_after, android.widget.Toast.LENGTH_SHORT).show();
@@ -55983,6 +56001,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                     long[] newBeats = editorTimeline.getBeatMarkers();
                     float newBpm = editorTimeline.getLastDetectedBpm();
+                    keepBeats("Find beats", oldBeats, oldBpm);
                     if (newBeats.length == 0) {
                         JoyToast.warn(this, R.string.studio_toast_no_beats_found_try_different_sensitivity, android.widget.Toast.LENGTH_SHORT).show();
                     } else {
@@ -55992,12 +56011,26 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) editorTimeline.invalidate();
                 })
                 .setNegativeButton(R.string.studio_ui_clear_beats, (d,w) -> {
-                    editorTimeline.setBeatMarkers(null);
+                    final long[] oldBeats = editorTimeline.getBeatMarkers();
+                    final float oldBpm = editorTimeline.getLastDetectedBpm();
+                    editorTimeline.setBeatMarkers(null, 0f);
+                    keepBeats("Clear beats", oldBeats, oldBpm);
                     JoyToast.done(this, R.string.studio_toast_beats_cleared, android.widget.Toast.LENGTH_SHORT).show();
                     if (editorTimeline != null) editorTimeline.invalidate();
                 })
                 .setNeutralButton(R.string.studio_ui_close, null)
                 .show();
+    }
+
+    /** The beats are the project's: kept in it, and one Undo for the press that changed them. */
+    private void keepBeats(@NonNull String step, @NonNull long[] before, float beforeBpm) {
+        final long[] after = editorTimeline.getBeatMarkers();
+        final float afterBpm = editorTimeline.getLastDetectedBpm();
+        if (java.util.Arrays.equals(before, after) && beforeBpm == afterBpm) return;
+        undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(step,
+                () -> { editorTimeline.setBeatMarkers(after, afterBpm); scheduleAutoSave(); },
+                () -> { editorTimeline.setBeatMarkers(before, beforeBpm); scheduleAutoSave(); }));
+        scheduleAutoSave();
     }
 
     // ── D7: Clap sync door ──
@@ -56081,33 +56114,46 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                             JoyToast.warn(this, getString(R.string.studio_align_no_match, String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_LONG).show();
                             return;
                         }
-                        long before = target.getOffsetMs();
-                        long after = before + PreviewClock.editorSpanRound(target.getSpeed(), res.offsetMs);   // source lag on the timeline
-                        target.setOffsetMs(after);
+                        long to = com.fadcam.ui.faditor.waveform.LineUp.startFor(ref, env1.sourceStartMs, target, env2.sourceStartMs, res.offsetMs);
+                        if (to < 0) {
+                            JoyToast.warn(this, getString(R.string.studio_align_before_film, alignSeconds(-to)), android.widget.Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        long by = to - target.getOffsetMs();
+                        if (by == 0) {
+                            JoyToast.done(this, R.string.studio_align_already, android.widget.Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        final Timeline timeline = project.getTimeline();
+                        final com.fadcam.ui.faditor.model.SoundPlaces before = com.fadcam.ui.faditor.model.SoundPlaces.of(timeline);
+                        target.setOffsetMs(to);
+                        timeline.enforceNoOverlapAudioLanes();   // both are heard at once now, so they need a lane each
+                        final com.fadcam.ui.faditor.model.SoundPlaces after = com.fadcam.ui.faditor.model.SoundPlaces.of(timeline);
                         undoManager.recordAction(new com.fadcam.ui.faditor.undo.EditActions.LambdaAction(
                                 "Align clips",
-                                () -> {
-                                    target.setOffsetMs(after);
-                                    syncTimelineOverlays();
-                                    if (editorTimeline != null) editorTimeline.invalidate();
-                                    scheduleAutoSave();
-                                },
-                                () -> {
-                                    target.setOffsetMs(before);
-                                    syncTimelineOverlays();
-                                    if (editorTimeline != null) editorTimeline.invalidate();
-                                    scheduleAutoSave();
-                                }));
-                        syncTimelineOverlays();
-                        if (editorTimeline != null) editorTimeline.invalidate();
-                        scheduleAutoSave();
-                        JoyToast.done(this, getString(R.string.studio_align_done, String.valueOf(res.offsetMs/1000.0), String.format(java.util.Locale.US, "%.2f", res.confidence)), android.widget.Toast.LENGTH_SHORT).show();
+                                () -> { after.putBack(); afterSoundsMoved(); },
+                                () -> { before.putBack(); afterSoundsMoved(); }));
+                        afterSoundsMoved();
+                        JoyToast.done(this, getString(by < 0 ? R.string.studio_align_done_earlier : R.string.studio_align_done_later, alignSeconds(Math.abs(by))), android.widget.Toast.LENGTH_SHORT).show();
                     } catch (Exception e) {
                         JoyToast.error(this, cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(getString(R.string.studio_fmt_align_failed_1_s, e.getMessage())), android.widget.Toast.LENGTH_LONG).show();
                     }
                 })
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .show();
+    }
+
+    @NonNull
+    private static String alignSeconds(long ms) {
+        return String.format(java.util.Locale.US, "%.2f", ms / 1000.0);
+    }
+
+    /** Sounds stand somewhere else now: draw them there, play them there, keep it. */
+    private void afterSoundsMoved() {   // Align records the undo step
+        syncTimelineOverlays();
+        if (editorTimeline != null) editorTimeline.invalidate();
+        prepareAudioPlayer();
+        scheduleAutoSave();
     }
 
     // ── Gap-detection live preview (JoyRaptor 2026-07-16: settings feel untrustworthy
@@ -56637,6 +56683,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project != null) com.fadcam.ui.faditor.motion.MotionLayers.resolve(project.getTimeline());
         swingOnIntoAddedTime();
         stepBack.edited();   // W1-P014: who talks when may be another now
+        hearHandOvers();
         pokeRestFrame();   // STU-7 §K.3: every edit takes the frame at rest away
         // STU-8 A-1: every edit ends here (374 call sites), so this is where the picture is told that something
         // changed. Until 12-15 each edit site had to ask for the redraw itself and most never did: a mask, a

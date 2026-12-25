@@ -174,7 +174,16 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
         if (fadeInMs > 0 || fadeOutMs > 0) {
             g *= com.fadcam.ui.faditor.model.FadeRamp.factorAt(fadeInMs, fadeOutMs, fadeDurMs, clipMs);
         }
-        return g;
+        com.fadcam.ui.faditor.model.SoundHandOver h = handOver;
+        return h == null ? g : g * h.at(clipMs);
+    }
+
+    /** The cross-fade pills over this sound's lane, on the clip's own clock like the curve; null = none. */
+    @androidx.annotation.Nullable private volatile com.fadcam.ui.faditor.model.SoundHandOver handOver;
+
+    /** Read from the project, for the preview and the film alike; any thread, heard at once. */
+    public void setHandOver(@androidx.annotation.NonNull com.fadcam.ui.faditor.model.AudioParams clip) {
+        handOver = clip instanceof com.fadcam.ui.faditor.model.AudioClip ? ((com.fadcam.ui.faditor.model.AudioClip) clip).getHandOver() : null;
     }
 
     /** Fade handles on the clip's own clock (0 = none); see {@link #setFade}. */
@@ -281,7 +290,7 @@ public class VolumeAudioProcessor extends BaseAudioProcessor {
             streamOriginMs = (us == C.TIME_UNSET || us < 0) ? 0L : us / 1000L;
         }
 
-        boolean enveloped = kfTimes != null || fadeInMs > 0 || fadeOutMs > 0;
+        boolean enveloped = kfTimes != null || fadeInMs > 0 || fadeOutMs > 0 || handOver != null;
         int ch = Math.max(1, channelCount);
         int channelIdx = 0;
 

@@ -77,6 +77,8 @@ public final class AudioDrawerTabs {
     /** Everything the tabs need back from the editor. */
     public interface Host {
         long playheadMs();
+        /** Where on the timeline this sound's own clock starts. A film clip does not know it itself: its host has to say. */
+        default long soundFromMs(@NonNull AudioParams clip) { return clip.getOffsetMs(); }
         /** Jump the timeline playhead — the envelope diamond's ‹ › key navigation. */
         void seekTo(long timelineMs);
         /** A value/keyframe changed — repaint preview + timeline and schedule a save. */

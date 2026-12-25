@@ -13,6 +13,7 @@ import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.BookmarkStore;
 import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.tools.sound.KeyClockDoor;
 import com.google.gson.JsonObject;
 
 import java.io.File;
@@ -179,6 +180,12 @@ public final class EffectsE2E {
         s = clip(p, "c-city").getAudioFx();
         check("keys on a film clip's echo sit on that clip's own clock", s.get(0).keyTimes().equals(Arrays.asList(11000 - from, 13000 - from)) && s.get(0).getAt("mix", 13000 - from) == 1, s.get(0).keyTimes() + " from " + from);
         check("keys on a sound: one Undo", t.undone(), diff(t));
+        // and by hand: the Effects tab sets a key at the playhead on the same clock, and goes back to it
+        Timeline film = tl(p);
+        long[] hand = KeyClockDoor.at(film, clip(p, "c-city"), 11000);
+        check("by hand: a key set at 11 s on a clip that starts at " + from + " ms", hand[0] == 11000 - from && hand[1] == 11000, Arrays.toString(hand));
+        hand = KeyClockDoor.at(film, sound(p, "a-music"), 21000);
+        check("by hand: on a sound lane as before", hand[0] == 21000 - sound(p, "a-music").getOffsetMs() && hand[1] == 21000, Arrays.toString(hand));
         p = TroubleE2E.project();
         refused("a setting that can't move", TroubleE2E.run(p, "x", TroubleE2E.call("change_effect", "{\"item\":\"music\",\"effect\":\"echo\",\"numbers\":\"mix=1\",\"at\":1000}"),
                 TroubleE2E.text("no"), TroubleE2E.text("no")), "no effects on");

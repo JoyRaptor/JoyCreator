@@ -1084,6 +1084,24 @@ public class Timeline {
     @NonNull
     public com.fadcam.ui.faditor.audio.bus.AudioGroups getAudioGroups() { return audioGroups; }
 
+    /** The beats that were found, in timeline ms, ascending; not the person's own marks (those are bookmarks). Not to be written into. */
+    @NonNull private long[] beatMarks = new long[0];
+    private float beatBpm;
+
+    @NonNull
+    public long[] getBeatMarks() { return beatMarks; }
+
+    /** The tempo that was found with them, 0 = none. For show only. */
+    public float getBeatBpm() { return beatBpm; }
+
+    /** Null or empty clears them. */
+    public void setBeatMarks(@androidx.annotation.Nullable long[] ms, float bpm) {
+        long[] own = ms == null ? new long[0] : ms.clone();
+        java.util.Arrays.sort(own);
+        beatMarks = own;
+        beatBpm = own.length == 0 ? 0f : bpm;
+    }
+
     public void addAudioCrossfade(@NonNull AudioCrossfade x) { audioCrossfades.add(x); }
 
     public boolean removeAudioCrossfadeById(@NonNull String id) {

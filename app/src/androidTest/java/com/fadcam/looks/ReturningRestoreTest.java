@@ -25,10 +25,31 @@ public final class ReturningRestoreTest {
 
     private final Look look = new Look("returning-restore");
 
+    private static boolean near(int c, int r, int g, int b) {
+        return Math.abs(android.graphics.Color.red(c) - r) < 25 && Math.abs(android.graphics.Color.green(c) - g) < 25
+                && Math.abs(android.graphics.Color.blue(c) - b) < 25;
+    }
+
     @Test
     public void takeOffTheWalksPicture() {
         look.step("remove-the-test-picture", () -> {
             ProjectStorage storage = new ProjectStorage(Look.app());
+            File json = new File(storage.projectDir(PROJECT), ProjectStorage.PROJECT_FILE);
+            if (!json.isFile()) throw new AssertionError("no project file");
+            // the walk's last save was 00:55:05 on the phone; anything later is someone's edit: hands off
+            java.util.Calendar walk = java.util.Calendar.getInstance();
+            walk.set(2026, java.util.Calendar.DECEMBER, 25, 0, 55, 10);
+            look.info("project file written " + new java.util.Date(json.lastModified()));
+            if (json.lastModified() > walk.getTimeInMillis()) {
+                throw new AssertionError("the project was edited after the walk; nothing changed");
+            }
+            byte[] was = java.nio.file.Files.readAllBytes(json.toPath());
+            File keep = new File(Look.app().getFilesDir(), "TEST-restore-before-" + PROJECT + ".json");
+            java.nio.file.Files.write(keep.toPath(), was);
+            java.nio.file.Files.write(new File(look.dir, "before.json").toPath(), was);
+            if (!java.util.Arrays.equals(was, java.nio.file.Files.readAllBytes(keep.toPath()))) {
+                throw new AssertionError("the copy does not match; nothing changed");
+            }
             FaditorProject p = storage.load(PROJECT);
             if (p == null) throw new AssertionError("the project did not load");
             Timeline t = p.getTimeline();
@@ -42,6 +63,13 @@ public final class ReturningRestoreTest {
                 look.info("the test picture is not in the project; nothing changed");
                 return;
             }
+            File copy = new File(android.net.Uri.parse(String.valueOf(ours.getImageUri())).getPath());
+            android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(copy.getPath());
+            // the walk's picture: a yellow disc in the middle of a blue field
+            if (b == null || !near(b.getPixel(b.getWidth() / 2, b.getHeight() / 2), 250, 200, 40)
+                    || !near(b.getPixel(4, 4), 20, 110, 190)) {
+                throw new AssertionError("that picture is not the walk's test image; nothing changed");
+            }
             String lane = ours.getLayerId();
             t.removeTextOverlay(ours);
             boolean shared = false;
@@ -52,8 +80,13 @@ public final class ReturningRestoreTest {
                 t.setTrackFlags(lane, null);
             }
             if (!storage.save(p)) throw new AssertionError("the project did not save");
-            File copy = new File(android.net.Uri.parse(String.valueOf(ours.getImageUri())).getPath());
             if (copy.getName().equals(COPY) && copy.exists()) look.info("copied picture deleted: " + copy.delete());
+            try {
+                java.nio.file.Files.write(new File(look.dir, "after.json").toPath(),
+                        java.nio.file.Files.readAllBytes(json.toPath()));
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
             FaditorProject again = storage.load(PROJECT);
             look.info("after: overlays " + again.getTimeline().getTextOverlays().size()
                     + ", lanes " + again.getTimeline().getExtraLayerTracks().size()

@@ -245,6 +245,11 @@ public final class SafeFetchTest {
         // Android reads 0x7f000001 as 127.0.0.1 where this computer does not: the lookup is played
         SafeFetch hex = new SafeFetch(() -> true, n -> Arrays.asList(InetAddress.getByName("127.0.0.1")), s.socket.getLocalPort());
         check("home, asked: 0x7f000001", "HOME", String.valueOf(hex.get(new Ask("http://0x7f000001:" + op + "/")).refused));
+        // The lookup's own check, alone: the connection's check would let this one address and port through
+        s.asked.clear();
+        SafeFetch named = new SafeFetch(() -> true, n -> Arrays.asList(InetAddress.getByName("127.0.0.1")), s.socket.getLocalPort());
+        check("a name that leads to the test's own server", "HOME", String.valueOf(named.get(new Ask("http://looks.example.com:" + s.socket.getLocalPort() + "/page")).refused));
+        check("and it was refused at the lookup, not asked", 0, s.asked.size());
         check("the other server was never reached", 0, other.asked.size());
         check("without a test's opening, the test's own server is home too", "HOME", String.valueOf(get(new Ask(s.at("/page")), null).refused));
 

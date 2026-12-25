@@ -11055,10 +11055,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * the slider let go of. Its changes were only written down on closing, so Undo took back an older edit instead.
      */
     private void settleOpenDrawers() {
-        if (compSession != null && compSession.changed()) {
-            letGoOf(objectDrawer);
-            compSession.settle();
-        }
+        if (objectDrawer != null && objectDrawer.isShowing()) letGoOf(objectDrawer);   // a slider still held writes its step now
+        if (compSession != null && compSession.changed()) compSession.settle();
         settleTextSession();
         settleOpacitySession();
     }
@@ -30181,13 +30179,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         swatch.setBackground(bg);
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(swatch, label);   // named (drawer audit 2026-09-24, C4)
         // LIVE, both ways: dragging any control in the picker re-styles the caption on the
-        // preview immediately (tweakCaptionStyle records no undo, so calling it on every tick
-        // costs nothing extra), and Cancel replays the original colour back through the same
+        // preview immediately (one Undo step in all), and Cancel replays the original colour back through the same
         // path so the caption returns to exactly what it looked like before the dialog opened.
-        swatch.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
-                this, label, get.get(), false,
-                c -> { if (c != null) { set.accept(c); bg.setColor(c); } },
-                c -> { if (c != null) { set.accept(c); bg.setColor(c); } }));
+        swatch.setOnClickListener(v -> pickCaptionColour(label, get.get(),
+                c -> { set.accept(c); bg.setColor(c); }));
         row.addView(swatch);
     }
 
@@ -30217,10 +30212,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         bg.setStroke((int)(1*d), Studio.DRAWER_LABEL);   // drawer ring (audit 2026-09-24, C3)
         swatch.setBackground(bg);
         com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.describe(swatch, label);   // named (drawer audit 2026-09-24, C4)
-        swatch.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
-                this, label, getColor.get(), false,
-                c -> { if (c != null) { setColor.accept(c); bg.setColor(c); com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(toggle, true); } },
-                c -> { if (c != null) { setColor.accept(c); bg.setColor(c); com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(toggle, true); } }));
+        swatch.setOnClickListener(v -> pickCaptionColour(label, getColor.get(),
+                c -> { setColor.accept(c); bg.setColor(c); com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.setChipOn(toggle, true); }));
         row.addView(swatch);
     }
 
@@ -30388,10 +30381,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         styleDrawerChip(colorRow, d);
         colorRow.setText(R.string.studio_caption_box_colour_opacity);
         colorRow.setTooltipText(colorRow.getContext().getString(com.fadcam.R.string.studio_caption_box_colour_opacity));
-        colorRow.setOnClickListener(v -> com.fadcam.ui.faditor.tools.ColorPickerDialog.show(
-                this, "Box", currentCaptionStyle().pillColor, false,
-                c -> { if (c != null) tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; }); },
-                c -> { if (c != null) tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; }); }));
+        colorRow.setOnClickListener(v -> pickCaptionColour("Box", currentCaptionStyle().pillColor,
+                c -> tweakCaptionStyle(st -> { st.pillColor = c; st.pill = true; })));
         root.addView(colorRow);
 
         // ── The old long-press behaviour, kept ──
@@ -30468,7 +30459,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             com.fadcam.ui.faditor.transcript.CaptionStyle cur = currentCaptionStyle();
             final com.fadcam.ui.faditor.transcript.CaptionStyle was = cur.id.equals(draftId) ? cur.copyAs(draftId, cur.label) : null;
             com.fadcam.ui.faditor.transcript.CaptionStyle working = cur.id.equals(draftId) ? cur : cur.copyAs(draftId, cur.label);
+            final com.fadcam.ui.faditor.transcript.CaptionStyle asItWas = was != null ? was : cur.copyAs(draftId, cur.label);
             mutation.accept(working);
+            if (working.drawsAs(asItWas)) return;   // the same again: no draft, no step
             com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(working);
             applyCaptionStyle(draftId);
             recordCaptionTweak(draftId, was, working);
@@ -30490,7 +30483,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final com.fadcam.ui.faditor.transcript.CaptionStyle was = cur.id.equals(draftId) ? cur.copyAs(draftId, cur.label) : null;
         com.fadcam.ui.faditor.transcript.CaptionStyle working =
                 cur.id.equals(draftId) ? cur : cur.copyAs(draftId, cur.label);
+        final com.fadcam.ui.faditor.transcript.CaptionStyle asItWas = was != null ? was : cur.copyAs(draftId, cur.label);
         mutation.accept(working);
+        if (working.drawsAs(asItWas)) return;
         com.fadcam.ui.faditor.transcript.CaptionStyleStore.put(working);
         applyCaptionStyle(draftId);
         recordCaptionTweak(draftId, was, working);
@@ -30518,7 +30513,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     @NonNull com.fadcam.ui.faditor.transcript.CaptionStyle working) {
         long now = android.os.SystemClock.uptimeMillis();
         boolean sameGesture = undoManager.getHistoryVersion() == captionTweakVersion
-                && now - captionTweakAt < CAPTION_TWEAK_GESTURE_MS;
+                && (captionColourOpen || now - captionTweakAt < CAPTION_TWEAK_GESTURE_MS);
         captionTweakAt = now;
         if (sameGesture) {
             if (captionTweakAfter != null) captionTweakAfter[0] = working.copyAs(draftId, working.label);
@@ -30538,6 +30533,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private static final long CAPTION_TWEAK_GESTURE_MS = 600;
+    /** The colour picker is open for a caption: all it does until it closes is one step. */
+    private boolean captionColourOpen;
+
+    /** A caption colour, live on the preview; Cancel gives the first one back. One Undo step for the visit, however long. */
+    private void pickCaptionColour(@NonNull String label, int now, @NonNull java.util.function.IntConsumer set) {
+        captionColourOpen = true;
+        captionTweakVersion = -1;   // not the step before it
+        float[] hsv = new float[3];
+        android.graphics.Color.colorToHSV(now, hsv);
+        final int asPicked = android.graphics.Color.HSVToColor(android.graphics.Color.alpha(now), hsv);   // what the picker makes of it untouched
+        java.util.function.Consumer<Integer> put = c -> { if (c != null) set.accept(c == asPicked ? now : c); };
+        com.fadcam.ui.faditor.tools.ColorPickerDialog.show(this, label, now, false, put::accept, put::accept,
+                null, () -> captionColourOpen = false);
+    }
 
     /** Undo/redo of a caption tweak: the draft's content back in the store and on screen. */
     private void putCaptionStyleBack(@NonNull com.fadcam.ui.faditor.transcript.CaptionStyle s) {

@@ -73,6 +73,42 @@ public final class StudioInAHurryTest {
     @Test public void sprite() throws Exception { walk("sprite", () -> invoke(a, "showSpriteDrawer", new Class<?>[]{SpriteOverlayItem.class, boolean.class}, timeline(a).getSpriteOverlays().get(0), false)); }
     @Test public void visualizer() throws Exception { walk("visualizer", () -> invoke(a, "showVisualizerObjectDrawer", new Class<?>[]{WaveformOverlayInstance.class}, timeline(a).getWaveformOverlays().get(0))); }
     @Test public void captions() throws Exception { walk("captions", () -> { film(1); invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true); }); }
+    @Test public void captionColour() throws Exception {
+        start("caption-colour");
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            onMain(() -> { film(1); invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true); });
+            Thread.sleep(1200);
+            Map<String, String> was = StudioMessyFilmTest.state(a);
+            int steps = undos();
+            View[] v = {null};
+            onMain(() -> { List<View> can = new ArrayList<>(); collect((View) get("objectDrawer"), can); for (int i = 0; i < can.size(); i++) if (named(can.get(i), i).equals("button Text")) v[0] = can.get(i); });
+            assertTrue("the colour is there", v[0] != null);
+            onMain(() -> v[0].performClick());
+            Thread.sleep(1200);
+            List<Rect> bars = new ArrayList<>();
+            bars(MotionEmu.ins().getUiAutomation().getRootInActiveWindow(), bars);
+            check("the picker has sliders", -1, bars.size() >= 2, "" + bars.size());
+            for (Rect r : bars) {
+                long down = SystemClock.uptimeMillis();
+                put(down, MotionEvent.ACTION_DOWN, r.left + r.width() * 0.5f, r.centerY());
+                for (int i = 1; i <= 8; i++) { Thread.sleep(16); put(down, MotionEvent.ACTION_MOVE, r.left + r.width() * (0.5f - i * 0.03f), r.centerY()); }
+                put(down, MotionEvent.ACTION_UP, r.left + r.width() * 0.26f, r.centerY());
+                Thread.sleep(1100);
+            }
+            shot("picker");
+            MotionEmu.ins().getUiAutomation().performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
+            Thread.sleep(900);
+            check("it changed", -1, undos() > steps, "no step");
+            judge("two colours in one visit", -1, was, steps);
+        }
+        end();
+    }
+    private static void bars(android.view.accessibility.AccessibilityNodeInfo n, List<Rect> out) {
+        if (n == null) return;
+        if ("android.widget.SeekBar".contentEquals(n.getClassName() == null ? "" : n.getClassName()) && n.isVisibleToUser()) { Rect r = new Rect(); n.getBoundsInScreen(r); out.add(r); }
+        for (int i = 0; i < n.getChildCount(); i++) bars(n.getChild(i), out);
+    }
     @Test public void picture() throws Exception { walk("picture", () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, aPicture())); }
     @Test public void document() throws Exception { walk("document", () -> invoke(a, "showDocumentDrawer", new Class<?>[]{TextOverlayItem.class}, one(o -> o.getDocObject() != null))); }
     @Test public void standIn() throws Exception { walk("stand-in", () -> invoke(a, "showProxyDrawer", new Class<?>[]{TextOverlayItem.class}, one(TextOverlayItem::isProxy))); }

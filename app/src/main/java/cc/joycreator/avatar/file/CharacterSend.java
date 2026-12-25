@@ -47,13 +47,9 @@ public final class CharacterSend {
                 JSONObject json = source.call();
                 final JoyFolder jf = path == null ? null : JoyFolderHome.open(a);
                 CharacterShare.Packed p = CharacterShare.pack(json, jf == null ? null : rel -> jf.readAll(Placement.join(dir, rel)));
-                File d = new File(a.getCacheDir(), "avatar-share");
-                d.mkdirs();
-                out = new File(d, fileName);
-                try (FileOutputStream o = new FileOutputStream(out)) {
-                    o.write(p.bytes());
-                }
-            } catch (Exception e) {
+                out = CharacterShare.put(new File(a.getCacheDir(), "avatar-share"), fileName, p.bytes(), System.currentTimeMillis(), FileOutputStream::new);
+            } catch (Exception | OutOfMemoryError e) {              // (a character with very many pictures: said, not a crash)
+                PhoneFull.note(a, e);
                 Log.w(TAG, "character not packed for sharing", e);
                 out = null;
             }
@@ -61,7 +57,7 @@ public final class CharacterSend {
             main.post(() -> {
                 if (a.isFinishing()) return;
                 if (f == null) {
-                    JoyToast.error(a, R.string.avatar_share_failed, Toast.LENGTH_LONG).show();
+                    JoyToast.error(a, PhoneFull.was() ? R.string.avatar_share_full : R.string.avatar_share_failed, Toast.LENGTH_LONG).show();
                     return;
                 }
                 try {

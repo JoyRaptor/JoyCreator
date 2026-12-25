@@ -455,7 +455,7 @@ public final class RecordingsMoveRun {
             VideoIndexRepository.getInstance(app).moved(from, to);
             SharedPreferencesManager p = SharedPreferencesManager.getInstance(app);
             if (p.getOpenedVideoUris().contains(from)) p.addOpenedVideoUri(to);
-            long at = p.getSavedPlaybackPositionMs(from);
+            long at = p.getSavedPlaybackPositionMsWithFilenameFallback(from, null);
             if (at > 0) p.setSavedPlaybackPositionMs(to, at);
         }
 

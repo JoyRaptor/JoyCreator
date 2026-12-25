@@ -114,7 +114,7 @@ def main():
             if may > files.get(rel, 0):
                 print("note: %s has only %d left: lower its count in the baseline" % (rel, files.get(rel, 0)))
     banner, hover = code_of(read(KIT + "JoyBanner.java")), code_of(read("app/src/main/java/com/fadcam/ui/faditor/util/HoverLabels.java"))
-    asks, adds = banner.find("BannerWindow.covered(a)"), banner.find("host.addView(layer")
+    asks, adds = banner.find("BannerWindow.covered(a)"), banner.find("layer.onScreen.run()")
     if asks < 0 or adds < 0 or asks > adds:
         bad.append("JoyBanner draws in the screen without asking whether a sheet lies over it (BannerWindow.covered)")
     if hover.count("JoyBanner.opening(") < 3:

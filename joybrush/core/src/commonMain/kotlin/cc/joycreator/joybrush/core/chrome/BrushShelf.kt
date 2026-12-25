@@ -30,6 +30,7 @@ object BrushShelf {
         "pen" to Kind.INKS,
         "liner" to Kind.INKS,
         "marker" to Kind.MARKERS,
+        "highlight" to Kind.MARKERS,
         "airbrush" to Kind.AIRBRUSH,
         "softair" to Kind.AIRBRUSH,
         "soft air" to Kind.AIRBRUSH,
@@ -73,6 +74,16 @@ object BrushShelf {
             else -> false
         }
     }
+
+    /**
+     * DAY-3: whether a highlighter in this colour would hide the words instead of lighting them up: near black, or a dark
+     * grey, blue or brown. [argb] as the strip holds it.
+     */
+    fun tooDarkToHighlight(p: BrushPreset, argb: Int): Boolean = p.id == HIGHLIGHTER &&
+        0.299 * ((argb shr 16) and 255) + 0.587 * ((argb shr 8) and 255) + 0.114 * (argb and 255) < 90
+
+    const val HIGHLIGHTER = "joybrush.highlighter"
+    const val HIGHLIGHTER_YELLOW: Int = 0xFFFFE600.toInt()
 
     /**
      * JBX-06: whether the canvas can paint with [p] today. A modern (Unibrush) stamp whose line is a screen-width wire is

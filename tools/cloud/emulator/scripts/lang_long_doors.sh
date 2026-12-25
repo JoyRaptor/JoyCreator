@@ -6,3 +6,6 @@ command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install 
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
 through_intro   # a new app opens its welcome instead of the rooms
 python3 "$HERE_LIB/access.py" doors 1.0 lang=en-XA
+bad=$?
+python3 "$HERE_LIB/lobby_top.py" "$OUT/001_lobby.png" || bad=1
+exit $bad

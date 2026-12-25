@@ -278,6 +278,7 @@ public final class RoomDoorActivity extends Activity {
             case "studio-new": cls = "com.fadcam.ui.faditor.FaditorEditorActivity"; break;
             case "vislab": cls = "com.fadcam.vislab.room.VisLabActivity"; break;
             case "textlab": cls = "cc.joycreator.textlab.TextLabActivity"; break;
+            case "spritelab": cls = "com.fadcam.ui.faditor.sprite.SpriteSheetEditorActivity"; break;
             case "avatar": cls = "cc.joycreator.avatar.AvatarRoomActivity"; break;
             case "joybot-chat": cls = "com.fadcam.ui.faditor.ai.ChatAssistantActivity"; break;
             case "storyboard": cls = "com.fadcam.ui.library.StoryBoardActivity"; break;

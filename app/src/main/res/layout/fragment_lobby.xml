@@ -48,8 +48,12 @@
              Full-bleed and LEFT-anchored, because the wordmark is baked into the art at its
              left edge — centring would walk it off the 18dp gutter on every other screen
              width. The row grew from 52dp to 60dp to give the art room to read.
+
+             This row and the room names keep their direction in Arabic: the lettering and the
+             names' gutter are at the left edge, and the buttons lay on the logo (12-25).
              ══════════════════════════════════════════════════════════ -->
         <FrameLayout
+            android:layoutDirection="ltr"
             android:layout_width="match_parent"
             android:layout_height="60dp"
             android:clipChildren="false"
@@ -187,6 +191,7 @@
              carousel stops looking like something you can touch. Separating them says they
              are different KINDS of thing. ────────────────────────────────── -->
         <FrameLayout
+            android:layoutDirection="ltr"
             android:layout_width="match_parent"
             android:layout_height="66dp"
             android:layout_marginTop="12dp">

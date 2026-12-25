@@ -101,6 +101,8 @@ Text at 2.0 and the largest display size together: 320 x 569 dp. Every room's ma
   lobby's names (the strip sprang back unless half a name, as wide as the screen, went by).
 - **Words that broke or ran together:** Avatar's first cards, tabs, menu and name; Story Board's title; Settings' row names.
 - **How:** `WordFit` (`bigWhileKeeping`, `wholeWords`, `capAt`), `LobbyTight`. With the usual text nothing changes.
+- **12-25, the lobby's top:** in Arabic its buttons lay on the logo, and in every language the room names faded the wrong way round
+  (dark in the middle, back at the edge). `lobby_top.py` fails on the old pictures.
 - **12-25, the sound drawer**, reached at last by a double tap: its Level slider had no width at all, only a knob, and its close
   button was nicked by the edge. Pan stands under Level and each fade has its own line there (`small_studio_drawers`, failed before).
 - **Found on the way:** opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`).

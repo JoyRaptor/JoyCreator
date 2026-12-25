@@ -8,7 +8,10 @@ import com.fadcam.ui.faditor.ai.joybot.his.AppUndo;
 
 import cc.joycreator.avatar.AvatarRoom;
 import cc.joycreator.avatar.ui.SceneHands;
+import cc.joycreator.joybrush.android.library.DrawingLayers;
+import cc.joycreator.joybrush.android.library.DrawingLibrary;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -189,6 +192,15 @@ final class AvatarMoreActions {
                     return did(() -> AvatarRoom.take(a.str("do")));
                 });
 
+        r.add(ActionSpec.of("avatar_from_drawing", "Make a character of a JoyBrush drawing")
+                .help("Makes a new character of a drawing: every layer becomes a part, and its name says which (Head, Left arm, Right arm,"
+                        + " Body, Left leg, Right leg, Tail, Mouth, Left eye, Left pupil, Left blink, Nose, Jaw ...). In JoyBrush draw each part on"
+                        + " a layer of its own with such a name, the whole part, also where another covers it. Avatar Studio must be open.")
+                .wing("APP", FAMILY).effect(Effect.EDIT).where("Avatar Studio > Menu > Create new avatar")
+                .text("drawing", true, "The drawing's name (joybrush_drawings lists them)")
+                .text("name", false, "The character's name (default: the drawing's)")
+                .build(), AvatarMoreActions::fromDrawing);
+
         r.add(ActionSpec.of("avatar_to_studio", "Send the character or scene to a Studio project")
                 .help("Puts what is on the stage into a Studio project: the character with its take and voice, or the open scene with"
                         + " everyone in it on their own layers. Ask which project when they didn't say. From there export_video makes the"
@@ -296,6 +308,41 @@ final class AvatarMoreActions {
             LibraryThingActions.sure(a, "colours " + n, "Remove the colour set " + n + "?");
         }
         return did(() -> AvatarRoom.colours(a.str("do"), a.str("name"), a.str("to"), changes));
+    }
+
+    private static ActionResult fromDrawing(AppCtx ctx, Args a) throws ActionError {
+        String asked = a.str("drawing").trim();
+        DrawingLibrary.Drawing d = null;
+        List<String> names = new ArrayList<>();
+        for (DrawingLibrary.Drawing x : DrawingLibrary.list(ctx.app)) {
+            names.add(x.name);
+            if (d == null && x.name.equalsIgnoreCase(asked)) d = x;          // the newest of that name
+        }
+        if (d == null) throw new ActionError("There is no drawing called “" + asked + "”." + (names.isEmpty() ? " There are none yet."
+                : " There are: " + String.join(", ", names.subList(0, Math.min(8, names.size()))) + "."));
+        final String name = blank(a.str("name")) ? d.name : a.str("name").trim();
+        final String before = say(AvatarRoom::onStage);
+        File layers = new File(ctx.app.getCacheDir(), "joybot-drawing.psd");
+        final String uid;
+        try {
+            DrawingLayers.write(ctx.app, d.file, layers);
+            uid = say(() -> AvatarRoom.fromLayers(layers, name));
+        } catch (java.io.IOException e) {
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, "The drawing's layers couldn't be read."));
+        } catch (OutOfMemoryError e) {
+            throw new ActionError("The drawing is too big to make a character of on this phone.");
+        } finally {
+            layers.delete();
+        }
+        AppUndo.did("character “" + name + "”", null, () -> {
+            try {
+                AvatarRoom.trashCharacter(uid, before);
+            } catch (AvatarRoom.Refused e) {
+                throw new IllegalStateException(e.getMessage());
+            }
+            return "The character “" + name + "” is in the Trash.";
+        });
+        return ActionResult.changed("“" + name + "” is a character now, on the stage and saved.\n" + say(AvatarRoom::describe), Collections.emptyList());
     }
 
     private static ActionResult toStudio(AppCtx ctx, Args a) throws ActionError {

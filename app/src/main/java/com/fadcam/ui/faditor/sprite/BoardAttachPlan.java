@@ -10,8 +10,8 @@ import java.util.function.Supplier;
  *
  * A board sent into a new project is the whole project. Sent into one that already has a video or a song it is one more
  * layer on top: it runs over the whole project and loops, at half the canvas and centred, so it is seen at once and one
- * drag away from where the person wants it. An empty project (nothing on the timeline yet) behaves like a new one:
- * the animation plays once and holds.
+ * drag away from where the person wants it. An empty project (nothing on the timeline yet) behaves like a new one
+ * ({@link #onEmpty}).
  */
 public final class BoardAttachPlan {
     private BoardAttachPlan() {}
@@ -22,7 +22,7 @@ public final class BoardAttachPlan {
     public static final class Placement {
         public final long startMs;
         public final long endMs;
-        /** {@code "loop"} or {@code "hold"}, as {@link SpriteOverlayItem#setEndBehavior} takes it. */
+        /** {@code "loop"}, {@code "pingpong"} or {@code "hold"}, as {@link SpriteOverlayItem#setEndBehavior} takes it. */
         public final String endBehavior;
         public final float sizeFraction;
 
@@ -53,15 +53,31 @@ public final class BoardAttachPlan {
         return new Placement(0L, Math.max(projectMs, cycle), "loop", OVER_SIZE);
     }
 
-    /** The shortest film a looping sprite makes on its own: one pass is often under a second, too short to see. */
-    static final long LOOP_AT_LEAST_MS = 3000L;
+    /** The shortest film a sprite makes on its own: one pass is often under a second, too short to see. */
+    static final long AT_LEAST_MS = 3000L;
 
-    /** A sprite that is the whole project: whole passes of a loop, at least {@link #LOOP_AT_LEAST_MS} long; once, one pass. */
-    public static Placement onEmpty(long passMs, boolean loops) {
+    /**
+     * A sprite that is the whole project, at least {@link #AT_LEAST_MS} long: whole passes of a loop, a ping-pong as many
+     * times there and back; one that plays once, its one pass, and then its last picture held.
+     *
+     * @param type the clip's own way to play: {@code "loop"}, {@code "pingpong"} or {@code "once"}
+     */
+    public static Placement onEmpty(long passMs, String type) {
         long pass = Math.max(1L, passMs);
-        long times = loops ? Math.max(1L, (LOOP_AT_LEAST_MS + pass - 1) / pass) : 1L;
-        return new Placement(0L, pass * times, loops ? "loop" : "hold", 1f);
+        if ("once".equals(type)) return new Placement(0L, Math.max(AT_LEAST_MS, pass), "hold", 1f);
+        long times = Math.max(1L, (AT_LEAST_MS + pass - 1) / pass);
+        return new Placement(0L, pass * times, "pingpong".equals(type) ? "pingpong" : "loop", 1f);
     }
+
+    /** One pass in ms: every picture for as long as it is held, a ping-pong there and back. {@code weights} may be empty. */
+    public static long passMs(java.util.List<Integer> weights, int frames, String type, float fps) {
+        long ticks = "pingpong".equals(type) ? SequenceTiming.pingPongPeriod(weights, frames)
+                : SequenceTiming.totalWeight(weights, frames);
+        return Math.max(1L, Math.round(Math.max(1L, ticks) * 1000.0 / Math.max(0.5f, fps)));
+    }
+
+    /** The black film under a sprite on its own is a still: it can be drawn out to this, whatever it starts at. */
+    static final long STILL_MAX_MS = 60 * 60 * 1000L;
 
     /** How many times its own size a sprite's canvas is: whole, so its pixels stay even; big enough to be a film; even sides. */
     public static int canvasTimes(int w, int h) {

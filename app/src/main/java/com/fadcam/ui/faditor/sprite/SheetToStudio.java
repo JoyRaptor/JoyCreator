@@ -33,12 +33,9 @@ final class SheetToStudio {
             if (!sheet.getId().equals(o.getSheetId())) continue;
             for (FrameTrack.Key k : o.getFrameTrack().keys()) if (clip.id.equals(k.presetId)) return false;
         }
-        long ticks = 0;
-        for (int i = 0; i < clip.frames.size(); i++) ticks += SequenceTiming.weightAt(clip.weights, i);
-        float fps = clip.fps > 0f ? clip.fps : sheet.getFps();
-        long pass = Math.max(1, Math.round(Math.max(1, ticks) * 1000.0 / Math.max(0.5f, fps)));
+        long pass = passMs(sheet, clip);
         boolean empty = line.getClipCount() == 0 && line.getTotalDurationMs() <= 0;
-        BoardAttachPlan.Placement at = empty ? BoardAttachPlan.onEmpty(pass, !"once".equals(clip.type))
+        BoardAttachPlan.Placement at = empty ? BoardAttachPlan.onEmpty(pass, clip.type)
                 : BoardAttachPlan.onExisting(line.getTotalDurationMs(), pass);
         SpriteOverlayItem item = SpriteOverlayItem.create(sheet.getId());
         item.setLayerId(Timeline.spriteLayerIdFor(item));
@@ -57,6 +54,10 @@ final class SheetToStudio {
         return true;
     }
 
+    static long passMs(@NonNull SpriteSheet sheet, @NonNull SpriteSheet.Preset clip) {
+        return BoardAttachPlan.passMs(clip.weights, clip.frames.size(), clip.type, clip.fps > 0f ? clip.fps : sheet.getFps());
+    }
+
     /** Studio's image timeline supplies playback and export timing: a black still, the film's size, as long as the sprite plays. */
     private static Clip canvas(File projectDir, long ms, int w, int h) throws java.io.IOException {
         File assets = new File(projectDir, "assets");
@@ -70,6 +71,7 @@ final class SheetToStudio {
             b.recycle();
         }
         Clip c = new Clip(Uri.fromFile(f), ms);
+        c.setSourceDurationMs(Math.max(ms, BoardAttachPlan.STILL_MAX_MS));
         c.setImageClip(true);
         c.setAudioMuted(true);
         c.setDisplayName("Canvas");

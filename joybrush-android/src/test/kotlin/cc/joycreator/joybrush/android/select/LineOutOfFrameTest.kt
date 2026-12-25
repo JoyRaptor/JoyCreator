@@ -15,8 +15,13 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** FRM-out: a line dragged over a frame's edge is seen where it was let go, and stays the line in the hand. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
 class LineOutOfFrameTest {
     private val page = LinePlane("L", "page")
     private val frame = LinePlane("L", "frame")

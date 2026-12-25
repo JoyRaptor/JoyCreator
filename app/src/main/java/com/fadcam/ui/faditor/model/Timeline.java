@@ -509,6 +509,9 @@ public class Timeline {
      *
      * @param fromIndex current index of the clip
      * @param toIndex   target index for the clip
+     *
+     * A transition stays between the two clips it joins and goes when they part: whoever undoes this keeps
+     * {@link #snapshotTransitions} from before.
      */
     public void moveClip(int fromIndex, int toIndex) {
         if (fromIndex < 0 || fromIndex >= clips.size()
@@ -516,6 +519,7 @@ public class Timeline {
                 || fromIndex == toIndex) return;
         Clip clip = clips.remove(fromIndex);
         clips.add(toIndex, clip);
+        TransitionIndex.afterMove(transitions, fromIndex, toIndex);
     }
 
     /**
@@ -553,6 +557,9 @@ public class Timeline {
 
         Clip clipB = new Clip(original);
         clipB.setInPointMs(splitPointMs);
+        // What repeats before the clip is the first half's, what repeats after it the second's.
+        clipA.setLoopAfterMs(0);
+        clipB.setLoopBeforeMs(0);
         // Every kind of key carries on across the cut on its own footage, and the cut itself does not fade.
         ClipKeys.piece(original, clipA);
         ClipKeys.piece(original, clipB);
@@ -1845,6 +1852,11 @@ public class Timeline {
 
     public void shiftTransitionsAfterSplit(int splitIndex) {
         TransitionIndex.shiftAfterSplit(transitions, splitIndex);
+    }
+
+    /** The clips either side of {@code seam} became one (see {@link HealStep}). */
+    void closeSeam(int seam) {
+        TransitionIndex.closeSeam(transitions, seam);
     }
 
     public void clearTransitions() {

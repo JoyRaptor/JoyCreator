@@ -840,15 +840,33 @@ public final class EditActions {
             timeline.removeClip(index);
             for (int i = replacements.size() - 1; i >= 0; i--) {
                 timeline.addClip(index, replacements.get(i));
+                if (i > 0) timeline.shiftTransitionsAfterSplit(index);
             }
         }
         @Override public void undo() {
             for (int i = 0; i < replacements.size(); i++) {
                 timeline.removeClip(index);
+                if (i > 0) timeline.unshiftTransitionsAfterInsert(index);
             }
             timeline.addClip(index, original);
         }
         @NonNull @Override public String getDescription() { return "Remove silence"; }
+
+        /** The pieces of {@code original} that are kept: everything it has, each on its own stretch of the footage. */
+        @NonNull
+        public static java.util.List<Clip> pieces(@NonNull Clip original, @NonNull java.util.List<long[]> keepRanges) {
+            java.util.List<Clip> out = new java.util.ArrayList<>();
+            for (long[] range : keepRanges) {
+                Clip c = new Clip(original); // copies all effects, fresh id
+                c.setInPointMs(range[0]);
+                c.setOutPointMs(range[1]);
+                if (range != keepRanges.get(0)) c.setLoopBeforeMs(0);     // what repeats before and after does so once
+                if (range != keepRanges.get(keepRanges.size() - 1)) c.setLoopAfterMs(0);
+                com.fadcam.ui.faditor.model.ClipKeys.piece(original, c);
+                out.add(c);
+            }
+            return out;
+        }
     }
 
     /** Delete an audio clip from the timeline. */
@@ -936,16 +954,22 @@ public final class EditActions {
     public static final class ReorderClipAction implements EditAction {
         private final Timeline timeline;
         private final int fromIndex, toIndex;
+        private final java.util.List<com.fadcam.ui.faditor.model.Transition> transitions;
 
+        /** Made BEFORE the clip is moved. */
         public ReorderClipAction(@NonNull Timeline timeline,
                                  int fromIndex, int toIndex) {
             this.timeline = timeline;
             this.fromIndex = fromIndex;
             this.toIndex = toIndex;
+            this.transitions = timeline.snapshotTransitions();
         }
 
         @Override public void execute() { timeline.moveClip(fromIndex, toIndex); }
-        @Override public void undo() { timeline.moveClip(toIndex, fromIndex); }
+        @Override public void undo() {
+            timeline.moveClip(toIndex, fromIndex);
+            timeline.restoreTransitions(transitions);
+        }
         @NonNull @Override public String getDescription() {
             return "Reorder clip " + fromIndex + " → " + toIndex;
         }

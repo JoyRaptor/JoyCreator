@@ -87,6 +87,7 @@ public final class RippleCheck {
             // change offers to move the layers). A word or silence cut is a jump that keeps the length: nothing to ask.
             case "replaceSource": case "slideCode": case "wordCut": case "silenceTap":
             case "insert": case "insertBlank": case "insertSolidColour":
+            case "split": case "heal":     // next to a blend, across a hole, or halves at two speeds
                 return true;
             default:
                 return false;

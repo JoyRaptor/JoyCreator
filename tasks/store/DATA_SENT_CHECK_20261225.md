@@ -15,8 +15,8 @@ internet address and the time.
 
 1. **The face, body and object library reported its use to Google; since `7797cf7ea4` it has nothing to send with.** The code library
    `com.google.mediapipe:tasks-vision:0.10.26.1` (`app/build.gradle.kts`) carries a reporter with no off switch. Its carrier is now taken out of the
-   app. Shown on an emulator by calling the library's own reporter. **Checked on a real phone with the real face finder too (Note 9, 12-25): nothing kept, nothing sent.** Until it is
-   done, "no analytics" is what the code and the emulator show, not what a phone has shown. Builds made before the fix still report. Details in section 3.
+   app. Shown on an emulator by calling the library's own reporter. **Checked on a real phone with the real face finder too (Note 9, 12-25): nothing kept, nothing sent.**
+   Builds made before the fix still report. Details in section 3.
 2. **Joybot can go through the whole Library.** Asked to tag it, Joybot sends a small picture and the file name of each photo and video,
    a batch at a time (`ai/AIToolExecutor.java:1546-1583`). The drafts speak only of pictures the person attaches or asks Joybot to look at.
 3. **Library details ask the phone's place service for a town name**, for a film or photo that holds a place, each time its details open and

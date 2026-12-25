@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 290 points**
+**Total open: 288 points**
 
 | Wing | Points |
 |---|---|
@@ -30,15 +30,15 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Joybot | 23 |
 | Lobby/first-run | 18 |
 | FadCam freedom | 68 |
-| Library/files/safety | 10 |
-| App-wide UI | 15 |
+| Library/files/safety | 9 |
+| App-wide UI | 14 |
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **290** |
+| **Total** | **288** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 119.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -225,7 +225,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and the capture prompt, one take saved | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
+| CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and one take started from the Overlay pill (the capture prompt and saved takes are proven on the Note 9, queues 000-rec-askonce-note9 and 1451) | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
@@ -235,20 +235,20 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | A remote phone as a second camera, angles in Studio: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones, and lining up by sound with a real sound. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
 | REM-fleet | Several phones on the Remote screen: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones on one Wi-Fi. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md), [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
-| REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone, a real take on a real phone, the small bar in the new look | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
+| REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone and the small bar in the new look (two real takes with the Fan, with sound, passed on the Note 9, queue 1451) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | REM-trust | Trust this Wi-Fi: built and landed 12-23 (67d6c6470). Owed: one try on a real phone and a browser on a secured Wi-Fi (an emulator cannot prove that trusting works there, only that it refuses). Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | owner |
 | FLD-f | Annotation becomes a JoyBrush layer. Step 1 landed 12-25 (JoyBrush opens a copy of a screen drawing). Left: 2 the door (1, [plan](PLAN_FLDF2_THE_DOOR.md), waits for the go-ahead), 3 JoyBrush in the window (1), 4 the brushes in the Fan (2, waits for the owner's [picks](FLDF_BRUSH_OPTIONS.html)): [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 4 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## Library/files/safety (10)
+## Library/files/safety (9)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | JF-MIR | Joy folder copy cost: **cause found and fixed 12-22**: it asked the folder about the recording once for every clip cut from it, and each question lists the whole folder. Now once per file; each copy logs its time. ProjectRefsTest 6/0 (120 cuts: 132 questions to 2). Left: the logged time on his Note 20 | 1 | [VOX-1](jobs/VOX-1_voice_cleanup_buttons.md) | owner |
 | FILE-b | Roots still outside the folder. **12-22:** Avatar scene drops kept in the folder and read back after an uninstall (`SceneDropCopy`, landed 118ad9ddc, host test 16/16, fail-first); settings files decided: they stay in the app (none is work; the bridge pairing code is a secret). Left: old FadCam recordings bring-forward (**owner call**), and the moved roots (TextLab exports, caption styles, scene drops) seen on a device **Done 12-24:** the three moved roots seen on a device (cloud emulator `fileb_roots` 51562766010, 14 of 14): each comes into the folder when the Library opens, and after the app is wiped each is still there once and the caption style is back in the app. The old FadCam recordings stay an owner question in the FILE-1 card; Bring in works for them today | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | BAK-a | Back up and restore: built and Note 9-proven 12-18 (6.7 GB folder backed up, restore replaced nothing). Left: the owner backs up to his own cloud folder or SD card once and says it reads right | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | owner |
-| BAK-b | Send a project to another device: built 12-18, packed and opened on the Note 9 and the emulator. Left: receive on a second phone (the tablet, offline 12-18) | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
+| ~~BAK-b~~ | Send a project to another device: **closed 12-25**, packed on the Note 9 and received on the tablet (queues jbtools-bak-b-send-n9b and -recv-tab, 12-19: "is in your projects... Nothing you had was replaced"; the file went across by way of the PC) | 0 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | BAK-c | Two phones on one synced folder: built and walked on the emulator 12-23 (BAK-2). Left: once with two real phones and a real sync app | 1 | [BAK-1](jobs/BAK-1_backup_and_send.md) | worker |
 | FILE-c | Note 9 test leftovers cleaned by someone who may delete them (not TEST-named, so the queue will not): /sdcard/Joy Creator (first test), project Restore video test, Camera 2026-10-13 23.51.mp4, z1.png. The Space move-unused-to-Trash flow is proven (emulator 51138595526) **12-24:** everything our tests left is listed with a reason for each (card). 494 project names our own scripts give are on their way to the app's Trash, back for 30 days: 15 done, the rest queued on the Note 9 (`1990-filec-clean-a` to `-h`), which waits for the owner to unlock it. The rest can't be proven ours and is left on purpose (orchestrator, 12-24): the phone is not short of room. The row closes when the 494 are in the Trash. **Closed 12-24:** all 494 names are in the app's Trash (back for 30 days), and all 429 watched projects are still there. The rest is left on purpose (orchestrator) | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
 | LIB-HUNT-a | Joybot over the player: a walk that slides his row of buttons never reaches Save this frame (stays at Rename). Find out whether the row jumps back to its start or the walk is at fault; `lib_keep_rename` step F then passes **Done 12-24:** the walk was at fault, it slid too few times. The row reaches Save this frame and the picture gets the right name: `lib_keep_rename` 11/11 (51690010282). No app change | 0 | [FILE-1](jobs/FILE-1_folder_leftovers.md) | worker |
@@ -261,13 +261,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | S3 | Rotate the old AI key and move `tasks/api.txt` out of the project | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1c | Document object in the Library: DONE 12-11 (card words, New document, share-in, plain editor writing only on change; Note 9 queue 277/278; the rendered preview is the editor's Read side, shared drawer, emulator library_doc 48838885938 all 20 checks) | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
-## App-wide UI (15)
+## App-wide UI (14)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | ~~STF-a~~ | The owner's two picks in a first film: **built and landed 12-23** (e64e757305) | 0 | [STF-1](jobs/STF-1_first_five_minutes.md) | worker |
 | DLG-e | Owner's Note 9 look at the dialogs | 1 | [UI-DIALOGS](jobs/UI-DIALOGS_joybot_dialogs.md) | owner |
-| TAB-b | Layer column floating anywhere: **built 12-11** (hold the grip, drag; docks near the right edge; jb-android 827/0). Left: a look on the test tablet. **12-22: blocked, the tablet is not attached (only the Note 9 is)** | 1 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
+| ~~TAB-b~~ | Layer column floating anywhere: **closed 12-25**, seen on the test tablet (queue 1022-roomsweep-tabb-float-tablet, 12-11: held and dragged it floats over the drawing, and docks at the right edge again) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-d | TextLab turns: unlock its portrait-only orientation and give it a sideways layout (found by TAB-c 12-11: it stays upright on a sideways phone or tablet) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | TAB-e | Lobby search palette on a wide window: the card ran edge to edge across the 2560 px tablet (DR2-e wide shots, tasks/screens/dr2e-wide-20261211); keep it to the centred reading column Settings uses, phone upright unchanged. **Done 12-11:** `ContentColumn` on the palette; emulator palette_column tablet33 4/4 (48762629537), old build fails (48761211844), phone 3/3 (48760853555) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
 | ~~TAB-f~~ | Puppet's four buttons on a sideways phone: under the picture, two by two (the orchestrator's call, 12-23). **Built.** Upright, the drawer no longer grows over the pinned picture either ([picture](screens/studio-joint-20261223/puppet_upright_first_pin.png)) | 0 | [TAB-1](jobs/TAB-1_every_screen_size.md) | worker |
@@ -1243,3 +1243,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 DAY (jb-tools): JoyBrush walked beside Infinite Painter and Concepts for sketching, photo edits, collage and lecture notes; 15 gaps found. Built and landed with no rows of their own: DAY-1 to DAY-6, DAY-9 to DAY-11, and the action row's hidden last button. All 37 suites green (run 51775750150; core 3518, androidkit 1748, android 1233 tests). New rows DAY-7 (1) and DAY-8 (5): +6
 - 2026-12-25 jb-paint: P034 and P035 were built 12-10 and still said "underway": checked against the code and drawn in the PC media lab, on beside off; the missing piece was Joybot's help (two answers; `HelpQuestionsTest` 12 failures before, 0 after). Their rows were already off the count: 0
 - 2026-12-25 an hour of film and drawers in a hurry (no row; card KEYS-1), b1348e5651: 300 clips on 20 lanes open in 6 s instead of 16 on the Note 9 and most waits are a fifth or less; Undo takes back what any drawer did, half-made changes too; opacity without keyframes is saved: 0
+- 2026-12-25 Phone-look rows matched against the queue's results, pictures opened: TAB-b closed (-1), BAK-b closed (-1); CAP-OVL and REM-overlay cut to what is left. Totals re-added from the rows by script.

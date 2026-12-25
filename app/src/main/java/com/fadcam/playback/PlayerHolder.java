@@ -31,11 +31,13 @@ import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.source.MediaSource;
 
+import cc.joycreator.film.RawFilm;
+
 /**
  * Singleton holder for a shared ExoPlayer instance so Activity and Service control the same player.
  * Uses Media3 ExoPlayer for better fragmented MP4 audio support.
  * 
- * <p>VLC-like fMP4 seeking: Uses SeekableFragmentedMp4MediaSourceFactory to pre-scan fMP4 files
+ * <p>VLC-like fMP4 seeking: Uses {@link RawFilm} to pre-scan fMP4 files
  * and build a fragment index for proper seeking without requiring sidx boxes.
  */
 public final class PlayerHolder {
@@ -46,7 +48,7 @@ public final class PlayerHolder {
     
     // Factory for creating seekable fMP4 media sources (VLC-like approach)
     @Nullable
-    private SeekableFragmentedMp4MediaSourceFactory fmp4SourceFactory;
+    private RawFilm fmp4SourceFactory;
     private Context appContext;
 
     private PlayerHolder() {}
@@ -64,8 +66,7 @@ public final class PlayerHolder {
             
             // Initialize the seekable fMP4 media source factory (VLC-like approach)
             if (fmp4SourceFactory == null) {
-                fmp4SourceFactory = new SeekableFragmentedMp4MediaSourceFactory(appContext);
-                FLog.d(TAG, "Created SeekableFragmentedMp4MediaSourceFactory for VLC-like fMP4 seeking");
+                fmp4SourceFactory = new RawFilm(appContext);
             }
             
             // Create audio attributes for media playback
@@ -85,10 +86,6 @@ public final class PlayerHolder {
                             3000)   // bufferForPlaybackAfterRebufferMs: buffer after rebuffer
                     .setPrioritizeTimeOverSizeThresholds(true)
                     .build();
-            
-            // Use default MediaSourceFactory
-            // Fragmented MP4 seeking is now handled by remuxing the file before playback
-            // (see VideoPlayerActivity.initializePlayer and FragmentedMp4Remuxer)
             
             // Create player with audio attributes set in builder
             // This is critical - setting audio attrs after build may not work on all devices
@@ -246,9 +243,9 @@ public final class PlayerHolder {
         if (endMs >= 0) clip.setEndPositionMs(Math.max(startMs + 1, endMs));
         MediaItem item = new MediaItem.Builder().setUri(uri).setClippingConfiguration(clip.build()).build();
         boolean done = false;
-        if (fmp4SourceFactory != null && fmp4SourceFactory.isFragmentedMp4(uri)) {
+        if (fmp4SourceFactory != null && fmp4SourceFactory.inPieces(uri)) {
             try {
-                MediaSource whole = fmp4SourceFactory.createMediaSource(MediaItem.fromUri(uri));
+                MediaSource whole = fmp4SourceFactory.source(MediaItem.fromUri(uri));
                 player.setMediaSource(new androidx.media3.exoplayer.source.ClippingMediaSource(whole,
                         Math.max(0L, startMs) * 1000L, endMs >= 0 ? endMs * 1000L : C.TIME_END_OF_SOURCE));
                 done = true;
@@ -275,7 +272,7 @@ public final class PlayerHolder {
         FLog.d(TAG, "Media item count: " + player.getMediaItemCount());
         
         // Check if this is a fragmented MP4 - always rebuild index since file might have changed
-        boolean isFmp4 = fmp4SourceFactory != null && fmp4SourceFactory.isFragmentedMp4(uri);
+        boolean isFmp4 = fmp4SourceFactory != null && fmp4SourceFactory.inPieces(uri);
         FLog.i(TAG, "fMP4 detection: isFmp4=" + isFmp4 + ", scheme=" + uri.getScheme());
         
         // For fMP4, always rebuild index. File content may change (new recording with same name,
@@ -313,7 +310,7 @@ public final class PlayerHolder {
                 try {
                     FLog.d(TAG, "Detected fMP4 file, using VLC-like seekable media source");
                     long startTime = System.currentTimeMillis();
-                    MediaSource mediaSource = fmp4SourceFactory.createMediaSource(item);
+                    MediaSource mediaSource = fmp4SourceFactory.source(item);
                     player.setMediaSource(mediaSource);
                     long buildTime = System.currentTimeMillis() - startTime;
                     FLog.d(TAG, "fMP4 MediaSource created in " + buildTime + "ms");

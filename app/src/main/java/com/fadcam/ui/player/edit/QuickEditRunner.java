@@ -242,6 +242,28 @@ public final class QuickEditRunner {
         });
     }
 
+    /** The whole edited version as a file of the caller's own (it deletes it): a frame or the sound is taken from it. */
+    public static void wholeFile(@NonNull Context c, @NonNull LibraryItem source, @NonNull Uri uri, @NonNull Listener l) {
+        final Context app = c.getApplicationContext();
+        final String key = LibraryEditCopies.keyOf(source);
+        job("whole", l, () -> {
+            List<EditStack.Step> steps = EditStackStore.read(app).steps(key);
+            if (steps.isEmpty()) return Outcome.said("There are no edits on it any more.");
+            Whole w = whole(app, source, uri, steps, l, 0, 95);
+            try {
+                String no = SpaceCheck.refusal(EditStackStore.freeBytes(app), w.file.length());
+                if (no != null) throw new EditRecipe.Refused(no);
+                File dir = new File(app.getCacheDir(), "keep");
+                if (!dir.isDirectory() && !dir.mkdirs()) throw new IllegalStateException("no cache folder");
+                File out = new File(dir, "whole-" + System.nanoTime() + (w.file.getName().endsWith(".m4a") ? ".m4a" : ".mp4"));
+                if (!(w.owned && w.file.renameTo(out))) copy(w.file, out);
+                return new Outcome(false, null, null, out, "", null);
+            } finally {
+                w.drop();
+            }
+        });
+    }
+
     private static void job(String what, Listener l, Job j) {
         if (busy) { l.done(Outcome.said("I'm still making the last one. A moment.")); return; }
         busy = true;

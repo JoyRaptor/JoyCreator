@@ -61,7 +61,8 @@ import java.util.concurrent.Executors;
  * in {@link CaptureRule}; the picture's touch is {@link CapturePicture}; the facts {@link CaptureInfo}; "When to
  * record" {@link CaptureWhen}; the big button {@link RecordButton}; Audio mode is the voice recorder (VoicePane).
  */
-public class CaptureFragment extends Fragment implements CaptureCamera.Listener, CapturePicture.Host {
+public class CaptureFragment extends Fragment implements CaptureCamera.Listener, CapturePicture.Host,
+        com.fadcam.ui.faditor.ai.RoomChat.StepListener {
 
     static final String PREF_MODE = "capture_ui_mode";
     private static final String STATE_FULL = "capture_full";
@@ -474,6 +475,24 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         else enter();
     }
 
+    /** Joybot, in a chat beside this screen, may have changed something here. */
+    @Override
+    public void afterJoybot() {
+        if (!isResumed() || isHidden() || root == null) return;
+        chosenElsewhere();
+        ranges();
+        applyMode(false);
+        if (prompter != null) prompter.again();
+    }
+
+    /** The mode Joybot left it in (the voice recorder he started). */
+    private void chosenElsewhere() {
+        Mode kept = Mode.fromKey(prefs.sharedPreferences.getString(PREF_MODE, null));
+        if (kept == mode || !CaptureRule.canSwitchMode(anyLive())) return;
+        if (mode == Mode.AUDIO && voice != null) voice.onHidden();
+        mode = kept;
+    }
+
     /** DOC-1v: the document asked to be filmed, until Capture shows it: it comes up in Camera mode, not the one last used. */
     @Nullable private static String filming;
 
@@ -510,6 +529,8 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
                 prefs.sharedPreferences.edit().putString(PREF_MODE, mode.key).apply();
             }
         }
+        chosenElsewhere();
+        ranges();
         camera.register(c);
         screen.register(c);
         hintShownThisVisit = false;
@@ -534,6 +555,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         if (!camera.live() && (camera.previewOnly || previewAsked)) {
             camera.stopPreview(c);
             previewAsked = false;
+            CaptureCamera.torchOn = false;           // the light goes out with it
         }
         camera.unregister(c);
         screen.unregister(c);
@@ -1071,7 +1093,7 @@ public class CaptureFragment extends Fragment implements CaptureCamera.Listener,
         }
         boolean sound = scr && live && screen.hears(c);
         torch.setVisibility(cam || sound ? View.VISIBLE : View.GONE);
-        boolean lit = scr ? screen.muted(c) : camera.torchOn;
+        boolean lit = scr ? screen.muted(c) : CaptureCamera.torchOn;
         String shows = scr ? lit ? "mic_off" : "mic" : lit ? "flashlight_on" : "flashlight_off";
         if (!shows.equals(torchPainted)) {        // ON: solid cyan, the icon cut out
             torchPainted = shows;

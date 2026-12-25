@@ -443,6 +443,55 @@ public final class VisLabSession {
         writePartWithRetry(name, part.toJson(), 0);
     }
 
+    /** The names on the parts shelf: the person's own, then their packs'. Any thread. */
+    @NonNull
+    public List<com.fadcam.vislab.model.VisPart> shelf() {
+        return onMain(() -> {
+            List<com.fadcam.vislab.model.VisPart> l = new ArrayList<>(parts);
+            for (PackLooks.Part p : packParts) l.add(p.part);
+            return l;
+        });
+    }
+
+    /** Joybot saves a part (R-MS1): the file it is kept in. Off the main thread. */
+    @NonNull
+    public String keepPart(@NonNull JsonObject layer, @NonNull String name, @NonNull String from) throws Exception {
+        com.fadcam.vislab.model.VisPart part = new com.fadcam.vislab.model.VisPart(name, from, layer.deepCopy());
+        String rel = JoyFolderHome.io().submit(() -> {
+            LookFiles.Home h = keptHome();
+            String at = LookFiles.writePart(h, name, part.toJson());
+            LookFiles.saveIndex(h);
+            return at;
+        }).get();
+        onMain(() -> {
+            parts.add(0, part);
+            if (room != null) room.onLooks();
+            return null;
+        });
+        return rel;
+    }
+
+    /** Whether the part's file is there still. Off the main thread. */
+    public boolean hasPart(@NonNull String rel) throws Exception {
+        return JoyFolderHome.io().submit(() -> keptHome().fs.stat(rel) != null).get();
+    }
+
+    /** The part he saved goes again. Off the main thread. */
+    public void dropPart(@NonNull String rel, @NonNull String name) throws Exception {
+        JoyFolderHome.io().submit(() -> {
+            LookFiles.Home h = keptHome();
+            if (h.folder != null) h.folder.trash(rel, System.currentTimeMillis());
+            else h.fs.delete(rel);
+            LookFiles.saveIndex(h);
+            return null;
+        }).get();
+        onMain(() -> {
+            for (int i = 0; i < parts.size(); i++) if (parts.get(i).name.equals(name)) { parts.remove(i); break; }
+            if (room != null) room.onLooks();
+            return null;
+        });
+    }
+
     /** A part that would not write is tried again a few times and the person is told once. */
     private void writePartWithRetry(@NonNull String name, @NonNull String text, int attempt) {
         JoyFolderHome.io().execute(() -> {
@@ -657,6 +706,10 @@ public final class VisLabSession {
             });
         }, "vislab-read-ahead").start();
     }
+
+    /** The room while it exists; on the main thread. */
+    @Nullable
+    VisLabActivity roomNow() { return room instanceof VisLabActivity ? (VisLabActivity) room : null; }
 
     void bind(@Nullable Listener l) {
         room = l;

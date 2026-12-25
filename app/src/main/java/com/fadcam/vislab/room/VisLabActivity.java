@@ -815,8 +815,7 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
         VisScene s = scene();
         if (s == null || joy == null) return;
         session.flush();
-        com.fadcam.ui.faditor.roomsend.RoomSend.vislab(this, joy, s.id(), s.name(), new com.fadcam.ui.faditor.roomsend.RoomSend.Song(
-                ownSong() ? playingSong : null, DEMO, songName()));
+        com.fadcam.ui.faditor.roomsend.RoomSend.vislab(this, joy, s.id(), s.name(), song());
     }
 
     /** The song picker. */
@@ -877,6 +876,43 @@ public class VisLabActivity extends AppCompatActivity implements KnobPanel.Host,
     private boolean shown;
 
     private boolean ownSong() { return sourceKind == SRC_SONG && playingSong != null; }
+
+    // ── for Joybot's hands (VisLabHands) ──
+
+    /** What plays and whether it stands still; on the main thread. */
+    static final class Heard {
+        final int kind;
+        @Nullable final Uri song;
+        final boolean paused;
+
+        Heard(int kind, @Nullable Uri song, boolean paused) {
+            this.kind = kind;
+            this.song = song;
+            this.paused = paused;
+        }
+
+        @Override public String toString() { return kind + " " + (kind == SRC_SONG ? song : "") + " " + paused; }
+    }
+
+    static final int DEMO_SONG = SRC_DEMO, MICROPHONE = SRC_MIC, OWN_SONG = SRC_SONG;
+
+    @NonNull
+    Heard heard() { return new Heard(sourceKind, playingSong, paused); }
+
+    /** Plays this, or stands still. Under Joybot's chat it waits for the room to show again. */
+    void hear(@NonNull Heard h) {
+        if (h.kind != sourceKind || h.kind == SRC_SONG && !java.util.Objects.equals(h.song, playingSong)) useSource(h.kind, h.song);
+        if (paused != h.paused) setPaused(h.paused);
+        if (!shown) {
+            rest(true);
+            turn().give();
+        }
+    }
+
+    @NonNull
+    com.fadcam.ui.faditor.roomsend.RoomSend.Song song() {
+        return new com.fadcam.ui.faditor.roomsend.RoomSend.Song(ownSong() ? playingSong : null, DEMO, songName());
+    }
 
     /** What Studio's sound lane reads: the song's own name, and "Your song" only when it has none. */
     @NonNull

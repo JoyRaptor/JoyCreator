@@ -74,6 +74,21 @@ public final class LibraryVideoActions {
         LibraryItemSheet.renameOnly(c, it, name -> LibraryActions.renameFile(c, it, name, done::done));
     }
 
+    /** Joybot (R-LI3): the name he was given, straight away; {@code undo} takes it back, with everything that uses the file. */
+    public static void rename(@NonNull Context c, @NonNull LibraryItem it, @NonNull String name, @NonNull Moved done) {
+        LibraryActions.renameFile(c, it, name, done::done);
+    }
+
+    /** Joybot (R-LI3): into this folder ("" is the top), straight away. */
+    public static void move(@NonNull Context c, @NonNull LibraryItem it, @NonNull String dir, @NonNull Moved done) {
+        LibraryActions.move(c, it, dir, done::done);
+    }
+
+    /** A file renamed or moved goes back to its old name and place; {@code then} hears whether it did. */
+    public static void back(@NonNull Context c, @NonNull LibraryItem was, @NonNull LibraryItem now, @NonNull java.util.function.BiConsumer<String, Boolean> then) {
+        LibraryActions.backTo(was.folderPath, now.folderPath).run(c, then::accept);
+    }
+
     /** The Library's Move to sheet over the caller. */
     public static void askMove(@NonNull Context c, @NonNull LibraryItem it, @NonNull Moved done) {
         LibraryMoveSheet.show(c, it, done::done);

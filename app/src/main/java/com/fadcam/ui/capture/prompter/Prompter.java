@@ -221,8 +221,38 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
         fit();
     }
 
+    /** What is kept was changed elsewhere (Joybot): the look, the speed, the shape, the script, shown or not. */
+    public void again() {
+        words.setLook(prefs.look(), prefs.size(), prefs.width(), prefs.mirror());
+        if (words.motion().lps != prefs.speed()) {
+            if (words.motion().running) words.setSpeed(prefs.speed());
+            else words.motion().lps = prefs.speed();
+        }
+        showTicker(prefs.ticker());
+        setVisible(want());
+        if (visible && toTop) {
+            if (loaded != null && loaded.equals(prefs.script())) words.toTop();
+            toTop = false;
+        }
+        paint();
+        rollWhenReady();
+    }
+
+    /** Joybot was asked to: the words go back to the top, or roll, as soon as they are here. */
+    static boolean toTop;
+    /** Until when (uptime); 0: not asked. */
+    static long rollBefore;
+
+    private void rollWhenReady() {
+        if (rollBefore < android.os.SystemClock.uptimeMillis() || !visible || !words.hasScript() || prefs.script() == null || !prefs.script().equals(loaded)) return;
+        rollBefore = 0;
+        if (words.motion().lps <= 0f) words.motion().lps = PrompterSpeed.START_LPS;
+        cues.roll();
+    }
+
     /** The screen came back (from the editor, another tab): read the script again, it may have been edited. */
     public void onEnter() {
+        again();
         if (visible) load(prefs.script(), true);
         watch.start();
     }
@@ -334,6 +364,7 @@ public final class Prompter implements PrompterView.Listener, SpeedStrip.Listene
                 if (same) words.changeText(text, pictures);
                 else words.setText(text, at, pictures);
                 if (words.shape() == Shape.TICKER) fit();             // the ticker's height follows the words' size
+                rollWhenReady();
                 FLog.i(TAG, "script " + rel + " chars=" + text.length() + " place=" + at + " first="
                         + firstWords(text));
             });

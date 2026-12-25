@@ -75,13 +75,19 @@ final class VisLabActions {
                         + " layer also has on (shown), opacity, add (light blend 0…1), res (detail) and echo."
                         + " add_layers: \"<type> as <name> at <position>\" (as/at optional; default on top)."
                         + " remove_layers: layer numbers or names. move_layers: \"<layer> to <n|front|back>\"."
-                        + " Order: remove, add, move, then changes. as_new: keep the original and save the result"
+                        + " A Words layer has its own words and font: \"Words.words = HAPPY BIRTHDAY\" (one a beat; \"= the song's\" for the"
+                        + " lyrics), \"Words.font = <name>\". A picture layer can show words in a TitleScreen look: \"Logo.title = SUMMER in"
+                        + " Neon Sign\". copy_layers: layer numbers or names, each copied just over itself. add_parts: a saved part's name, or"
+                        + " \"<layer> from <look>\" for a layer of another look."
+                        + " Order: remove, add, parts, copy, move, then changes. as_new: keep the original and save the result"
                         + " as a new look with this name. look defaults to the one on screen.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
                 .where("MusicScape › tap a layer › its knobs")
                 .param("changes", Type.STRING_LIST, false, "Lines like \"Pads.speed = 0.8\" or \"finish.bloom = 1.2 + kick 0.3\"")
                 .param("add_layers", Type.STRING_LIST, false, "Lines like \"lasers as Beams at 2\"")
                 .param("remove_layers", Type.STRING_LIST, false, "Layer numbers or names")
+                .param("copy_layers", Type.STRING_LIST, false, "Layer numbers or names to copy")
+                .param("add_parts", Type.STRING_LIST, false, "A saved part's name, or \"Aurora from Northern Lights\"")
                 .param("move_layers", Type.STRING_LIST, false, "Lines like \"Beams to front\"")
                 .text("look", false, "The look's name or id (default: the one on screen)")
                 .text("as_new", false, "Save as a new look with this name instead of changing this one")
@@ -115,6 +121,7 @@ final class VisLabActions {
                 });
         VisLabLookFiles.register(r);
         VisLabFloat.register(r);
+        VisLabMoreActions.register(r);
     }
 
     // ------------------------------------------------------------------ handlers
@@ -182,8 +189,15 @@ final class VisLabActions {
         List<String> done = new ArrayList<>();
         for (String ref : a.list("remove_layers")) done.add(e.removeLayer(look, ref));
         for (String line : a.list("add_layers")) done.add(addLayer(e, look, line));
+        for (String line : a.list("add_parts")) done.add(VisLabMoreActions.addPart(s, e, look, line));
+        for (String ref : a.list("copy_layers")) done.add(e.copyLayer(look, ref));
         for (String line : a.list("move_layers")) done.add(e.moveLayer(look, line));
-        for (String line : a.list("changes")) done.add(e.change(look, line));
+        List<String> changes = a.list("changes");
+        if (String.join("\n", changes).toLowerCase(Locale.ROOT).contains("font")) e.fonts = com.fadcam.vislab.words.VisFonts.choices(ctx.app);
+        for (String line : changes) {
+            String title = VisLabMoreActions.title(ctx, e, look, line);
+            done.add(title != null ? title : e.change(look, line));
+        }
         String asNew = a.str("as_new");
         if (asNew != null && !asNew.trim().isEmpty()) {
             look.addProperty("name", asNew.trim());
@@ -295,7 +309,7 @@ final class VisLabActions {
     }
 
     @NonNull
-    private static VisLabEdit edit(@NonNull VisLabSession s) {
+    static VisLabEdit edit(@NonNull VisLabSession s) {
         VisLabEdit e = EDIT;
         if (e == null) EDIT = e = new VisLabEdit(s.typesJson());
         return e;

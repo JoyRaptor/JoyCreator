@@ -432,6 +432,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     /** True when this file has edits on (whichever version is showing). */
     boolean edited() { return version != null || look != null; }
 
+    /** The edits are what is on the screen (not the original, one tap away). */
+    boolean showsEdits() { return edited() && !showOriginal; }
+
     /**
      * PTK-r: the file's recipe changed (an edit went on or off, Undo, Revert) or was found on opening: play its
      * render with its live end, or the original for none, near the same moment. The file itself is the same card.
@@ -457,7 +460,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private void show() {
         long at = player != null ? player.getCurrentPosition() : 0L;
         boolean was = player != null && player.isPlaying();
-        boolean edits = edited() && !showOriginal;
+        boolean edits = showsEdits();
         Uri link = edits && version != null ? Uri.fromFile(version) : uri;
         com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
         if (l != null && (l.startS > 0 || l.endS >= 0)) {

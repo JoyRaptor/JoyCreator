@@ -53,6 +53,31 @@ try {
     Check "one method, with its package" (Test-EmuClasses $old "cc.joycreator.avatar.emu.AvatarRoomSmokeTest#opens,$over") ""
     Check "a space" (Test-EmuClasses $old "$over $full") "*no spaces*"
 
+    # native code the emulator's ARM translator cannot run: a mark refuses, a direct use warns, a mention does neither
+    Set-Location "$tmp/other"
+    $a = "$t/com/fadcam/arm"; $p = "com.fadcam.arm"
+    Put "$a/MarkedTest.java" "/**`n * Reads a sound's Details.`n * EMU-ARM-ONLY: Details asks FFprobe`n */`npublic class MarkedTest { @Test public void one() { } }"
+    Put "$a/LineMarkTest.kt" "// EMU-ARM-ONLY: the face engine`nclass LineMarkTest"
+    Put "$a/TalksOfMarkTest.java" "// no EMU-ARM-ONLY: mark needed here`npublic class TalksOfMarkTest { String s = `"EMU-ARM-ONLY: no`"; }"
+    Put "$a/DirectTest.java" "import com.arthenica.ffmpegkit.FFmpegKit;`npublic class DirectTest { }"
+    Put "$a/FaceTest.java" "public class FaceTest { MediaPipeTrackingSource s; }"
+    Put "$a/HeldBackTest.java" "import com.arthenica.ffmpegkit.FFprobeKit;`npublic class HeldBackTest { boolean b = Build.SUPPORTED_ABIS[0].startsWith(`"x86`"); }"
+    Put "$a/MentionsTest.java" "/** FFmpegKit cannot run here. */`npublic class MentionsTest {`n  int a; // not FFprobeKit`n  /* nor`n   * MediaPipeTrackingSource */`n}"
+    $arm = Save
+    & git push -q origin "HEAD:refs/heads/arm"
+    Set-Location "$tmp/mine"; & git fetch -q origin
+    function Start-Try([string] $tests) { try { Assert-EmuClasses "arm" $tests 6>&1 } catch { "THROWN $_" } }
+    Check "a marked class refuses, with its name and why" (Start-Try "$p.MarkedTest") "THROWN nothing started*$p.MarkedTest*Details asks FFprobe*"
+    Check "a mark on a line of its own" (Start-Try "$p.LineMarkTest") "THROWN nothing started*$p.LineMarkTest*the face engine*"
+    Check "one marked class in a list" (Start-Try "$over,$p.MarkedTest") "THROWN nothing started*$p.MarkedTest*"
+    Check "one method of a marked class only warns" (Start-Try "$p.MarkedTest#one") "WARNING*$p.MarkedTest*Details asks FFprobe*test names found*"
+    Check "talk of the mark is no mark" (Start-Try "$p.TalksOfMarkTest") "test names found*"
+    Check "FFmpeg used directly warns and goes on" (Start-Try "$p.DirectTest") "WARNING*$p.DirectTest*FFmpegKit*test names found*"
+    Check "the face engine used directly warns and goes on" (Start-Try "$p.FaceTest") "WARNING*$p.FaceTest*MediaPipeTrackingSource*test names found*"
+    Check "a test that asks for the processor is left alone" (Start-Try "$p.HeldBackTest") "test names found*"
+    Check "a mention in a comment is left alone" (Start-Try "$p.MentionsTest") "test names found*"
+    Check "a plain test is left alone" (Start-Try "$full,$over") "test names found*"
+
     # the ref: here, moved on GitHub since the last fetch, only there, and nowhere
     Check "a branch" (Get-EmuCommit "work") $old
     Check "a short commit number" (Get-EmuCommit $old.Substring(0, 9)) $old

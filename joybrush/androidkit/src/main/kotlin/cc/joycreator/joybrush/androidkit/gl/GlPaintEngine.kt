@@ -8232,7 +8232,7 @@ class GlPaintEngine(
         val step = UndoLog.Step(changes, lines = s.lines.map { UndoLog.LineChange(it.layerId, it.celId, it.id, it.after, it.before) }, slabs = slabs, sheet = mark)
         applyNativeLineStep(step, forward = true)
         changes.forEach { put(it.layerId, it.key, it.after, it.celId) }
-        reconcileAgreements(changes, forward = true)
+        reconcileAgreements(changes, forward = true, takesBack = true)
         reportMediaRestored(changes)
         undo.push(step)
         return true
@@ -8944,9 +8944,10 @@ class GlPaintEngine(
 
     /**
      * Undo or redo put [changes] back. A look restored together with its tile's payload agrees with it; a look restored
-     * alone over a payload does not (it came from a write that bypassed the funnel), and that payload is stale.
+     * alone over a payload does not (it came from a write that bypassed the funnel), and that payload is stale. A payload
+     * restored alone: [MediaAgreement.agreesAlone]. [takesBack]: [changes] go forward but undo a step ([takeBackNewest]).
      */
-    private fun reconcileAgreements(changes: List<UndoLog.TileChange<Int>>, forward: Boolean) {
+    private fun reconcileAgreements(changes: List<UndoLog.TileChange<Int>>, forward: Boolean, takesBack: Boolean = !forward) {
         val withPayload = changes.mapNotNull { c -> MediaStores.parse(c.layerId)?.let { Triple(it.first, c.celId, c.key) } }.toSet()
         for (c in changes) {
             if (MediaStores.isMediaStore(c.layerId)) continue
@@ -8957,6 +8958,21 @@ class GlPaintEngine(
             if (MediaAgreement.agrees(hasPayload(c.layerId, c.key, plane), at in withPayload, replaced, agreedLook[at])) {
                 agree(c.layerId, c.key, plane)
             } else agreedLook.remove(at)
+        }
+        val withLook = changes.filterNot { MediaStores.isMediaStore(it.layerId) }.mapTo(HashSet()) { Triple(it.layerId, it.celId, it.key) }
+        val alone = LinkedHashMap<Triple<String, String?, Long>, HashMap<String, Boolean>>()   // store -> it held a tile before this move
+        for (c in changes) {
+            val (owner, store) = MediaStores.parse(c.layerId) ?: continue
+            if (Triple(owner, c.celId, c.key) in withLook) continue
+            alone.getOrPut(Triple(owner, c.celId, c.key)) { HashMap() }[store] = (if (forward) c.before else c.after) != null
+        }
+        for ((tile, stores) in alone) {
+            val (owner, cel, key) = tile
+            val layer = layers[owner] ?: continue
+            val plane = planeOf(layer, cel)
+            if (Triple(owner, plane, key) in agreedLook) continue
+            val had = stores.values.any { it } || floatsOf(layer, plane).any { (store, tiles) -> store !in stores && key in tiles }
+            if (MediaAgreement.agreesAlone(hasPayload(owner, key, plane), !takesBack, had)) agree(owner, key, plane)
         }
     }
 

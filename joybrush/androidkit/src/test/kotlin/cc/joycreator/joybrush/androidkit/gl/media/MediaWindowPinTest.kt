@@ -111,14 +111,14 @@ class MediaWindowPinTest {
     @Test
     fun oneMediaStrokeWithManyCopiesIsOneUndoStep() {
         val e = GlPaintEngine().also { it.initWith { }; it.addLayer(layer) }
-        // Nine tiles' payloads: the copies' tiles. A payload with no look beside it is stale by the
-        // engine's own rule (the look changed behind the media's back), which is how a media write
-        // is made without a GPU.
+        // Nine tiles' payloads: the copies' tiles, each marked as not what its look shows, so the engine
+        // drops it: which is how a media write is made without a GPU.
         for (key in 1L..9L) {
             e.undo.push(UndoLog.Step(listOf(
                 UndoLog.TileChange(MediaStores.id(layer, "p0"), key, before = null, after = 500 + key.toInt()),
             )))
             assertTrue(e.undoStep() && e.redoStep())
+            e.distrustLooks(layer, listOf(key))
         }
         val before = e.undo.undoDepth
         // The stroke: nine lanes' worth of writes, all inside the SAME media stroke.

@@ -39,7 +39,6 @@ import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.type.Type;
 import com.google.android.material.snackbar.Snackbar;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -69,20 +68,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     public static final String EXTRA_DETECT = "storyboard_detect";
 
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ArrayDeque<Step> undos = new ArrayDeque<>();   // newest last
-
-    /** One change: the board as it was before it, what it was, and whether Joybot made it (his "undo that" asks about the person's). */
-    private static final class Step {
-        final StoryBoard before;
-        final String said;
-        final boolean joybot;
-
-        Step(StoryBoard before, String said, boolean joybot) {
-            this.before = before;
-            this.said = said;
-            this.joybot = joybot;
-        }
-    }
+    private final com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
 
     /** True while one of Joybot's tools makes a change. */
     private boolean joybot;
@@ -418,11 +404,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         if (board == null) return false;
         StoryBoard before = board.copy();
         if (!c.apply(board)) return false;
-        undos.addLast(new Step(before, said, joybot));
-        while (undos.size() > 50) undos.removeFirst();
+        steps.did(before, said, joybot);
         save(board);
         render();
-        Snackbar.make(root, said, 8000).setAction(R.string.storyboard_undo, v -> undo()).show();
+        Snackbar.make(root, said, 8000).setAction(R.string.storyboard_undo, v -> press(false)).show();
         return true;
     }
 
@@ -436,18 +421,20 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         });
     }
 
-    @Nullable
-    private String undo() {
-        Step last = undos.pollLast();
-        if (last == null) return null;
-        StoryBoard before = last.before;
+    /** Undo or Redo, and the way back from it. False = there was nothing to do. */
+    private boolean press(boolean redo) {
+        com.fadcam.joyfolder.StoryBoardSteps.Step step = steps.next(redo, this::find);
+        StoryBoard to = step == null ? null : steps.press(redo, this::find);
+        if (to == null) return false;
         for (int i = 0; i < boards.size(); i++) {
-            if (boards.get(i).id.equals(before.id)) { boards.set(i, before); break; }
+            if (boards.get(i).id.equals(to.id)) { boards.set(i, to); break; }
         }
-        board = before;
-        save(before);
+        board = to;
+        save(to);
         render();
-        return getString(R.string.storyboard_undone);
+        Snackbar.make(root, redo ? step.said : getString(R.string.storyboard_undone), 8000)
+                .setAction(redo ? R.string.storyboard_undo : R.string.storyboard_redo, v -> press(!redo)).show();
+        return true;
     }
 
     private void move(@NonNull StoryBoard.Card card, int place) {
@@ -559,7 +546,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
                 if (isFinishing() || isDestroyed()) return;
                 if (!ok) { say(getString(R.string.storyboard_not_saved)); return; }
                 boards.remove(b);
-                undos.removeIf(u -> u.before.id.equals(b.id));
+                steps.forget(b.id);
                 board = boards.isEmpty() ? null : boards.get(boards.size() - 1);
                 StoryBoardLook.setLastBoard(this, board == null ? null : board.id);
                 render();
@@ -729,11 +716,10 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
 
         @NonNull @Override public String send() { return sendToStudio(); }
 
-        @Nullable @Override public String undo(@NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
-            Step top = undos.peekLast();
+        @Nullable @Override public String undo(boolean redo, @NonNull com.fadcam.ui.faditor.ai.joybot.his.WhoseStep gate) {
+            com.fadcam.joyfolder.StoryBoardSteps.Step top = steps.next(redo, StoryBoardActivity.this::find);
             if (top == null || !gate.may(top, top.joybot, top.said)) return null;
-            StoryBoardActivity.this.undo();
-            return top.said;
+            return press(redo) ? top.said : null;
         }
 
         @NonNull @Override public String describe() {

@@ -86,7 +86,7 @@ final class CleanUpPreview {
                 : clip instanceof com.fadcam.ui.faditor.model.Clip
                 ? ((com.fadcam.ui.faditor.model.Clip) clip).getSpeedMultiplier() : 1f;
         long from = in + com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(speed > 0 ? speed : 1f,
-                Math.max(0, host.playheadMs() - clip.getOffsetMs()));
+                Math.max(0, host.playheadMs() - host.soundFromMs(clip)));
         from = Math.max(in, Math.min(from, Math.max(in, out - 1000)));
         BakedAudioCache.Request req = BakedAudioCache.preview(t.original(), from, out, chain);
         File dir = folder(ctx), file = host.cache().fileFor(dir, req);

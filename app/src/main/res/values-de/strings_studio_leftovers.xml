@@ -137,7 +137,6 @@
     <string name="studio_beats_none_detected">Noch keine Beats erkannt</string>
     <string name="studio_beats_found_toast">%1$d Beats bei %2$.1f BPM gefunden</string>
     <string name="studio_align_no_match">Keine Übereinstimmung gefunden — die Clips haben nichts gemeinsam (Sicherheit %1$s)</string>
-    <string name="studio_align_done">Ausgerichtet: %1$ss verschoben (Sicherheit %2$s)</string>
     <string name="studio_silence_none">Bei dieser Empfindlichkeit keine Lücken</string>
     <string name="studio_silence_summary">%1$d Lücken — %2$.1fs würden gekürzt</string>
     <string name="studio_slide_prompt_copied">Prompt kopiert — schick ihn an einen KI-Chatbot und füge das HTML, das er schreibt, wieder ein</string>

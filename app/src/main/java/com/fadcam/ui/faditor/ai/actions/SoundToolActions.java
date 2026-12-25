@@ -13,12 +13,12 @@ import com.fadcam.ui.faditor.model.AudioParams;
 import com.fadcam.ui.faditor.model.ItemOps;
 import com.fadcam.ui.faditor.model.ItemOpsBind;
 import com.fadcam.ui.faditor.model.SoundCutRipple;
-import com.fadcam.ui.faditor.model.SpeedSpan;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.tools.sound.CleanUpTarget;
 import com.fadcam.ui.faditor.tools.sound.SoundEffectCatalog;
 import com.fadcam.ui.faditor.tools.sound.SoundEffectsTab;
 import com.fadcam.ui.faditor.waveform.BeatDetector;
+import com.fadcam.ui.faditor.waveform.LineUp;
 import com.fadcam.ui.faditor.waveform.TrackAligner;
 
 import java.util.ArrayList;
@@ -318,7 +318,7 @@ final class SoundToolActions {
         TrackAligner.Result r = TrackAligner.align(one, two, SoundEars.STEPS_PER_SEC, ALIGN_WITHIN_MS);
         if (!r.isUsable()) throw new ActionError("I couldn't find the same moment in both, so nothing moved. A clap that both can hear helps.");
         // r.offsetMs: how much later the shared moment comes in the second, each counted from its own beginning.
-        long to = stays.getOffsetMs() - SpeedSpan.editorRound(moves.getSpeed(), r.offsetMs);
+        long to = LineUp.startFor(stays, stays.getInPointMs(), moves, moves.getInPointMs(), r.offsetMs);
         if (to < 0) {
             throw new ActionError("To match, " + m.words() + " would begin " + seconds(-to) + " before the film does. Move " + s.words() + " later by that much first, or trim the start of " + m.words() + ".");
         }

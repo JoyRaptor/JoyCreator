@@ -137,7 +137,6 @@
     <string name="studio_beats_none_detected">Δεν εντοπίστηκαν beats ακόμα</string>
     <string name="studio_beats_found_toast">Βρέθηκαν %1$d beats στα %2$.1f BPM</string>
     <string name="studio_align_no_match">Δεν βρέθηκε ταίριασμα — τα κλιπ δεν έχουν κάτι κοινό (βεβαιότητα %1$s)</string>
-    <string name="studio_align_done">Ευθυγραμμίστηκαν: μετακίνηση %1$ss (βεβαιότητα %2$s)</string>
     <string name="studio_silence_none">Κανένα κενό σε αυτή την ευαισθησία</string>
     <string name="studio_silence_summary">%1$d κενά — θα κοβόταν %2$.1fs</string>
     <string name="studio_slide_prompt_copied">Η οδηγία αντιγράφηκε — στείλ\' την σε οποιοδήποτε AI chatbot και επικόλλησε πίσω το HTML που θα γράψει</string>

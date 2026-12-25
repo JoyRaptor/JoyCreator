@@ -17,6 +17,87 @@ import com.fadcam.ui.faditor.model.AudioCrossfade;
 public class CrossfadeTest {
     static int fails = 0;
 
+    // ── what is heard, sample by sample, as the lane chain of the preview and of the film gives it ──
+
+    static com.fadcam.ui.faditor.model.AudioClip sound(com.fadcam.ui.faditor.model.Timeline tl, String lane, long at, long len) {
+        com.fadcam.ui.faditor.model.AudioClip c = new com.fadcam.ui.faditor.model.AudioClip(android.net.Uri.EMPTY, 60_000);
+        c.setOutPointMs(len); c.setOffsetMs(at); c.setLayerId(lane);
+        tl.addAudioClip(c, false);
+        return c;
+    }
+
+    /** The loudness of a steady tone at {@code atMs} of the timeline, through the real lane chain. */
+    static float loud(com.fadcam.ui.faditor.model.AudioClip c, boolean film, long atMs, long pieceFrom) {
+        try {
+            java.util.List<androidx.media3.common.audio.AudioProcessor> l = film
+                    ? com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.buildLaneChain(c, 48000, 48000, false, false)
+                    : com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.buildPreviewLaneChain(c, 48000, 48000, false, false);
+            com.fadcam.ui.faditor.export.VolumeAudioProcessor v = null;
+            for (androidx.media3.common.audio.AudioProcessor p : l) if (p instanceof com.fadcam.ui.faditor.export.VolumeAudioProcessor) v = (com.fadcam.ui.faditor.export.VolumeAudioProcessor) p;
+            if (!film) com.fadcam.ui.faditor.audio.fx.AudioFxChainFactory.refreshLaneChain(l, c);
+            long local = atMs - c.getOffsetMs();
+            v.setEnvelopeStartMs(pieceFrom);
+            v.configure(new androidx.media3.common.audio.AudioProcessor.AudioFormat(48000, 1, androidx.media3.common.C.ENCODING_PCM_16BIT));
+            v.flush();
+            int n = (int) (local - pieceFrom) * 48 + 1;
+            java.nio.ByteBuffer b = java.nio.ByteBuffer.allocateDirect(n * 2).order(java.nio.ByteOrder.nativeOrder());
+            for (int i = 0; i < n; i++) b.putShort((short) 10000);
+            b.flip();
+            v.queueInput(b);
+            java.nio.ByteBuffer o = v.getOutput().order(java.nio.ByteOrder.nativeOrder());
+            return o.getShort((n - 1) * 2) / 10000f;
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    static void hear(com.fadcam.ui.faditor.model.AudioClip c, long at, float want, String n) {
+        float film = loud(c, true, at, 0), live = loud(c, false, at, 0);
+        check(Math.abs(film - want) < 0.01f && Math.abs(live - want) < 0.01f, n + " (film " + film + ", preview " + live + ", wanted " + want + ")");
+    }
+
+    static void heard() {
+        com.fadcam.ui.faditor.model.Timeline tl = new com.fadcam.ui.faditor.model.Timeline();
+        com.fadcam.ui.faditor.model.AudioClip up = sound(tl, "audio", 0, 20000), down = sound(tl, "audio-2", 3000, 20000);
+        AudioCrossfade x = new AudioCrossfade("audio-2", 8000, 10000);
+        x.setToLaneAbove(false);
+        tl.addAudioCrossfade(x);
+        check(com.fadcam.ui.faditor.model.SoundHandOver.apply(tl).size() == 2, "a new pill changes both sounds");
+        check(com.fadcam.ui.faditor.model.SoundHandOver.apply(tl).isEmpty(), "asked again, nothing is new");
+        hear(up, 7000, 1f, "before the pill the one above is at full");
+        hear(down, 7000, 0f, "and the one below is not heard yet");
+        hear(up, 9500, 0.25f, "on the way the one above goes down");
+        hear(down, 9500, 0.75f, "and the one below comes up, on its own clock");
+        hear(up, 12000, 0f, "after it the one above is gone");
+        hear(down, 12000, 1f, "and the one below is at full");
+        check(Math.abs(loud(down, true, 9500, 6000) - 0.75f) < 0.01f, "a piece past a jump goes on where the curve is");
+        up.setVolumeLevel(0.5f);
+        com.fadcam.ui.faditor.model.SoundHandOver.apply(tl);
+        hear(up, 9000, 0.25f, "its own level counts on top");
+        up.setVolumeLevel(1f);
+
+        AudioCrossfade back = new AudioCrossfade("audio-2", 14000, 15000);   // and back up again
+        tl.addAudioCrossfade(back);
+        com.fadcam.ui.faditor.model.SoundHandOver.apply(tl);
+        hear(up, 5000, 1f, "handing over and back: heard at first");
+        hear(up, 12000, 0f, "gone in between");
+        hear(up, 14500, 0.5f, "coming back");
+        hear(up, 16000, 1f, "back at full");
+        hear(down, 12000, 1f, "the other has it in between");
+        hear(down, 16000, 0f, "and hands it back");
+        java.util.List<String> lanes = java.util.Arrays.asList("audio", "audio-2");
+        java.util.List<long[]> dark = com.fadcam.ui.faditor.model.SoundHandOver.of(lanes, tl.getAudioCrossfades(), "audio").silent();
+        check(dark.size() == 1 && dark.get(0)[0] == 10000 && dark.get(0)[1] == 14000, "the tape is dark exactly where nothing is heard");
+
+        down.setOffsetMs(9000);
+        check(com.fadcam.ui.faditor.model.SoundHandOver.apply(tl).size() == 1, "a moved sound is read again");
+        hear(down, 9500, 0.75f, "the pill stays where it stands in the film");
+        tl.removeAudioCrossfadeById(x.getId()); tl.removeAudioCrossfadeById(back.getId());
+        com.fadcam.ui.faditor.model.SoundHandOver.apply(tl);
+        hear(up, 12000, 1f, "without the pill the one above is as it was");
+        hear(down, 9500, 1f, "and the one below");
+        tl.addAudioCrossfade(new AudioCrossfade("audio", 1000, 2000));
+        check(com.fadcam.ui.faditor.model.SoundHandOver.apply(tl).isEmpty(), "a pill with no lane above does nothing, as it is not drawn");
+    }
+
     static void check(boolean c, String n) {
         System.out.println((c ? "PASS  " : "FAIL  ") + n);
         if (!c) fails++;
@@ -142,6 +223,7 @@ public class CrossfadeTest {
                 "NEGCTRL: un-clamped progress after the pill really exceeds 1");
         check(MIN > 0, "NEGCTRL: MIN_DURATION_MS is a real floor, not zero");
 
+        heard();
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);
     }

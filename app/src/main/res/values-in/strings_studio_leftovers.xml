@@ -136,7 +136,6 @@
     <string name="studio_beats_none_detected">Belum ada beat terdeteksi</string>
     <string name="studio_beats_found_toast">Menemukan %1$d beat pada %2$.1f BPM</string>
     <string name="studio_align_no_match">Tidak menemukan kecocokan — klip tidak punya kesamaan (keyakinan %1$s)</string>
-    <string name="studio_align_done">Selaras: bergeser %1$s dtk (keyakinan %2$s)</string>
     <string name="studio_silence_none">Tidak ada jeda pada sensitivitas ini</string>
     <string name="studio_silence_summary">%1$d jeda — %2$.1f dtk akan dipangkas</string>
     <string name="studio_slide_prompt_copied">Prompt disalin — kirim ke chatbot AI mana pun, lalu tempel kembali HTML yang ditulisnya</string>

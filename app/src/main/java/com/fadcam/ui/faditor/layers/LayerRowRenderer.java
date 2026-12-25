@@ -4060,6 +4060,21 @@ public final class LayerRowRenderer {
                                      @NonNull TimeToX timeToX) {
         if (audioCrossfades.isEmpty()) return;
         float halfH = XFADE_PILL_H_DP * density / 2f;
+        // Dark is what is not heard: the same curve the preview and the film play.
+        List<String> lanes = new ArrayList<>();
+        for (int i = floatingRowCount; i < rows.size(); i++) lanes.add(rows.get(i).track.getId());
+        xfadeShadePaint.setStyle(Paint.Style.FILL);
+        xfadeShadePaint.setColor(0x00000000 | (Math.round(XFADE_SHADE_ALPHA * 255f) << 24));
+        for (int i = floatingRowCount; i < rows.size(); i++) {
+            RowLayout row = rows.get(i);
+            com.fadcam.ui.faditor.model.SoundHandOver h = com.fadcam.ui.faditor.model.SoundHandOver.of(lanes, audioCrossfades, row.track.getId());
+            if (h == null) continue;
+            for (long[] s : h.silent()) {
+                float a = s[0] == Long.MIN_VALUE ? row.bodyRect.left : Math.max(row.bodyRect.left, timeToX.map(s[0]));
+                float b = s[1] == Long.MAX_VALUE ? row.bodyRect.right : Math.min(row.bodyRect.right, timeToX.map(s[1]));
+                if (b > a) canvas.drawRect(a, row.bodyRect.top, b, row.itemsBottom(), xfadeShadePaint);
+            }
+        }
         for (com.fadcam.ui.faditor.model.AudioCrossfade x : audioCrossfades) {
             int idx = -1;
             for (int i = floatingRowCount; i < rows.size(); i++) {
@@ -4078,16 +4093,6 @@ public final class LayerRowRenderer {
 
             int rgb = x.getColorRgb();
             boolean up = x.isToLaneAbove();
-            RowLayout winner = up ? upper : lower;
-            RowLayout loser  = up ? lower : upper;
-
-            // Winner is dim BEFORE the crossover; loser is dim AFTER it.
-            xfadeShadePaint.setStyle(Paint.Style.FILL);
-            xfadeShadePaint.setColor(0x00000000 | (Math.round(XFADE_SHADE_ALPHA * 255f) << 24));
-            canvas.drawRect(winner.bodyRect.left, winner.bodyRect.top,
-                    Math.max(winner.bodyRect.left, x0), winner.itemsBottom(), xfadeShadePaint);
-            canvas.drawRect(Math.min(loser.bodyRect.right, x1), loser.bodyRect.top,
-                    loser.bodyRect.right, loser.itemsBottom(), xfadeShadePaint);
 
             // The pill.
             boolean sel = x.getId().equals(selectedCrossfadeId);

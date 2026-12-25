@@ -136,7 +136,6 @@
     <string name="studio_beats_none_detected">تر اوسه هېڅ بیټ نه دی موندل شوی</string>
     <string name="studio_beats_found_toast">%1$d بیټونه په %2$.1f BPM وموندل شول</string>
     <string name="studio_align_no_match">برابري ونه موندل شوه — کلیپونه هېڅ شی نه شریکوي (باور %1$s)</string>
-    <string name="studio_align_done">برابر شو: %1$ss وخوځېد (باور %2$s)</string>
     <string name="studio_silence_none">پدې حساسیت کې هېڅ تشه نشته</string>
     <string name="studio_silence_summary">%1$d تشې — %2$.1fs به لنډ شي</string>
     <string name="studio_slide_prompt_copied">پرامپټ کاپي شو — هر AI چټبوټ ته یې ولېږئ، بیا هغه HTML چې لیکي پیسټ کړئ</string>

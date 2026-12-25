@@ -23,4 +23,11 @@ class MediaAgreementTest {
     @Test fun noPayloadNothingToAgree() {
         assertFalse(MediaAgreement.agrees(hasPayload = false, payloadInChange = true, replacedLook = 9, agreedBefore = 9))
     }
+
+    @Test fun aPayloadRestoredWithoutItsLookAgreesUnlessItWasDroppedAsStale() {
+        assertTrue(MediaAgreement.agreesAlone(hasPayload = true, forward = true, hadPayload = false))
+        assertTrue(MediaAgreement.agreesAlone(hasPayload = true, forward = false, hadPayload = true))
+        assertFalse(MediaAgreement.agreesAlone(hasPayload = true, forward = false, hadPayload = false))
+        assertFalse(MediaAgreement.agreesAlone(hasPayload = false, forward = true, hadPayload = true))
+    }
 }

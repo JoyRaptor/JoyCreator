@@ -50,6 +50,9 @@ class GuideHistory(private val limit: Int = 100) {
     fun canUndo(canvasCanUndo: Boolean) = canvasCanUndo || (cursor > 0 && entries.take(cursor).any { it.after != null })
     fun canRedo(canvasCanRedo: Boolean) = canvasCanRedo || cursor < entries.size
 
+    /** Whether the next Undo (or Redo) is a guide edit; nothing moves. */
+    fun nextIsGuide(redo: Boolean): Boolean = entries.getOrNull(if (redo) cursor else cursor - 1)?.after != null
+
     fun undo(canvasCanUndo: Boolean): Move {
         if (cursor == 0) return Move.Canvas
         val e = entries[--cursor]

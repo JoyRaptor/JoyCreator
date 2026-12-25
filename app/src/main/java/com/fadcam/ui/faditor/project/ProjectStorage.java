@@ -3174,6 +3174,13 @@ public class ProjectStorage {
                 }
                 timelineJson.add("audioCrossfades", xfArr);
             }
+            // Beat marks: omitted when there are none, so a project without them is unchanged.
+            if (src.getTimeline().getBeatMarks().length > 0) {
+                JsonArray beats = new JsonArray();
+                for (long b : src.getTimeline().getBeatMarks()) beats.add(b);
+                timelineJson.add("beatMarks", beats);
+                timelineJson.addProperty("beatBpm", src.getTimeline().getBeatBpm());
+            }
             // W1-P020 sound groups: omitted when empty, so a project without groups is unchanged.
             if (!src.getTimeline().getAudioGroups().isEmpty()) {
                 timelineJson.add("audioGroups", src.getTimeline().getAudioGroups().toJson());
@@ -4036,6 +4043,17 @@ public class ProjectStorage {
                     project.getTimeline().getAudioGroups().copyFrom(
                             com.fadcam.ui.faditor.audio.bus.AudioGroups.fromJson(
                                     tl.getAsJsonObject("audioGroups")));
+                }
+                if (hasValue(tl, "beatMarks")) {   // older projects have none
+                    try {
+                        JsonArray beats = tl.getAsJsonArray("beatMarks");
+                        long[] ms = new long[beats.size()];
+                        for (int i = 0; i < ms.length; i++) ms[i] = beats.get(i).getAsLong();
+                        project.getTimeline().setBeatMarks(ms, hasValue(tl, "beatBpm") ? tl.get("beatBpm").getAsFloat() : 0f);
+                    } catch (Exception ex) {
+                        FLog.e(TAG, "Skipping malformed beat marks", ex);
+                        project.addLoadSkip("Beat marks");
+                    }
                 }
                 if (hasValue(tl, "audioCrossfades")) {
                     JsonArray xfArr = tl.getAsJsonArray("audioCrossfades");

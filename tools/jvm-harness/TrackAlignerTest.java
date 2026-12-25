@@ -1,3 +1,7 @@
+import com.fadcam.ui.faditor.model.AudioClip;
+import com.fadcam.ui.faditor.model.SoundPlaces;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.waveform.LineUp;
 import com.fadcam.ui.faditor.waveform.TrackAligner;
 
 /**
@@ -33,6 +37,20 @@ public class TrackAlignerTest {
             if (i % 17 == 0) e[i] = Math.min(amp, e[i] + floor * 2);
         }
         return e;
+    }
+
+    static AudioClip sound(long offset, long in, long out, float speed) {
+        AudioClip c = new AudioClip(android.net.Uri.EMPTY, 60_000);
+        c.setOutPointMs(out); c.setInPointMs(in); c.setSpeed(speed); c.setOffsetMs(offset);
+        return c;
+    }
+
+    /** Moves the second and asks where the shared moment is heard in each. */
+    static void lands(AudioClip stays, long staysFrom, AudioClip moves, long movesFrom, long later, String n) {
+        long moment = 3000;   // into the first list
+        moves.setOffsetMs(LineUp.startFor(stays, staysFrom, moves, movesFrom, later));
+        long a = stays.sourceToTimelineMs(staysFrom + moment), b = moves.sourceToTimelineMs(movesFrom + moment + later);
+        check(Math.abs(a - b) <= 1, "heard at once: " + n + " (" + a + " and " + b + ")");
     }
 
     public static void main(String[] args) {
@@ -90,6 +108,30 @@ public class TrackAlignerTest {
         check(TrackAligner.align(a, new int[0], FPS, MAX).confidence == 0f, "empty B is safe");
         check(TrackAligner.align(a, b, 0, MAX).confidence == 0f, "zero frame-rate is safe");
         check(TrackAligner.align(a, b, FPS, 0).confidence == 0f, "zero max-offset is safe");
+
+        // ── 8. WHERE THE SOUND GOES: heard at once in both, wherever the two stood ────
+        // One clap: 1.0 s into the first list, 1.8 s into the second.
+        long later = r.offsetMs;
+        lands(sound(5000, 0, 6000, 1f), 0, sound(9000, 0, 6000, 1f), 0, later, "both from their beginnings");
+        lands(sound(5000, 2000, 6000, 1f), 2000, sound(0, 700, 6000, 1f), 700, later, "both trimmed at the front");
+        lands(sound(5000, 2000, 6000, 1f), 0, sound(20000, 700, 6000, 1f), 0, later, "lists cut from the whole file");
+        lands(sound(5000, 0, 6000, 2f), 0, sound(9000, 500, 6000, 2f), 0, later, "both at twice the speed");
+        lands(sound(5000, 0, 6000, 1f), 0, sound(1000, 0, 6000, 1f), 0, -later, "the moment comes earlier in the second");
+        check(LineUp.startFor(sound(100, 0, 6000, 1f), 0, sound(0, 0, 6000, 1f), 0, later) < 0, "a start before the film is told, not hidden");
+
+        // ── 9. One Undo puts back the start and every lane ────────────────────────────
+        Timeline tl = new Timeline();
+        AudioClip s1 = sound(5000, 0, 6000, 1f), s2 = sound(12000, 0, 6000, 1f);
+        tl.addAudioClip(s1, false); tl.addAudioClip(s2, false);
+        String l1 = s1.getLayerId(), l2 = s2.getLayerId();
+        SoundPlaces was = SoundPlaces.of(tl);
+        s2.setOffsetMs(4200);
+        check(tl.enforceNoOverlapAudioLanes() == 1, "two sounds at once get a lane each");
+        SoundPlaces is = SoundPlaces.of(tl);
+        was.putBack();
+        check(s2.getOffsetMs() == 12000 && java.util.Objects.equals(l1, s1.getLayerId()) && java.util.Objects.equals(l2, s2.getLayerId()), "undo puts back start and lanes");
+        is.putBack();
+        check(s2.getOffsetMs() == 4200 && !java.util.Objects.equals(s1.getLayerId(), s2.getLayerId()), "redo does it again");
 
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);

@@ -2243,6 +2243,21 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     }
 
     /**
+     * What one press of [undo] (or [redo]) is about, in a few words ([cc.joycreator.joybrush.core.paint.StepWords]); null:
+     * nothing there, or no plain name. A read only. Answers on the GL thread, and not at all while the drawing is lost.
+     */
+    fun nextStepWords(redo: Boolean, done: (String?) -> Unit) = onGl {
+        val cursor = engine.undo.snapshotCursor()
+        val steps = if (redo) cursor.redoSteps else cursor.undoSteps
+        var n = (if (redo) redoGroups else undoGroups).lastOrNull()?.takeIf { it.top === steps.lastOrNull() }?.size ?: 1
+        // the print of a wet sheet goes back with the step under it (see GlPaintEngine.undoStep)
+        while (!redo && steps.getOrNull(steps.size - n)?.sheet?.let(cc.joycreator.joybrush.core.media.WetSheetMath::isPrintMark) == true) n++
+        val press = steps.takeLast(n).let { if (redo) it.asReversed() else it }
+        val stack = engine.stack(null)
+        done(cc.joycreator.joybrush.core.paint.StepWords.of(press) { stack[it]?.name })
+    }
+
+    /**
      * Asked first by [undo] / [redo] (the buttons and the finger taps both land there): true means the host took the step
      * itself (a guide edit, which the drawing's history does not hold), so the drawing's history stays where it is.
      */

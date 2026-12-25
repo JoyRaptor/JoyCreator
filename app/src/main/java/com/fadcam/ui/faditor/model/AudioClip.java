@@ -550,6 +550,14 @@ public class AudioClip implements AudioParams {
 
     public void setOffsetMs(long ms) { this.offsetMs = Math.max(0, ms); }
 
+    /** What the cross-fade pills on its lane do to it, on its own clock; worked out from the project, never stored ({@link SoundHandOver#apply}). */
+    @Nullable private volatile SoundHandOver handOver;
+
+    @Nullable
+    public SoundHandOver getHandOver() { return handOver; }
+
+    void setHandOver(@Nullable SoundHandOver h) { handOver = h; }
+
     public void setVolumeLevel(float level) {
         this.volumeLevel = Math.max(0f, Math.min(level, 2.0f));
     }

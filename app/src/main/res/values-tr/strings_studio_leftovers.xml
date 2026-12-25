@@ -136,7 +136,6 @@
     <string name="studio_beats_none_detected">Henüz vuruş bulunamadı</string>
     <string name="studio_beats_found_toast">%2$.1f BPM hızında %1$d vuruş bulundu</string>
     <string name="studio_align_no_match">Eşleşme bulunamadı: klipler hiçbir şey paylaşmıyor (güven %1$s)</string>
-    <string name="studio_align_done">Hizalandı: %1$s sn kaydırıldı (güven %2$s)</string>
     <string name="studio_silence_none">Bu hassasiyette boşluk yok</string>
     <string name="studio_silence_summary">%1$d boşluk: %2$.1f sn kırpılacak</string>
     <string name="studio_slide_prompt_copied">İstem kopyalandı: herhangi bir AI sohbet botuna gönder, sonra yazdığı HTML\'i buraya yapıştır</string>

@@ -291,6 +291,7 @@ public final class AudioFxChainFactory {
                 new com.fadcam.ui.faditor.export.VolumeAudioProcessor();
         vp.setPan(clip.getPan());
         applyPanShape(vp, clip);   // AUD-1 (E1): channel choice + pan keys
+        vp.setHandOver(clip);
         boolean volumeAdjusted = false;
         if (clip.hasVolumeKeyframes()) {
             List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
@@ -360,6 +361,7 @@ public final class AudioFxChainFactory {
                         (com.fadcam.ui.faditor.export.VolumeAudioProcessor) p;
                 vp.setPan(clip.getPan());
                 applyPanShape(vp, clip);   // AUD-1 (E1): channel choice + pan keys
+                vp.setHandOver(clip);
                 if (clip.hasVolumeKeyframes()) {
                     List<? extends com.fadcam.ui.faditor.model.VolumeKeyframe> kfs =
                             clip.getVolumeKeyframes();

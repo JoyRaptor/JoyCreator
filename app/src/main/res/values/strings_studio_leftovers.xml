@@ -145,7 +145,10 @@ You can keep going without them, or open the last saved backup instead."</string
     <string name="studio_beats_none_detected">No beats detected yet</string>
     <string name="studio_beats_found_toast">Found %1$d beats at %2$.1f BPM</string>
     <string name="studio_align_no_match">Couldn’t find a match — clips share nothing (confidence %1$s)</string>
-    <string name="studio_align_done">Aligned: moved %1$ss (confidence %2$s)</string>
+    <string name="studio_align_done_earlier">Lined up. It begins %1$s s earlier now</string>
+    <string name="studio_align_done_later">Lined up. It begins %1$s s later now</string>
+    <string name="studio_align_already">They line up already</string>
+    <string name="studio_align_before_film">To match, it would begin %1$s s before the film. Move the other sound later first</string>
     <string name="studio_silence_none">No gaps at this sensitivity</string>
     <string name="studio_silence_together">Also cut, to stay in step: %1$d other sound(s)</string>
     <string name="studio_silence_kept">Kept because another sound is heard there: %1$d gap(s)</string>

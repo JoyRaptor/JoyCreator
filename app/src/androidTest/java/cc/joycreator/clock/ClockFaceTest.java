@@ -40,7 +40,7 @@ public class ClockFaceTest {
 
     private static final String[] DATES = {ClockChoices.DATE_FORMAT_DAY_MONTH_YEAR, ClockChoices.DATE_FORMAT_MONTH_DAY_YEAR, ClockChoices.DATE_FORMAT_DMY_NUMERIC,
             ClockChoices.DATE_FORMAT_MDY_NUMERIC, ClockChoices.DATE_FORMAT_FULL_DAY_NO_YEAR, ClockChoices.DATE_FORMAT_SHORT_DAY_NO_YEAR};
-    private static final int[][] SIZES = {{110, 60}, {110, 110}, {140, 200}, {200, 60}, {250, 80}, {300, 110}, {360, 82}, {400, 240}, {560, 70}};
+    private static final int[][] SIZES = {{110, 60}, {110, 110}, {140, 200}, {150, 60}, {188, 74}, {200, 60}, {250, 80}, {300, 110}, {360, 82}, {400, 240}, {560, 70}};
 
     private final Instrumentation ins = InstrumentationRegistry.getInstrumentation();
     private final Context app = ins.getTargetContext();
@@ -111,7 +111,8 @@ public class ClockFaceTest {
                 set.setArabicDateFormat(with == 6 ? IslamicDate.ENGLISH : IslamicDate.ARABIC);
                 ins.runOnMainSync(() -> {
                     String no = whole(at(c, s[0], s[1]));
-                    if (!no.isEmpty() && bad.length() < 3000) bad.append(s[0]).append('x').append(s[1]).append(" text ").append(text).append(": ").append(no).append('\n');
+                    String at = s[0] + "x" + s[1] + " text " + text;
+                    if (!no.isEmpty() && bad.indexOf(at) < 0) bad.append(at).append(": ").append(no).append('\n');
                 });
             }
         }

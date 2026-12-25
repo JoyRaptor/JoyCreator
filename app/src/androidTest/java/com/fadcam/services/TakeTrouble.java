@@ -100,6 +100,17 @@ final class TakeTrouble {
         throw new AssertionError("no " + kind.getSimpleName() + " is running");
     }
 
+    /** What films in the take that is running now. */
+    static Object film(boolean camera) throws Exception {
+        if (camera) return field(service(RecordingService.class), "glRecordingPipeline");
+        return field(field(service(com.fadcam.fadrec.services.ScreenRecordingService.class), "work"), "film");
+    }
+
+    static long pictures(Object film) {
+        return film instanceof com.fadcam.fadrec.encoding.ScreenFilm ? ((com.fadcam.fadrec.encoding.ScreenFilm) film).picturesWritten()
+                : ((com.fadcam.opengl.CameraFilm) film).picturesWritten();
+    }
+
     /** Calls something only the recorder itself, or Android, calls. */
     static void call(Object of, String name, Class<?>[] kinds, Object... with) throws Exception {
         java.lang.reflect.Method m = of.getClass().getDeclaredMethod(name, kinds);

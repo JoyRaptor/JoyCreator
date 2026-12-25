@@ -9,8 +9,6 @@ import android.os.SystemClock;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.fadcam.fadrec.services.ScreenRecordingService;
-
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -46,8 +44,7 @@ public class StallTest {
         t.go(camera, true);
         t.filming();
         SystemClock.sleep(12_000);
-        Object recorder = camera ? TakeTrouble.field(TakeTrouble.service(RecordingService.class), "glRecordingPipeline")
-                : TakeTrouble.field(TakeTrouble.service(ScreenRecordingService.class), "recordingPipeline");
+        Object recorder = TakeTrouble.film(camera);
         TakeTrouble.set(recorder, "filmless", true);
         boolean told = t.until(30, () -> t.heard("record_picture_stopped"));
         SystemClock.sleep(22_000);

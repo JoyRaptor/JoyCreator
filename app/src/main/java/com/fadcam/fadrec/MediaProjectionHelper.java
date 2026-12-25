@@ -254,38 +254,6 @@ public class MediaProjectionHelper {
         }
     }
 
-    public void startScreenPreview(int resultCode, Intent data, Surface surface, int width, int height) {
-        FLog.d(TAG, "Starting ScreenRecordingService preview-only with resultCode=" + resultCode);
-
-        if (data == null) {
-            FLog.e(TAG, "ERROR: data Intent is null - cannot start screen preview");
-            return;
-        }
-
-        try {
-            Intent serviceIntent = new Intent(context, ScreenRecordingService.class);
-            serviceIntent.setAction(Constants.INTENT_ACTION_START_SCREEN_PREVIEW_ONLY);
-            serviceIntent.putExtra("resultCode", resultCode);
-            if (data.getExtras() != null) {
-                serviceIntent.putExtras(data.getExtras());
-            }
-            serviceIntent.putExtra("permissionData", data);
-            if (surface != null) {
-                serviceIntent.putExtra("SURFACE", surface);
-                serviceIntent.putExtra("SURFACE_WIDTH", width);
-                serviceIntent.putExtra("SURFACE_HEIGHT", height);
-            }
-
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                context.startForegroundService(serviceIntent);
-            } else {
-                context.startService(serviceIntent);
-            }
-        } catch (Exception e) {
-            FLog.e(TAG, "Error starting screen preview", e);
-        }
-    }
-
     public void stopScreenPreview() {
         try {
             Intent serviceIntent = new Intent(context, ScreenRecordingService.class);

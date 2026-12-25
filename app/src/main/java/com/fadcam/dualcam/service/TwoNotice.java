@@ -27,7 +27,7 @@ import com.fadcam.SharedPreferencesManager;
 final class TwoNotice {
     private static final String TAG = "TwoNotice";
     private static final String CHANNEL = "RecordingServiceChannel";     // one for all the camera's takes
-    private static final int ID = 2;
+    private static final int ID = 12;
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
 
     private final Service service;

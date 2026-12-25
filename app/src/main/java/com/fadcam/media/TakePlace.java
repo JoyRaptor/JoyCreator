@@ -31,7 +31,8 @@ public final class TakePlace {
     /** In the person's folder; null inside the app. */
     @Nullable public final Uri uri;
     @NonNull public final String name;
-    @Nullable private ParcelFileDescriptor open;
+    @Nullable private volatile ParcelFileDescriptor open;
+    @Nullable private DocumentFile folder;
 
     private TakePlace(@Nullable File file, @Nullable Uri uri, @NonNull String name, @Nullable ParcelFileDescriptor open) {
         this.file = file;
@@ -43,29 +44,69 @@ public final class TakePlace {
     /** Null when there is nowhere at all. */
     @Nullable public static TakePlace camera(@NonNull Context c, @NonNull RecordingStoragePaths.JoyKind kind,
             @NonNull RecordingStoragePaths.CameraSource from) {
-        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
-        if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(p.getStorageMode())) {
-            TakePlace out = picked(c, p.getCustomStorageUri(), kind, from);
+        TakePlace out = picked(c, kind, 0, "w", tree -> RecordingStoragePaths.getSafCameraSourceDir(c, tree, from, true));
+        return out != null ? out : inside(c, kind, 0, RecordingStoragePaths.getInternalCameraSourceDir(c, from, true));
+    }
+
+    /**
+     * For a film of the screen. A take keeps to where it is: one that began inside the app, or had to go there, stays there.
+     *
+     * @param number the file of the take, from 1; @param before the one it follows, or null
+     */
+    @Nullable public static TakePlace screen(@NonNull Context c, int number, @Nullable TakePlace before) {
+        RecordingStoragePaths.JoyKind kind = RecordingStoragePaths.JoyKind.SCREEN;
+        RecordingStoragePaths.Category room = RecordingStoragePaths.Category.SCREEN;
+        if (before == null || before.file == null) {        // rw: a film that lies on its side is marked so in place
+            TakePlace out = picked(c, kind, number, "rw", tree -> RecordingStoragePaths.getSafCategoryDir(c, tree, room, true));
             if (out != null) return out;
-            RecorderSays.warn(c, R.string.record_folder_unreachable_kept_inside);
         }
-        File dir = RecordingStoragePaths.getInternalCameraSourceDir(c, from, true);
+        return inside(c, kind, number, RecordingStoragePaths.getInternalCategoryDir(c, room, true));
+    }
+
+    /** A second film beside this one, whole when the first is; null when it cannot be made. */
+    @Nullable public TakePlace beside(@NonNull Context c, @NonNull String name) {
+        if (file != null) {
+            File f = new File(file.getParentFile(), name);
+            return new TakePlace(f, null, name, null);
+        }
+        return folder == null ? null : make(c, folder, name, "w");
+    }
+
+    @Nullable private static TakePlace inside(Context c, RecordingStoragePaths.JoyKind kind, int number, @Nullable File dir) {
         if (dir == null) return null;
-        File f = ExportNames.freeFile(dir, RecordingStoragePaths.recordingName(c, null, kind, 0, ENDING));
+        File f = ExportNames.freeFile(dir, RecordingStoragePaths.recordingName(c, null, kind, number, ENDING));
         return new TakePlace(f, null, f.getName(), null);
     }
 
-    @Nullable private static TakePlace picked(Context c, @Nullable String tree, RecordingStoragePaths.JoyKind kind,
-            RecordingStoragePaths.CameraSource from) {
-        if (tree == null || tree.isEmpty()) return null;
+    private interface Room { @Nullable DocumentFile in(String tree); }
+
+    /** In the person's folder; null when none is chosen, or (they are told) it cannot be reached. */
+    @Nullable private static TakePlace picked(Context c, RecordingStoragePaths.JoyKind kind, int number, String mode, Room room) {
+        SharedPreferencesManager p = SharedPreferencesManager.getInstance(c);
+        if (!SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(p.getStorageMode())) return null;
+        String tree = p.getCustomStorageUri();
+        TakePlace out = null;
+        try {
+            DocumentFile dir = tree == null || tree.isEmpty() ? null : room.in(tree);
+            if (dir != null && dir.exists() && dir.canWrite()) {
+                out = make(c, dir, RecordingStoragePaths.recordingName(c, tree, kind, number, ENDING), mode);
+            }
+        } catch (RuntimeException e) {
+            FLog.e(TAG, "the chosen folder cannot be reached", e);
+        }
+        if (out == null) RecorderSays.warn(c, R.string.record_folder_unreachable_kept_inside);
+        return out;
+    }
+
+    @Nullable private static TakePlace make(Context c, DocumentFile dir, String name, String mode) {
         DocumentFile made = null;
         try {
-            DocumentFile dir = RecordingStoragePaths.getSafCameraSourceDir(c, tree, from, true);
-            if (dir == null || !dir.exists() || !dir.canWrite()) return null;
-            String name = RecordingStoragePaths.recordingName(c, tree, kind, 0, ENDING);
             made = dir.createFile("video/mp4", name);
-            ParcelFileDescriptor fd = made == null ? null : c.getContentResolver().openFileDescriptor(made.getUri(), "w");
-            if (fd != null) return new TakePlace(null, made.getUri(), name, fd);
+            ParcelFileDescriptor fd = made == null ? null : c.getContentResolver().openFileDescriptor(made.getUri(), mode);
+            if (fd != null) {
+                String given = made.getName();      // the folder numbers a name it already has
+                return new TakePlace(null, made.getUri(), given == null ? name : given, fd).in(dir);
+            }
         } catch (Exception e) {
             FLog.e(TAG, "the chosen folder cannot be written to", e);
         }
@@ -75,6 +116,11 @@ public final class TakePlace {
             FLog.w(TAG, "an empty file stays in the chosen folder", e);
         }
         return null;
+    }
+
+    private TakePlace in(DocumentFile dir) {
+        folder = dir;
+        return this;
     }
 
     @Nullable public String path() { return file == null ? null : file.getAbsolutePath(); }

@@ -24,4 +24,10 @@ sealed class Shape {
 
     /** Closed polygon with corners in drawing order: triangle (3) or rectangle/quad (4). */
     data class Polygon(val corners: List<Pt>) : Shape()
+
+    /** A straight arrow in one stroke: [tail] to [tip], out to [first], back to the tip and out to [second]. */
+    data class Arrow(val tail: Pt, val tip: Pt, val first: Pt, val second: Pt) : Shape() {
+        /** The way the pen goes over it. */
+        val way: List<Pt> get() = listOf(tail, tip, first, tip, second)
+    }
 }

@@ -24,11 +24,11 @@ m = [n for n in uia.match(uia.nodes(sys.argv[1]), sys.argv[3]) if n["b"][2] > n[
 if m: print(m[-1]["cx"], m[-1]["cy"])
 PY
 }
-press() {   # <needle>: wait until it is there and still, bring it onto the screen, tap it once
+press() {   # <needle>: wait until it is there and still, bring it onto the screen (the tool bar is always at the foot), tap it once
     local i a b=""
     for i in $(seq 1 14); do
         dump; a=$(at "$1")
-        if [ -n "$a" ] && [ "${a#* }" -gt $((H - 90)) ]; then adb shell input swipe $((W / 2)) $((H * 8 / 10)) $((W / 2)) $((H * 5 / 10)) 500; b=""; sleep 1; continue; fi
+        if [ -n "$a" ] && [ "${a#* }" -gt $((H - 30)) ] && [ "${1#tool_}" = "$1" ]; then adb shell input swipe $((W / 2)) $((H * 8 / 10)) $((W / 2)) $((H * 5 / 10)) 500; b=""; sleep 1; continue; fi
         [ -n "$a" ] && [ "$a" = "$b" ] && { echo "press '$1' at $a"; tap $a; sleep 1; return 0; }
         b="$a"; sleep 1
     done
@@ -73,6 +73,7 @@ echo "######## 1: the real way in, with no internet"
 proj TEST-wiki '{"clips":[c("wide",6000,0)]}'; adb logcat -c; C0=0; open_studio TEST-wiki
 shot studio_before; sheet add_sheet
 shows "sheet: says nothing is loaded until a search" "Nothing is loaded until you search"; shot sheet_start
+grep -q "^FAIL sheet" "$RES" && { cat "$RES"; exit 1; }   # nothing more to learn without it
 ask axolotl
 shows "no internet: said plainly" "No internet"; shot no_internet
 shows "no internet: can be tried again" "=Try again"
@@ -156,11 +157,22 @@ gone "Arabic: the card is made" "=Search"; settle 3; shot card_arabic
 saved "Arabic: saved whole" TEST-wiki-ar "$FULL"
 calm "the walk"
 
-echo "######## 8: the exported films, internet still off (the first 1.5 s of each: this emulator draws films very slowly)"
+echo "######## 8: the exported films, internet still off"
+# Film and card are cut to 1.5 s in the saved file first: this emulator draws films very slowly, and exporting only a part needs
+# ffmpeg-kit, which has no x86_64 build.
+short() {
+    project_json "$1" | python3 -c "
+import json, sys
+p = json.load(sys.stdin); t = p['timeline']; t['clips'] = t['clips'][:1]; t['clips'][0]['outPointMs'] = 1500
+for o in t['textOverlays']: o['startMs'], o['endMs'] = 0, 1500
+json.dump(p, open('/tmp/short.json', 'w'), ensure_ascii=False)"
+    adb push /tmp/short.json /data/local/tmp/short.json >/dev/null; adb shell chmod 644 /data/local/tmp/short.json
+    adb shell "run-as $PKG cp /data/local/tmp/short.json files/faditor/projects/$1/project.json"
+}
 export_film() {   # <project>: from the saved project, as the Export button does
     local i end="" name t0; t0=$(date +%s)
-    adb shell am force-stop "$PKG"; settle 2; adb logcat -c
-    adb shell am start -n "$PKG/com.fadcam.ui.faditor.export.ExportDebugActivity" -e project_id "$1" --ez keep_awake true --el range_start_ms 0 --el range_end_ms 1500 >/dev/null
+    adb shell am force-stop "$PKG"; settle 2; short "$1"; adb logcat -c
+    adb shell am start -n "$PKG/com.fadcam.ui.faditor.export.ExportDebugActivity" -e project_id "$1" --ez keep_awake true >/dev/null
     for i in $(seq 1 100); do end=$(adb logcat -d -s ExportService:* | grep -m1 -E "Export completed|Export failed|Export cancelled"); [ -n "$end" ] && break; sleep 4; done
     adb logcat -d > "$OUT/$1_export_log.txt"
     name=$(grep -m1 -oE "Exported into the Joy Creator folder: .*" "$OUT/$1_export_log.txt" | sed -E 's/^Exported into the Joy Creator folder: //' | tr -d '\r')

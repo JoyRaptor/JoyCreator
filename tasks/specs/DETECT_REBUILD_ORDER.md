@@ -11,7 +11,7 @@ then delete the old one in the same change.
 | # | Piece | Lines | Why here | Points |
 |---|---|---|---|---|
 | 1 | ~~The moments' store~~ | 600 | **Done 12-24**: `StoreMove`, `StoreOpener`. The number stays 5 for good (older builds empty any other): new needs get a table or file of their own | 0 |
-| 2 | **The writer** (`DigitalForensicsEventRecorder`, the index). The rules are ours already (`MomentRules`); left are cutting the picture out, its stamp, and noting the film. Also: what is seen between the cut and the next file having a name (0.9 s on the Note 9) still lands past the old file's end | 1,000 | No screen changes; the tests exist | 3 |
+| 2 | **The writer** (`DigitalForensicsEventRecorder`, the index). The rules are ours already (`MomentRules`); left are cutting the picture out, its stamp, and noting the film. Also: what is seen between the cut and the next file having a name (0.9 s on the Note 9): **done 12-24**, `CutMoments` | 1,000 | No screen changes; the tests exist | 3 |
 | 3 | **Motion: watching and deciding** (frame difference, the start/stop rules, the detector's wrapper). Test with recorded frames, old and new side by side on the same frames | 1,100 | No screen, but it starts recordings: must not land untested on a real phone | 4 |
 | 4 | **The gallery**: photo wall, filters, selecting, saving, deleting. Split into small files | 3,100 | What people see most; needs a look owner and the owner's picks first | 6 |
 | 5 | **The moment's info sheet, side menu and gallery help** | 500 | Small, on the parts of 4 | 1 |

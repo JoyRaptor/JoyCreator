@@ -180,3 +180,8 @@ gone. The same checks pass on the fixed code.
 - [x] `MomentSieve` (what is shown and in what order), `MomentSheet` (the sort button's sheet), `SeenMoments`, `MomentStrip` (in the picture viewer).
 - [x] "Most pictures first" did nothing in the old list; it works here. Months are left out when the order is not by time.
 - [ ] The old list (`ForensicsEventsFragment`, its adapter) stays in place, unopened, until it may go.
+
+## 12-24 Detect's writer (FR1-d2), first part: the cut
+- [x] Before: what was seen between a cut and the next file having its name lay past the old file's end (walk `detect_hard`, step `cut`, failed).
+- [x] `CutMoments` moves it to the file it is in; a moment across the cut is one in each; the pictures' names go along, so Trash puts them back in place.
+- [ ] A real take in several files with somebody in front of the camera at the cut (Note 9).

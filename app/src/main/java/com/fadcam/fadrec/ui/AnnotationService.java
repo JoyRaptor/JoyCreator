@@ -91,7 +91,7 @@ public class AnnotationService extends Service {
     private static final long AUTO_SAVE_INTERVAL = 5000; // 5 seconds backup save
 
     private WindowManager windowManager;
-    private AnnotationView annotationView;
+    private ScreenCanvas annotationView;
     private View toolbarView;
     private View menuContainer;
     private boolean toolbarHiddenForOpacityGesture = false;
@@ -877,9 +877,14 @@ public class AnnotationService extends Service {
         FLog.d(TAG, "ANNOTATION_SERVICE_READY broadcast sent");
     }
 
+    /** The surface that is drawn on: the one place that chooses it. */
+    private ScreenCanvas newCanvas() {
+        return new AnnotationView(this);
+    }
+
     private void setupAnnotationCanvas() {
         FLog.d(TAG, "Setting up annotation canvas...");
-        annotationView = new AnnotationView(this);
+        annotationView = newCanvas();
 
         // IMPORTANT: Disable annotation by default so user doesn't see accidental
         // drawings
@@ -1166,7 +1171,7 @@ public class AnnotationService extends Service {
         @Override public boolean tinted() { return com.fadcam.SharedPreferencesManager.getInstance(AnnotationService.this).isFloatingButtonTintEnabled(); }
         @Override public boolean webcam() { return FloatingWebcamService.isRunning; }
         @Override public boolean visualiser() { return com.fadcam.vislab.overlay.VisOverlayService.isRunning; }
-        @Override public AnnotationView canvas() { return annotationView; }
+        @Override public ScreenCanvas canvas() { return annotationView; }
         @Override public String takeTime() { return takeTime; }
         @Override public String pageText() { return String.valueOf(txtPageInfo.getText()); }
         @Override public String layerText() { return String.valueOf(txtLayerInfo.getText()); }

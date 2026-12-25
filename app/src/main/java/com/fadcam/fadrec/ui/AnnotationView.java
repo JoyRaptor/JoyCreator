@@ -35,7 +35,7 @@ import com.fadcam.fadrec.ui.annotation.objects.PathObject;
  * Custom view for drawing annotations on screen during recording.
  * Supports layers, pages, undo/redo, and state persistence.
  */
-public class AnnotationView extends View {
+public class AnnotationView extends ScreenCanvas {
     private static final String TAG = "AnnotationView";
     private static final long LONG_PRESS_TIMEOUT = 500; // ms
     
@@ -168,6 +168,7 @@ public class AnnotationView extends View {
         currentPath = new Path();
     }
     
+    @Override
     public void setState(AnnotationState state) {
         FLog.d(TAG, "========== setState() called ==========");
         FLog.d(TAG, "  New state pages: " + (state != null ? state.getPages().size() : "null"));
@@ -197,18 +198,22 @@ public class AnnotationView extends View {
         FLog.d(TAG, "========== setState() complete, should redraw now ==========");
     }
     
+    @Override
     public AnnotationState getState() {
         return state;
     }
     
+    @Override
     public void setOnStateChangeListener(OnStateChangeListener listener) {
         this.stateChangeListener = listener;
     }
     
+    @Override
     public void setOnSelectionModeChangeListener(OnSelectionModeChangeListener listener) {
         this.selectionModeChangeListener = listener;
     }
     
+    @Override
     public void setOnTextEditRequestListener(OnTextEditRequestListener listener) {
         this.textEditRequestListener = listener;
     }
@@ -216,6 +221,7 @@ public class AnnotationView extends View {
     /**
      * Toggle snap guides on/off
      */
+    @Override
     public void setSnapGuidesEnabled(boolean enabled) {
         this.snapGuidesEnabled = enabled;
         if (!enabled) {
@@ -228,6 +234,7 @@ public class AnnotationView extends View {
         invalidate();
     }
     
+    @Override
     public boolean isSnapGuidesEnabled() {
         return snapGuidesEnabled;
     }
@@ -235,6 +242,7 @@ public class AnnotationView extends View {
     /**
      * Set canvas visibility (hide unpinned layers)
      */
+    @Override
     public void setCanvasHidden(boolean hidden) {
         this.canvasHidden = hidden;
         // CRITICAL: Regenerate bitmap to reflect new canvas visibility state
@@ -250,6 +258,7 @@ public class AnnotationView extends View {
     /**
      * Get the currently selected object
      */
+    @Override
     public AnnotationObject getSelectedObject() {
         return selectedObject;
     }
@@ -257,11 +266,13 @@ public class AnnotationView extends View {
     /**
      * Set the selected object (for programmatic selection)
      */
+    @Override
     public void setSelectedObject(AnnotationObject object) {
         this.selectedObject = object;
         invalidate();
     }
     
+    @Override
     public void notifyStateChanged() {
         if (stateChangeListener != null) {
             stateChangeListener.onStateChanged();
@@ -271,6 +282,7 @@ public class AnnotationView extends View {
     }
     
     /** Something on the page changed: draw the page again. invalidate() alone only shows the old picture once more. */
+    @Override
     public void redraw() {
         redrawAllToLayer();
         invalidate();
@@ -280,6 +292,7 @@ public class AnnotationView extends View {
      * Notify state changed and force a full redraw from state.
      * Public method for external callers (e.g., AnnotationService) to trigger bitmap regeneration.
      */
+    @Override
     public void notifyStateChangedWithRedraw() {
         if (stateChangeListener != null) {
             stateChangeListener.onStateChanged();
@@ -1406,6 +1419,7 @@ public class AnnotationView extends View {
     /**
      * Set pen mode for drawing
      */
+    @Override
     public void setPenMode() {
         state.setEraserMode(false);
         updatePaintFromState();
@@ -1414,6 +1428,7 @@ public class AnnotationView extends View {
     /**
      * Set eraser mode
      */
+    @Override
     public void setEraserMode() {
         state.setEraserMode(true);
         updatePaintFromState();
@@ -1422,6 +1437,7 @@ public class AnnotationView extends View {
     /**
      * Set drawing color
      */
+    @Override
     public void setColor(int color) {
         state.setCurrentColor(color);
         updatePaintFromState();
@@ -1431,6 +1447,7 @@ public class AnnotationView extends View {
      * Set stroke width
      * @param width 0=thin, 1=medium, 2=thick
      */
+    @Override
     public void setStrokeWidth(int width) {
         float strokeWidth;
         switch (width) {
@@ -1447,6 +1464,7 @@ public class AnnotationView extends View {
     /**
      * Clear all drawings on all layers
      */
+    @Override
     public void clearAll() {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage == null) return;
@@ -1464,6 +1482,7 @@ public class AnnotationView extends View {
     /**
      * Undo last action
      */
+    @Override
     public void undo() {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null && currentPage.canUndo()) {
@@ -1477,6 +1496,7 @@ public class AnnotationView extends View {
     /**
      * Redo last undone action
      */
+    @Override
     public void redo() {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null && currentPage.canRedo()) {
@@ -1490,6 +1510,7 @@ public class AnnotationView extends View {
     /**
      * Check if undo is available
      */
+    @Override
     public boolean canUndo() {
         AnnotationPage currentPage = state.getActivePage();
         return currentPage != null && currentPage.canUndo();
@@ -1498,6 +1519,7 @@ public class AnnotationView extends View {
     /**
      * Check if redo is available
      */
+    @Override
     public boolean canRedo() {
         AnnotationPage currentPage = state.getActivePage();
         return currentPage != null && currentPage.canRedo();
@@ -1506,6 +1528,7 @@ public class AnnotationView extends View {
     /**
      * Get number of available undo operations
      */
+    @Override
     public int getUndoCount() {
         AnnotationPage currentPage = state.getActivePage();
         return currentPage != null ? currentPage.getUndoStackSize() : 0;
@@ -1514,6 +1537,7 @@ public class AnnotationView extends View {
     /**
      * Get number of available redo operations
      */
+    @Override
     public int getRedoCount() {
         AnnotationPage currentPage = state.getActivePage();
         return currentPage != null ? currentPage.getRedoStackSize() : 0;
@@ -1522,6 +1546,7 @@ public class AnnotationView extends View {
     /**
      * Toggle blackboard mode (black background)
      */
+    @Override
     public void setBlackboardMode(boolean enabled) {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null) {
@@ -1534,6 +1559,7 @@ public class AnnotationView extends View {
     /**
      * Check if blackboard mode is enabled
      */
+    @Override
     public boolean isBlackboardMode() {
         AnnotationPage currentPage = state.getActivePage();
         return currentPage != null && currentPage.isBlackboardMode();
@@ -1542,6 +1568,7 @@ public class AnnotationView extends View {
     /**
      * Toggle whiteboard mode (white background)
      */
+    @Override
     public void setWhiteboardMode(boolean enabled) {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null) {
@@ -1554,6 +1581,7 @@ public class AnnotationView extends View {
     /**
      * Check if whiteboard mode is enabled
      */
+    @Override
     public boolean isWhiteboardMode() {
         AnnotationPage currentPage = state.getActivePage();
         return currentPage != null && currentPage.isWhiteboardMode();
@@ -1562,6 +1590,7 @@ public class AnnotationView extends View {
     /**
      * Switch to different page
      */
+    @Override
     public void switchToPage(int pageIndex) {
         state.setActivePageIndex(pageIndex);
         invalidate();
@@ -1571,6 +1600,7 @@ public class AnnotationView extends View {
     /**
      * Add new page
      */
+    @Override
     public void addPage(String name) {
         state.addPage(name);
         notifyStateChangedWithRedraw(); // Page added, redraw
@@ -1579,6 +1609,7 @@ public class AnnotationView extends View {
     /**
      * Add new layer to current page
      */
+    @Override
     public void addLayer(String name) {
         AnnotationPage currentPage = state.getActivePage();
         if (currentPage != null) {
@@ -1590,6 +1621,7 @@ public class AnnotationView extends View {
     /**
      * Enable selection mode (for moving objects)
      */
+    @Override
     public void setSelectionMode(boolean enabled) {
         selectionMode = enabled;
         wasInSelectionMode = false; // Reset auto-entry flag
@@ -1603,6 +1635,7 @@ public class AnnotationView extends View {
     /**
      * Check if selection mode is active
      */
+    @Override
     public boolean isSelectionMode() {
         return selectionMode;
     }

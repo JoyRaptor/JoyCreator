@@ -30,8 +30,14 @@ import com.fadcam.ui.type.Type;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The picture on the "Films and space" page: how much film still fits, and a bar of what takes the room. */
+/**
+ * The picture on the "Films and space" page: how much film still fits, and a bar of what takes the room. It has no card: the owner
+ * wants the graffiti to shine (12-25), so its small words are the lighter grey of what stands on a picture.
+ */
 final class SpaceLook extends ScrollView {
+
+    /** Small words on the print. */
+    private static final int SMALL = Studio.DRAWER_DIM;
 
     private final TextView number, about, promise;
     private final Bar bar;
@@ -41,7 +47,8 @@ final class SpaceLook extends ScrollView {
         super(c);
         setFillViewport(true);
         setVerticalScrollBarEnabled(false);
-        setBackgroundColor(Studio.PANEL);
+        setVerticalFadingEdgeEnabled(true);         // at the biggest text it scrolls, and has no edge to be cut by
+        setFadingEdgeLength(dp(20));
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding(dp(16), dp(16), dp(16), dp(14));
@@ -54,7 +61,7 @@ final class SpaceLook extends ScrollView {
         number.setMaxLines(1);
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(number, 16, 34, 1, TypedValue.COMPLEX_UNIT_SP);
         col.addView(number, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, number.getLineHeight() + dp(4)));
-        about = words(c, 13f, Studio.INK_DIM);
+        about = words(c, 13f, SMALL);
         Type.body(about, Type.REGULAR);
         col.addView(about);
 
@@ -72,7 +79,7 @@ final class SpaceLook extends ScrollView {
         np.topMargin = dp(10);
         col.addView(names, np);
 
-        promise = words(c, 12.5f, Studio.INK_DIM);
+        promise = words(c, 12.5f, SMALL);
         promise.setId(R.id.space_page_promise);
         promise.setGravity(Gravity.CENTER);
         promise.setLineSpacing(0, 1.1f);
@@ -100,7 +107,7 @@ final class SpaceLook extends ScrollView {
 
     void promise(@NonNull CharSequence said, boolean careful) {
         promise.setText(said);
-        promise.setTextColor(careful ? Studio.CAREFUL : Studio.INK_DIM);
+        promise.setTextColor(careful ? Studio.CAREFUL : SMALL);
     }
 
     void show(@NonNull SpaceParts parts) {
@@ -139,7 +146,7 @@ final class SpaceLook extends ScrollView {
         round.setColor(colour(c, p));
         dot.setBackground(round);
         l.addView(dot, new LinearLayout.LayoutParams(dp(9), dp(9)));
-        TextView name = words(c, 13f, Studio.INK), value = words(c, 12f, Studio.INK_DIM);
+        TextView name = words(c, 13f, Studio.INK), value = words(c, 12f, SMALL);
         Type.body(name, Type.REGULAR);
         Type.mono(value, Type.REGULAR);
         name.setText(name(p));
@@ -174,7 +181,7 @@ final class SpaceLook extends ScrollView {
             case PICTURES: return ContextCompat.getColor(c, R.color.s_slice);
             case PREVIEWS: return ContextCompat.getColor(c, R.color.s_guide);
             case TRASH: return Studio.INK_FAINT;
-            case FREE: return Studio.PRESSED;
+            case FREE: return Studio.OFF;           // lighter than the print's lines, so the empty part is still a bar
             default: return Studio.INK_OFF;
         }
     }
@@ -261,7 +268,7 @@ final class SpaceLook extends ScrollView {
                 x += w + gap;
             }
             if (any) return;
-            paint.setColor(Studio.PRESSED);
+            paint.setColor(colour(getContext(), Part.FREE));
             canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
         }
     }

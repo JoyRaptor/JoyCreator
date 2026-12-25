@@ -103,9 +103,9 @@ object SuppliesBrushes {
     /** BIM-h: what the person reads for the [Added.missed] brushes that could not be written, or "". */
     fun missedSentence(a: Added): String {
         if (a.missed <= 0) return ""
-        val who = if (a.missed == 1) "1 brush" else "${a.missed} brushes"
-        return if (a.full) " Your phone is full, so $who could not come in. Free some space, then import the file again for the rest."
-            else " $who could not be saved in your folder."
+        // Short: the banner cuts a sentence of more than four lines, and this one ends in what to do.
+        return if (a.full) " Your phone is full: ${a.missed} did not fit. Free some space, then import it again."
+            else " ${a.missed} could not be saved in your folder."
     }
 
     // ---- BIM-h: a whole set out of the brushes, and back ------------------------------------------------------------

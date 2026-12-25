@@ -221,6 +221,11 @@ public final class StudioNextClipTest {
 
     @SuppressWarnings("unchecked")
     private boolean musicPlays() {
+        if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+            boolean[] is = new boolean[1];
+            onMain(() -> is[0] = musicPlays());
+            return is[0];
+        }
         for (LanePlayer x : (List<LanePlayer>) field(a, "audioPlayers")) if (x != null && x.isPlaying()) return true;
         return false;
     }

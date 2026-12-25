@@ -20,7 +20,7 @@ public final class NextClipClockTest {
         check(NextClipClock.due(1700, 1400, 2f, 0.5f) == 75, "each at its own speed");
         check(NextClipClock.off(250, 300, 1f) == -50 && NextClipClock.off(75, 75, 0.5f) == 0
                 && NextClipClock.off(100, 75, 0.5f) == 50, "off in wall time");
-        check(NextClipClock.fits(-250) && !NextClipClock.fits(251), "far off it is loaded where the film is");
+        check(NextClipClock.fits(-250) && !NextClipClock.fits(-251) && NextClipClock.fits(1000) && !NextClipClock.fits(1001), "a little behind or a second ahead it goes on from where it is; further off it is moved");
         check(NextClipClock.putRight(-91, 500) && !NextClipClock.putRight(-90, 500)
                 && !NextClipClock.putRight(-300, 499), "put right only with time to settle");
 

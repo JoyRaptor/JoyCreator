@@ -160,6 +160,8 @@ final class NextClipPlayer {
 
     /**
      * Its turn. @return the player, running where the film is (or standing at the clip's start), or null: load the clip.
+     * One that is still filling up, or is in the wrong place, is taken too and moved: its file is open and its decoder is
+     * there, so that is always quicker than beginning again (12-25: two of five dissolves lost a second to it).
      *
      * @param startMs where in the clip the film goes on
      */
@@ -169,14 +171,16 @@ final class NextClipPlayer {
         ExoPlayer p = player;
         if (p == null) return null;
         long off = NextClipClock.off(p.getCurrentPosition() - inPointMs, startMs, speed);
-        boolean inPlace = rolling ? p.getPlayWhenReady() && NextClipClock.fits(off) : Math.abs(off) <= 20L;
-        boolean fits = holds(c) && isReady() && inPlace;
-        FLog.i(TIMING, "next-clip " + (fits ? "takes over" : "is loaded anew") + " offMs=" + off + " rolling=" + rolling
-                + " state=" + p.getPlaybackState());
-        if (!fits) {
+        int state = p.getPlaybackState();
+        boolean here = holds(c) && state != Player.STATE_IDLE;
+        boolean inPlace = state != Player.STATE_ENDED && (rolling ? NextClipClock.fits(off) : Math.abs(off) <= 20L);
+        FLog.i(TIMING, "next-clip " + (!here ? "is loaded anew" : inPlace ? "takes over" : "takes over, moved") + " offMs=" + off
+                + " rolling=" + rolling + " state=" + state);
+        if (!here) {
             drop();
             return null;
         }
+        if (!inPlace) p.seekTo(inPointMs + startMs);
         p.removeListener(errors);
         forget();
         return p;

@@ -129,6 +129,7 @@ STUDIO_SUITES="$STUDIO_SUITES scanread" # FREE-1: our scanner: every kind of cod
 STUDIO_SUITES="$STUDIO_SUITES filmrule" # FREE-1: whether a recorder has the camera, asked by the scanner and the torch (own line)
 STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home, limits, redirects, one try (SafeFetchTest; own line)
 STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
+STUDIO_SUITES="$STUDIO_SUITES slidepictures" # a card with pictures inside it is checked quickly, and as strictly as before (own line)
 STUDIO_SUITES="$STUDIO_SUITES constants debuglog bits" # FR1-bits: no saved name in Constants changes its value; the debug log holds nothing private; photo stamp words (own line)
 STUDIO_SUITES="$STUDIO_SUITES plaintrouble" # 12-25: plain words when the speech model cannot come; an export's process is not the app (own line)
 SUITES="${*:-$STUDIO_SUITES}"

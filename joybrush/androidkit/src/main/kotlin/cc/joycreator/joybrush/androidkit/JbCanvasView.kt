@@ -2162,13 +2162,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                     // stroke crash ("a media stroke inside another stroke", Note 9 2026-10-20, after a refused atlas frame).
                     mediaCanvas.dropStroke()
                     if (engine.mediaStrokeInProgress) { engine.endMediaStroke(); reportMediaHistory() }
-                    if (!refused) mediaCanvas.releaseAfterFailure()   // a refused frame leaves the engine and its water as they are
-                    // The driver ran short: give back every spare texture, and paint in a smaller atlas from now on.
-                    if (e is cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException) {
-                        val freed = engine.freeSpareTextures()
-                        mediaCanvas.graphicsFull()
-                        android.util.Log.w("JoyBrushMediaMemory", "graphics memory ran short in a stroke: $freed spare textures given back")
-                    }
+                    if (!refused) mediaLetGo(e)   // a refused frame leaves the engine and its water as they are
                     // A refusal is written for the artist; any other failure's message is for the log only (it read
                     // "resident tiles spread over too large a table" on screen). What was painted is kept either way.
                     val say = if (refused) e.message ?: MEDIA_STROKE_STOPPED else MEDIA_STROKE_STOPPED
@@ -3183,11 +3177,29 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             try { mediaCanvas.end() } catch (e: cc.joycreator.joybrush.androidkit.gl.MediaRoomException) {
                 noteBenchError("media end", e)
                 post { onRefused?.invoke(e.message ?: "This pencil, watercolour or oil stroke could not all be kept") }
+            } catch (e: RuntimeException) {
+                // The stroke's last frame failed: as a frame that fails in the middle of one (drawFrame), and said the same way.
+                noteBenchError("media end", e)
+                android.util.Log.e("JoyBrushMedia", "a media stroke's last frame failed", e)
+                cc.joycreator.joybrush.androidkit.diag.TileIncidents.e("a media stroke's last frame failed", e)
+                mediaLetGo(e)
+                post { onRefused?.invoke(MEDIA_STROKE_STOPPED) }
             }
             reportHistory()
         }
         flushPaperVisits()
         if (redrawn == null) onStrokeEnded?.invoke()
+    }
+
+    /** GL thread, after a media frame failed and its stroke is closed: the media engine goes, and a driver that ran short gets room. */
+    private fun mediaLetGo(e: Exception) {
+        mediaCanvas.releaseAfterFailure()
+        // The driver ran short: give back every spare texture, and paint in a smaller atlas from now on.
+        if (e is cc.joycreator.joybrush.androidkit.gl.GraphicsMemoryException) {
+            val freed = engine.freeSpareTextures()
+            mediaCanvas.graphicsFull()
+            android.util.Log.w("JoyBrushMediaMemory", "graphics memory ran short in a stroke: $freed spare textures given back")
+        }
     }
 
     private fun cancelMediaStroke() {

@@ -195,3 +195,18 @@ SpriteLab: grid, names, animations, sequences.
   traced paint, which the drawing's history does not mark as his, an older step is named with "I can't be sure it's mine".
   Several presses at once are asked about without a name. Tests: `StepWordsTest`, `run-joybot-undoask.sh`, `JoybotUndoRoomsTest`
   (`joyBrush`, emulator). Not tried on a phone or by a person.
+
+## 12-25: the rest of the reach list, and whole productions
+- [x] Studio R-ST3 to R-ST10, Avatar Studio, MusicScape, TitleScreen, Sprite Lab, Capture, Library and player:
+  what he can do now and which test shows it is in [REACH_PER_ROOM](../joybot/REACH_PER_ROOM_20261224.md).
+- [x] Changes outside a project have an Undo that names them (`his/AppUndo`): a card under his reply, pressed once; when the person
+  changed the thing since, it stays as it is and he says so. Any new tool can use it: `AppUndo.did(noun, now, back)`.
+- [x] P109 `Production`: one yes for the whole plan, one part in each room, Stop, Carry on.
+- [x] The 12-24 sound fixes on the Note 9 with its volume at 0 (`1530-joybot-sound-note9`, `1531-joybot-sound-step-note9`): Align,
+  cross-fade in the preview and the film, beat marks after reopening, effect keys on a clip that starts late. Align was one
+  step off on the phone and was mended. Measured from the app's own mix, not heard by a person.
+- [ ] JoyBrush R-JB1 to R-JB8 (21 points): written, waiting for its test and for the owner of `JoybotHands.kt`.
+- Not tried with a live AI. Nothing here is ticked in the ship countdown; that is the project lead's.
+- Found on the way, not mended: Studio's pan does nothing on a mono sound; Joybot's export card skips drawing slides ahead as the editor's
+  own Export does; "waveform not cached yet, try again" never ends when the timeline is zoomed far out; the Filter sheet's "copy to
+  all" has no Undo; placing shapes in a JoyBrush drawing cropped at the left or top ignores the crop.

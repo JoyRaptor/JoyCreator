@@ -184,6 +184,8 @@ gone. The same checks pass on the fixed code.
 ## 12-24 Detect's writer (FR1-d2), first part: the cut
 - [x] Before: what was seen between a cut and the next file having its name lay past the old file's end (walk `detect_hard`, step `cut`, failed).
 - [x] `CutMoments` moves it to the file it is in; a moment across the cut is one in each; the pictures' names go along, so Trash puts them back in place.
+- [x] 12-25 the rest rewritten. Old and new side by side in `detect_hard`: stamps alike, 2,051 and 2,108 pictures kept (it differs from run to run); the old one left a whole-picture landscape cut-out without a stamp and kept broken pictures.
+- [x] A film's size, length and format are no longer looked up while it is being recorded; they are measured after the take.
 - [ ] A real take in several files with somebody in front of the camera at the cut (Note 9).
 
 ## 12-25 Note 9 field run, silent (queue `fld-field-takes-note9`)

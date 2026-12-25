@@ -165,3 +165,7 @@ fingerprints.txt, two tars). Keep the PC copy until the orchestrator says it can
 
 Cloud runs, all finished: 51594899799 (suites on 85383a620: one red, the recorder lane's, fixed by 2c9f39511f; that check rerun green),
 51594979162 (its build), 51588380143 (build of fcfb148b5).
+
+## 12-25 The old folder in the Play app (FR2-b), Note 9
+- [x] A Play test copy (its own app ID) picked a copy of the 12.6 GB Joy Creator folder: 441 projects brought back, which is every one (444 files; three are copies of two of them). Every file the folder holds opens. The real folder is as it was; the copy and both test packages are gone.
+- [x] 58 files the projects name were never in the folder, and 219 do not open in the test app either: not the move's doing.

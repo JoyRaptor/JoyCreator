@@ -11,7 +11,7 @@ then delete the old one in the same change.
 | # | Piece | Lines | Why here | Points |
 |---|---|---|---|---|
 | 1 | ~~The moments' store~~ | 600 | **Done 12-24**: `StoreMove`, `StoreOpener`. The number stays 5 for good (older builds empty any other): new needs get a table or file of their own | 0 |
-| 2 | **The writer** (`DigitalForensicsEventRecorder`, the index). The rules are ours already (`MomentRules`); left are cutting the picture out, its stamp, and noting the film. Also: what is seen between the cut and the next file having a name (0.9 s on the Note 9): **done 12-24**, `CutMoments` | 1,000 | No screen changes; the tests exist | 3 |
+| 2 | ~~The writer~~ | 1,000 | **Done 12-25**: `DigitalForensicsEventRecorder` rewritten under its old name, `MomentPicture` (cutting out, stamp), `FilmFiles.note`, `CutMoments`. The picture folder, names and ids are as they were | 0 |
 | 3 | **Motion: watching and deciding** (frame difference, the start/stop rules, the detector's wrapper). Test with recorded frames, old and new side by side on the same frames | 1,100 | No screen, but it starts recordings: must not land untested on a real phone | 4 |
 | 4 | **The gallery**: photo wall, filters, selecting, saving, deleting. Split into small files | 3,100 | What people see most; needs a look owner and the owner's picks first | 6 |
 | 5 | **The moment's info sheet, side menu and gallery help** | 500 | Small, on the parts of 4 | 1 |
@@ -20,7 +20,7 @@ then delete the old one in the same change.
 | 8 | ~~The two settings pages~~ | 820 | **Done 12-24 by free1-screens** (bb1cb99bf5): both are ours; the old ones go with the Classic screens | 0 |
 | 9 | ~~The events list~~ | 880 | **Done 12-24**: what only it could do is in the gallery (`MomentSieve`, `MomentSheet`, `MomentStrip`); its own code stays, unopened, for now | 0 |
 
-18 points are open; each piece is a row in POINTS (FR1-d1 to FR1-d9). Pieces 2 and 3 can each land alone with nothing visible
+15 points are open; each piece is a row in POINTS (FR1-d1 to FR1-d9). Piece 3 can land alone with nothing visible
 changing. 4 waits for picks; 5 and 7 are safe fillers.
 
 **Must never change by accident**

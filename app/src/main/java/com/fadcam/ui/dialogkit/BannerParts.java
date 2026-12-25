@@ -1,0 +1,112 @@
+package com.fadcam.ui.dialogkit;
+
+import android.content.Context;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+/** What a {@link JoyBanner} is laid out with, so that its buttons always have their room first and its words get all that is left. */
+final class BannerParts {
+
+    private BannerParts() { }
+
+    /** The message: as many lines as there is room for, and "\u2026" only when it still does not fit. */
+    static final class Words extends TextView {
+        /** The tallest it may be, px, when something under it needs room too. */
+        int most = Integer.MAX_VALUE;
+
+        Words(@NonNull Context c) {
+            super(c);
+            setEllipsize(TextUtils.TruncateAt.END);
+            setMaxLines(Integer.MAX_VALUE);
+        }
+
+        private int madeForWidth = -1, madeForRoom = -1;
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            int room = MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED ? most : Math.min(most, MeasureSpec.getSize(h));
+            int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            // (only when the room is another: a new limit asks for a new layout, and would ask again on every frame)
+            boolean again = w != madeForWidth || room != madeForRoom;
+            madeForWidth = w;
+            madeForRoom = room;
+            if (again && getMaxLines() != Integer.MAX_VALUE) setMaxLines(Integer.MAX_VALUE);
+            super.onMeasure(w, any);
+            if (!again || getMeasuredHeight() <= room || getLayout() == null) return;
+            int left = room - getCompoundPaddingTop() - getCompoundPaddingBottom(), fit = 1;
+            while (fit < getLayout().getLineCount() && getLayout().getLineBottom(fit) <= left) fit++;
+            setMaxLines(fit);
+            super.onMeasure(w, any);
+        }
+    }
+
+    /** The words above, the buttons below: the buttons are measured first. */
+    static final class Column extends LinearLayout {
+        @Nullable private Words words;
+        @Nullable private View foot;
+        private int round;
+
+        Column(@NonNull Context c) {
+            super(c);
+            setOrientation(VERTICAL);
+            setClipChildren(false);
+            setClipToPadding(false);
+        }
+
+        /** {@code round}: the empty space above and below the words, px. */
+        void share(@NonNull Words words, @NonNull View foot, int round) {
+            this.words = words;
+            this.foot = foot;
+            this.round = round;
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            if (words != null && foot != null) {
+                if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) {
+                    words.most = Integer.MAX_VALUE;
+                } else {
+                    measureChild(foot, w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                    words.most = Math.max(0, MeasureSpec.getSize(h) - foot.getMeasuredHeight() - round);
+                }
+                words.forceLayout();
+            }
+            super.onMeasure(w, h);
+        }
+    }
+
+    /** One or two buttons side by side, or under each other where the letters are too large for that. */
+    static final class Pills extends LinearLayout {
+        private final int gap;
+
+        Pills(@NonNull Context c, int gap) {
+            super(c);
+            this.gap = gap;
+            setGravity(Gravity.END);
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            int need = getPaddingLeft() + getPaddingRight();
+            int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            for (int i = 0; i < getChildCount(); i++) {
+                View c = getChildAt(i);
+                c.measure(any, any);
+                need += c.getMeasuredWidth() + ((MarginLayoutParams) c.getLayoutParams()).getMarginStart();
+            }
+            boolean under = getChildCount() > 1 && MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED && need > MeasureSpec.getSize(w);
+            if (under != (getOrientation() == VERTICAL)) {
+                setOrientation(under ? VERTICAL : HORIZONTAL);
+                for (int i = 1; i < getChildCount(); i++) ((MarginLayoutParams) getChildAt(i).getLayoutParams()).topMargin = under ? gap : 0;
+            }
+            super.onMeasure(w, h);
+        }
+    }
+}

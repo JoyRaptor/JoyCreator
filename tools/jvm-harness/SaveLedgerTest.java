@@ -81,6 +81,14 @@ public class SaveLedgerTest {
         t.kept("u1");
         ok(t.owed().size() == 1 && "u2".equals(t.owed().get(0).uid), "a save that works pays its own");
         ok(t.failed("u2", "B", null, true) && t.owed().size() == 1, "and a new outage is said again");
+        t.failed("u5", "E", "E.character", true);
+        ok(t.owed("u5") != null && "E".equals(t.owed("u5").doc) && t.owed("u9") == null, "what is owed for one is found by its uid");
+        t.forget("u5");
+        ok(t.owed("u5") == null && t.owed().size() == 1 && !t.failed("u2", "B", null, true), "an undone or deleted one is not written any more, and the outage is not said twice");
+        t.failed("u6", "F", "F.character", true);
+        t.forgetFile(null);
+        t.forgetFile("F.character");
+        ok(t.owed().size() == 1 && t.owed("u2") != null, "one deleted is known by its file; one with no file yet stays");
         System.out.println((fail > 0 ? "FAILED " : "PASSED ") + pass + " checks, " + fail + " failures");
         System.exit(fail > 0 ? 1 : 0);
     }

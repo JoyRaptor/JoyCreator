@@ -39,6 +39,21 @@ public final class SaveTroubles<D> {
         told = false;
     }
 
+    /** What is owed for this one, or null: newer than its file. */
+    public Owed<D> owed(String uid) {
+        return owed.get(uid);
+    }
+
+    /** Nothing is to be written for this one any more: its change was undone, or it was deleted. The outage goes on. */
+    public void forget(String uid) {
+        owed.remove(uid);
+    }
+
+    /** As above, for the one whose file this is. */
+    public void forgetFile(String path) {
+        owed.values().removeIf(o -> path != null && path.equals(o.path));
+    }
+
     /** What is still owed (a copy: trying one again changes the list). */
     public List<Owed<D>> owed() {
         return new ArrayList<>(owed.values());

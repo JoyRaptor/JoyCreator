@@ -362,8 +362,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
-                adopt(d, path, false);
-                fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
+                adoptOpened(d, path, asShipped);
                 showCharacter();
                 if (door.kind != RoomDoor.Kind.FOLDER) setLayersShown(true);    // a classic character's parts are its layers: show them
                 if (backToken != null) {                                        // AVA-k: the painting goes in as one undo step
@@ -1114,7 +1113,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 return;
             }
             if (rel == null) {
-                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                sayCannotSave();
                 return;
             }
             cc.joycreator.avatar.studio.RoomExportSheet.show(this, rel, characterName(), sig, share);
@@ -1759,6 +1758,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (stageIndex != 0 || (landmarks != null && landmarks.isOpen())) return;
         if (posingShape != null) poseShape(null);
         if (!id.equals(inHand)) inHand(id);
+        facePinsOpen = false;                                    // (the pins of the face would cover the ones talked about)
         talkPins = id;
         refreshPins();
         paintHint();
@@ -2356,7 +2356,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveCurrent(rel -> {
             if (isFinishing()) return;
             if (rel == null) {
-                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                sayCannotSave();
                 return;
             }
             final android.content.Context app = getApplicationContext();
@@ -3101,7 +3101,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             // every step undone on a character never changed: it is that character again (the faint dot at once; if a save
             // already kept a change, the file is put back quietly, marked fresh, so it opens faint too)
             fresh = freshAtOpen && edit.atOpen();
-            if (edit.atSaved()) unsaved = false;                 // undone (or redone) back to what the file holds: nothing to keep
+            if (edit.atSaved()) {                                // undone (or redone) back to what the file holds: nothing to keep
+                unsaved = false;
+                if (sceneRoom == null || sceneRoom.dive() == null) TROUBLES.forget(uidOf(d));    // (nor what waited for room on the phone: it would bring the undone change back)
+            }
             else {
                 unsaved = true;
                 main.postDelayed(autosave, 1500);   // it saves by itself in a moment
@@ -4876,7 +4879,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         fresh = false;                                          // (as Menu, Save)
         saveCurrent(rel -> {
             if (!isFinishing()) {
-                if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_SHORT).show();
+                if (rel == null) sayCannotSave();
                 else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
             }
             done.accept(rel);
@@ -5125,9 +5128,15 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (!left) main.postDelayed(autosave, SAVE_AGAIN_MS);
     }
 
+    /** A Save the person asked for did not work: why, when it is the phone that is full. */
+    private void sayCannotSave() {
+        JoyToast.error(this, cc.joycreator.avatar.file.PhoneFull.was() ? R.string.avatar_cannot_save_full : R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+    }
+
     /** One sentence, over whatever screen is in front: {@code left}: the room is no longer open. */
     private void sayNotSaved(String name, boolean left) {
-        int words = !JoyFolderHome.isChosen(this) ? R.string.avatar_not_saved_folder : left ? R.string.avatar_not_saved_left : R.string.avatar_not_saved_yet;
+        boolean full = cc.joycreator.avatar.file.PhoneFull.was();
+        int words = !JoyFolderHome.isChosen(this) ? R.string.avatar_not_saved_folder : full && left ? R.string.avatar_not_saved_full_left : full ? R.string.avatar_not_saved_full : left ? R.string.avatar_not_saved_left : R.string.avatar_not_saved_yet;
         JoyToast.error(left ? getApplicationContext() : this, getString(words, name.isEmpty() ? getString(R.string.avatar_untitled) : name), Toast.LENGTH_LONG).show();
     }
 
@@ -5181,6 +5190,21 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     private void saveQuietly() {
         saveCurrent(null);
+    }
+
+    /**
+     * One opened from its file. Its last changes may not be in there (the phone was full): then it comes as it was last, not as the
+     * file has it, and is still to be saved. {@code shipped}: never changed, by its file.
+     */
+    private void adoptOpened(CharacterDoc d, String path, boolean shipped) {
+        final String uid = uidOf(d);
+        cc.joycreator.avatar.file.SaveTroubles.Owed<CharacterDoc> w = TROUBLES.owed(uid);
+        if (unsaved && character != null && uid.equals(uidOf(character))) adopt(character, characterPath, true);
+        else if (w != null) adopt(w.doc, w.path != null ? w.path : path, true);
+        else {
+            adopt(d, path, false);
+            if (path != null) fresh = shipped;                  // never changed: the faint dot, as the pilot's demo
+        }
     }
 
     /** Puts another character on the stage. The one that was there is saved first if it has changes (edits younger than the autosave included). */
@@ -5238,8 +5262,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                     JoyToast.error(this, R.string.avatar_cannot_open, Toast.LENGTH_LONG).show();
                     return;
                 }
-                adopt(d, entry.path, false);
-                fresh = asShipped;                                 // never changed: the faint dot, as the pilot's demo
+                adoptOpened(d, entry.path, asShipped);
                 showCharacter();
             });
         });
@@ -5444,6 +5467,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         keepWaiting();                                          // (a copy of the one on the stage is of it as it is now)
+        final boolean gone = !what.equals("copy") && !what.equals("rename");
         JoyFolderHome.io().execute(() -> {
             boolean ok;
             if (what.equals("copy")) ok = CharacterStore.copy(this, entry.path) != null;
@@ -5457,6 +5481,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             }
             else ok = CharacterStore.remove(this, entry.path);
             main.post(() -> {
+                if (ok && gone) TROUBLES.forgetFile(entry.path);     // (deleted: a save that waited for room must not bring it back)
                 if (isFinishing()) return;
                 JoyToast.done(this, ok ? R.string.avatar_card_done : R.string.avatar_card_failed, Toast.LENGTH_SHORT).show();
                 openMenu();
@@ -5968,7 +5993,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         saveCurrent(rel -> {
             if (isFinishing()) return;
             if (rel == null) {
-                JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+                sayCannotSave();
                 return;
             }
             cc.joycreator.avatar.perform.TakeSheet.bake(this, rel, characterName(), take, (pic, plan) -> {
@@ -5990,7 +6015,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         fresh = false;                                          // a Save asked for is kept as saved, edit or not
         saveCurrent(rel -> {
             if (isFinishing()) return;
-            if (rel == null) JoyToast.error(this, R.string.avatar_cannot_save, Toast.LENGTH_LONG).show();
+            if (rel == null) sayCannotSave();
             else JoyToast.done(this, R.string.avatar_saved, Toast.LENGTH_SHORT).show();
         });
     }

@@ -52,6 +52,7 @@ public final class SettingsHubTests {
         run("coverage: every row's words exist in strings_settings_hub.xml", SettingsHubTests::stringsExist);
         run("search: nothing typed finds nothing", SettingsHubTests::emptyQuery);
         run("search: other names find the row (flashlight, trash, bitrate)", SettingsHubTests::synonyms);
+        run("search: what is drawn over the picture is found by each of its names", SettingsHubTests::overThePicture);
         run("search: case and accents do not matter", SettingsHubTests::caseAndAccents);
         run("search: every word must match", SettingsHubTests::everyWord);
         run("search: a plural finds its singular", SettingsHubTests::plurals);
@@ -152,6 +153,12 @@ public final class SettingsHubTests {
         eq(SettingsKey.REMOTE, first("remote studio"));
     }
 
+    static void overThePicture() {
+        for (String q : new String[]{"compass", "sound meter", "level", "metal finder", "over the picture"}) eq("OVER_PICTURE", first(q).name());
+        List<SettingsKey> filming = sections.get(sectionOf.get(SettingsKey.WATERMARK));     // beside the stamp
+        eq("OVER_PICTURE", filming.get(filming.indexOf(SettingsKey.WATERMARK) + 1).name());
+    }
+
     static void caseAndAccents() {
         eq(SettingsKey.CAMERA_VIDEO, first("CAMÉRA"));
         eq(SettingsKey.TORCH, first("  tOrCh "));
@@ -247,10 +254,11 @@ public final class SettingsHubTests {
         Map<String, String> strings = strings(read("app/src/main/res/values/strings_settings_hub.xml"));
         // The "AI and Joybot" row keeps its words in a file of its own (Joybot lane, 10-28).
         strings.putAll(strings(read("app/src/main/res/values/strings_joybot_settings.xml")));
+        strings.putAll(strings(read("app/src/main/res/values/strings_joybot_language.xml")));
         String java = read(HUB + "SettingsCatalog.java");
         Matcher m = Pattern.compile(
                 "new Section\\(R\\.string\\.(\\w+),\\s*R\\.string\\.\\w+,\\s*\"\\w+\""
-                + "|(?:row|new Row)\\(SettingsKey\\.(\\w+),\\s*\"\\w+\",\\s*(?:R\\.drawable\\.\\w+,\\s*)?R\\.string\\.(\\w+),\\s*R\\.string\\.(\\w+),\\s*R\\.string\\.(\\w+)")
+                + "|(?:row|new Row)\\(SettingsKey\\.(\\w+),\\s*\"\\w+\",\\s*(?:[\\w.]*R\\.drawable\\.\\w+,\\s*)?R\\.string\\.(\\w+),\\s*R\\.string\\.(\\w+),\\s*R\\.string\\.(\\w+)")
                 .matcher(java);
         while (m.find()) {
             if (m.group(1) != null) {

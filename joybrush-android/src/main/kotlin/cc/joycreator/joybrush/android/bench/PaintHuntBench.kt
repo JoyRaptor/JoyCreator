@@ -70,7 +70,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
                 problems = ArrayList(); notes = JSONObject()
                 val t0 = SystemClock.elapsedRealtime()
                 Log.i(TAG, "paintHunt start ${b.id}")
-                for ((name, case) in cases) if (spec.huntCases.isEmpty() || name in spec.huntCases) {
+                for ((name, case) in cases) if (if (spec.huntCases.isEmpty()) name != "erase" else name in spec.huntCases) {
                     canvas.benchErrors.clear(); refused.clear()
                     val at = SystemClock.elapsedRealtime()
                     try { case(b) } catch (e: Stop) { problems += "$name: ${e.message}" }
@@ -95,7 +95,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     private val cases: List<Pair<String, (BrushPreset) -> Unit>> = listOf(
         "history" to ::history, "midUndo" to ::midUndo, "layers" to ::layers, "pause" to ::paused, "resize" to ::resize,
-        "memory" to ::memory, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "reopen" to ::reopen)
+        "memory" to ::memory, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "erase" to ::erase, "reopen" to ::reopen)
 
     // ── the cases ──
 
@@ -269,6 +269,26 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 0)
         painted("tile: a stroke with tiling on", before, picture())
         presses("tile", 1, back(d)); same("tile: undo", before, picture())
+    }
+
+    /** The eraser over plain paint and over this brush's, with editable lines off and on (asked for by name only). */
+    private fun erase(b: BrushPreset) {
+        val eraser = all.first { it.id == "joybrush.eraser" }
+        val linesBefore = canvas.editableLines
+        notes.put("eraseLinesBefore", linesBefore)
+        try {
+            for (p in listOf(all.first { it.id == "joybrush.marker" }, b)) for (lines in listOf(false, true)) {
+                onUi { canvas.editableLines = lines }
+                fresh(b); stroke(p, 0)
+                val a = picture(); val d = depth()
+                play(eraser, COLOURS[0], StrokeReplay.zigzag(w * .30f, w * .70f, h * .30f, h * .55f, 4, 700.0))
+                val c = picture()
+                val (ia, ic) = ink(a) to ink(c)
+                val what = "erase: ${p.id}, editable lines ${if (lines) "on" else "off"}"
+                notes.put(what, "ink $ia -> $ic, ${depth() - d} steps, ${differ(a, c).size} tiles changed, ${canvas.lineSnapshot.slabTiles} slab tiles, said ${refused.toList().takeLast(2)}")
+                if (ic > ia * 0.97) problems += "$what: the eraser took nothing off ($ia -> $ic)"
+            }
+        } finally { onUi { canvas.editableLines = linesBefore } }
     }
 
     /** Smudge and eraser across paint the moment the pen lifts. */

@@ -144,6 +144,12 @@ public class OverPictureTest extends CameraRoomCase {
         rig.shot("over_6_in_a_take");
         assertTrue("still filming", prefs.isRecordingInProgress());
         row(R.id.over_page_level);
+        turn("lock 1");         // the phone turned and turned back, the page still open
+        sleep(3000);
+        rig.shot("over_6a_turned_in_a_take");
+        assertTrue("still filming", prefs.isRecordingInProgress());
+        turn("lock 0");
+        sleep(3000);
         // Away to the home screen and back with the page open: the room under it gets a new place to draw in.
         shell("input keyevent KEYCODE_HOME");
         sleep(3000);

@@ -43980,7 +43980,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // ── Undo for the mask and chroma-key controls (SPEC_ADJUSTMENT_LAYERS_FX §1.5) ──
         // Identical session idiom to showPipDrawer: one undo step for the whole drawer session,
         // captured as detached JSON so both directions point at immutable states.
-        compSession = compositingSession(spec, applyComp);
+        compSession = compositingSession(spec, applyComp).andBlend(getString(R.string.faditor_blend_title),
+                o::getOverlayBlendMode, o::setOverlayBlendMode);
         // The pins live on the PICTURE, so the drawer has to say when its tab comes and goes.
         // ensureObjectDrawer() is what CREATES it -- reaching for the field before this line is
         // a null dereference, and it crashed the editor on every double-tap of an image until

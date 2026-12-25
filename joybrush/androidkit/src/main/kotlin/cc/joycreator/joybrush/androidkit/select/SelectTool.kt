@@ -59,6 +59,9 @@ class SelectTool(
 
     var listener: Listener? = null
 
+    /** JB-sel2: a tap let go of the selection, on purpose (not an undo, a layer change or a new loop). */
+    var onLetGo: (() -> Unit)? = null
+
     // ── settings, from the owner's §K picks and Settings (the controller sets them) ──
 
     /** The Select tool is in the hand. False while a brush is chosen and a selection lives (the pen-button lasso). */
@@ -856,6 +859,7 @@ class SelectTool(
             val order = rankAt(x, y)
             val changed = state.tap(dx.toDouble(), dy.toDouble(), view.zoom.toDouble(), geometries(activeLines()), adding) { px, py -> insideBox(px, py) }
             if (changed) {
+                if (state.current == null) onLetGo?.invoke()
                 val s = state.current as? SelectionState.Lines
                 val index = if (!adding && s?.ids?.size == 1) order.indexOf(s.ids.first()) else 0
                 val at = s?.pick ?: SelectionState.Pick(dx.toDouble(), dy.toDouble())
@@ -903,7 +907,7 @@ class SelectTool(
 
         override fun penButtonTap(x: Float, y: Float) = host.penButtonTap(x, y)
 
-        override fun endSelection() = end()
+        override fun endSelection() { end(); onLetGo?.invoke() }
 
         override fun nudge(phase: SelectRouter.Phase, x: Float, y: Float) = bend(phase, x, y, tip = null)
 

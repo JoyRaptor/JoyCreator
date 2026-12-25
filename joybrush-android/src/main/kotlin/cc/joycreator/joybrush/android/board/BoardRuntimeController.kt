@@ -1121,6 +1121,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         var end: Pair<Float, Float>? = null
         val overlay = object : View(context) {
             private var finished = false
+            // Said on the page until the drag starts: as a banner it was gone before it was read, and nothing else showed.
+            private val hint = cc.joycreator.joybrush.android.chrome.ValueHud(cc.joycreator.joybrush.android.chrome.ChromeKit(context)).also { it.showHint(PLACE_HINT) }
+            init { contentDescription = PLACE_HINT }
             private fun finish(rect: RectPx? = null) {
                 if (finished) return
                 finished = true
@@ -1131,7 +1134,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                     if (rect != null && active && placement == placementEpoch) creationForm(kind, rect, tile)
                 }
             }
-            override fun onDraw(canvas: Canvas) { val a = start ?: return; val b = end ?: a
+            override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { hint.layout(0, 0, w, h) }
+            override fun onDraw(canvas: Canvas) { val a = start ?: run { hint.draw(canvas); return }; val b = end ?: a
                 val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(b.first,b.second)
                 val path = Path(); listOf(p.first to p.second,q.first to p.second,q.first to q.second,p.first to q.second).forEachIndexed { n, point ->
                     val s = t.docToScreen(point.first,point.second); if (n == 0) path.moveTo(s.first,s.second) else path.lineTo(s.first,s.second)
@@ -1141,12 +1145,14 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 if (finished) return true
                 if (!active || placement != placementEpoch) { finish(); return true }
                 when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> { start = event.x to event.y; end = start }
+                    MotionEvent.ACTION_DOWN -> { start = event.x to event.y; end = start; invalidate() }
                     MotionEvent.ACTION_MOVE -> { end = event.x to event.y; invalidate() }
                     MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> finish()
                     MotionEvent.ACTION_UP -> {
                         val a = start
                         if (a == null) { finish(); return true }
+                        // A tap, or a slip of the finger, is no board (it made one 1 px wide): the words come back.
+                        if (min(abs(event.x-a.first),abs(event.y-a.second)) < MIN_DRAG_DP * resources.displayMetrics.density) { start = null; end = null; invalidate(); return true }
                         val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(event.x,event.y)
                         val rect = RectPx(floor(min(p.first,q.first)).toInt(),floor(min(p.second,q.second)).toInt(),abs(q.first-p.first).roundToInt().coerceAtLeast(1),abs(q.second-p.second).roundToInt().coerceAtLeast(1))
                         finish(rect)
@@ -1155,7 +1161,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             }
         }
         capture = overlay; parent.addView(overlay, FrameLayout.LayoutParams(-1,-1))
-        host.refusal("Drag a rectangle for the new board")
+        overlay.announceForAccessibility(PLACE_HINT)
     }
     private fun creationForm(kind: BoardKind, rect: RectPx, tile: Boolean=false) {
         if (kind == BoardKind.DOCUMENT) { chooseDocument("New document board") { rel, text -> createDocumentBoard(rect, rel, text) }; return }
@@ -1233,6 +1239,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         }
     }
     companion object {
+        /** JB-sel2: said on the page while a new board waits for its drag; a drag narrower than this makes none. */
+        internal const val PLACE_HINT = "Drag out where the board goes"
+        private const val MIN_DRAG_DP = 8f
         /** DOC-1i: one log line per hidden-UI tap or hold, so a device run can tell what the tap did. */
         const val HIDDEN_TAG = "JoyBrushHiddenTap"
         /** Frame thumbnails held at once (80 x 80, 25.6 KB each: about 327). */

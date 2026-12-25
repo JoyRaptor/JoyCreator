@@ -72,6 +72,8 @@ class SelectController(
         fun setPaintMakesLines(on: Boolean)
         /** Enable the explanatory caption only after the host implements per-brush priority (L3). */
         fun perBrushLinesOverrideShelf(): Boolean = false
+        /** JB-sel2: the person let go of the selection (the tick, or a tap beside it). */
+        fun letGo() {}
         /** Accepted resting finger across canvas/chrome while the pen owns the count; exclude rejected palms. */
         fun hasRestingThumbForCount(): Boolean
     }
@@ -155,6 +157,7 @@ class SelectController(
             override fun selectionChanged() = refresh()
             override fun overlayChanged() { overlay.invalidate() }
         }
+        tool.onLetGo = app::letGo
         canvas.tool = tool
         applyPicks()
     }
@@ -943,7 +946,7 @@ class SelectController(
         override fun add(on: Boolean) { tool.addArmed = on; refresh() }
         override fun ringSize(dp: Float) { tool.nudgeRadiusDp = dp; overlay.invalidate() }
         override fun backToBox() { tool.nudging = false; refresh() }
-        override fun done() { tool.end() }
+        override fun done() { tool.end(); app.letGo() }
     }
 
     private companion object {

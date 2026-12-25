@@ -28,3 +28,20 @@ class LastTool {
     /** The tool to take up from [now], or null when nothing else was used yet. */
     fun back(now: Hand): Hand? { used(now); return before }
 }
+
+/**
+ * JB-sel2: Select lent to the hand while a brought-in picture is placed. Once the picture is let go, the tool that was in
+ * the hand comes back, so the next stroke paints. Asking for Select, or taking up any other tool, ends the loan. Pure.
+ */
+class LentSelect {
+    private var kept: LastTool.Hand? = null
+
+    /** Select is about to be put in the hand for a picture; [now] is what the hand holds. */
+    fun lend(now: LastTool.Hand) { if (now.kind != LastTool.Kind.SELECT) kept = now }
+
+    /** The person chose a tool themselves. */
+    fun forget() { kept = null }
+
+    /** The picture was let go: the tool to take up again, once; null when Select is the person's own choice. */
+    fun back(): LastTool.Hand? = kept.also { kept = null }
+}

@@ -6,18 +6,29 @@
 # every try keeps what the last one already downloaded). A compile error or a failing test is never retried.
 # A library file "not found" is asked for again once, past Gradle's memory: a restored cache can remember a "not found"
 # from a bad moment, and then every build fails in seconds (12-23, kotlin-gradle-plugin-model).
+# Gradle's saved plan of the build (its configuration cache) sometimes cannot be read back: "Could not load the value of
+# field `__buildFusService__`" (Kotlin's usage counter). No task has run then, so the same build is asked for once more
+# without the saved plan. Whatever is really wrong with the code comes out of that second build, unchanged.
+# Tested by tools/jvm-harness/run-gradlewretry.sh.
 # Output goes through unchanged, so a caller's `> log 2>&1` still captures everything.
 
 NET='status code (429|5[0-9][0-9]) from server|Too Many Requests|Connection (reset|refused|timed out)|Read timed out|Remote host terminated|Premature end of Content-Length|Received fatal alert|Unexpected end of file from server|Could not install Gradle distribution'
 
 LOG="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/gradlew-retry-$$.log"
 MISSING='Could not find [^ ]+\.(jar|pom|module|aar) |Could not find [^ :]+:[^ :]+:[^ :]+\.$'
+PLAN='Could not load the value of field .?__buildFusService__'
 tries=0
 refresh=()
+noplan=()
 while :; do
-    ./gradlew "$@" "${refresh[@]}" 2>&1 | tee "$LOG"
+    ./gradlew "$@" "${refresh[@]}" "${noplan[@]}" 2>&1 | tee "$LOG"
     code=${PIPESTATUS[0]}
     [ "$code" = 0 ] && { rm -f "$LOG"; exit 0; }
+    if [ "${#noplan[@]}" = 0 ] && grep -q -E "$PLAN" "$LOG"; then
+        echo "gradlew-retry: Gradle could not read its saved plan of the build; running it again without one."
+        noplan=(--no-configuration-cache)
+        continue
+    fi
     if [ "${#refresh[@]}" = 0 ] && grep -q -E "$MISSING" "$LOG"; then
         echo "gradlew-retry: a library file was not found; asking again with --refresh-dependencies."
         grep -m3 -E "$MISSING" "$LOG" | cut -c1-200

@@ -2430,73 +2430,50 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="image_viewer_title">照片查看器</string>
 
 <!-- intel_activity_timeline -->
-<string name="intel_activity_timeline">活动时间线</string>
 
 <!-- intel_animals -->
-<string name="intel_animals">动物</string>
 
 <!-- intel_detection_breakdown -->
-<string name="intel_detection_breakdown">检测分类</string>
 
 <!-- intel_key_observations -->
-<string name="intel_key_observations">关键观察</string>
 
 <!-- intel_no_data -->
-    <string name="intel_no_data">没有活动数据。\n活动监测已开启。</string>
 
 <!-- intel_objects -->
-<string name="intel_objects">物体</string>
 
 <!-- intel_personnel -->
-<string name="intel_personnel">人员</string>
 
 <!-- intel_range_24h -->
-<string name="intel_range_24h">24小时</string>
 
 <!-- intel_range_30d -->
-<string name="intel_range_30d">30天</string>
 
 <!-- intel_range_7d -->
-<string name="intel_range_7d">7天</string>
 
 <!-- intel_range_all -->
-<string name="intel_range_all">全部时间</string>
 
 <!-- intel_range_summary_24h -->
-<string name="intel_range_summary_24h">最近24小时</string>
 
 <!-- intel_range_summary_30d -->
-<string name="intel_range_summary_30d">最近30天</string>
 
 <!-- intel_range_summary_7d -->
-<string name="intel_range_summary_7d">最近7天</string>
 
 <!-- intel_range_summary_all -->
-<string name="intel_range_summary_all">所有记录数据</string>
 
 <!-- intel_tap_bar_hint -->
-<string name="intel_tap_bar_hint">点击任意条形图查看小时细分</string>
 
 <!-- intel_threat_assessment -->
-<string name="intel_threat_assessment">威胁评估</string>
 
 <!-- intel_time_window -->
-<string name="intel_time_window">24小时监控窗口</string>
 
 <!-- intel_total_detections -->
-<string name="intel_total_detections">总检测数</string>
 
 <!-- intel_vehicles -->
-<string name="intel_vehicles">车辆</string>
 
 <!-- intel_zone_analysis -->
-<string name="intel_zone_analysis">区域分析</string>
 
 <!-- intel_zone_desc -->
-<string name="intel_zone_desc">摄像头画面区域活动分布</string>
 
 <!-- intel_zone_desc_v2 -->
-<string name="intel_zone_desc_v2">您的摄像头画面分为9个区域。越亮表示该区域检测到的活动越多。</string>
 
 <!-- lab_hide_thumbnails_redacted -->
 <string name="lab_hide_thumbnails_redacted">已编辑</string>

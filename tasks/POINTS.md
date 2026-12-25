@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 291 points**
+**Total open: 290 points**
 
 | Wing | Points |
 |---|---|
@@ -33,7 +33,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Library/files/safety | 10 |
 | App-wide UI | 15 |
 | Play build | 3 |
-| Store and legal | 22 |
+| Store and legal | 21 |
 | Wave 1 | 12 |
 | **Total** | **291** |
 
@@ -292,7 +292,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
-## Store and legal (22)
+## Store and legal (21)
 
 Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [tasks/launch/store/](launch/store/README.md); nothing is submitted.
 
@@ -300,7 +300,7 @@ Counted from 12-18 (was "Deferred, not counted"). Drafts for every item are in [
 |---|---|---|---|---|
 | SH2-a | Owner reads and approves the six store drafts in one sitting (privacy policy, data safety, listing, permissions, release checklist) | 2 | [drafts](launch/store/README.md) | owner |
 | SH2-b | Owner answers the 13 store questions (contact email, developer name, account type, category, audience, source public) | 1 | [questions](launch/store/owner-questions.md) | owner |
-| SH2-c | Contact email into the app (ReplyReport, About), the policy and the site; approved policy over PRIVACY.md, site rebuilt; owner turns on GitHub Pages | 2 | [checklist A3-A4](launch/store/release-checklist.md) | worker |
+| SH2-c | The owner gives his contact address and approves the policy; then two commands put them in the app, the policy and the site (`tools/play/contact.py set <address>`, `policy "<date>"`; without arguments it says what is missing). He turns on GitHub Pages | 1 | [checklist A3-A4](launch/store/release-checklist.md) | owner |
 | SH2-e | Play Console forms filled: app created, listing, app content, data safety, content rating, target audience, photo/video and foreground-service declarations | 3 | [checklist D](launch/store/release-checklist.md) | owner |
 | SH2-f | Foreground-service demo videos (camera, microphone, screen, playback, export, specialUse), uploaded unlisted | 3 | [permissions 2b](launch/store/permissions.md) | worker |
 | SH2-g | Store pictures: icon 512 and feature graphic 1024x500 (art lane; fastlane's is FadCam's); **12-24:** seven phone pictures and five tablet screens made anew with today's app, drafts for the owner to choose from: [store-drafts](show/store-drafts/README.md). The banner (three drafts) and the icon (two, from the app's own) are there too. Left: his choice | 1 | [listing](launch/store/store-listing.md) | owner |
@@ -1233,3 +1233,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 jb-lines: FLD-f step 1 landed (5 to 4): Joybot, Files, "Open a screen drawing" opens a copy in JoyBrush, every page the same picture as the recorder's to the pixel, the original untouched; the floating widget not touched. Library pictures of drawings with many layers read each tile once (found on the way, never a row). Emulator; not on a phone: -1
 - 2026-12-25 FREE-1 (the Surface): the picture viewer, the torch and the QR scanner are ours; the scanner leaves the camera to a take, two scans in one second are both kept, and a scan that was not kept says so. Emulator 41 of 41 (51759295342), Studio list 452/0 (51759914537). FR1-viewer 1 -> 0, FR1-tools 3 -> 2: -2
 - 2026-12-25 SH1-c closed: JoyBrush's 231 pictures come in a pack installed with the app; the Play bundle's base is 116 MB (321 before), every picture the same byte for byte, papers seen on the page from a bundle install with no internet: -3. Google's base limit is 500 MB now, so no paper has to go for it
+- 2026-12-25 SH2-c 2 -> 1, now the owner's: the contact address has one home that About, a reported Joybot reply and the site all read; `test_contact.py`: -1
+- 2026-12-25 Capture (no row; found while filming for the store): opened on Audio, its buttons lay on Record when Camera or Screen was chosen, so Stop paused a screen recording. `capture_row_after_audio` fails on the old app (run 51760188029), passes on the new (51760254603): 0

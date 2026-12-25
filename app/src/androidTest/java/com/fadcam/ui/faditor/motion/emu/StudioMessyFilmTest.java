@@ -557,7 +557,10 @@ public final class StudioMessyFilmTest {
     private int undos() { return ((UndoManager) field(a, "undoManager")).getUndoCount(); }
 
     private static void settle(long ms) throws Exception {
-        MotionEmu.ins().waitForIdleSync();
+        // At most five seconds: a question with Joybot moving on it never lets the screen fall idle.
+        java.util.concurrent.CountDownLatch idle = new java.util.concurrent.CountDownLatch(1);
+        MotionEmu.ins().waitForIdle(idle::countDown);
+        idle.await(5, java.util.concurrent.TimeUnit.SECONDS);
         Thread.sleep(ms);
     }
 

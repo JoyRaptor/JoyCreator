@@ -131,9 +131,6 @@ public class GlTransitionShaderProgram extends BaseGlShaderProgram {
                     overlay.getOverlaySettings(presentationTimeUs).getAlphaScale());
             setFloatsUniform("uFromFit", fromFit);
             setFloatUniform("progress", progress);
-            if ("GridFlip".equals(TransitionParams.shaderId(transition))) {
-                setFloatsUniform("bgcolor", new float[]{0f, 0f, 0f, 1f});
-            }
             setParamUniforms();
             glProgram.bindAttributesAndUniforms();
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);

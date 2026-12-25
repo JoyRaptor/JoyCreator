@@ -62,7 +62,7 @@ float barDist(vec2 lp, float L, float hw) {
 
 void addBar(inout vec3 acc, inout float cover, vec2 lp, float u, float hw, float gw) {
     vec3 s = texture(uSpec, vec2(freqOf(u), 0.5)).rgb;
-    float L = max(s.r * GAIN * HEIGHT, uPx * 1.5);
+    float L = max(s.r * GAIN * HEIGHT, LOOK_PX * 1.5);
     float d = barDist(lp, L, hw);
     float h = clamp(lp.y / max(HEIGHT, 1e-3), 0.0, 1.0);
     vec3 c = colorAt(u, h);
@@ -70,8 +70,8 @@ void addBar(inout vec3 acc, inout float cover, vec2 lp, float u, float hw, float
     acc += c * (core * CORE + glowOf(d, gw) * GLOW);
     cover = max(cover, core);
     if (PEAKS > 0.0) {
-        float pk = s.g * GAIN * HEIGHT + max(THICK, uPx * 2.0) * 1.5;
-        float pd = sdBox(lp - vec2(0.0, pk), vec2(hw, max(THICK, uPx * 1.5) * 0.5));
+        float pk = s.g * GAIN * HEIGHT + max(THICK, LOOK_PX * 2.0) * 1.5;
+        float pd = sdBox(lp - vec2(0.0, pk), vec2(hw, max(THICK, LOOK_PX * 1.5) * 0.5));
         acc += mix(c, vec3(1.0), 0.5) * (coreOf(pd) + glowOf(pd, gw) * GLOW * 0.6) * PEAKS;
     }
 }
@@ -127,7 +127,7 @@ vec4 roundBars(vec2 q) {
         addBar(acc, cover, lp, uc, hw, gw);
     }
     if (EXTRA > 0.0) {
-        float d = abs(length(q) - R) - max(THICK, uPx) * 0.5;
+        float d = abs(length(q) - R) - max(THICK, LOOK_PX) * 0.5;
         vec3 c = colorAt(u, 0.0);
         acc += c * (coreOf(d) + glowOf(d, gw) * GLOW) * EXTRA;
     }
@@ -154,7 +154,7 @@ vec4 straightCurve(vec2 q) {
     float L = curveVal(u);
     float du = 1.0 / 512.0;
     float slope = (curveVal(u + du) - curveVal(u - du)) / (2.0 * du * W);
-    float d = abs(y - L) / sqrt(1.0 + slope * slope) - max(THICK, uPx) * 0.5;
+    float d = abs(y - L) / sqrt(1.0 + slope * slope) - max(THICK, LOOK_PX) * 0.5;
     vec3 c = colorAt(u, clamp(L / max(HEIGHT, 1e-3), 0.0, 1.0));
     float gw = GLOW * 0.08 + 1e-4;
     vec3 acc = c * (coreOf(d) * CORE + glowOf(d, gw) * GLOW);
@@ -179,8 +179,8 @@ vec4 roundCurve(vec2 q) {
     float target = R + sgn * L;
     float du = 1.0 / 512.0;
     float slope = (curveVal(u + du) - curveVal(u - du)) / (2.0 * du * TAU * max(r, 1e-3) * arc);
-    float d = abs(r - target) / sqrt(1.0 + slope * slope) - max(THICK, uPx) * 0.5;
-    if (DUAL > 0.5 && DUAL < 1.5) d = min(d, abs(r - (R - L)) - max(THICK, uPx) * 0.5);
+    float d = abs(r - target) / sqrt(1.0 + slope * slope) - max(THICK, LOOK_PX) * 0.5;
+    if (DUAL > 0.5 && DUAL < 1.5) d = min(d, abs(r - (R - L)) - max(THICK, LOOK_PX) * 0.5);
     vec3 c = colorAt(u, clamp(L / max(HEIGHT, 1e-3), 0.0, 1.0));
     float gw = GLOW * 0.08 + 1e-4;
     vec3 acc = c * (coreOf(d) * CORE + glowOf(d, gw) * GLOW);
@@ -192,7 +192,7 @@ vec4 roundCurve(vec2 q) {
         cover = max(cover, inside * FILL * 0.85);
     }
     if (EXTRA > 0.0) {
-        float dr = abs(r - R) - max(THICK, uPx) * 0.5;
+        float dr = abs(r - R) - max(THICK, LOOK_PX) * 0.5;
         acc += c * (coreOf(dr) + glowOf(dr, gw) * GLOW) * EXTRA;
     }
     return vec4(acc, cover);

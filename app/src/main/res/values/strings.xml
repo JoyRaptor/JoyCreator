@@ -2087,25 +2087,14 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_info_helper">Snapshots appear here as soon as they are captured during recording.</string>
     <string name="forensics_info_line_1">Source video actions are available only while original video link exists.</string>
     <string name="forensics_info_line_2">If video is altered or removed, snapshots remain available as standalone files.</string>
-    <string name="forensics_info_line_3">Use Export Center to bundle snapshots and metadata into an archive.</string>
+    <string name="forensics_info_line_3">Export pictures, in the side menu, puts them all in one ZIP file with a list.</string>
     <string name="forensics_gallery_sort_event_type">Event type</string>
-    <string name="forensics_export_title">Export Center</string>
     <string name="forensics_gallery_empty">No snapshots for current filters.</string>
     <string name="forensics_gallery_empty_title">Nothing spotted yet</string>
     <string name="forensics_gallery_empty_subtitle_no_data">People and things the camera spots while recording show up here</string>
     <string name="forensics_gallery_empty_subtitle_filtered">No snapshots match this filter</string>
-    <string name="forensics_export_action">Export snapshot package</string>
-    <string name="forensics_export_subtitle">Saves your snapshots together with a details file.</string>
-    <string name="forensics_export_source_warning">Source video links are included for traceability. If media is moved or deleted from original location, playback links may fail and snapshots remain as the primary record.</string>
-    <string name="forensics_export_done">Snapshot export saved to: %1$s</string>
-    <string name="forensics_export_running">Building snapshot export…</string>
     <string name="forensics_gallery_source_missing">Video missing: snapshot is still available.</string>
     <string name="forensics_gallery_stats">Items: %1$d • Snapshot storage: %2$s</string>
-    <string name="forensics_export_stats">Ready to export: %1$d snapshots • %2$s</string>
-    <string name="forensics_export_pick_path">Choose export destination</string>
-    <string name="forensics_export_pick_path_first">Choose export destination first.</string>
-    <string name="forensics_export_no_path">No export destination selected yet.</string>
-    <string name="forensics_export_selected_path">Destination: %1$s</string>
     <string name="forensics_open_source_video">Open source video</string>
     <string name="forensics_evidence_details">Snapshot details</string>
     <string name="forensics_detected_label">Detected: %1$s</string>
@@ -2831,7 +2820,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="mini_apps_planned_shortcuts_desc">Home screen shortcuts for instant access to any Mini App without opening Joy Creator first.\n\nAutomation apps such as Tasker and MacroDroid could start a Mini App for you: scan a code, turn on the torch and more.</string>
 
     <!-- Lab Tab -->
-    <string name="export_center">Export Center</string>
 
     <!-- Remote Tab -->
     <string name="remote_server_status">Server Status</string>
@@ -3236,13 +3224,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="trash_cannot_access_dir">Couldn\'t open Trash.</string>
     <string name="trash_error_opening">Couldn\'t open the file.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Choose where to export first</string>
     <string name="generic_delete_failed">Couldn\'t delete</string>
     <string name="generic_save_failed">Couldn\'t save</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Couldn\'t export</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Live preview is available only for Front/Back camera</string>

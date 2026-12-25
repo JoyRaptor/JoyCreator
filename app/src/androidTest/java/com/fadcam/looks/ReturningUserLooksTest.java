@@ -154,7 +154,15 @@ public final class ReturningUserLooksTest {
         look.waitFor("Studio's Export button", v -> named(v, "btn_export"), 30_000);
         Look.sleep(5000);
         if (!(Look.resumed() instanceof FaditorEditorActivity)) throw new AssertionError("not in Studio");
-        return (FaditorEditorActivity) Look.resumed();
+        FaditorEditorActivity open = (FaditorEditorActivity) Look.resumed();
+        // every edit goes through here: a project that is not this run's own is never touched
+        Object project = Look.get(open, "project");
+        String name = project == null ? "" : String.valueOf(((FaditorProject) project).getName());
+        if (!name.startsWith(stamp)) {
+            open.finish();
+            throw new AssertionError("Studio holds a project that is not ours; left alone");
+        }
+        return open;
     }
 
     private static boolean named(View v, String idName) {
@@ -190,7 +198,7 @@ public final class ReturningUserLooksTest {
         // (the Library's own pictures may show the owner's films: this shot stays with the phone results)
         look.shot("library");
         // the film, not the project of the same name that stands beside it
-        View card = look.waitFor("our film's card", v -> v.isShown() && Look.says(v, stamp, false)
+        View card = look.waitFor("our film's card", v -> v.isShown() && Look.says(v, stamp, false) && inList(v)
                 && v.getParent() instanceof View
                 && Look.firstIn((View) v.getParent(), w -> w instanceof TextView
                         && ((TextView) w).getText().toString().toUpperCase(java.util.Locale.ROOT).startsWith("PROJECT")) == null,
@@ -201,6 +209,14 @@ public final class ReturningUserLooksTest {
         look.tap(look.want("Open in Studio", 8000));
         studio();
         look.shot("studio-from-library");
+    }
+
+    /** In the Library's list, not a message floating over it. */
+    private static boolean inList(View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) {
+            if (p.getClass().getName().contains("RecyclerView")) return true;
+        }
+        return false;
     }
 
     /** A tool of the bottom row by its name: brought into sight as a swipe would, then touched. */
@@ -238,6 +254,7 @@ public final class ReturningUserLooksTest {
     }
 
     private void musicLook() throws Exception {
+        studio();
         tool("Visualizer");
         look.shot("music-look-picker");
         look.tree("music-look-picker");

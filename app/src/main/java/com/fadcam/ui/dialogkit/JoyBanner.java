@@ -249,8 +249,8 @@ public final class JoyBanner {
         final String aloud = BannerSpeech.spoken(words, first, action, action2);
         if (over) card.post(() -> card.announceForAccessibility(aloud));   // (its window is not up yet)
         else card.announceForAccessibility(aloud);
-        MAIN.postDelayed(() -> dismiss(layer), stays(a, under ? Math.max(ms, ACTION2_MS)
-                : action != null ? Math.max(ms, ACTION_MS) : ms, under || action != null));
+        long least = under ? Math.max(ms, ACTION2_MS) : action != null ? Math.max(ms, ACTION_MS) : ms;
+        MAIN.postDelayed(() -> dismiss(layer), BannerTime.of(least, words.length(), asked(a, least, under || action != null)));
     }
 
     private static void arrive(@NonNull View card) {
@@ -271,7 +271,7 @@ public final class JoyBanner {
     }
 
     /** Longer for someone who has asked their phone for more time to read or to take action. */
-    private static long stays(@NonNull Activity a, long ms, boolean buttons) {
+    private static long asked(@NonNull Activity a, long ms, boolean buttons) {
         android.view.accessibility.AccessibilityManager am = a.getSystemService(android.view.accessibility.AccessibilityManager.class);
         if (am == null || android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return ms;
         return am.getRecommendedTimeoutMillis((int) ms, android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT

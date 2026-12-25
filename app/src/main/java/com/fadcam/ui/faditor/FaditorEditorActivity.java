@@ -2764,25 +2764,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new ActivityResultContracts.OpenDocument(),
                 uri -> {
                     if (uri == null) return;
-                    String html = null;
-                    try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
-                        if (in != null) {
-                            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-                            byte[] buf = new byte[8192];
-                            int n;
-                            while ((n = in.read(buf)) != -1) bos.write(buf, 0, n);
-                            html = new String(bos.toByteArray(),
-                                    java.nio.charset.StandardCharsets.UTF_8);
+                    final String into = project == null ? null : project.getId();
+                    final boolean asObject = slideFileImportAsObject;
+                    cc.joycreator.cards.PickedHtml.read(this, uri, cc.joycreator.cards.HtmlFile.CARD_LIMIT, got -> {
+                        // Read elsewhere: by now the editor may be closed, or have another project in it.
+                        if (isFinishing() || isDestroyed() || project == null || (into != null && !into.equals(project.getId()))) return;
+                        if (got.text == null) {
+                            JoyToast.error(this, cc.joycreator.cards.PickedHtml.says(got.trouble, false), Toast.LENGTH_LONG).show();
+                            return;
                         }
-                    } catch (Exception e) {
-                        FLog.w(TAG, "Slide HTML file read failed", e);
-                    }
-                    if (html == null || html.trim().isEmpty()) {
-                        // TODO(strings)
-                        JoyToast.error(this, R.string.studio_toast_could_not_read_that_file, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    importSlideHtml(html, "external-file", slideFileImportAsObject);
+                        importSlideHtml(got.text, "external-file", asObject);
+                    });
                 });
 
         // ── True fullscreen: hide status bar and nav bar ────────────

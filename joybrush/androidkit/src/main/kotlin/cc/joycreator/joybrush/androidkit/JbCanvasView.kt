@@ -2427,9 +2427,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override val heavy get() = !editingMask && cc.joycreator.joybrush.androidkit.input.ShapeDraft.heavy(preset)
         override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) {
             val own = brush
-            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples, colorArgb ?: own.argb) } ?: return draw(samples, drawn)
-            brush = plain; draftStroke = true
-            try { draw(samples, drawn) } finally { brush = own; draftStroke = false }
+            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples, colorArgb ?: own.argb, engine.mediaPaperStats, engine.paperArgb) }
+                ?: return draw(samples, drawn)
+            brush = plain.brush; draftStroke = true
+            try { draw(plain.samples, drawn) } finally { brush = own; draftStroke = false }
         }
         override fun draw(samples: List<PenSample>, drawn: () -> Unit) {
             asShape {

@@ -54,6 +54,13 @@ class MediaPaper(
     /** Ψ(a) = E[(a − u)^1.5 ; u < a] (Hertzian asperity load), built from Φ exactly as the lab does. */
     val psi: DoubleArray by lazy { psiTable(phi) }
 
+    /** The height 0..1 that the share [of] (0..1) of the paper lies below. */
+    fun heightAt(of: Double): Double {
+        var acc = 0.0
+        for (b in 0 until 256) { val next = acc + hist[b]; if (next >= of && hist[b] > 0) return ((b + (of - acc) / hist[b]) / 256).coerceIn(0.0, 1.0); acc = next }
+        return 1.0
+    }
+
     private var lutKey: String? = null
     private var lut: ContactLut? = null
 

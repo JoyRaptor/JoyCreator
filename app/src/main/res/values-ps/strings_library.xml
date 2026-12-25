@@ -110,7 +110,6 @@
     <string name="library_action_save_gallery">ګالري ته خوندي کړئ</string>
     <string name="library_action_open_studio">په Studio کې خلاص کړئ</string>
     <string name="library_action_details">توضیحات</string>
-    <string name="library_save_gallery_queued">ستاسو ګالري ته کاپي خوندي کېږي. پرمختګ په ثبتونو او خبرتیا کې ښکاري.</string>
     <string name="library_save_gallery_failed">دا ګالري ته خوندي نه شو</string>
     <string name="library_action_trash">ردي ته ولېږئ</string>
     <string name="library_action_trash_confirm">بیا کېکاږئ چې ردي ته لاړ شي</string>
@@ -157,10 +156,6 @@
     </plurals>
     <string name="library_batch_trash">ردي</string>
     <string name="library_batch_trash_again">بیا کېکاږئ</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="one">%d ویډیو ستاسو ګالري ته خوندي کېږي. پرمختګ په ثبتونو او خبرتیا کې ښکاري.</item>
-        <item quantity="other">%d ویډیوګانې ستاسو ګالري ته خوندي کېږي. پرمختګ په ثبتونو او خبرتیا کې ښکاري.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="one">%d توکی ردي ته ولاړ. کولای شئ له ردي نه بیرته یې راوګرځوئ.</item>
         <item quantity="other">%d توکي ردي ته ولاړل. کولای شئ له ردي نه بیرته یې راوګرځوئ.</item>

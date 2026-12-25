@@ -1069,6 +1069,17 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         }
     }
     /** Tools → Boards (owner 11-15): drag out a new board of this kind, exactly as the Boards menu's New rows do. */
+    /** DAY-4: the page's own board selected, its edges and corners ready to drag. [ready] false = it is locked. */
+    fun cropPage(id: String, ready: (Boolean) -> Unit) {
+        host.ensureDocument { d ->
+            if (doc == null || doc?.id != d.id) documentChanged(d)
+            val b = d.boards.firstOrNull { it.id == id } ?: return@ensureDocument
+            cancelInteractions()
+            select(id)
+            ready(!b.locked)
+        }
+    }
+
     fun startPlacing(kind: BoardKind, tile: Boolean = false) {
         host.ensureDocument { d ->
             if (doc == null || doc?.id != d.id) documentChanged(d)

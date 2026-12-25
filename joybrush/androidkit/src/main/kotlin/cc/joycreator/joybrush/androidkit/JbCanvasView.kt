@@ -979,7 +979,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         val target = activeLayer
         if (layerLocked(target)) { onRefused?.invoke(lockedSentence(target)); return }
         val argb = strokeColor
-        val page = RectPx(0, 0, if (pageW > 0) pageW else width, if (pageH > 0) pageH else height)
+        val page = RectPx(pageX, pageY, if (pageW > 0) pageW else width, if (pageH > 0) pageH else height)
         tapFilling = true
         onGl {
             try {
@@ -1020,6 +1020,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /** The page, in document px: the board a new drawing gets (the screen, the first time) or the one a file brings. */
     @Volatile private var pageW = 0
     @Volatile private var pageH = 0
+    @Volatile private var pageX = 0
+    @Volatile private var pageY = 0
 
     /** How many layers this device may hold ([LayerBudget]); the screen sets it from the phone's RAM. */
     var maxLayers = LayerBudget.MIN
@@ -1058,6 +1060,17 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     val activeLayerId: String get() = activeLayer
     val pageWidth: Int get() = pageW
     val pageHeight: Int get() = pageH
+    /** DAY-4: where the page is: not at 0, 0 once its left or top edge has been cropped or pulled out. */
+    val pageRect: RectPx get() = RectPx(pageX, pageY, pageW, pageH)
+    /** The board that is the page (a drawing's first one), for cropping it. */
+    var pageBoardId: String = BOARD_ID
+        private set
+
+    /** The page follows its board through a crop, an Undo or typed numbers. UI thread. */
+    private fun boardsChanged(doc: JbDocument) {
+        doc.boards.firstOrNull { it.id == pageBoardId }?.rect?.let { pageX = it.x; pageY = it.y; pageW = it.w; pageH = it.h }
+        onBoardsChanged?.invoke(doc)
+    }
 
     // ── editable lines (tasks/joybrush/specs/NATIVE_LINES_V1_20261016.md) ────
 
@@ -1737,10 +1750,12 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                         onReady: (Map<String, IntArray>) -> Unit) {
         val pw = pageW
         val ph = pageH
+        val px = pageX
+        val py = pageY
         if (pw <= 0 || ph <= 0) return
         onGl {
             val out = HashMap<String, IntArray>()
-            val scope = bounds ?: RectPx(0, 0, pw, ph)
+            val scope = bounds ?: RectPx(px, py, pw, ph)
             for (id in ids) engine.renderThumbnail(id, scope, w, h)?.let { out[id] = it }
             post { onReady(out) }
         }
@@ -4586,6 +4601,9 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 })
             chain[0]!!.start()
         }
+        pageBoardId = doc.boards[0].id
+        pageX = board.x
+        pageY = board.y
         pageW = board.w
         pageH = board.h
         documentName = name
@@ -5031,7 +5049,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 val synced = syncBoardLayers(current)
                 engine.setBoardDocument(synced)
                 retainedContents = JbContents(synced, emptyMap(), emptyMap(), null)
-                post { onBoardsChanged?.invoke(synced); onReady(synced) }
+                post { boardsChanged(synced); onReady(synced) }
             } catch (e: Exception) { post { onRefused?.invoke(e.message ?: "The boards could not be opened") } }
         }
     }
@@ -6659,7 +6677,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             val current=syncBoardLayers(doc)
             engine.setBoardDocument(current)
             retainedContents=JbContents(current,emptyMap(),emptyMap(),null)
-            post{onBoardsChanged?.invoke(current)}
+            post{boardsChanged(current)}
         }
         publishLines()
         // Not the log alone: a wet-sheet step whose copy was let go cannot move, so its button reads as off (LEDGER C2).

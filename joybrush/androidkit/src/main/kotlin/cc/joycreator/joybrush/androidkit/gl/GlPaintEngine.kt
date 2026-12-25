@@ -4827,8 +4827,9 @@ class GlPaintEngine(
      * rectangles it owns there, as [replaceTiles] would write them, so the paint leaves its place while it floats. GL thread.
      */
     internal fun beginPaintLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
-                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems? = null) {
-        settleLift()
+                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems? = null, too: Boolean = false) {
+        // DAY-8 [too]: this layer's paint joins what other layers have in the hand already, drawn above theirs.
+        if (!too) settleLift()
         check(!strokeInProgress && !mediaStrokeInProgress) { "Finish the stroke before moving paint" }
         val layer = storeOf(layerId) ?: throw IllegalArgumentException("That layer is gone")
         require(!layer.isMask) { "Masks can't be moved with Select yet" }
@@ -4869,7 +4870,9 @@ class GlPaintEngine(
             lifted.forEach { recycleLayerTex(it.second) }
             throw e
         }
-        lift = Lift(emptySet(), originals, rest, lifted)
+        val beside = lift
+        lift = if (beside == null) Lift(emptySet(), originals, rest, lifted)
+            else Lift(emptySet(), beside.originals + originals, beside.rest + rest, beside.lifted + lifted)
         liftMatrix = null
     }
 

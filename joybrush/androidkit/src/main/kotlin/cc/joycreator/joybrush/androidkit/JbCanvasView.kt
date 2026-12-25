@@ -6227,6 +6227,19 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         }, refused)
     }
 
+    /** DAY-8: [mask]'s paint on every layer that can be seen and is not locked, in one hand; null = refused, said in words. */
+    fun liftPaintEverywhere(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean,
+                            refused: (String) -> Unit): cc.joycreator.joybrush.androidkit.select.HeldPaint? {
+        val layers = cc.joycreator.joybrush.core.select.PaintLayerPick.everywhere(stackUi)
+        val no = when {
+            drawing || editingMask -> paintLiftRefusal()
+            layers.isEmpty() -> "Every layer is hidden or locked."
+            else -> null
+        }
+        if (no != null) { refused(no); return null }
+        return cc.joycreator.joybrush.androidkit.select.PaintLifts.lift(paintLiftGl, layers, activeLayer, mask, keepSource, refused)
+    }
+
     /** EVD-m: true while a paint selection brings the layer its paint is on into the hand (the screen keeps the selection). */
     var pickingPaintLayer = false
         private set
@@ -6347,6 +6360,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
                                items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
             engine.beginPaintLift(layerId, shownInstead, floating, items)
+        override fun beginLiftToo(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
+                                  items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) =
+            engine.beginPaintLift(layerId, shownInstead, floating, items, too = true)
+        override fun mergeNewest(count: Int) = engine.undo.mergeNewest(count)
         override fun setLiftTransform(rowMajor: DoubleArray?) = engine.setLiftTransform(rowMajor)
         override fun setLiftMesh(mesh: Map<Long, FloatArray>?) { engine.setLiftMesh(mesh); requestRender() }
         override fun setLiftColour(hsb: FloatArray?) { engine.setLiftColour(hsb); requestRender() }

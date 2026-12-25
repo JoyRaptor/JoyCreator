@@ -3,7 +3,7 @@
 <resources>
     <string name="voiceover_text_row">Voiceover from text</string>
     <string name="voiceover_text_title">Voiceover from text</string>
-    <string name="voiceover_text_message">Type or paste the words. The phone\'s own voice reads them onto the audio track at the playhead. Works offline.</string>
+    <string name="voiceover_text_message">Type or paste the words. The phone\'s own voice reads them onto the audio track at the playhead. Works offline, and captions come along.</string>
     <string name="voiceover_text_hint">Words to speak</string>
     <string name="voiceover_text_slow">Slower</string>
     <string name="voiceover_text_speed_normal">Normal speed</string>
@@ -16,4 +16,20 @@
     <string name="voiceover_text_no_words">There are no words to speak.</string>
     <string name="voiceover_text_too_long">That\'s too many words for one voiceover. Split it into parts.</string>
     <string name="voiceover_text_failed">The phone\'s voice couldn\'t make that voiceover.</string>
+    <string name="voiceover_text_lower">Lower</string>
+    <string name="voiceover_text_pitch_normal">Normal voice</string>
+    <string name="voiceover_text_higher">Higher</string>
+    <string name="voiceover_text_voice">Voice</string>
+    <string name="voiceover_text_voice_hover">%1$s: tap to hear it</string>
+    <string name="voiceover_text_listen">Listen</string>
+    <string name="voiceover_text_stop">Stop</string>
+    <string name="voiceover_text_sample">This is how I sound.</string>
+    <string name="voiceover_text_working_of">Speaking your words… part %1$d of %2$d</string>
+    <string name="voiceover_text_typed">As typed</string>
+    <string name="voiceover_text_change_title">Change the words</string>
+    <string name="voiceover_text_change_message">The voiceover says the new words from where it starts now. Its level, fades and effects stay.</string>
+    <string name="voiceover_text_change">Change it</string>
+    <string name="voiceover_text_change_hover">Change what this voiceover says, or its voice</string>
+    <string name="voiceover_text_changed">The voiceover says the new words now: %1$.1f s</string>
+    <string name="voiceover_text_locked">This sound is locked. Unlock it first.</string>
 </resources>

@@ -17,9 +17,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -180,8 +182,11 @@ public class ScanTakeTest extends CameraRoomCase {
         until("a take runs", 20_000, () -> state() == RecordingState.IN_PROGRESS);
     }
 
-    /** How long the only film of this test is, by its last picture: the recorder writes in pieces, and the file's header says 0. */
-    private long length() throws Exception {
+    /**
+     * The only film of this test lasts as long as was filmed (pauses do not count) and has no hole a lost camera would
+     * leave. By its pictures: the recorder writes in pieces, and the file's header says 0.
+     */
+    private void whole(long filmed) throws Exception {
         until("a film is kept", 20_000, () -> !fresh().isEmpty());
         sleep(2500);
         assertEquals("one film, not pieces", 1, fresh().size());
@@ -191,12 +196,16 @@ public class ScanTakeTest extends CameraRoomCase {
             for (int i = 0; i < x.getTrackCount(); i++) {
                 if (String.valueOf(x.getTrackFormat(i).getString(MediaFormat.KEY_MIME)).startsWith("video/")) x.selectTrack(i);
             }
-            long last = 0;
+            long last = 0, hole = 0;
             while (x.getSampleTime() >= 0) {
+                hole = Math.max(hole, x.getSampleTime() - last);
                 last = Math.max(last, x.getSampleTime());
                 if (!x.advance()) break;
             }
-            return last / 1000;
+            String is = "filmed " + filmed + " ms, the film has " + last / 1000 + ", its longest hole " + hole / 1000;
+            android.util.Log.i("ScanTakeTest", is);
+            assertTrue("the whole take is there: " + is, Math.abs(last / 1000 - filmed) < 2000);
+            assertTrue("without a hole: " + is, hole / 1000 < 2500);        // the camera opens anew after a pause
         } finally {
             x.release();
         }
@@ -206,6 +215,7 @@ public class ScanTakeTest extends CameraRoomCase {
 
     @Test public void a1_aTakeThatRunsIsLeftAlone() throws Exception {
         filming();
+        long from = SystemClock.elapsedRealtime();
         sleep(3000);
         scanner();
         sleep(4000);
@@ -216,18 +226,20 @@ public class ScanTakeTest extends CameraRoomCase {
         until("a picture is read all the same", 8000, () -> "TEST in a take".equals(said("qr_result_text")));
         tap(part("qr_btn_scan_again"));
         until("and it still leaves the camera", 4000, this::leavesIt);
+        long filmed = SystemClock.elapsedRealtime() - from;
         take(Constants.INTENT_ACTION_PAUSE_RECORDING);
         until("paused", 8000, () -> state() == RecordingState.PAUSED);
         sleep(2500);
         assertTrue("in a pause too", leavesIt());
+        from = SystemClock.elapsedRealtime();
         take(Constants.INTENT_ACTION_RESUME_RECORDING);
         until("it goes on", 10_000, () -> state() == RecordingState.IN_PROGRESS);
         sleep(3000);
+        filmed += SystemClock.elapsedRealtime() - from;
         take(Constants.INTENT_ACTION_STOP_RECORDING);
         until("the take is over: the scanner looks again", 20_000, this::looks);
         assertEquals(rig.app.getString(R.string.qr_scanner_hint), said("qr_hint_text"));
-        long ms = length();
-        assertTrue("the whole take is there: " + ms, ms > 9000);
+        whole(filmed);
     }
 
     @Test public void a2_aTakeThatStartsWhileItLooks() throws Exception {
@@ -236,13 +248,14 @@ public class ScanTakeTest extends CameraRoomCase {
         take(Constants.INTENT_ACTION_START_RECORDING);
         until("it lets the camera go: " + said("qr_hint_text"), 3000, this::leavesIt);
         until("the take runs", 15_000, () -> state() == RecordingState.IN_PROGRESS);
+        long from = SystemClock.elapsedRealtime();
         sleep(6000);
         assertEquals("and goes on", RecordingState.IN_PROGRESS, state());
         assertTrue(leavesIt());
+        long filmed = SystemClock.elapsedRealtime() - from;
         take(Constants.INTENT_ACTION_STOP_RECORDING);
         until("it looks again", 20_000, this::looks);
-        long ms = length();
-        assertTrue("the whole take is there: " + ms, ms > 5000);
+        whole(filmed);
     }
 
     @Test public void a3_frontAndBackIsLeftAlone() {
@@ -306,13 +319,30 @@ public class ScanTakeTest extends CameraRoomCase {
             pick("TEST nowhere");
             until("it is read", 8000, () -> "TEST nowhere".equals(said("qr_result_text")));
             until("the person is told: " + words("scan_not_kept"), 4000, () -> onScreen(words("scan_not_kept")));
-            rig.shot("scan_not_kept");
             sleep(800);
+            rig.shot("scan_not_kept");
             assertEquals("and the Library is not told of a scan that is not there", 0, told.get());
+            until("on the card itself", 2000, () -> words("scan_not_kept").equals(said("qr_result_not_kept")));
+            Rect line = HoverRig.settled(part("qr_result_not_kept"));
+            assertTrue("inside the card", HoverRig.settled(part("qr_result_container")).contains(line));
+            assertFalse("clear of the words", Rect.intersects(line, HoverRig.settled(part("qr_result_text"))));
+            ViewGroup row = (ViewGroup) part("qr_result_buttons");
+            assertTrue(row.getChildCount() >= 3);
+            for (int i = 0; i < row.getChildCount(); i++) assertFalse("clear of button " + i, Rect.intersects(line, HoverRig.settled(row.getChildAt(i))));
+            sleep(6000);
+            assertEquals("it stays", words("scan_not_kept"), said("qr_result_not_kept"));
         } finally {
             rig.app.unregisterReceiver(r);
             home.delete();
             if (had) assertTrue(aside.renameTo(home));
         }
+        tap(part("qr_btn_scan_again"));
+        until("the card is gone", 4000, () -> !shown(part("qr_result_container")));
+        pick("TEST kept");
+        until("the next is read", 8000, () -> "TEST kept".equals(said("qr_result_text")));
+        until("and kept", 4000, () -> !fresh_().isEmpty());
+        sleep(500);
+        assertFalse("the line went with the scan it was about", shown(part("qr_result_not_kept")));
+        assertFalse(onScreen(words("scan_not_kept")));
     }
 }

@@ -7,9 +7,10 @@ import android.net.Uri;
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
 
+import cc.joycreator.files.SaveFiles;
+
 import com.fadcam.FLog;
 import com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia;
-import com.fadcam.service.FileOperationService;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 
 import java.io.InputStream;
@@ -24,13 +25,11 @@ import java.util.Set;
 final class MomentKeep {
     private MomentKeep() {}
 
-    /** By the app's own file service, which goes on when the screen is left and says how far it is. */
+    /** Goes on when the screen is left, and says how far it is. */
     static void toDownloads(@NonNull Context c, @NonNull List<ForensicsSnapshotWithMedia> pictures, boolean move) {
-        for (ForensicsSnapshotWithMedia r : pictures) {
-            Uri u = Uri.parse(r.imageUri);
-            String name = name(r);
-            if (move) FileOperationService.startMoveToGallery(c, u, name, name); else FileOperationService.startCopyToGallery(c, u, name, name);
-        }
+        SaveFiles.Wanted all = new SaveFiles.Wanted();
+        for (ForensicsSnapshotWithMedia r : pictures) all.add(Uri.parse(r.imageUri), name(r), 0, move);
+        SaveFiles.save(c, all);
     }
 
     /** How many were copied, or -1 when the folder cannot be written. Slow: not on the main thread. */

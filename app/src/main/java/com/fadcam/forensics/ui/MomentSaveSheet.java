@@ -11,7 +11,8 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.Constants;
+import cc.joycreator.files.SaveFiles;
+
 import com.fadcam.R;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
@@ -46,7 +47,7 @@ public final class MomentSaveSheet extends BottomSheetDialogFragment {
         SheetKit.Header header = SheetKit.header(c, getString(R.string.detect_do_save_tip), null);
         header.addTrailing(SheetKit.closeButton(c, this::dismiss));
         root.addView(header.view);
-        String where = "Downloads/" + Constants.PUBLIC_FOLDER_NAME;
+        String where = SaveFiles.where();
         root.addView(way(c, "content_copy", R.string.detect_save_copy, getString(R.string.detect_save_copy_note, where), k -> k.toDownloads(false)));
         root.addView(way(c, "drive_file_move", R.string.detect_save_move, getString(R.string.detect_save_move_note, where), k -> k.toDownloads(true)));
         root.addView(way(c, "folder_open", R.string.detect_save_folder, getString(R.string.detect_save_folder_note), Keeper::toFolder));

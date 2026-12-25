@@ -1299,7 +1299,7 @@ def walk_boards():
             check(names() == first, "all boards are there %s" % say_it)
             step("boards " + say_it, look=True)
     finally:
-        sh("wm size reset")
+        sh("wm size %dx%d" % (w, h))        # as run.sh set it; "reset" is another height, so no picture could match
     time.sleep(6)
     d = changed(upright, pixels(), (150, 300, w - 20, h - 300))
     check(d < .02, "upright again the page looks as before (%.2f %% different)" % (d * 100))

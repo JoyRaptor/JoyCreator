@@ -12,6 +12,7 @@ import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.vislab.room.VisLabSession;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -69,7 +70,7 @@ public final class LooksCarried {
         try (JsonReader r = new JsonReader(new StringReader(snapshot))) {
             r.beginObject();
             if (!r.hasNext() || !KEY.equals(r.nextName())) return out;
-            for (Map.Entry<String, com.google.gson.JsonElement> e : JsonParser.parseReader(r).getAsJsonObject().entrySet()) {
+            for (Map.Entry<String, JsonElement> e : JsonParser.parseReader(r).getAsJsonObject().entrySet()) {
                 out.put(e.getKey(), e.getValue().isJsonNull() ? null : e.getValue().toString());
             }
         } catch (IOException | RuntimeException e) {
@@ -97,6 +98,28 @@ public final class LooksCarried {
         JsonArray pal = new JsonArray();
         for (String hex : brand) pal.add(hex);
         o.add("palette", pal);
+        // A layer's own colours give way as well, as in the room (VisRenderer.useLayer).
+        if (o.has("layers") && o.get("layers").isJsonArray()) {
+            for (JsonElement l : o.getAsJsonArray("layers")) if (l.isJsonObject()) l.getAsJsonObject().remove("palette");
+        }
         return o.toString();
+    }
+
+    /** The last looks {@link #worn} dressed: {the look, the colours, the look in them}. */
+    private static final String[][] DRESSED = new String[8][];
+    private static int next;
+
+    /** A look as visualizer {@code o} wears it: in the brand colours it was brought in with, if any. Asked for every frame. */
+    @Nullable
+    public static String worn(@NonNull WaveformOverlayInstance o, @Nullable String lookJson) {
+        String brand = o.getVisBrand();
+        if (brand == null || lookJson == null) return lookJson;
+        synchronized (DRESSED) {
+            for (String[] d : DRESSED) if (d != null && d[1].equals(brand) && d[0].equals(lookJson)) return d[2];
+            String[] five = brand.split(",");
+            String in = five.length == 5 ? inBrand(lookJson, five) : lookJson;
+            DRESSED[next++ % DRESSED.length] = new String[]{lookJson, brand, in};
+            return in;
+        }
     }
 }

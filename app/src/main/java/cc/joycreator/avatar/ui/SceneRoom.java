@@ -1402,17 +1402,11 @@ public final class SceneRoom {
     }
 
     private Bitmap readSampled(android.net.Uri u, int longSide) throws java.io.IOException {
-        android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
-        o.inJustDecodeBounds = true;
         try (java.io.InputStream in = c.getContentResolver().openInputStream(u)) {
-            android.graphics.BitmapFactory.decodeStream(in, null, o);
-        }
-        int sample = 1;
-        while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= longSide) sample *= 2;
-        o = new android.graphics.BitmapFactory.Options();
-        o.inSampleSize = sample;
-        try (java.io.InputStream in = c.getContentResolver().openInputStream(u)) {
-            return android.graphics.BitmapFactory.decodeStream(in, null, o);
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[64 * 1024];
+            for (int n; in != null && (n = in.read(buf)) > 0; ) all.write(buf, 0, n);
+            return com.fadcam.ui.faditor.util.ArtReader.read(all.toByteArray(), longSide);
         }
     }
 

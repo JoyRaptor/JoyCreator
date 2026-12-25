@@ -110,6 +110,9 @@ public final class VisLabStyleTab {
     private final KeyframeDiamondControl lookDiamond;
     private final FrameLayout body;
     private final List<Runnable> rowRefresh = new ArrayList<>();
+    /** The brand colours this visualizer came from MusicScape with (else those on there now), or null; and those the chips' stills are in. */
+    @Nullable private String brought, stillsIn;
+    private final Map<String, android.widget.ImageView> stills = new java.util.HashMap<>();
     /** What the body shows, and which chip is lit: null = nothing yet, "" = classic, else a look id. */
     @Nullable private String bodyFor, chipFor;
 
@@ -146,6 +149,7 @@ public final class VisLabStyleTab {
         chips.setOrientation(LinearLayout.HORIZONTAL);
         chips.setGravity(Gravity.CENTER_VERTICAL);
         chipScroll.addView(chips);
+        brought = wf.getVisBrand() != null ? wf.getVisBrand() : com.fadcam.ui.faditor.roomsend.RoomSend.brand(c);
         lookRow.addView(chipScroll, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(lookRow);
         addChip(null, c.getString(R.string.vl_style_classic), c.getString(R.string.vl_style_classic_tip));
@@ -185,7 +189,9 @@ public final class VisLabStyleTab {
             still.setClipToOutline(true);
             cell.addView(still, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-            LookStripPictures.show(c, json, still, STILL_W, STILL_H);
+            stills.put(id, still);
+            stillsIn = wf.getVisBrand();
+            LookStripPictures.show(c, LooksCarried.worn(wf, json), still, STILL_W, STILL_H);
         }
         TextView t = Ui.text(c, name, 11.5f, Studio.INK_DIM, false, 600);
         t.setSingleLine(true);
@@ -272,6 +278,7 @@ public final class VisLabStyleTab {
             v.addView(note);
             rowRefresh.add(() -> note.setVisibility(host.hasTranscriptWords() ? View.GONE : View.VISIBLE));
         }
+        if (brought != null) v.addView(brandTick());
         rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.REACT, c.getString(R.string.vl_style_react), 0f, 2f,   // Reactivity; the row's label fits ~7 letters
                 x -> Math.round(x * 100f) + "%"), rowHost));
         rowRefresh.add(PipDrawerTabs.addPropRow(c, v, valueProp(VisLabKeys.FADE, c.getString(R.string.vl_style_fade), 0f, 1f,
@@ -302,6 +309,22 @@ public final class VisLabStyleTab {
         lp.gravity = Gravity.START;
         v.addView(edit, lp);
         return v;
+    }
+
+    /** MusicScape's brand colours, or each look's own. */
+    @NonNull
+    private View brandTick() {
+        android.widget.CheckBox t = new android.widget.CheckBox(c);
+        t.setText(R.string.vl_style_brand);
+        com.fadcam.ui.faditor.tools.ObjectDrawer.Kit.styleCheck(t);
+        Ui.label(t, R.string.vl_style_brand_tip);
+        t.setOnClickListener(x -> {
+            State before = snap();
+            wf.setVisBrand(t.isChecked() ? brought : null);
+            commit(c.getString(R.string.vl_style_brand), before);
+        });
+        rowRefresh.add(() -> t.setChecked(wf.getVisBrand() != null));
+        return t;
     }
 
     /** This look's own three or four sliders ({@link KeyKnobs}): 100% is the look as made; each keys like the rest. */
@@ -729,6 +752,14 @@ public final class VisLabStyleTab {
                         : (on ? Studio.GROUND : Studio.INK_DIM));
             }
         }
+        if (!java.util.Objects.equals(stillsIn, wf.getVisBrand())) {
+            stillsIn = wf.getVisBrand();
+            if (stillsIn != null) brought = stillsIn;
+            for (Map.Entry<String, android.widget.ImageView> e : stills.entrySet()) {
+                String json = LooksCarried.worn(wf, VisLabSession.get(c).lookJson(e.getKey()));
+                if (json != null) LookStripPictures.show(c, json, e.getValue(), STILL_W, STILL_H);
+            }
+        }
         lookDiamond.refresh(host.playheadMs());
         if (!tag.equals(bodyFor)) {
             bodyFor = tag;
@@ -751,7 +782,7 @@ public final class VisLabStyleTab {
     }
 
     private static final class State {
-        @Nullable final String look;
+        @Nullable final String look, brand;
         @NonNull final VisLabKeys keys;
         /**
          * Which look layers follow which object (R8) and from which pose those that keep their
@@ -759,11 +790,12 @@ public final class VisLabStyleTab {
          */
         @NonNull final java.util.TreeMap<String, String> follow, followBase, followParts, show;
 
-        State(@Nullable String look, @NonNull VisLabKeys keys, @NonNull java.util.TreeMap<String, String> follow,
+        State(@Nullable String look, @Nullable String brand, @NonNull VisLabKeys keys, @NonNull java.util.TreeMap<String, String> follow,
               @NonNull java.util.TreeMap<String, String> followBase,
               @NonNull java.util.TreeMap<String, String> followParts,
               @NonNull java.util.TreeMap<String, String> show) {
             this.look = look;
+            this.brand = brand;
             this.keys = keys;
             this.follow = follow;
             this.followBase = followBase;
@@ -772,7 +804,7 @@ public final class VisLabStyleTab {
         }
 
         boolean same(@NonNull State o) {
-            return (look == null ? o.look == null : look.equals(o.look)) && keys.equals(o.keys)
+            return (look == null ? o.look == null : look.equals(o.look)) && java.util.Objects.equals(brand, o.brand) && keys.equals(o.keys)
                     && follow.equals(o.follow) && followBase.equals(o.followBase)
                     && followParts.equals(o.followParts) && show.equals(o.show);
         }
@@ -780,13 +812,14 @@ public final class VisLabStyleTab {
 
     @NonNull
     private State snap() {
-        return new State(wf.getVisLook(), wf.getVisKeys().copy(), new java.util.TreeMap<>(wf.getVisFollow()),
+        return new State(wf.getVisLook(), wf.getVisBrand(), wf.getVisKeys().copy(), new java.util.TreeMap<>(wf.getVisFollow()),
                 new java.util.TreeMap<>(wf.getVisFollowBase()), new java.util.TreeMap<>(wf.getVisFollowParts()),
                 new java.util.TreeMap<>(wf.getVisShow()));
     }
 
     private void restore(@NonNull State s) {
         wf.setVisLook(s.look);
+        wf.setVisBrand(s.brand);
         wf.getVisKeys().copyFrom(s.keys);
         wf.getVisFollow().clear();
         wf.getVisFollow().putAll(s.follow);

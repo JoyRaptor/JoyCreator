@@ -134,6 +134,15 @@ public class WaveformOverlayInstance implements LinkFollower {
     public boolean isVisLab() { return visLook != null; }
 
     /**
+     * MusicScape's brand colours its looks are drawn in, five hex colours with commas between, as they were when Use in
+     * Studio brought it here; null = each look's own. Persisted by ProjectStorage (absent = null).
+     */
+    @Nullable private String visBrand;
+
+    @Nullable public String getVisBrand() { return visBrand; }
+    public void setVisBrand(@Nullable String fiveHex) { this.visBrand = fiveHex; }
+
+    /**
      * Layers of a VisLab look that follow another Studio object (roadmap R8: a dummy moves the
      * logo inside the look). Key {@code "<lookId>/<layer index>"}, value the object's id, so each
      * look keeps its own follows when the look is keyed over time. Persisted by ProjectStorage.

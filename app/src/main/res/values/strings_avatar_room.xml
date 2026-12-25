@@ -53,7 +53,7 @@
     <string name="avatar_new_from_pictures">Create new avatar: separate pictures</string>
     <string name="avatar_hover_new_from_pictures">Separate pictures: one per part</string>
     <string name="avatar_picture_n">Picture %1$d</string>
-    <string name="avatar_no_pictures">Those pictures could not be read. Nothing was changed.</string>
+    <string name="avatar_no_pictures">Those pictures could not be read, or nothing is drawn on them. Nothing was changed.</string>
     <string name="avatar_hover_part">%1$s: take it in hand</string>
     <string name="avatar_pick_a_part">Pick a part above, or tap it in the Layers list.</string>
     <string name="avatar_its_drawings">Its drawings</string>

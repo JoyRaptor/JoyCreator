@@ -1,13 +1,20 @@
 package com.fadcam.ui.faditor.waveform;
 
+import android.content.Context;
 import android.media.AudioFormat;
 import android.media.MediaCodec;
+import android.media.MediaExtractor;
 import android.media.MediaFormat;
+import android.net.Uri;
 
 import androidx.annotation.NonNull;
 
+import com.fadcam.FLog;
 import com.fadcam.vislab.audio.PcmShorts;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
@@ -16,19 +23,19 @@ import java.nio.ByteOrder;
  * come out as they are, and an HE-AAC song can come out at twice the rate its header names. Read as plain 16-bit at the
  * header's rate they were noise, or half as fast (12-24).
  */
-final class DecodedSound {
-    int rate, channels;
+public final class DecodedSound {
+    public int rate, channels;
     private int encoding = AudioFormat.ENCODING_PCM_16BIT;
     /** The samples of the last {@link #read}, channel by channel. */
-    @NonNull short[] pcm = new short[4096];
+    @NonNull public short[] pcm = new short[4096];
 
-    DecodedSound(@NonNull MediaFormat track) {
+    public DecodedSound(@NonNull MediaFormat track) {
         rate = track.getInteger(MediaFormat.KEY_SAMPLE_RATE);
         channels = track.containsKey(MediaFormat.KEY_CHANNEL_COUNT) ? Math.max(1, track.getInteger(MediaFormat.KEY_CHANNEL_COUNT)) : 1;
     }
 
     /** The decoder said what it gives ({@link MediaCodec#INFO_OUTPUT_FORMAT_CHANGED}). True when the rate is another. */
-    boolean changed(@NonNull MediaFormat out) {
+    public boolean changed(@NonNull MediaFormat out) {
         int was = rate;
         if (out.containsKey(MediaFormat.KEY_SAMPLE_RATE)) rate = out.getInteger(MediaFormat.KEY_SAMPLE_RATE);
         if (out.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) channels = Math.max(1, out.getInteger(MediaFormat.KEY_CHANNEL_COUNT));
@@ -37,12 +44,54 @@ final class DecodedSound {
     }
 
     /** The buffer's samples into {@link #pcm}; how many. */
-    int read(@NonNull ByteBuffer b, @NonNull MediaCodec.BufferInfo info) {
+    public int read(@NonNull ByteBuffer b, @NonNull MediaCodec.BufferInfo info) {
         b.limit(info.offset + info.size);
         b.position(info.offset);
         int n = info.size / PcmShorts.bytes(encoding);
         if (pcm.length < n) pcm = new short[n];
         PcmShorts.read(b.order(ByteOrder.LITTLE_ENDIAN), encoding, pcm, n);
         return n;
+    }
+
+    /**
+     * True for a sound the app may have read wrongly before 12-24 (as noise, or at another speed): what it kept of one is
+     * made again. MP3, Ogg and AAC at a usual rate were always read right, and an hour of those is not read twice.
+     */
+    static boolean onceMisread(@NonNull MediaFormat track) {
+        String mime = track.getString(MediaFormat.KEY_MIME);
+        int rate = track.containsKey(MediaFormat.KEY_SAMPLE_RATE) ? track.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 0;
+        boolean plain = "audio/mpeg".equals(mime) || "audio/mp4a-latm".equals(mime) || "audio/opus".equals(mime) || "audio/vorbis".equals(mime);
+        return !plain || rate <= 24000;   // (an HE-AAC song names half its rate, 24000 at most)
+    }
+
+    /** The same of the sound at {@code uri}. Throws when it cannot be opened. */
+    static boolean onceMisread(@NonNull Context c, @NonNull Uri uri) throws IOException {
+        MediaExtractor x = new MediaExtractor();
+        try {
+            x.setDataSource(c, uri, null);
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                String mime = x.getTrackFormat(i).getString(MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("audio/")) return onceMisread(x.getTrackFormat(i));
+            }
+            return false;
+        } finally {
+            x.release();
+        }
+    }
+
+    /**
+     * Whether what was kept of {@code uri} in {@code f} (its first number says which version made it) still holds. An earlier
+     * version's is marked as this one's when the sound was one it read right, so that is asked once.
+     */
+    public static boolean stillHolds(@NonNull Context c, @NonNull Uri uri, @NonNull File f, int version, int now, int earlier) {
+        if (version == now) return true;
+        if (version != earlier) return false;
+        try {
+            if (onceMisread(c, uri)) return false;
+            try (RandomAccessFile r = new RandomAccessFile(f, "rw")) { r.writeInt(now); }
+        } catch (IOException | RuntimeException e) {
+            FLog.w("DecodedSound", "the song cannot be looked at now; what was kept of it stays", e);
+        }
+        return true;
     }
 }

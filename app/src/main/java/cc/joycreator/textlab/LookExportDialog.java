@@ -180,13 +180,25 @@ final class LookExportDialog {
         return shape == 0 ? new int[]{l, s} : shape == 1 ? new int[]{s, s} : new int[]{s, l};
     }
 
+    /** How long the video is: as chosen, or as long as the look takes to write the words and a second to read them. */
+    private double seconds() {
+        return lasts(look, words, SECONDS[length]);
+    }
+
+    static double lasts(@NonNull JSONObject look, @NonNull String words, double chosen) {
+        double settled = TitleLook.of(look.optString("id", ""), look.optString("name", ""), look.toString()).settledMs(words, 0) / 1000.0;
+        return settled <= chosen ? chosen : Math.ceil(settled + 1);
+    }
+
     @NonNull
     private String describe() {
         int[] d = dims();
         String px = d[0] + " × " + d[1];
         switch (type) {
             case 1:
-                return a.getString(R.string.textlab_export_desc_video, px, LENGTHS[length]);
+                double s = seconds();
+                String line = a.getString(R.string.textlab_export_desc_video, px, (int) s + " s");
+                return s > SECONDS[length] ? line + "\n" + a.getString(R.string.textlab_export_longer, (int) s) : line;
             case 2:
                 return a.getString(back == 1 ? R.string.textlab_export_desc_sheet_clear : R.string.textlab_export_desc_sheet,
                         d[0] * LookPreview.COLS, d[1] * LookPreview.ROWS, px);
@@ -202,7 +214,7 @@ final class LookExportDialog {
                 .putInt("length", length).apply();
         int[] d = dims();
         LookExport.Kind kind = type == 1 ? LookExport.Kind.VIDEO : type == 2 ? LookExport.Kind.SHEET : LookExport.Kind.PICTURE;
-        LookExport.Job job = new LookExport.Job(look, words, kind, d[0], d[1], back == 1, SECONDS[length]);
+        LookExport.Job job = new LookExport.Job(look, words, kind, d[0], d[1], back == 1, seconds());
 
         body.removeAllViews();
         int[] making = {R.string.textlab_export_making_picture, R.string.textlab_export_making_video,

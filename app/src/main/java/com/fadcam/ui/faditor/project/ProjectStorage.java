@@ -3480,6 +3480,7 @@ public class ProjectStorage {
                     }
                     // VisLab look drawn instead of the style (absent = classic style).
                     if (wo.getVisLook() != null) wj.addProperty("visLook", wo.getVisLook());
+                    if (wo.getVisBrand() != null) wj.addProperty("visBrand", wo.getVisBrand());   // absent = the look's own colours
                     // How it mixes with what is beneath it (absent = NORMAL; the same key a picture
                     // and a PiP use, so every older project round-trips byte-identical).
                     if (!"NORMAL".equals(wo.getOverlayBlendMode())) {
@@ -4649,6 +4650,7 @@ public class ProjectStorage {
                         if (hasValue(wj, "visLook") && !wj.get("visLook").isJsonNull()) {
                             wo.setVisLook(wj.get("visLook").getAsString());
                         }
+                        if (hasValue(wj, "visBrand") && !wj.get("visBrand").isJsonNull()) wo.setVisBrand(wj.get("visBrand").getAsString());
                         if (wj.has("vis") && wj.get("vis").isJsonObject()) {
                             wo.getVisKeys().readJson(wj.getAsJsonObject("vis"));
                         }

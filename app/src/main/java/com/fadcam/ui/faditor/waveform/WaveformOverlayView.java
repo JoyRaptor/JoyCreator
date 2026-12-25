@@ -266,7 +266,7 @@ public class WaveformOverlayView extends View {
             // source's sound; this frame shows its newest finished picture (none at first) and
             // asks for this moment, then invalidates when it is in.
             String visId = o.visLookAt(playheadMs);   // its look keys can change the look
-            String visJson = visId != null ? visLookJson(visId) : null;
+            String visJson = visId != null ? com.fadcam.vislab.studio.LooksCarried.worn(o, visLookJson(visId)) : null;
             Bitmap vis = null;
             // A look VisLab cannot draw at all gets the classic style, as in the export.
             boolean visCannot = visJson != null && StudioVis.get(getContext())

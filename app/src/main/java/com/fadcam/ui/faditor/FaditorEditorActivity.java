@@ -7955,9 +7955,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             android.content.Context app, String uri, long inMs, long outMs) {
         try {
             com.fadcam.ui.faditor.model.WaveformData d = new com.fadcam.ui.faditor.waveform.WaveformExtractor(app)
-                    .extractCached(android.net.Uri.parse(uri), 8);
+                    .extractWithLevels(android.net.Uri.parse(uri), 8);
             java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> found =
-                    com.fadcam.ui.faditor.markers.LoudMoments.find(d.amplitudes, d.bucketMs, d.startOffsetMs, 200, 2000L);
+                    com.fadcam.ui.faditor.markers.LoudMoments.find(d.levels, d.bucketMs, d.startOffsetMs, 200, 2000L);
             java.util.List<com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment> out = new java.util.ArrayList<>();
             for (com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment m : found) {
                 out.add(new com.fadcam.ui.faditor.markers.AutoMarkMapper.Moment(m.startMs, m.endMs, m.label, m.confidence, uri));

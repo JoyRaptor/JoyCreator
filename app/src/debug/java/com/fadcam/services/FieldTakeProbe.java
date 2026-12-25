@@ -191,11 +191,11 @@ public final class FieldTakeProbe {
                     f.length(), (int) v[0], v[1], v[2], (int) a[0], a[1], a[2], f.getParentFile().getName()));
             ffprobe(f);
             if (a[0] == 0) continue;
-            WaveformData d = new WaveformExtractor(app).extractCached(Uri.fromFile(f), 8);
+            WaveformData d = new WaveformExtractor(app).extractWithLevels(Uri.fromFile(f), 8);
             int loud = 0;
             for (float x : d.amplitudes) if (x > 0.05f) loud++;
             StringBuilder s = new StringBuilder();
-            for (AutoMarkMapper.Moment m : LoudMoments.find(d.amplitudes, d.bucketMs, d.startOffsetMs, 200, 2000L)) {
+            for (AutoMarkMapper.Moment m : LoudMoments.find(d.levels, d.bucketMs, d.startOffsetMs, 200, 2000L)) {
                 s.append(String.format(Locale.US, " %.2f", m.startMs / 1000.0));
             }
             say(String.format(Locale.US, "heard | %s | %.2f s with something in it | loud marks at%s", f.getName(), loud * d.bucketMs / 1000.0,

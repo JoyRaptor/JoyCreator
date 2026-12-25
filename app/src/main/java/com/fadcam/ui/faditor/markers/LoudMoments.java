@@ -15,14 +15,14 @@ public final class LoudMoments {
     private LoudMoments() {}
 
     /** Never below this, even in a very quiet recording (quiet rooms must not make every rustle a moment). */
-    static final float FLOOR = 0.2f;
+    static final float FLOOR = 0.08f;
     /** A moment must stand this many times above the clip's typical level. */
     static final float TIMES_TYPICAL = 4f;
     /** ...and this many times above its talk: in a take with pauses the typical level is the silence, and every sentence stood out. */
     static final float TIMES_TALK = 2.5f;
 
     /**
-     * @param amps         peak level per bucket, 0..1
+     * @param amps         peak level per bucket as it is in the file, 0..1 (WaveformData.levels; in its amplitudes a bang is cut off)
      * @param bucketMs     milliseconds per bucket
      * @param startMs      source time of the first bucket
      * @param max          the most moments to give (the loudest are kept)

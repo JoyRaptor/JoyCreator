@@ -175,6 +175,20 @@ public final class JoybotAgent {
          * step and one Undo still takes back all of it (BOT2-m). Null for a new request.
          */
         @Nullable public String resumes;
+        // A part of a production (P109, {@link Production}), where the text is the app's own; null for what a person typed.
+        /** The person's own words behind it: only these count as said by them ({@code PersonSaid}). */
+        @Nullable public String person;
+        /** What it is called in notices and lists. */
+        @Nullable public String title;
+        /** What it is about, for choosing tools and help. */
+        @Nullable public String focus;
+        /** Told how it ended, on the main thread, before any chat is. */
+        @Nullable public java.util.function.Consumer<Finished> after;
+
+        @NonNull String name() { return title != null ? title : text; }
+
+        @NonNull String about() { return focus != null ? focus : text; }
+
         /** This request's own Stop (audit J3): a later request never un-stops it. */
         final java.util.concurrent.atomic.AtomicBoolean cancelled = new java.util.concurrent.atomic.AtomicBoolean();
 
@@ -209,6 +223,8 @@ public final class JoybotAgent {
         public boolean ok;
         /** Every tool result line, in order (proposal cards ride in these). */
         @NonNull public final List<String> toolLines = new ArrayList<>();
+        /** Something of the person's work was really changed. */
+        public boolean changed;
         /** The undo step the request made, if it changed the project behind the editor. */
         @Nullable public AIChatState.Step step;
         /** Set when the model proposed a plan instead of acting: show it, wait for Go ahead. */
@@ -260,6 +276,11 @@ public final class JoybotAgent {
     public static final class Plan {
         @NonNull public final String title;
         @NonNull public final List<String> steps;
+        /** A job across rooms: where each step happens ({@link Production}); null for one that stays here. */
+        @Nullable public List<Production.Place> places;
+        /** The person's words it answers, and the project that was open. */
+        @NonNull public String asked = "";
+        @Nullable public String projectId;
 
         Plan(@NonNull String title, @NonNull List<String> steps) {
             this.title = title;
@@ -407,13 +428,13 @@ public final class JoybotAgent {
             current = ask;
             if (ahead != null) post(ask.key(), l -> l.onText("Thinking…", false));
             try {
-                AIJobService.start(app, "Joybot: " + shortOf(ask.text));
+                AIJobService.start(app, "Joybot: " + shortOf(ask.name()));
             } catch (RuntimeException refused) {
                 // Android may refuse the "Joybot is working" notice (app in the background, or the day's
                 // allowance used up). The request itself can still run; without this the app closed.
                 FLog.w(TAG, "job notice refused: " + refused);
             }
-            Finished f = new Finished(ask.projectId, ask.key(), ask.text);
+            Finished f = new Finished(ask.projectId, ask.key(), ask.name());
             f.director = ask.director;
             Run run = new Run(app, ask, f);
             try {
@@ -461,15 +482,20 @@ public final class JoybotAgent {
             if (f.projectId != null && f.changes.size() >= 2) {
                 REVIEWS.put(f.projectId, new Review(f.changes, fingerprint(liveSnapshot(app, f.projectId))));
             }
-            MAIN.post(() -> deliver(f));
+            f.changed = run.changedSomething();
+            MAIN.post(() -> {
+                if (ask.after != null) ask.after.accept(f);
+                deliver(f, ask.after == null);
+            });
         });
     }
 
-    private static synchronized void deliver(@NonNull Finished f) {
+    /** {@code keep}: with no chat open it waits for the next one (a production tells its own story). */
+    private static synchronized void deliver(@NonNull Finished f, boolean keep) {
         Listener l = listener;
         String shown = l == null ? null : l.conversationKey();
         if (l != null && (shown == null || shown.equals(f.key)) && l.onFinished(f)) return;
-        if (f.reply != null || !f.toolLines.isEmpty()) waiting.add(f);
+        if (keep && (f.reply != null || !f.toolLines.isEmpty())) waiting.add(f);
     }
 
     private interface Event { void to(@NonNull Listener l); }
@@ -811,7 +837,7 @@ public final class JoybotAgent {
                 finish(false, TipBook.offlineHope(stands(NetCheck.words(NetCheck.State.NONE)), TipUsage.next(app), JoybotWordsFiles.now(app)));
                 return;
             }
-            ownFamilies.addAll(ToolRouter.pick(ask.text, ask.situation.room == IdeaEngine.Room.VISLAB,
+            ownFamilies.addAll(ToolRouter.pick(ask.about(), ask.situation.room == IdeaEngine.Room.VISLAB,
                     ask.situation.room == IdeaEngine.Room.JOYBRUSH, ask.situation.room == IdeaEngine.Room.TEXTLAB));
             // A follow-up ("yes", "do that") keeps the tools of the message before it, so what Joybot just
             // offered is still in his hands (owner's Note 20, 12-03). A new chat (empty history) carries nothing,
@@ -828,9 +854,9 @@ public final class JoybotAgent {
             // BOT2-b: only the help that fits these words (and the last message's) rides along, not the whole book.
             List<String> helpBefore;
             synchronized (history) { helpBefore = history.isEmpty() ? null : LAST_HELP.get(ask.key()); }
-            helpTopics.addAll(HelpPick.choose(ask.text, ask.situation.room, helpBefore));
+            helpTopics.addAll(HelpPick.choose(ask.about(), ask.situation.room, helpBefore));
             LAST_HELP.put(ask.key(), HelpPick.carry(ask.text, helpBefore, ask.situation.room));
-            AIChatState.liveAsk = ask.text;
+            AIChatState.liveAsk = ask.person != null ? ask.person : ask.text;
             AIChatState.liveReplyBefore = lastReply();
             JSONObject retained = new JSONObject().put("role", "user").put("content", ask.imageDataUrl == null
                     ? ask.text
@@ -1355,7 +1381,27 @@ public final class JoybotAgent {
                 }
             }
             String title = args.optString("title", "").trim();
+            // A job across rooms (P109): every step with its room.
+            JSONArray rooms = args.optJSONArray("rooms");
+            List<Production.Place> places = null;
+            if (rooms != null && rooms.length() > 0) {
+                places = new ArrayList<>();
+                for (int i = 0; i < rooms.length(); i++) {
+                    Production.Place p = Production.Place.of(rooms.optString(i, ""));
+                    if (p != null) places.add(p);
+                }
+                if (places.size() != steps.size() || rooms.length() != steps.size()) {
+                    lastResult = "Error: rooms needs one room for each of the " + steps.size() + " steps, each one of joybrush, avatar, musicscape,"
+                            + " titlescreen or studio. Send the plan again.";
+                    lastError = lastResult;
+                    return "propose_plan → " + lastResult;
+                }
+            }
             out.plan = new Plan(title.isEmpty() ? shortOf(ask.text) : title, steps);
+            out.plan.places = places;
+            out.plan.asked = ask.person != null ? ask.person : ask.text;
+            out.plan.projectId = ask.projectId;
+            lastError = null;
             if (ask.projectId != null) PENDING.put(ask.projectId, out.plan);
             planShown = true;
             lastResult = "The plan is on the person's screen with a Go ahead button. Stop here and wait"

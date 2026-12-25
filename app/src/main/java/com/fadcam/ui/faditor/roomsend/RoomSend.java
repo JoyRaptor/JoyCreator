@@ -76,8 +76,10 @@ public final class RoomSend {
     public static void textlab(@NonNull Activity a, @NonNull View joybot, @NonNull cc.joycreator.textlab.TitleLook look,
                                @NonNull String words) {
         String w = words.trim().isEmpty() ? look.name : words.trim();
-        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, com.fadcam.joyfolder.ReadableNames.shortened(w.replace('\n', ' '), 60, 200), (app, storage, p) ->
-                RoomLanding.addTitle(p, look, w, LastPlayhead.get(app, p.getId()), RoomLanding.TITLE_MS, titleSize(app, p, look, w)).getId());
+        send(a, joybot, HandoffHost.MOVE_BANNER, TEXT_A, TEXT_B, w, com.fadcam.joyfolder.ReadableNames.shortened(w.replace('\n', ' '), 60, 200), (app, storage, p) -> {
+            long at = LastPlayhead.get(app, p.getId());
+            return RoomLanding.addTitle(p, look, w, at, RoomLanding.titleMs(p.getTimeline(), look, w, at), titleSize(app, p, look, w)).getId();
+        });
     }
 
     /** The letter size {@code words} land at in {@code p}: small enough to be read whole. Off the main thread it can be measured. */

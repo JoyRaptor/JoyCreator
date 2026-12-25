@@ -59,7 +59,7 @@ public class TitleScreenImpatientTest extends EdgeChecks {
         }
     }
 
-    private JSONObject look(String id) throws Exception { return new JSONObject(new String(asset("textlab/looks/" + id + ".text.json"), "UTF-8")); }
+    JSONObject look(String id) throws Exception { return new JSONObject(new String(asset("textlab/looks/" + id + ".text.json"), "UTF-8")); }
 
     /** A title as a look is brought into a project (the same landing as TitleScreen's Send to Studio). */
     private TextOverlayItem land(FaditorProject p, String look, String words) throws Exception {
@@ -86,7 +86,7 @@ public class TitleScreenImpatientTest extends EdgeChecks {
     /** The words' width and height in a frame {@code h} high, as the film's own drawing has them, in px. */
     private double[] drawn(TextOverlayItem t, int h, String name) throws Exception {
         double em = t.getSizeFraction() * h;
-        StudioTextLab.Frame f = StudioTextLab.get(app).renderForExport("impatient-" + name, t.getTextLook(), t.getText(), 4500, em);
+        StudioTextLab.Frame f = StudioTextLab.get(app).renderForExport("impatient-" + name, t.getTextLook(), t.getText(), t.getEndMs() - t.getStartMs() - 100, em);
         Bitmap b = f.bitmap;
         Emu.save(b, new File(out, name.replace(' ', '-') + ".png"));
         int x0 = b.getWidth(), x1 = -1, y0 = b.getHeight(), y1 = -1;
@@ -225,7 +225,7 @@ public class TitleScreenImpatientTest extends EdgeChecks {
             String[] made = {null};
             until(240_000, () -> {
                 try {
-                    for (com.fadcam.joyfolder.JoyFs.Entry e : folder().fs.list(dir)) if (e.name.contains(word)) made[0] = Placement.join(dir, e.name);
+                    for (com.fadcam.joyfolder.JoyFs.Entry e : folder().fs.list(dir)) if (e.name.contains(word) && !e.name.endsWith(".joytmp")) made[0] = Placement.join(dir, e.name);
                 } catch (Exception ignored) {
                 }
                 return made[0] != null;

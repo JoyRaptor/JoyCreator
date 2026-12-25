@@ -78,6 +78,17 @@ public final class LooksCarried {
         return out;
     }
 
+    /** The colour a look stands on in its room; black when it has none. */
+    public static int backdrop(@Nullable String lookJson) {
+        try {
+            JsonObject o = lookJson == null ? null : JsonParser.parseString(lookJson).getAsJsonObject();
+            if (o != null && o.has("background") && o.get("background").isJsonPrimitive()) return android.graphics.Color.parseColor(o.get("background").getAsString());
+        } catch (RuntimeException e) {
+            FLog.w(TAG, "the look's backdrop could not be read", e);
+        }
+        return android.graphics.Color.BLACK;
+    }
+
     /** A look in the brand's five colours, as MusicScape shows it while those are on; as it is with none. */
     @NonNull
     public static String inBrand(@NonNull String lookJson, @Nullable String[] brand) {

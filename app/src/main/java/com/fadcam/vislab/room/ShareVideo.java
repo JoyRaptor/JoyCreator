@@ -322,7 +322,7 @@ final class ShareVideo {
                     music.setInPointMs(piece[0]);
                 }
                 ProjectStorage storage = new ProjectStorage(app);
-                String copy = storage.toJson(film(app, music, lookId, lookName, SHAPES[shape]));
+                String copy = storage.toJson(film(app, music, lookId, lookName, SHAPES[shape], LooksCarried.backdrop(look)));
                 File snapshot = snapshot(look == null ? copy : LooksCarried.with(java.util.Collections.singletonMap(lookId, look), copy));
                 MAIN.post(() -> handOver(snapshot));
             } catch (Exception | OutOfMemoryError e) {
@@ -334,11 +334,12 @@ final class ShareVideo {
 
     /**
      * The project the export reads: the song from the start, and the look over the whole picture for as long as it plays.
-     * Under it lies black for as long, as Studio lays under a song with nothing filmed: the export refuses a project with no
+     * Under it lies the look's own backdrop for as long (Studio draws looks see-through: Ink's cream paper came out black, 12-24),
+     * as Studio lays black under a song with nothing filmed: the export refuses a project with no
      * clip at all ("The video wasn't made", Note 9, 12-23).
      */
     @NonNull
-    static FaditorProject film(@NonNull Context c, @NonNull AudioClip music, @NonNull String lookId, @NonNull String name, @NonNull String shape) {
+    static FaditorProject film(@NonNull Context c, @NonNull AudioClip music, @NonNull String lookId, @NonNull String name, @NonNull String shape, int backdrop) {
         FaditorProject p = com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.roomFilm(name);
         p.setCanvasPreset(shape);
         p.getTimeline().addAudioClip(music);
@@ -346,9 +347,9 @@ final class ShareVideo {
         if (s == null) throw new IllegalStateException("no sound");
         com.fadcam.ui.faditor.model.WaveformOverlayInstance look = RoomLanding.addLook(p, lookId, s, null);
         String[] wh = shape.split("_");
-        Uri black = com.fadcam.ui.faditor.model.SolidColourFile.ensure(c, 0xFF000000, Float.parseFloat(wh[0]) / Float.parseFloat(wh[1]));
-        if (black == null) throw new IllegalStateException("no black to lay under the look");
-        Clip under = new Clip(black, Math.max(100L, s.end));
+        Uri plain = com.fadcam.ui.faditor.model.SolidColourFile.ensure(c, backdrop, Float.parseFloat(wh[0]) / Float.parseFloat(wh[1]));
+        if (plain == null) throw new IllegalStateException("nothing to lay under the look");
+        Clip under = new Clip(plain, Math.max(100L, s.end));
         under.setImageClip(true);
         under.setAudioMuted(true);
         p.getTimeline().addClip(under);

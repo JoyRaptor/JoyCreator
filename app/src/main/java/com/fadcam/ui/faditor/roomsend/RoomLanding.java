@@ -98,7 +98,7 @@ public final class RoomLanding {
     /** A new title's letter size: a share of the picture's height. */
     public static final float TITLE_SIZE = 0.10f;
     /** The share of the picture a title's words may fill. */
-    private static final float ROOM = 0.94f;
+    private static final float ROOM = 0.9f;   // (a sign's board reaches a little past its words)
 
     /**
      * The letter size for words {@code em} letter sizes wide and high in a picture {@code aspect} (width over height): the
@@ -108,6 +108,16 @@ public final class RoomLanding {
     public static float titleSize(@Nullable double[] em, float aspect) {
         if (em == null || em[0] <= 0 || em[1] <= 0 || !(aspect > 0f)) return TITLE_SIZE;
         return (float) Math.min(TITLE_SIZE, Math.min(ROOM * aspect / em[0], ROOM / em[1]));
+    }
+
+    /**
+     * How long a new title stays: the usual time, or as long as its look needs to write the words out and leave them to be
+     * read (a pen takes most of a second a letter: "Summer holiday" was gone at "Summ", 12-24). Never past the end of a film
+     * that is already there, unless the usual time is.
+     */
+    public static long titleMs(@NonNull Timeline tl, @NonNull cc.joycreator.textlab.TitleLook look, @NonNull String words, long at) {
+        long needs = look.settledMs(words, 0) + 1500, left = tl.getTotalDurationMs() - at;
+        return Math.max(TITLE_MS, left > 0 ? Math.min(needs, left) : needs);
     }
 
     /** A new title saying {@code words}, wearing {@code look}, centred, from {@code at} for {@code lenMs}, on its own lane on top. */

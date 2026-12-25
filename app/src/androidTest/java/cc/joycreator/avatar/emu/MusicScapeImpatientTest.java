@@ -181,11 +181,15 @@ public class MusicScapeImpatientTest extends EdgeChecks {
 
     // ---- films ---------------------------------------------------------------------------------------
 
-    /** A look that is one colour all over: the lightest there is, and a film says at a glance which one it was made with. */
+    /** Four broad bars of one colour on grey: light to draw, and a film says at a glance which look it was made with. */
     private static String look(String id, String colour) {
         return "{\"format\":\"joy.vis/1\",\"id\":\"" + id + "\",\"name\":\"" + id + "\",\"family\":\"Mine\",\"description\":\"\",\"palette\":[\"" + colour + "\",\""
-                + colour + "\",\"" + colour + "\",\"" + colour + "\",\"" + colour + "\"],\"background\":\"" + colour + "\",\"layers\":[],\"post\":{\"p\":{\"bloom\":0,\"vignette\":0,\"grain\":0}}}";
+                + colour + "\",\"" + colour + "\",\"" + colour + "\",\"" + colour + "\"],\"background\":\"#808080\",\"layers\":[{\"type\":\"spectrum\",\"name\":\"Bars\",\"p\":{\"mode\":0,"
+                + "\"count\":8,\"y\":-0.3,\"size\":0.9,\"height\":0.9,\"fill\":0.9,\"glow\":0,\"core\":0,\"peaks\":0,\"colorMode\":0,\"brightness\":1,\"gain\":2}}],"
+                + "\"post\":{\"p\":{\"bloom\":0,\"vignette\":0,\"grain\":0}}}";
     }
+
+    private int corner;   // the last film's top left corner
 
     private void wear(String id, String colour) throws Exception {
         VisLabSession.ApplyResult r = VisLabSession.get(app).apply(look(id, colour), "test");
@@ -199,9 +203,12 @@ public class MusicScapeImpatientTest extends EdgeChecks {
     private String film(String id, File song, String name, @Nullable Step meanwhile) throws Throwable {
         AudioClip music = new AudioClip(Uri.fromFile(song), 3000);
         Class<?> share = Class.forName("com.fadcam.vislab.room.ShareVideo");
-        Method m = share.getDeclaredMethod("film", Context.class, AudioClip.class, String.class, String.class, String.class);
-        m.setAccessible(true);
-        FaditorProject p = (FaditorProject) m.invoke(null, app, music, id, name, "16_9");
+        FaditorProject p = null;
+        for (Method m : share.getDeclaredMethods()) if (m.getName().equals("film")) {
+            m.setAccessible(true);
+            p = (FaditorProject) (m.getParameterTypes().length == 5 ? m.invoke(null, app, music, id, name, "16_9") : m.invoke(null, app, music, id, name, "16_9",
+                    Class.forName("com.fadcam.vislab.studio.LooksCarried").getMethod("backdrop", String.class).invoke(null, VisLabSession.get(app).lookJson(id))));
+        }
         p.getExportSettings().setResolution(ExportSettings.Resolution.SD_480P);
         String json = new ProjectStorage(app).toJson(p);
         try {                                                      // (as every export of the app writes it; none of it in older code)
@@ -238,9 +245,17 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             r.setDataSource(Emu.exportedFile(app, at[0], "film.mp4").getAbsolutePath());
             Bitmap b = r.getFrameAtTime(1_500_000, MediaMetadataRetriever.OPTION_CLOSEST);
             Emu.save(b, new File(out, name + ".png"));
-            int c = b.getPixel(b.getWidth() / 2, b.getHeight() / 2), red = c >> 16 & 255, green = c >> 8 & 255, blue = c & 255;
-            log.append(String.format("INFO  %s: #%06X, %s ms%n", name, c & 0xFFFFFF, r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)));
-            return red > 2 * green && red > 2 * blue ? "red" : green > 2 * red && green > 2 * blue ? "green" : blue > 2 * red && blue > 2 * green ? "blue" : "neither";
+            corner = b.getPixel(12, 12);
+            int red = 0, green = 0, blue = 0;                       // (points that are plainly one colour)
+            for (int y = 0; y < b.getHeight(); y += 3) for (int x = 0; x < b.getWidth(); x += 3) {
+                int c = b.getPixel(x, y), cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255;
+                if (cr > 100 && cr > 2 * cg && cr > 2 * cb) red++;
+                else if (cg > 100 && cg > 2 * cr && cg > 2 * cb) green++;
+                else if (cb > 100 && cb > 2 * cr && cb > 2 * cg) blue++;
+            }
+            log.append(String.format("INFO  %s: %d red, %d green, %d blue points, corner #%06X, %s ms%n", name, red, green, blue, corner & 0xFFFFFF, r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)));
+            int most = Math.max(red, Math.max(green, blue));
+            return most < 200 ? "neither" : most == red ? "red" : most == green ? "green" : "blue";
         } finally {
             r.release();
             Emu.trashExported(app, at[0]);
@@ -323,6 +338,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             wear(id, "#10C010");
             String two = film(id, three, "5-second", null);
             check(one.equals("red") && two.equals("green"), "5: each film has the look as it was when asked for (" + one + ", then " + two + ")");
+            check(Math.abs((corner >> 8 & 255) - 0x80) < 16, String.format("5: on the backdrop it has in the room (#%06X of #808080)", corner & 0xFFFFFF));
         });
         step("6: a look changed while its film is made", () -> {
             wear(id, "#10C010");
@@ -346,6 +362,7 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             Emu.sleep(4000);
             check(source(a) == 2, "7: twelve looks in a second and a half: the song plays on");
             check(id.equals(new org.json.JSONObject(VisLabSession.get(app).currentLookJson()).getString("id")), "7: and the last one tapped is the one worn");
+            Emu.sleep(8000);
             shot("7-flicked");
             try {
                 Emu.ins().getUiAutomation().setRotation(Surface.ROTATION_90);
@@ -359,7 +376,9 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             check(source(now) == 2, "7: turned and turned back, the song plays on (" + source(now) + ")");
             Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
             Emu.sleep(4000);
-            app.startActivity(new Intent(app, VisLabActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+            Emu.shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "   // (as its icon does; the app may not bring itself up)
+                    + app.getPackageManager().getLaunchIntentForPackage(app.getPackageName()).getComponent().flattenToString());
+            Emu.sleep(3000);
             VisLabActivity back = Emu.resumed(VisLabActivity.class, 60_000);
             Emu.sleep(4000);
             check(source(back) == 2 && id.equals(new org.json.JSONObject(VisLabSession.get(app).currentLookJson()).getString("id")), "7: left and opened again: the same song and look (" + source(back) + ")");

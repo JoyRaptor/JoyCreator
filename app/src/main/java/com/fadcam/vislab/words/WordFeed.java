@@ -148,12 +148,24 @@ public final class WordFeed {
         float f = 0;
         synchronized (paint) {
             for (int i = 0; i < w.length; i++) {
-                aspect[i] = paint.measureText(w[i].text) / SH + PAD * 2;
+                aspect[i] = wide(w[i].text) * fit(w[i].text) / SH + PAD * 2;
                 flow[i] = f;
                 f += aspect[i] + GAP;
             }
         }
         track = new Track(w, aspect, flow, period, f);
+    }
+
+    private float wide(@NonNull String text) {
+        return paint.measureText(text);
+    }
+
+    /**
+     * How much smaller a word is drawn so all of it is in its slot: 1 for any usual word. Past 16 text heights (a whole
+     * Chinese or Japanese line is one word) the rest was cut off (12-24).
+     */
+    private float fit(@NonNull String text) {
+        return Math.min(1f, (SW - 2 * PAD * SH - 2) / Math.max(1f, wide(text)));
     }
 
     /** The words as last set (a copy is safe to keep). */
@@ -321,10 +333,22 @@ public final class WordFeed {
                 String text = slotText[s];
                 if (text != null && !text.isEmpty()) {
                     synchronized (paint) {
-                        slotCanvas.drawText(text, PAD * SH, y, paint);
+                        float fit = fit(text), whole = wide(text) * fit;
+                        slotCanvas.save();
+                        slotCanvas.translate(PAD * SH, y + (1 - fit) * (fm.ascent + fm.descent) / 2f);
+                        slotCanvas.scale(fit, fit);
+                        slotCanvas.drawText(text, 0, 0, paint);
+                        slotCanvas.restore();
                         float[] adv = new float[text.length()];
                         paint.getTextWidths(text, adv);
-                        LetterEdges.of(adv, SH, PAD, paint.measureText(text) / SH + PAD * 2, edges, s * LetterEdges.MAX);
+                        // Hebrew and Arabic stand with their first letter on the right: the edges are read from the left
+                        if (java.text.Bidi.requiresBidi(text.toCharArray(), 0, text.length())) for (int a = 0, b = adv.length - 1; a < b; a++, b--) {
+                            float t = adv[a];
+                            adv[a] = adv[b];
+                            adv[b] = t;
+                        }
+                        for (int a = 0; a < adv.length; a++) adv[a] *= fit;
+                        LetterEdges.of(adv, SH, PAD, whole / SH + PAD * 2, edges, s * LetterEdges.MAX);
                     }
                 } else {
                     LetterEdges.of(new float[0], SH, PAD, 1, edges, s * LetterEdges.MAX);

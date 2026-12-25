@@ -207,7 +207,7 @@ public class AvatarCallsTest extends ImpatientChecks {
         Emu.sleep(3000);
         String before = ui(() -> (String) call(get(a, "edit"), "undoName"));
         am.setMode(AudioManager.MODE_IN_COMMUNICATION);
-        Emu.sleep(2500);
+        until(8000, () -> { try { return !in().recorder.recording(); } catch (Exception e) { return false; } });
         shot("3-call");
         check(!in().recorder.recording(), "5: a call takes the microphone: the pass ends there, not on into silence");
         check(!in().micOn(), "5: and Mic says off");

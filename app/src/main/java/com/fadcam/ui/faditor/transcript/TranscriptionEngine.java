@@ -594,7 +594,8 @@ public class TranscriptionEngine {
     @NonNull
     private String wordsFor(@NonNull Throwable e) {
         int words = SpeechTrouble.words(e);
-        return words != 0 ? context.getString(words) : e.getMessage() != null ? e.getMessage() : "Transcription failed";
+        if (words != 0) return context.getString(words);
+        return cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(e.getMessage(), "something went wrong. Try again.");
     }
 
     private void postError(@NonNull Callback cb, @NonNull String msg) {

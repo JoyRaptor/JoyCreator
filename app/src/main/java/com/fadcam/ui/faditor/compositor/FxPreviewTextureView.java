@@ -1293,6 +1293,8 @@ public class FxPreviewTextureView extends TextureView
     @Nullable private SurfaceListener surfaceListener;
     @Nullable private HandlerThread glThread;
     @Nullable private Handler glHandler;
+    /** A GL thread that was still busy when its surface went; the next one starts after it. Main thread. */
+    @Nullable private Thread stopping;
     private final Handler main = new Handler(android.os.Looper.getMainLooper());
 
     /**
@@ -1898,7 +1900,13 @@ public class FxPreviewTextureView extends TextureView
         t.start();
         glThread = t;
         glHandler = new Handler(t.getLooper());
-        glHandler.post(() -> setupGl(st));
+        final Thread last = stopping;
+        stopping = null;
+        glHandler.post(() -> {
+            // The one before may still be starting up or letting go, and both work on the same fields.
+            if (last != null) try { last.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+            setupGl(st);
+        });
     }
 
     @Override
@@ -1924,6 +1932,7 @@ public class FxPreviewTextureView extends TextureView
                 t.join(500);
                 if (t.isAlive()) {
                     FLog.w(TAG, "GL thread did not stop; keeping the SurfaceTexture");
+                    stopping = t;
                     return false;
                 }
             } catch (InterruptedException ie) {
@@ -2067,7 +2076,11 @@ public class FxPreviewTextureView extends TextureView
             ensurePipInputs();
 
             final Surface ready = inputSurface;
+            final Thread mine = Thread.currentThread();
             main.post(() -> {
+                // Taken away while this was starting (a slow phone): "lost" was said already, and the film handed to
+                // this surface now would play into nothing, black until the editor is opened again.
+                if (glThread != mine) return;
                 SurfaceListener l = surfaceListener;
                 if (l != null) l.onFxInputSurfaceReady(ready);
             });
@@ -2103,7 +2116,9 @@ public class FxPreviewTextureView extends TextureView
             final Surface surface = new Surface(st);
             pipSurfaces[s] = surface;
             livePipInputs = s + 1;
+            final Thread mine = Thread.currentThread();
             main.post(() -> {
+                if (glThread != mine) return;           // as for the film's own surface
                 SurfaceListener l = surfaceListener;
                 if (l != null) l.onFxPipSurfaceReady(surface, s);
             });

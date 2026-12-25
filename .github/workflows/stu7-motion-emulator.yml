@@ -284,6 +284,7 @@ jobs:
             hurry3) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#visualizer ;;
             hurry4) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#captionColour,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#captions,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#sound,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#layer ;;
             hurry6) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
+            over) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#oneOverAnother ;;
             hurry5) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#film,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#document,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
             muxer) CLASSES=androidx.media3.transformer.MuxerKeepsGoingTest ;;
             cutshort) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCutShortTest ;;

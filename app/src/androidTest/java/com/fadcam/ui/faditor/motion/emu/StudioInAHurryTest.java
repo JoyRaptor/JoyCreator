@@ -175,6 +175,114 @@ public final class StudioInAHurryTest {
         end();
     }
 
+    private boolean showing() { ObjectDrawer o = (ObjectDrawer) get("objectDrawer"); return o != null && o.isShowing(); }
+
+    private String whose() {
+        com.fadcam.ui.faditor.tools.DrawerOwner o = (com.fadcam.ui.faditor.tools.DrawerOwner) ((ObjectDrawer) get("objectDrawer")).owner();
+        return o == null ? "nobody's" : o.kind + " " + o.id;
+    }
+
+    /** As when Undo puts a new project in place: the clip the sound's drawer showed is not the one there is now. */
+    private void forgetSoundClip() {
+        try {
+            Field f = FaditorEditorActivity.class.getDeclaredField("audioDrawerClip");
+            f.setAccessible(true);
+            f.set(a, null);
+        } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+    }
+
+    private void closeAll() throws Exception {
+        onMain(() -> { invoke(a, "closeAllTopPanels", new Class<?>[0]); if (showing()) ((ObjectDrawer) get("objectDrawer")).hide(); });
+        Thread.sleep(700);
+    }
+
+    /**
+     * Something changed in one drawer, and another opened over it without closing the first, as a tap on another lane does:
+     * each keeps its own step, whichever closes first, and Undo takes back both.
+     */
+    @Test public void oneOverAnother() throws Exception {
+        start("over");
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            TextOverlayItem other = null;
+            for (TextOverlayItem o : timeline(a).getTextOverlays()) if (other == null && !o.getId().equals(words().getId()) && !o.isImage() && !o.isDocument() && !o.isProxy()) other = o;
+            final String otherId = other.getId();
+            Runnable mask = () -> {   // what a row of the Mask tab does: the drawer's own spec, then its own apply
+                try {
+                    Object s = get("compSession");
+                    Field spec = s.getClass().getDeclaredField("spec"), apply = s.getClass().getDeclaredField("apply");
+                    spec.setAccessible(true);
+                    apply.setAccessible(true);
+                    ((com.fadcam.ui.faditor.model.CompositingSpec) spec.get(s)).addShape();
+                    ((Runnable) apply.get(s)).run();
+                } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+            };
+            // Asked for by id each time: Undo may put a new object in place of the one there was.
+            java.util.function.Supplier<TextOverlayItem> second = () -> one(o -> o.getId().equals(otherId));
+            String[] of = {"title", "other title", "layer", "picture", "effect", "opacity", "sound", "captions", "document", "stand-in", "sprite", "visualizer", "film"};
+            Runnable[] opens = {
+                    () -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, words()),
+                    () -> invoke(a, "showTextOverlayEditor", new Class<?>[]{TextOverlayItem.class}, second.get()),
+                    () -> invoke(a, "showPipDrawerForObject", new Class<?>[]{Clip.class}, timeline(a).getOverlayClips().get(0)),
+                    () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, aPicture()),
+                    () -> invoke(a, "showAdjustmentDrawer", new Class<?>[]{AdjustmentLayer.class}, timeline(a).getAdjustmentLayers().get(0)),
+                    () -> { film(1); invoke(a, "openOpacityDrawer", new Class<?>[0]); },
+                    () -> invoke(a, "showAudioDrawer", new Class<?>[]{AudioClip.class}, timeline(a).getAudioClips().get(0)),
+                    () -> { film(1); invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true); },
+                    () -> invoke(a, "showDocumentDrawer", new Class<?>[]{TextOverlayItem.class}, one(o -> o.getDocObject() != null)),
+                    () -> invoke(a, "showProxyDrawer", new Class<?>[]{TextOverlayItem.class}, one(TextOverlayItem::isProxy)),
+                    () -> invoke(a, "showSpriteDrawer", new Class<?>[]{SpriteOverlayItem.class, boolean.class}, timeline(a).getSpriteOverlays().get(0), false),
+                    () -> invoke(a, "showVisualizerObjectDrawer", new Class<?>[]{WaveformOverlayInstance.class}, timeline(a).getWaveformOverlays().get(0)),
+                    () -> { film(1); invoke(a, "showMasterFxDrawer", new Class<?>[]{Clip.class}, timeline(a).getClip(1)); }};
+            int[] nth = {0};   // always something new, whatever a pair before left behind
+            Runnable[] changes = {
+                    () -> words().setText("typed " + ++nth[0]), () -> second.get().setText("typed too " + ++nth[0]), mask, mask, mask,
+                    () -> timeline(a).getClip(1).addOrUpdateOpacityKeyframe(900, 0.2f + 0.01f * (++nth[0] % 60))};   // the rest write each step at once
+            for (int i = 0; i < of.length; i++) {
+                for (int k = 0; k < of.length; k++) {
+                    if (i == k || i >= changes.length && k >= changes.length && i != 6 && i != 7) continue;
+                    String what = of[k] + " over " + of[i];
+                    closeAll();
+                    Map<String, String> was = StudioMessyFilmTest.state(a);
+                    int steps = undos(), want = (i < changes.length ? 1 : 0) + (k < changes.length ? 1 : 0);
+                    onMain(opens[i]);
+                    Thread.sleep(500);
+                    if (i < changes.length) onMain(changes[i]);
+                    Thread.sleep(150);
+                    onMain(opens[k]);
+                    Thread.sleep(700);
+                    String title = (String) get("textDrawerItemId"), its = k == 0 ? words().getId() : k == 1 ? otherId : null;
+                    check(what + ", which title is open", -1, java.util.Objects.equals(title, its), title + " instead of " + its);
+                    if (k != 5) check(what + ", captions open", -1, (Boolean) get("captionDrawerOpen") == (k == 7), String.valueOf(get("captionDrawerOpen")));
+                    if (k < changes.length) onMain(changes[k]);
+                    Thread.sleep(150);
+                    closeAll();
+                    check(what, -1, undos() - steps == want, (undos() - steps) + " steps instead of " + want);
+                    back(was, steps);
+                    Thread.sleep(200);
+                    List<String> left = StudioMessyFilmTest.differ(was, StudioMessyFilmTest.state(a));
+                    check(what + ", Undo puts it back", -1, left.isEmpty(), StudioMessyFilmTest.few(left));
+                }
+            }
+            // A sound's drawer, a picture's over it, the sound again: it opens; and Undo with the picture's open leaves the picture's.
+            closeAll();
+            onMain(opens[6]);
+            Thread.sleep(700);
+            onMain(opens[3]);
+            Thread.sleep(700);
+            String[] pictures = {null}, now = {null};
+            onMain(() -> { pictures[0] = whose(); forgetSoundClip(); invoke(a, "rebindAudioDrawerToModel", new Class<?>[0]); });
+            Thread.sleep(700);
+            onMain(() -> now[0] = whose());
+            check("the picture's drawer stays", -1, pictures[0].equals(now[0]) && pictures[0].startsWith("image"), pictures[0] + " became " + now[0]);
+            onMain(opens[6]);
+            Thread.sleep(700);
+            onMain(() -> now[0] = showing() ? whose() : "closed");
+            check("the sound again", -1, now[0].startsWith("audio"), now[0]);
+        }
+        end();
+    }
+
     /** A length from the card's list: later clips and what lies over them move, all of it saved at once, one Undo. */
     private void aNewLength() throws Exception {
         onMain(() -> { t.setSelectedTransitionIndex(1); invoke(a, "openTransitionCard", new Class<?>[]{int.class}, 1); });

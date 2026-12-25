@@ -399,17 +399,23 @@ final class JoyBrushActions {
     private static ActionResult undo(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         Double steps = a.num("steps");
         boolean redo = Boolean.TRUE.equals(a.bool("redo"));
-        // The drawing's Undo has no names and no maker: whatever is not surely Joybot's newest change is asked about first.
-        if (!redo && MINE.any() && !(MINE.newest() && (steps == null || steps < 1.5))) {
-            return VisLabActions.undone(false, gate -> {
-                if (!gate.may(MINE.now(), false, null)) return null;
-                try { JoybotHands.history(true, steps == null ? 1 : (int) Math.round(steps)); }
-                catch (HandsException e) { throw new ActionError(e.getMessage()); }
-                return "";
+        int n = steps == null ? 1 : Math.max(1, (int) Math.round(steps));
+        // Several presses go one by one into what is not looked at first, so they are asked about without a name.
+        if (n == 1 || !redo && MINE.any()) {
+            return VisLabActions.undone(redo, gate -> {
+                try {
+                    JoybotHands.NextStep next = JoybotHands.nextStep(redo);
+                    if (next == null) return null;
+                    String what = n > 1 ? null : next.words;
+                    if (!gate.may(MINE.now(), n > 1 ? null : MINE.whose(redo, next.joybots), what)) return null;
+                    return JoybotHands.history(!redo, n).startsWith("Nothing") ? null : what == null ? "" : what;
+                } catch (HandsException e) {
+                    throw new ActionError(e.getMessage());
+                }
             });
         }
         try {
-            String said = JoybotHands.history(!redo, steps == null ? 1 : (int) Math.round(steps));
+            String said = JoybotHands.history(!redo, n);
             return said.startsWith("Nothing") ? ActionResult.unchanged(said) : ActionResult.changed(said, new ArrayList<>());
         } catch (HandsException e) {
             throw new ActionError(e.getMessage());
@@ -420,7 +426,7 @@ final class JoyBrushActions {
     private static ActionResult guides(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         List<String> lines = a.list("lines");
         if (lines.isEmpty()) throw new ActionError("Give lines like \"symmetry\" or \"radial 8\".");
-        return run(() -> MINE.setup(() -> JoybotHands.guides(lines)));
+        return run(() -> MINE.unmarked(MINE.setup(() -> JoybotHands.guides(lines))));
     }
 
     @NonNull
@@ -452,7 +458,7 @@ final class JoyBrushActions {
     @NonNull
     private static ActionResult trace(@NonNull AppCtx ctx, @NonNull Args a) throws ActionError {
         boolean keep = Boolean.TRUE.equals(a.bool("keep_paint"));
-        return run(() -> MINE.paint(() -> JoybotHands.trace(a.str("region"), keep)));
+        return run(() -> MINE.unmarked(MINE.paint(() -> JoybotHands.trace(a.str("region"), keep))));
     }
 
     @NonNull

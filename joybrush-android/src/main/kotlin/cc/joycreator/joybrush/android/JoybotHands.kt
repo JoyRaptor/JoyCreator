@@ -37,6 +37,8 @@ interface JoybotEnv {
     /** Whether the top bar's Undo / Redo would do anything now (guide edits count, as on the buttons). */
     fun canUndo(): Boolean = false
     fun canRedo(): Boolean = false
+    /** What the next Undo (or Redo) press is about, in a few words (null = no plain name), and the request that made it. Any thread. */
+    fun nextStep(redo: Boolean, done: (words: String?, token: String?) -> Unit) = done(null, null)
     /** The guides on now, and putting new ones on exactly as the Guides menu does (one Undo step, remembered). */
     fun guides(): GuideSettings = GuideSettings.NONE
     fun setGuides(next: GuideSettings) { throw HandsException("Guides can't be changed here.") }
@@ -282,6 +284,29 @@ object JoybotHands {
             done < want -> "Pressed $word $done time${if (done == 1) "" else "s"}; there was nothing more to ${word.lowercase(Locale.US)}."
             else -> "Pressed $word $done time${if (done == 1) "" else "s"}."
         }
+    }
+
+    /** What the next Undo (or Redo) press takes. [words] null: it has no plain name. [joybots]: one of his requests made it. */
+    class NextStep(@JvmField val words: String?, @JvmField val joybots: Boolean)
+
+    /** The step a press of Undo (or Redo) would take, or null when there is none. A read only. */
+    @JvmStatic @Throws(HandsException::class)
+    fun nextStep(redo: Boolean): NextStep? {
+        val answer = AtomicReference(NextStep(null, false))
+        val done = CountDownLatch(1)
+        val any = onUi(group = false) { e ->
+            if (e.canvas.strokeInProgress) throw HandsException("A stroke is in progress; lift the pen first.")
+            (if (redo) e.canRedo() else e.canUndo()).also { any ->
+                if (any) e.nextStep(redo) { words, token ->
+                    // a picture brought in and words put down are one press too, by the person's own hand
+                    answer.set(NextStep(words, token != null && !token.startsWith("import-pictures-") && !token.startsWith("text-place-")))
+                    done.countDown()
+                }
+            }
+        }
+        if (!any) return null
+        done.await(5, TimeUnit.SECONDS)
+        return answer.get()
     }
 
     /** Guide lines ([JoybotSetup.guides]): symmetry, radial, grid, perspective, ruler, off, clear. One Undo step. */

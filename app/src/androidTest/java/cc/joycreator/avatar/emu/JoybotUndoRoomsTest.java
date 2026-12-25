@@ -26,7 +26,7 @@ import cc.joycreator.avatar.file.Stack;
 import cc.joycreator.textlab.TextLabActivity;
 
 /**
- * "Undo that" said to Joybot in the real MusicScape, TitleScreen, Avatar Studio and Story Board, through the same door the chat
+ * "Undo that" said to Joybot in the real MusicScape, TitleScreen, Avatar Studio, JoyBrush and Story Board, through the same door the chat
  * uses ({@link AppActions#execute}). A change of Joybot's goes at once and is named. A change the person made themselves is
  * named and asked about; it goes only on their yes, in a later message, and only that one (owner's rule, 12-23). And Avatar
  * Studio's "in front or behind": Joybot's moves leave the character exactly as the room's own four chips do.
@@ -271,6 +271,40 @@ public class JoybotUndoRoomsTest extends EdgeChecks {
         });
         shot("after");
         end();
+    }
+
+    @Test
+    public void joyBrush() throws Exception {
+        out = Emu.dir("joybot-undo-brush");
+        Activity a = open(cc.joycreator.joybrush.android.JoyBrushActivity.class, new Intent());
+        check(until(120_000, () -> { try { hands(); return true; } catch (Exception e) { return false; } }), "JoyBrush has a drawing open");
+        Emu.sleep(4000);
+        shot("open");
+        Object canvas = get(a, "canvas");
+        step("JoyBrush", () -> rule("JoyBrush", "joybrush_undo", JoybotUndoRoomsTest::hands,
+                () -> say("add a layer", "", "joybrush_layers", lines("lines", "add Hair")), "new layer Hair",
+                () -> { ui(() -> call(canvas, "addLayer")); Emu.sleep(1500); }, "new layer"));
+        // his guides carry no mark in the drawing's history: once he has set some, an older step can't be called theirs for certain
+        step("JoyBrush guides", () -> {
+            String was = hands();
+            say("a mandala", "", "joybrush_guides", lines("lines", "radial 8"));
+            check(!hands().equals(was), "JoyBrush: Joybot sets a guide");
+            String r = say("undo that", "", "joybrush_undo", new JSONObject());
+            check(hands().equals(was) && r.contains("Joybot's change") && r.contains("guides"), "JoyBrush: his guide goes at once, by name (" + r + ")");
+            ui(() -> call(canvas, "addLayer"));
+            Emu.sleep(1500);
+            String theirs = hands();
+            r = say("undo that", "", "joybrush_undo", new JSONObject());
+            check(hands().equals(theirs) && r.contains("new layer") && r.contains("can't be sure") && !r.contains("yours, not mine"),
+                    "JoyBrush: after that he names a step and says he can't be sure whose it is (" + r + ")");
+        });
+        shot("after");
+        end();
+    }
+
+    /** The open drawing in words, without what is no step: the brush in hand, the layer picked, whether there is an Undo. */
+    private static String hands() throws Exception {
+        return cc.joycreator.joybrush.android.JoybotHands.describe().replaceAll("(?m)^(In hand|Undo ).*$", "").replaceAll("[★\\s]+", " ");
     }
 
     @Test

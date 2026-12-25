@@ -3182,6 +3182,8 @@ open class JoyBrushActivity : Activity() {
         // BOT4-b: the top bar's Undo / Redo, the Guides menu, the Paper sheet and Send to Studio, as the buttons do them.
         override fun canUndo() = guideHistory.canUndo(canvasCanUndo)
         override fun canRedo() = guideHistory.canRedo(canvasCanRedo)
+        override fun nextStep(redo: Boolean, done: (String?, String?) -> Unit) =
+            if (guideHistory.nextIsGuide(redo)) done("a change to the guides", null) else canvas.nextStepWords(redo, done)
         // JB-FINGERS: the finger and pen modes, changed by asking.
         override fun fingers(words: String) = fingerModes.hear(words)
         override fun fingersWould(words: String) = fingerModes.hear(words, only = true)

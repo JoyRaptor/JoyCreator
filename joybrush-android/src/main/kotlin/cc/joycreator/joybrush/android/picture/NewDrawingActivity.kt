@@ -73,8 +73,9 @@ class NewDrawingActivity : Activity() {
                 null to "This phone ran out of memory reading that photo. Try a smaller one."
             } catch (e: Exception) { Log.w(TAG, "new drawing not made", e); null to null }
             runOnUiThread {
-                if (go != null && !isFinishing) startActivity(go)
-                else JbPopups.note(app, problem ?: "A new drawing could not be made. Your phone may be out of space.")
+                // Back pressed while it was being made: it is in the list, and nothing failed.
+                if (go == null) JbPopups.note(app, problem ?: "A new drawing could not be made. Your phone may be out of space.")
+                else if (!isFinishing) startActivity(go)
                 finish()
             }
         }, "jb-new-drawing").start()

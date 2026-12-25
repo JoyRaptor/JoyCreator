@@ -3,6 +3,7 @@ package cc.joycreator.joybrush.android.picture
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.net.Uri
@@ -47,6 +48,8 @@ object PictureDecode {
                 decoder.setTargetSize(maxOf(1, Math.round(info.size.width * s)), maxOf(1, Math.round(info.size.height * s)))
             }
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            // The paint is sRGB: a wide-colour (Display P3) photo read as it is comes out dull.
+            decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
         }
 
     /** Android 7 to 8: sample down while decoding, then apply the photo's stored turn. */
@@ -56,7 +59,10 @@ object PictureDecode {
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
         var sample = 1
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888 }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sample; inPreferredConfig = Bitmap.Config.ARGB_8888
+            if (Build.VERSION.SDK_INT >= 26) inPreferredColorSpace = ColorSpace.get(ColorSpace.Named.SRGB)
+        }
         val bmp = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
         val turn = try {
             resolver.openInputStream(uri)?.use { android.media.ExifInterface(it).getAttributeInt(

@@ -37524,6 +37524,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     // run 48665702077, 23% off the export; STU-1g's trap).
                                     .premultipliedPicture();
                         }
+                        @Override public void onGlOwnsVideo(boolean owns) {
+                            // Its surface alone: the player view's own opacity is the clip's, and many write it.
+                            View picture = playerView == null ? null : playerView.getVideoSurfaceView();
+                            float alpha = owns ? 0f : 1f;
+                            if (picture != null && picture.getAlpha() != alpha) picture.setAlpha(alpha);
+                        }
                         @Override public void onGlOwnedSprites(
                                 @NonNull java.util.Set<String> ids) {
                             // The composite has these; the Canvas view must not paint them too,

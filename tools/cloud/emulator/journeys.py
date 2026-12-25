@@ -76,8 +76,11 @@ def down(p, words, tries=4):
 
 def record(p, shape):
     p.goal("record the screen, %s" % shape)
+    if not find("Start recording") and not find("Record the screen"):
+        first_of(p, ["New"], exact=True)          # the lobby's way into the full Capture page
+        seen("after New in Capture")
     if not find("Start recording"):
-        first_of(p, ["Record the screen"])
+        first_of(p, ["Record the screen", "Screen"])
     seen("screen recording page, before %s" % shape)
     if down(p, [shape], 3):
         p.tap(shape, wait=3)
@@ -175,6 +178,11 @@ def walk_film():
     record(p, "Fit")
     p.goal("find the takes in the Library")
     open_app()
+    for _ in range(3):                             # back to the lobby from wherever recording left us
+        if "com.fadcam.MainActivity" in front() and find("LIBRARY"):
+            break
+        back()
+    open_app()
     for _ in range(3):
         if find("LIBRARY"):
             break
@@ -240,19 +248,24 @@ def walk_photo():
             back()
     time.sleep(4)
     seen("the photo on the page")
-    p.goal("paint on the photo")
+    p.goal("choose an animation while the photo is still being placed")
+    if p.tap("boards, rulers and guides", wait=3):
+        first_of(p, ["Animation board"], wait=4)
+        seen("Animation board chosen with the photo still in hand")
+        if find("Cancel", exact=True):
+            p.tap("Cancel", exact=True, wait=3)
+    p.goal("put the photo down, paint on it")
+    first_of(p, ["Done: let go"], wait=3)
+    seen("photo put down")
     p.draw(.2, .35, .8, .55)
     p.draw(.3, .6, .7, .45)
     seen("painted on the photo")
     p.goal("make it move")
     if p.tap("boards, rulers and guides", wait=3):
         seen("boards and guides")
-        if not find("Animation"):
-            swipe(540, 1800, 540, 900, 500)
-            time.sleep(2)
-        first_of(p, ["Animation board", "Animation"])
-        seen("after Animation")
-        first_of(p, ["Create", "Make", "Done", "Place"], wait=3)
+        first_of(p, ["Animation board"], wait=4)
+        seen("after Animation board")
+        first_of(p, ["Apply"], wait=4)
         seen("an animation board")
     for k in range(3):
         p.draw(.3 + .1 * k, .4, .4 + .1 * k, .55)

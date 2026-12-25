@@ -7444,7 +7444,7 @@ public class ExportManager {
             // half-way through its sound, so the silence before the NEXT one was too long by the
             // other half and that one came in late (early after a slowed one). Code review 2026-11-11.
             long dur = wholePip ? Math.max(0, c.getTrimmedDurationMs()) : kr[1] - kr[0];
-            cursorMs = startMs + dur;
+            cursorMs = Math.max(cursorMs, startMs) + dur;   // as the sound lanes: pieces that met over a transition do not make the next one late
             }
         }
         if (items.isEmpty()) continue;

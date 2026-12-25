@@ -261,4 +261,48 @@ class SuppliesBrushesTest {
         assertTrue("tried ${fs.tried} times on a full phone", fs.tried <= 5)
         assertEquals(3, SuppliesBrushes.load(JoyFolder.open(FileJoyFs(tmp.root))).size)
     }
+
+    @Test fun whatTheSentenceCountsIsWhatCameIn() {
+        val six = (1..6).map { imported("New $it") }
+        val outcome = BrushFileImport.Outcome(six, emptyList(), emptyList(), "Added 6 brushes from \"Inks\".", "Inks")
+        fun said(a: SuppliesBrushes.Added) = outcome.sentenceFor(a.came.map { six[it] }) + SuppliesBrushes.alreadySentence(a.alreadyHad) + SuppliesBrushes.missedSentence(a)
+        val fs = FullFs(FileJoyFs(tmp.root), 100)
+        val jf = JoyFolder.open(fs)
+        fs.room = 2
+        assertEquals("Added 2 brushes from \"Inks\". Your phone is full, so 4 brushes could not come in. Free some space, then import the file again for the rest.",
+            said(SuppliesBrushes.addCounted(jf, six)))
+        assertEquals("Added 4 brushes from \"Inks\". 2 were already in your brushes.", said(SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), six)))
+        tmp.root.resolve("Supplies/Brushes").deleteRecursively()
+        assertEquals("Added 6 brushes from \"Inks\".", said(SuppliesBrushes.addCounted(JoyFolder.open(FileJoyFs(tmp.root)), six)))
+    }
+
+    /** A set goes to Trash whole, the others stay, and Undo brings every one back as the same brush, so its star holds. */
+    @Test fun aSetTakenOutGoesToTrashAndComesBackAsTheSameBrushes() {
+        fun folder() = JoyFolder.open(FileJoyFs(tmp.root))
+        SuppliesBrushes.add(folder(), listOf(imported("Mine")))
+        val set = SuppliesBrushes.add(folder(), (1..120).map { imported("Ink") })
+        val before = SuppliesBrushes.load(folder()).map { it.preset.id }.toSet()
+        val told = ArrayList<Int>()
+        val out = SuppliesBrushes.removeSet(folder(), set, 1000L) { told += it }
+        assertEquals(120, out.inTrash.size)
+        assertEquals(0, out.stayed)
+        assertEquals(listOf(120, 20), told)
+        assertEquals(listOf("Mine"), SuppliesBrushes.load(folder()).map { it.preset.name })
+        assertEquals(120, folder().trashItems().size)
+        assertEquals("\"Inks\" is out of your brushes. Its 120 brushes are in Trash.", SuppliesBrushes.removedSentence("Inks", out))
+        val back = SuppliesBrushes.putBack(folder(), out)
+        assertEquals(120, back)
+        assertEquals(before, SuppliesBrushes.load(folder()).map { it.preset.id }.toSet())
+        assertEquals("\"Inks\" is back in your brushes.", SuppliesBrushes.putBackSentence("Inks", 120, back))
+    }
+
+    @Test fun aSetTakenOutAndImportedAgainKeepsItsStars() {
+        fun folder() = JoyFolder.open(FileJoyFs(tmp.root))
+        val set = listOf(imported("Ink"), imported("Ink"), imported("Rake"))
+        val rels = SuppliesBrushes.add(folder(), set)
+        val ids = SuppliesBrushes.load(folder()).map { it.preset.id }
+        SuppliesBrushes.removeSet(folder(), rels, 1000L)
+        SuppliesBrushes.add(folder(), set)
+        assertEquals(ids, SuppliesBrushes.load(folder()).map { it.preset.id })
+    }
 }

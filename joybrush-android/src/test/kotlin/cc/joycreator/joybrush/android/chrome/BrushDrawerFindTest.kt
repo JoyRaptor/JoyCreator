@@ -101,4 +101,51 @@ class BrushDrawerFindTest {
         assertFalse("words, not a button", line.isClickable)
         assertNull(BroughtInLine.of(kit, testBrush("a", name = "Ours")))
     }
+
+    // ---- BIM-h: a set can be taken out where it stands, and hundreds of brushes stay quick -----------------------------
+
+    @Test fun anOpenSetCanBeRemovedAndOthersAreNotOfferedIt() {
+        val list = listOf(imported("o1", "Old one", "Old set", 0, day = 1), imported("n1", "First", "New set", 0, day = 2),
+            imported("n2", "Second", "New set", 1, day = 2), imported("p1", "Shop", "Pack set", 0, day = 3), imported("x1", "Loose", "", 0, day = 0))
+        val asked = ArrayList<String>()
+        val drawer = BrushDrawerView(kit, list, BrushShelf.Kind.IMPORTED, "n1", onPick = {}, openOnStart = true,
+            onRemoveSet = { name, set -> asked += name + set.map { it.id } }, canRemoveSet = { s -> s.none { it.id == "p1" } })
+        fun buttons() = all(drawer).filter { it.contentDescription?.startsWith("Remove ") == true }
+        assertEquals(listOf("Remove New set: its 2 brushes go to Trash"), buttons().map { it.contentDescription.toString() })
+        for (name in listOf("Old set", "Other brushes")) all(drawer).filterIsInstance<TextView>().single { it.text.contains(name) }.performClick()
+        assertEquals("the folded one now open; never the loose ones or a pack's", listOf("Remove New set: its 2 brushes go to Trash",
+            "Remove Old set: its brush goes to Trash"), buttons().map { it.contentDescription.toString() })
+        buttons()[0].performClick()
+        assertEquals(listOf("New set[n1, n2]"), asked)
+        assertFalse("not twice", buttons()[0].isEnabled)
+    }
+
+    @Test fun twoThousandBrushesAreSearchedWhileTyping() {
+        val list = (0 until 2000).map { imported("b$it", "Encré sèche $it", "Set ${it / 100}", it % 100) }
+        val index = BrushFinder.Index(list)
+        index.find("encre")
+        val t = System.nanoTime()
+        repeat(20) { assertEquals(2000, index.find("encre seche").size) }
+        val ms = (System.nanoTime() - t) / 20_000_000
+        assertTrue("$ms ms a letter", ms < 40)
+        assertEquals("b1999", index.find("1999").first().id)
+    }
+
+    @Test fun aStarSetOnAFoundBrushStandsInMineAmongHundreds() {
+        val list = (0 until 600).map { imported("b$it", "Brush $it", "Big", it) }
+        val marks = BrushMarks(app)
+        val drawer = BrushDrawerView(kit, list, BrushShelf.Kind.ALL, null, onPick = {}, marks = marks)
+        for (n in listOf(599, 300)) {
+            field(drawer).setText("brush $n")
+            all(drawer).single { it.contentDescription == "Star Brush $n: keep it at the top of Mine" }.performClick()
+        }
+        field(drawer).setText("")
+        all(drawer).filterIsInstance<TextView>().single { it.text.toString() == "Mine" }.performClick()
+        assertEquals(listOf("Brush 300", "Brush 599"), words(drawer).filter { it.startsWith("Brush ") })
+        // The set was taken out: its stars wait, nothing breaks, and they are there when it is back.
+        val without = BrushDrawerView(kit, list.filter { it.id != "b300" }, BrushShelf.Kind.ALL, null, onPick = {}, marks = marks)
+        all(without).filterIsInstance<TextView>().single { it.text.toString() == "Mine" }.performClick()
+        assertEquals(listOf("Brush 599"), words(without).filter { it.startsWith("Brush ") })
+        assertTrue(marks.isStarred("b300"))
+    }
 }

@@ -21,25 +21,39 @@ object BrushFinder {
     internal fun fold(s: String): String =
         MARKS.replace(Normalizer.normalize(s, Normalizer.Form.NFKD), "").lowercase(Locale.ROOT)
 
-    /**
-     * Every brush that holds all the words of [query] in its name, its shelf's name, its set's name or the app it came
-     * from. A name that starts with what was typed comes first, then a word in the name that does, then the rest.
-     */
-    fun find(all: List<BrushPreset>, query: String): List<BrushPreset> {
-        val q = fold(query).trim()
-        val words = q.split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (words.isEmpty()) return all
-        return all.mapNotNull { p ->
+    /** [Index.find] for one question. */
+    fun find(all: List<BrushPreset>, query: String): List<BrushPreset> = Index(all).find(query)
+
+    private val PARTS = charArrayOf(' ', '-', '_', '.')
+    private val SPACES = Regex("\\s+")
+
+    /** The brushes with their words folded once: a letter typed asks hundreds of brushes again. */
+    class Index(private val all: List<BrushPreset>) {
+        private class Entry(val preset: BrushPreset, val name: String, val parts: List<String>, val rest: String)
+
+        private val entries = all.map { p ->
             val name = fold(p.name)
-            val rest = fold(BrushDrawerView.nameOf(BrushShelf.kindOf(p)) + "\n" + ImportNotes.setOf(p) + "\n" + ImportNotes.appOf(p))
-            if (!words.all { it in name || it in rest }) null
-            else p to when {
-                name.startsWith(q) -> 0
-                name.split(' ', '-', '_', '.').any { it.startsWith(words[0]) } -> 1
-                words.all { it in name } -> 2
-                else -> 3
-            }
-        }.sortedBy { it.second }.map { it.first }
+            Entry(p, name, name.split(*PARTS), fold(BrushDrawerView.nameOf(BrushShelf.kindOf(p)) + "\n" + ImportNotes.setOf(p) + "\n" + ImportNotes.appOf(p)))
+        }
+
+        /**
+         * Every brush that holds all the words of [query] in its name, its shelf's name, its set's name or the app it came
+         * from. A name that starts with what was typed comes first, then a word in the name that does, then the rest.
+         */
+        fun find(query: String): List<BrushPreset> {
+            val q = fold(query).trim()
+            val words = q.split(SPACES).filter { it.isNotEmpty() }
+            if (words.isEmpty()) return all
+            return entries.mapNotNull { e ->
+                if (!words.all { it in e.name || it in e.rest }) null
+                else e.preset to when {
+                    e.name.startsWith(q) -> 0
+                    e.parts.any { it.startsWith(words[0]) } -> 1
+                    words.all { it in e.name } -> 2
+                    else -> 3
+                }
+            }.sortedBy { it.second }.map { it.first }
+        }
     }
 
     /** The newest set first, brushes that came with none last. */

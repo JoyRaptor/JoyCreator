@@ -13,6 +13,13 @@ class DuplicateClipBaseTest {
         assertEquals(listOf("shape", "shade", "copy"), after.layers.map { it.id })
     }
 
+    @Test fun draggingABaseAmongItsOwnClippedLayersDoesNotClipIt() {
+        val two = LayerStack(listOf(LayerState("base", "Base"), LayerState("c1", "One", clip = true), LayerState("c2", "Two", clip = true)), "base")
+        assertEquals(false, two.move("base", 1)["base"]!!.clip)
+        val over = LayerStack(listOf(LayerState("sky", "Sky")) + two.layers, "base")
+        assertEquals(false, over.move("base", 2)["base"]!!.clip)
+    }
+
     @Test fun duplicatingAClippedLayerKeepsBothOnTheBase() {
         val after = stack.duplicate("shade", "copy")!!
         assertEquals("shape", after.clipBaseOf("copy")!!.id)

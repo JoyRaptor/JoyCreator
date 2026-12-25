@@ -27,6 +27,7 @@ import androidx.fragment.app.FragmentManager;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
+import com.fadcam.joyfolder.studio.SharedStart;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
 import com.fadcam.ui.faditor.VideoSourceBottomSheet;
 import com.fadcam.ui.faditor.model.Clip;
@@ -49,14 +50,15 @@ import com.fadcam.ui.dialogkit.DialogKind;
  * Projects view, so the two can never drift apart.
  *
  * <ol>
- *   <li>The source sheet ({@link VideoSourceBottomSheet}): a video from the phone, a blank audio
+ *   <li>The source sheet ({@link VideoSourceBottomSheet}): photos and videos from the phone, a blank audio
  *       project, a ready-made template (P095, {@code templates/TemplateGallerySheet}), or one of
  *       your recordings.</li>
  *   <li>One video opens straight in the editor as a new project. Several ask for a name, are
- *       measured and saved as one project in the order they were picked, then open.</li>
+ *       measured and saved as one project in the order they were picked, then open. With a photo among them
+ *       the editor lays them out itself, as it does for what is shared to Joy Creator.</li>
  * </ol>
  *
- * Moved whole out of FaditorMiniFragment; what it does is unchanged. Build it in the host's
+ * Moved whole out of FaditorMiniFragment. Build it in the host's
  * {@code onCreate}: it registers for the picker's answer there, as the platform requires.
  */
 public final class NewProjectFlow {
@@ -163,19 +165,20 @@ public final class NewProjectFlow {
     private void openPicker() {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("video/*");
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"video/*", "image/*"});
         // Several clips at once make one project, in the order they were picked.
         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try {
             picker.launch(intent);
         } catch (Exception e) {
-            FLog.e(TAG, "Failed to open video picker", e);
+            FLog.e(TAG, "Failed to open the file list", e);
             JoyToast.error(host.requireContext(), R.string.faditor_error_picker, Toast.LENGTH_SHORT).show();
         }
     }
 
-    /** One or many picked videos, in the order they were picked. */
+    /** One or many picked photos and videos, in the order they were picked. */
     private void onPicked(@NonNull ActivityResult result) {
         Intent data = result.getData();
         if (result.getResultCode() != Activity.RESULT_OK || data == null || !host.isAdded()) return;
@@ -198,8 +201,26 @@ public final class NewProjectFlow {
                 FLog.w(TAG, "Could not take persistable URI permission", e);
             }
         }
-        if (uris.size() == 1) openEditor(uris.get(0), null);
-        else askNameThenBuild(uris);
+        if (uris.size() > 1) askNameThenBuild(uris);
+        else if (anyPhoto(uris)) startWithPhotos(null, uris);
+        else openEditor(uris.get(0), null);
+    }
+
+    private boolean anyPhoto(@NonNull List<Uri> uris) {
+        for (Uri u : uris) {
+            if (SharedStart.kindOf(host.requireContext().getContentResolver().getType(u), u.getLastPathSegment())
+                    == SharedStart.Kind.PICTURE) return true;
+        }
+        return false;
+    }
+
+    /** A project of photos, or of photos and videos: each photo is held on the main strip like a clip. */
+    private void startWithPhotos(@Nullable String name, @NonNull List<Uri> uris) {
+        Intent i = new Intent(host.requireContext(), FaditorEditorActivity.class)
+                .putParcelableArrayListExtra(FaditorEditorActivity.EXTRA_START_SHARED, new ArrayList<>(uris))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        if (name != null) i.putExtra(FaditorEditorActivity.EXTRA_START_NAME, name);
+        launch(i, R.string.projects_open_failed_access);
     }
 
     private void askNameThenBuild(@NonNull List<Uri> uris) {
@@ -220,7 +241,9 @@ public final class NewProjectFlow {
                 .setNegativeButton(R.string.faditor_cancel, null)
                 .setPositiveButton(R.string.faditor_create, (d, w) -> {
                     String name = input.getText().toString().trim();
-                    build(name.isEmpty() ? defaultName : name, uris);
+                    if (name.isEmpty()) name = defaultName;
+                    if (anyPhoto(uris)) startWithPhotos(name, uris);
+                    else build(name, uris);
                 })
                 .show();
     }

@@ -1,0 +1,284 @@
+package com.fadcam.looks;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.MainActivity;
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.export.ExportService;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.utils.TrashManager;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * A returning user's film, start to share: a film of ours is exported so it stands in the Library, opened from there
+ * in Studio, given captions, a music look and a photo, one clip slowed, exported and offered for sharing. Nothing in
+ * the share sheet is touched. Only TEST things are made; the films are put in Recently deleted and the projects removed.
+ * Media volume is 0 throughout and put back.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class ReturningUserLooksTest {
+
+    private final Look look = new Look("returning");
+    private final String stamp = "TEST returning " + System.currentTimeMillis() % 1_000_000;
+    private final List<String> exports = new ArrayList<>();
+    private final List<File> files = new ArrayList<>();
+
+    @Test
+    public void returningUser() throws Exception {
+        AudioManager am = (AudioManager) Look.app().getSystemService(Context.AUDIO_SERVICE);
+        int volume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+        SharedPreferences ui = Look.app().getSharedPreferences("faditor_ui", Context.MODE_PRIVATE);
+        boolean coached = ui.getBoolean("coachmark_item_gestures_shown", false);
+        ProjectStorage storage = new ProjectStorage(Look.app());
+        List<String> before = ids(storage);
+        BroadcastReceiver done = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                String p = i.getStringExtra(ExportService.EXTRA_OUTPUT_PATH);
+                look.info("export finished: " + (p == null ? "no path given" : "a path given"));
+                if (p != null) exports.add(p);
+            }
+        };
+        ContextCompat.registerReceiver(Look.app(), done, new IntentFilter(ExportService.ACTION_EXPORT_COMPLETED),
+                ContextCompat.RECEIVER_EXPORTED);
+        try {
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, 0, 0);
+            ui.edit().putBoolean("coachmark_item_gestures_shown", true).commit();
+            look.step("1-a-film-of-ours-into-the-library", this::makeFilm);
+            look.step("2-library-opens-it-in-studio", this::fromLibrary);
+            look.step("3-captions", this::captions);
+            look.step("4-music-look", this::musicLook);
+            look.step("5-photo", this::photo);
+            look.step("6-slow-a-clip", this::slow);
+            look.step("7-export", () -> export(stamp + " b"));
+            look.step("8-share-sheet", this::share);
+        } finally {
+            Look.app().unregisterReceiver(done);
+            for (String p : exports) bin(p);
+            for (String id : ids(storage)) {
+                if (before.contains(id)) continue;
+                FaditorProject p = storage.load(id);
+                String name = p == null ? "" : String.valueOf(p.getName());
+                // only a project this run made: new since it began AND carrying our name
+                if (name.startsWith("TEST ")) look.info("removed TEST project: " + storage.delete(id));
+                else look.info("a new project without our name was left alone");
+            }
+            for (File f : files) f.delete();
+            ui.edit().putBoolean("coachmark_item_gestures_shown", coached).commit();
+            am.setStreamVolume(AudioManager.STREAM_MUSIC, volume, 0);
+        }
+    }
+
+    private static List<String> ids(ProjectStorage storage) {
+        List<String> out = new ArrayList<>();
+        for (ProjectStorage.ProjectSummary s : storage.listProjects()) out.add(s.id);
+        return out;
+    }
+
+    private void bin(String path) {
+        Uri u = path.startsWith("content:") ? Uri.parse(path) : Uri.fromFile(new File(path));
+        String name = Uri.decode(String.valueOf(u.getLastPathSegment()));
+        name = name.substring(name.lastIndexOf('/') + 1);
+        if (!name.startsWith("TEST")) {
+            look.info("an export without our name was left alone");
+            return;
+        }
+        look.info("TEST film to Recently deleted: " + TrashManager.moveToTrash(Look.app(), u, name,
+                "content".equals(u.getScheme())));
+    }
+
+    private void makeFilm() throws Exception {
+        File film = cache("TEST_returning.mp4");
+        MotionFootageTransitionTest.film(film, 640, 360, 240);
+        File talk = cache("TEST_returning.wav");
+        StudioSoundLooksTest.speech(talk, 8000);
+        FaditorProject p = new FaditorProject(stamp);
+        p.getTimeline().addClip(new Clip(Uri.fromFile(film), 8000));
+        p.getTimeline().addClip(new Clip(Uri.fromFile(film), 8000));
+        com.fadcam.ui.faditor.model.AudioClip sound = new com.fadcam.ui.faditor.model.AudioClip(Uri.fromFile(talk), 8000);
+        sound.setLabel("talk");
+        sound.setLayerId("v");
+        p.getTimeline().addAudioClip(sound, false);
+        if (!new ProjectStorage(Look.app()).save(p)) throw new AssertionError("the project did not save");
+        Look.app().startActivity(new Intent(Look.app(), FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        studio();
+        export(stamp);
+    }
+
+    private FaditorEditorActivity studio() throws Exception {
+        look.waitFor("Studio's Export button", v -> named(v, "btn_export"), 30_000);
+        Look.sleep(5000);
+        if (!(Look.resumed() instanceof FaditorEditorActivity)) throw new AssertionError("not in Studio");
+        return (FaditorEditorActivity) Look.resumed();
+    }
+
+    private static boolean named(View v, String idName) {
+        if (v.getId() == View.NO_ID) return false;
+        try { return idName.equals(v.getResources().getResourceEntryName(v.getId())); }
+        catch (android.content.res.Resources.NotFoundException e) { return false; }
+    }
+
+    private void export(String name) throws Exception {
+        int had = exports.size();
+        look.tap(look.waitFor("Export", v -> named(v, "btn_export"), 10_000));
+        View now = look.want("Export now", 15_000);
+        View field = look.waitFor("the file name", v -> v instanceof EditText, 5000);
+        Look.main(() -> ((EditText) field).setText(name));
+        Look.sleep(1000);
+        look.shot("export-sheet");
+        look.tap(now);
+        look.waitFor("Export complete", v -> Look.says(v, "Export complete", false), 420_000);
+        Look.sleep(2000);
+        look.shot("export-complete");
+        for (int i = 0; i < 20 && exports.size() == had; i++) Look.sleep(500);
+        if (exports.size() == had) look.info("no export path was reported; the TEST film may stay in the Library");
+    }
+
+    private void fromLibrary() throws Exception {
+        Look.app().startActivity(new Intent(Look.app(), MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        Look.sleep(5000);
+        look.tap(look.waitFor("LIBRARY in the room row", v -> {
+            if (!(v instanceof TextView) || !((TextView) v).getText().toString().equalsIgnoreCase("Library")) return false;
+            Rect r = new Rect();
+            return v.getGlobalVisibleRect(r)
+                    && r.top < Look.app().getResources().getDisplayMetrics().heightPixels / 3;
+        }, 15_000));
+        Look.sleep(4000);
+        // (the Library's own pictures may show the owner's films: this shot stays with the phone results)
+        look.shot("library");
+        View card = look.wantPart(stamp, 20_000);
+        look.tap(card);
+        Look.sleep(2500);
+        look.shot("library-card-opened");
+        look.tap(look.want("Open in Studio", 8000));
+        studio();
+        look.shot("studio-from-library");
+    }
+
+    /** A tool of the bottom row by its name: brought into sight as a swipe would, then touched. */
+    private void tool(String label) throws Exception {
+        View t = look.waitFor("the tool " + label, v -> Look.says(v, label, true), 8000);
+        Look.main(() -> t.requestRectangleOnScreen(new Rect(0, 0, t.getWidth(), t.getHeight()), true));
+        Look.sleep(1500);
+        View hit = t;
+        while (!hit.hasOnClickListeners() && hit.getParent() instanceof ViewGroup) hit = (View) hit.getParent();
+        look.tap(hit);
+        Look.sleep(2500);
+    }
+
+    private void backToTimeline() {
+        for (int i = 0; i < 3; i++) {
+            View[] export = new View[1];
+            Look.main(() -> export[0] = Look.first(v -> named(v, "btn_export") && v.hasWindowFocus()));
+            if (export[0] != null) return;
+            Look.back();
+            Look.sleep(1500);
+        }
+    }
+
+    private void captions() throws Exception {
+        studio();
+        tool("Captions");
+        look.shot("captions-open");
+        look.tap(look.want("Transcribe", 8000));
+        Look.sleep(3000);
+        look.shot("captions-asked");
+        Look.sleep(20_000);
+        look.shot("captions-after");
+        look.tree("captions-after");
+        backToTimeline();
+    }
+
+    private void musicLook() throws Exception {
+        tool("Visualizer");
+        look.shot("music-look-picker");
+        look.tree("music-look-picker");
+        backToTimeline();
+        look.shot("music-look-after");
+    }
+
+    private void photo() throws Exception {
+        File png = cache("TEST_returning_photo.png");
+        Bitmap b = Bitmap.createBitmap(900, 600, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(Color.rgb(20, 110, 190));
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.rgb(250, 200, 40));
+        c.drawCircle(450, 300, 220, p);
+        try (OutputStream o = new FileOutputStream(png)) {
+            b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        }
+        Activity a = studio();
+        // what the picker hands back; the picker itself is the phone's and is not touched
+        Look.main(() -> Look.call(a, "onImageAsNewLayerPicked", Uri.fromFile(png)));
+        Look.sleep(6000);
+        look.shot("photo-on-the-film");
+        backToTimeline();
+    }
+
+    private void slow() throws Exception {
+        Activity a = studio();
+        Look.main(() -> Look.call(a, "selectSegment", 0));
+        Look.sleep(2000);
+        tool("Speed");
+        look.shot("speed-open");
+        look.tree("speed-open");
+        View[] half = new View[1];
+        Look.main(() -> half[0] = Look.first(v -> Look.says(v, "0.5x", true) || Look.says(v, "0.5×", true)));
+        if (half[0] != null) {
+            look.tap(half[0]);
+            Look.sleep(2500);
+            look.shot("speed-half");
+        } else {
+            look.info("no 0.5x chip in the speed tool; the clip was not slowed");
+        }
+        backToTimeline();
+        look.shot("after-slowing");
+    }
+
+    private void share() throws Exception {
+        look.tap(look.want("Share", 8000));
+        Look.sleep(4000);
+        look.shot("share-sheet");     // may show contacts: stays with the phone results, never tapped
+        Look.back();
+        Look.sleep(1500);
+        look.shot("back-from-share");
+    }
+
+    private File cache(String name) {
+        File f = new File(Look.app().getCacheDir(), name);
+        files.add(f);
+        return f;
+    }
+}

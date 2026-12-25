@@ -406,13 +406,12 @@ final class LibraryActions {
             int moved = 0, failed = 0;
             String why = null;
             final List<LibraryItem> files = new ArrayList<>();
-            boolean late = false;
+            final List<String> late = new ArrayList<>();
             for (LibraryItem it : its) {
-                late |= sendsLate(it);
                 if (!canTrash(it)) { failed++; continue; }
                 if (isFolderFile(it)) { files.add(it); continue; }
                 try {
-                    String msg = trashNow(app, it);
+                    String msg = trashNow(app, it, late);
                     if (msg == null) moved++;
                     else { failed++; if (why == null) why = msg; dropIfGone(app, it); }
                 } catch (Exception e) {
@@ -605,8 +604,9 @@ final class LibraryActions {
             final long t1 = android.os.SystemClock.elapsedRealtime();
             String msg;
             boolean changed = false;
+            final List<String> late = new ArrayList<>();
             try {
-                msg = trashNow(app, it);
+                msg = trashNow(app, it, late);
                 changed = msg == null;
                 if (!changed) dropIfGone(app, it);
                 // where the time goes on a big folder (LIB-trash: 150 s on the Note 9)
@@ -617,7 +617,7 @@ final class LibraryActions {
                 msg = cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, String.valueOf(e.getMessage())));
             }
             final String m = msg == null ? app.getString(R.string.library_trashed) : msg;
-            tellTrashed(app, before, from, sendsLate(it), m, changed, done);
+            tellTrashed(app, before, from, late, m, changed, done);
         });
     }
 
@@ -625,23 +625,18 @@ final class LibraryActions {
      * What the move added to the Trash, then the word to the person. In its own turn on the folder thread: a project's folder
      * copy is moved there by a job queued behind the delete (StudioMirror.onProjectDeleted), so looking at once found nothing
      * and a project never got its Undo (12-22). Another move may have run by then, so only what went in while this one ran counts,
-     * and with {@code late} (a project was among them) what comes into the folder's Trash after it.
+     * and of what came after it only what lay at {@code late}: the places in the folder of the projects this move sent.
      */
-    private static void tellTrashed(@NonNull Context app, @NonNull List<com.fadcam.model.TrashItem> before, long from, boolean late,
+    private static void tellTrashed(@NonNull Context app, @NonNull List<com.fadcam.model.TrashItem> before, long from, @NonNull List<String> late,
                                     @NonNull String message, boolean changed, @NonNull TrashDone done) {
         final long to = System.currentTimeMillis();
         JoyFolderHome.io().execute(() -> {
             final long t = android.os.SystemClock.elapsedRealtime();
-            final List<com.fadcam.model.TrashItem> added = changed ? TrashUndo.added(before, trashNow(app), from, to,
-                    x -> late && com.fadcam.joyfolder.studio.JoyTrashBridge.isFolderItem(x)) : Collections.emptyList();
+            final List<com.fadcam.model.TrashItem> added = changed ? TrashUndo.added(before, trashNow(app), from, to, late)
+                    : Collections.emptyList();
             FLog.i("LibraryActions", "trash timing: list after " + (android.os.SystemClock.elapsedRealtime() - t) + " ms");
             MAIN.post(() -> done.onTrashed(message, changed, added));
         });
-    }
-
-    /** Whether its copy goes to the folder's Trash only after the move itself is done. */
-    private static boolean sendsLate(@NonNull LibraryItem it) {
-        return it.kind == LibraryKind.PROJECTS || it.kind == LibraryKind.DRAWINGS;
     }
 
     /**
@@ -703,9 +698,12 @@ final class LibraryActions {
         });
     }
 
-    /** On the folder thread. Null when it went to Trash, else the reason in words. */
+    /**
+     * On the folder thread. Null when it went to Trash, else the reason in words. {@code late} hears where a project's own file lies
+     * in the folder: that one goes to the Trash in a job of its own, after this.
+     */
     @Nullable
-    private static String trashNow(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
+    private static String trashNow(@NonNull Context app, @NonNull LibraryItem it, @NonNull List<String> late) throws Exception {
         if (noRoom(app)) {
             // LIB-MESS (12-23): Trash is how a person makes room, and it needs a little itself to note where the file came
             // from. The app's own picture cache gives that up (the pictures are made again).
@@ -713,7 +711,7 @@ final class LibraryActions {
             com.bumptech.glide.Glide.get(app).clearDiskCache();
         }
         try {
-            return moveToTrash(app, it);
+            return moveToTrash(app, it, late);
         } catch (Exception e) {
             if (!com.fadcam.joyfolder.SpaceErrors.isOutOfSpace(e) && !noRoom(app)) throw e;
             FLog.w("LibraryActions", "no room to move " + it.key + " to Trash", e);
@@ -731,7 +729,7 @@ final class LibraryActions {
     }
 
     /** The move itself, for {@link #trashNow}. */
-    private static String moveToTrash(@NonNull Context app, @NonNull LibraryItem it) throws Exception {
+    private static String moveToTrash(@NonNull Context app, @NonNull LibraryItem it, @NonNull List<String> late) throws Exception {
         if (it.kind == LibraryKind.DRAWINGS && it.trouble == null) {
             String why = cc.joycreator.joybrush.android.library.DrawingLibrary.delete(app, it.drawingFile);
             return why == null ? null : app.getString(R.string.library_trash_failed, why);
@@ -742,6 +740,12 @@ final class LibraryActions {
             // because then the delete could not be undone.
             if (!JoyFolderHome.isReachable(app)) return app.getString(R.string.library_trash_no_folder);
             if (!new ProjectStorage(app).delete(it.projectId)) return app.getString(R.string.library_trash_no_copy);
+            try {                                       // asked after the delete, which writes the file up to date, maybe under a newer name
+                String place = StudioMirror.folderPathOf(app, it.projectId);
+                if (place != null) late.add(place);
+            } catch (RuntimeException e) {              // it is in the Trash all the same; only this Undo is not offered
+                FLog.w("LibraryActions", "where the project lay is not known", e);
+            }
             return null;
         }
         if (it.folderPath != null) {

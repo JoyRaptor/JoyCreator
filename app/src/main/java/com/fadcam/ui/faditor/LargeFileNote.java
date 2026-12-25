@@ -25,11 +25,14 @@ final class LargeFileNote {
     static void show(@NonNull Activity a, @NonNull View root, @NonNull CharSequence words, @NonNull Supplier<View> joybot) {
         final boolean[] asked = {false};
         // The second button's place, for its line of its own: beside so many words the button would cut off their end.
-        root.postDelayed(() -> JoyBanner.show(a, words, JoyBanner.Kind.INFO, STAYS_MS, null, null, "Ask Joybot", () -> {
-            if (asked[0]) return;                 // it can still be tapped as it fades, and a second tap would close his chat
-            asked[0] = true;
-            View bot = joybot.get();
-            if (bot != null) bot.performClick();
-        }, 0f), JoyBanner.LONG_MS);
+        root.postDelayed(() -> {
+            if (a.isFinishing() || a.isDestroyed()) return;     // Studio was left meanwhile; the banner belongs to its window alone
+            JoyBanner.show(a, words, JoyBanner.Kind.INFO, STAYS_MS, null, null, "Ask Joybot", () -> {
+                if (asked[0]) return;             // it can still be tapped as it fades, and a second tap would close his chat
+                asked[0] = true;
+                View bot = joybot.get();
+                if (bot != null) bot.performClick();
+            }, 0f);
+        }, JoyBanner.LONG_MS);
     }
 }

@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FilterOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -236,15 +237,24 @@ public class TrashStoreTest {
     /** A picked folder that is full after a few bytes, that will not rename, or that has been taken back. */
     static class Picked extends FileJoyFs {
         int room = Integer.MAX_VALUE;
-        boolean noRename, taken;
-        String appears;
+        boolean noRename, taken, saysNoSize, cutsShort, noReading;
+        String appears, appearsAtCreate;
 
         Picked(File root) { super(root); }
 
         private void ask() { if (taken) throw new IllegalStateException("permission taken back"); }
 
         @Override public List<Entry> list(String d) { ask(); return super.list(d); }
-        @Override public Entry stat(String r) { ask(); return super.stat(r); }
+        @Override public Entry stat(String r) {
+            ask();
+            Entry e = super.stat(r);
+            return e == null || !saysNoSize ? e : new Entry(e.name, e.dir, 0, e.modified);
+        }
+
+        @Override public InputStream open(String r) throws IOException {
+            if (noReading) throw new IOException("cannot be read back");
+            return super.open(r);
+        }
 
         @Override public boolean rename(String r, String n) {
             if (noRename) throw new UnsupportedOperationException("Rename not supported");
@@ -260,13 +270,17 @@ public class TrashStoreTest {
 
         @Override public OutputStream create(String rel) throws IOException {
             ask();
+            if (rel.equals(appearsAtCreate)) {
+                write(new File(root(), rel), "JUST FILMED");
+                throw new IOException("could not be made");
+            }
             OutputStream o = super.create(rel);
             return new FilterOutputStream(o) {
                 @Override public void write(byte[] b, int off, int len) throws IOException {
                     int n = Math.min(len, room);
                     o.write(b, off, n);
                     room -= n;
-                    if (n < len) throw new IOException("ENOSPC");
+                    if (n < len && !cutsShort) throw new IOException("ENOSPC");
                 }
             };
         }
@@ -373,6 +387,35 @@ public class TrashStoreTest {
         r = tried(s, one, TrashStore.intoPicked(new Picked(card), x -> null, away));
         check("picked: from another folder than the one picked now: at its top, and that is told", r != null && r.back == 1 && film.equals(text(new File(card, "a.mp4")))
                 && away.size() == 1 && away.get(0)[0].contains("/") && away.get(0)[1].equals("a.mp4"));
+
+        // a folder that does not say how big a file is
+        for (int how = 0; how < 3; how++) {
+            delete(card);
+            new File(card, "Camera/Back").mkdirs();
+            write(s.fileOf(it), film);
+            s.save(new ArrayList<>(Arrays.asList(older, it)));
+            fs = new Picked(card);
+            fs.saysNoSize = true;
+            fs.cutsShort = how == 1;
+            fs.room = how == 1 ? 4 : Integer.MAX_VALUE;
+            fs.noReading = how == 2;
+            r = tried(s, one, TrashStore.intoPicked(fs, was, away));
+            if (how == 0) check("picked, no size told: read back, whole, so it is back", r != null && r.back == 1 && film.equals(text(new File(card, rel))) && !s.fileOf(it).exists());
+            else check("picked, no size told and " + (how == 1 ? "cut short without a word" : "it cannot be read back") + ": the good copy stays in the Trash, no part is left",
+                    r != null && r.back == 0 && !r.ok && film.equals(text(s.fileOf(it))) && s.load().contains(it) && names(new File(card, "Camera/Back")).isEmpty());
+        }
+
+        // somebody else's file, there when ours could not be made
+        delete(card);
+        new File(card, "Camera/Back").mkdirs();
+        write(s.fileOf(it), film);
+        s.save(new ArrayList<>(Arrays.asList(older, it)));
+        fs = new Picked(card);
+        fs.noRename = true;
+        fs.appearsAtCreate = rel;
+        r = tried(s, one, TrashStore.intoPicked(fs, was, away));
+        check("picked: a file that was not made by this Undo is never deleted by it", r != null && r.back == 0 && "JUST FILMED".equals(text(new File(card, rel)))
+                && film.equals(text(s.fileOf(it))));
 
         // one that cannot come back does not take the others' rows with it
         write(s.fileOf(it), film);

@@ -15,17 +15,9 @@ want() { local got; got="$(takes "$1")"; echo "$3: $got"; case "$got" in "$2 "*)
 home() { key 3; settle 3; }
 notes() { adb shell run-as $PKG ls files/faditor_audio 2>/dev/null | tr '\r\n' '  '; echo; }
 
-echo "######## the microphone refused"
-proj TEST-voice "$FILM"; adb logcat -c; C0=0
-adb shell pm revoke $PKG $MIC; settle 2; open_studio TEST-voice
-tap_text btn_voiceover; settle 3; see ask_first
-tap_text "Deny" || tap_text "Don" || say "no question for the microphone"; settle 1; shot refused_once; settle 2
-tap_text btn_voiceover; settle 3; see ask_second; tap_text "ask again" || tap_text "Deny" || true; settle 1; shot refused_for_good; settle 3
-tap_text btn_voiceover; settle 1; shot refused_third; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -o "allowed to use the microphone[^\"]*\|Open settings" | head -3
-calm "the microphone refused"
-home; adb shell pm grant $PKG $MIC; settle 2
-
 echo "######## a call takes the microphone"
+proj TEST-voice "$FILM"; adb logcat -c; C0=0
+adb shell pm grant $PKG $MIC; adb shell cmd appops get $PKG RECORD_AUDIO
 open_studio TEST-voice; tap_text btn_voiceover; settle 5; shot call_before
 adb emu gsm call 5550100; settle 3; shot call_ringing; adb emu gsm accept 5550100; settle 6; shot call_taken; adb emu gsm cancel 5550100; settle 5; see call_after
 calm "a call in a take"; tap_text btn_voiceover >/dev/null; settle 3; tap_text btn_voiceover >/dev/null; settle 3; see call_next_take
@@ -52,3 +44,14 @@ adb shell rm -f /data/local/tmp/TEST_fill; settle 2; open_studio TEST-full; see 
 echo "######## headphones out"
 proj TEST-head "$FILM"; adb logcat -c; C0=0; open_studio TEST-head; tap_text btn_voiceover; settle 4
 adb root >/dev/null 2>&1; settle 4; adb shell am broadcast -a android.media.AUDIO_BECOMING_NOISY >/dev/null 2>&1; settle 2; shot head_out; tap_text btn_voiceover; settle 3; see head_after; calm "headphones out"
+home
+
+echo "######## the microphone refused"
+proj TEST-voice "$FILM"; adb logcat -c; C0=0
+adb shell pm revoke $PKG $MIC; settle 2; open_studio TEST-voice
+tap_text btn_voiceover; settle 3; see ask_first
+tap_text "Deny" || tap_text "Don" || say "no question for the microphone"; settle 1; shot refused_once; settle 2
+tap_text btn_voiceover; settle 3; see ask_second; tap_text "ask again" || tap_text "Deny" || true; settle 1; shot refused_for_good; settle 3
+tap_text btn_voiceover; settle 1; shot refused_third; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml | grep -o "allowed to use the microphone[^\"]*\|Open settings" | head -3
+calm "the microphone refused"
+home

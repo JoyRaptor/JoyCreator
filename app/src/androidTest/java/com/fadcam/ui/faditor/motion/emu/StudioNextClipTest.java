@@ -45,6 +45,7 @@ import java.util.List;
  * AUD-live2: a film with transitions plays clip by clip, and the next clip runs before its turn (player/NextClipPlayer).
  * Loaded at its turn, the film stood still at every dissolve and every cut, and the music with it. The test film's
  * frames carry their own number as ten bars, read back from the screen.
+ * EMU-ARM-ONLY: it measures time, and the cloud emulator plays this film at a third of its speed
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioNextClipTest {

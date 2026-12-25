@@ -58,8 +58,16 @@ public class JoybotCaptureTest extends JoybotRoomChecks {
         StringBuilder s = new StringBuilder();
         java.util.TreeSet<String> all = new java.util.TreeSet<>(a.keySet());
         all.addAll(b.keySet());
-        for (String k : all) if (!java.util.Objects.equals(a.get(k), b.get(k))) s.append(k).append(": ").append(a.get(k)).append(" -> ").append(b.get(k)).append("; ");
+        for (String k : all) if (!java.util.Objects.equals(a.get(k), b.get(k)) && !settled(k, a.get(k), b.get(k))) s.append(k).append(": ").append(a.get(k)).append(" -> ").append(b.get(k)).append("; ");
         return s.toString();
+    }
+
+    /** Never set before, and now written down as what it was all along: Capture does that by itself when it shows its camera. */
+    private static boolean settled(String k, Object was, Object now) {
+        if (was != null || now == null) return false;
+        if (k.matches("pref_exposure_comp_(min|max|step)")) return true;               // what this camera can do
+        if (k.startsWith("zoom_ratio")) return now.equals(1f);
+        return now.equals(false) || now.equals(0) || now.equals(0f) || k.equals(Constants.PREF_CAMERA_SELECTION) && now.equals(CameraType.BACK.toString());
     }
 
     private JSONObject with(Object... pairs) throws Exception {
@@ -75,14 +83,14 @@ public class JoybotCaptureTest extends JoybotRoomChecks {
         check(!r.startsWith("Error") && so.call(), tool + " " + with(args) + " is done (" + r + ")");
         if (r.startsWith("Error")) { AppUndo.takeWaiting(); return; }
         press("LOBBY", "Undo Joybot's " + undo);
-        check(kept().equals(was), "Undo Joybot's " + undo + ": as before (" + apart(was, kept()) + ")");
+        check(apart(was, kept()).isEmpty(), "Undo Joybot's " + undo + ": as before (" + apart(was, kept()) + ")");
     }
 
     private void not(String tool, String because, Object... args) throws Exception {
         Map<String, Object> was = kept();
         String r = he(tool, with(args));
         check(r.startsWith("Error") && r.contains(because), tool + " " + with(args) + " is refused (" + r + ")");
-        check(kept().equals(was) && AppUndo.takeWaiting().isEmpty(), "and nothing changed (" + apart(was, kept()) + ")");
+        check(apart(was, kept()).isEmpty() && AppUndo.takeWaiting().isEmpty(), "and nothing changed (" + apart(was, kept()) + ")");
     }
 
     private Fragment capture() throws Exception {
@@ -135,7 +143,12 @@ public class JoybotCaptureTest extends JoybotRoomChecks {
         });
         step("the film", () -> {
             there("set_camera_film", "film choices", () -> "landscape".equals(p.getVideoOrientation()) && p.getCurrentBitrate() == 12_000_000, "way", "sideways", "detail", 12);
-            there("set_camera_film", "quality", () -> Math.min(p.getCameraResolution().getWidth(), p.getCameraResolution().getHeight()) == 480, "quality", "480p");
+            int now = Math.min(p.getCameraResolution().getWidth(), p.getCameraResolution().getHeight());
+            String has = he("set_camera_film", with("quality", "4K")), other = null;    // (some emulators' cameras have one quality only)
+            for (String q : new String[]{"480p", "720p", "1080p"}) if (has.startsWith("Error") && has.contains(q) && !q.equals(now + "p")) other = q;
+            AppUndo.takeWaiting();
+            final String to = other;
+            if (to != null) there("set_camera_film", "quality", () -> to.equals(Math.min(p.getCameraResolution().getWidth(), p.getCameraResolution().getHeight()) + "p"), "quality", to);
             not("set_camera_film", "It has", "quality", "4K");
             not("set_camera_film", "Only you", "place_in_file", true);
         });
@@ -211,8 +224,8 @@ public class JoybotCaptureTest extends JoybotRoomChecks {
             AppUndo.takeWaiting();
             there("teleprompter", "teleprompter", () -> prompter().get("prompter look").equals("paper") && prompter().get("prompter speed").equals(1.5f),
                     "look", "paper", "faster", 2, "size", 1.4, "shape", "one_line");
-            String r = he("teleprompter", with("roll", true, "speed", 2));
             Fragment f = capture();
+            String r = he("teleprompter", with("roll", true, "speed", 2));           // asked over Capture, as his chat is
             PrompterView words = (PrompterView) find(f.requireView(), v -> v instanceof PrompterView);
             check(soon(20_000, () -> ui(() -> words.isShown() && words.hasScript() && words.motion().running)), "Capture opens and the words roll (" + r + ")");
             check(soon(20_000, () -> ui(words::progress) > 0.005f), "they move (" + ui(words::progress) + ")");

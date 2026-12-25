@@ -3,7 +3,6 @@ package cc.joycreator.avatar.emu;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -15,7 +14,6 @@ import com.fadcam.ui.faditor.ai.actions.StudioActions;
 import com.fadcam.ui.faditor.ai.actions.StudioCtx;
 import com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder;
 import com.fadcam.ui.faditor.model.Clip;
-import com.fadcam.ui.faditor.model.ExportSettings;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.SolidColourFile;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
@@ -35,7 +33,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
 
 import cc.joycreator.textlab.LookExport;
 import cc.joycreator.textlab.StudioTextLab;
@@ -62,7 +59,7 @@ public class TitleScreenImpatientTest extends EdgeChecks {
     JSONObject look(String id) throws Exception { return new JSONObject(new String(asset("textlab/looks/" + id + ".text.json"), "UTF-8")); }
 
     /** A title as a look is brought into a project (the same landing as TitleScreen's Send to Studio). */
-    private TextOverlayItem land(FaditorProject p, String look, String words) throws Exception {
+    TextOverlayItem land(FaditorProject p, String look, String words) throws Exception {
         Map<String, Object> args = new HashMap<>();
         args.put("look", look);
         args.put("words", words);
@@ -71,7 +68,7 @@ public class TitleScreenImpatientTest extends EdgeChecks {
         return all.get(all.size() - 1);
     }
 
-    private FaditorProject project(String shape, int colour) {
+    FaditorProject project(String shape, int colour) {
         FaditorProject p = StudioLayerOrder.newProject(app, "TEST titles");
         p.setCanvasPreset(shape);
         String[] wh = shape.split("_");
@@ -168,43 +165,6 @@ public class TitleScreenImpatientTest extends EdgeChecks {
             Bitmap gone = picture(mine, "Holiday", "2-gone");
             check(differs(with, other) > 0.02, "2: the person's own font is seen (" + differs(with, other) + ")");
             check(differs(with, gone) < 0.002, "2: its file deleted, the title is still drawn in it (" + differs(with, gone) + ")");
-        });
-
-        step("3: twenty titles at once in a film", () -> {
-            FaditorProject p = project("16_9", 0xFF000000);
-            p.getExportSettings().setResolution(ExportSettings.Resolution.SD_480P);
-            for (int i = 0; i < 20; i++) {
-                TextOverlayItem t = land(p, "Marquee", String.valueOf(i + 10));
-                t.setCenter(0.1f + 0.2f * (i % 5), 0.14f + 0.24f * (i / 5));
-                t.setTimeRange(0, 1000);
-            }
-            if (!"arm64-v8a".equals(android.os.Build.SUPPORTED_ABIS[0])) com.fadcam.ui.faditor.audio.LoudnessAnalyzer.disabledForTests = true;
-            AtomicReference<String> at = new AtomicReference<>();
-            long from = System.currentTimeMillis();
-            File f = null;
-            for (int go = 1; f == null; go++) try {
-                f = AvatarKeyVideoTest.export(app, p, at);
-            } catch (Exception e) {                              // the emulator's own encoder gives up when it waits for the slow drawing ("Timed out waiting on input fence")
-                if (go == 4 || !String.valueOf(e).contains("Codec exception")) throw e;
-                log.append("INFO  the encoder gave up, try ").append(go).append("\n");
-            }
-            log.append("INFO  the film took ").append((System.currentTimeMillis() - from) / 1000).append(" s\n");
-            MediaMetadataRetriever r = new MediaMetadataRetriever();
-            try {
-                r.setDataSource(f.getAbsolutePath());
-                Bitmap b = r.getFrameAtTime(900_000, MediaMetadataRetriever.OPTION_CLOSEST);
-                Emu.save(b, new File(out, "3-twenty.png"));
-                StringBuilder missing = new StringBuilder();
-                for (int i = 0; i < 20; i++) {
-                    int cx = (int) ((0.1f + 0.2f * (i % 5)) * b.getWidth()), cy = (int) ((0.14f + 0.24f * (i / 5)) * b.getHeight()), n = 0;
-                    for (int y = cy - 20; y < cy + 20; y++) for (int x = cx - 25; x < cx + 25; x++) if ((b.getPixel(x, y) >> 16 & 255) > 110) n++;
-                    if (n < 40) missing.append(' ').append(i + 10);
-                }
-                check(missing.length() == 0, "3: all twenty are in the film (missing:" + missing + ")");
-            } finally {
-                r.release();
-                Emu.trashExported(app, at.get());
-            }
         });
 
         // last: in older code the app closes here

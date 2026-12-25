@@ -10,9 +10,9 @@ import androidx.annotation.NonNull;
 
 import com.fadcam.FLog;
 import com.fadcam.ui.faditor.audio.fx.VoiceTurns;
-import com.fadcam.ui.faditor.waveform.DecodedSound;
 
 import java.nio.ByteBuffer;
+import java.nio.ShortBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -37,8 +37,6 @@ public class SilenceDetector {
     private static final long MIN_KEEP_MS = 120;
     /** How finely the loudness is read, ms: about one AAC frame. */
     private static final int STEP_MS = 24;
-    /** A sound that ends this much before its stated end has nothing there; less is a decoder's own rounding. */
-    private static final long MISSING_MS = 300;
 
     public interface Callback {
         /**
@@ -174,10 +172,6 @@ public class SilenceDetector {
             }
             lastTime = e.timeMs;
         }
-        if (!inSilence && outMs - lastTime > MISSING_MS) {   // the file says it is longer than its sound: nothing is heard there
-            inSilence = true;
-            silenceStart = lastTime + STEP_MS;
-        }
         if (inSilence) {
             addGapIfLongEnough(removeGaps, silenceStart, Math.max(lastTime, outMs), minMs, padMs);
         }
@@ -301,7 +295,6 @@ public class SilenceDetector {
             codec = MediaCodec.createDecoderByType(mime);
             codec.configure(inputFormat, null, null, 0);
             codec.start();
-            DecodedSound sound = new DecodedSound(inputFormat);   // 24-bit, float, another rate than the file says
 
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
             boolean inputDone = false;
@@ -309,7 +302,6 @@ public class SilenceDetector {
             long timeoutUs = 10_000;
 
             while (!outputDone) {
-                if (Thread.interrupted()) throw new InterruptedException("nobody waits for this any more");
                 if (!inputDone) {
                     int inIdx = codec.dequeueInputBuffer(timeoutUs);
                     if (inIdx >= 0) {
@@ -345,18 +337,24 @@ public class SilenceDetector {
                     long timeMs = info.presentationTimeUs / 1000L;
                     ByteBuffer outBuf = codec.getOutputBuffer(outIdx);
                     if (outBuf != null && info.size > 0 && timeMs < endMs) {
-                        int shorts = sound.read(outBuf, info), step = Math.max(1, sound.rate * STEP_MS / 1000) * sound.channels;
+                        outBuf.position(info.offset);
+                        outBuf.limit(info.offset + info.size);
+                        ShortBuffer sb = outBuf.asShortBuffer();
                         // A WAV (every recording made in the app) arrives in pieces of up to a second: look at it in
                         // steps, or a gap is found half a second late, or not at all.
-                        for (int at = 0; at < shorts; at += step) {
-                            int peak = 0, n = Math.min(step, shorts - at);
+                        MediaFormat pcm = codec.getOutputFormat();
+                        int perMs = Math.max(1, pcm.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                                * pcm.getInteger(MediaFormat.KEY_CHANNEL_COUNT) / 1000);
+                        int step = STEP_MS * perMs;
+                        for (int at = 0; sb.hasRemaining(); at += step) {
+                            int peak = 0, n = 0;
                             long square = 0;
-                            for (int i = at; i < at + n; i++) {
-                                int v = sound.pcm[i];
+                            for (; n < step && sb.hasRemaining(); n++) {
+                                int v = sb.get();
                                 peak = Math.max(peak, Math.abs(v));
                                 square += v * v;
                             }
-                            long t = timeMs + at / sound.channels * 1000L / sound.rate;
+                            long t = timeMs + at / perMs;
                             if (t >= inMs && t < endMs) {
                                 envelope.add(new Env(t, peak / 32768f, square / (32768.0 * 32768.0) / n));
                             }
@@ -366,8 +364,6 @@ public class SilenceDetector {
                     if (timeMs >= endMs) {
                         outputDone = true; // past the range — done
                     }
-                } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                    sound.changed(codec.getOutputFormat());
                 }
             }
             return envelope;

@@ -260,9 +260,6 @@ public final class PcmSidecar {
 
             //noinspection ResultOfMethodCallIgnored
             tmp.getParentFile().mkdirs();
-            // half a gigabyte for three hours: hearing a scrub is not worth filling the phone the project is saved on
-            if (com.fadcam.ui.player.edit.SpaceCheck.tooFull(tmp.getParentFile().getUsableSpace() - durationUs / 1_000_000 * RATE * 2))
-                throw new IOException("no room to spare");
             os = new BufferedOutputStream(new FileOutputStream(tmp), 1 << 16);
             os.write(new byte[]{
                     (byte) (MAGIC >>> 24), (byte) (MAGIC >>> 16), (byte) (MAGIC >>> 8), (byte) MAGIC,

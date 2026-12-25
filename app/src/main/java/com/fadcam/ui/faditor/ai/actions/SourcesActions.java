@@ -81,6 +81,8 @@ final class SourcesActions {
     private static final long IMAGE_CLIP_MAX_MS = 60 * 60 * 1000L;
     /** FaditorEditorActivity.ASSET_COPY_MAX_BYTES: bigger videos are linked, not copied. */
     private static final long ASSET_COPY_MAX_BYTES = 25L * 1024 * 1024;
+    /** FaditorEditorActivity.getAudioDuration fallback. */
+    private static final long AUDIO_FALLBACK_MS = 5000L;
     private static final int RECENT_RECORDINGS = 10;
 
     static final List<String> AS = Arrays.asList("clip", "layer");
@@ -397,12 +399,8 @@ final class SourcesActions {
         try {
             long size = sizeOf(ctx.app, src);
             boolean shouldCopy = kind == Kind.PICTURE || (size >= 0 && size <= ASSET_COPY_MAX_BYTES);
-            File assetsDir = new File(new ProjectStorage(ctx.app).projectDir(ctx.projectId), "assets");
-            if (kind == Kind.AUDIO) {
-                Uri exact = com.fadcam.ui.faditor.util.SoundIn.exact(ctx.app, src, assetsDir);
-                if (exact != null) return exact;
-            }
             if (!shouldCopy) return src;
+            File assetsDir = new File(new ProjectStorage(ctx.app).projectDir(ctx.projectId), "assets");
             if (!assetsDir.exists() && !assetsDir.mkdirs()) return src;
             File dest = new File(assetsDir, UUID.randomUUID() + extensionOf(ctx.app, src, name, kind));
             try (InputStream in = ctx.app.getContentResolver().openInputStream(src);
@@ -451,7 +449,10 @@ final class SourcesActions {
 
     /** Editor: getVideoDuration (FFprobe for a plain file, then MediaMetadataRetriever) / getAudioDuration. */
     private static long probe(@NonNull StudioCtx ctx, @NonNull Kind kind, @NonNull Uri uri) {
-        if (kind == Kind.AUDIO) return com.fadcam.ui.faditor.util.SoundIn.lengthMs(ctx.app, uri);
+        if (kind == Kind.AUDIO) {
+            long d = retrieverMs(ctx.app, uri);
+            return d > 0 ? d : AUDIO_FALLBACK_MS;
+        }
         if ("file".equals(uri.getScheme()) && uri.getPath() != null) {
             try {
                 MediaInformationSession session = FFprobeKit.getMediaInformation(uri.getPath());

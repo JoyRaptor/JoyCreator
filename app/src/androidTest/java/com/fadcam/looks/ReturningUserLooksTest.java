@@ -28,7 +28,10 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest;
 import com.fadcam.ui.faditor.project.ProjectStorage;
-import com.fadcam.utils.TrashManager;
+import com.fadcam.joyfolder.JoyFolder;
+import com.fadcam.joyfolder.JoyFs;
+import com.fadcam.joyfolder.android.JoyFolderHome;
+import com.fadcam.joyfolder.studio.StudioMirror;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -83,7 +86,7 @@ public final class ReturningUserLooksTest {
             look.step("8-share-sheet", this::share);
         } finally {
             Look.app().unregisterReceiver(done);
-            for (String p : exports) bin(p);
+            binTestFilms();
             for (String id : ids(storage)) {
                 if (before.contains(id)) continue;
                 FaditorProject p = storage.load(id);
@@ -104,16 +107,28 @@ public final class ReturningUserLooksTest {
         return out;
     }
 
-    private void bin(String path) {
-        Uri u = path.startsWith("content:") ? Uri.parse(path) : Uri.fromFile(new File(path));
-        String name = Uri.decode(String.valueOf(u.getLastPathSegment()));
-        name = name.substring(name.lastIndexOf('/') + 1);
-        if (!name.startsWith("TEST")) {
-            look.info("an export without our name was left alone");
-            return;
+    /** Our films (their names begin "TEST returning ", so an earlier run's leftovers too) to the folder's Trash. */
+    private void binTestFilms() {
+        try {
+            JoyFolder jf = JoyFolderHome.open(Look.app());
+            if (jf == null) return;
+            List<String> ours = new ArrayList<>();
+            find(jf, "", 0, ours);
+            look.info("TEST films to Trash: " + StudioMirror.trashFiles(Look.app(), ours));
+        } catch (Exception e) {
+            look.info("TEST films were left in the Library: " + e);
         }
-        look.info("TEST film to Recently deleted: " + TrashManager.moveToTrash(Look.app(), u, name,
-                "content".equals(u.getScheme())));
+    }
+
+    private static void find(JoyFolder jf, String dir, int depth, List<String> out) throws java.io.IOException {
+        for (JoyFs.Entry e : jf.fs.list(dir)) {
+            String rel = dir.isEmpty() ? e.name : dir + "/" + e.name;
+            if (e.dir) {
+                if (depth < 2 && !e.name.startsWith(".")) find(jf, rel, depth + 1, out);
+            } else if (e.name.startsWith("TEST returning ") && e.name.endsWith(".mp4")) {
+                out.add(rel);
+            }
+        }
     }
 
     private void makeFilm() throws Exception {
@@ -168,16 +183,18 @@ public final class ReturningUserLooksTest {
         Look.app().startActivity(new Intent(Look.app(), MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         Look.sleep(5000);
-        look.tap(look.waitFor("LIBRARY in the room row", v -> {
-            if (!(v instanceof TextView) || !((TextView) v).getText().toString().equalsIgnoreCase("Library")) return false;
-            Rect r = new Rect();
-            return v.getGlobalVisibleRect(r)
-                    && r.top < Look.app().getResources().getDisplayMetrics().heightPixels / 3;
-        }, 15_000));
+        // the lobby's Library heading, under the last project
+        look.tap(look.waitFor("the lobby's LIBRARY", v -> v.isShown() && v instanceof TextView
+                && ((TextView) v).getText().toString().equalsIgnoreCase("Library"), 15_000));
         Look.sleep(4000);
         // (the Library's own pictures may show the owner's films: this shot stays with the phone results)
         look.shot("library");
-        View card = look.wantPart(stamp, 20_000);
+        // the film, not the project of the same name that stands beside it
+        View card = look.waitFor("our film's card", v -> v.isShown() && Look.says(v, stamp, false)
+                && v.getParent() instanceof View
+                && Look.firstIn((View) v.getParent(), w -> w instanceof TextView
+                        && ((TextView) w).getText().toString().toUpperCase(java.util.Locale.ROOT).startsWith("PROJECT")) == null,
+                20_000);
         look.tap(card);
         Look.sleep(2500);
         look.shot("library-card-opened");

@@ -51,7 +51,7 @@ public final class StudioClipInFrontTest {
 
     private interface Walk { void go() throws Exception; }
 
-    @Test public void aCardBeforeAVideo() throws Exception { on("card-video", new String[]{GREY}, () -> inFront(GREY, GREEN, 0, this::card)); }
+    @Test public void aCardBeforeAVideo() throws Exception { on("card-video", new String[]{GREY}, () -> { inFront(GREY, GREEN, 0, this::card); cardPlays(); }); }
     @Test public void aCardBeforeAPicture() throws Exception { on("card-picture", new String[]{RED}, () -> inFront(RED, GREEN, 0, this::card)); }
     @Test public void aPictureBeforeAVideo() throws Exception { on("picture-video", new String[]{GREY, RED}, () -> inFront(GREY, BLUE, this::picture)); }
     @Test public void aPictureBeforeAPicture() throws Exception { on("picture-picture", new String[]{RED}, () -> inFront(RED, BLUE, this::picture)); }
@@ -152,6 +152,35 @@ public final class StudioClipInFrontTest {
         Thread.sleep(900);
         stays("picked again", then, after);
     }
+
+    /** A card goes into the film before its own film is made: the player waits for it, and then has it. */
+    private void cardPlays() throws Exception {
+        String[] got = {null, null};
+        onMain(() -> {
+            check("the player never tried a film that isn't there", ((java.util.Map<?, ?>) field(a, "unpoisonedRecoveryFailures")).isEmpty(),
+                    String.valueOf(field(a, "unpoisonedRecoveryFailures")));
+            Clip card = p(a).getTimeline().getClip(0);
+            if (Build.SUPPORTED_ABIS[0].startsWith("arm")) return;
+            File film = new File(card.getSourceUri().getPath());
+            film.getParentFile().mkdirs();
+            try { java.nio.file.Files.copy(new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_front.mp4").toPath(), film.toPath()); }
+            catch (java.io.IOException e) { throw new AssertionError(e); }
+            invoke(a, "cardsDrawn", new Class<?>[]{java.util.List.class}, java.util.Collections.singletonList(card));
+        });
+        Thread.sleep(3000);
+        onMain(() -> {
+            Clip card = p(a).getTimeline().getClip(0);
+            got[0] = card.getSourceUri().toString();
+            androidx.media3.common.Player at = ((androidx.media3.ui.PlayerView) field(a, "playerView")).getPlayer();
+            for (int i = 0; at != null && i < at.getMediaItemCount(); i++) {
+                if (card.getId().equals(at.getMediaItemAt(i).mediaId)) got[1] = String.valueOf(at.getMediaItemAt(i).localConfiguration.uri);
+            }
+        });
+        check("once it is made, the player has the card's own film", got[0].equals(got[1]), got[1] + ", not " + got[0]);
+        stays("with its film", 0, GREEN);
+    }
+
+    private static FaditorProject p(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }
 
     private void undo(String which) throws Exception {
         onMain(() -> invoke(a, which, new Class<?>[0]));

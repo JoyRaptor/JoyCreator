@@ -8475,7 +8475,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
                         @Override
                         public boolean isUnplayable(@NonNull Clip clip) {
-                            return isMissing(clip);
+                            return isMissing(clip) || com.fadcam.ui.faditor.slides.SlideRenderer.isUndrawn(clip);
                         }
                     },
                     this::onGaplessSeam);
@@ -18992,6 +18992,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return slideRenderExecutor;
     }
 
+    /** These cards have their films now: the player held their places empty, or still plays the old ones. */
+    private void cardsDrawn(@NonNull java.util.List<Clip> drawn) {
+        if (playerManager == null || project == null) return;
+        if (playerManager.isGapless()) {
+            rebuildAfterFailure();   // same clip, same moment, still playing if it was
+            return;
+        }
+        Clip shown = getSelectedClip();
+        if (shown == null || !drawn.contains(shown) || playerManager.getPlayWhenReady()) return;
+        long into = Math.max(0, lastPlayheadAbsoluteMs - project.getTimeline().getClipStartMs(selectedClipIndex));
+        loadClipForPlayback(shown, PreviewClock.mediaSpan(shown.getSpeedMultiplier(), Math.min(into, shown.getTrimmedDurationMs())));
+    }
+
     /**
      * Fire-and-forget: materialize any missing slide MP4s so slide play-through and
      * timeline thumbnails work without waiting for an export. Failures only log —
@@ -19024,6 +19037,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 com.fadcam.ui.faditor.slides.SlideRenderer.pruneCache(projectDir, project);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    if (!pending.isEmpty()) cardsDrawn(pending);
                     resolvableCache.clear();
                     if (editorTimeline != null) editorTimeline.invalidate();
                     // Persist the renderStateHash stamps the render just wrote.

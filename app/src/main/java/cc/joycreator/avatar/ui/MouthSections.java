@@ -22,6 +22,21 @@ final class MouthSections {
         return "mouth".equals(n.role);
     }
 
+    /** A head without a mouth anywhere in it. */
+    static boolean none(CharacterDoc.Node head) {
+        if (isMouth(head)) return false;
+        for (CharacterDoc.Node k : head.kids) if (!none(k)) return false;
+        return true;
+    }
+
+    /** A sheet of mouths (P113): one drawing per sound, cut and sorted, at every head angle. */
+    static void sheet(Context c, LinearLayout col, PartsView.Host parts, float dp) {
+        col.addView(MotionSections.label(c, c.getString(com.fadcam.R.string.avatar_mouth_sheet_title), dp));
+        LinearLayout row = new LinearLayout(c);
+        row.addView(MotionSections.chip(c, c.getString(com.fadcam.R.string.avatar_mouth_sheet), false, c.getString(com.fadcam.R.string.avatar_hover_mouth_sheet), dp, v -> parts.mouthSheet()));
+        col.addView(MotionSections.scroll(c, row));
+    }
+
     /** The drawing that talks: the part itself, or the one a set of mouths rests on. */
     private static CharacterDoc.Node art(CharacterDoc.Node m) {
         if (!"set".equals(m.type)) return m;

@@ -822,14 +822,11 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="timer_hours_short">%1$dh</string>
     <string name="timer_custom_label">Προσαρμοσμένο…</string>
     <string name="timer_custom_title">Προσαρμοσμένος χρονοδιακόπτης παρασκηνίου</string>
-    <string name="number_input_default_helper">Εισαγάγετε έναν αριθμό και πατήστε OK για αποθήκευση.</string>
-    <string name="number_input_ok_helper">Φαίνεται σωστό — πατήστε OK για αποθήκευση.</string>
     <string name="timer_custom_low_hint">Πολύ σύντομοι χρονοδιακόπτες μπορεί να σταματήσουν την αναπαραγωγή νωρίτερα.</string>
     <string name="timer_custom_high_hint">Πολύ μεγάλοι χρονοδιακόπτες μπορεί να παραμείνουν ενεργοί για πολλή ώρα. Μέγιστο 24 ώρες.</string>
     <string name="timer_custom_description">Εισαγάγετε αριθμό λεπτών. Ο χρονοδιακόπτης θα σταματήσει την αναπαραγωγή μετά από τόσα λεπτά.</string>
     <string name="timer_custom_placeholder">π.χ. 5 (λεπτά)</string>
     <string name="timer_custom_helper_static">Εισαγάγετε λεπτά (ακέραιος αριθμός).</string>
-    <string name="timer_custom_calc_format">Θα σταματήσει την αναπαραγωγή μετά από %1$s (%2$.2f ώρες)</string>
     <string name="timer_disabled_hint">Η αναπαραγωγή παρασκηνίου είναι απενεργοποιημένη.</string>
     <!-- Shortcuts customization UI -->
     <string name="shortcuts_customize_title">Προσαρμογή</string>

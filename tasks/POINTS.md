@@ -18,11 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 304 points**
+**Total open: 303 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 31 |
+| Studio | 30 |
 | JoyBrush | 63 |
 | VisLab | 5 |
 | TextLab | 3 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **304** |
+| **Total** | **303** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 136.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 135.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (31)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -74,8 +74,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that change within two seconds, each deep inside a long MP3, were up to 2.7 s late: **cured 12-24** (`OpeningTime`: each file is opened as much earlier as it needs there); left: the 15 minutes on the Note 9 again | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
-| STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
-| STU-1tq | An export still to see on the Note 9: 15 minutes with another app in front (queued as 1492). The full hour is done: 16 min 24 s, whole. A real phone with its screen off is the owner's one try: export something long, press the side button, come back later | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
+| STU-1tp | Lyric looks in the paused preview on the Note 9: after a jump, after the sound is ready and jumped against played all match (1449d, 12-24, pictures looked at). Left: after playing, which the phone never started (queued again as 1449e) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
 ## JoyBrush (63)
 
@@ -1199,3 +1198,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 JB-sel1 and JB-sel2 found walking the journeys and the Note 9 looks: +4
 - 2026-12-24 JB-sel1 withdrawn: my test fault, not the app (its pen never arrived; the finger fallback selects by design): -2
 - 2026-12-24 Music looks in Studio after a jump: bar, beat and travel now come from the whole sound, so the preview stands where the film does (Disco Ocean's floor, Record Hop's disc). Found and fixed the same day, no points moved. Emulator `manylooks` 3/3 (12 of 20 looks filmed; the rest are too slow for the emulator), Studio suite 445/0
+- 2026-12-24 STU-1tq closed: 15 minutes of 1080p exported on the Note 9 with Home in front, screen on: 214 s, 27,000 frames, whole (1492). Not tried: a phone with its screen off (the owner's one try, noted in STATE): -1
+- 2026-12-24 STU-1tp: three of its four checks pass on the Note 9 (1449d), the fourth never started there; queued again (1449e): 0

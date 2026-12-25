@@ -271,6 +271,9 @@ public final class CropTool {
         TextView t = new TextView(on);
         t.setTag(shape);
         t.setText(FREE.equals(shape) ? "Free" : CUSTOM.equals(shape) ? "Custom" : shape);
+        String says = on.getString(R.string.faditor_tool_crop) + ": " + t.getText();
+        t.setContentDescription(says);
+        TooltipCompat.setTooltipText(t, says);
         t.setTextSize(13);
         t.setGravity(Gravity.CENTER);
         t.setPadding(dp(14), dp(8), dp(14), dp(8));

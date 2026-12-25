@@ -9,7 +9,7 @@
     <string name="online_library_open">Open</string>
     <!-- joy-library.txt and the file names are typed as they stand, in every language. -->
     <string name="online_library_how_title">How to set it up</string>
-    <string name="online_library_how">1. Put your files in one folder on your website: styles (.css), pictures (.png .jpg .webp .gif .svg) and fonts (.ttf .otf .woff .woff2).\n\n2. In the same folder, put a text file named joy-library.txt with one file name on each line. You can add a nicer name after an equals sign:\n\nwarm-paper.css = Warm paper\npictures/cat.png = Sleepy cat\nBrush.ttf\n\n3. Type the folder\'s web address above and tap Open.\n\nIf a name has letters like é or 猫, save the text file as UTF-8.</string>
+    <string name="online_library_how">1. Put your files in one folder on your website: styles (.css), still pictures (.png .jpg .webp .gif .svg) and fonts (.ttf .otf .woff .woff2).\n\n2. In the same folder, put a text file named joy-library.txt with one file name on each line. You can add a nicer name after an equals sign:\n\nwarm-paper.css = Warm paper\npictures/cat.png = Sleepy cat\nBrush.ttf\n\n3. Type the folder\'s web address above and tap Open.\n\nIf a name has letters like é or 猫, save the text file as UTF-8.</string>
     <!-- %1$s is a website: example.com -->
     <string name="online_library_opening">Opening %1$s…</string>
     <string name="online_library_from">From %1$s. What you pick goes into this full-screen card and is copied into this project.</string>
@@ -37,8 +37,8 @@
     <!-- %1$d is how many are shown, %2$d how many more there are. -->
     <string name="online_library_too_many">The first %1$d are shown. %2$d more didn\'t fit.</string>
     <plurals name="online_library_style_went_without">
-        <item quantity="one">Style added. %1$d thing in it was left out, because it loads from elsewhere or isn\'t known here.</item>
-        <item quantity="other">Style added. %1$d things in it were left out, because they load from elsewhere or aren\'t known here.</item>
+        <item quantity="one">Style added. %1$d thing in it was left out, because it loads from elsewhere, moves by itself or isn\'t known here.</item>
+        <item quantity="other">Style added. %1$d things in it were left out, because they load from elsewhere, move by themselves or aren\'t known here.</item>
     </plurals>
 
     <string name="online_library_bad_address">That doesn\'t look like a web address. Try one like https://example.com/my-art/</string>
@@ -60,6 +60,7 @@
     <string name="online_library_sent_elsewhere">The website passed this on to another address, so it was stopped. Use the address where the files really are, often the same one with or without www.</string>
     <string name="online_library_broken_style">That file isn\'t a style that can be read. Your card stays as it was.</string>
     <string name="online_library_broken_picture">That file isn\'t a picture that can be shown. Your card stays as it was.</string>
+    <string name="online_library_moves">That picture moves by itself, and that would flicker in your film. Pick a still one. Your card stays as it was.</string>
     <string name="online_library_broken_font">That file isn\'t a font that works. Your card stays as it was.</string>
     <string name="online_library_not_saved">The copy couldn\'t be saved. Is the phone full?</string>
 </resources>

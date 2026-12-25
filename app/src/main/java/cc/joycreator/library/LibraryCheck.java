@@ -15,6 +15,8 @@ public final class LibraryCheck {
     /** A phone camera's largest ordinary picture; past it a card can take the phone's memory. */
     static final long MOST_DOTS = 40_000_000L;
     private static final int MOST_DRAWING_BYTES = 2 * 1024 * 1024;
+    /** What the card's own timeline moves is where it belongs in every frame, not still on its way there. */
+    private static final String AT_ONCE = "\n*,*::before,*::after{transition:none !important}";
 
     public static final class Good {
         @NonNull public final byte[] body;
@@ -53,7 +55,7 @@ public final class LibraryCheck {
         String css = LibraryList.words(b);
         if (css.trim().startsWith("<") || css.indexOf('{') < 0) throw wrong();
         StyleCleaner.Cleaned c = StyleCleaner.clean(css);
-        return new Good(c.css.getBytes(StandardCharsets.UTF_8), "css", c.leftOut);
+        return new Good((c.css + AT_ONCE).getBytes(StandardCharsets.UTF_8), "css", c.leftOut);
     }
 
     // ── pictures ─────────────────────────────────────────────────────────────
@@ -61,12 +63,50 @@ public final class LibraryCheck {
     @NonNull
     private static String picture(@NonNull byte[] b) throws LibraryTrouble {
         ByteBuffer in = ByteBuffer.wrap(b);
-        if (starts(b, 0, "\u0089PNG\r\n\u001a\n") && starts(b, 12, "IHDR")) return sized("png", in.getInt(16), in.getInt(20));
-        if (starts(b, 0, "GIF87a") || starts(b, 0, "GIF89a")) return sized("gif", low(b, 6, 2), low(b, 8, 2));
+        if (starts(b, 0, "\u0089PNG\r\n\u001a\n") && starts(b, 12, "IHDR")) {
+            return still(!pngMoves(b), sized("png", in.getInt(16), in.getInt(20)));
+        }
+        if (starts(b, 0, "GIF87a") || starts(b, 0, "GIF89a")) {
+            return still(!gifMoves(b), sized("gif", low(b, 6, 2), low(b, 8, 2)));
+        }
         if (starts(b, 0, "\u00ff\u00d8\u00ff")) return jpeg(b);
         if (starts(b, 0, "RIFF") && starts(b, 8, "WEBP")) return webp(b);
         return drawing(b);
     }
+
+    /** The film draws a card moment by moment, while a moving picture runs by the clock: it would flicker. */
+    @NonNull
+    private static String still(boolean still, @NonNull String ending) throws LibraryTrouble {
+        if (!still) throw new LibraryTrouble(LibraryTrouble.Kind.MOVES);
+        return ending;
+    }
+
+    private static boolean pngMoves(@NonNull byte[] b) {
+        long at = 8;
+        while (at + 12 <= b.length && !starts(b, (int) at + 4, "IDAT")) {
+            if (starts(b, (int) at + 4, "acTL")) return true;
+            at += 12 + (ByteBuffer.wrap(b).getInt((int) at) & 0xffffffffL);
+        }
+        return false;
+    }
+
+    /** More than one picture in it. */
+    private static boolean gifMoves(@NonNull byte[] b) {
+        int at = 13 + colours(b[10]), pictures = 0;
+        while (at < b.length && (b[at] == 0x21 || b[at] == 0x2c)) {
+            if (b[at] == 0x21) {
+                at += 2;
+            } else {
+                if (++pictures > 1) return true;
+                at += 11 + colours(b[at + 9]);
+            }
+            while (b[at] != 0) at += 1 + (b[at] & 0xff);
+            at++;
+        }
+        return false;
+    }
+
+    private static int colours(byte flags) { return (flags & 0x80) == 0 ? 0 : 3 << (flags & 7) + 1; }
 
     @NonNull
     private static String sized(@NonNull String ending, int w, int h) throws LibraryTrouble {
@@ -94,7 +134,7 @@ public final class LibraryCheck {
 
     @NonNull
     private static String webp(@NonNull byte[] b) throws LibraryTrouble {
-        if (starts(b, 12, "VP8X")) return sized("webp", low(b, 24, 3) + 1, low(b, 27, 3) + 1);
+        if (starts(b, 12, "VP8X")) return still((b[20] & 2) == 0, sized("webp", low(b, 24, 3) + 1, low(b, 27, 3) + 1));
         if (starts(b, 12, "VP8L")) {
             int dims = low(b, 21, 4);
             return sized("webp", (dims & 0x3fff) + 1, (dims >>> 14 & 0x3fff) + 1);
@@ -118,7 +158,7 @@ public final class LibraryCheck {
             at = to + end.length();
         }
         if (!s.startsWith("<svg", at) || s.contains("<!entity")) throw wrong();   // names that unfold into more names never end
-        return "svg";
+        return still(!s.contains("<animate") && !s.contains("<set") && !s.contains("@keyframes"), "svg");
     }
 
     // ── fonts ────────────────────────────────────────────────────────────────

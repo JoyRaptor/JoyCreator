@@ -318,6 +318,9 @@ public final class JoyBanner {
             return;
         }
         // It is told of before Android has put it up: until then nothing lies over anything, and a look now would see none.
+        // Not explained (12-25, Android 11): without this wait a message above two sheets was not on top for 2 s after a question
+        // opened, yet a picture taken within the next second showed it there, and nothing here lifts it so late. With the wait it
+        // was never seen under the question once that was up: 0 of 71 looks, about one a frame, in two rounds (ToastOnTopTest, row 6).
         content.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(@NonNull View v) {
                 v.removeOnAttachStateChangeListener(this);

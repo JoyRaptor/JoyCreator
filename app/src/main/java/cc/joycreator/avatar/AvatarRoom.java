@@ -220,6 +220,18 @@ public final class AvatarRoom {
         return onUi(a -> a.joybotMic(on));
     }
 
+    /** A sheet's mouths put on the character, one named undo step; a sentence for where. */
+    @NonNull
+    public static String mouths(@NonNull cc.joycreator.avatar.intake.MouthSheet sheet, @Nullable String angle) throws Refused {
+        return onUi(a -> a.joybotMouths(sheet, angle));
+    }
+
+    /** The sheet's drawing {@code n} says {@code sound} at every angle, one named undo step. */
+    @NonNull
+    public static String mouthSound(int n, @NonNull String sound) throws Refused {
+        return onUi(a -> a.joybotMouthSound(n, sound));
+    }
+
     private static <T> T onUi(@NonNull Function<AvatarRoomActivity, T> job) throws Refused {
         AvatarRoomActivity a = AvatarRoomActivity.current();
         if (a == null || a.isFinishing()) throw new Refused("The Avatar Studio room isn't open (open_room avatar opens it).");

@@ -58,8 +58,28 @@ tap_text "Activity Summary"; settle 4
 shot detect_activity
 key 4; settle 2
 tap_text "button_lab_menu"; settle 2
-tap_text "Export Center"; settle 3
+tap_text "Export pictures" || tap_text "Export Center"; settle 3
 shot detect_export
+dump detect_export
+# Really saved, and the file opened again (FR1-d7).
+if tap_text "detect_export_save"; then
+    settle 4; shot detect_export_where
+    tap_text "button1" || tap_text "SAVE" || tap_text "Save"
+    settle 5; shot detect_export_saved; dump detect_export_saved
+    Z=$(adb shell 'ls /sdcard/Download/Detect*.zip' 2>/dev/null | tr -d '\r' | head -1)
+    if [ -n "$Z" ] && adb pull "$Z" "$OUT/detect_export.zip" >/dev/null; then
+        python3 - "$OUT/detect_export.zip" <<'PY' | tee "$OUT/detect_export.txt"
+import json, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+rows = json.loads(z.read("manifest.json"))["snapshots"]
+bad = z.testzip() or [r["snapshot_uid"] for r in rows if not r["file"] or not z.getinfo(r["file"]).file_size]
+seen = {"seeds1", "seeds2", "seeds3"} <= {r["snapshot_uid"] for r in rows}
+print("EXPORT", "PASS" if seen and not bad else "FAIL", len(rows), "moments,", len(z.namelist()) - 1, "pictures", bad or "")
+PY
+    else
+        echo "EXPORT FAIL no file" | tee "$OUT/detect_export.txt"
+    fi
+fi
 key 4; settle 2
 
 # Smart Detection's settings (motion and sound), found through Settings' own search.

@@ -71,7 +71,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
         prefs.sharedPreferences.edit().putBoolean(Constants.PREF_DEBUG_DATA, false).commit();
         Log.setDebugEnabled(false);
         sleep(600);
-        Log.deleteLog(rig.app);
+        Log.deleteLogs(rig.app, Log.ownLogs(rig.app).keySet());
     }
 
     @After public void offAgain() { off(); }
@@ -136,7 +136,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
                 room();
                 sheet();
                 String name = "log_not_clean_" + letters.charAt(0);
-                String why = rig.app.getString(R.string.debug_log_not_clean);
+                String why = rig.app.getString(R.string.debug_log_not_clean, rig.app.getString(R.string.debug_log_delete_title));
                 step(() -> until("the page says why", 8000, () -> saying(why).size() > 0));
                 rig.shot(name + "_top");
                 step(() -> assertEquals("it says so once", 1, saying(why).size()));
@@ -154,6 +154,57 @@ public class LogOnPhoneTest extends CameraRoomCase {
             HoverRig.shell("settings put system font_scale " + (was.isEmpty() || was.equals("null") ? "1.0" : was));
             StuckOldLog.free(rig.app);
         }
+    }
+
+    /** The page says such a log can be deleted here: it asks by name, No keeps it, Yes takes it and no other file. */
+    @Test public void d_deleteTakesTheLogThatStays() throws Exception {
+        android.content.ContentValues v = new android.content.ContentValues();
+        v.put("_display_name", "log test notes.html");
+        v.put("mime_type", "text/html");
+        v.put("relative_path", "Download/Joy Creator");
+        android.net.Uri notes = rig.app.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+        try {
+            StuckOldLog.lay(rig.app);
+            room();
+            sheet();
+            String title = rig.app.getString(R.string.debug_log_delete_title);
+            step(() -> until("Delete is on, Share is not", 8000, () -> row(title).isEnabled() && !row(rig.app.getString(R.string.debug_log_share_title)).isEnabled()));
+            rig.shot("log_delete_on");
+            for (int button : new int[]{android.R.id.button2, android.R.id.button1}) {
+                step(() -> tap(row(title)));
+                step(() -> until("it asks", 5000, () -> asked() != null));
+                step(() -> assertTrue("it names the file: " + asked(), asked().contains("Download/Joy Creator/JoyCreator_debug")));
+                step(() -> assertFalse("and only that", asked().contains("notes")));
+                if (button == android.R.id.button2) rig.shot("log_delete_ask");
+                step(() -> tap(HoverRig.byId(button)));
+                sleep(2000);
+                int left = button == android.R.id.button2 ? 1 : 0;
+                step(() -> assertEquals("logs left", left, files()));
+            }
+            step(() -> assertFalse(Log.oldLogLeft(rig.app)));
+            try (Cursor c = rig.app.getContentResolver().query(notes, new String[]{"_id"}, null, null, null)) {
+                step(() -> assertEquals("the app's other file stays", 1, c.getCount()));
+            }
+        } finally {
+            rig.app.getContentResolver().delete(notes, null, null);
+            StuckOldLog.free(rig.app);
+        }
+    }
+
+    /** What the question on the screen says, or null. */
+    private static String asked() {
+        View v = HoverRig.byId(android.R.id.message);
+        return v == null ? null : ((TextView) v).getText().toString();
+    }
+
+    /** The row of the page with this title. */
+    private static View row(String title) {
+        View v = saying(title).get(0);
+        return main(() -> {
+            View r = v;
+            while (!r.isClickable() && !r.hasOnClickListeners()) r = (View) r.getParent();
+            return r;
+        });
     }
 
     /** The places of the words were counted in the bare text, but the row shows it with its spaces drawn together. */

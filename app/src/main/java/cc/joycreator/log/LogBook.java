@@ -21,7 +21,9 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -313,7 +315,7 @@ public final class LogBook {
      * last letter is the file marked as clean. Whenever this is cut short, the next time begins from what is whole.
      */
     private static void clean(Uri u) throws Exception {
-        File copy = new File(app.getNoBackupFilesDir(), COPY + Integer.toHexString(u.toString().hashCode()) + ".html");
+        File copy = copy(u);
         if (!copy.isFile()) {
             readList();
             if (!haveList) throw new IOException("without the list every word would be lost");
@@ -326,6 +328,8 @@ public final class LogBook {
         done(u, true);
         copy.delete();
     }
+
+    private static File copy(Uri u) { return new File(app.getNoBackupFilesDir(), COPY + Integer.toHexString(u.toString().hashCode()) + ".html"); }
 
     /** The files known to be clean from the first letter to the last. */
     private static Set<String> done() { return kept().getStringSet("clean", Collections.emptySet()); }
@@ -373,18 +377,44 @@ public final class LogBook {
     /** Whether a log of an older version is there that could not be cleaned, and so is not shared. */
     public static boolean oldLeft(Context c) { return ask(c, false, () -> !old().isEmpty()); }
 
-    public static boolean delete(Context c) {
+    /** Every log of this app's own that is there, clean or not: its address, and where a person finds it. */
+    public static Map<String, String> all(Context c) {
+        return ask(c, Collections.<String, String>emptyMap(), () -> {
+            Map<String, String> out = new LinkedHashMap<>();
+            for (String name : new String[]{LogFile.LOG, LogFile.FIRST}) LogFile.places(app, name).forEach((u, at) -> out.put(u.toString(), at));
+            return out;
+        });
+    }
+
+    /** Deletes those of {@link #all} the person was shown and said yes to, and nothing else. False when one of them is still there. */
+    public static boolean delete(Context c, Set<String> which) {
         return ask(c, false, () -> {
             synchronized (waiting) {
                 waiting.clear();
             }
-            open(false);
-            boolean gone = place != null && LogFile.delete(app, place);
-            if (gone) done(place, false);
             place = null;
             opened = false;
-            return gone;
+            List<Uri> own = LogFile.own(app, LogFile.LOG);
+            own.addAll(LogFile.own(app, LogFile.FIRST));
+            boolean all = !which.isEmpty();
+            for (Uri u : own) {
+                if (which.contains(u.toString())) all &= delete(u);
+            }
+            return all;
         });
+    }
+
+    private static boolean delete(Uri u) {
+        try {
+            if (!LogFile.delete(app, u)) return false;
+        } catch (RuntimeException refused) {
+            return false;
+        }
+        copy(u).delete();
+        try {
+            done(u, false);
+        } catch (IOException full) { /* the mark of a file that is gone does no harm: a new one is begun clean */ }
+        return true;
     }
 
     private static <T> T ask(Context c, T none, java.util.concurrent.Callable<T> what) {

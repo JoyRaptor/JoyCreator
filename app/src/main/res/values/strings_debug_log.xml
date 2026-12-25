@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="debug_log_older">If an older debug log still lies in your phone\'s Downloads, in the folder Joy Creator or FadCam, it may hold places where you filmed: you can delete it there.</string>
-    <string name="debug_log_not_clean">An older debug log could not be cleaned of places and names, so it is not shared from here. Free some space and open this page again, or delete that log yourself.</string>
+    <string name="debug_log_not_clean">An older debug log could not be cleaned of places and names, so it is not shared from here. Free some space and open this page again, or delete it here with \"%1$s\".</string>
+    <!-- %1$s: the files, one on each line, as "Download/Joy Creator/JoyCreator_debug.html" -->
+    <string name="debug_log_delete_ask">This is deleted from your phone for good:\n\n%1$s\n\nNo other file is touched.</string>
 </resources>

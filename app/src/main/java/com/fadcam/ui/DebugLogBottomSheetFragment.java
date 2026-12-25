@@ -7,6 +7,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -34,6 +35,8 @@ import com.fadcam.ui.joybot.JoybotSwitch;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import cc.joycreator.log.LogRows;
 import cc.joycreator.log.LogView;
@@ -43,7 +46,7 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
     private static final int ROWS = 1000;
 
     private LogView log;
-    private View[] needLog;
+    private View send, delete, open;
 
     public static DebugLogBottomSheetFragment newInstance() { return new DebugLogBottomSheetFragment(); }
 
@@ -82,10 +85,10 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         card.setBackgroundResource(R.drawable.settings_group_card_bg);
         card.setPadding(dp(12), dp(4), dp(12), dp(4));
         card.addView(switchRow());
-        needLog = new View[]{row(card, android.R.drawable.ic_menu_share, R.string.debug_log_share_title, R.string.debug_log_share_subtitle, this::share),
-                row(card, R.drawable.ic_delete, R.string.debug_log_delete_title, R.string.debug_log_delete_subtitle, this::askDelete),
-                row(card, R.drawable.ic_info, R.string.debug_log_open_title, R.string.debug_log_open_subtitle, this::open)};
-        for (View r : needLog) enable(r, false);
+        send = row(card, android.R.drawable.ic_menu_share, R.string.debug_log_share_title, R.string.debug_log_share_subtitle, this::share);
+        delete = row(card, R.drawable.ic_delete, R.string.debug_log_delete_title, R.string.debug_log_delete_subtitle, this::askDelete);
+        open = row(card, R.drawable.ic_info, R.string.debug_log_open_title, R.string.debug_log_open_subtitle, this::open);
+        for (View r : new View[]{send, delete, open}) enable(r, false);
         View first = v.findViewById(R.id.picker_card_container);
         ViewGroup page = (ViewGroup) first.getParent();
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -101,12 +104,15 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         Context app = requireContext().getApplicationContext();
         aside(() -> {
             List<CharSequence> rows = LogView.read(LogRows.split(Log.readLogAsHtml(app), ROWS));
-            boolean left = Log.oldLogLeft(app);
+            boolean left = Log.oldLogLeft(app), any = !Log.ownLogs(app).isEmpty();
             return () -> {
-                if (left && rows.isEmpty()) log.say(R.string.debug_log_not_clean);        // Share is off then, and this is why
-                else if (left) ((TextView) requireView().findViewById(R.id.picker_helper)).append("\n\n" + getString(R.string.debug_log_not_clean));
+                String why = getString(R.string.debug_log_not_clean, getString(R.string.debug_log_delete_title));
+                if (left && rows.isEmpty()) log.say(why);        // Share is off then, and this is why
+                else if (left) ((TextView) requireView().findViewById(R.id.picker_helper)).append("\n\n" + why);
                 log.show(rows);
-                for (View r : needLog) enable(r, !rows.isEmpty());
+                enable(send, !rows.isEmpty());
+                enable(open, !rows.isEmpty());
+                enable(delete, any);                      // also one that could not be cleaned
             };
         });
     }
@@ -153,16 +159,28 @@ public class DebugLogBottomSheetFragment extends BottomSheetDialogFragment {
         });
     }
 
+    /** Names each file, and what it named is what goes. */
     private void askDelete() {
-        StudioDialog.danger(requireContext()).kind(DialogKind.DELETE).setTitle(R.string.debug_log_delete_title).setMessage(R.string.debug_log_delete_subtitle)
-                .setPositiveButton(R.string.universal_delete, (d, which) -> delete())
-                .setNegativeButton(R.string.universal_cancel, (d, which) -> d.dismiss()).show();
-    }
-
-    private void delete() {
         Context app = requireContext().getApplicationContext();
         aside(() -> {
-            boolean gone = Log.deleteLog(app);
+            Map<String, String> logs = Log.ownLogs(app);
+            return () -> {
+                if (logs.isEmpty()) {
+                    JoyToast.warn(requireContext(), R.string.debug_log_empty, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                StudioDialog.danger(requireContext()).kind(DialogKind.DELETE).setTitle(R.string.debug_log_delete_title)
+                        .setMessage(getString(R.string.debug_log_delete_ask, TextUtils.join("\n", logs.values())))
+                        .setPositiveButton(R.string.universal_delete, (d, which) -> delete(logs.keySet()))
+                        .setNegativeButton(R.string.universal_cancel, (d, which) -> d.dismiss()).show();
+            };
+        });
+    }
+
+    private void delete(Set<String> logs) {
+        Context app = requireContext().getApplicationContext();
+        aside(() -> {
+            boolean gone = Log.deleteLogs(app, logs);
             return () -> {
                 if (gone) {
                     JoyToast.done(requireContext(), R.string.universal_deleted, Toast.LENGTH_SHORT).show();

@@ -2403,41 +2403,23 @@ Joy Creator использует фрагментированный формат
 
     <string name="forensics_heatmap_legend">Яркие точки означают повторяющееся движение. Тусклые точки — меньше активности.</string>
 
-    <string name="intel_total_detections">ВСЕГО ОБНАРУЖЕНИЙ</string>
 
-    <string name="intel_threat_assessment">ОЦЕНКА УГРОЗ</string>
 
-    <string name="intel_detection_breakdown">РАЗБИВКА ОБНАРУЖЕНИЙ</string>
 
-    <string name="intel_activity_timeline">ХРОНОЛОГИЯ АКТИВНОСТИ</string>
 
-    <string name="intel_zone_analysis">АНАЛИЗ ЗОН</string>
 
-    <string name="intel_zone_desc">Распределение активности по секторам кадра камеры</string>
 
-    <string name="intel_key_observations">КЛЮЧЕВЫЕ НАБЛЮДЕНИЯ</string>
 
-    <string name="intel_personnel">ПЕРСОНАЛ</string>
 
-    <string name="intel_vehicles">ТРАНСПОРТ</string>
 
-    <string name="intel_animals">ЖИВОТНЫЕ</string>
 
-    <string name="intel_objects">ОБЪЕКТЫ</string>
 
-    <string name="intel_no_data">Данные аналитики отсутствуют.\nМониторинг активов активен.</string>
 
-    <string name="intel_time_window">24-часовое окно мониторинга</string>
 
-    <string name="intel_range_24h">24 Ч</string>
 
-    <string name="intel_range_7d">7 ДНЕЙ</string>
 
-    <string name="intel_range_30d">30 ДНЕЙ</string>
 
-    <string name="intel_range_all">ВСЁ ВРЕМЯ</string>
 
-    <string name="intel_range_summary_24h">Последние 24 часа</string>
 
 <!-- Audio Device Types -->
     <string name="audio_device_type_wired_headset">Проводная гарнитура</string>
@@ -2549,11 +2531,6 @@ Joy Creator использует фрагментированный формат
     <string name="home_sidebar_copyright" translatable="false">© FadSec Lab 2024 – 2026</string>
 
     <!-- Intel Summaries -->
-    <string name="intel_range_summary_7d">Последние 7 дней</string>
-    <string name="intel_range_summary_30d">Последние 30 дней</string>
-    <string name="intel_range_summary_all">Все записанные данные</string>
-    <string name="intel_tap_bar_hint">Нажмите на столбец для почасовой разбивки</string>
-    <string name="intel_zone_desc_v2">Ваш вид камеры разделён на 9 зон. Ярче = больше активности обнаружено в этой области.</string>
 
     <!-- Lab -->
     <string name="lab_hide_thumbnails_redacted">ЗАРЕДАКТИРОВАНО</string>

@@ -89,4 +89,38 @@
     <string name="detect_info_copy">Copy all this</string>
     <string name="detect_info_copied">Copied</string>
     <string name="detect_info_no_film">The video is no longer there</string>
+    <!-- The activity summary (ActivityPageFragment) -->
+    <item name="detect_hours" type="id" />
+    <item name="detect_hours_bars" type="id" />
+    <item name="detect_hours_words" type="id" />
+    <string name="detect_hours_day">24 hours</string>
+    <string name="detect_hours_week">7 days</string>
+    <string name="detect_hours_month">30 days</string>
+    <string name="detect_hours_all">Everything</string>
+    <plurals name="detect_hours_moments">
+        <item quantity="one">moment, by the hour it was seen</item>
+        <item quantity="other">moments, by the hour they were seen</item>
+    </plurals>
+    <string name="detect_hours_nothing">Nothing was seen in this time</string>
+    <string name="detect_hours_from_to">%1$s to %2$s</string>
+    <string name="detect_hours_none">%1$s: nothing</string>
+    <plurals name="detect_hours_in">
+        <item quantity="one">%1$s: %2$d moment</item>
+        <item quantity="other">%1$s: %2$d moments</item>
+    </plurals>
+    <string name="detect_hours_where">Where in the picture</string>
+    <string name="detect_hours_where_most">Where in the picture: most of it %1$s</string>
+    <string name="detect_place_1">at the top left</string>
+    <string name="detect_place_2">at the top</string>
+    <string name="detect_place_3">at the top right</string>
+    <string name="detect_place_4">on the left</string>
+    <string name="detect_place_5">in the middle</string>
+    <string name="detect_place_6">on the right</string>
+    <string name="detect_place_7">at the bottom left</string>
+    <string name="detect_place_8">at the bottom</string>
+    <string name="detect_place_9">at the bottom right</string>
+    <string name="detect_hours_busiest">Busiest from %1$s to %2$s</string>
+    <string name="detect_hours_quiet">Quiet from %1$s to %2$s</string>
+    <string name="detect_hours_first_last">First on %1$s, last on %2$s</string>
+    <string name="detect_hours_sure">Quite sure (75%% or more) of %1$d of %2$d</string>
 </resources>

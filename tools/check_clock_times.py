@@ -19,7 +19,7 @@ RIGHT = {
     "WatermarkSettingsFragment.java": 2,                                                           # how that will look
     "ShortcutsSettingsFragment.java": 2, "ClockWidgetProvider.java": 2,                            # the widget's own setting
     "PhotoStorageHelper.java": 1, "WatermarkManager.java": 1, "LegacyFolderMove.java": 2,        # burnt in; a file's own stamp
-    "ProjectSelectionDialogActivity.java": 1, "ForensicsInsightsFragment.java": 2,                 # owed: old FadCam screens
+    "ProjectSelectionDialogActivity.java": 1,                                                      # owed: old FadCam screens
 }
 PATTERN = re.compile(r'SimpleDateFormat\(\s*"([^"]*[hH]:mm[^"]*)"')
 

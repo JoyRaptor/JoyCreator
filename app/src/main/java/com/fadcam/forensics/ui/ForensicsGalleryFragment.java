@@ -994,20 +994,7 @@ public class ForensicsGalleryFragment extends Fragment implements MomentSheet.Wa
             JoyToast.error(requireContext(), R.string.photo_capture_failed, Toast.LENGTH_SHORT).show();
             return;
         }
-        Intent intent = new Intent(requireContext(), ImageViewerActivity.class);
-        intent.setData(Uri.parse(row.imageUri));
-        intent.putExtra(ImageViewerActivity.EXTRA_OPEN_AT_MS, Math.max(0L, row.timelineMs));
-        intent.putExtra(ImageViewerActivity.EXTRA_MOMENT, ForensicsGalleryAdapter.safe(row.eventUid));
-        intent.putExtra(ImageViewerActivity.EXTRA_EVENT_TYPE, ForensicsGalleryAdapter.safe(row.eventType));
-        intent.putExtra(ImageViewerActivity.EXTRA_CLASS_NAME, ForensicsGalleryAdapter.safe(row.className));
-        intent.putExtra(ImageViewerActivity.EXTRA_CONFIDENCE, row.confidence);
-        intent.putExtra(ImageViewerActivity.EXTRA_CAPTURED_AT, row.capturedEpochMs);
-        intent.putExtra(ImageViewerActivity.EXTRA_SOURCE_LABEL, ForensicsGalleryAdapter.deriveDisplayName(row));
-        if (row.mediaUri != null && !row.mediaUri.isEmpty() && !mediaMissing) {
-            intent.putExtra(ImageViewerActivity.EXTRA_SOURCE_VIDEO_URI, row.mediaUri);
-        }
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(intent);
+        startActivity(MomentOpen.intent(requireContext(), row, mediaMissing));
         if (seen.isNew(row)) {
             seen.seen(row.eventUid);
             adapter.refreshSeen();

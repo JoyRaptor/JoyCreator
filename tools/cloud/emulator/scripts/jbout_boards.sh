@@ -1,4 +1,4 @@
-# JoyBrush seen from the outside: the "boards" walk (many pages, interruptions, a full phone, a kill with the pen down).
+# JoyBrush seen from the outside: the "boards" walk (many boards on one page, turned, removed, undone, killed mid-resize).
 . "$HERE_LIB/lib_owed.sh"
 through_intro; settle 3
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest

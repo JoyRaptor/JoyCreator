@@ -159,15 +159,15 @@ public final class StudioCutShortTest {
     private void window(ActivityScenario<FaditorEditorActivity> sc, int how, String what, int seg) throws Exception {
         onMain(() -> { clear(); t.openReorderWindow(seg); });
         Thread.sleep(1200);
-        float step = ((Float) field(t, "reorderBlockSize") + (Float) field(t, "reorderGapPx"));
-        float x = (Float) field(t, "reorderRowStartX") + seg * step + step / 3 - (Float) field(t, "reorderScrollPx"), y = (Float) field(t, "reorderRowCenterY");
+        float[] tile = t.reorderTile(seg);
+        float step = tile[2], x = tile[0], y = tile[1];
         int[] at = new int[2];
         t.getLocationOnScreen(at);
         float far = Math.min(3.3f * step, t.getWidth() - 40 * d - x) / d;
         go(sc, how, what, new float[]{at[0] + x, at[1] + y}, new float[][]{{far, 0}}, 200, () ->
-                check(what + ": a clip is held", (Integer) field(t, "reorderDragIdx") == seg, "" + field(t, "reorderDragIdx")),
+                check(what + ": a clip is held", t.reorderTile(0)[3] == seg, "" + t.reorderTile(0)[3]),
                 () -> {
-                    check(what + ": no clip is held", (Integer) field(t, "reorderDragIdx") < 0, "" + field(t, "reorderDragIdx"));
+                    check(what + ": no clip is held", t.reorderTile(0)[3] < 0, "" + t.reorderTile(0)[3]);
                     if (t.isReorderMode()) try {
                         Method m = EditorTimelineView.class.getDeclaredMethod("exitReorderMode", boolean.class);
                         m.setAccessible(true);

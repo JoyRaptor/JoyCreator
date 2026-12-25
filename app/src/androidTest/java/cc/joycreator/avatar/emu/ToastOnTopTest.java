@@ -70,6 +70,8 @@ public class ToastOnTopTest extends EdgeChecks {
         step("from the background", this::background);
         step("right to left", this::rightToLeft);
         step("the way of older Android", this::older);
+        step("a private sheet", this::privateSheet);
+        step("a room without the system bars", this::barsHidden);
         step("a screen that closes", this::closing);
         Assert.assertEquals(log.toString(), 0, fails);
     }
@@ -255,6 +257,55 @@ public class ToastOnTopTest extends EdgeChecks {
         }
     }
 
+    private void privateSheet() throws Exception {
+        Dialog d = sheet("A private sheet", false);
+        ui(() -> { d.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE); return null; });
+        Emu.sleep(300);
+        say("Said over a private sheet");
+        check(until(3000, () -> onTop("Said over a private sheet")), "(14) the message is above a private sheet");
+        check(secret(), "(14) and is as private: no screenshot shows it");
+        close(d);
+        gone("(14)");
+        Dialog e = sheet("An ordinary sheet", false);
+        say("Said over an ordinary sheet");
+        check(until(3000, () -> onTop("Said over an ordinary sheet")) && !secret(), "(14) over an ordinary sheet it is not private");
+        close(e);
+        gone("(14)");
+    }
+
+    /** Studio and JoyBrush hide the system bars; Android 11 and older can bring them back for a second window. */
+    private void barsHidden() throws Exception {
+        bars(a.getWindow(), false);
+        Dialog d = sheet("No system bars", true);
+        bars(d.getWindow(), false);
+        View screen = a.getWindow().getDecorView(), sheet = d.getWindow().getDecorView();
+        for (int i = 0; i < 30 && (barsSeen(screen) || barsSeen(sheet)); i++) Emu.sleep(100);
+        check(!barsSeen(screen) && !barsSeen(sheet), "(15) (the bars are hidden, a sheet is open)");
+        Emu.sleep(500);
+        say("The bars stay away");
+        boolean top = false, seen = false;
+        for (int i = 0; i < 25; i++) {
+            top |= onTop("The bars stay away");
+            seen |= barsSeen(screen) || barsSeen(sheet);
+            if (i == 12) shot("15-no-bars");
+            Emu.sleep(60);
+        }
+        check(top, "(15) the message is above the sheet");
+        check(!seen, "(15) the system bars stay hidden while it is up");
+        Rect b = rect(d.findViewById(android.R.id.button1)), card = where();
+        float x = b.left + 24, y = b.top + 24;
+        check(!card.isEmpty() && !card.contains((int) x, (int) y), "(15) (the tap is beside the message: " + card + ", button " + b + ")");
+        int was = taps;
+        touchAt(x, y);
+        check(until(2000, () -> taps > was), "(15) a tap beside the message reaches the sheet");
+        check(!barsSeen(screen) && !barsSeen(sheet), "(15) and the bars are still hidden");
+        gone("(15)");
+        check(!barsSeen(screen) && !barsSeen(sheet), "(15) also once the message has gone");
+        close(d);
+        bars(a.getWindow(), true);
+        Emu.sleep(500);
+    }
+
     private void closing() throws Exception {
         Dialog d = sheet("The whole screen closes", false);
         ui(() -> { JoyToast.done(a, "Said as the screen closes", JoyToast.LENGTH_LONG).show(); d.dismiss(); a.finish(); JoyToast.done(a, "Said by a closed screen", JoyToast.LENGTH_LONG).show(); return null; });
@@ -315,6 +366,32 @@ public class ToastOnTopTest extends EdgeChecks {
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) l.addAll(WindowInspector.getGlobalWindowViews());
         else Emu.ins().runOnMainSync(() -> l.addAll(WindowInspector.getGlobalWindowViews()));
         return l;
+    }
+
+    /** Whether the window the message stands in is kept out of screenshots. */
+    private static boolean secret() {
+        for (View w : windows()) {
+            if (banner(w) != null) return (((WindowManager.LayoutParams) w.getLayoutParams()).flags & WindowManager.LayoutParams.FLAG_SECURE) != 0;
+        }
+        return false;
+    }
+
+    private static void bars(android.view.Window w, boolean on) throws Exception {
+        ui(() -> {
+            androidx.core.view.WindowInsetsControllerCompat c = androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+            c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            if (on) c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            else c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+            return null;
+        });
+    }
+
+    private static boolean barsSeen(View v) throws Exception {
+        return ui(() -> {
+            androidx.core.view.WindowInsetsCompat i = androidx.core.view.ViewCompat.getRootWindowInsets(v);
+            return i != null && (i.isVisible(androidx.core.view.WindowInsetsCompat.Type.statusBars())
+                    || i.isVisible(androidx.core.view.WindowInsetsCompat.Type.navigationBars()));
+        });
     }
 
     private static View banner(View root) { return find(root, v -> v.getId() == R.id.dialogkit_banner); }

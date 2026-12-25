@@ -640,7 +640,7 @@ public final class StudioMessyFilmTest {
         return p;
     }
 
-    private static Clip still(int i) throws Exception {
+    static Clip still(int i) throws Exception {
         File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_messy_" + i + ".png");
         Bitmap b = Bitmap.createBitmap(320, 180, Bitmap.Config.ARGB_8888);
         b.eraseColor(0xFF000000 | (0x3355AA * (i + 1) & 0xFFFFFF));

@@ -201,6 +201,121 @@ public final class StudioEveryEffectTest {
         return p;
     }
 
+    /** Blends standing on each other: a cropped film under one, one picture's blend over another's, a masked one over both. */
+    @Test public void stackedBlends() throws Exception {
+        look("stack-blends-0", java.util.Arrays.asList("crop+multiply", "multiply+screen", "multiply+masked-difference"),
+                stacked(true), stacked(false), new long[]{AT, SLOT + AT, 2 * SLOT + AT});
+        verdict();
+    }
+
+    private FaditorProject stacked(boolean with) throws Exception {
+        FaditorProject p = new FaditorProject("TEST stacked blends" + (with ? "" : " untouched"));
+        Timeline tl = p.getTimeline();
+        for (int i = 0; i < 3; i++) {
+            tl.addClip(film(0, 0, SLOT));
+            if (i == 0) tl.getClip(0).setCropPreset("9:16");
+            TextOverlayItem under = picture("under", i * SLOT, (i + 1) * SLOT, i == 0 ? 0.5f : 0.4f, 0.6f);
+            if (with) under.setOverlayBlendMode(BlendModes.MULTIPLY);
+            tl.addTextOverlay(under);
+            if (i == 0) continue;
+            TextOverlayItem over = picture("it", i * SLOT, (i + 1) * SLOT, 0.6f, 0.6f);
+            if (with) over.setOverlayBlendMode(i == 1 ? BlendModes.SCREEN : BlendModes.DIFFERENCE);
+            if (with && i == 2) {
+                CompositingSpec cs = new CompositingSpec();
+                shape(cs, 0.55f, 0.5f, 0.3f, 0.4f, CompositingSpec.MODE_ADD);
+                cs.maskFeather = 0.5f;
+                over.setCompositing(cs);
+            }
+            tl.addTextOverlay(over);
+        }
+        tl.getOrCreateTrackFlags("under").zIndex = 1;
+        tl.getOrCreateTrackFlags("it").zIndex = 5;
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
+    // ── Captions ────────────────────────────────────────────────────────────
+
+    /**
+     * Captions as the screen shows them (12-25, REPORT_20260829_CAPTIONS_GL items 1 to 3): alone and under a video on
+     * top, where the preview lays them over its picture, and under an effect layer and a screened picture, where the live
+     * preview draws them itself. StudioCaptionsTest compares the caption layers alone, never the live preview's own.
+     */
+    @Test public void captions() throws Exception {
+        com.fadcam.ui.faditor.transcript.CaptionStyleStore.ensureInit(app);
+        List<String> names = java.util.Arrays.asList("plain", "boxed-left", "next-word", "long-word", "arabic", "three-tracks");
+        long[] times = new long[names.size()];
+        for (int i = 0; i < times.length; i++) times[i] = i * SLOT + AT;
+        for (String over : new String[]{"nothing", "video", "layer", "screen"}) {
+            look("caps-" + over + "-0", names, captioned(over, true), captioned(over, false), times);
+        }
+        verdict();
+    }
+
+    private static Clip.CaptionBinding words(Clip c, String[] words, String style, float y) {
+        com.fadcam.ui.faditor.transcript.NamedTranscript nt = c.addTranscript(
+                new com.fadcam.ui.faditor.transcript.NamedTranscript("words at " + y, "vosk", StudioCaptionsTest.words(words, 8, 0)));
+        Clip.CaptionBinding b = new Clip.CaptionBinding(nt.id, style, true, 0.5f, y, 0.1f, "Captions");
+        c.addCaptionBinding(b);
+        return b;
+    }
+
+    private FaditorProject captioned(String over, boolean with) throws Exception {
+        FaditorProject p = new FaditorProject("TEST captions under " + over + (with ? "" : " untouched"));
+        Timeline tl = p.getTimeline();
+        for (int i = 0; i < 6; i++) {
+            Clip c = film(0, i == 2 ? 300 : 0, SLOT);
+            tl.addClip(c);
+            if (!with) continue;
+            if (i == 0) words(c, StudioCaptionsTest.EN, "pop", 0.7f);
+            if (i == 1) {
+                Clip.CaptionBinding b = words(c, StudioCaptionsTest.EN, "boxed", 0.6f);
+                b.justify = 1;
+                b.anchor = 1;
+                b.boxWidthFraction = 0.6f;
+            }
+            if (i == 2) words(c, StudioCaptionsTest.EN, "bright", 0.7f);   // further into the words: another one lit
+            if (i == 3) words(c, new String[]{"the", "Donaudampfschifffahrtsgesellschaft", "sails", "again", "today"}, "hot", 0.6f)
+                    .boxWidthFraction = 0.7f;
+            if (i == 4) words(c, StudioCaptionsTest.AR, "meme", 0.7f);
+            if (i == 5) {
+                words(c, StudioCaptionsTest.EN, "pop", 0.8f);
+                words(c, StudioCaptionsTest.AR, "boxed", 0.5f);
+                words(c, StudioCaptionsTest.EN, "hot", 0.2f);
+            }
+        }
+        long all = 6 * SLOT;
+        if (over.equals("video")) {
+            for (int i = 0; i < 6; i++) {
+                Clip c = film(1, 0, SLOT);
+                c.setLayerId("it");
+                c.setOverlayStartMs(i * SLOT);
+                KeyframeSet at = new KeyframeSet();
+                at.getOrCreate(KeyframeSet.X).put(0, 0.5f, Easing.LINEAR);
+                at.getOrCreate(KeyframeSet.Y).put(0, 0.6f, Easing.LINEAR);
+                at.getOrCreate(KeyframeSet.SCALE).put(0, 0.6f, Easing.LINEAR);
+                c.setOverlayTransform(at);
+                tl.addOverlayClip(c);
+            }
+        } else if (over.equals("layer")) {
+            AdjustmentLayer l = new AdjustmentLayer();
+            l.setLayerId("it");
+            l.setStartMs(0);
+            l.setDurationMs(all);
+            FxStack fx = new FxStack();
+            fx.add("duotone");
+            l.setFx(fx);
+            tl.addAdjustmentLayer(l);
+        } else if (over.equals("screen")) {
+            TextOverlayItem t = picture("it", 0, all, 0.5f, 0.7f);
+            t.setOverlayBlendMode("SCREEN");
+            tl.addTextOverlay(t);
+        }
+        tl.getOrCreateTrackFlags("it").zIndex = 5;
+        p.setTrueLayerOrder(true);
+        return p;
+    }
+
     // ── In pairs ────────────────────────────────────────────────────────────
 
     /** Two effects on one thing, one pair for each way their code can meet (PAIRS). */
@@ -400,6 +515,12 @@ public final class StudioEveryEffectTest {
             boolean bad = bad(sheet, seen[i], film[i], names.get(i).equals("HARD_MIX"));
             // Every effect of that short list shows on a sprite: none showing means there was no sprite (12-25).
             if (does < 0.5 && sheet.contains("-sprite")) bad = true;
+            // Words cover little of the frame: what differs is held against what they cover, or missing ones would pass.
+            if (sheet.startsWith("caps-")) {
+                double covers = MotionFootageTransitionTest.differs(quarter(film[i]), quarter(plain[i]));
+                bad |= covers < 0.002 || apart > 0.2 * covers;
+                MotionEmu.log("EVERY " + name + ": the words cover " + two(covers * 100) + "%");
+            }
             String line = name + ": apart " + two(apart * 100) + "%, off " + two(off) + "; film changed by " + two(does)
                     + ", preview by " + two(shows) + (does < 0.5 ? " NOTHING" : "") + (bad ? " WRONG" : "");
             MotionEmu.log("EVERY " + line);

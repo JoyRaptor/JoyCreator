@@ -121,6 +121,9 @@ public class WikiCardTest extends WorkLossStorageTest {
         troubles();
         layout();
         longWords();
+        shortenedRightToLeft();
+        ordinaryTitles();
+        hyphens();
         credit();
         placing();
         saving();
@@ -329,11 +332,94 @@ public class WikiCardTest extends WorkLossStorageTest {
                 }
                 check(!bulletAlone(points, wider), "long words: a bullet stands with its words: " + what + " x" + wider);
             }
+            String said = points.getText().split("\n\n")[0].replace("-\n", "").replace("\n", "");
+            check(said.length() >= Math.min(point.length(), 40), "long words: a point still says something: " + what + " [" + said + "]");
+            check(head.getText().replace("\n", "").length() >= Math.min(title.length(), 30), "long words: so does the title: " + what + " [" + head.getText() + "]");
+            check(points.getSizeFraction() * 1.15f <= head.getSizeFraction(),
+                    "long words: the title is a clear step larger than the points: " + what + " " + points.getSizeFraction() + " / " + head.getSizeFraction());
             for (String p : points.getText().split("\n\n")) {
                 check(cutAfterAWord(p.substring(2), point, l[0]), "long words: whole, or cut at the end of a word: " + what + " [" + p + "]");
             }
             check(cutAfterAWord(head.getText(), title, l[0]), "long words: the title too: " + what + " [" + head.getText() + "]");
         }
+    }
+
+    /** Real, ordinary titles: whole, never split, and large enough that the points keep their full size. */
+    static void ordinaryTitles() {
+        String[][] all = {
+                {"de", "Kaffee", "Wiener Kaffeehaus", "Donaudampfschifffahrt", "Kaffee ist ein koffeinhaltiges Getr\u00e4nk aus ger\u00f6steten und gemahlenen Kaffeebohnen."},
+                {"ja", "\u5bcc\u58eb\u5c71", "\u6771\u4eac\u30b9\u30ab\u30a4\u30c4\u30ea\u30fc", "\u65e5\u672c\u306e\u9244\u9053", "\u5bcc\u58eb\u5c71\u306f\u3001\u65e5\u672c\u306e\u6d3b\u706b\u5c71\u3067\u3042\u308b\u3002"},
+                {"ar", "\u0642\u0647\u0648\u0629", "\u062a\u0627\u0631\u064a\u062e \u0645\u0635\u0631", "\u0627\u0644\u0642\u0647\u0648\u0629 \u0627\u0644\u0639\u0631\u0628\u064a\u0629", "\u0627\u0644\u0642\u0647\u0648\u0629 \u0645\u0634\u0631\u0648\u0628 \u064a\u062d\u0636\u0631 \u0639\u0646 \u0637\u0631\u064a\u0642 \u0646\u0642\u0639 \u062d\u0628\u0648\u0628 \u0627\u0644\u0628\u0646 \u0627\u0644\u0645\u062d\u0645\u0635\u0629 \u0648\u0627\u0644\u0645\u0637\u062d\u0648\u0646\u0629."}};
+        float sizes = 0f;
+        for (String[] l : all) for (int i = 1; i <= 3; i++) for (float[] f : new float[][]{{1920, 1080}, {1080, 1920}, {720, 1280}, {1080, 1080}}) for (float aspect : new float[]{0f, 1.5f}) {
+            WikiSource s = new WikiSource("c", WikiSource.CREDIT, new WikiSource.Article(l[0], l[i], 1, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"), null);
+            List<TextOverlayItem> card = new ExplainerCard(f[0], f[1], RULER).build(s, Arrays.asList(l[4], l[4], l[4]), l[0].equals("ar"), "file:///panel.png",
+                    aspect == 0f ? null : "file:///p1.jpg", aspect, CardCredit.of(s, false, WORDS));
+            String what = l[0] + " " + i + " " + (int) f[0] + "x" + (int) f[1] + " picture " + aspect;
+            TextOverlayItem head = role(card, WikiSource.TITLE), points = role(card, WikiSource.POINTS);
+            float side = Math.min(f[0], f[1]) / f[1];
+            check(head.getText().equals(l[i]), "ordinary title: whole and on one line: " + what + " [" + head.getText() + "]");
+            check(head.getSizeFraction() >= 1.2f * 0.046f * side, "ordinary title: large: " + what + " " + head.getSizeFraction() / side);
+            check(points.getSizeFraction() * 1.15f <= head.getSizeFraction(), "ordinary title: a clear step larger than the points: " + what);
+            // Three do not fit under a picture in a square, not even at the smallest readable size.
+            int wanted = f[0] == f[1] && aspect > 0f ? 2 : 3;
+            check(points.getText().split("\n\n").length >= wanted && !points.getText().contains("-\n"), "ordinary title: its points are there, unsplit: " + what);
+            float large = points.getSizeFraction() / side;
+            check(large >= 0.06f || !larger(points, l[4], points.getText().split("\n\n").length, box(role(card, WikiSource.CREDIT), f)[1] - 0.03f * side * f[1] - box(points, f)[1], f),
+                    "ordinary title: the points grow into the room there is: " + what + ", size " + large);
+            check(large <= 0.0626f, "ordinary title: but no larger than sensible: " + what + ", size " + large);
+            sizes += head.getSizeFraction() / side + points.getSizeFraction() / side;
+        }
+        System.out.println("ordinary cards: sizes of titles and points added up: " + sizes);
+    }
+
+    /** Whether this point, so many times, would also fit in that height a small step larger, with the room kept for letters drawn wider. */
+    static boolean larger(TextOverlayItem now, String point, int times, float room, float[] f) {
+        float px = now.getSizeFraction() * f[1], next = px * 1.04f, wrap = ((now.getWrapEm() + 0.7f) * px / next - 0.7f) * 0.95f;
+        int lines;
+        if (point.indexOf(' ') < 0) lines = (int) Math.ceil(em("\u2022 " + point) / wrap);
+        else {
+            TextOverlayItem o = new TextOverlayItem("\u2022 " + point, 0, 0.5f, 0.5f, next / f[1], 0f);
+            o.setWrapEm(wrap);
+            lines = size(o, f[1], 1f, new float[2]);
+        }
+        return ((lines * times + times - 1) * 1.25f + 0.7f) * next <= room;
+    }
+
+    /** A word wider than the card takes the hyphen the phone's rules give, or is split plainly where they give none; no address gets a hyphen. */
+    static void hyphens() {
+        String word = "Donaudampfschifffahrtsgesellschaftskapitaenspatentinhaberversammlungsprotokoll";
+        for (boolean rules : new boolean[]{true, false}) {
+            ExplainerCard.Measure m = new ExplainerCard.Measure() {
+                @Override public void size(TextOverlayItem o, float h, float[] out) { RULER.size(o, h, out); }
+                @Override public int hyphenAt(String w, TextOverlayItem like, float h, float room, java.util.Locale locale) {
+                    if (!rules || !locale.getLanguage().equals("de")) return 0;
+                    int n = 0;   // here: only after an "s"
+                    for (int k = 1; k < w.length(); k++) if (w.charAt(k - 1) == 's' && em(w.substring(0, k) + "-") * like.getSizeFraction() * h <= room) n = k;
+                    return n;
+                }
+            };
+            WikiSource s = new WikiSource("c", WikiSource.CREDIT, new WikiSource.Article("de", word, 1, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"), null);
+            List<TextOverlayItem> card = new ExplainerCard(1080, 1920, m).build(s, Arrays.asList("Das " + word + " ist lang."), false, "file:///panel.png", null, 0f, CardCredit.of(s, false, WORDS));
+            String head = role(card, WikiSource.TITLE).getText();
+            check(head.replace("-\n", "").replace("\n", "").equals(word) && head.contains("\n"), "split: every letter of the word is there: " + head);
+            check(head.contains("s-\n") == rules && head.contains("-") == rules, "split: with a hyphen exactly where the rules give one: " + head);
+            String credit = role(card, WikiSource.CREDIT).getText();
+            check(credit.contains("creativecommons.org/licenses/by-sa/4.0") && credit.contains("de.wikipedia.org/?oldid=1"), "split: addresses stay whole: " + credit);
+        }
+    }
+
+    /** Inside the credit's left-to-right line a sign after Arabic words would stand at their beginning; a direction mark keeps it at the end. */
+    static void shortenedRightToLeft() {
+        String ar = "\u0641\u064a \u0627\u0644\u0644\u063a\u0629 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 ";
+        WikiSource.Article long1 = new WikiSource.Article("ar", again(ar, 9), 1, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0");
+        WikiSource.Article latin = new WikiSource.Article("en", again("Some words ", 12), 1, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0");
+        String credit = CardCredit.of(new WikiSource("c", WikiSource.CREDIT, long1, null), false, WORDS);
+        check(credit.contains("\u2026\u200f\u201d"), "credit: the sign of a shortened Arabic title stays at its end: " + credit);
+        check(!CardCredit.of(new WikiSource("c", WikiSource.CREDIT, latin, null), false, WORDS).contains("\u200f"), "credit: no direction mark in other titles");
+        String line = credit.substring(0, credit.indexOf('\n'));
+        java.text.Bidi b = new java.text.Bidi(line, java.text.Bidi.DIRECTION_LEFT_TO_RIGHT);
+        check(b.getLevelAt(line.indexOf('\u2026')) % 2 == 1, "credit: that sign is laid out with the Arabic words");
     }
 
     static String again(String s, int times) {
@@ -343,7 +429,7 @@ public class WikiCardTest extends WorkLossStorageTest {
     }
 
     static boolean cutAfterAWord(String shown, String whole, String lang) {
-        String s = shown.replace("\n", "");
+        String s = shown.replace("-\n", "").replace("\n", "");
         if (s.equals(whole)) return true;
         if (!s.endsWith("\u2026")) return false;
         s = s.substring(0, s.length() - 1);

@@ -24,6 +24,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /** The way from Studio into the Wikipedia card: {@link #open} for a new one, {@link #creditLine} at export. */
@@ -147,8 +148,15 @@ public final class WikiCardDoor {
     }
 
     static ExplainerCard layout(int frameWidth, int frameHeight) {
-        return new ExplainerCard(frameWidth, frameHeight,
-                (o, h, out) -> TextBoxRenderer.measure(o, o.getText(), o.getSizeFraction() * h, out));
+        return new ExplainerCard(frameWidth, frameHeight, new ExplainerCard.Measure() {
+            @Override public void size(@NonNull TextOverlayItem o, float h, @NonNull float[] out) {
+                TextBoxRenderer.measure(o, o.getText(), o.getSizeFraction() * h, out);
+            }
+
+            @Override public int hyphenAt(@NonNull String word, @NonNull TextOverlayItem like, float h, float room, @NonNull Locale locale) {
+                return Hyphens.at(word, like, like.getSizeFraction() * h, room, locale);
+            }
+        });
     }
 
     static CardCredit.Words words(Context c) {

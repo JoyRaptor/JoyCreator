@@ -35,7 +35,7 @@ public final class CardCredit {
     @NonNull
     public static String of(@NonNull WikiSource s, boolean pictureChanged, @NonNull Words w) {
         WikiSource.Article a = s.article;
-        StringBuilder out = new StringBuilder(w.text(WikiRead.shorten(a.title, 80)))
+        StringBuilder out = new StringBuilder(w.text(title(a.title)))
                 .append('\n').append(a.link())
                 .append('\n').append(a.licence).append(" \u00b7 ").append(a.licenceUrl);
         WikiSource.Picture p = s.picture;
@@ -47,6 +47,14 @@ public final class CardCredit {
             if (!p.licenceUrl.equals(p.link)) out.append(" \u00b7 ").append(p.licenceUrl);
         }
         return out.toString();
+    }
+
+    /** Shortened. After right-to-left words a direction mark keeps the sign of it at their end, though the line around them runs left to right. */
+    private static String title(String whole) {
+        String t = WikiRead.shorten(whole, 80);
+        if (t.equals(whole) || t.length() < 2) return t;
+        byte d = Character.getDirectionality(t.codePointBefore(t.length() - 1));
+        return d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC ? t + '\u200f' : t;
     }
 
     /** One card whose parts are in the film without all of its credit. */

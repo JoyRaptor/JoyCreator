@@ -26,6 +26,7 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * The Wikipedia card drawn with a phone's real letters, from fixed words and without the internet (P122): long titles and long
@@ -43,6 +44,11 @@ public class WikiCardDrawTest {
             + "Donaudampfschifffahrtsgesellschaftskapitänspatent gehören zu den längsten Wörtern der Sprache ";
     private static final String AR = "في اللغة العربية تخبرنا القواميس والمعاجم بأن لفظ القهوة مشتق من الفعل ";
     private static final String[][] LANGUAGES = {{"ja", JA}, {"de", DE}, {"ar", AR}};
+    /** Real, ordinary titles with a sentence each: these must come out whole and large. */
+    private static final String[][] ORDINARY = {
+            {"de", "Kaffee", "Wiener Kaffeehaus", "Donaudampfschifffahrt", "Kaffee ist ein koffeinhaltiges Getränk aus gerösteten und gemahlenen Kaffeebohnen."},
+            {"ja", "富士山", "東京スカイツリー", "日本の鉄道", "富士山は、日本の活火山である。"},
+            {"ar", "قهوة", "تاريخ مصر", "القهوة العربية", "القهوة مشروب يحضر عن طريق نقع حبوب البن المحمصة والمطحونة."}};
     private static final int[][] FRAMES = {{1080, 1920}, {1080, 1080}, {1920, 1080}};
     /** 1 = the film; the others are a preview on a phone and on a tablet, and odd sizes between. */
     private static final float[] SCALES = {1f, 0.31f, 0.4f, 0.5625f, 0.64f, 0.83f};
@@ -55,8 +61,13 @@ public class WikiCardDrawTest {
         int drawn = 0;
         for (String[] l : LANGUAGES) for (int[] f : FRAMES) for (boolean picture : new boolean[]{true, false}) {
             String name = l[0] + "_" + f[0] + "x" + f[1] + (picture ? "_picture" : "_words");
-            List<TextOverlayItem> card = card(l[0], l[1], f, picture);
+            String title = (l[1] + l[1]).trim(), point = (l[1] + l[1] + l[1]).trim();
+            List<TextOverlayItem> card = card(l[0], title, point, f, picture);
             keep(name, whole(card, f));
+            String saidTitle = letters(card.get(card.size() - 3)), saidPoint = letters(card.get(card.size() - 2)).split("\n\n")[0];
+            Log.i(TAG, "wiki card " + name + ": title " + saidTitle.length() + " letters, first point " + saidPoint.length());
+            if (saidTitle.length() < Math.min(30, title.length())) faults.add(name + ": hardly anything left of the title: " + saidTitle);
+            if (saidPoint.length() < Math.min(40, point.length())) faults.add(name + ": hardly anything left of the point: " + saidPoint);
             assertEquals(name + ": panel, picture, title, points, credit", picture ? 5 : 4, card.size());
             for (float scale : SCALES) faults.addAll(faults(name + " x" + scale, card, f, scale));
             drawn++;
@@ -67,11 +78,41 @@ public class WikiCardDrawTest {
         assertTrue(faults.size() + " faults: " + faults, faults.isEmpty());
     }
 
+    @Test
+    public void ordinaryTitlesStayWholeAndLarge() throws Exception {
+        List<String> faults = new ArrayList<>();
+        for (String[] l : ORDINARY) for (int i = 1; i <= 3; i++) for (int[] f : FRAMES) for (boolean picture : new boolean[]{true, false}) {
+            String name = "ordinary_" + l[0] + i + "_" + f[0] + "x" + f[1] + (picture ? "_picture" : "_words");
+            List<TextOverlayItem> card = card(l[0], l[i], l[4], f, picture);
+            keep(name, whole(card, f));
+            TextOverlayItem title = card.get(card.size() - 3);
+            if (!title.getText().equals(l[i])) faults.add(name + ": the title is not whole on one line: " + title.getText());
+            float side = Math.min(f[0], f[1]) / (float) f[1], large = card.get(card.size() - 2).getSizeFraction() / side;
+            Log.i(TAG, "wiki card " + name + ": title " + title.getSizeFraction() / side + ", points " + large);
+            if (title.getSizeFraction() < 1.2f * 0.046f * side) faults.add(name + ": the title is small");
+            if (large > 0.0626f) faults.add(name + ": the points are larger than sensible");
+            for (float scale : SCALES) faults.addAll(faults(name + " x" + scale, card, f, scale));
+        }
+        for (String s : faults) Log.i(TAG, "wiki card FAULT " + s);
+        assertTrue(faults.size() + " faults: " + faults, faults.isEmpty());
+    }
+
+    /** Android's own German rules are used; where it has none the card splits the word itself. */
+    @Test
+    public void germanIsHyphenatedWhereGermanWouldBe() {
+        TextOverlayItem like = new TextOverlayItem("x", Color.WHITE, 0.5f, 0.5f, 0.05f, 0f);
+        String word = "Donaudampfschifffahrtsgesellschaft";
+        int at = Hyphens.at(word, like, 60f, 500f, Locale.GERMAN);
+        String longest = "Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz";
+        Log.i(TAG, "wiki card hyphen: " + word.substring(0, at) + "- ; for " + longest.length() + " letters: " + Hyphens.at(longest, like, 60f, 500f, Locale.GERMAN));
+        assertTrue("Do-nau-dampf-schiff-fahrts-ge-sell-schaft, not after " + at, Arrays.asList(2, 5, 10, 16, 22, 24, 28).contains(at));
+    }
+
     /** The check itself must see the faults it is for, or a pass says nothing. */
     @Test
     public void theCheckSeesATouchABulletAloneAndWordsOffTheCard() {
         int[] f = FRAMES[0];
-        List<TextOverlayItem> card = card("ja", JA, f, false);
+        List<TextOverlayItem> card = card("ja", JA, JA + JA, f, false);
         assertTrue("clean to begin with", faults("control", card, f, 1f).isEmpty());
         TextOverlayItem title = card.get(1), points = card.get(2);
         float x = title.getCenterX(), y = title.getCenterY();
@@ -80,14 +121,22 @@ public class WikiCardDrawTest {
         title.setCenter(x, 0.001f);
         assertTrue("off the card", faults("control", card, f, 1f).toString().contains("leaves the card"));
         title.setCenter(x, y);
+        float size = title.getSizeFraction();
+        title.setSizeFraction(points.getSizeFraction());
+        assertTrue("a title no larger than the points", faults("control", card, f, 1f).toString().contains("clear step"));
+        title.setSizeFraction(size);
         points.setText("\u2022\n" + points.getText().substring(2));
         assertTrue("a bullet alone", faults("control", card, f, 1f).toString().contains("bullet alone"));
     }
 
-    private List<TextOverlayItem> card(String lang, String words, int[] f, boolean picture) {
-        String point = (words + words + words).trim();
+    /** The words as read, without the line breaks and hyphens put in. */
+    private static String letters(TextOverlayItem o) {
+        return o.getText().replace("\n\n", "\0").replace("-\n", "").replace("\n", "").replace("\0", "\n\n");
+    }
+
+    private List<TextOverlayItem> card(String lang, String title, String point, int[] f, boolean picture) {
         WikiSource s = new WikiSource("card", WikiSource.CREDIT,
-                new WikiSource.Article(lang, (words + words).trim(), 123456789L, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"),
+                new WikiSource.Article(lang, title, 123456789L, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"),
                 !picture ? null : new WikiSource.Picture("A drawn test pattern", "Nobody", "CC BY 4.0", "creativecommons.org/licenses/by/4.0",
                         "commons.wikimedia.org/?curid=123456789", "picture.png"));
         return WikiCardDoor.layout(f[0], f[1]).build(s, Arrays.asList(point, point, point, point), lang.equals("ar"), "file:///panel.png",
@@ -99,6 +148,10 @@ public class WikiCardDrawTest {
         List<String> out = new ArrayList<>();
         List<RectF> before = new ArrayList<>();
         List<String> names = new ArrayList<>();
+        TextOverlayItem title = card.get(card.size() - 3), points = card.get(card.size() - 2);
+        if (points.getSizeFraction() * 1.15f > title.getSizeFraction()) {
+            out.add(what + ": the title is not a clear step larger than the points: " + title.getSizeFraction() + " / " + points.getSizeFraction());
+        }
         for (int i = 1; i < card.size(); i++) {   // 0 is the panel
             TextOverlayItem o = card.get(i);
             String role = o.getWikiSource().role;

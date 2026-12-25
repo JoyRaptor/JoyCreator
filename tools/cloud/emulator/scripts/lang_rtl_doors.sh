@@ -4,4 +4,5 @@
 python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q pillow >/dev/null 2>&1 || true
 command -v ffmpeg >/dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg >/dev/null; }
 adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
+through_intro   # a new app opens its welcome instead of the rooms
 python3 "$HERE_LIB/access.py" doors 1.0 lang=ar-XB

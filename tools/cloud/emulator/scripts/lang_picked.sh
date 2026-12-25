@@ -1,5 +1,5 @@
 # A language picked in the app is the whole app's: German picked on an English phone, then the app closed and Studio and
-# Backup opened straight away. Before 12-25 only the lobby's own screens spoke it.
+# a plain dialog opened straight away. Before 12-25 only the lobby's own screens spoke it.
 . "$HERE_LIB/lib_app.sh"
 through_intro; settle 2
 adb root >/dev/null 2>&1; sleep 3; adb wait-for-device
@@ -17,9 +17,9 @@ adb shell am force-stop $P; sleep 1
 adb shell am start -W -n $P/com.fadcam.MainActivity --es debug_language de >/dev/null; settle 8
 words lobby_german
 adb shell am force-stop $P; sleep 1
-adb shell am start -W -n $P/com.fadcam.joyfolder.studio.BackupActivity >/dev/null; settle 6
-words backup
-has "Backup speaks German after a fresh start" 'sicher\|Sicher' backup
+adb shell am start -W -n $P/com.fadcam.fadrec.ui.ProjectNamingDialogActivity >/dev/null; settle 6
+words dialog
+has "A plain dialog speaks German after a fresh start" 'Gib deinem Projekt' dialog
 adb shell am force-stop $P; sleep 1
 adb shell am start -W -n $P/com.fadcam.ui.RoomDoorActivity -e room studio-new >/dev/null; settle 12
 words studio
@@ -27,7 +27,7 @@ has "Studio speaks German after a fresh start" 'Teilen\|Löschen\|Projekt' studi
 adb shell am force-stop $P; sleep 1
 adb shell am start -W -n $P/com.fadcam.MainActivity --es debug_language en >/dev/null; settle 8
 words lobby_english_again
-adb shell am start -W -n $P/com.fadcam.joyfolder.studio.BackupActivity >/dev/null; settle 6
-words backup_english_again
-has "English again when English is picked" 'Back up\|back up\|Backup' backup_english_again
+adb shell am start -W -n $P/com.fadcam.fadrec.ui.ProjectNamingDialogActivity >/dev/null; settle 6
+words dialog_english_again
+has "English again when English is picked" 'Name your project' dialog_english_again
 exit $bad

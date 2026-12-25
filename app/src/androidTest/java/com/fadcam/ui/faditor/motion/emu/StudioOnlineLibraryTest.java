@@ -197,6 +197,7 @@ public final class StudioOnlineLibraryTest {
             shot("8-broken-font");
             assertTrue("a broken font changes nothing and the list is still there", find("Brush") != null && picked.get() == null);
             assertTrue("and the sheet itself says why", inSheet("That file isn't a font that works. Your card stays as it was."));
+            longWords(a, "19-phone-long-font");
             assertTrue(click("Brush"));
             html = wait(picked);
 
@@ -353,6 +354,9 @@ public final class StudioOnlineLibraryTest {
             await("the offer names the website", "This library is at www.example.com. Use it?");
             Thread.sleep(1000);
             shot("17-tablet-www");
+            longWords(a, "20-tablet-long-www");
+            onMain(() -> invoke(a.getSupportFragmentManager().findFragmentByTag("onlineLibrary"), "showTwin", new Class<?>[]{LibraryAddress.class}, twin));
+            Thread.sleep(500);
             assertTrue(click("Change address"));
             await("the address again", "Web address");
             type(site + "/art/?token=SECRET");
@@ -539,6 +543,51 @@ public final class StudioOnlineLibraryTest {
             }
         }
         return null;
+    }
+
+    /** Every sentence and button of the sheet twice as long, as no language makes them: whole, and inside the sheet. */
+    private static void longWords(FaditorEditorActivity a, String name) throws Exception {
+        View sheet = ((androidx.fragment.app.DialogFragment) a.getSupportFragmentManager().findFragmentByTag("onlineLibrary")).requireView();
+        List<android.widget.TextView> all = new ArrayList<>();
+        List<CharSequence> were = new ArrayList<>();
+        onMain(() -> {
+            texts(sheet, all);
+            for (android.widget.TextView t : all) {
+                were.add(t.getText());
+                t.setText(t.getText() + " " + t.getText());
+            }
+        });
+        Thread.sleep(1500);
+        shot(name);
+        StringBuilder cut = new StringBuilder();
+        onMain(() -> {
+            for (android.widget.TextView t : all) {
+                android.text.Layout l = t.getLayout();
+                int[] at = new int[2], from = new int[2];
+                t.getLocationInWindow(at);
+                sheet.getLocationInWindow(from);
+                boolean whole = l != null && l.getEllipsisCount(l.getLineCount() - 1) == 0
+                        && l.getHeight() <= t.getHeight() - t.getCompoundPaddingTop() - t.getCompoundPaddingBottom()
+                        && at[0] >= from[0] && at[0] + t.getWidth() <= from[0] + sheet.getWidth();
+                for (int i = 0; whole && i < l.getLineCount(); i++) {
+                    whole = l.getLineWidth(i) <= t.getWidth() - t.getCompoundPaddingLeft() - t.getCompoundPaddingRight() + 1;
+                }
+                if (!whole) cut.append(t.getText()).append("; ");
+            }
+            for (int i = 0; i < all.size(); i++) all.get(i).setText(were.get(i));
+        });
+        assertTrue("there were words to look at", all.size() > 2);
+        assertEquals("nothing is cut off", "", cut.toString());
+        Thread.sleep(500);
+    }
+
+    /** Its sentences and two-word buttons; not the kinds, which can be pushed sideways, nor the person's own file names. */
+    private static void texts(View v, List<android.widget.TextView> into) {
+        if (v instanceof android.widget.HorizontalScrollView) return;
+        if (v instanceof android.widget.TextView) {
+            String s = ((android.widget.TextView) v).getText().toString();
+            if (v.isShown() && s.contains(" ") && !s.equals("Broken font")) into.add((android.widget.TextView) v);
+        } else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) texts(((ViewGroup) v).getChildAt(i), into);
     }
 
     /** In the sheet's own window: words on the editor behind it are not seen. */

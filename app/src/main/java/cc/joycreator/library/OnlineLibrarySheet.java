@@ -374,7 +374,26 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
 
     @NonNull
     private static LinearLayout row(@NonNull Context c) {
-        LinearLayout l = new LinearLayout(c);
+        LinearLayout l = new LinearLayout(c) {
+            /** Under each other when a long language or big letters leave no room beside each other. */
+            @Override
+            protected void onMeasure(int wSpec, int hSpec) {
+                int wide = 0, any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                for (int i = 0; i < getChildCount(); i++) {
+                    View v = getChildAt(i);
+                    v.measure(any, any);
+                    wide += v.getMeasuredWidth() + ((LayoutParams) v.getLayoutParams()).getMarginStart();
+                }
+                int way = wide > MeasureSpec.getSize(wSpec) ? VERTICAL : HORIZONTAL;
+                if (way != getOrientation()) {
+                    for (int i = 1; i < getChildCount(); i++) {
+                        ((LayoutParams) getChildAt(i).getLayoutParams()).topMargin = way == VERTICAL ? SheetKit.dp(getContext(), 8) : 0;
+                    }
+                    setOrientation(way);
+                }
+                super.onMeasure(wSpec, hSpec);
+            }
+        };
         l.setGravity(Gravity.END);
         return l;
     }
@@ -389,7 +408,8 @@ public final class OnlineLibrarySheet extends BottomSheetDialogFragment {
 
     @NonNull
     private static View pill(@NonNull Context c, int words, boolean primary, @NonNull Runnable does) {
-        View b = SheetKit.pillButton(c, c.getString(words), primary, v -> does.run());
+        TextView b = SheetKit.pillButton(c, c.getString(words), primary, v -> does.run());
+        b.setSingleLine(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMarginStart(SheetKit.dp(c, 8));
         b.setLayoutParams(lp);

@@ -135,7 +135,8 @@ public class AvatarSendToStudioTest {
             Emu.sleep(1500);
             Emu.tapText("I already have one", 8000);
             Emu.sleep(2500);
-            Emu.find("Use this folder", 60_000);   // a busy emulator shows the picker's own splash for a long while (12-24)
+            Emu.find("JoyTest", 60_000);   // a busy emulator is long at the picker's splash, and lists the folders after its button (12-24)
+            Emu.sleep(1500);
             shot(out, "0-picker", log);
             // the picker opens JoyTest; until it has, "Use this folder" is greyed out (the top of storage cannot be chosen) and
             // the top's "Can't use this folder" card shows. Taps from inside a test did not open it on the emulator, so each

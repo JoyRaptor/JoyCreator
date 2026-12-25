@@ -1613,6 +1613,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                     StrokeReplay.play(canvas, samples, canvas.frameStats, onDown = {
                         spec.editableLines?.let { canvas.editableLines = it }
                         brushMismatch = BenchBrushInHand.mismatch(wanted, canvas.preset)
+                        Log.i(TAG, "pen down: $case")   // the kill walk ends the app in the middle of this stroke
                     }, onUp = {
                         if (spec.fullTail) { terminal = true; ui.removeCallbacks(timeout); refusals.close(); waitForFullTail(preset, case, run, samples.size) }
                         else ui.postDelayed({ if (!terminal) guarded {

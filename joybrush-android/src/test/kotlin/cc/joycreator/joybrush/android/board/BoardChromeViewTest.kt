@@ -63,7 +63,7 @@ class BoardChromeViewTest {
 
     /** A pinch or a two-finger Undo that starts on a board's button moves the page, and presses nothing. */
     @Test fun aSecondFingerHandsTheGestureToThePageAndPressesNothing() {
-        val state = input().copy(selected = true); val heard = Heard(); val view = shown(state, heard)
+        val state = input().copy(selected = true, locked = false); val heard = Heard(); val view = shown(state, heard)
         val at = Chrome.layout(state).controls.first { it.id == "export" }.visual.let { it.cx to it.cy }
         val finger = MotionEvent.TOOL_TYPE_FINGER
         fingers(view, MotionEvent.ACTION_DOWN, finger, at)
@@ -78,7 +78,7 @@ class BoardChromeViewTest {
 
     /** A palm landing while the pen drags a board's handle is not a second finger: the pen's drag goes on. */
     @Test fun aPalmLandingDoesNotCancelThePensHandleDrag() {
-        val state = input().copy(selected = true); val heard = Heard(); val view = shown(state, heard)
+        val state = input().copy(selected = true, locked = false); val heard = Heard(); val view = shown(state, heard)
         val at = Chrome.layout(state).controls.first { it.id == "handle-4" }.visual.let { it.cx to it.cy }
         val pen = MotionEvent.TOOL_TYPE_STYLUS
         val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT

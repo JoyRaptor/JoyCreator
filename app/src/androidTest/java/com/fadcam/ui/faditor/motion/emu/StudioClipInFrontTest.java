@@ -23,6 +23,7 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.model.Transition;
+import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
 
 import org.junit.Test;
@@ -69,6 +70,38 @@ public final class StudioClipInFrontTest {
     @Test public void anotherDraggedThere() throws Exception {
         on("reorder", new String[]{RED, GREY, BLUE}, () -> inFront(RED, BLUE,
                 () -> ((EditorTimelineView.OnSegmentActionListener) field(t, "listener")).onSegmentReordered(2, 0)));
+    }
+
+    /** Joybot, or another screen, puts a clip in front: the film in the player is the new one, and Undo brings the old one back. */
+    @Test public void aVideoPutInFrontElsewhere() throws Exception {
+        on("elsewhere", new String[]{RED, BLUE}, () -> inFront(RED, GREY, () -> {
+            try {
+                ProjectStorage s = (ProjectStorage) field(a, "projectStorage");
+                FaditorProject other = s.fromJson(s.toJson((FaditorProject) field(a, "project")));
+                other.getTimeline().addClip(0, clip(GREY));
+                boolean taken = ((com.fadcam.ui.faditor.ai.AIChatState.LiveEditor) field(a, "joybotLive")).adopt(s.toJson(other), "Add a clip", "test");
+                check("the change is taken in", taken, "refused");
+            } catch (Exception e) { throw new AssertionError(e); }
+        }));
+    }
+
+    /** The editor's own save, while it asks whether someone else changed the file. */
+    @Test public void itsOwnSaveIsNotSomeoneElses() throws Exception {
+        name = "own-save";
+        p = new FaditorProject("TEST-front-" + name);
+        p.getTimeline().addClip(clip(RED));
+        ProjectStorage s = new ProjectStorage(MotionEmu.ins().getTargetContext());
+        s.save(p);
+        int took = 0, asked = 0;
+        for (int i = 0; i < 300; i++) {
+            p.setName("TEST-front-" + (i % 2 == 0 ? "own-save" : "own-save-longer"));
+            s.saveAsync(p);
+            for (long end = android.os.SystemClock.uptimeMillis() + 12; android.os.SystemClock.uptimeMillis() < end; asked++) {
+                if (s.changedOutside(p.getId())) took++;
+            }
+        }
+        check("none of its saves is taken for someone else's", took == 0, took + " of " + asked);
+        assertTrue(name + ": " + wrong, wrong.isEmpty());
     }
 
     /** The same clip picked again, and a cut: the first half is the clip that is shown already. */

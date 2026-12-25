@@ -29,6 +29,14 @@ def face():
     j.size_now = j.size()       # a card over another app keeps that app's way up
 
 
+def behind():
+    """Something that turns with the phone, behind a card: over the launcher, which stays upright, a card is never seen sideways."""
+    if SIDE:
+        sh("am start -a android.settings.SETTINGS")
+        time.sleep(3)
+        face()
+
+
 def shots(name):
     face()
     return plain(name)
@@ -67,6 +75,7 @@ def reach(what, *words):
     face()
     w, hh = j.size_now
     for i in range(9):
+        w, hh = j.size_now = j.size()
         ns = m.ui()
         for x in words:
             n = find(x.strip("="), ns, x[0] == "=")
@@ -150,6 +159,7 @@ def share():
     for i in range(12):
         h.photo("/tmp/smallshare/A holiday picture with a long name %02d.jpg" % i, i + 20)
     h.push("/tmp/smallshare")
+    behind()
     h.share(13, "Gone from the app.jpg")
     h.sees(r"[Ss]aved in|Couldn't save", 60)
     shots("shared in")
@@ -161,6 +171,7 @@ def share():
 def rest():
     for name, act in (("space", "SpaceActivity"), ("backup", "BackupActivity"), ("folder", "JoyFolderSetupActivity")):
         m.shut()
+        behind()
         sh("am start -n %s/com.fadcam.joyfolder.studio.%s" % (j.PKG, act))
         time.sleep(6)
         a.pages(name, 3)

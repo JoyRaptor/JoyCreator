@@ -125,6 +125,7 @@ STUDIO_SUITES="$STUDIO_SUITES torchbeat" # FREE-1: our torch: its patterns, the 
 STUDIO_SUITES="$STUDIO_SUITES scanread" # FREE-1: our scanner: every kind of code, turned every way, links, what is kept (own line)
 STUDIO_SUITES="$STUDIO_SUITES filmrule" # FREE-1: whether a recorder has the camera, asked by the scanner and the torch (own line)
 STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home, limits, redirects, one try (SafeFetchTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

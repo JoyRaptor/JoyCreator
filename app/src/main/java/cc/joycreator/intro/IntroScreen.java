@@ -75,7 +75,9 @@ public final class IntroScreen extends AppCompatActivity {
         pages.setOffscreenPageLimit(1);
         // One page dissolves into the other where it stands; only its words travel a little.
         pages.setPageTransformer((page, at) -> {
-            page.setAlpha(Math.max(0, 1 - Math.abs(at) * 1.6f));
+            float seen = Math.max(0, 1 - Math.abs(at) * 1.6f);
+            page.setAlpha(seen);
+            page.setVisibility(seen > 0 ? View.VISIBLE : View.INVISIBLE);     // unseen, it would still take taps meant for the other
             page.setTranslationX(-at * page.getWidth() * 0.7f);
         });
         root.addView(pages, new FrameLayout.LayoutParams(-1, -1));

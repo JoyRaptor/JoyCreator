@@ -3657,6 +3657,7 @@ public class AIToolExecutor {
             sb.append("[").append(w.startMs).append("-").append(w.endMs).append("] ")
                     .append(w.text);
             if (w.struck) sb.append(" [CUT]");
+            if (w.bold) sb.append(" [BOLD]");
             sb.append("\n");
         }
         return sb.toString();
@@ -3766,7 +3767,7 @@ public class AIToolExecutor {
     }
 
     private static String normalizeToken(@NonNull String s) {
-        return s.toLowerCase(java.util.Locale.US).replaceAll("[^a-z0-9]", "");
+        return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
     }
 
     /**

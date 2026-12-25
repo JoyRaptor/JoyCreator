@@ -177,6 +177,64 @@ public class MusicScapeEdgeTest extends EdgeChecks {
         assertTrue(log.toString(), fails == 0);
     }
 
+    /** A look renamed in the Library while the app has it, a damaged look and a full phone: MusicScapeKeptTest runs it. */
+    void kept() throws Exception {
+        out = Emu.dir("musicscape-kept");
+        AvatarSendToStudioTest.chooseFolder(app, out, log);
+        half();
+        cold();
+        String text = file("test-edge-kept", "TEST edge kept", "TEST edge before");
+        String rel = put("TEST edge kept.vis.json", text);
+        String cut = put("TEST edge half.vis.json", text.substring(0, text.length() / 2));
+        List<java.io.File> fillers = new java.util.ArrayList<>();
+        step("a damaged look", () -> {
+            VisLabActivity a = open(VisLabActivity.class, new Intent().putExtra(VisLabActivity.EXTRA_LOOK_FILE, rel));
+            check(OddArtFullPhoneTest.told(a, "\u201cTEST edge half\u201d could not be read", 240_000), "a look of which only part arrived is named, not left out without a word");
+            shot("1-damaged");
+            loaded();
+            check(read(cut).equals(text.substring(0, text.length() / 2)), "and its file stays as it is");
+        });
+        step("renamed in the Library", () -> {
+            VisLabActivity a = (VisLabActivity) ui(MusicScapeEdgeTest::current);
+            edit(a, "TEST edge first");
+            on(s -> { s.flush(); return null; });
+            folderDone();
+            String now = RoomsKeptTest.renamed(app, rel, "TEST edge moved.vis");
+            edit(a, "TEST edge second");
+            on(s -> { s.flush(); return null; });
+            folderDone();
+            check(files("TEST edge kept", ".vis.json").isEmpty(), "changed again: the old name does not come back (" + files("TEST edge", ".vis.json") + ")");
+            check(read(now).contains("TEST edge second"), "the change is in the file with the new name");
+            check(listed("TEST edge second") == 1, "and it is one look on the list");
+        });
+        step("a full phone", () -> {
+            VisLabActivity a = (VisLabActivity) ui(MusicScapeEdgeTest::current);
+            byte[] noise = new byte[7 << 20];             // (more than the room that is left)
+            new java.util.Random(5).nextBytes(noise);
+            String big = android.util.Base64.encodeToString(noise, android.util.Base64.NO_WRAP);
+            try {
+                OddArtFullPhoneTest.fill(app, fillers);
+                OddArtFullPhoneTest.fillFolder(log);
+                ui(() -> { a.scene().json().addProperty("TESTnoise", big); return null; });
+                edit(a, "TEST edge full");
+                check(OddArtFullPhoneTest.told(a, "Your phone is full, so your last changes to a look are not saved yet", 90_000), "a full phone is said, not only that it did not work");
+                shot("2-full");
+                check(onDisk("TEST edge second") == 1, "the look as last saved is still whole");
+                int half = 0;
+                for (com.fadcam.joyfolder.JoyFs.Entry e : folder().fs.list(looksDir())) if (e.name.endsWith(".joytmp") || e.name.endsWith(".joyold")) half++;
+                check(half == 0, "and no half file is left (" + half + ")");
+            } finally {
+                for (java.io.File f : fillers) f.delete();
+                OddArtFullPhoneTest.folderRoomAgain();
+            }
+            check(until(150_000, () -> { try { return onDisk("TEST edge full") == 1; } catch (Exception e) { return false; } }), "room again: it is saved by itself");
+            ui(() -> { a.scene().json().remove("TESTnoise"); return null; });
+        });
+        folder().trash(cut, System.currentTimeMillis());
+        clean();
+        assertTrue(log.toString(), fails == 0);
+    }
+
     /** A built-in look the person has a copy of: MusicScapeCopyEdgeTest runs it (a class has 15 minutes on the emulator). */
     void copies() throws Exception {
         out = Emu.dir("musicscape-copies");

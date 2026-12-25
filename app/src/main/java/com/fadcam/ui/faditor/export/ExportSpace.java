@@ -20,7 +20,7 @@ final class ExportSpace {
     /** A single picture, or a clip too short to measure. */
     static final long FLOOR_BYTES = 24L * 1024 * 1024;
 
-    private static final long AUDIO_BPS = 320_000L;
+    static final long AUDIO_BPS = 320_000L;
 
     /** Bits per second assumed for the picture at each quality; HIGH leaves the encoder on its default. */
     static long videoBitsPerSecond(String qualityName) {

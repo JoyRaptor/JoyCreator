@@ -11,7 +11,7 @@ import com.fadcam.data.VideoIndexRepository;
 import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -33,7 +33,7 @@ final class CaptureReader {
     @NonNull
     static List<LibraryItem> read(@NonNull Context c, boolean folderWasRead) {
         List<LibraryItem> out = new ArrayList<>();
-        List<VideoItem> vids;
+        List<TakeFile> vids;
         try {
             vids = VideoIndexRepository.getInstance(c).getVideos(SharedPreferencesManager.getInstance(c));
         } catch (Exception e) {
@@ -43,8 +43,8 @@ final class CaptureReader {
         if (vids == null) return out;
         Uri tree = folderWasRead ? JoyFolderHome.treeUri(c) : null;
         SafJoyFs folder = tree == null ? null : new SafJoyFs(c, tree);   // no I/O: only relOf is used
-        for (VideoItem v : vids) {
-            if (v == null || v.uri == null || v.isSkeleton || v.isTemporary) continue;
+        for (TakeFile v : vids) {
+            if (v == null || v.uri == null || v.isSkeleton) continue;
             if (folder != null && folder.relOf(v.uri) != null) continue;
             out.add(toItem(v));
         }
@@ -52,9 +52,9 @@ final class CaptureReader {
     }
 
     @NonNull
-    private static LibraryItem toItem(@NonNull VideoItem v) {
-        boolean image = v.mediaType == VideoItem.MediaType.IMAGE;
-        LibraryKind kind = v.category == VideoItem.Category.FADITOR ? LibraryKind.EXPORTS
+    private static LibraryItem toItem(@NonNull TakeFile v) {
+        boolean image = v.mediaType == TakeFile.MediaType.IMAGE;
+        LibraryKind kind = v.category == TakeFile.Category.FADITOR ? LibraryKind.EXPORTS
                 : image ? LibraryKind.PHOTOS : LibraryKind.RECORDINGS;
         String file = v.displayName == null ? "" : v.displayName;
         LibraryItem it = new LibraryItem("media:" + v.uri, kind, FileKind.baseOf(file),

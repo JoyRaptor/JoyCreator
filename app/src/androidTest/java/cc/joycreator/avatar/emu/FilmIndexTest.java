@@ -15,7 +15,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.data.VideoIndexRepository;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.android.JoyFolderHome;
-import com.fadcam.ui.VideoItem;
+import cc.joycreator.takes.TakeFile;
 
 import org.junit.After;
 import org.junit.Before;
@@ -133,7 +133,7 @@ public class FilmIndexTest {
         put(cam, "Camera TEST 9.mp4", 90);                  // comes
         put(cam, "Camera TEST 1.mp4", 50);                  // changes
         assertTrue(new File(cam, "Camera TEST 2.mp4").delete());     // goes
-        List<VideoItem> now = mine();                       // nobody told the index: it sees for itself
+        List<TakeFile> now = mine();                       // nobody told the index: it sees for itself
         assertEquals(5, now.size());
         assertEquals("Camera TEST 9.mp4", now.get(0).displayName);
         assertEquals("a length once measured is kept", 4000, index.getCachedDuration(first));
@@ -211,22 +211,22 @@ public class FilmIndexTest {
         dir.delete();
     }
 
-    private List<VideoItem> mine() {
-        List<VideoItem> l = new ArrayList<>();
-        for (VideoItem v : index.getVideos(prefs)) if (v.displayName.contains("TEST")) l.add(v);
+    private List<TakeFile> mine() {
+        List<TakeFile> l = new ArrayList<>();
+        for (TakeFile v : index.getVideos(prefs)) if (v.displayName.contains("TEST")) l.add(v);
         return l;
     }
 
     // ---- the record
 
-    private void note(String where, List<VideoItem> all) {
+    private void note(String where, List<TakeFile> all) {
         List<String> lines = new ArrayList<>();
-        for (VideoItem v : all) {
+        for (TakeFile v : all) {
             String at = Uri.decode(v.uri.toString());
             boolean own = at.startsWith("file:");
             at = at.replaceFirst(own ? "^file://.*?/files/" : "^content://.*/document/[^/]*?:JoyTest/?", own ? "own: " : "picked: ");
-            String what = v.category == VideoItem.Category.CAMERA ? " " + v.cameraSubtype : v.category == VideoItem.Category.SHOT ? " " + v.shotSubtype
-                    : v.category == VideoItem.Category.FADITOR ? " " + v.faditorSubtype : "";
+            String what = v.category == TakeFile.Category.CAMERA ? " " + v.cameraSubtype : v.category == TakeFile.Category.SHOT ? " " + v.shotSubtype
+                    : v.category == TakeFile.Category.FADITOR ? " " + v.faditorSubtype : "";
             lines.add(at + " = " + v.category + what + " " + v.mediaType + ", " + v.size + (own ? ", " + v.lastModified : ""));
         }
         Collections.sort(lines);

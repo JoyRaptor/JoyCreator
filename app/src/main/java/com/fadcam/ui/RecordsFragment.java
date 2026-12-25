@@ -79,7 +79,7 @@ import com.fadcam.service.RecordsDeletionSessionStore;
 import com.fadcam.service.BatchOperationSessionSnapshot;
 import com.fadcam.service.BatchOperationSessionStore;
 import com.fadcam.service.BatchOperationConstants;
-// Import the new VideoItem class
+// Import the new TakeFile class
 // Ensure adapter import is correct
 import com.fadcam.utils.TrashManager; // <<< ADD IMPORT FOR TrashManager
 import com.google.android.material.appbar.MaterialToolbar;
@@ -133,6 +133,8 @@ import android.util.SparseArray;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 
+import cc.joycreator.takes.TakeFile;
+
 public class RecordsFragment extends BaseFragment implements
         RecordsAdapter.OnVideoClickListener,
         RecordsAdapter.OnVideoLongClickListener,
@@ -182,9 +184,9 @@ public class RecordsFragment extends BaseFragment implements
                 FLog.d(TAG, "Showing skeleton loading with " + estimatedCount + " items");
 
                 // Create skeleton items
-                List<VideoItem> skeletonItems = new ArrayList<>();
+                List<TakeFile> skeletonItems = new ArrayList<>();
                 for (int i = 0; i < estimatedCount; i++) {
-                    skeletonItems.add(VideoItem.createSkeleton());
+                    skeletonItems.add(TakeFile.standIn());
                 }
 
                 // -----------
@@ -220,7 +222,7 @@ public class RecordsFragment extends BaseFragment implements
     /**
      * Replaces skeleton items with actual video data in one smooth transition
      */
-    private void replaceSkeletonsWithData(List<VideoItem> actualItems) {
+    private void replaceSkeletonsWithData(List<TakeFile> actualItems) {
         if (getActivity() != null) {
             getActivity().runOnUiThread(() -> {
                 if (!isAdded())
@@ -316,7 +318,7 @@ public class RecordsFragment extends BaseFragment implements
      * Gets primary video files without progressive callbacks for silent background
      * loading
      */
-    private List<VideoItem> getPrimaryVideoFiles() {
+    private List<TakeFile> getPrimaryVideoFiles() {
         String safUriString = sharedPreferencesManager.getCustomStorageUri();
 
         if (safUriString != null) {
@@ -353,8 +355,8 @@ public class RecordsFragment extends BaseFragment implements
 
     private View applockOverlay;
 
-    // Use VideoItem and store Uris for selection
-    private List<VideoItem> videoItems = new ArrayList<>();
+    // Use TakeFile and store Uris for selection
+    private List<TakeFile> videoItems = new ArrayList<>();
     private List<Uri> selectedVideosUris = new ArrayList<>();
 
     private ExecutorService executorService = Executors.newSingleThreadExecutor();
@@ -416,10 +418,10 @@ public class RecordsFragment extends BaseFragment implements
     private TextView btnActionBatchSave;
     private TextView btnActionBatchFaditor;
     private TextView btnActionBatchDelete;
-    private VideoItem.Category activeFilter = VideoItem.Category.ALL;
-    private VideoItem.CameraSubtype activeCameraSubtype = VideoItem.CameraSubtype.ALL;
-    private VideoItem.FaditorSubtype activeFaditorSubtype = VideoItem.FaditorSubtype.ALL;
-    private VideoItem.ShotSubtype activeShotSubtype = VideoItem.ShotSubtype.ALL;
+    private TakeFile.Category activeFilter = TakeFile.Category.ALL;
+    private TakeFile.CameraSubtype activeCameraSubtype = TakeFile.CameraSubtype.ALL;
+    private TakeFile.FaditorSubtype activeFaditorSubtype = TakeFile.FaditorSubtype.ALL;
+    private TakeFile.ShotSubtype activeShotSubtype = TakeFile.ShotSubtype.ALL;
     private String activeMiniAppsSubtype = null; // null=ALL, "QR"=QRScanner
     private ActivityResultLauncher<Uri> customExportTreePickerLauncher;
     private List<Uri> pendingCustomExportUris = new ArrayList<>();
@@ -463,7 +465,7 @@ public class RecordsFragment extends BaseFragment implements
 
     // --- NEW: Implement onMoveToTrashRequested from RecordActionListener ---
     @Override
-    public void onMoveToTrashRequested(VideoItem videoItem) {
+    public void onMoveToTrashRequested(TakeFile videoItem) {
         if (videoItem == null || videoItem.uri == null) {
             FLog.e(TAG, "onMoveToTrashRequested: Received null videoItem or URI.");
             if (getContext() != null) {
@@ -1455,7 +1457,7 @@ public class RecordsFragment extends BaseFragment implements
                                 if (videoItems.get(i).uri.equals(originalTempSafUri)) {
                                     videoItems.remove(i);
                                     foundAndRemoved = true;
-                                    FLog.d(TAG, "Removed temporary SAF VideoItem: " + originalTempSafUri);
+                                    FLog.d(TAG, "Removed temporary SAF Take: " + originalTempSafUri);
                                     break;
                                 }
                             }
@@ -1470,7 +1472,7 @@ public class RecordsFragment extends BaseFragment implements
                                 Uri finalUri = Uri.parse(finalUriString);
                                 DocumentFile finalDocFile = DocumentFile.fromSingleUri(context, finalUri);
                                 if (finalDocFile != null && finalDocFile.exists()) {
-                                    VideoItem newItem = new VideoItem(
+                                    TakeFile newItem = new TakeFile(
                                             finalUri,
                                             finalDocFile.getName(),
                                             finalDocFile.length(),
@@ -1478,7 +1480,7 @@ public class RecordsFragment extends BaseFragment implements
                                     newItem.isNew = true;
                                     videoItems.add(0, newItem); // Add to top, assuming latest
                                     allLoadedItems.add(0, newItem);
-                                    FLog.d(TAG, "Added final SAF VideoItem: " + finalUriString);
+                                    FLog.d(TAG, "Added final SAF Take: " + finalUriString);
                                 } else {
                                     FLog.w(TAG, "Final SAF DocumentFile does not exist or is null: " + finalUriString);
                                 }
@@ -1776,7 +1778,7 @@ public class RecordsFragment extends BaseFragment implements
                 boolean willSelectAll = selectedUris.size() != videoItems.size() || videoItems.isEmpty();
                 if (willSelectAll) {
                     selectedUris.clear();
-                    for (VideoItem item : videoItems) {
+                    for (TakeFile item : videoItems) {
                         if (item != null && item.uri != null)
                             selectedUris.add(item.uri);
                     }
@@ -1897,13 +1899,13 @@ public class RecordsFragment extends BaseFragment implements
                 deltaExecutor.submit(() -> {
                     try {
                         // Phase 1: Quick DB read (sub-50ms) — no skeleton needed
-                        List<VideoItem> dbItems = repo.getVideos(sharedPreferencesManager);
-                        List<VideoItem> normalized = normalizeVideoCategories(dbItems);
+                        List<TakeFile> dbItems = repo.getVideos(sharedPreferencesManager);
+                        List<TakeFile> normalized = normalizeVideoCategories(dbItems);
                         sortItems(normalized, currentSortOption);
 
                         // Phase 2: Delta scan for freshness (picks up new/deleted files)
-                        List<VideoItem> deltaItems = repo.deltaScan(sharedPreferencesManager);
-                        List<VideoItem> deltaNormalized = normalizeVideoCategories(deltaItems);
+                        List<TakeFile> deltaItems = repo.deltaScan(sharedPreferencesManager);
+                        List<TakeFile> deltaNormalized = normalizeVideoCategories(deltaItems);
                         sortItems(deltaNormalized, currentSortOption);
                         totalItems = deltaNormalized.size();
 
@@ -2297,14 +2299,14 @@ public class RecordsFragment extends BaseFragment implements
             }
             // Check if all items in the month are already selected
             boolean allSelected = true;
-            for (VideoItem item : items) {
+            for (TakeFile item : items) {
                 if (!selectedUris.contains(item.uri)) {
                     allSelected = false;
                     break;
                 }
             }
             // Toggle: if all selected → deselect all; otherwise → select all
-            for (VideoItem item : items) {
+            for (TakeFile item : items) {
                 if (allSelected) {
                     selectedUris.remove(item.uri);
                 } else {
@@ -2513,7 +2515,7 @@ public class RecordsFragment extends BaseFragment implements
     private boolean isLoadingMore = false;
     private boolean hasMoreItems = true;
     private int currentPage = 0;
-    private final List<VideoItem> allLoadedItems = new ArrayList<>();
+    private final List<TakeFile> allLoadedItems = new ArrayList<>();
     private final SparseArray<String> videoItemPositionCache = new SparseArray<>();
     private DebouncedRunnable loadMoreDebouncer;
 
@@ -2526,49 +2528,49 @@ public class RecordsFragment extends BaseFragment implements
     @Nullable
     private RealtimeMediaInvalidationCoordinator invalidationCoordinator;
     private int totalItems = 0; // Track the total number of items
-    private final List<VideoItem> cachedInternalItems = new ArrayList<>(); // Cache internal items
-    private final List<VideoItem> cachedSafItems = new ArrayList<>(); // Cache SAF items
-    private final List<VideoItem> cachedTempItems = new ArrayList<>(); // Cache temp items
+    private final List<TakeFile> cachedInternalItems = new ArrayList<>(); // Cache internal items
+    private final List<TakeFile> cachedSafItems = new ArrayList<>(); // Cache SAF items
+    private final List<TakeFile> cachedTempItems = new ArrayList<>(); // Cache temp items
 
     private static final class SafCandidate {
         final DocumentFile file;
-        final VideoItem.Category category;
-        final VideoItem.ShotSubtype shotSubtype;
-        final VideoItem.CameraSubtype cameraSubtype;
-        final VideoItem.FaditorSubtype faditorSubtype;
+        final TakeFile.Category category;
+        final TakeFile.ShotSubtype shotSubtype;
+        final TakeFile.CameraSubtype cameraSubtype;
+        final TakeFile.FaditorSubtype faditorSubtype;
 
-        SafCandidate(@NonNull DocumentFile file, @NonNull VideoItem.Category category) {
+        SafCandidate(@NonNull DocumentFile file, @NonNull TakeFile.Category category) {
             this(
                     file,
                     category,
-                    VideoItem.ShotSubtype.UNKNOWN,
-                    VideoItem.CameraSubtype.UNKNOWN,
-                    VideoItem.FaditorSubtype.UNKNOWN);
+                    TakeFile.ShotSubtype.UNKNOWN,
+                    TakeFile.CameraSubtype.UNKNOWN,
+                    TakeFile.FaditorSubtype.UNKNOWN);
         }
 
         SafCandidate(
                 @NonNull DocumentFile file,
-                @NonNull VideoItem.Category category,
-                @NonNull VideoItem.ShotSubtype shotSubtype
+                @NonNull TakeFile.Category category,
+                @NonNull TakeFile.ShotSubtype shotSubtype
         ) {
-            this(file, category, shotSubtype, VideoItem.CameraSubtype.UNKNOWN, VideoItem.FaditorSubtype.UNKNOWN);
+            this(file, category, shotSubtype, TakeFile.CameraSubtype.UNKNOWN, TakeFile.FaditorSubtype.UNKNOWN);
         }
 
         SafCandidate(
                 @NonNull DocumentFile file,
-                @NonNull VideoItem.Category category,
-                @NonNull VideoItem.ShotSubtype shotSubtype,
-                @NonNull VideoItem.CameraSubtype cameraSubtype
+                @NonNull TakeFile.Category category,
+                @NonNull TakeFile.ShotSubtype shotSubtype,
+                @NonNull TakeFile.CameraSubtype cameraSubtype
         ) {
-            this(file, category, shotSubtype, cameraSubtype, VideoItem.FaditorSubtype.UNKNOWN);
+            this(file, category, shotSubtype, cameraSubtype, TakeFile.FaditorSubtype.UNKNOWN);
         }
 
         SafCandidate(
                 @NonNull DocumentFile file,
-                @NonNull VideoItem.Category category,
-                @NonNull VideoItem.ShotSubtype shotSubtype,
-                @NonNull VideoItem.CameraSubtype cameraSubtype,
-                @NonNull VideoItem.FaditorSubtype faditorSubtype
+                @NonNull TakeFile.Category category,
+                @NonNull TakeFile.ShotSubtype shotSubtype,
+                @NonNull TakeFile.CameraSubtype cameraSubtype,
+                @NonNull TakeFile.FaditorSubtype faditorSubtype
         ) {
             this.file = file;
             this.category = category;
@@ -2581,16 +2583,16 @@ public class RecordsFragment extends BaseFragment implements
     // --- Listing Helpers ---
 
     // Helper to combine lists, avoiding duplicates
-    private List<VideoItem> combineVideoLists(List<VideoItem> primary, List<VideoItem> temp) {
-        List<VideoItem> combined = new ArrayList<>();
+    private List<TakeFile> combineVideoLists(List<TakeFile> primary, List<TakeFile> temp) {
+        List<TakeFile> combined = new ArrayList<>();
         java.util.Set<Uri> existingUris = new java.util.HashSet<>();
 
-        for (VideoItem item : primary) {
+        for (TakeFile item : primary) {
             if (item != null && item.uri != null && existingUris.add(item.uri)) {
                 combined.add(item);
             }
         }
-        for (VideoItem item : temp) {
+        for (TakeFile item : temp) {
             if (item != null && item.uri != null && existingUris.add(item.uri)) {
                 combined.add(item);
             }
@@ -2598,9 +2600,9 @@ public class RecordsFragment extends BaseFragment implements
         return combined;
     }
 
-    private List<VideoItem> getInternalRecordsList() {
+    private List<TakeFile> getInternalRecordsList() {
         FLog.d(TAG, "LOG_GET_INTERNAL: getInternalRecordsList START.");
-        List<VideoItem> items = new ArrayList<>();
+        List<TakeFile> items = new ArrayList<>();
         File recordsDir = getContext() != null ? getContext().getExternalFilesDir(null) : null;
         if (recordsDir == null) {
             FLog.e(TAG, "LOG_GET_INTERNAL: Could not get ExternalFilesDir for internal storage.");
@@ -2613,20 +2615,20 @@ public class RecordsFragment extends BaseFragment implements
         return items;
     }
 
-    private void scanInternalBase(List<VideoItem> items, File baseDir) {
+    private void scanInternalBase(List<TakeFile> items, File baseDir) {
         if (!baseDir.exists() || !baseDir.isDirectory()) {
             FLog.i(TAG, "LOG_GET_INTERNAL: Base directory does not exist yet: " + baseDir.getAbsolutePath());
             return;
         }
 
         // Preferred folder-based categorization.
-        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_CAMERA), VideoItem.Category.CAMERA);
+        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_CAMERA), TakeFile.Category.CAMERA);
         // Legacy dual root folder support (mapped under CAMERA category)
-        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_DUAL), VideoItem.Category.CAMERA);
-        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_SCREEN), VideoItem.Category.SCREEN);
-        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_FADITOR), VideoItem.Category.FADITOR);
-        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_STREAM), VideoItem.Category.STREAM);
-        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_SHOT), VideoItem.Category.SHOT);
+        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_DUAL), TakeFile.Category.CAMERA);
+        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_SCREEN), TakeFile.Category.SCREEN);
+        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_FADITOR), TakeFile.Category.FADITOR);
+        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_STREAM), TakeFile.Category.STREAM);
+        scanCategoryDirectoryInternal(items, new File(baseDir, Constants.RECORDING_SUBDIR_SHOT), TakeFile.Category.SHOT);
 
         // Backward compatibility: include legacy root-level files under FadCam.
         scanLegacyRootInternal(items, baseDir);
@@ -2635,20 +2637,20 @@ public class RecordsFragment extends BaseFragment implements
     /**
      * Helper method to scan a directory for video files.
      */
-    private void scanCategoryDirectoryInternal(List<VideoItem> out, File directory, VideoItem.Category category) {
+    private void scanCategoryDirectoryInternal(List<TakeFile> out, File directory, TakeFile.Category category) {
         FLog.d(TAG, "LOG_GET_INTERNAL: Checking category dir: " + directory.getAbsolutePath() + " (" + category + ")");
         if (!directory.exists() || !directory.isDirectory()) {
             return;
         }
-        if (category == VideoItem.Category.SHOT) {
+        if (category == TakeFile.Category.SHOT) {
             scanShotDirectoryInternal(out, directory);
             return;
         }
-        if (category == VideoItem.Category.CAMERA) {
+        if (category == TakeFile.Category.CAMERA) {
             scanCameraDirectoryInternal(out, directory);
             return;
         }
-        if (category == VideoItem.Category.FADITOR) {
+        if (category == TakeFile.Category.FADITOR) {
             scanFaditorDirectoryInternal(out, directory);
             return;
         }
@@ -2656,42 +2658,42 @@ public class RecordsFragment extends BaseFragment implements
         if (files == null) return;
         for (File file : files) {
             if (!file.isFile()) continue;
-            VideoItem item = buildVideoItemFromInternalFile(
+            TakeFile item = buildVideoItemFromInternalFile(
                     file,
                     category,
-                    VideoItem.ShotSubtype.UNKNOWN,
-                    VideoItem.CameraSubtype.UNKNOWN,
-                    VideoItem.FaditorSubtype.UNKNOWN);
+                    TakeFile.ShotSubtype.UNKNOWN,
+                    TakeFile.CameraSubtype.UNKNOWN,
+                    TakeFile.FaditorSubtype.UNKNOWN);
             if (item != null) out.add(item);
         }
     }
 
-    private void scanFaditorDirectoryInternal(@NonNull List<VideoItem> out, @NonNull File faditorRoot) {
+    private void scanFaditorDirectoryInternal(@NonNull List<TakeFile> out, @NonNull File faditorRoot) {
         File[] children = faditorRoot.listFiles();
         if (children == null) return;
         for (File child : children) {
             if (child == null) continue;
             if (child.isFile()) {
-                VideoItem item = buildVideoItemFromInternalFile(
+                TakeFile item = buildVideoItemFromInternalFile(
                         child,
-                        VideoItem.Category.FADITOR,
-                        VideoItem.ShotSubtype.UNKNOWN,
-                        VideoItem.CameraSubtype.UNKNOWN,
+                        TakeFile.Category.FADITOR,
+                        TakeFile.ShotSubtype.UNKNOWN,
+                        TakeFile.CameraSubtype.UNKNOWN,
                         inferFaditorSubtypeFromName(child.getName()));
                 if (item != null) out.add(item);
                 continue;
             }
             if (!child.isDirectory()) continue;
-            VideoItem.FaditorSubtype subtype = inferFaditorSubtypeFromFolder(child.getName());
+            TakeFile.FaditorSubtype subtype = inferFaditorSubtypeFromFolder(child.getName());
             File[] nested = child.listFiles();
             if (nested == null) continue;
             for (File nestedFile : nested) {
                 if (nestedFile != null && nestedFile.isFile()) {
-                    VideoItem item = buildVideoItemFromInternalFile(
+                    TakeFile item = buildVideoItemFromInternalFile(
                             nestedFile,
-                            VideoItem.Category.FADITOR,
-                            VideoItem.ShotSubtype.UNKNOWN,
-                            VideoItem.CameraSubtype.UNKNOWN,
+                            TakeFile.Category.FADITOR,
+                            TakeFile.ShotSubtype.UNKNOWN,
+                            TakeFile.CameraSubtype.UNKNOWN,
                             subtype);
                     if (item != null) out.add(item);
                 }
@@ -2699,68 +2701,68 @@ public class RecordsFragment extends BaseFragment implements
         }
     }
 
-    private void scanCameraDirectoryInternal(@NonNull List<VideoItem> out, @NonNull File cameraRoot) {
+    private void scanCameraDirectoryInternal(@NonNull List<TakeFile> out, @NonNull File cameraRoot) {
         File[] children = cameraRoot.listFiles();
         if (children == null) return;
 
         for (File child : children) {
             if (child == null) continue;
             if (child.isFile()) {
-                VideoItem item = buildVideoItemFromInternalFile(
+                TakeFile item = buildVideoItemFromInternalFile(
                         child,
-                        VideoItem.Category.CAMERA,
-                        VideoItem.ShotSubtype.UNKNOWN,
+                        TakeFile.Category.CAMERA,
+                        TakeFile.ShotSubtype.UNKNOWN,
                         inferCameraSubtypeFromName(child.getName()),
-                        VideoItem.FaditorSubtype.UNKNOWN);
+                        TakeFile.FaditorSubtype.UNKNOWN);
                 if (item != null) out.add(item);
                 continue;
             }
             if (!child.isDirectory()) continue;
-            VideoItem.CameraSubtype subtype = inferCameraSubtypeFromFolder(child.getName());
+            TakeFile.CameraSubtype subtype = inferCameraSubtypeFromFolder(child.getName());
             File[] nested = child.listFiles();
             if (nested == null) continue;
             for (File nestedFile : nested) {
                 if (nestedFile != null && nestedFile.isFile()) {
-                    VideoItem item = buildVideoItemFromInternalFile(
+                    TakeFile item = buildVideoItemFromInternalFile(
                             nestedFile,
-                            VideoItem.Category.CAMERA,
-                            VideoItem.ShotSubtype.UNKNOWN,
+                            TakeFile.Category.CAMERA,
+                            TakeFile.ShotSubtype.UNKNOWN,
                             subtype,
-                            VideoItem.FaditorSubtype.UNKNOWN);
+                            TakeFile.FaditorSubtype.UNKNOWN);
                     if (item != null) out.add(item);
                 }
             }
         }
     }
 
-    private void scanShotDirectoryInternal(@NonNull List<VideoItem> out, @NonNull File shotRoot) {
+    private void scanShotDirectoryInternal(@NonNull List<TakeFile> out, @NonNull File shotRoot) {
         File[] children = shotRoot.listFiles();
         if (children == null) return;
 
         for (File child : children) {
             if (child == null) continue;
             if (child.isFile()) {
-                VideoItem item = buildVideoItemFromInternalFile(
+                TakeFile item = buildVideoItemFromInternalFile(
                         child,
-                        VideoItem.Category.SHOT,
+                        TakeFile.Category.SHOT,
                         inferShotSubtypeFromName(child.getName()),
-                        VideoItem.CameraSubtype.UNKNOWN,
-                        VideoItem.FaditorSubtype.UNKNOWN);
+                        TakeFile.CameraSubtype.UNKNOWN,
+                        TakeFile.FaditorSubtype.UNKNOWN);
                 if (item != null) out.add(item);
                 continue;
             }
             if (!child.isDirectory()) continue;
-            VideoItem.ShotSubtype subtype = inferShotSubtypeFromFolder(child.getName());
+            TakeFile.ShotSubtype subtype = inferShotSubtypeFromFolder(child.getName());
             File[] nested = child.listFiles();
             if (nested == null) continue;
             for (File nestedFile : nested) {
                 if (nestedFile != null && nestedFile.isFile()) {
-                    VideoItem item = buildVideoItemFromInternalFile(
+                    TakeFile item = buildVideoItemFromInternalFile(
                             nestedFile,
-                            VideoItem.Category.SHOT,
+                            TakeFile.Category.SHOT,
                             subtype,
-                            VideoItem.CameraSubtype.UNKNOWN,
-                            VideoItem.FaditorSubtype.UNKNOWN);
+                            TakeFile.CameraSubtype.UNKNOWN,
+                            TakeFile.FaditorSubtype.UNKNOWN);
                     if (item != null) out.add(item);
                 }
             }
@@ -2768,15 +2770,15 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     @Nullable
-    private VideoItem buildVideoItemFromInternalFile(
+    private TakeFile buildVideoItemFromInternalFile(
             @NonNull File file,
-            @NonNull VideoItem.Category category,
-            @NonNull VideoItem.ShotSubtype explicitShotSubtype,
-            @NonNull VideoItem.CameraSubtype explicitCameraSubtype,
-            @NonNull VideoItem.FaditorSubtype explicitFaditorSubtype
+            @NonNull TakeFile.Category category,
+            @NonNull TakeFile.ShotSubtype explicitShotSubtype,
+            @NonNull TakeFile.CameraSubtype explicitCameraSubtype,
+            @NonNull TakeFile.FaditorSubtype explicitFaditorSubtype
     ) {
         String name = file.getName();
-        VideoItem.MediaType mediaType = inferMediaTypeFromName(name);
+        TakeFile.MediaType mediaType = inferMediaTypeFromName(name);
         if (mediaType == null || name.startsWith("temp_")) {
             return null;
         }
@@ -2785,16 +2787,16 @@ public class RecordsFragment extends BaseFragment implements
         long finalTimestamp = lastModifiedMeta > 0
                 ? lastModifiedMeta
                 : (timestampFromFile > 0 ? timestampFromFile : System.currentTimeMillis());
-        VideoItem.ShotSubtype shotSubtype = category == VideoItem.Category.SHOT
+        TakeFile.ShotSubtype shotSubtype = category == TakeFile.Category.SHOT
                 ? resolveShotSubtype(explicitShotSubtype, name)
-                : VideoItem.ShotSubtype.UNKNOWN;
-        VideoItem.CameraSubtype cameraSubtype = category == VideoItem.Category.CAMERA
+                : TakeFile.ShotSubtype.UNKNOWN;
+        TakeFile.CameraSubtype cameraSubtype = category == TakeFile.Category.CAMERA
                 ? resolveCameraSubtype(explicitCameraSubtype, name)
-                : VideoItem.CameraSubtype.UNKNOWN;
-        VideoItem.FaditorSubtype faditorSubtype = category == VideoItem.Category.FADITOR
+                : TakeFile.CameraSubtype.UNKNOWN;
+        TakeFile.FaditorSubtype faditorSubtype = category == TakeFile.Category.FADITOR
                 ? resolveFaditorSubtype(explicitFaditorSubtype, name)
-                : VideoItem.FaditorSubtype.UNKNOWN;
-        VideoItem newItem = new VideoItem(
+                : TakeFile.FaditorSubtype.UNKNOWN;
+        TakeFile newItem = new TakeFile(
                 Uri.fromFile(file),
                 name,
                 file.length(),
@@ -2808,7 +2810,7 @@ public class RecordsFragment extends BaseFragment implements
         return newItem;
     }
 
-    private void scanLegacyRootInternal(List<VideoItem> out, File baseDir) {
+    private void scanLegacyRootInternal(List<TakeFile> out, File baseDir) {
         File[] files = baseDir.listFiles();
         if (files == null) {
             return;
@@ -2818,47 +2820,47 @@ public class RecordsFragment extends BaseFragment implements
                 continue;
             }
             String name = file.getName();
-            VideoItem.MediaType mediaType = inferMediaTypeFromName(name);
+            TakeFile.MediaType mediaType = inferMediaTypeFromName(name);
             if (mediaType == null || name.startsWith("temp_")) {
                 continue;
             }
-            VideoItem.Category inferred = inferCategoryFromLegacyName(name);
+            TakeFile.Category inferred = inferCategoryFromLegacyName(name);
             long lastModifiedMeta = file.lastModified();
             long timestampFromFile = Utils.parseTimestampFromFilename(name);
             long finalTimestamp = lastModifiedMeta > 0
                     ? lastModifiedMeta
                     : (timestampFromFile > 0 ? timestampFromFile : System.currentTimeMillis());
-            VideoItem item = new VideoItem(
+            TakeFile item = new TakeFile(
                     Uri.fromFile(file),
                     name,
                     file.length(),
                     finalTimestamp,
                     inferred,
                     mediaType,
-                    inferred == VideoItem.Category.SHOT
-                            ? resolveShotSubtype(VideoItem.ShotSubtype.UNKNOWN, name)
-                            : VideoItem.ShotSubtype.UNKNOWN,
-                    inferred == VideoItem.Category.CAMERA
-                            ? resolveCameraSubtype(VideoItem.CameraSubtype.UNKNOWN, name)
-                            : VideoItem.CameraSubtype.UNKNOWN,
-                    inferred == VideoItem.Category.FADITOR
-                            ? resolveFaditorSubtype(VideoItem.FaditorSubtype.UNKNOWN, name)
-                            : VideoItem.FaditorSubtype.UNKNOWN);
+                    inferred == TakeFile.Category.SHOT
+                            ? resolveShotSubtype(TakeFile.ShotSubtype.UNKNOWN, name)
+                            : TakeFile.ShotSubtype.UNKNOWN,
+                    inferred == TakeFile.Category.CAMERA
+                            ? resolveCameraSubtype(TakeFile.CameraSubtype.UNKNOWN, name)
+                            : TakeFile.CameraSubtype.UNKNOWN,
+                    inferred == TakeFile.Category.FADITOR
+                            ? resolveFaditorSubtype(TakeFile.FaditorSubtype.UNKNOWN, name)
+                            : TakeFile.FaditorSubtype.UNKNOWN);
             item.isNew = Utils.isVideoConsideredNew(finalTimestamp);
             out.add(item);
         }
     }
 
-    private List<VideoItem> getSafRecordsList(Uri treeUri) {
+    private List<TakeFile> getSafRecordsList(Uri treeUri) {
         return getSafRecordsListProgressive(treeUri, null);
     }
 
     /**
      * Progressive SAF loading with chunked processing to avoid main thread blocking
      */
-    private List<VideoItem> getSafRecordsListProgressive(Uri treeUri, ProgressCallback callback) {
+    private List<TakeFile> getSafRecordsListProgressive(Uri treeUri, ProgressCallback callback) {
         FLog.d(TAG, "LOG_GET_SAF: getSafRecordsList START for URI: " + treeUri);
-        List<VideoItem> safVideoItems = new ArrayList<>();
+        List<TakeFile> safVideoItems = new ArrayList<>();
         if (getContext() == null || treeUri == null) {
             FLog.w(TAG, "LOG_GET_SAF: Context or Tree URI is null, returning empty list.");
             return safVideoItems;
@@ -2872,13 +2874,13 @@ public class RecordsFragment extends BaseFragment implements
         FLog.d(TAG, "LOG_GET_SAF: SAF Directory " + targetDir.getName() + " is accessible. Listing files.");
 
         List<SafCandidate> bucketedFiles = new ArrayList<>();
-        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_CAMERA, VideoItem.Category.CAMERA);
+        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_CAMERA, TakeFile.Category.CAMERA);
         // Legacy dual root folder support (mapped under CAMERA category)
-        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_DUAL, VideoItem.Category.CAMERA);
-        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_SCREEN, VideoItem.Category.SCREEN);
-        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_FADITOR, VideoItem.Category.FADITOR);
-        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_STREAM, VideoItem.Category.STREAM);
-        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_SHOT, VideoItem.Category.SHOT);
+        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_DUAL, TakeFile.Category.CAMERA);
+        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_SCREEN, TakeFile.Category.SCREEN);
+        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_FADITOR, TakeFile.Category.FADITOR);
+        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_STREAM, TakeFile.Category.STREAM);
+        addSafCategoryFiles(bucketedFiles, targetDir, Constants.RECORDING_SUBDIR_SHOT, TakeFile.Category.SHOT);
 
         // Backward compatibility: include root files and infer category by filename prefix.
         DocumentFile[] rootFiles = targetDir.listFiles();
@@ -2887,7 +2889,7 @@ public class RecordsFragment extends BaseFragment implements
                 if (rootFile == null || !rootFile.isFile()) {
                     continue;
                 }
-                bucketedFiles.add(new SafCandidate(rootFile, VideoItem.Category.UNKNOWN));
+                bucketedFiles.add(new SafCandidate(rootFile, TakeFile.Category.UNKNOWN));
             }
         }
 
@@ -2927,7 +2929,7 @@ public class RecordsFragment extends BaseFragment implements
      * Callback interface for progressive loading updates
      */
     public interface ProgressCallback {
-        void onProgress(List<VideoItem> currentItems, int progressPercent, boolean hasMore);
+        void onProgress(List<TakeFile> currentItems, int progressPercent, boolean hasMore);
     }
 
     // --- Permission Check ---
@@ -2974,7 +2976,7 @@ public class RecordsFragment extends BaseFragment implements
     // In RecordsFragment.java
 
     @Override
-    public void onVideoClick(VideoItem videoItem) {
+    public void onVideoClick(TakeFile videoItem) {
         if (videoItem == null || videoItem.uri == null)
             return;
 
@@ -2992,7 +2994,7 @@ public class RecordsFragment extends BaseFragment implements
                 if (pos != -1)
                     recordsAdapter.notifyItemChanged(pos);
             }
-            Intent intent = videoItem.mediaType == VideoItem.MediaType.IMAGE
+            Intent intent = videoItem.mediaType == TakeFile.MediaType.IMAGE
                     ? new Intent(getActivity(), ImageViewerActivity.class)
                     : new Intent(getActivity(), VideoPlayerActivity.class);
             intent.setData(videoItem.uri);
@@ -3094,7 +3096,7 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     @Override
-    public void onVideoLongClick(VideoItem videoItem, boolean isSelectedIntention) { // isSelectedIntention is less
+    public void onVideoLongClick(TakeFile videoItem, boolean isSelectedIntention) { // isSelectedIntention is less
                                                                                      // relevant here
         if (videoItem == null || videoItem.uri == null)
             return;
@@ -3178,7 +3180,7 @@ public class RecordsFragment extends BaseFragment implements
     private String getSelectedItemsSizeText() {
         long totalBytes = 0;
         for (Uri selectedUri : selectedUris) {
-            for (VideoItem item : videoItems) {
+            for (TakeFile item : videoItems) {
                 if (item.uri.equals(selectedUri)) {
                     totalBytes += item.size;
                     break;
@@ -3315,58 +3317,58 @@ public class RecordsFragment extends BaseFragment implements
     private void setupFilterUi() {
         styleFilterChips();
         if (chipFilterAll != null) {
-            chipFilterAll.setOnClickListener(v -> setActiveFilter(VideoItem.Category.ALL));
+            chipFilterAll.setOnClickListener(v -> setActiveFilter(TakeFile.Category.ALL));
         }
         if (chipFilterCamera != null) {
-            chipFilterCamera.setOnClickListener(v -> setActiveFilter(VideoItem.Category.CAMERA));
+            chipFilterCamera.setOnClickListener(v -> setActiveFilter(TakeFile.Category.CAMERA));
         }
         if (chipFilterScreen != null) {
-            chipFilterScreen.setOnClickListener(v -> setActiveFilter(VideoItem.Category.SCREEN));
+            chipFilterScreen.setOnClickListener(v -> setActiveFilter(TakeFile.Category.SCREEN));
         }
         if (chipFilterFaditor != null) {
-            chipFilterFaditor.setOnClickListener(v -> setActiveFilter(VideoItem.Category.FADITOR));
+            chipFilterFaditor.setOnClickListener(v -> setActiveFilter(TakeFile.Category.FADITOR));
         }
         if (chipFilterStream != null) {
-            chipFilterStream.setOnClickListener(v -> setActiveFilter(VideoItem.Category.STREAM));
+            chipFilterStream.setOnClickListener(v -> setActiveFilter(TakeFile.Category.STREAM));
         }
         if (chipFilterShot != null) {
-            chipFilterShot.setOnClickListener(v -> setActiveFilter(VideoItem.Category.SHOT));
+            chipFilterShot.setOnClickListener(v -> setActiveFilter(TakeFile.Category.SHOT));
         }
         if (chipFilterMiniApps != null) {
-            chipFilterMiniApps.setOnClickListener(v -> setActiveFilter(VideoItem.Category.MINIAPPS));
+            chipFilterMiniApps.setOnClickListener(v -> setActiveFilter(TakeFile.Category.MINIAPPS));
         }
         if (chipCameraAll != null) {
-            chipCameraAll.setOnClickListener(v -> setActiveCameraSubtype(VideoItem.CameraSubtype.ALL));
+            chipCameraAll.setOnClickListener(v -> setActiveCameraSubtype(TakeFile.CameraSubtype.ALL));
         }
         if (chipCameraBack != null) {
-            chipCameraBack.setOnClickListener(v -> setActiveCameraSubtype(VideoItem.CameraSubtype.BACK));
+            chipCameraBack.setOnClickListener(v -> setActiveCameraSubtype(TakeFile.CameraSubtype.BACK));
         }
         if (chipCameraFront != null) {
-            chipCameraFront.setOnClickListener(v -> setActiveCameraSubtype(VideoItem.CameraSubtype.FRONT));
+            chipCameraFront.setOnClickListener(v -> setActiveCameraSubtype(TakeFile.CameraSubtype.FRONT));
         }
         if (chipCameraDual != null) {
-            chipCameraDual.setOnClickListener(v -> setActiveCameraSubtype(VideoItem.CameraSubtype.DUAL));
+            chipCameraDual.setOnClickListener(v -> setActiveCameraSubtype(TakeFile.CameraSubtype.DUAL));
         }
         if (chipFaditorAll != null) {
-            chipFaditorAll.setOnClickListener(v -> setActiveFaditorSubtype(VideoItem.FaditorSubtype.ALL));
+            chipFaditorAll.setOnClickListener(v -> setActiveFaditorSubtype(TakeFile.FaditorSubtype.ALL));
         }
         if (chipFaditorConverted != null) {
-            chipFaditorConverted.setOnClickListener(v -> setActiveFaditorSubtype(VideoItem.FaditorSubtype.CONVERTED));
+            chipFaditorConverted.setOnClickListener(v -> setActiveFaditorSubtype(TakeFile.FaditorSubtype.CONVERTED));
         }
         if (chipFaditorMerge != null) {
-            chipFaditorMerge.setOnClickListener(v -> setActiveFaditorSubtype(VideoItem.FaditorSubtype.MERGE));
+            chipFaditorMerge.setOnClickListener(v -> setActiveFaditorSubtype(TakeFile.FaditorSubtype.MERGE));
         }
         if (chipShotAll != null) {
-            chipShotAll.setOnClickListener(v -> setActiveShotSubtype(VideoItem.ShotSubtype.ALL));
+            chipShotAll.setOnClickListener(v -> setActiveShotSubtype(TakeFile.ShotSubtype.ALL));
         }
         if (chipShotBack != null) {
-            chipShotBack.setOnClickListener(v -> setActiveShotSubtype(VideoItem.ShotSubtype.BACK));
+            chipShotBack.setOnClickListener(v -> setActiveShotSubtype(TakeFile.ShotSubtype.BACK));
         }
         if (chipShotSelfie != null) {
-            chipShotSelfie.setOnClickListener(v -> setActiveShotSubtype(VideoItem.ShotSubtype.SELFIE));
+            chipShotSelfie.setOnClickListener(v -> setActiveShotSubtype(TakeFile.ShotSubtype.SELFIE));
         }
         if (chipShotFadrec != null) {
-            chipShotFadrec.setOnClickListener(v -> setActiveShotSubtype(VideoItem.ShotSubtype.FADREC));
+            chipShotFadrec.setOnClickListener(v -> setActiveShotSubtype(TakeFile.ShotSubtype.FADREC));
         }
         if (chipMiniAppsAll != null) {
             chipMiniAppsAll.setOnClickListener(v -> setActiveMiniAppsSubtype(null));
@@ -3434,17 +3436,17 @@ public class RecordsFragment extends BaseFragment implements
         RecordsMediaActions.openInStudio(requireContext(), ordered);
     }
 
-    private void setActiveFilter(@NonNull VideoItem.Category filter) {
+    private void setActiveFilter(@NonNull TakeFile.Category filter) {
         if (activeFilter == filter) return;
         activeFilter = filter;
-        if (activeFilter != VideoItem.Category.CAMERA) {
-            activeCameraSubtype = VideoItem.CameraSubtype.ALL;
+        if (activeFilter != TakeFile.Category.CAMERA) {
+            activeCameraSubtype = TakeFile.CameraSubtype.ALL;
         }
-        if (activeFilter != VideoItem.Category.FADITOR) {
-            activeFaditorSubtype = VideoItem.FaditorSubtype.ALL;
+        if (activeFilter != TakeFile.Category.FADITOR) {
+            activeFaditorSubtype = TakeFile.FaditorSubtype.ALL;
         }
-        if (activeFilter != VideoItem.Category.SHOT) {
-            activeShotSubtype = VideoItem.ShotSubtype.ALL;
+        if (activeFilter != TakeFile.Category.SHOT) {
+            activeShotSubtype = TakeFile.ShotSubtype.ALL;
         }
         // Prevent hidden selections when the visible set changes.
         if (isInSelectionMode) {
@@ -3453,7 +3455,7 @@ public class RecordsFragment extends BaseFragment implements
         applyActiveFilterToUi();
     }
 
-    private void setActiveCameraSubtype(@NonNull VideoItem.CameraSubtype cameraSubtype) {
+    private void setActiveCameraSubtype(@NonNull TakeFile.CameraSubtype cameraSubtype) {
         if (activeCameraSubtype == cameraSubtype) return;
         activeCameraSubtype = cameraSubtype;
         if (isInSelectionMode) {
@@ -3469,7 +3471,7 @@ public class RecordsFragment extends BaseFragment implements
         applyActiveFilterToUi();
     }
 
-    private void setActiveShotSubtype(@NonNull VideoItem.ShotSubtype shotSubtype) {
+    private void setActiveShotSubtype(@NonNull TakeFile.ShotSubtype shotSubtype) {
         if (activeShotSubtype == shotSubtype) return;
         activeShotSubtype = shotSubtype;
         if (isInSelectionMode) {
@@ -3478,7 +3480,7 @@ public class RecordsFragment extends BaseFragment implements
         applyActiveFilterToUi();
     }
 
-    private void setActiveFaditorSubtype(@NonNull VideoItem.FaditorSubtype faditorSubtype) {
+    private void setActiveFaditorSubtype(@NonNull TakeFile.FaditorSubtype faditorSubtype) {
         if (activeFaditorSubtype == faditorSubtype) return;
         activeFaditorSubtype = faditorSubtype;
         if (isInSelectionMode) {
@@ -3488,19 +3490,19 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void applyActiveFilterToUi() {
-        List<VideoItem> filteredItems = new ArrayList<>();
-        for (VideoItem item : allLoadedItems) {
-            if (activeFilter == VideoItem.Category.ALL || item.category == activeFilter) {
-                if (activeFilter == VideoItem.Category.CAMERA && !matchesCameraSubtype(item, activeCameraSubtype)) {
+        List<TakeFile> filteredItems = new ArrayList<>();
+        for (TakeFile item : allLoadedItems) {
+            if (activeFilter == TakeFile.Category.ALL || item.category == activeFilter) {
+                if (activeFilter == TakeFile.Category.CAMERA && !matchesCameraSubtype(item, activeCameraSubtype)) {
                     continue;
                 }
-                if (activeFilter == VideoItem.Category.FADITOR && !matchesFaditorSubtype(item, activeFaditorSubtype)) {
+                if (activeFilter == TakeFile.Category.FADITOR && !matchesFaditorSubtype(item, activeFaditorSubtype)) {
                     continue;
                 }
-                if (activeFilter == VideoItem.Category.SHOT && !matchesShotSubtype(item, activeShotSubtype)) {
+                if (activeFilter == TakeFile.Category.SHOT && !matchesShotSubtype(item, activeShotSubtype)) {
                     continue;
                 }
-                if (activeFilter == VideoItem.Category.MINIAPPS && "QR".equals(activeMiniAppsSubtype)
+                if (activeFilter == TakeFile.Category.MINIAPPS && "QR".equals(activeMiniAppsSubtype)
                         && !item.uri.toString().contains("QRScanner")) {
                     continue;
                 }
@@ -3532,19 +3534,19 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateFilterChipUi() {
-        if (chipFilterAll != null) chipFilterAll.setChecked(activeFilter == VideoItem.Category.ALL);
-        if (chipFilterCamera != null) chipFilterCamera.setChecked(activeFilter == VideoItem.Category.CAMERA);
-        if (chipFilterScreen != null) chipFilterScreen.setChecked(activeFilter == VideoItem.Category.SCREEN);
-        if (chipFilterFaditor != null) chipFilterFaditor.setChecked(activeFilter == VideoItem.Category.FADITOR);
-        if (chipFilterStream != null) chipFilterStream.setChecked(activeFilter == VideoItem.Category.STREAM);
-        if (chipFilterShot != null) chipFilterShot.setChecked(activeFilter == VideoItem.Category.SHOT);
-        if (chipFilterMiniApps != null) chipFilterMiniApps.setChecked(activeFilter == VideoItem.Category.MINIAPPS);
+        if (chipFilterAll != null) chipFilterAll.setChecked(activeFilter == TakeFile.Category.ALL);
+        if (chipFilterCamera != null) chipFilterCamera.setChecked(activeFilter == TakeFile.Category.CAMERA);
+        if (chipFilterScreen != null) chipFilterScreen.setChecked(activeFilter == TakeFile.Category.SCREEN);
+        if (chipFilterFaditor != null) chipFilterFaditor.setChecked(activeFilter == TakeFile.Category.FADITOR);
+        if (chipFilterStream != null) chipFilterStream.setChecked(activeFilter == TakeFile.Category.STREAM);
+        if (chipFilterShot != null) chipFilterShot.setChecked(activeFilter == TakeFile.Category.SHOT);
+        if (chipFilterMiniApps != null) chipFilterMiniApps.setChecked(activeFilter == TakeFile.Category.MINIAPPS);
     }
 
     private void updateCameraFilterRowVisibility() {
         if (cameraFilterRow == null) return;
         
-        boolean shouldShow = activeFilter == VideoItem.Category.CAMERA;
+        boolean shouldShow = activeFilter == TakeFile.Category.CAMERA;
         boolean isCurrentlyVisible = cameraFilterRow.getVisibility() == View.VISIBLE;
         
         if (shouldShow && !isCurrentlyVisible) {
@@ -3582,7 +3584,7 @@ public class RecordsFragment extends BaseFragment implements
     private void updateFaditorFilterRowVisibility() {
         if (faditorFilterRow == null) return;
         
-        boolean shouldShow = activeFilter == VideoItem.Category.FADITOR;
+        boolean shouldShow = activeFilter == TakeFile.Category.FADITOR;
         boolean isCurrentlyVisible = faditorFilterRow.getVisibility() == View.VISIBLE;
         
         if (shouldShow && !isCurrentlyVisible) {
@@ -3618,39 +3620,39 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateCameraFilterChipUi() {
-        if (chipCameraAll != null) chipCameraAll.setChecked(activeCameraSubtype == VideoItem.CameraSubtype.ALL);
-        if (chipCameraBack != null) chipCameraBack.setChecked(activeCameraSubtype == VideoItem.CameraSubtype.BACK);
-        if (chipCameraFront != null) chipCameraFront.setChecked(activeCameraSubtype == VideoItem.CameraSubtype.FRONT);
-        if (chipCameraDual != null) chipCameraDual.setChecked(activeCameraSubtype == VideoItem.CameraSubtype.DUAL);
+        if (chipCameraAll != null) chipCameraAll.setChecked(activeCameraSubtype == TakeFile.CameraSubtype.ALL);
+        if (chipCameraBack != null) chipCameraBack.setChecked(activeCameraSubtype == TakeFile.CameraSubtype.BACK);
+        if (chipCameraFront != null) chipCameraFront.setChecked(activeCameraSubtype == TakeFile.CameraSubtype.FRONT);
+        if (chipCameraDual != null) chipCameraDual.setChecked(activeCameraSubtype == TakeFile.CameraSubtype.DUAL);
     }
 
-    private boolean matchesCameraSubtype(@NonNull VideoItem item, @NonNull VideoItem.CameraSubtype filterSubtype) {
-        if (item.category != VideoItem.Category.CAMERA && item.category != VideoItem.Category.DUAL) return false;
-        if (filterSubtype == VideoItem.CameraSubtype.ALL) return true;
-        VideoItem.CameraSubtype itemSubtype = item.cameraSubtype == null
-                ? VideoItem.CameraSubtype.UNKNOWN
+    private boolean matchesCameraSubtype(@NonNull TakeFile item, @NonNull TakeFile.CameraSubtype filterSubtype) {
+        if (item.category != TakeFile.Category.CAMERA && item.category != TakeFile.Category.DUAL) return false;
+        if (filterSubtype == TakeFile.CameraSubtype.ALL) return true;
+        TakeFile.CameraSubtype itemSubtype = item.cameraSubtype == null
+                ? TakeFile.CameraSubtype.UNKNOWN
                 : item.cameraSubtype;
-        if (itemSubtype == VideoItem.CameraSubtype.UNKNOWN) {
-            itemSubtype = VideoItem.CameraSubtype.BACK;
+        if (itemSubtype == TakeFile.CameraSubtype.UNKNOWN) {
+            itemSubtype = TakeFile.CameraSubtype.BACK;
         }
         return itemSubtype == filterSubtype;
     }
 
     private void updateFaditorFilterChipUi() {
-        if (chipFaditorAll != null) chipFaditorAll.setChecked(activeFaditorSubtype == VideoItem.FaditorSubtype.ALL);
+        if (chipFaditorAll != null) chipFaditorAll.setChecked(activeFaditorSubtype == TakeFile.FaditorSubtype.ALL);
         if (chipFaditorConverted != null)
-            chipFaditorConverted.setChecked(activeFaditorSubtype == VideoItem.FaditorSubtype.CONVERTED);
-        if (chipFaditorMerge != null) chipFaditorMerge.setChecked(activeFaditorSubtype == VideoItem.FaditorSubtype.MERGE);
+            chipFaditorConverted.setChecked(activeFaditorSubtype == TakeFile.FaditorSubtype.CONVERTED);
+        if (chipFaditorMerge != null) chipFaditorMerge.setChecked(activeFaditorSubtype == TakeFile.FaditorSubtype.MERGE);
     }
 
-    private boolean matchesFaditorSubtype(@NonNull VideoItem item, @NonNull VideoItem.FaditorSubtype filterSubtype) {
-        if (item.category != VideoItem.Category.FADITOR) return false;
-        if (filterSubtype == VideoItem.FaditorSubtype.ALL) return true;
-        VideoItem.FaditorSubtype itemSubtype = item.faditorSubtype == null
-                ? VideoItem.FaditorSubtype.UNKNOWN
+    private boolean matchesFaditorSubtype(@NonNull TakeFile item, @NonNull TakeFile.FaditorSubtype filterSubtype) {
+        if (item.category != TakeFile.Category.FADITOR) return false;
+        if (filterSubtype == TakeFile.FaditorSubtype.ALL) return true;
+        TakeFile.FaditorSubtype itemSubtype = item.faditorSubtype == null
+                ? TakeFile.FaditorSubtype.UNKNOWN
                 : item.faditorSubtype;
-        if (itemSubtype == VideoItem.FaditorSubtype.UNKNOWN) {
-            itemSubtype = VideoItem.FaditorSubtype.OTHER;
+        if (itemSubtype == TakeFile.FaditorSubtype.UNKNOWN) {
+            itemSubtype = TakeFile.FaditorSubtype.OTHER;
         }
         return itemSubtype == filterSubtype;
     }
@@ -3658,7 +3660,7 @@ public class RecordsFragment extends BaseFragment implements
     private void updateShotFilterRowVisibility() {
         if (shotFilterRow == null) return;
         
-        boolean shouldShow = activeFilter == VideoItem.Category.SHOT;
+        boolean shouldShow = activeFilter == TakeFile.Category.SHOT;
         boolean isCurrentlyVisible = shotFilterRow.getVisibility() == View.VISIBLE;
         
         if (shouldShow && !isCurrentlyVisible) {
@@ -3694,15 +3696,15 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateShotFilterChipUi() {
-        if (chipShotAll != null) chipShotAll.setChecked(activeShotSubtype == VideoItem.ShotSubtype.ALL);
-        if (chipShotBack != null) chipShotBack.setChecked(activeShotSubtype == VideoItem.ShotSubtype.BACK);
-        if (chipShotSelfie != null) chipShotSelfie.setChecked(activeShotSubtype == VideoItem.ShotSubtype.SELFIE);
-        if (chipShotFadrec != null) chipShotFadrec.setChecked(activeShotSubtype == VideoItem.ShotSubtype.FADREC);
+        if (chipShotAll != null) chipShotAll.setChecked(activeShotSubtype == TakeFile.ShotSubtype.ALL);
+        if (chipShotBack != null) chipShotBack.setChecked(activeShotSubtype == TakeFile.ShotSubtype.BACK);
+        if (chipShotSelfie != null) chipShotSelfie.setChecked(activeShotSubtype == TakeFile.ShotSubtype.SELFIE);
+        if (chipShotFadrec != null) chipShotFadrec.setChecked(activeShotSubtype == TakeFile.ShotSubtype.FADREC);
     }
 
     private void updateMiniAppsFilterRowVisibility() {
         if (miniappsFilterRow == null) return;
-        boolean shouldShow = activeFilter == VideoItem.Category.MINIAPPS;
+        boolean shouldShow = activeFilter == TakeFile.Category.MINIAPPS;
         if (shouldShow) {
             miniappsFilterRow.setVisibility(View.VISIBLE);
             miniappsFilterRow.setAlpha(0f); miniappsFilterRow.setScaleY(0.3f); miniappsFilterRow.setTranslationY(-20f);
@@ -3729,8 +3731,8 @@ public class RecordsFragment extends BaseFragment implements
 
     private int getMiniAppsSubtypeCount(@Nullable String subtype) {
         int count = 0;
-        for (VideoItem item : allLoadedItems) {
-            if (item.category != VideoItem.Category.MINIAPPS) continue;
+        for (TakeFile item : allLoadedItems) {
+            if (item.category != TakeFile.Category.MINIAPPS) continue;
             if (subtype == null) {
                 count++;
             } else if ("QR".equals(subtype) && item.uri.toString().contains("QRScanner")) {
@@ -3740,14 +3742,14 @@ public class RecordsFragment extends BaseFragment implements
         return count;
     }
 
-    private boolean matchesShotSubtype(@NonNull VideoItem item, @NonNull VideoItem.ShotSubtype filterSubtype) {
-        if (item.category != VideoItem.Category.SHOT) return false;
-        if (filterSubtype == VideoItem.ShotSubtype.ALL) return true;
-        VideoItem.ShotSubtype itemSubtype = item.shotSubtype == null
-                ? VideoItem.ShotSubtype.UNKNOWN
+    private boolean matchesShotSubtype(@NonNull TakeFile item, @NonNull TakeFile.ShotSubtype filterSubtype) {
+        if (item.category != TakeFile.Category.SHOT) return false;
+        if (filterSubtype == TakeFile.ShotSubtype.ALL) return true;
+        TakeFile.ShotSubtype itemSubtype = item.shotSubtype == null
+                ? TakeFile.ShotSubtype.UNKNOWN
                 : item.shotSubtype;
-        if (itemSubtype == VideoItem.ShotSubtype.UNKNOWN) {
-            itemSubtype = VideoItem.ShotSubtype.BACK; // legacy fallback
+        if (itemSubtype == TakeFile.ShotSubtype.UNKNOWN) {
+            itemSubtype = TakeFile.ShotSubtype.BACK; // legacy fallback
         }
         return itemSubtype == filterSubtype;
     }
@@ -3829,12 +3831,12 @@ public class RecordsFragment extends BaseFragment implements
         return dp * getResources().getDisplayMetrics().density;
     }
 
-    private int getCategoryCount(@NonNull VideoItem.Category category) {
-        if (category == VideoItem.Category.ALL) return allLoadedItems.size();
+    private int getCategoryCount(@NonNull TakeFile.Category category) {
+        if (category == TakeFile.Category.ALL) return allLoadedItems.size();
         int count = 0;
-        for (VideoItem item : allLoadedItems) {
-            if (category == VideoItem.Category.CAMERA) {
-                if (item.category == VideoItem.Category.CAMERA || item.category == VideoItem.Category.DUAL) {
+        for (TakeFile item : allLoadedItems) {
+            if (category == TakeFile.Category.CAMERA) {
+                if (item.category == TakeFile.Category.CAMERA || item.category == TakeFile.Category.DUAL) {
                     count++;
                 }
             } else if (item.category == category) {
@@ -3845,13 +3847,13 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateFilterChipLabels() {
-        int all = getCategoryCount(VideoItem.Category.ALL);
-        int camera = getCategoryCount(VideoItem.Category.CAMERA);
-        int screen = getCategoryCount(VideoItem.Category.SCREEN);
-        int faditor = getCategoryCount(VideoItem.Category.FADITOR);
-        int stream = getCategoryCount(VideoItem.Category.STREAM);
-        int shot = getCategoryCount(VideoItem.Category.SHOT);
-        int miniapps = getCategoryCount(VideoItem.Category.MINIAPPS);
+        int all = getCategoryCount(TakeFile.Category.ALL);
+        int camera = getCategoryCount(TakeFile.Category.CAMERA);
+        int screen = getCategoryCount(TakeFile.Category.SCREEN);
+        int faditor = getCategoryCount(TakeFile.Category.FADITOR);
+        int stream = getCategoryCount(TakeFile.Category.STREAM);
+        int shot = getCategoryCount(TakeFile.Category.SHOT);
+        int miniapps = getCategoryCount(TakeFile.Category.MINIAPPS);
 
         setChipLabelWithCount(chipFilterAll, R.string.records_filter_all, all);
         setChipLabelWithCount(chipFilterCamera, R.string.records_filter_camera, camera);
@@ -3867,10 +3869,10 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateCameraFilterChipLabels() {
-        int all = getCameraSubtypeCount(VideoItem.CameraSubtype.ALL);
-        int back = getCameraSubtypeCount(VideoItem.CameraSubtype.BACK);
-        int front = getCameraSubtypeCount(VideoItem.CameraSubtype.FRONT);
-        int dual = getCameraSubtypeCount(VideoItem.CameraSubtype.DUAL);
+        int all = getCameraSubtypeCount(TakeFile.CameraSubtype.ALL);
+        int back = getCameraSubtypeCount(TakeFile.CameraSubtype.BACK);
+        int front = getCameraSubtypeCount(TakeFile.CameraSubtype.FRONT);
+        int dual = getCameraSubtypeCount(TakeFile.CameraSubtype.DUAL);
 
         setChipLabelWithCount(chipCameraAll, R.string.records_filter_camera_all, all);
         setChipLabelWithCount(chipCameraBack, R.string.records_filter_camera_back, back);
@@ -3879,10 +3881,10 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateShotFilterChipLabels() {
-        int all = getShotSubtypeCount(VideoItem.ShotSubtype.ALL);
-        int back = getShotSubtypeCount(VideoItem.ShotSubtype.BACK);
-        int selfie = getShotSubtypeCount(VideoItem.ShotSubtype.SELFIE);
-        int fadrec = getShotSubtypeCount(VideoItem.ShotSubtype.FADREC);
+        int all = getShotSubtypeCount(TakeFile.ShotSubtype.ALL);
+        int back = getShotSubtypeCount(TakeFile.ShotSubtype.BACK);
+        int selfie = getShotSubtypeCount(TakeFile.ShotSubtype.SELFIE);
+        int fadrec = getShotSubtypeCount(TakeFile.ShotSubtype.FADREC);
 
         setChipLabelWithCount(chipShotAll, R.string.records_filter_shot_all, all);
         setChipLabelWithCount(chipShotBack, R.string.records_filter_shot_back, back);
@@ -3891,9 +3893,9 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void updateFaditorFilterChipLabels() {
-        int all = getFaditorSubtypeCount(VideoItem.FaditorSubtype.ALL);
-        int converted = getFaditorSubtypeCount(VideoItem.FaditorSubtype.CONVERTED);
-        int merge = getFaditorSubtypeCount(VideoItem.FaditorSubtype.MERGE);
+        int all = getFaditorSubtypeCount(TakeFile.FaditorSubtype.ALL);
+        int converted = getFaditorSubtypeCount(TakeFile.FaditorSubtype.CONVERTED);
+        int merge = getFaditorSubtypeCount(TakeFile.FaditorSubtype.MERGE);
         setChipLabelWithCount(chipFaditorAll, R.string.records_filter_faditor_all, all);
         setChipLabelWithCount(chipFaditorConverted, R.string.records_filter_faditor_converted, converted);
         setChipLabelWithCount(chipFaditorMerge, R.string.records_filter_faditor_merge, merge);
@@ -3918,10 +3920,10 @@ public class RecordsFragment extends BaseFragment implements
         return ss;
     }
 
-    private int getShotSubtypeCount(@NonNull VideoItem.ShotSubtype subtype) {
+    private int getShotSubtypeCount(@NonNull TakeFile.ShotSubtype subtype) {
         int count = 0;
-        for (VideoItem item : allLoadedItems) {
-            if (item.category != VideoItem.Category.SHOT) continue;
+        for (TakeFile item : allLoadedItems) {
+            if (item.category != TakeFile.Category.SHOT) continue;
             if (matchesShotSubtype(item, subtype)) {
                 count++;
             }
@@ -3929,10 +3931,10 @@ public class RecordsFragment extends BaseFragment implements
         return count;
     }
 
-    private int getCameraSubtypeCount(@NonNull VideoItem.CameraSubtype subtype) {
+    private int getCameraSubtypeCount(@NonNull TakeFile.CameraSubtype subtype) {
         int count = 0;
-        for (VideoItem item : allLoadedItems) {
-            if (item.category != VideoItem.Category.CAMERA && item.category != VideoItem.Category.DUAL) continue;
+        for (TakeFile item : allLoadedItems) {
+            if (item.category != TakeFile.Category.CAMERA && item.category != TakeFile.Category.DUAL) continue;
             if (matchesCameraSubtype(item, subtype)) {
                 count++;
             }
@@ -3940,10 +3942,10 @@ public class RecordsFragment extends BaseFragment implements
         return count;
     }
 
-    private int getFaditorSubtypeCount(@NonNull VideoItem.FaditorSubtype subtype) {
+    private int getFaditorSubtypeCount(@NonNull TakeFile.FaditorSubtype subtype) {
         int count = 0;
-        for (VideoItem item : allLoadedItems) {
-            if (item.category != VideoItem.Category.FADITOR) continue;
+        for (TakeFile item : allLoadedItems) {
+            if (item.category != TakeFile.Category.FADITOR) continue;
             if (matchesFaditorSubtype(item, subtype)) {
                 count++;
             }
@@ -3972,7 +3974,7 @@ public class RecordsFragment extends BaseFragment implements
         chipGroupRecordsFilter.check(getChipIdForActiveFilter(activeFilter));
     }
 
-    private int getChipIdForActiveFilter(@NonNull VideoItem.Category filter) {
+    private int getChipIdForActiveFilter(@NonNull TakeFile.Category filter) {
         switch (filter) {
             case CAMERA:
                 return R.id.chip_filter_camera;
@@ -4003,36 +4005,40 @@ public class RecordsFragment extends BaseFragment implements
         }
     }
 
-    private List<VideoItem> normalizeVideoCategories(@NonNull List<VideoItem> input) {
-        List<VideoItem> normalized = new ArrayList<>(input.size());
-        for (VideoItem item : input) {
+    private List<TakeFile> normalizeVideoCategories(@NonNull List<TakeFile> input) {
+        List<TakeFile> normalized = new ArrayList<>(input.size());
+        for (TakeFile item : input) {
             if (item == null || item.uri == null) {
                 continue;
             }
-            VideoItem.Category category = item.category;
-            if (category == null || category == VideoItem.Category.UNKNOWN) {
+            if (item.isSkeleton) {
+                normalized.add(item);
+                continue;
+            }
+            TakeFile.Category category = item.category;
+            if (category == null || category == TakeFile.Category.UNKNOWN) {
                 category = inferCategoryForVideoItem(item);
             }
-            VideoItem.ShotSubtype shotSubtype = item.shotSubtype;
-            if (category == VideoItem.Category.SHOT) {
+            TakeFile.ShotSubtype shotSubtype = item.shotSubtype;
+            if (category == TakeFile.Category.SHOT) {
                 shotSubtype = resolveShotSubtypeFromItem(item);
             } else {
-                shotSubtype = VideoItem.ShotSubtype.UNKNOWN;
+                shotSubtype = TakeFile.ShotSubtype.UNKNOWN;
             }
-            VideoItem.CameraSubtype cameraSubtype = item.cameraSubtype;
-            if (category == VideoItem.Category.CAMERA || category == VideoItem.Category.DUAL) {
+            TakeFile.CameraSubtype cameraSubtype = item.cameraSubtype;
+            if (category == TakeFile.Category.CAMERA || category == TakeFile.Category.DUAL) {
                 cameraSubtype = resolveCameraSubtypeFromItem(item);
-                category = VideoItem.Category.CAMERA;
+                category = TakeFile.Category.CAMERA;
             } else {
-                cameraSubtype = VideoItem.CameraSubtype.UNKNOWN;
+                cameraSubtype = TakeFile.CameraSubtype.UNKNOWN;
             }
-            VideoItem.FaditorSubtype faditorSubtype = item.faditorSubtype;
-            if (category == VideoItem.Category.FADITOR) {
+            TakeFile.FaditorSubtype faditorSubtype = item.faditorSubtype;
+            if (category == TakeFile.Category.FADITOR) {
                 faditorSubtype = resolveFaditorSubtypeFromItem(item);
             } else {
-                faditorSubtype = VideoItem.FaditorSubtype.UNKNOWN;
+                faditorSubtype = TakeFile.FaditorSubtype.UNKNOWN;
             }
-            VideoItem copy = new VideoItem(
+            TakeFile copy = new TakeFile(
                     item.uri,
                     item.displayName,
                     item.size,
@@ -4043,54 +4049,52 @@ public class RecordsFragment extends BaseFragment implements
                     cameraSubtype,
                     faditorSubtype);
             copy.isNew = item.isNew;
-            copy.isProcessingUri = item.isProcessingUri;
-            copy.isSkeleton = item.isSkeleton;
             normalized.add(copy);
         }
         return normalized;
     }
 
     @NonNull
-    private VideoItem.MediaType resolveMediaTypeFromItem(@NonNull VideoItem item) {
-        VideoItem.MediaType inferred = inferMediaTypeFromName(item.displayName);
+    private TakeFile.MediaType resolveMediaTypeFromItem(@NonNull TakeFile item) {
+        TakeFile.MediaType inferred = inferMediaTypeFromName(item.displayName);
         if (inferred == null && item.uri != null) {
             inferred = inferMediaTypeFromName(item.uri.toString());
         }
-        return inferred != null ? inferred : (item.mediaType != null ? item.mediaType : VideoItem.MediaType.VIDEO);
+        return inferred != null ? inferred : (item.mediaType != null ? item.mediaType : TakeFile.MediaType.VIDEO);
     }
 
-    private VideoItem.Category inferCategoryForVideoItem(@NonNull VideoItem item) {
+    private TakeFile.Category inferCategoryForVideoItem(@NonNull TakeFile item) {
         String uri = item.uri.toString();
         if (uri.contains("/" + Constants.RECORDING_SUBDIR_CAMERA + "/")
                 || uri.contains("%2F" + Constants.RECORDING_SUBDIR_CAMERA + "%2F")) {
-            return VideoItem.Category.CAMERA;
+            return TakeFile.Category.CAMERA;
         }
         if (uri.contains("/" + Constants.RECORDING_SUBDIR_DUAL + "/")
                 || uri.contains("%2F" + Constants.RECORDING_SUBDIR_DUAL + "%2F")) {
-            return VideoItem.Category.CAMERA;
+            return TakeFile.Category.CAMERA;
         }
         if (uri.contains("/" + Constants.RECORDING_SUBDIR_SCREEN + "/")
                 || uri.contains("%2F" + Constants.RECORDING_SUBDIR_SCREEN + "%2F")) {
-            return VideoItem.Category.SCREEN;
+            return TakeFile.Category.SCREEN;
         }
         if (uri.contains("/" + Constants.RECORDING_SUBDIR_FADITOR + "/")
                 || uri.contains("%2F" + Constants.RECORDING_SUBDIR_FADITOR + "%2F")) {
-            return VideoItem.Category.FADITOR;
+            return TakeFile.Category.FADITOR;
         }
         if (uri.contains("/" + Constants.RECORDING_SUBDIR_STREAM + "/")
                 || uri.contains("%2F" + Constants.RECORDING_SUBDIR_STREAM + "%2F")) {
-            return VideoItem.Category.STREAM;
+            return TakeFile.Category.STREAM;
         }
         if (uri.contains("/" + Constants.RECORDING_SUBDIR_SHOT + "/")
                 || uri.contains("%2F" + Constants.RECORDING_SUBDIR_SHOT + "%2F")) {
-            return VideoItem.Category.SHOT;
+            return TakeFile.Category.SHOT;
         }
         return inferCategoryFromLegacyName(item.displayName);
     }
 
     private void updateFilterHelperText() {
         if (filterHelperText == null) return;
-        if (activeFilter == VideoItem.Category.ALL) {
+        if (activeFilter == TakeFile.Category.ALL) {
             filterHelperText.setVisibility(View.GONE);
             filterHelperText.setText("");
             return;
@@ -4187,39 +4191,39 @@ public class RecordsFragment extends BaseFragment implements
         return "Custom";
     }
 
-    private String getCategoryFolderLabel(@NonNull VideoItem.Category category) {
+    private String getCategoryFolderLabel(@NonNull TakeFile.Category category) {
         switch (category) {
             case CAMERA:
-                if (activeCameraSubtype == VideoItem.CameraSubtype.BACK) {
+                if (activeCameraSubtype == TakeFile.CameraSubtype.BACK) {
                     return Constants.RECORDING_SUBDIR_CAMERA + "/" + Constants.RECORDING_SUBDIR_CAMERA_BACK;
                 }
-                if (activeCameraSubtype == VideoItem.CameraSubtype.FRONT) {
+                if (activeCameraSubtype == TakeFile.CameraSubtype.FRONT) {
                     return Constants.RECORDING_SUBDIR_CAMERA + "/" + Constants.RECORDING_SUBDIR_CAMERA_FRONT;
                 }
-                if (activeCameraSubtype == VideoItem.CameraSubtype.DUAL) {
+                if (activeCameraSubtype == TakeFile.CameraSubtype.DUAL) {
                     return Constants.RECORDING_SUBDIR_CAMERA + "/" + Constants.RECORDING_SUBDIR_CAMERA_DUAL;
                 }
                 return Constants.RECORDING_SUBDIR_CAMERA;
             case SCREEN:
                 return Constants.RECORDING_SUBDIR_SCREEN;
             case FADITOR:
-                if (activeFaditorSubtype == VideoItem.FaditorSubtype.CONVERTED) {
+                if (activeFaditorSubtype == TakeFile.FaditorSubtype.CONVERTED) {
                     return Constants.RECORDING_SUBDIR_FADITOR + "/" + Constants.RECORDING_SUBDIR_FADITOR_CONVERTED;
                 }
-                if (activeFaditorSubtype == VideoItem.FaditorSubtype.MERGE) {
+                if (activeFaditorSubtype == TakeFile.FaditorSubtype.MERGE) {
                     return Constants.RECORDING_SUBDIR_FADITOR + "/" + Constants.RECORDING_SUBDIR_FADITOR_MERGE;
                 }
                 return Constants.RECORDING_SUBDIR_FADITOR;
             case STREAM:
                 return Constants.RECORDING_SUBDIR_STREAM;
             case SHOT:
-                if (activeShotSubtype == VideoItem.ShotSubtype.SELFIE) {
+                if (activeShotSubtype == TakeFile.ShotSubtype.SELFIE) {
                     return Constants.RECORDING_SUBDIR_SHOT + "/" + Constants.RECORDING_SUBDIR_SHOT_SELFIE;
                 }
-                if (activeShotSubtype == VideoItem.ShotSubtype.FADREC) {
+                if (activeShotSubtype == TakeFile.ShotSubtype.FADREC) {
                     return Constants.RECORDING_SUBDIR_SHOT + "/" + Constants.RECORDING_SUBDIR_SHOT_FADREC;
                 }
-                if (activeShotSubtype == VideoItem.ShotSubtype.BACK) {
+                if (activeShotSubtype == TakeFile.ShotSubtype.BACK) {
                     return Constants.RECORDING_SUBDIR_SHOT + "/" + Constants.RECORDING_SUBDIR_SHOT_BACK;
                 }
                 return Constants.RECORDING_SUBDIR_SHOT;
@@ -4239,7 +4243,7 @@ public class RecordsFragment extends BaseFragment implements
         boolean allSelected = !videoItems.isEmpty() && selectedUris.size() == videoItems.size();
         selectedUris.clear();
         if (!allSelected) {
-            for (VideoItem item : videoItems) {
+            for (TakeFile item : videoItems) {
                 if (item != null && item.uri != null) {
                     selectedUris.add(item.uri);
                 }
@@ -4452,9 +4456,9 @@ public class RecordsFragment extends BaseFragment implements
             JoyToast.selectFirst(requireContext(), getString(R.string.records_batch_select_items_first), Toast.LENGTH_SHORT).show();
             return;
         }
-        List<VideoItem> itemsToSave = new ArrayList<>();
+        List<TakeFile> itemsToSave = new ArrayList<>();
         for (Uri uri : new ArrayList<>(selectedUris)) {
-            VideoItem item = findVideoItemByUri(allLoadedItems, uri);
+            TakeFile item = findVideoItemByUri(allLoadedItems, uri);
             if (item != null) {
                 itemsToSave.add(item);
             }
@@ -4463,12 +4467,12 @@ public class RecordsFragment extends BaseFragment implements
         exitSelectionMode();
     }
 
-    private void enqueueRecordsSaveToGallery(@NonNull List<VideoItem> items, boolean moveToGallery) {
+    private void enqueueRecordsSaveToGallery(@NonNull List<TakeFile> items, boolean moveToGallery) {
         if (!isAdded() || items.isEmpty()) {
             return;
         }
         List<RecordsDeletionRequestItem> requestItems = new ArrayList<>(items.size());
-        for (VideoItem item : items) {
+        for (TakeFile item : items) {
             if (item == null || item.uri == null || item.displayName == null) {
                 continue;
             }
@@ -4499,7 +4503,7 @@ public class RecordsFragment extends BaseFragment implements
         // Convert URIs to RecordsDeletionRequestItem list
         List<RecordsDeletionRequestItem> requestItems = new ArrayList<>(pendingCustomExportUris.size());
         for (Uri uri : pendingCustomExportUris) {
-            VideoItem item = findVideoItemByUri(allLoadedItems, uri);
+            TakeFile item = findVideoItemByUri(allLoadedItems, uri);
             if (item != null && item.displayName != null) {
                 requestItems.add(new RecordsDeletionRequestItem(
                         uri.toString(),
@@ -4526,12 +4530,12 @@ public class RecordsFragment extends BaseFragment implements
 
     // --- Deletion Logic ---
 
-    private void enqueueRecordsDeletion(@NonNull List<VideoItem> itemsToDelete) {
+    private void enqueueRecordsDeletion(@NonNull List<TakeFile> itemsToDelete) {
         if (!isAdded() || itemsToDelete.isEmpty()) {
             return;
         }
         List<RecordsDeletionRequestItem> requestItems = new ArrayList<>(itemsToDelete.size());
-        for (VideoItem item : itemsToDelete) {
+        for (TakeFile item : itemsToDelete) {
             if (item == null || item.uri == null || item.displayName == null) {
                 continue;
             }
@@ -4571,9 +4575,9 @@ public class RecordsFragment extends BaseFragment implements
 
         FLog.i(TAG, getString(R.string.delete_videos_log, itemsToDeleteUris.size()));
         exitSelectionMode();
-        List<VideoItem> itemsToDelete = new ArrayList<>();
+        List<TakeFile> itemsToDelete = new ArrayList<>();
         for (Uri uri : itemsToDeleteUris) {
-            VideoItem item = findVideoItemByUri(new ArrayList<>(videoItems), uri);
+            TakeFile item = findVideoItemByUri(new ArrayList<>(videoItems), uri);
             if (item != null) {
                 itemsToDelete.add(item);
             }
@@ -4618,16 +4622,16 @@ public class RecordsFragment extends BaseFragment implements
             return;
         }
 
-        List<VideoItem> itemsToTrash = new ArrayList<>(videoItems);
+        List<TakeFile> itemsToTrash = new ArrayList<>(videoItems);
         FLog.i(TAG, "Queueing delete for all " + itemsToTrash.size() + " visible videos");
         enqueueRecordsDeletion(itemsToTrash);
     }
 
-    // Helper to find VideoItem by URI from a list
-    private VideoItem findVideoItemByUri(List<VideoItem> items, Uri uri) {
+    // Helper to find TakeFile by URI from a list
+    private TakeFile findVideoItemByUri(List<TakeFile> items, Uri uri) {
         if (uri == null || items == null)
             return null;
-        for (VideoItem item : items) {
+        for (TakeFile item : items) {
             if (item != null && uri.equals(item.uri)) {
                 return item;
             }
@@ -4636,13 +4640,13 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     /**
-     * Moves a single VideoItem to the trash.
+     * Moves a single TakeFile to the trash.
      * This replaces the old deleteVideoUri functionality.
      *
-     * @param videoItem The VideoItem to move to trash.
+     * @param videoItem The TakeFile to move to trash.
      * @return true if the video was successfully moved to trash, false otherwise.
      */
-    private boolean moveToTrashVideoItem(VideoItem videoItem) {
+    private boolean moveToTrashVideoItem(TakeFile videoItem) {
         Context context = getContext();
         if (context == null || videoItem == null || videoItem.uri == null || videoItem.displayName == null) {
             FLog.e(TAG, "moveToTrashVideoItem: Invalid arguments (context, videoItem, URI, or displayName is null).");
@@ -4811,7 +4815,7 @@ public class RecordsFragment extends BaseFragment implements
         return SortOption.LATEST_FIRST;
     }
 
-    // Updated sorting logic to work with List<VideoItem>
+    // Updated sorting logic to work with List<TakeFile>
     private void performVideoSort() {
         if (videoItems == null || videoItems.isEmpty()) {
             FLog.w(TAG, "No items to sort.");
@@ -4830,7 +4834,7 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     // Centralized sorting logic
-    private void sortItems(List<VideoItem> items, SortOption sortOption) {
+    private void sortItems(List<TakeFile> items, SortOption sortOption) {
         if (items == null)
             return;
         try {
@@ -5072,7 +5076,7 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     // Restore and optimize the getNextPage method
-    private List<VideoItem> getNextPage(int page) {
+    private List<TakeFile> getNextPage(int page) {
         int startIndex = page * PAGE_SIZE;
         if (startIndex >= allLoadedItems.size()) {
             hasMoreItems = false;
@@ -5080,7 +5084,7 @@ public class RecordsFragment extends BaseFragment implements
         }
 
         int endIndex = Math.min(startIndex + PAGE_SIZE, allLoadedItems.size());
-        List<VideoItem> pageItems = new ArrayList<>(allLoadedItems.subList(startIndex, endIndex));
+        List<TakeFile> pageItems = new ArrayList<>(allLoadedItems.subList(startIndex, endIndex));
 
         // If this is the last page, set hasMoreItems to false
         if (endIndex >= allLoadedItems.size()) {
@@ -5146,14 +5150,14 @@ public class RecordsFragment extends BaseFragment implements
 
     private void updateHeaderStats() {
         if (getContext() == null) return;
-        List<VideoItem> source = allLoadedItems == null || allLoadedItems.isEmpty() ? videoItems : allLoadedItems;
+        List<TakeFile> source = allLoadedItems == null || allLoadedItems.isEmpty() ? videoItems : allLoadedItems;
         int photos = 0;
         int videos = 0;
         long totalBytes = 0L;
         if (source != null) {
-            for (VideoItem item : source) {
+            for (TakeFile item : source) {
                 if (item == null) continue;
-                if (item.mediaType == VideoItem.MediaType.IMAGE) {
+                if (item.mediaType == TakeFile.MediaType.IMAGE) {
                     photos++;
                 } else {
                     videos++;
@@ -5303,13 +5307,13 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     @Override
-    public void onDeleteVideo(VideoItem videoItem) {
+    public void onDeleteVideo(TakeFile videoItem) {
         // Delegate to the existing move-to-trash logic to avoid duplication
         onMoveToTrashRequested(videoItem);
     }
 
     @Override
-    public void onCustomExportRequested(VideoItem videoItem) {
+    public void onCustomExportRequested(TakeFile videoItem) {
         if (!isAdded() || videoItem == null || videoItem.uri == null) return;
         if (customExportTreePickerLauncher == null) return;
         pendingCustomExportUris = new ArrayList<>();
@@ -5473,9 +5477,9 @@ public class RecordsFragment extends BaseFragment implements
             final int expectedCount = totalItems;
             currentDeltaExec.submit(() -> {
                 try {
-                    List<VideoItem> deltaItems = repository.deltaScan(sharedPreferencesManager);
+                    List<TakeFile> deltaItems = repository.deltaScan(sharedPreferencesManager);
                     if (deltaItems.size() != expectedCount) {
-                        List<VideoItem> deltaNormalized = normalizeVideoCategories(deltaItems);
+                        List<TakeFile> deltaNormalized = normalizeVideoCategories(deltaItems);
                         sortItems(deltaNormalized, currentSortOption);
                         totalItems = deltaNormalized.size();
                         FLog.i(TAG, "Delta scan detected changes: " + deltaNormalized.size() + " items");
@@ -5560,8 +5564,8 @@ public class RecordsFragment extends BaseFragment implements
                     long loadStart = System.currentTimeMillis();
 
                     // DB read on background thread (Room requires this)
-                    List<VideoItem> items = repository.getVideos(sharedPreferencesManager);
-                    List<VideoItem> normalized = normalizeVideoCategories(items);
+                    List<TakeFile> items = repository.getVideos(sharedPreferencesManager);
+                    List<TakeFile> normalized = normalizeVideoCategories(items);
                     sortItems(normalized, currentSortOption);
                     totalItems = normalized.size();
 
@@ -5634,8 +5638,8 @@ public class RecordsFragment extends BaseFragment implements
                 long loadStart = System.currentTimeMillis();
 
                 // Full scan — DB is empty so getVideos() will do a full SAF scan
-                List<VideoItem> items = repository.getVideos(sharedPreferencesManager);
-                List<VideoItem> normalized = normalizeVideoCategories(items);
+                List<TakeFile> items = repository.getVideos(sharedPreferencesManager);
+                List<TakeFile> normalized = normalizeVideoCategories(items);
                 sortItems(normalized, currentSortOption);
                 totalItems = normalized.size();
 
@@ -5664,7 +5668,7 @@ public class RecordsFragment extends BaseFragment implements
     /**
      * Load primary videos with progressive updates to UI
      */
-    private List<VideoItem> loadPrimaryVideosProgressively() {
+    private List<TakeFile> loadPrimaryVideosProgressively() {
         String safUriString = sharedPreferencesManager.getCustomStorageUri();
 
         if (safUriString != null) {
@@ -5685,11 +5689,11 @@ public class RecordsFragment extends BaseFragment implements
     /**
      * Remove duplicate videos from combined list
      */
-    private List<VideoItem> removeDuplicateVideos(List<VideoItem> videos) {
-        List<VideoItem> uniqueItems = new ArrayList<>();
+    private List<TakeFile> removeDuplicateVideos(List<TakeFile> videos) {
+        List<TakeFile> uniqueItems = new ArrayList<>();
         Set<Uri> uniqueUris = new HashSet<>();
 
-        for (VideoItem item : videos) {
+        for (TakeFile item : videos) {
             if (item != null && item.uri != null && uniqueUris.add(item.uri)) {
                 uniqueItems.add(item);
             }
@@ -5729,7 +5733,7 @@ public class RecordsFragment extends BaseFragment implements
      * @param isPartial Whether this is a partial update (true) or complete update
      *                  (false)
      */
-    private void updateUiWithVideos(final List<VideoItem> newVideos, boolean isPartial) {
+    private void updateUiWithVideos(final List<TakeFile> newVideos, boolean isPartial) {
         if (getActivity() == null)
             return;
 
@@ -5768,276 +5772,276 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private boolean isSupportedVideoFile(@Nullable String fileName) {
-        return inferMediaTypeFromName(fileName) == VideoItem.MediaType.VIDEO;
+        return inferMediaTypeFromName(fileName) == TakeFile.MediaType.VIDEO;
     }
 
     @Nullable
-    private VideoItem.MediaType inferMediaTypeFromName(@Nullable String fileName) {
+    private TakeFile.MediaType inferMediaTypeFromName(@Nullable String fileName) {
         if (fileName == null) return null;
         String lower = fileName.toLowerCase();
         String expectedExt = "." + Constants.RECORDING_FILE_EXTENSION.toLowerCase();
         if (lower.endsWith(expectedExt)) {
-            return VideoItem.MediaType.VIDEO;
+            return TakeFile.MediaType.VIDEO;
         }
         if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png") || lower.endsWith(".webp")) {
-            return VideoItem.MediaType.IMAGE;
+            return TakeFile.MediaType.IMAGE;
         }
         return null;
     }
 
     @NonNull
-    private VideoItem.ShotSubtype inferShotSubtypeFromFolder(@Nullable String folderName) {
-        if (folderName == null) return VideoItem.ShotSubtype.UNKNOWN;
+    private TakeFile.ShotSubtype inferShotSubtypeFromFolder(@Nullable String folderName) {
+        if (folderName == null) return TakeFile.ShotSubtype.UNKNOWN;
         if (Constants.RECORDING_SUBDIR_SHOT_SELFIE.equalsIgnoreCase(folderName)) {
-            return VideoItem.ShotSubtype.SELFIE;
+            return TakeFile.ShotSubtype.SELFIE;
         }
         if (Constants.RECORDING_SUBDIR_SHOT_FADREC.equalsIgnoreCase(folderName)) {
-            return VideoItem.ShotSubtype.FADREC;
+            return TakeFile.ShotSubtype.FADREC;
         }
         if (Constants.RECORDING_SUBDIR_SHOT_BACK.equalsIgnoreCase(folderName)) {
-            return VideoItem.ShotSubtype.BACK;
+            return TakeFile.ShotSubtype.BACK;
         }
-        return VideoItem.ShotSubtype.UNKNOWN;
+        return TakeFile.ShotSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.ShotSubtype inferShotSubtypeFromName(@Nullable String fileName) {
-        if (fileName == null) return VideoItem.ShotSubtype.UNKNOWN;
+    private TakeFile.ShotSubtype inferShotSubtypeFromName(@Nullable String fileName) {
+        if (fileName == null) return TakeFile.ShotSubtype.UNKNOWN;
         if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADSHOT + "Selfie_")) {
-            return VideoItem.ShotSubtype.SELFIE;
+            return TakeFile.ShotSubtype.SELFIE;
         }
         if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADSHOT + "FadRec_")) {
-            return VideoItem.ShotSubtype.FADREC;
+            return TakeFile.ShotSubtype.FADREC;
         }
         if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADSHOT + "Back_")) {
-            return VideoItem.ShotSubtype.BACK;
+            return TakeFile.ShotSubtype.BACK;
         }
-        return VideoItem.ShotSubtype.UNKNOWN;
+        return TakeFile.ShotSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.ShotSubtype resolveShotSubtype(
-            @NonNull VideoItem.ShotSubtype explicitSubtype,
+    private TakeFile.ShotSubtype resolveShotSubtype(
+            @NonNull TakeFile.ShotSubtype explicitSubtype,
             @Nullable String fileName
     ) {
-        if (explicitSubtype != VideoItem.ShotSubtype.UNKNOWN) {
+        if (explicitSubtype != TakeFile.ShotSubtype.UNKNOWN) {
             return explicitSubtype;
         }
-        VideoItem.ShotSubtype byName = inferShotSubtypeFromName(fileName);
-        if (byName != VideoItem.ShotSubtype.UNKNOWN) {
+        TakeFile.ShotSubtype byName = inferShotSubtypeFromName(fileName);
+        if (byName != TakeFile.ShotSubtype.UNKNOWN) {
             return byName;
         }
-        return VideoItem.ShotSubtype.BACK;
+        return TakeFile.ShotSubtype.BACK;
     }
 
     @NonNull
-    private VideoItem.ShotSubtype resolveShotSubtypeFromItem(@NonNull VideoItem item) {
-        if (item.shotSubtype != null && item.shotSubtype != VideoItem.ShotSubtype.UNKNOWN) {
+    private TakeFile.ShotSubtype resolveShotSubtypeFromItem(@NonNull TakeFile item) {
+        if (item.shotSubtype != null && item.shotSubtype != TakeFile.ShotSubtype.UNKNOWN) {
             return item.shotSubtype;
         }
-        VideoItem.ShotSubtype byUri = inferShotSubtypeFromUri(item.uri);
-        if (byUri != VideoItem.ShotSubtype.UNKNOWN) {
+        TakeFile.ShotSubtype byUri = inferShotSubtypeFromUri(item.uri);
+        if (byUri != TakeFile.ShotSubtype.UNKNOWN) {
             return byUri;
         }
-        return resolveShotSubtype(VideoItem.ShotSubtype.UNKNOWN, item.displayName);
+        return resolveShotSubtype(TakeFile.ShotSubtype.UNKNOWN, item.displayName);
     }
 
     @NonNull
-    private VideoItem.ShotSubtype inferShotSubtypeFromUri(@Nullable Uri uri) {
-        if (uri == null) return VideoItem.ShotSubtype.UNKNOWN;
+    private TakeFile.ShotSubtype inferShotSubtypeFromUri(@Nullable Uri uri) {
+        if (uri == null) return TakeFile.ShotSubtype.UNKNOWN;
         String value = uri.toString();
         if (value.contains("/" + Constants.RECORDING_SUBDIR_SHOT + "/" + Constants.RECORDING_SUBDIR_SHOT_SELFIE + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_SHOT + "%2F" + Constants.RECORDING_SUBDIR_SHOT_SELFIE + "%2F")) {
-            return VideoItem.ShotSubtype.SELFIE;
+            return TakeFile.ShotSubtype.SELFIE;
         }
         if (value.contains("/" + Constants.RECORDING_SUBDIR_SHOT + "/" + Constants.RECORDING_SUBDIR_SHOT_FADREC + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_SHOT + "%2F" + Constants.RECORDING_SUBDIR_SHOT_FADREC + "%2F")) {
-            return VideoItem.ShotSubtype.FADREC;
+            return TakeFile.ShotSubtype.FADREC;
         }
         if (value.contains("/" + Constants.RECORDING_SUBDIR_SHOT + "/" + Constants.RECORDING_SUBDIR_SHOT_BACK + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_SHOT + "%2F" + Constants.RECORDING_SUBDIR_SHOT_BACK + "%2F")) {
-            return VideoItem.ShotSubtype.BACK;
+            return TakeFile.ShotSubtype.BACK;
         }
-        return VideoItem.ShotSubtype.UNKNOWN;
+        return TakeFile.ShotSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.CameraSubtype inferCameraSubtypeFromFolder(@Nullable String folderName) {
-        if (folderName == null) return VideoItem.CameraSubtype.UNKNOWN;
+    private TakeFile.CameraSubtype inferCameraSubtypeFromFolder(@Nullable String folderName) {
+        if (folderName == null) return TakeFile.CameraSubtype.UNKNOWN;
         if (Constants.RECORDING_SUBDIR_CAMERA_FRONT.equalsIgnoreCase(folderName)) {
-            return VideoItem.CameraSubtype.FRONT;
+            return TakeFile.CameraSubtype.FRONT;
         }
         if (Constants.RECORDING_SUBDIR_CAMERA_DUAL.equalsIgnoreCase(folderName)) {
-            return VideoItem.CameraSubtype.DUAL;
+            return TakeFile.CameraSubtype.DUAL;
         }
         if (Constants.RECORDING_SUBDIR_CAMERA_BACK.equalsIgnoreCase(folderName)) {
-            return VideoItem.CameraSubtype.BACK;
+            return TakeFile.CameraSubtype.BACK;
         }
-        return VideoItem.CameraSubtype.UNKNOWN;
+        return TakeFile.CameraSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.CameraSubtype inferCameraSubtypeFromName(@Nullable String fileName) {
-        if (fileName == null) return VideoItem.CameraSubtype.UNKNOWN;
+    private TakeFile.CameraSubtype inferCameraSubtypeFromName(@Nullable String fileName) {
+        if (fileName == null) return TakeFile.CameraSubtype.UNKNOWN;
         if (fileName.startsWith("DualCam_")) {
-            return VideoItem.CameraSubtype.DUAL;
+            return TakeFile.CameraSubtype.DUAL;
         }
-        return VideoItem.CameraSubtype.UNKNOWN;
+        return TakeFile.CameraSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.CameraSubtype resolveCameraSubtype(
-            @NonNull VideoItem.CameraSubtype explicitSubtype,
+    private TakeFile.CameraSubtype resolveCameraSubtype(
+            @NonNull TakeFile.CameraSubtype explicitSubtype,
             @Nullable String fileName
     ) {
-        if (explicitSubtype != VideoItem.CameraSubtype.UNKNOWN) {
+        if (explicitSubtype != TakeFile.CameraSubtype.UNKNOWN) {
             return explicitSubtype;
         }
-        VideoItem.CameraSubtype byName = inferCameraSubtypeFromName(fileName);
-        if (byName != VideoItem.CameraSubtype.UNKNOWN) {
+        TakeFile.CameraSubtype byName = inferCameraSubtypeFromName(fileName);
+        if (byName != TakeFile.CameraSubtype.UNKNOWN) {
             return byName;
         }
-        return VideoItem.CameraSubtype.BACK;
+        return TakeFile.CameraSubtype.BACK;
     }
 
     @NonNull
-    private VideoItem.CameraSubtype resolveCameraSubtypeFromItem(@NonNull VideoItem item) {
-        if (item.cameraSubtype != null && item.cameraSubtype != VideoItem.CameraSubtype.UNKNOWN) {
+    private TakeFile.CameraSubtype resolveCameraSubtypeFromItem(@NonNull TakeFile item) {
+        if (item.cameraSubtype != null && item.cameraSubtype != TakeFile.CameraSubtype.UNKNOWN) {
             return item.cameraSubtype;
         }
-        VideoItem.CameraSubtype byUri = inferCameraSubtypeFromUri(item.uri);
-        if (byUri != VideoItem.CameraSubtype.UNKNOWN) {
+        TakeFile.CameraSubtype byUri = inferCameraSubtypeFromUri(item.uri);
+        if (byUri != TakeFile.CameraSubtype.UNKNOWN) {
             return byUri;
         }
-        return resolveCameraSubtype(VideoItem.CameraSubtype.UNKNOWN, item.displayName);
+        return resolveCameraSubtype(TakeFile.CameraSubtype.UNKNOWN, item.displayName);
     }
 
     @NonNull
-    private VideoItem.CameraSubtype inferCameraSubtypeFromUri(@Nullable Uri uri) {
-        if (uri == null) return VideoItem.CameraSubtype.UNKNOWN;
+    private TakeFile.CameraSubtype inferCameraSubtypeFromUri(@Nullable Uri uri) {
+        if (uri == null) return TakeFile.CameraSubtype.UNKNOWN;
         String value = uri.toString();
         if (value.contains("/" + Constants.RECORDING_SUBDIR_CAMERA + "/" + Constants.RECORDING_SUBDIR_CAMERA_FRONT + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_CAMERA + "%2F" + Constants.RECORDING_SUBDIR_CAMERA_FRONT + "%2F")) {
-            return VideoItem.CameraSubtype.FRONT;
+            return TakeFile.CameraSubtype.FRONT;
         }
         if (value.contains("/" + Constants.RECORDING_SUBDIR_CAMERA + "/" + Constants.RECORDING_SUBDIR_CAMERA_DUAL + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_CAMERA + "%2F" + Constants.RECORDING_SUBDIR_CAMERA_DUAL + "%2F")
                 || value.contains("/" + Constants.RECORDING_SUBDIR_DUAL + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_DUAL + "%2F")) {
-            return VideoItem.CameraSubtype.DUAL;
+            return TakeFile.CameraSubtype.DUAL;
         }
         if (value.contains("/" + Constants.RECORDING_SUBDIR_CAMERA + "/" + Constants.RECORDING_SUBDIR_CAMERA_BACK + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_CAMERA + "%2F" + Constants.RECORDING_SUBDIR_CAMERA_BACK + "%2F")) {
-            return VideoItem.CameraSubtype.BACK;
+            return TakeFile.CameraSubtype.BACK;
         }
-        return VideoItem.CameraSubtype.UNKNOWN;
+        return TakeFile.CameraSubtype.UNKNOWN;
     }
 
-    private VideoItem.Category inferCategoryFromLegacyName(@Nullable String fileName) {
-        if (fileName == null) return VideoItem.Category.UNKNOWN;
-        if (fileName.startsWith(Constants.RECORDING_DIRECTORY + "_")) return VideoItem.Category.CAMERA;
-        if (fileName.startsWith("DualCam_")) return VideoItem.Category.CAMERA;
-        if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADREC)) return VideoItem.Category.SCREEN;
-        if (fileName.startsWith("Faditor_")) return VideoItem.Category.FADITOR;
-        if (fileName.startsWith("Stream_")) return VideoItem.Category.STREAM;
-        if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADSHOT)) return VideoItem.Category.SHOT;
+    private TakeFile.Category inferCategoryFromLegacyName(@Nullable String fileName) {
+        if (fileName == null) return TakeFile.Category.UNKNOWN;
+        if (fileName.startsWith(Constants.RECORDING_DIRECTORY + "_")) return TakeFile.Category.CAMERA;
+        if (fileName.startsWith("DualCam_")) return TakeFile.Category.CAMERA;
+        if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADREC)) return TakeFile.Category.SCREEN;
+        if (fileName.startsWith("Faditor_")) return TakeFile.Category.FADITOR;
+        if (fileName.startsWith("Stream_")) return TakeFile.Category.STREAM;
+        if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADSHOT)) return TakeFile.Category.SHOT;
         // Readable names ("Camera 2026-12-09 11.30.mp4"), written outside the Joy Creator folder too since FR2-b.
         com.fadcam.utils.RecordingStoragePaths.JoyKind kind = com.fadcam.utils.RecordingStoragePaths.JoyKind.ofName(fileName);
-        if (kind == null) return VideoItem.Category.UNKNOWN;
+        if (kind == null) return TakeFile.Category.UNKNOWN;
         switch (kind) {
-            case CAMERA: case FRONT_CAMERA: case DUAL_CAMERA: return VideoItem.Category.CAMERA;
-            case SCREEN: return VideoItem.Category.SCREEN;
-            case STREAM: return VideoItem.Category.STREAM;
-            case PHOTO: case SELFIE: case SCREENSHOT: return VideoItem.Category.SHOT;
-            default: return VideoItem.Category.FADITOR;
+            case CAMERA: case FRONT_CAMERA: case DUAL_CAMERA: return TakeFile.Category.CAMERA;
+            case SCREEN: return TakeFile.Category.SCREEN;
+            case STREAM: return TakeFile.Category.STREAM;
+            case PHOTO: case SELFIE: case SCREENSHOT: return TakeFile.Category.SHOT;
+            default: return TakeFile.Category.FADITOR;
         }
     }
 
     @NonNull
-    private VideoItem.FaditorSubtype inferFaditorSubtypeFromFolder(@Nullable String folderName) {
-        if (folderName == null) return VideoItem.FaditorSubtype.UNKNOWN;
+    private TakeFile.FaditorSubtype inferFaditorSubtypeFromFolder(@Nullable String folderName) {
+        if (folderName == null) return TakeFile.FaditorSubtype.UNKNOWN;
         if (Constants.RECORDING_SUBDIR_FADITOR_CONVERTED.equalsIgnoreCase(folderName)) {
-            return VideoItem.FaditorSubtype.CONVERTED;
+            return TakeFile.FaditorSubtype.CONVERTED;
         }
         if (Constants.RECORDING_SUBDIR_FADITOR_MERGE.equalsIgnoreCase(folderName)) {
-            return VideoItem.FaditorSubtype.MERGE;
+            return TakeFile.FaditorSubtype.MERGE;
         }
-        return VideoItem.FaditorSubtype.UNKNOWN;
+        return TakeFile.FaditorSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.FaditorSubtype inferFaditorSubtypeFromName(@Nullable String fileName) {
-        if (fileName == null) return VideoItem.FaditorSubtype.UNKNOWN;
+    private TakeFile.FaditorSubtype inferFaditorSubtypeFromName(@Nullable String fileName) {
+        if (fileName == null) return TakeFile.FaditorSubtype.UNKNOWN;
         if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADITOR_STANDARD)) {
-            return VideoItem.FaditorSubtype.CONVERTED;
+            return TakeFile.FaditorSubtype.CONVERTED;
         }
         if (fileName.startsWith(Constants.RECORDING_FILE_PREFIX_FADITOR_MERGE)) {
-            return VideoItem.FaditorSubtype.MERGE;
+            return TakeFile.FaditorSubtype.MERGE;
         }
-        return VideoItem.FaditorSubtype.UNKNOWN;
+        return TakeFile.FaditorSubtype.UNKNOWN;
     }
 
     @NonNull
-    private VideoItem.FaditorSubtype resolveFaditorSubtype(
-            @NonNull VideoItem.FaditorSubtype explicitSubtype,
+    private TakeFile.FaditorSubtype resolveFaditorSubtype(
+            @NonNull TakeFile.FaditorSubtype explicitSubtype,
             @Nullable String fileName
     ) {
-        if (explicitSubtype != VideoItem.FaditorSubtype.UNKNOWN) {
+        if (explicitSubtype != TakeFile.FaditorSubtype.UNKNOWN) {
             return explicitSubtype;
         }
-        VideoItem.FaditorSubtype byName = inferFaditorSubtypeFromName(fileName);
-        if (byName != VideoItem.FaditorSubtype.UNKNOWN) {
+        TakeFile.FaditorSubtype byName = inferFaditorSubtypeFromName(fileName);
+        if (byName != TakeFile.FaditorSubtype.UNKNOWN) {
             return byName;
         }
-        return VideoItem.FaditorSubtype.OTHER;
+        return TakeFile.FaditorSubtype.OTHER;
     }
 
     @NonNull
-    private VideoItem.FaditorSubtype resolveFaditorSubtypeFromItem(@NonNull VideoItem item) {
-        if (item.faditorSubtype != null && item.faditorSubtype != VideoItem.FaditorSubtype.UNKNOWN) {
+    private TakeFile.FaditorSubtype resolveFaditorSubtypeFromItem(@NonNull TakeFile item) {
+        if (item.faditorSubtype != null && item.faditorSubtype != TakeFile.FaditorSubtype.UNKNOWN) {
             return item.faditorSubtype;
         }
-        VideoItem.FaditorSubtype byUri = inferFaditorSubtypeFromUri(item.uri);
-        if (byUri != VideoItem.FaditorSubtype.UNKNOWN) {
+        TakeFile.FaditorSubtype byUri = inferFaditorSubtypeFromUri(item.uri);
+        if (byUri != TakeFile.FaditorSubtype.UNKNOWN) {
             return byUri;
         }
-        return resolveFaditorSubtype(VideoItem.FaditorSubtype.UNKNOWN, item.displayName);
+        return resolveFaditorSubtype(TakeFile.FaditorSubtype.UNKNOWN, item.displayName);
     }
 
     @NonNull
-    private VideoItem.FaditorSubtype inferFaditorSubtypeFromUri(@Nullable Uri uri) {
-        if (uri == null) return VideoItem.FaditorSubtype.UNKNOWN;
+    private TakeFile.FaditorSubtype inferFaditorSubtypeFromUri(@Nullable Uri uri) {
+        if (uri == null) return TakeFile.FaditorSubtype.UNKNOWN;
         String value = uri.toString();
         if (value.contains("/" + Constants.RECORDING_SUBDIR_FADITOR + "/" + Constants.RECORDING_SUBDIR_FADITOR_CONVERTED + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_FADITOR + "%2F" + Constants.RECORDING_SUBDIR_FADITOR_CONVERTED + "%2F")) {
-            return VideoItem.FaditorSubtype.CONVERTED;
+            return TakeFile.FaditorSubtype.CONVERTED;
         }
         if (value.contains("/" + Constants.RECORDING_SUBDIR_FADITOR + "/" + Constants.RECORDING_SUBDIR_FADITOR_MERGE + "/")
                 || value.contains("%2F" + Constants.RECORDING_SUBDIR_FADITOR + "%2F" + Constants.RECORDING_SUBDIR_FADITOR_MERGE + "%2F")) {
-            return VideoItem.FaditorSubtype.MERGE;
+            return TakeFile.FaditorSubtype.MERGE;
         }
-        return VideoItem.FaditorSubtype.UNKNOWN;
+        return TakeFile.FaditorSubtype.UNKNOWN;
     }
 
     private void addSafCategoryFiles(
             @NonNull List<SafCandidate> out,
             @NonNull DocumentFile baseDir,
             @NonNull String childFolderName,
-            @NonNull VideoItem.Category category
+            @NonNull TakeFile.Category category
     ) {
         DocumentFile childDir = RecordingStoragePaths.findOrCreateChildDirectory(baseDir, childFolderName, false);
         if (childDir == null || !childDir.isDirectory() || !childDir.canRead()) {
             return;
         }
-        if (category == VideoItem.Category.CAMERA) {
+        if (category == TakeFile.Category.CAMERA) {
             addSafCameraFiles(out, childDir);
             return;
         }
-        if (category == VideoItem.Category.SHOT) {
+        if (category == TakeFile.Category.SHOT) {
             addSafShotFiles(out, childDir);
             return;
         }
-        if (category == VideoItem.Category.FADITOR) {
+        if (category == TakeFile.Category.FADITOR) {
             addSafFaditorFiles(out, childDir);
             return;
         }
@@ -6060,21 +6064,21 @@ public class RecordsFragment extends BaseFragment implements
             if (entry.isFile()) {
                 out.add(new SafCandidate(
                         entry,
-                        VideoItem.Category.CAMERA,
-                        VideoItem.ShotSubtype.UNKNOWN,
+                        TakeFile.Category.CAMERA,
+                        TakeFile.ShotSubtype.UNKNOWN,
                         inferCameraSubtypeFromName(entry.getName())));
                 continue;
             }
             if (!entry.isDirectory()) continue;
-            VideoItem.CameraSubtype subtype = inferCameraSubtypeFromFolder(entry.getName());
+            TakeFile.CameraSubtype subtype = inferCameraSubtypeFromFolder(entry.getName());
             DocumentFile[] nested = entry.listFiles();
             if (nested == null) continue;
             for (DocumentFile nestedFile : nested) {
                 if (nestedFile != null && nestedFile.isFile()) {
                     out.add(new SafCandidate(
                             nestedFile,
-                            VideoItem.Category.CAMERA,
-                            VideoItem.ShotSubtype.UNKNOWN,
+                            TakeFile.Category.CAMERA,
+                            TakeFile.ShotSubtype.UNKNOWN,
                             subtype));
                 }
             }
@@ -6087,16 +6091,16 @@ public class RecordsFragment extends BaseFragment implements
         for (DocumentFile entry : entries) {
             if (entry == null) continue;
             if (entry.isFile()) {
-                out.add(new SafCandidate(entry, VideoItem.Category.SHOT, inferShotSubtypeFromName(entry.getName())));
+                out.add(new SafCandidate(entry, TakeFile.Category.SHOT, inferShotSubtypeFromName(entry.getName())));
                 continue;
             }
             if (!entry.isDirectory()) continue;
-            VideoItem.ShotSubtype subtype = inferShotSubtypeFromFolder(entry.getName());
+            TakeFile.ShotSubtype subtype = inferShotSubtypeFromFolder(entry.getName());
             DocumentFile[] nested = entry.listFiles();
             if (nested == null) continue;
             for (DocumentFile nestedFile : nested) {
                 if (nestedFile != null && nestedFile.isFile()) {
-                    out.add(new SafCandidate(nestedFile, VideoItem.Category.SHOT, subtype));
+                    out.add(new SafCandidate(nestedFile, TakeFile.Category.SHOT, subtype));
                 }
             }
         }
@@ -6110,23 +6114,23 @@ public class RecordsFragment extends BaseFragment implements
             if (entry.isFile()) {
                 out.add(new SafCandidate(
                         entry,
-                        VideoItem.Category.FADITOR,
-                        VideoItem.ShotSubtype.UNKNOWN,
-                        VideoItem.CameraSubtype.UNKNOWN,
+                        TakeFile.Category.FADITOR,
+                        TakeFile.ShotSubtype.UNKNOWN,
+                        TakeFile.CameraSubtype.UNKNOWN,
                         inferFaditorSubtypeFromName(entry.getName())));
                 continue;
             }
             if (!entry.isDirectory()) continue;
-            VideoItem.FaditorSubtype subtype = inferFaditorSubtypeFromFolder(entry.getName());
+            TakeFile.FaditorSubtype subtype = inferFaditorSubtypeFromFolder(entry.getName());
             DocumentFile[] nested = entry.listFiles();
             if (nested == null) continue;
             for (DocumentFile nestedFile : nested) {
                 if (nestedFile != null && nestedFile.isFile()) {
                     out.add(new SafCandidate(
                             nestedFile,
-                            VideoItem.Category.FADITOR,
-                            VideoItem.ShotSubtype.UNKNOWN,
-                            VideoItem.CameraSubtype.UNKNOWN,
+                            TakeFile.Category.FADITOR,
+                            TakeFile.ShotSubtype.UNKNOWN,
+                            TakeFile.CameraSubtype.UNKNOWN,
                             subtype));
                 }
             }
@@ -6134,15 +6138,15 @@ public class RecordsFragment extends BaseFragment implements
     }
 
     private void addSafMediaItem(
-            @NonNull List<VideoItem> out,
+            @NonNull List<TakeFile> out,
             @NonNull DocumentFile docFile,
-            @NonNull VideoItem.Category explicitCategory,
-            @NonNull VideoItem.ShotSubtype explicitShotSubtype,
-            @NonNull VideoItem.CameraSubtype explicitCameraSubtype,
-            @NonNull VideoItem.FaditorSubtype explicitFaditorSubtype
+            @NonNull TakeFile.Category explicitCategory,
+            @NonNull TakeFile.ShotSubtype explicitShotSubtype,
+            @NonNull TakeFile.CameraSubtype explicitCameraSubtype,
+            @NonNull TakeFile.FaditorSubtype explicitFaditorSubtype
     ) {
         String fileName = docFile.getName();
-        VideoItem.MediaType mediaType = inferMediaTypeFromName(fileName);
+        TakeFile.MediaType mediaType = inferMediaTypeFromName(fileName);
         if (mediaType == null) {
             return;
         }
@@ -6151,20 +6155,20 @@ public class RecordsFragment extends BaseFragment implements
             return;
         }
 
-        VideoItem.Category category = explicitCategory != VideoItem.Category.UNKNOWN
+        TakeFile.Category category = explicitCategory != TakeFile.Category.UNKNOWN
                 ? explicitCategory
                 : inferCategoryFromLegacyName(fileName);
         long lastModified = docFile.lastModified();
-        VideoItem.ShotSubtype shotSubtype = category == VideoItem.Category.SHOT
+        TakeFile.ShotSubtype shotSubtype = category == TakeFile.Category.SHOT
                 ? resolveShotSubtype(explicitShotSubtype, fileName)
-                : VideoItem.ShotSubtype.UNKNOWN;
-        VideoItem.CameraSubtype cameraSubtype = category == VideoItem.Category.CAMERA
+                : TakeFile.ShotSubtype.UNKNOWN;
+        TakeFile.CameraSubtype cameraSubtype = category == TakeFile.Category.CAMERA
                 ? resolveCameraSubtype(explicitCameraSubtype, fileName)
-                : VideoItem.CameraSubtype.UNKNOWN;
-        VideoItem.FaditorSubtype faditorSubtype = category == VideoItem.Category.FADITOR
+                : TakeFile.CameraSubtype.UNKNOWN;
+        TakeFile.FaditorSubtype faditorSubtype = category == TakeFile.Category.FADITOR
                 ? resolveFaditorSubtype(explicitFaditorSubtype, fileName)
-                : VideoItem.FaditorSubtype.UNKNOWN;
-        VideoItem item = new VideoItem(
+                : TakeFile.FaditorSubtype.UNKNOWN;
+        TakeFile item = new TakeFile(
                 docFile.getUri(),
                 fileName,
                 docFile.length(),

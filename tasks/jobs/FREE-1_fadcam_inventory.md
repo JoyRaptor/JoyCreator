@@ -667,3 +667,39 @@ a home screen carry on.
 recorder's own tests (record state, look page, both cameras, the film tells the truth). The FadCam column is read from its code, except the UTM distance,
 which was worked out.
 **Not done:** a real phone. The logo on films waits for the owner. The two old icon-picker pieces (270 lines) go with the old pages.
+
+## 12-25 FadCam's tool grid ("Mini Apps"): what is on it, and what goes if it goes (FR1-tools)
+A list only; nothing was built or taken away. Read from the code at afad77b2d, not tried on a phone.
+
+**The grid stands in two places, with the same 11 entries.** The cards on the classic settings page (`SettingsHomeFragment.setupMiniAppCards`; Settings › About ›
+Classic settings), and the side sheet of the old camera Home (`HomeSidebarFragment`; its menu button or a swipe there, only while "The old camera screen" is ticked).
+The watch app's camera opens that same sheet.
+
+| Entry | What it does | Where else today | Lost without the grid |
+|---|---|---|---|
+| Torch | our torch page | Settings › Torch; the lobby's Bits floor. The lamp alone: Capture's torch button, the home-screen button | nothing |
+| QR scanner | our scanner | Settings › QR scanner; the lobby's Bits floor | nothing |
+| **Compass** | a switch: a compass drawn over the camera picture and into the film | **none.** Near it: the stamp can write the heading as words | **the drawn compass** |
+| **Sound meter** | a switch: a moving loudness bar, seen and filmed | **none.** Near it: the stamp can write the noise in dB | **the moving bar** |
+| **Level** | a switch: shows how far the phone leans, seen and filmed | **none, and nothing near it** | **all of it** |
+| **Metal finder** | a switch: a magnet meter, seen and filmed | **none, and nothing near it** | **all of it** |
+| Sensor dashboard, Speedometer, Pedometer, Parking marker, QR generator | nothing: never built, always hidden (`LaunchList.GADGET_STUBS`) | the stamp can write the speed | nothing anybody has seen |
+
+**The four switches work with today's Capture**, not only the old camera: one camera or two (`GLRecordingPipeline`, `CaptureGadgets`), not the screen recorder. Yet neither
+Capture, Settings, search nor Joybot can turn them on or off. **So the grid must not go first: a switch left on would stay in every film, with no way to turn it off.** The settings backup carries these choices too (`SettingsFile`), so a restore can bring one back on.
+
+**The rest of the old Home's side sheet**
+| Entry | Where else today | Lost if the sheet went |
+|---|---|---|
+| Camera picture on or off | Capture's eye button | nothing |
+| "Preview quick actions always visible" | none, but it only changes the old Home | goes with the old Home |
+| New version cards, stable and beta | Settings › About, and the daily check; beta: the About page's own answer | nothing, only the shorter way to a beta |
+| What's new, Tips | Settings | only the "new" mark beside What's new |
+| Profiles | none; says "coming soon", was never built | nothing |
+| "About Mini Apps" sheet | none; explains the grid itself | nothing once the grid is gone |
+
+**Advice, for the orchestrator to decide**
+1. Give the four switches one home of ours first, "Over the picture", in Capture's settings, beside the stamp; and one Joybot action to turn each on or off.
+   Same saved choices (`GadgetPrefs`, file `capture_gadgets`), so what a person has on stays on. The drawing (`com.fadcam.gadgets`) is not part of the grid and stays.
+2. Then the cards can leave the classic settings page, and with them the five that were never built.
+3. The side sheet waits: the old Home and the watch camera open it, and the watch app waits for the owner.

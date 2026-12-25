@@ -1,6 +1,5 @@
 package com.fadcam.ui;
 
-import android.app.ActivityManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
@@ -19,7 +18,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.bumptech.glide.Glide;
-import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.load.DataSource;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.load.resource.bitmap.DownsampleStrategy;
@@ -62,8 +60,6 @@ public class ImageViewerActivity extends AppCompatActivity implements PictureVie
     private static final String SHOWN = "shown";
     /** Sharp when you come close, and still small enough for any phone to draw. */
     private static final int MOST_DOTS = 3072;
-    /** For a phone with little memory; and when even that was too much, the last try. */
-    private static final int FEWER_DOTS = 2048, LEAST_DOTS = 1024;
 
     /** The picture on screen, and what Detect knows of it (another one of its moment brings its own). */
     private Uri shown;
@@ -143,23 +139,19 @@ public class ImageViewerActivity extends AppCompatActivity implements PictureVie
     private void picture() {
         ((TextView) findViewById(R.id.imageViewerMeta)).setText(caption());
         trouble(false);
-        boolean little = getSystemService(ActivityManager.class).isLowRamDevice();
-        read(little ? FEWER_DOTS : MOST_DOTS).error(read(LEAST_DOTS).listener(new RequestListener<Drawable>() {
-            @Override public boolean onLoadFailed(@Nullable GlideException e, Object model, @NonNull Target<Drawable> target, boolean first) {
-                FLog.w("Pictures", "not opened: " + model, e);
-                trouble(true);
-                return false;
-            }
+        Glide.with(this).load(shown).override(MOST_DOTS).downsample(DownsampleStrategy.CENTER_INSIDE)
+                .listener(new RequestListener<Drawable>() {
+                    @Override public boolean onLoadFailed(@Nullable GlideException e, Object model, @NonNull Target<Drawable> target, boolean first) {
+                        FLog.w("Pictures", "not opened: " + model, e);
+                        trouble(true);
+                        return false;
+                    }
 
-            @Override public boolean onResourceReady(@NonNull Drawable d, @NonNull Object model, Target<Drawable> target,
-                                                     @NonNull DataSource source, boolean first) {
-                return false;
-            }
-        })).into((PictureView) findViewById(R.id.look_picture));
-    }
-
-    private RequestBuilder<Drawable> read(int most) {
-        return Glide.with(this).load(shown).override(most).downsample(DownsampleStrategy.CENTER_INSIDE);
+                    @Override public boolean onResourceReady(@NonNull Drawable d, @NonNull Object model, Target<Drawable> target,
+                                                             @NonNull DataSource source, boolean first) {
+                        return false;
+                    }
+                }).into((PictureView) findViewById(R.id.look_picture));
     }
 
     private void trouble(boolean yes) {

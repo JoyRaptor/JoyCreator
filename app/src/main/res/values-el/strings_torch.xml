@@ -4,5 +4,4 @@
     <string name="torch_press_on">Άναμμα φακού</string>
     <string name="torch_press_off">Σβήσιμο φακού</string>
     <string name="torch_refused">Ο φακός δεν ανάβει. Ίσως τον χρησιμοποιεί μια κάμερα.</string>
-    <string name="torch_none">Αυτό το τηλέφωνο δεν έχει φακό</string>
 </resources>

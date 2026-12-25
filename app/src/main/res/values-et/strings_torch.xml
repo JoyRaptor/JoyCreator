@@ -4,5 +4,4 @@
     <string name="torch_press_on">Lülita taskulamp sisse</string>
     <string name="torch_press_off">Lülita taskulamp välja</string>
     <string name="torch_refused">Taskulamp ei sütti. Võib-olla kasutab seda kaamera.</string>
-    <string name="torch_none">Sellel telefonil pole taskulampi</string>
 </resources>

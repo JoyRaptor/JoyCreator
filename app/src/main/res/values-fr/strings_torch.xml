@@ -4,5 +4,4 @@
     <string name="torch_press_on">Allumer la lampe</string>
     <string name="torch_press_off">Éteindre la lampe</string>
     <string name="torch_refused">La lampe ne s\'allume pas. Une caméra l\'utilise peut-être.</string>
-    <string name="torch_none">Ce téléphone n\'a pas de lampe</string>
 </resources>

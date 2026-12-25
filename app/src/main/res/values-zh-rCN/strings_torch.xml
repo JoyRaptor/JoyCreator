@@ -4,5 +4,4 @@
     <string name="torch_press_on">打开手电筒</string>
     <string name="torch_press_off">关闭手电筒</string>
     <string name="torch_refused">手电筒无法点亮，可能正被相机使用。</string>
-    <string name="torch_none">此手机没有手电筒</string>
 </resources>

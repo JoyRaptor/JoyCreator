@@ -4,5 +4,4 @@
     <string name="torch_press_on">Feneri aç</string>
     <string name="torch_press_off">Feneri kapat</string>
     <string name="torch_refused">Fener yanmıyor. Bir kamera kullanıyor olabilir.</string>
-    <string name="torch_none">Bu telefonda fener yok</string>
 </resources>

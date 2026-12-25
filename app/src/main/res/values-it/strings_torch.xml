@@ -4,5 +4,4 @@
     <string name="torch_press_on">Accendi la torcia</string>
     <string name="torch_press_off">Spegni la torcia</string>
     <string name="torch_refused">La torcia non si accende. Forse la sta usando una fotocamera.</string>
-    <string name="torch_none">Questo telefono non ha la torcia</string>
 </resources>

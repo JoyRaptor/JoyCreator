@@ -2,7 +2,6 @@ package com.fadcam.ui.dialogkit;
 
 import android.app.Activity;
 import android.graphics.PixelFormat;
-import android.graphics.Rect;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
@@ -12,9 +11,6 @@ import android.view.inspector.WindowInspector;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -40,8 +36,6 @@ final class BannerWindow {
 
     /** Room round the card inside its window: his head rises over the card, and the pop overshoots a little. */
     private static final float ROOM = 14f, ROOM_TOP = 34f;
-    /** How near the top of the screen a field may be before a banner up there would lie on it. */
-    private static final float TOP_BAND = 170f;
 
     /** Views of the sheets and dialogs that opened, oldest first (weak: a closed one is let go). */
     private static final List<WeakReference<View>> OPENED = new ArrayList<>();
@@ -114,7 +108,8 @@ final class BannerWindow {
      * Puts {@code layer} (holding the card, laid out by {@code card}) in the window. False when Android refuses, a screen
      * just going away for one: a message never ends the app, the caller then draws it as ever.
      */
-    static boolean add(@NonNull Activity a, @NonNull View layer, @NonNull FrameLayout.LayoutParams card, int raised, boolean buttons) {
+    static boolean add(@NonNull Activity a, @NonNull View layer, @NonNull FrameLayout.LayoutParams card, int raised, boolean buttons,
+                       @NonNull BannerRoom.Fit fit) {
         List<View> over = over(a);
         if (over.isEmpty()) return false;
         float d = a.getResources().getDisplayMetrics().density;
@@ -128,15 +123,12 @@ final class BannerWindow {
                 WindowManager.LayoutParams.TYPE_APPLICATION, flags, PixelFormat.TRANSLUCENT);
         w.setTitle(NAME);
         w.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
-        // Buttons take touches, and a sheet's own are at the bottom; a field being typed in stands just above the keyboard.
-        boolean high = high(over.get(over.size() - 1), buttons, d);
-        w.gravity = (high ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL;
-        w.y = high ? 0 : Math.max(0, raised - room);
 
         card.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         card.bottomMargin = 0;
         card.topMargin = 0;                                                     // (the window has its own room round it)
-        layer.setPadding(room, top, room, room);
+        BannerRoom place = new BannerRoom(layer, over.get(over.size() - 1), fit, room, top);
+        place.place(w, buttons, raised);
         layer.setElevation(0f);
         layer.setTranslationZ(0f);
         layer.setLayoutDirection(a.getWindow().getDecorView().getLayoutDirection());
@@ -144,8 +136,10 @@ final class BannerWindow {
             a.getWindowManager().addView(layer, w);
         } catch (RuntimeException e) {
             android.util.Log.w("JoyBanner", "no window over the sheet; drawn on the screen itself", e);
+            fit.to(BannerRoom.ANY);
             return false;
         }
+        place.watch();
         opensAtAdd = opens;
         return true;
     }
@@ -157,32 +151,8 @@ final class BannerWindow {
         return flags & WindowManager.LayoutParams.FLAG_SECURE;
     }
 
-    private static boolean high(@NonNull View over, boolean buttons, float d) {
-        View field = typing(over);
-        if (field == null) return buttons;
-        Rect at = new Rect();
-        int[] xy = new int[2];
-        field.getLocationOnScreen(xy);
-        if (!field.getLocalVisibleRect(at)) return true;
-        return xy[1] + at.top > TOP_BAND * d;
-    }
-
-    /** The field in that window the keyboard is up for, or null. */
-    @Nullable
-    private static View typing(@NonNull View over) {
-        View f = over.findFocus();
-        if (f == null || !f.onCheckIsTextEditor()) return null;
-        if (Build.VERSION.SDK_INT < 30) {                                       // older Android only tells how much of the screen is left
-            Rect seen = new Rect();
-            over.getWindowVisibleDisplayFrame(seen);
-            android.util.DisplayMetrics m = over.getResources().getDisplayMetrics();
-            return m.heightPixels - seen.bottom > 100 * m.density ? f : null;
-        }
-        WindowInsetsCompat i = ViewCompat.getRootWindowInsets(over);
-        return i == null || i.isVisible(WindowInsetsCompat.Type.ime()) ? f : null;
-    }
-
     static void remove(@NonNull View layer) {
+        BannerRoom.stop();
         Activity a = JoyDialog.activity(layer.getContext());
         if (a == null || layer.getParent() == null) return;
         try {

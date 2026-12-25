@@ -122,7 +122,182 @@ public class BannerLettersTest extends MessageChecks {
         Assert.assertEquals(log.toString(), 0, fails);
     }
 
-    private void longOnes(String size, boolean sideways, String at) throws Exception {
+    /**
+     * A long message over a sheet whose field is being typed in, on a small phone: its words give way to the field, never its
+     * button, and it moves only when the field does. Where not even two lines and the button fit, those win for their seconds.
+     */
+    @Test public void aLongMessageKeepsOffTheFieldBeingTypedIn() throws Exception {
+        Emu.turn();
+        out = Emu.dir("banner-letters");
+        was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
+        Emu.shell("wm size 720x1280");
+        Emu.shell("wm density 320");
+        stay(true);
+        for (String at : new String[] {"1.0 upright", "2.0 upright", "2.0 sideways"}) step("typing, " + at, () -> typing(at.substring(0, 3), at.endsWith("sideways"), at));
+        Assert.assertEquals(log.toString(), 0, fails);
+    }
+
+    private void typing(String size, boolean sideways, String at) throws Exception {
+        bench(size, sideways, at);
+        float dp = ui(() -> a.getResources().getDisplayMetrics().density);
+        android.app.Dialog d = ui(() -> {
+            com.google.android.material.bottomsheet.BottomSheetDialog s = mine(new com.google.android.material.bottomsheet.BottomSheetDialog(a, com.fadcam.R.style.CustomBottomSheetDialogTheme));
+            android.widget.LinearLayout col = new android.widget.LinearLayout(a);
+            col.setOrientation(android.widget.LinearLayout.VERTICAL);
+            col.setPadding(40, 40, 40, 40);
+            TextView t = new TextView(a);
+            t.setText("A name for it");
+            t.setTextColor(0xFFFFFFFF);
+            col.addView(t, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.round((sideways ? 40 : 160) * dp)));
+            android.widget.EditText e = new android.widget.EditText(a);
+            e.setId(android.R.id.edit);
+            e.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+            e.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN);
+            e.setTextColor(0xFFFFFFFF);
+            e.setText("My film");
+            col.addView(e);
+            s.setContentView(col);
+            s.getBehavior().setSkipCollapsed(true);
+            s.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+            com.fadcam.ui.faditor.SheetKit.install(s, null);
+            s.show();
+            return s;
+        });
+        reach("the sheet", () -> windowCount() > 1);
+        Emu.sleep(1200);
+        android.widget.EditText field = ui(() -> d.findViewById(android.R.id.edit));
+        keys(field, true, at);
+
+        String far = far();
+        List<String> heard = java.util.Collections.synchronizedList(new ArrayList<>());
+        Emu.ins().getUiAutomation().setOnAccessibilityEventListener(e -> {
+            if (e.getEventType() == android.view.accessibility.AccessibilityEvent.TYPE_ANNOUNCEMENT) heard.add(String.valueOf(e.getText()));
+        });
+        try {
+            fits(at, "typing-undo", 1, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+            reach("anything spoken", () -> !heard.isEmpty());
+        } finally {
+            Emu.ins().getUiAutomation().setOnAccessibilityEventListener(null);
+        }
+        offTheField(at + ", typing-undo", field, sideways);
+        check(heard.toString().contains(far), at + ", typing-undo: every word of it is spoken, also those not drawn");
+        String read = String.valueOf(textRead(words()));
+        check(read.equals(far), at + ", typing-undo: and a screen reader finds them all there");
+        fits(at, "typing-real-undo", 1, null, () -> JoyToast.warn(a, words(com.fadcam.R.string.record_folder_unreachable_kept_inside), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+        offTheField(at + ", typing-real-undo", field, sideways);
+        fits(at, "typing-three", 3, null, () -> JoyToast.done(a, far, JoyToast.LENGTH_LONG).first("Share", () -> { })
+                .action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
+        offTheField(at + ", typing-three", field, sideways);
+        fits(at, "typing-plain", 0, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).show());
+        offTheField(at + ", typing-plain", field, sideways);
+
+        // a letter moves nothing; another line does, once, and the message does not leave its place for it
+        Rect before = card();
+        ui(() -> { field.append("s"); return null; });
+        Emu.sleep(700);
+        check(card().equals(before), at + ": a letter typed leaves it as it was (" + before + ", " + card() + ")");
+        Rect was = rect(field);
+        ui(() -> { field.append("\nand a second line"); return null; });
+        until(PATIENCE, () -> !same(field, was));
+        settled();
+        shot(at.replace(' ', '-') + "-typing-second-line");
+        check(!rect(field).equals(was), at + ": (the field has grown: " + was + ", " + rect(field) + ")");
+        offTheField(at + ", a second line", field, sideways);
+        check(sideways || card().top == before.top, at + ": it did not jump for that (" + before + ", " + card() + ")");
+
+        // the keyboard goes: it stays, and may have its lines again
+        fits(at, "typing-before-closing", 0, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).show());
+        int lines = lines();
+        keys(field, false, at);
+        settled();
+        shot(at.replace(' ', '-') + "-typing-keyboard-closed");
+        check(JoyBanner.showing() != null && lines() >= lines, at + ": with the keyboard closed it has as many lines or more (" + lines + ", " + lines() + ")");
+        // it was up first, at the bottom, and the keyboard comes
+        fits(at, "typing-before-opening", 0, null, () -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).show());
+        keys(field, true, at);
+        settled();
+        shot(at.replace(' ', '-') + "-typing-keyboard-opened");
+        offTheField(at + ", the keyboard came after it", field, sideways);
+        ui(() -> { JoyBanner.cancelShowing(); d.dismiss(); a.finish(); return null; });
+        Emu.sleep(800);
+    }
+
+    /** The visible message lies beside the field and clear of the keyboard; with no room for that ({@code tight}) it is down to two lines. */
+    private void offTheField(String what, android.widget.EditText field, boolean tight) throws Exception {
+        Rect c = card(), f = rect(field);
+        int lines = lines(), keys = keyboardTop();
+        boolean off = !Rect.intersects(c, f);
+        check(off || tight && lines <= 2, what + ": it is not over the field: message " + c + ", field " + f + ", " + lines + " lines" + (off ? "" : " OVER IT"));
+        check(lines >= 2, what + ": at least two lines of it are there (" + lines + ")");
+        check(keys > 0 && c.bottom <= keys + 4, what + ": nor behind the keyboard, which starts at " + keys);
+        check(ui(field::hasWindowFocus), what + ": typing goes on in the field");
+    }
+
+    private void keys(android.widget.EditText field, boolean on, String at) throws Exception {
+        ui(() -> {
+            android.view.inputmethod.InputMethodManager m = a.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            field.requestFocus();
+            return on ? m.showSoftInput(field, 0) : m.hideSoftInputFromWindow(field.getWindowToken(), 0);
+        });
+        reach("the keyboard " + (on ? "up, " : "closed, ") + at, () -> keyboardTop() > 0 == on);
+        Emu.sleep(1200);
+    }
+
+    private static CharSequence textRead(TextView t) throws Exception { return ui(() -> t.createAccessibilityNodeInfo().getText()); }
+
+    private static boolean same(View v, Rect was) {
+        try {
+            return rect(v).equals(was);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    /** Until the message has stood where it is, as large as it is, for a whole second. */
+    private static void settled() throws Exception {
+        long end = System.currentTimeMillis() + PATIENCE;
+        Rect was = card();
+        for (long since = System.currentTimeMillis(); System.currentTimeMillis() - since < 1000; ) {
+            if (System.currentTimeMillis() > end) throw new NotReached("a message that stands still");
+            Emu.sleep(150);
+            Rect now = card();
+            if (!now.equals(was)) since = System.currentTimeMillis();
+            was = now;
+        }
+    }
+
+    private static int keyboardTop() {
+        for (android.view.accessibility.AccessibilityWindowInfo w : Emu.ins().getUiAutomation().getWindows()) {
+            if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
+            Rect r = new Rect();
+            w.getBoundsInScreen(r);
+            return r.top;
+        }
+        return 0;
+    }
+
+    /** What is seen of the message, without the empty edge its shadow falls on. */
+    private static Rect card() throws Exception {
+        View c = message("").getChildAt(0);
+        Rect r = rect(c);
+        return new Rect(r.left + c.getPaddingLeft(), r.top + c.getPaddingTop(), r.right - c.getPaddingRight(), r.bottom - c.getPaddingBottom());
+    }
+
+    private static int lines() throws Exception {
+        TextView t = words();
+        return ui(() -> Math.min(t.getLayout().getLineCount(), t.getMaxLines()));
+    }
+
+    private static final String LONG = "Three of the pictures in this film are kept on the card that is not in the phone now, so they show as grey until it is back. ";
+
+    /** Far more than any message of the app's. */
+    private static String far() {
+        StringBuilder far = new StringBuilder();
+        for (int i = 0; i < 12; i++) far.append(LONG);
+        return far.toString().trim();
+    }
+
+    private void bench(String size, boolean sideways, String at) throws Exception {
         Emu.shell("settings put system font_scale " + size);
         Emu.sleep(3000);
         a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "undo"));
@@ -131,16 +306,18 @@ public class BannerLettersTest extends MessageChecks {
         a = (FragmentActivity) Emu.resumed();
         boolean wide = ui(() -> a.getResources().getDisplayMetrics().widthPixels > a.getResources().getDisplayMetrics().heightPixels);
         check(wide == sideways, at + ": (the screen is held that way)");
-        String s = "Three of the pictures in this film are kept on the card that is not in the phone now, so they show as grey until it is back. ";
-        StringBuilder far = new StringBuilder();
-        for (int i = 0; i < 12; i++) far.append(s);
+    }
+
+    private void longOnes(String size, boolean sideways, String at) throws Exception {
+        bench(size, sideways, at);
+        String s = LONG, far = far();
         fits(at, "long-undo", 1, size.equals("1.0") ? true : null, () -> JoyToast.warn(a, s.trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
         // the longest the app has, as the recorder says it: whole or not, it is written down
         fits(at, "longest-real", 0, null, () -> JoyToast.warn(a, words(com.fadcam.R.string.record_folder_unreachable_kept_inside), JoyToast.LENGTH_LONG).show());
-        fits(at, "endless-undo", 1, null,() -> JoyToast.warn(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
-        fits(at, "endless-two", 2, null, () -> JoyToast.done(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Watch it now", () -> { }).action2("Show in Library", () -> { }).show());
+        fits(at, "endless-undo", 1, null,() -> JoyToast.warn(a, far, JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+        fits(at, "endless-two", 2, null, () -> JoyToast.done(a, far, JoyToast.LENGTH_LONG).action("Watch it now", () -> { }).action2("Show in Library", () -> { }).show());
         whole(at.replace(' ', '-'), "two", 2, () -> JoyToast.done(a, "Your film is ready", JoyToast.LENGTH_LONG).action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
-        fits(at, "endless-three", 3, null, () -> JoyToast.done(a, far.toString().trim(), JoyToast.LENGTH_LONG).first("Share", () -> { })
+        fits(at, "endless-three", 3, null, () -> JoyToast.done(a, far, JoyToast.LENGTH_LONG).first("Share", () -> { })
                 .action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
         ui(() -> { JoyBanner.cancelShowing(); a.finish(); return null; });
         Emu.sleep(800);

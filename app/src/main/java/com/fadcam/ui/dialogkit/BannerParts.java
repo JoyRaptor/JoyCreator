@@ -20,6 +20,8 @@ final class BannerParts {
     static final class Words extends TextView {
         /** The tallest it may be, px: a message has only its share of the screen, and what is under it needs room too. */
         int most = Integer.MAX_VALUE;
+        /** The tallest it may be so as not to lie on a field being typed in, px. Two lines it gets all the same: less says nothing. */
+        int near = Integer.MAX_VALUE;
 
         Words(@NonNull Context c) {
             super(c);
@@ -27,20 +29,25 @@ final class BannerParts {
             setMaxLines(Integer.MAX_VALUE);
         }
 
-        private int madeForWidth = -1, madeForRoom = -1;
+        private int madeForWidth = -1, madeForRoom = -1, madeNear = -1;
 
         @Override
         protected void onMeasure(int w, int h) {
             int room = MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED ? most : Math.min(most, MeasureSpec.getSize(h));
             int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
             // (only when the room is another: a new limit asks for a new layout, and would ask again on every frame)
-            boolean again = w != madeForWidth || room != madeForRoom;
+            boolean again = w != madeForWidth || room != madeForRoom || near != madeNear;
             madeForWidth = w;
             madeForRoom = room;
+            madeNear = near;
             if (again && getMaxLines() != Integer.MAX_VALUE) setMaxLines(Integer.MAX_VALUE);
             super.onMeasure(w, any);
-            if (!again || getMeasuredHeight() <= room || getLayout() == null) return;
-            int left = room - getCompoundPaddingTop() - getCompoundPaddingBottom(), fit = 1;
+            if (!again || getLayout() == null) return;
+            int round = getCompoundPaddingTop() + getCompoundPaddingBottom();
+            int two = getLayout().getLineBottom(Math.min(2, getLayout().getLineCount()) - 1) + round;
+            room = Math.min(room, Math.max(near, two));
+            if (getMeasuredHeight() <= room) return;
+            int left = room - round, fit = 1;
             while (fit < getLayout().getLineCount() && getLayout().getLineBottom(fit) <= left) fit++;
             setMaxLines(fit);
             super.onMeasure(w, any);
@@ -54,6 +61,8 @@ final class BannerParts {
         private int round;
         /** The tallest the words and the buttons may be together, px. */
         int limit = Integer.MAX_VALUE;
+        /** The same, so as not to lie on a field being typed in ({@link Words#near}). */
+        int near = Integer.MAX_VALUE;
 
         Column(@NonNull Context c) {
             super(c);
@@ -75,6 +84,7 @@ final class BannerParts {
                 measureChild(foot, w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
                 int all = MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED ? limit : Math.min(limit, MeasureSpec.getSize(h));
                 words.most = Math.max(0, all - foot.getMeasuredHeight() - round);
+                words.near = near == Integer.MAX_VALUE ? near : near - foot.getMeasuredHeight() - round;
                 words.forceLayout();
             }
             super.onMeasure(w, h);

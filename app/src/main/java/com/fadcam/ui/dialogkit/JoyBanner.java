@@ -151,6 +151,8 @@ public final class JoyBanner {
         BannerParts.Words t = new BannerParts.Words(a);
         t.setText(words);
         t.most = inRow;
+        layer.words = t;
+        layer.rowRound = most - inRow;
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
@@ -168,7 +170,9 @@ public final class JoyBanner {
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             whole.share(t, pills, Math.round(16 * d));
-            whole.limit = most - card.content().getPaddingTop() - card.content().getPaddingBottom();
+            layer.column = whole;
+            layer.rowRound = card.content().getPaddingTop() + card.content().getPaddingBottom();
+            whole.limit = most - layer.rowRound;
         } else if (!below) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
@@ -182,6 +186,7 @@ public final class JoyBanner {
             col.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             col.share(t, pills, 0);
             col.limit = inRow;
+            layer.column = col;
             if (com.fadcam.BuildConfig.DEBUG) {
                 // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
                 pills.postDelayed(() -> {
@@ -380,6 +385,10 @@ public final class JoyBanner {
         /** How far above the bottom the card rests, in pixels. */
         int raised;
         boolean buttons, over, leaving;
+        /** What gives way to a field being typed in, and the empty space above and below it in the card, px. */
+        BannerParts.Words words;
+        @Nullable BannerParts.Column column;
+        int rowRound;
         /** Puts it in the activity's own views, where it is at home. */
         Runnable onScreen;
 
@@ -388,8 +397,18 @@ public final class JoyBanner {
         /** Put it in a window above everything of this screen; false if Android will not. */
         boolean standOver(@NonNull Activity a) {
             ViewCompat.setOnApplyWindowInsetsListener(this, null);         // the window itself keeps clear of the bars and the keyboard
-            over = BannerWindow.add(a, this, (LayoutParams) getChildAt(0).getLayoutParams(), raised, buttons);
+            over = BannerWindow.add(a, this, (LayoutParams) getChildAt(0).getLayoutParams(), raised, buttons, this::fit);
             return over;
+        }
+
+        /** Its window may be that tall: the words give way, the buttons do not. */
+        private void fit(int window) {
+            View card = getChildAt(0);
+            int left = window == BannerRoom.ANY ? window : window - getPaddingTop() - getPaddingBottom()
+                    - card.getPaddingTop() - card.getPaddingBottom() - rowRound;
+            if (column != null) column.near = left;
+            else words.near = left;
+            words.requestLayout();
         }
 
         void takeAway() {

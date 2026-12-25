@@ -436,9 +436,10 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         return c ?: throw Stop("the drawing could not be read: $why")
     }
 
-    /** Tiles that hold anything, "layer/tx_ty". */
+    /** Tiles that show anything, "layer/tx_ty". Where editable lines (eraser marks too) cross a tile, [JbContents.tiles] is only what
+     *  lies under them; [JbContents.looks] is the tile as the screen shows it. */
     private fun look(c: JbContents): Map<String, ByteArray> =
-        c.tiles.entries.filter { (_, t) -> t.any { it != 0.toByte() } }.associate { (k, t) -> "${k.first}/${k.third}" to t }
+        (c.tiles + c.looks).entries.filter { (_, t) -> t.any { it != 0.toByte() } }.associate { (k, t) -> "${k.first}/${k.third}" to t }
 
     private fun differ(a: Map<String, ByteArray>, b: Map<String, ByteArray>) =
         (a.keys + b.keys).filter { k -> val x = a[k]; val y = b[k]; x == null || y == null || !x.contentEquals(y) }.sorted()

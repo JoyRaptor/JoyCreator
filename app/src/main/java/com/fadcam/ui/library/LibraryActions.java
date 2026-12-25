@@ -20,7 +20,6 @@ import com.fadcam.joyfolder.FileKind;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
 import com.fadcam.joyfolder.studio.StudioMirror;
-import com.fadcam.ui.RecordsMediaActions;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.utils.TrashManager;
 
@@ -507,10 +506,10 @@ final class LibraryActions {
         return cc.joycreator.joybrush.android.chrome.PlainWords.forPerson(app.getString(R.string.library_trash_failed, com.fadcam.joyfolder.SpaceErrors.plainHere(e)));
     }
 
-    /** The Studio editor with this recording as its clip, exactly as the classic Records opened it. */
+    /** The Studio editor with this recording as its clip. */
     static void openInStudio(@NonNull Context c, @NonNull LibraryItem it) {
         if (it.isAudio()) {
-            // a sound starts a project the way Share to Joy Creator does (videos keep the classic Records' door)
+            // a sound starts a project the way Share to Joy Creator does
             ArrayList<Uri> uris = new ArrayList<>(Collections.singletonList(Uri.parse(it.uri)));
             Intent i = new Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class)
                     .putParcelableArrayListExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_START_SHARED, uris)
@@ -520,7 +519,10 @@ final class LibraryActions {
             c.startActivity(i);
             return;
         }
-        RecordsMediaActions.openInStudio(c, Collections.singletonList(Uri.parse(it.uri)));
+        Intent i = new Intent(c, com.fadcam.ui.faditor.FaditorEditorActivity.class)
+                .putExtra(com.fadcam.ui.faditor.FaditorEditorActivity.EXTRA_VIDEO_URIS, new ArrayList<>(Collections.singletonList(Uri.parse(it.uri))));
+        if (!(c instanceof android.app.Activity)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        c.startActivity(i);
     }
 
     /** Details of a film, a picture or a sound ({@link DetailsSheet}): length, size, format, when, where. */

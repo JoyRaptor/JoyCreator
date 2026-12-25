@@ -487,14 +487,8 @@
             </intent-filter>
         </activity>
 
-
-        <!-- New Media-session backed playback service (uses existing deps only) -->
-        <service android:name=".services.PlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-                <action android:name="android.media.browse.MediaBrowserService" />
-            </intent-filter>
-        </service>
+        <!-- A film or sound that goes on when its player is left -->
+        <service android:name="cc.joycreator.playing.PlayOn" android:exported="false" android:foregroundServiceType="mediaPlayback" />
 
         <!-- File operation service for background copy/move/delete operations -->
         <service android:name=".service.FileOperationService" android:exported="false" android:foregroundServiceType="dataSync" />

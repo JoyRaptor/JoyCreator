@@ -11,6 +11,10 @@ cp "$ZXING" "$OUT/zxing.jar"
 javac -nowarn -encoding UTF-8 -cp "$OUT/zxing.jar" -d "$OUT" \
   app/src/main/java/cc/joycreator/scan/CodeReader.java \
   app/src/main/java/cc/joycreator/scan/CodeWords.java \
-  tools/jvm-harness/ScanReadTest.java || exit 1
+  app/src/main/java/cc/joycreator/scan/ScanFolder.java \
+  tools/jvm-harness/ScanReadTest.java tools/jvm-harness/ScanKeepTest.java || exit 1
 SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac
-java -cp "$OUT$SEP$OUT/zxing.jar" ScanReadTest
+bad=0
+java -cp "$OUT$SEP$OUT/zxing.jar" ScanReadTest || bad=1
+java -cp "$OUT$SEP$OUT/zxing.jar" ScanKeepTest || bad=1
+exit $bad

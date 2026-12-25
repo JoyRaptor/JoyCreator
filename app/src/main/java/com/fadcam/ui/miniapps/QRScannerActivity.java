@@ -266,7 +266,14 @@ public class QRScannerActivity extends AppCompatActivity {
             ImageProxy.PlaneProxy light = i.getPlanes()[0];
             byte[] up = CodeReader.upright(light.getBuffer(), light.getRowStride(), w, h, turn);
             Result r = turn % 180 == 0 ? CodeReader.frame(up, w, h) : CodeReader.frame(up, h, w);
-            if (r != null && looking.compareAndSet(true, false)) found(r, upright(i.toBitmap(), turn));
+            if (r == null || !looking.compareAndSet(true, false)) return;
+            Bitmap seen = null;
+            try {
+                seen = upright(i.toBitmap(), turn);
+            } catch (RuntimeException | OutOfMemoryError e) {           // its words are shown all the same
+                FLog.w(TAG, "no picture of the code", e);
+            }
+            found(r, seen);
         } catch (RuntimeException e) {
             FLog.w(TAG, "one picture of the camera could not be read", e);
         }
@@ -337,7 +344,7 @@ public class QRScannerActivity extends AppCompatActivity {
         runOnUiThread(() -> {
             if (!isDestroyed()) say(words, format);
         });
-        ScanKeep.keep(getApplicationContext(), words, format, picture);
+        if (!ScanKeep.keep(getApplicationContext(), words, format, picture)) trouble(R.string.scan_not_kept);
     }
 
     private void say(String words, String format) {

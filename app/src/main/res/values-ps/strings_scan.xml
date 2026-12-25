@@ -5,4 +5,5 @@
     <string name="scan_no_camera">کامره نه خلاصېږي. بیا هم کولی شئ یو انځور سکین کړئ.</string>
     <string name="scan_no_browser">هېڅ اپلیکېشن دا لېنک نشي خلاصولی</string>
     <string name="scan_camera_filming">کامره فلم اخلي. له انځور څخه سکین کړئ، یا د ثبت وروسته.</string>
+    <string name="scan_not_kept">دا سکین په کتابتون کې ونه ساتل شو</string>
 </resources>

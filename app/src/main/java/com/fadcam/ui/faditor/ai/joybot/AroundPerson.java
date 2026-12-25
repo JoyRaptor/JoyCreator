@@ -10,7 +10,7 @@ import java.util.Random;
 
 /**
  * Hearts and stars round a person (P110): where each goes, and the drawing as SVG for {@link SvgPicture}. They sit just outside
- * the person's outline, never on the person, never on each other and never over the photo's edge; near ones are bigger, some
+ * the person's outline, never on the person, never on anyone else's face, never on each other and never over the photo's edge; near ones are bigger, some
  * smaller ones drift further out. The same photo always gets the same drawing. Pure Java, tested on the PC.
  */
 public final class AroundPerson {
@@ -35,16 +35,35 @@ public final class AroundPerson {
     private static final int[] HEARTS = {0xFF4D8D, 0xFF7AA8, 0xE8315B}, STARS = {0xFFC53D, 0xFFE08A, 0xFFFFFF};
 
     /**
+     * @param people everyone found, {@code who} among them: the marks keep off the others too, and in a crowd at least off
+     *               their faces
      * @param w      the photo's size (the marks are placed in its shape)
      * @param hearts and stars: which shapes; both alternate
      * @param colour 0xRRGGBB for all of them, or null for pinks and golds
      */
     @NonNull
-    public static List<Mark> place(@NonNull PersonCut.Person who, int w, int h, boolean hearts, boolean stars, @Nullable Integer colour) {
+    public static List<Mark> place(@NonNull PersonCut.Person who, @NonNull List<PersonCut.Person> people, int w, int h,
+                                   boolean hearts, boolean stars, @Nullable Integer colour) {
+        List<PersonCut.Person> others = new ArrayList<>(people);
+        others.remove(who);
+        List<Mark> clear = place(who, others, false, w, h, hearts, stars, colour);
+        return others.isEmpty() || clear.size() >= ENOUGH ? clear : place(who, others, true, w, h, hearts, stars, colour);
+    }
+
+    /** Fewer than this look forgotten rather than drawn round someone. */
+    private static final int ENOUGH = 14;
+
+    private static List<Mark> place(PersonCut.Person who, List<PersonCut.Person> others, boolean facesOnly, int w, int h,
+                                    boolean hearts, boolean stars, @Nullable Integer colour) {
         // A grid of square cells over the photo, 200 on its longer side, with each cell's distance to the person.
         double cell = Math.max(w, h) / 200.0, side = Math.min(w, h) / cell;
         int gw = Math.max(1, (int) Math.round(w / cell)), gh = Math.max(1, (int) Math.round(h / cell));
-        float[] far = distances(who, gw, gh);
+        float[] far = distances(who, gw, gh), free = new float[gw * gh];
+        java.util.Arrays.fill(free, 1e6f);
+        for (PersonCut.Person p : others) {
+            float[] d = distances(facesOnly ? head(p) : p, gw, gh);
+            for (int i = 0; i < d.length; i++) free[i] = Math.min(free[i], d[i]);
+        }
         List<Integer> cells = new ArrayList<>();
         for (int i = 0; i < gw * gh; i++) if (far[i] > 0) cells.add(i);
         java.util.Collections.shuffle(cells, new Random(110));
@@ -60,11 +79,11 @@ public final class AroundPerson {
                 if (placed == most[tier]) break;
                 double x = i % gw + 0.5, y = i / gw + 0.5, d = far[i];
                 double turnRoom = r * 1.15;   // a turned shape's corners
-                if (d < turnRoom || d > turnRoom + reach[tier] * r) continue;
+                if (d < turnRoom || d > turnRoom + reach[tier] * r || free[i] < turnRoom) continue;
                 if (x < turnRoom || y < turnRoom || x > gw - turnRoom || y > gh - turnRoom) continue;
-                boolean free = true;
-                for (Mark m : out) free &= Math.hypot(m.x * side - x, m.y * side - y) > m.r * side + r + 0.012 * side;
-                if (!free) continue;
+                boolean apart = true;
+                for (Mark m : out) apart &= Math.hypot(m.x * side - x, m.y * side - y) > m.r * side + r + 0.012 * side;
+                if (!apart) continue;
                 boolean heart = hearts && (!stars || (out.size() % 2 == 0));
                 int[] tones = heart ? HEARTS : STARS;
                 out.add(new Mark(x / side, y / side, r / side, rnd.nextInt(41) - 20, heart,
@@ -73,6 +92,15 @@ public final class AroundPerson {
             }
         }
         return out;
+    }
+
+    /** The person down to the shoulders: the top part of the outline, a little more than a standing one's head. */
+    private static PersonCut.Person head(PersonCut.Person p) {
+        float[] m = p.mask.clone();
+        double tall = (p.bottom - p.top) * p.h, wide = (p.right - p.left) * p.w;
+        int end = (int) Math.ceil(p.top * p.h + Math.max(tall * 0.22, Math.min(tall, wide) * 0.4));
+        java.util.Arrays.fill(m, Math.min(m.length, Math.max(0, end) * p.w), m.length, 0f);
+        return new PersonCut.Person(m, p.w, p.h);
     }
 
     /** The marks as a see-through picture the photo's size. */

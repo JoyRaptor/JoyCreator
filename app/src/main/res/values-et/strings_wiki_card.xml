@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Vikipeedia kaart</string>
+    <string name="wiki_card_hint">Otsi Vikipeediast</string>
+    <string name="wiki_card_search">Otsi</string>
+    <string name="wiki_card_language">Vikipeedia keel</string>
+    <string name="wiki_card_start">Vali artikkel ning selle põhipunktidest ja pildist saab kaart, mida saad muuta. Enne otsimist ei laadita midagi.</string>
+    <string name="wiki_card_looking">Küsin Vikipeediast…</string>
+    <string name="wiki_card_slow">Vikipeedia vastab aeglaselt. Ootan veel…</string>
+    <string name="wiki_card_stop">Peata</string>
+    <string name="wiki_card_again">Proovi uuesti</string>
+    <string name="wiki_card_none">Vikipeedias pole selle kohta artiklit. Proovi teisi sõnu või teist keelt.</string>
+    <string name="wiki_card_meanings">Sellel sõnal on mitu tähendust. Vali üks.</string>
+    <string name="wiki_card_meanings_row">Mitu tähendust</string>
+    <string name="wiki_card_no_internet">Internetti pole. Filmis juba olevad kaardid töötavad edasi.</string>
+    <string name="wiki_card_too_slow">Vikipeedia ei vastanud õigel ajal.</string>
+    <string name="wiki_card_busy">Vikipeedia on hõivatud ja palub lühikest pausi. Proovi mõne minuti pärast uuesti.</string>
+    <string name="wiki_card_site">Vikipeedia ei vastanud korralikult. Proovi hiljem uuesti.</string>
+    <string name="wiki_card_no_text">Selles artiklis pole lauseid, mis kaardile mahuksid.</string>
+    <string name="wiki_card_licence">Selle artikli litsentsi ei saanud lugeda, seega kaarti ei tehtud.</string>
+    <string name="wiki_card_failed">Kaarti ei saanud projekti salvestada. Kontrolli telefoni vaba ruumi.</string>
+    <string name="wiki_card_added">Kaart lisatud</string>
+    <string name="wiki_card_added_no_picture">Kaart lisatud ilma pildita: artiklil pole ühtegi vabalt kasutatavat.</string>
+    <string name="wiki_card_added_picture_failed">Kaart lisatud ilma pildita: seda ei saanud laadida.</string>
+    <string name="wiki_card_part_panel">Kaardi taust</string>
+    <string name="wiki_card_part_picture">Pilt</string>
+    <string name="wiki_card_part_title">Pealkiri</string>
+    <string name="wiki_card_part_points">Põhipunktid</string>
+    <string name="wiki_card_part_credit">Viide</string>
+    <string name="wiki_card_undo_add">Lisa Vikipeedia kaart</string>
+    <string name="wiki_card_undo_credit">Taasta viide</string>
+    <string name="wiki_card_credit_text">Kohandatud ja lühendatud artiklist „%1$s“, autorid Vikipeedia kaastöölised</string>
+    <string name="wiki_card_credit_picture">Pilt: %1$s, autor %2$s</string>
+    <string name="wiki_card_credit_changed">muudetud</string>
+    <string name="wiki_card_credit_missing">Üks Vikipeedia kaart selles filmis ei näita enam kogu viidet. Selle litsents nõuab seda.</string>
+    <string name="wiki_card_credit_put_back">Taasta</string>
+</resources>

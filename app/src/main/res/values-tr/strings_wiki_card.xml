@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Vikipedi kartı</string>
+    <string name="wiki_card_hint">Vikipedi\'de ara</string>
+    <string name="wiki_card_search">Ara</string>
+    <string name="wiki_card_language">Vikipedi\'nin dili</string>
+    <string name="wiki_card_start">Bir madde seçin; ana noktaları ve resmi, düzenleyebileceğiniz bir karta dönüşür. Siz arayana kadar hiçbir şey yüklenmez.</string>
+    <string name="wiki_card_looking">Vikipedi\'ye soruluyor…</string>
+    <string name="wiki_card_slow">Vikipedi yavaş yanıt veriyor. Hâlâ bekleniyor…</string>
+    <string name="wiki_card_stop">Durdur</string>
+    <string name="wiki_card_again">Yeniden dene</string>
+    <string name="wiki_card_none">Vikipedi\'de bununla ilgili madde yok. Başka sözcükler veya başka bir dil deneyin.</string>
+    <string name="wiki_card_meanings">Bu sözcüğün birkaç anlamı var. Birini seçin.</string>
+    <string name="wiki_card_meanings_row">Birkaç anlam</string>
+    <string name="wiki_card_no_internet">İnternet yok. Filminizdeki kartlar çalışmaya devam eder.</string>
+    <string name="wiki_card_too_slow">Vikipedi zamanında yanıt vermedi.</string>
+    <string name="wiki_card_busy">Vikipedi meşgul ve kısa bir ara istiyor. Birkaç dakika sonra yeniden deneyin.</string>
+    <string name="wiki_card_site">Vikipedi düzgün yanıt vermedi. Daha sonra yeniden deneyin.</string>
+    <string name="wiki_card_no_text">Bu maddede karta sığacak cümle yok.</string>
+    <string name="wiki_card_licence">Bu maddenin lisansı okunamadı, bu yüzden kart yapılmadı.</string>
+    <string name="wiki_card_failed">Kart projeye kaydedilemedi. Telefonunuzdaki boş alanı kontrol edin.</string>
+    <string name="wiki_card_added">Kart eklendi</string>
+    <string name="wiki_card_added_no_picture">Kart resimsiz eklendi: maddede yeniden kullanılabilecek bir resim yok.</string>
+    <string name="wiki_card_added_picture_failed">Kart resimsiz eklendi: resim yüklenemedi.</string>
+    <string name="wiki_card_part_panel">Kart arka planı</string>
+    <string name="wiki_card_part_picture">Resim</string>
+    <string name="wiki_card_part_title">Başlık</string>
+    <string name="wiki_card_part_points">Ana noktalar</string>
+    <string name="wiki_card_part_credit">Kaynak</string>
+    <string name="wiki_card_undo_add">Vikipedi kartı ekle</string>
+    <string name="wiki_card_undo_credit">Kaynağı geri koy</string>
+    <string name="wiki_card_credit_text">Vikipedi katkıcılarının “%1$s” maddesinden uyarlanmış ve kısaltılmıştır</string>
+    <string name="wiki_card_credit_picture">Resim: %1$s, %2$s</string>
+    <string name="wiki_card_credit_changed">değiştirildi</string>
+    <string name="wiki_card_credit_missing">Bu filmdeki bir Vikipedi kartı artık kaynağını tam göstermiyor. Lisansı bunu istiyor.</string>
+    <string name="wiki_card_credit_put_back">Geri koy</string>
+</resources>

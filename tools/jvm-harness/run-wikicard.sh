@@ -17,6 +17,12 @@ CP="$CP;$(find "$HOME/.gradle/caches" -path '*/transforms/*' -name '*.jar' 2>/de
 CP="$CP$(find "$M3/libraries" -path '*compile_library_classes_jar*' -name 'classes.jar' 2>/dev/null | tr '\n' ';')"
 CP="$CP$(find "$HOME/.gradle/caches/modules-2" -name 'gson-2*.jar' 2>/dev/null | head -1 | sed 's|^/c/|C:/|')"
 
+# The recorded answers of the emulator walk are in debug builds only: main never names their folder, and the release's own
+# WikiStandIn is empty.
+if grep -rn 'wiki_recorded' app/src --include='*' | grep -v '^app/src/debug/'; then echo 'FAIL recorded answers outside the debug build'; exit 1; fi
+grep -q 'static WikiNet net(Context c) { return null; }' app/src/release/java/cc/joycreator/wiki/WikiStandIn.java \
+  || { echo 'FAIL the release WikiStandIn answers something'; exit 1; }
+
 OUT=tools/jvm-harness/out-wikicard
 rm -rf "$OUT"; mkdir -p "$OUT"
 SRC='tools/jvm-harness/stubs-clipwarp;tools/jvm-harness/stubs;app/src/main/java;studiokit/src/main/java'

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Wikipedia-Karte</string>
+    <string name="wiki_card_hint">Wikipedia durchsuchen</string>
+    <string name="wiki_card_search">Suchen</string>
+    <string name="wiki_card_language">Sprache der Wikipedia</string>
+    <string name="wiki_card_start">Wähle einen Artikel: Seine Hauptpunkte und sein Bild werden zu einer Karte, die du bearbeiten kannst. Vor der Suche wird nichts geladen.</string>
+    <string name="wiki_card_looking">Wikipedia wird gefragt…</string>
+    <string name="wiki_card_slow">Wikipedia antwortet langsam. Es wird noch gewartet…</string>
+    <string name="wiki_card_stop">Stopp</string>
+    <string name="wiki_card_again">Noch einmal versuchen</string>
+    <string name="wiki_card_none">Dazu hat Wikipedia keinen Artikel. Versuche andere Wörter oder eine andere Sprache.</string>
+    <string name="wiki_card_meanings">Dieses Wort hat mehrere Bedeutungen. Wähle eine.</string>
+    <string name="wiki_card_meanings_row">Mehrere Bedeutungen</string>
+    <string name="wiki_card_no_internet">Kein Internet. Die Karten in deinem Film funktionieren weiter.</string>
+    <string name="wiki_card_too_slow">Wikipedia hat nicht rechtzeitig geantwortet.</string>
+    <string name="wiki_card_busy">Wikipedia ist ausgelastet und bittet um eine kurze Pause. Versuche es in ein paar Minuten noch einmal.</string>
+    <string name="wiki_card_site">Wikipedia hat nicht richtig geantwortet. Versuche es später noch einmal.</string>
+    <string name="wiki_card_no_text">Dieser Artikel hat keine Sätze, die auf eine Karte passen.</string>
+    <string name="wiki_card_licence">Die Lizenz dieses Artikels war nicht lesbar, deshalb wurde keine Karte erstellt.</string>
+    <string name="wiki_card_failed">Die Karte konnte nicht im Projekt gespeichert werden. Prüfe den freien Speicher deines Telefons.</string>
+    <string name="wiki_card_added">Karte hinzugefügt</string>
+    <string name="wiki_card_added_no_picture">Karte ohne Bild hinzugefügt: Der Artikel hat keines, das frei verwendet werden darf.</string>
+    <string name="wiki_card_added_picture_failed">Karte ohne Bild hinzugefügt: Es konnte nicht geladen werden.</string>
+    <string name="wiki_card_part_panel">Kartenhintergrund</string>
+    <string name="wiki_card_part_picture">Bild</string>
+    <string name="wiki_card_part_title">Titel</string>
+    <string name="wiki_card_part_points">Hauptpunkte</string>
+    <string name="wiki_card_part_credit">Quellenangabe</string>
+    <string name="wiki_card_undo_add">Wikipedia-Karte hinzufügen</string>
+    <string name="wiki_card_undo_credit">Quellenangabe wiederherstellen</string>
+    <string name="wiki_card_credit_text">Bearbeitet und gekürzt aus „%1$s“ von den Wikipedia-Autoren</string>
+    <string name="wiki_card_credit_picture">Bild: %1$s von %2$s</string>
+    <string name="wiki_card_credit_changed">verändert</string>
+    <string name="wiki_card_credit_missing">Eine Wikipedia-Karte in diesem Film zeigt ihre Quellenangabe nicht mehr vollständig. Ihre Lizenz verlangt sie.</string>
+    <string name="wiki_card_credit_put_back">Wiederherstellen</string>
+</resources>

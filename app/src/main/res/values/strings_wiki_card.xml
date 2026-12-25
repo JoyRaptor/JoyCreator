@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Wikipedia card</string>
+    <string name="wiki_card_hint">Search Wikipedia</string>
+    <string name="wiki_card_search">Search</string>
+    <string name="wiki_card_language">Wikipedia\'s language</string>
+    <string name="wiki_card_start">Pick an article, and its main points and picture become a card you can edit. Nothing is loaded until you search.</string>
+    <string name="wiki_card_looking">Asking Wikipedia…</string>
+    <string name="wiki_card_slow">Wikipedia is slow to answer. Still waiting…</string>
+    <string name="wiki_card_stop">Stop</string>
+    <string name="wiki_card_again">Try again</string>
+    <string name="wiki_card_none">Wikipedia has no article for that. Try other words, or another language.</string>
+    <string name="wiki_card_meanings">This word has several meanings. Pick one.</string>
+    <string name="wiki_card_meanings_row">Several meanings</string>
+    <string name="wiki_card_no_internet">No internet. The cards already in your film still work.</string>
+    <string name="wiki_card_too_slow">Wikipedia did not answer in time.</string>
+    <string name="wiki_card_busy">Wikipedia is busy and asks for a short break. Try again in a few minutes.</string>
+    <string name="wiki_card_site">Wikipedia did not answer properly. Try again later.</string>
+    <string name="wiki_card_no_text">This article has no sentences that fit a card.</string>
+    <string name="wiki_card_licence">This article\'s licence could not be read, so no card was made.</string>
+    <string name="wiki_card_failed">The card could not be saved in the project. Check the free space on your phone.</string>
+    <string name="wiki_card_added">Card added</string>
+    <string name="wiki_card_added_no_picture">Card added without a picture: the article has none that is free to reuse.</string>
+    <string name="wiki_card_added_picture_failed">Card added without a picture: it could not be loaded.</string>
+    <string name="wiki_card_part_panel">Card background</string>
+    <string name="wiki_card_part_picture">Picture</string>
+    <string name="wiki_card_part_title">Title</string>
+    <string name="wiki_card_part_points">Main points</string>
+    <string name="wiki_card_part_credit">Credit</string>
+    <string name="wiki_card_undo_add">Add Wikipedia card</string>
+    <string name="wiki_card_undo_credit">Put the credit back</string>
+    <string name="wiki_card_credit_text">Adapted and shortened from “%1$s” by Wikipedia contributors</string>
+    <string name="wiki_card_credit_picture">Picture: %1$s by %2$s</string>
+    <string name="wiki_card_credit_changed">changed</string>
+    <string name="wiki_card_credit_missing">A Wikipedia card in this film no longer shows its full credit. Its licence asks for it.</string>
+    <string name="wiki_card_credit_put_back">Put it back</string>
+</resources>

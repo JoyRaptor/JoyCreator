@@ -1,4 +1,5 @@
 import cc.joycreator.wiki.CardCredit;
+import cc.joycreator.wiki.CardPlace;
 import cc.joycreator.wiki.ExplainerCard;
 import cc.joycreator.wiki.WikiApi;
 import cc.joycreator.wiki.WikiFinder;
@@ -116,6 +117,7 @@ public class WikiCardTest extends WorkLossStorageTest {
         troubles();
         layout();
         credit();
+        placing();
         saving();
         zipping();
         System.out.println("WikiCardTest: " + passes + " passed, " + fails + " failed");
@@ -342,6 +344,52 @@ public class WikiCardTest extends WorkLossStorageTest {
         check(m != null && m.pictureChanged, "credit: another picture put in its place: noticed as a change");
         cr.setText(CardCredit.of(pic.getWikiSource(), true, WORDS));
         check(CardCredit.missing(tl, WORDS) == null, "credit: and once the credit says so, it is true again");
+    }
+
+    static void placing() throws Exception {
+        FaditorProject p = video("Place");
+        Timeline tl = p.getTimeline();
+        TextOverlayItem own = new TextOverlayItem("Mine", 0xFFFFFFFF, 0.5f, 0.5f, 0.05f, 0f);
+        tl.addTextOverlay(own);
+        String before = storage().toJson(p);
+        List<TextOverlayItem> card = card(open("en", "article_en.json", "picture_axolotl.json"), 1920, 1080, 1.5f);
+        for (TextOverlayItem o : card) o.setTimeRange(1000, 9000);
+        CardPlace step = CardPlace.add(tl, card, Arrays.asList("Background", "Picture", "Title", "Points", "Credit"));
+        check(tl.getTextOverlays().size() == 6 && tl.getExtraLayerTracks().size() == 5, "placing: a lane of its own for each part");
+        int last = 0;
+        boolean up = true;
+        for (TextOverlayItem o : card) { int z = tl.getTrackFlags(o.getLayerId()).zIndex; up &= z > last; last = z; }
+        check(up, "placing: the panel at the back, each part above the last, all above what was there");
+        java.util.Set<String> all = com.fadcam.ui.faditor.pick.Together.whole(tl, java.util.Collections.singletonList(card.get(2).getId()));
+        check(all.size() == 5 && !all.contains(own.getId()), "placing: picked and moved as one: " + all.size());
+        String with = storage().toJson(p);
+        step.undo();
+        check(storage().toJson(p).equals(before), "placing: one Undo leaves the film as it was, byte for byte");
+        step.redo();
+        check(storage().toJson(p).equals(with), "placing: and Redo brings the same card");
+        check(CardCredit.missing(storage().fromJson(with).getTimeline(), WORDS) == null, "placing: reopened, it has its credit");
+
+        ExplainerCard layout = new ExplainerCard(1920, 1080, RULER);
+        check(CardPlace.putBack(tl, WORDS, layout, "Credit") == null, "put back: nothing to do while the credit is there");
+        TextOverlayItem credit = role(card, WikiSource.CREDIT);
+        String said = credit.getText();
+        credit.setText("nothing");
+        credit.setHidden(true);
+        CardPlace back = CardPlace.putBack(tl, WORDS, layout, "Credit");
+        check(back != null && !credit.isHidden() && CardCredit.missing(tl, WORDS) == null && tl.getTextOverlays().size() == 6, "put back: into the person's own credit object");
+        back.undo();
+        check(credit.getText().equals("nothing") && credit.isHidden(), "put back: and undone");
+        credit.setText(said);
+        credit.setHidden(false);
+        tl.getOrCreateTrackFlags(credit.getLayerId()).hidden = true;
+        check(CardCredit.missing(tl, WORDS) != null, "credit: on a hidden lane it is not there");
+        tl.getOrCreateTrackFlags(credit.getLayerId()).hidden = false;
+        tl.removeTextOverlay(credit);
+        back = CardPlace.putBack(tl, WORDS, layout, "Credit");
+        TextOverlayItem made = role(tl.getTextOverlays(), WikiSource.CREDIT);
+        check(back != null && made != null && made.getStartMs() == 1000 && made.getEndMs() == 9000 && CardCredit.missing(tl, WORDS) == null,
+                "put back: a deleted one is made anew, for as long as the card shows");
+        check(made != null && com.fadcam.ui.faditor.pick.Together.whole(tl, java.util.Collections.singletonList(made.getId())).size() == 5, "put back: and kept with the card");
     }
 
     static void saving() throws Exception {

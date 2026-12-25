@@ -73,7 +73,7 @@ public final class CardCredit {
         StringBuilder shown = new StringBuilder();
         Map<String, Card> cards = new LinkedHashMap<>();
         for (TextOverlayItem o : tl.getTextOverlays()) {
-            boolean seen = !o.isHidden() && !o.isProxy() && o.getOpacity() > 0.05f;
+            boolean seen = !o.isHidden() && CardPlace.shown(tl, o) && !o.isProxy() && o.getOpacity() > 0.05f;
             if (seen && !o.isImage() && !o.isDocument()) shown.append(o.getText()).append('\n');
             WikiSource s = o.getWikiSource();
             if (s == null) continue;

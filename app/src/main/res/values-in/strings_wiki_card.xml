@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P122: a card from a Wikipedia article in Studio: its sheet, its parts, and the credit its licence asks for. -->
+<resources>
+    <string name="wiki_card_title">Kartu Wikipedia</string>
+    <string name="wiki_card_hint">Cari di Wikipedia</string>
+    <string name="wiki_card_search">Cari</string>
+    <string name="wiki_card_language">Bahasa Wikipedia</string>
+    <string name="wiki_card_start">Pilih artikel, lalu poin utama dan gambarnya menjadi kartu yang bisa Anda edit. Tidak ada yang dimuat sebelum Anda mencari.</string>
+    <string name="wiki_card_looking">Bertanya ke Wikipedia…</string>
+    <string name="wiki_card_slow">Wikipedia lambat menjawab. Masih menunggu…</string>
+    <string name="wiki_card_stop">Berhenti</string>
+    <string name="wiki_card_again">Coba lagi</string>
+    <string name="wiki_card_none">Wikipedia tidak punya artikel tentang itu. Coba kata lain atau bahasa lain.</string>
+    <string name="wiki_card_meanings">Kata ini punya beberapa arti. Pilih satu.</string>
+    <string name="wiki_card_meanings_row">Beberapa arti</string>
+    <string name="wiki_card_no_internet">Tidak ada internet. Kartu yang sudah ada di film Anda tetap berfungsi.</string>
+    <string name="wiki_card_too_slow">Wikipedia tidak menjawab tepat waktu.</string>
+    <string name="wiki_card_busy">Wikipedia sedang sibuk dan meminta jeda sebentar. Coba lagi beberapa menit lagi.</string>
+    <string name="wiki_card_site">Wikipedia tidak menjawab dengan benar. Coba lagi nanti.</string>
+    <string name="wiki_card_no_text">Artikel ini tidak punya kalimat yang muat di kartu.</string>
+    <string name="wiki_card_licence">Lisensi artikel ini tidak terbaca, jadi kartu tidak dibuat.</string>
+    <string name="wiki_card_failed">Kartu tidak bisa disimpan di proyek. Periksa ruang kosong di ponsel Anda.</string>
+    <string name="wiki_card_added">Kartu ditambahkan</string>
+    <string name="wiki_card_added_no_picture">Kartu ditambahkan tanpa gambar: artikel ini tidak punya gambar yang boleh dipakai ulang.</string>
+    <string name="wiki_card_added_picture_failed">Kartu ditambahkan tanpa gambar: gambarnya tidak bisa dimuat.</string>
+    <string name="wiki_card_part_panel">Latar kartu</string>
+    <string name="wiki_card_part_picture">Gambar</string>
+    <string name="wiki_card_part_title">Judul</string>
+    <string name="wiki_card_part_points">Poin utama</string>
+    <string name="wiki_card_part_credit">Kredit</string>
+    <string name="wiki_card_undo_add">Tambah kartu Wikipedia</string>
+    <string name="wiki_card_undo_credit">Kembalikan kredit</string>
+    <string name="wiki_card_credit_text">Diadaptasi dan diringkas dari “%1$s” oleh para kontributor Wikipedia</string>
+    <string name="wiki_card_credit_picture">Gambar: %1$s oleh %2$s</string>
+    <string name="wiki_card_credit_changed">diubah</string>
+    <string name="wiki_card_credit_missing">Sebuah kartu Wikipedia di film ini tidak lagi menampilkan kredit lengkapnya. Lisensinya memintanya.</string>
+    <string name="wiki_card_credit_put_back">Kembalikan</string>
+</resources>

@@ -740,8 +740,7 @@ public class EditScriptApplier {
             Uri sourceUri = Uri.fromFile(renderMp4);
 
             Clip clip = new Clip(clipId, sourceUri, 0, durationMs,
-                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS,
-                    1.0f, false, 1.0f, 0, false, false, "none", 0f, 0f, 1f, 1f);
+                    com.fadcam.ui.faditor.slides.SlideContract.SLIDE_MAX_DURATION_MS);
 
             GeneratedSource gs = new GeneratedSource(mode,
                     Uri.fromFile(htmlFile).toString(), hash, durationMs, w, h);
@@ -1066,8 +1065,8 @@ public class EditScriptApplier {
         Uri broll = Uri.parse(assetUri);
         long brollSourceDur = probeDurationMs(broll, durationMs);
         long brollOut = Math.max(1, Math.min(brollSourceDur, spanSourceEnd - spanSourceStart));
-        Clip brollClip = new Clip(span.getId(), broll, 0, brollOut, brollSourceDur,
-                1.0f, true, 1.0f, 0, false, false, "none", 0f, 0f, 1f, 1f);
+        Clip brollClip = new Clip(span.getId(), broll, 0, brollOut, brollSourceDur);
+        brollClip.setAudioMuted(true);
 
         String cutawayOriginalId = tl.getClip(clipIndex).getId();
         tl.removeClip(clipIndex);

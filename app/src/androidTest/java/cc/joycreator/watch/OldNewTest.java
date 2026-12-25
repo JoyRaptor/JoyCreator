@@ -76,20 +76,24 @@ public class OldNewTest {
     @Test
     public void realFilms() throws Exception {
         Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        String dir = InstrumentationRegistry.getArguments().getString("films");
         Names names = new Names(c);
         EfficientDetLite1Detector oldNames = new EfficientDetLite1Detector(c);
         say("names here: old %b, new %b", oldNames.isAvailable(), names.works());
-        File[] films = dir == null ? null : new File(dir).listFiles((d, n) -> n.endsWith(".mp4"));
-        if (films == null) {
-            say("no films given");
-            return;
-        }
+        List<File> films = new java.util.ArrayList<>();
+        for (File d : new File[]{c.getExternalFilesDir(null), c.getFilesDir()}) collect(d, films);
+        say("%d camera films of 2 MB and more", films.size());
+        films.sort((x, y) -> Long.compare(y.length(), x.length()));
+        while (films.size() > 8) films.remove(films.size() - 1 - films.size() % 2 * (films.size() / 2));
         int num = 0;
         for (File f : films) {
             num++;
             MediaMetadataRetriever r = new MediaMetadataRetriever();
-            r.setDataSource(f.getPath());
+            try {
+                r.setDataSource(f.getPath());
+            } catch (RuntimeException broken) {
+                say("film %d cannot be read", num);
+                continue;
+            }
             long ms = Long.parseLong(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
             OldRule old = new OldRule(80, oldNames);
             Movement movement = new Movement();
@@ -138,6 +142,15 @@ public class OldNewTest {
                             + " | surest thing alike %d (at most %.3f apart), old only %d, new only %d | a look costs old %.0f ms, new %.0f ms",
                     num, ms / 1000f, looks, oStarts, oFilms, nStarts, nFilms, alls, move / Math.max(1, looks), both, apart, oldOnly, newOnly,
                     ot / 1e6 / Math.max(1, looks), nt / 1e6 / Math.max(1, looks));
+        }
+    }
+
+    private static void collect(File d, List<File> to) {
+        File[] all = d == null ? null : d.listFiles();
+        if (all == null) return;
+        for (File f : all) {
+            if (f.isDirectory()) collect(f, to);
+            else if (f.getName().endsWith(".mp4") && f.length() > 2_000_000 && f.getPath().contains("Camera") && f.canRead()) to.add(f);
         }
     }
 

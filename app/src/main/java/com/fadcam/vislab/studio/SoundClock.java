@@ -19,7 +19,8 @@ import com.fadcam.vislab.gl.VisRenderer;
  * Hz mono), on a fixed 60 Hz grid of SOURCE time. Playing or exporting, it steps forward a
  * frame or two at a time; after a jump (a scrub) it starts fresh 2.2 s before the new time and
  * replays up to it, which fills the 64-row history and settles the beat tracking. So a frame
- * looks the same in preview and in export.
+ * looks the same in preview and in export. What only adds up from the sound's start (the bar, the travel) comes from
+ * {@link HitCounts} for a look's clock (one with an {@code onReady}).
  *
  * <p>It also keeps what it heard on its last steps ({@link SoundPast}), for the ticks a look runs between two frames
  * and before a jump ({@link #reach}: after a jump the past is analysed too, once, and only for a look that asks).</p>
@@ -48,8 +49,11 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
     private final SoundPast past = new SoundPast();
     private float rate = 1f; // song seconds per second of the film
 
-    /** Told once (any thread) when a sound that was not there yet can be heard. */
+    /** Told (any thread) when a sound that was not there yet can be heard, and when all of it has been. */
     @Nullable private final Runnable onReady;
+    /** The whole sound's running totals, once in use; never taken up in mid-play, where a look would leap. */
+    @Nullable private HitCounts whole;
+    private boolean askedWhole, tookUp;
 
     SoundClock(@NonNull Context context, @NonNull Uri uri) {
         this(context, uri, null);
@@ -64,6 +68,7 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
     /** The features at source time {@code sourceSec}. Silence until Studio's PCM copy exists. */
     @NonNull
     Features at(double sourceSec) {
+        boolean again = sourceSec == now;
         now = sourceSec;
         PcmSidecar.Handle h = handle();
         if (h == null) return last;
@@ -83,7 +88,23 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
         if (jump) past.settle(1);
         // The extractor reuses one Features object: copy once, after the last step.
         if (f != null) f.copyTo(last);
+        if (onReady != null && whole == null && (jump || again)) {
+            whole = counts();
+            tookUp = whole != null && !jump;
+            if (whole == null && !askedWhole) {
+                askedWhole = true;
+                SoundHits.whenKnown(uri, onReady);
+            }
+        }
+        if (whole != null) whole.place(last, sourceSec);
         return last;
+    }
+
+    /** True once, when a moment drawn before now has the whole sound's totals: draw it afresh. */
+    boolean tookUpTotals() {
+        boolean t = tookUp;
+        tookUp = false;
+        return t;
     }
 
     void setRate(float songSecondsPerSecond) {
@@ -110,6 +131,7 @@ final class SoundClock implements VisRenderer.HitCounter, VisRenderer.TickSound 
     @Override
     public void at(int ticksBack, @NonNull Features out) {
         past.at((int) Math.round(ticksBack * (double) rate), out);
+        if (whole != null) whole.place(out, now - ticksBack * STEP * rate);
     }
 
     /** The source's sound can be read (until then {@link #at} is silence). */

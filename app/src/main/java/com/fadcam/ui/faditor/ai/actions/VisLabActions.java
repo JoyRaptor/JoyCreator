@@ -125,8 +125,14 @@ final class VisLabActions {
     /** One press of a room's Undo or Redo in words: Joybot's own change at once, the person's only after their yes. */
     @NonNull
     static ActionResult undone(boolean redo, @NonNull UndoAsk.Room<ActionError> room) throws ActionError {
+        return undone(redo, room, null);
+    }
+
+    /** @param cant what he says when the room has a step but can't take it back (null: a room that always can) */
+    @NonNull
+    static ActionResult undone(boolean redo, @NonNull UndoAsk.Room<ActionError> room, @Nullable String cant) throws ActionError {
         String token = AIChatState.liveWriteRequest;
-        UndoAsk.Said said = UndoAsk.press(redo, token == null ? "" : token, PersonSaid.yesTo("take ") || PersonSaid.yesTo("undo"), room);
+        UndoAsk.Said said = UndoAsk.press(redo, token == null ? "" : token, PersonSaid.yesTo("take ") || PersonSaid.yesTo("undo"), room, cant);
         if (said.asks) return ActionResult.unchanged(said.words + "\n(Nothing was taken back. Ask them this, and wait for their answer.)");
         return said.changed ? ActionResult.changed(said.words, new ArrayList<>()) : ActionResult.unchanged(said.words);
     }

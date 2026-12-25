@@ -38,17 +38,26 @@ public final class UndoAsk {
      */
     @NonNull
     public static <E extends Exception> Said press(boolean redo, @NonNull String request, boolean saidYes, @NonNull Room<E> room) throws E {
+        return press(redo, request, saidYes, room, null);
+    }
+
+    /** @param cant what to say when the room has a step and was let, yet leaves it (a full board has no room for what comes back) */
+    @NonNull
+    public static <E extends Exception> Said press(boolean redo, @NonNull String request, boolean saidYes, @NonNull Room<E> room,
+                                                   @Nullable String cant) throws E {
         final String[] ask = {null};
         final Boolean[] his = {false};
+        final boolean[] let = {false};
         String what = room.press((step, mine, name) -> {
             his[0] = mine;
-            if (redo || Boolean.TRUE.equals(mine) || yes(step, request, saidYes)) return true;
+            if (redo || Boolean.TRUE.equals(mine) || yes(step, request, saidYes)) return let[0] = true;
             ask[0] = question(mine, name);
             ask(step, request, ask[0]);
             return false;
         });
         if (ask[0] != null) return new Said(ask[0], false, true);
         forget();
+        if (what == null && let[0] && cant != null) return new Said(cant, false, false);
         if (what == null) return new Said(redo ? "There's nothing to put back here." : "There's nothing to undo here.", false, false);
         return new Said(done(redo, his[0], what), true, false);
     }

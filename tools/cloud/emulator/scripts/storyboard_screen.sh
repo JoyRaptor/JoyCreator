@@ -52,6 +52,19 @@ done
 if dump_has "more_vert"; then echo "CHECK no ⋮ in the top bar: FAIL"; else echo "CHECK no ⋮ in the top bar: PASS"; fi
 if dump_has "STORY ORDER"; then echo "CHECK story strip shows: PASS"; else echo "CHECK story strip shows: FAIL"; fi
 
+bar_clear() {   # in the last dump: the bar with "=Undo" is our own banner, and it ends above the strip of the story order
+    python3 - "$HERE_LIB" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import uia
+ns = uia.nodes("/tmp/ui.xml")
+undo = uia.match(ns, "=Undo"); strip = uia.match(ns, "STORY ORDER")
+ours = any(n["rid"].endswith("dialogkit_banner") for n in ns); stock = any("snackbar" in n["rid"] for n in ns)
+print("INFO Undo", [n["b"] for n in undo], "strip", [n["b"] for n in strip], "ours", ours, "stock", stock)
+ok = undo and strip and ours and not stock and undo[0]["b"][3] < strip[0]["b"][1]
+print("CHECK the bar with Undo is our banner, clear of the strip: " + ("PASS" if ok else "FAIL"))
+PY
+}
 # drag card 2 onto card 1: one change, saved; Undo puts it back
 P1=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "1. Sbone"); P2=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "2. Sbtwo")
 echo "card 1 at $P1, card 2 at $P2"
@@ -73,7 +86,7 @@ J=$(board_json)
 FIRST=$(echo "$J" | grep -o '"rel":"[^"]*"' | head -1)
 echo "first after drag: $FIRST"
 if [ "$FIRST" = '"rel":"Sbtwo.png"' ]; then echo "CHECK drag moves card 2 to place 1 (saved): PASS"; else echo "CHECK drag moves card 2 to place 1 (saved): FAIL"; fi
-tap_text "=Undo" >/dev/null 2>&1; settle 4
+tap_text "=Undo" >/dev/null 2>&1; bar_clear; settle 1; shot after_undo; settle 3
 FIRST=$(board_json | grep -o '"rel":"[^"]*"' | head -1)
 if [ "$FIRST" = '"rel":"Sbone.png"' ]; then echo "CHECK Undo puts it back (one step): PASS"; else echo "CHECK Undo puts it back (one step): FAIL ($FIRST)"; fi
 

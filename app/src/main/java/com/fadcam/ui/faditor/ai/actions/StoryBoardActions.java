@@ -140,9 +140,13 @@ final class StoryBoardActions {
                 .flag("redo", false, "true to press Redo instead")
                 .build(), (c, a) -> {
                     boolean redo = Boolean.TRUE.equals(a.bool("redo"));
-                    return VisLabActions.undone(redo, gate -> onMain(() -> board().undo(redo, gate)));
+                    return VisLabActions.undone(redo, gate -> onMain(() -> board().undo(redo, gate)), NO_ROOM);
                 });
     }
+
+    /** The one Undo a board refuses: cards were pinned since, and what would come back no longer fits beside them. */
+    static final String NO_ROOM = "I can't undo that: the board is full (" + com.fadcam.joyfolder.StoryBoard.MAX_CARDS
+            + " cards is the most), so there is no room for what would come back. Nothing changed.";
 
     static final String EXPLAIN = "A Story Board is where you plan a video before you edit it.\n"
             + "• Pin anything from the Library: on its sheet, tap Pin to Story Board.\n"

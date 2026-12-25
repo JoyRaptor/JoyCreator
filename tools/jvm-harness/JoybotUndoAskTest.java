@@ -62,6 +62,17 @@ public class JoybotUndoAskTest {
         s = UndoAsk.press(false, "12", true, gate -> gate.may("x", null, "3 lines on Sky") ? "3 lines on Sky" : null);
         ok(s.words.equals("Took back the last change: “3 lines on Sky”."), "and taken back as such: " + s.words);
 
+        // a room that has the step but can't take it back (a full Story Board) says why, not that there is nothing
+        String full = "The board is full.";
+        s = UndoAsk.press(false, "13", false, gate -> { gate.may("y", true, "Taken off"); return null; }, full);
+        ok(!s.changed && !s.asks && s.words.equals(full), "his own step, refused: " + s.words);
+        s = UndoAsk.press(false, "14", false, gate -> { gate.may("z", false, "Taken off"); return null; }, full);
+        ok(s.asks && s.words.contains("yours"), "the person's is still asked about first: " + s.words);
+        s = UndoAsk.press(false, "15", true, gate -> { gate.may("z", false, "Taken off"); return null; }, full);
+        ok(!s.changed && !s.asks && s.words.equals(full), "and after their yes, refused: " + s.words);
+        ok(UndoAsk.press(false, "16", false, gate -> null, full).words.contains("nothing to undo"), "an empty list still says there is nothing");
+        ok(UndoAsk.press(true, "17", false, gate -> null, full).words.contains("nothing to put back"), "for a Redo too");
+
         // whose the newest step of a drawing is
         final String[] d = {"5:1", "L1,|B|n1=0", "Undo available\n", "Guides: none."};   // paint, list, undo, guides
         JoyBrushMine m = new JoyBrushMine(new JoyBrushMine.Drawing() {

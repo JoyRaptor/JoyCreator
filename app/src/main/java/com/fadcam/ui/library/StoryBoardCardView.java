@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.R;
 import com.fadcam.joyfolder.StoryBoard;
+import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.type.Type;
 
 /**
@@ -56,7 +57,7 @@ final class StoryBoardCardView extends FrameLayout {
 
         name = LibraryViews.line(c, 13f, 0xFFE4E4E7, false, Type.SEMIBOLD);
         meta = LibraryViews.line(c, 10f, 0xFF71717A, true, Type.MEDIUM);
-        tag = LibraryViews.line(c, 10f, 0xFF22D3EE, true, Type.MEDIUM);
+        tag = LibraryViews.line(c, 10f, Studio.ARMED, true, Type.MEDIUM);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(dp(10), dp(7), dp(10), 0);

@@ -32,12 +32,12 @@ import com.fadcam.joyfolder.StoryBoard;
 import com.fadcam.joyfolder.StoryBoardSend;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.android.SafJoyFs;
+import com.fadcam.ui.dialogkit.JoyBanner;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
 import com.fadcam.ui.faditor.StudioDialog;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.type.Type;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -192,6 +192,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         column.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         strip = new StoryBoardStrip(this);
+        strip.setId(R.id.dialogkit_keep_clear);     // a banner shows above it, never over it
         strip.setVisibility(View.GONE);
         column.addView(strip);
         setContentView(root);
@@ -479,7 +480,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         steps.did(before, board, said, joybot);
         save(board);
         render();
-        Snackbar.make(root, said, 8000).setAction(R.string.storyboard_undo, v -> press(false)).show();
+        sayWithWayBack(said, false);
         return true;
     }
 
@@ -508,9 +509,20 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
         board = to;
         save(to);
         render();
-        Snackbar.make(root, redo ? step.said : getString(R.string.storyboard_undone), 8000)
-                .setAction(redo ? R.string.storyboard_undo : R.string.storyboard_redo, v -> press(!redo)).show();
+        sayWithWayBack(redo ? step.said : getString(R.string.storyboard_undone), !redo);
         return true;
+    }
+
+    /**
+     * Our banner with the way back from what was just done: its Undo, or Redo after an Undo. The button is for that one
+     * step: a second tap as the banner goes does not take the change before it too.
+     */
+    private void sayWithWayBack(@NonNull String words, boolean redo) {
+        final com.fadcam.joyfolder.StoryBoardSteps.Step its = steps.next(redo, this::find);
+        // after the frame that draws the change: the banner sits above the strip, which may only just have come or gone
+        main.post(() -> JoyBanner.show(this, words, JoyBanner.Kind.INFO, JoyBanner.ACTION2_MS,
+                getString(redo ? R.string.storyboard_redo : R.string.storyboard_undo),
+                () -> { if (its != null && steps.next(redo, this::find) == its) press(redo); }));
     }
 
     private void move(@NonNull StoryBoard.Card card, int place) {

@@ -101,6 +101,8 @@ Text at 2.0 and the largest display size together: 320 x 569 dp. Every room's ma
   lobby's names (the strip sprang back unless half a name, as wide as the screen, went by).
 - **Words that broke or ran together:** Avatar's first cards, tabs, menu and name; Story Board's title; Settings' row names.
 - **How:** `WordFit` (`bigWhileKeeping`, `wholeWords`, `capAt`), `LobbyTight`. With the usual text nothing changes.
+- **12-25, the sound drawer**, reached at last by a double tap: its Level slider had no width at all, only a knob, and its close
+  button was nicked by the edge. Pan stands under Level and each fade has its own line there (`small_studio_drawers`, failed before).
 - **Found on the way:** opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`).
 
 ## Another language (12-25)
@@ -111,7 +113,8 @@ Every room, Studio's tools and drawers and JoyBrush in Android's two made-up lan
 - **The language picked in the app** reached only the lobby's own screens; Studio and the rest stayed in the phone's. Now
   it is the whole app's (`AppLanguage`), on Android 10 and 13. Proof: `lang_picked.sh`, failed before on both.
 - **Right to left:** a title in Studio stood in the wrong place beside its own box, sliders filled the opposite way to
-  their knob and the slow drag ran backwards, the chosen tab was half out of sight, names ran into their numbers. The
+  their knob and the slow drag ran backwards, the chosen tab was half out of sight, names ran into their numbers, a
+  tick box's name stood beside the next box. The
   picture, the play row, the timeline and Studio's sliders are left to right in every language. Proof:
   `rtl_picture.py`, failed before.
 - **Number boxes** take 0,5 as they take 0.5: a German phone offers only the comma, and a fade of 0,5 s became 0

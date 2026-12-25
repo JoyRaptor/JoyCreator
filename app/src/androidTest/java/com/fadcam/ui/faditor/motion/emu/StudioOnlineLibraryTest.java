@@ -1,0 +1,572 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.media.MediaMetadataRetriever;
+import android.net.ConnectivityManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.ParcelFileDescriptor;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import cc.joycreator.library.CardParts;
+import cc.joycreator.library.LibraryAddress;
+import cc.joycreator.library.LibraryItem;
+import cc.joycreator.library.OnlineLibrarySheet;
+import cc.joycreator.web.WebDoor;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.project.ProjectBundle;
+import com.fadcam.ui.faditor.project.ProjectStorage;
+import com.fadcam.ui.faditor.slides.GeneratedSlideView;
+import com.fadcam.ui.faditor.slides.SlideFiles;
+import com.fadcam.ui.faditor.slides.SlideWeb;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * P121, "My online library" in the real editor: the address typed once, a style, a picture and a font picked, the card drawn
+ * and the film made with the internet off, the project sent on as a zip. The website is a stand-in on this phone that writes
+ * down every request. The cards lie on top of the video, as in StudioWebCardsTest and for its reason.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioOnlineLibraryTest {
+
+    private static final String HINT = "https://example.com/my-art/";
+
+    private ServerSocket server;
+    /** Every request whole, its headers too. */
+    private final List<String> asked = Collections.synchronizedList(new ArrayList<>());
+    private Context app;
+    private File memory;
+    private byte[] remembered;
+    private String site;
+
+    @Before public void website() throws Exception {
+        app = MotionEmu.ins().getTargetContext();
+        android.accessibilityservice.AccessibilityServiceInfo eyes = MotionEmu.ins().getUiAutomation().getServiceInfo();
+        eyes.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        MotionEmu.ins().getUiAutomation().setServiceInfo(eyes);
+        // What this phone had remembered, put back afterwards.
+        memory = new File(app.getNoBackupFilesDir(), "online-library.txt");
+        remembered = memory.isFile() ? Files.readAllBytes(memory.toPath()) : null;
+        memory.delete();
+
+        server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        site = "127.0.0.1:" + server.getLocalPort();
+        WebDoor.standInPort = LibraryAddress.standInPort = SlideWeb.standInPort = server.getLocalPort();
+        Thread t = new Thread(() -> {
+            while (!server.isClosed()) {
+                try (Socket k = server.accept()) {
+                    k.setSoTimeout(2000);
+                    BufferedReader in = new BufferedReader(new InputStreamReader(k.getInputStream()));
+                    StringBuilder all = new StringBuilder();
+                    for (String line; (line = in.readLine()) != null && !line.isEmpty(); ) all.append(line).append('\n');
+                    asked.add(all.toString());
+                    byte[] body = answer(all.toString());
+                    k.getOutputStream().write(((body == null ? "HTTP/1.1 404 Not Found" : "HTTP/1.1 200 OK")
+                            + "\r\nConnection: close\r\nContent-Length: " + (body == null ? 0 : body.length) + "\r\n\r\n").getBytes());
+                    if (body != null) k.getOutputStream().write(body);
+                } catch (Exception ignored) { }
+            }
+        }, "website");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    @After public void closed() throws Exception {
+        online(true);
+        shell("wm size reset");
+        shell("wm density reset");
+        WebDoor.standInPort = LibraryAddress.standInPort = SlideWeb.standInPort = -1;
+        server.close();
+        if (remembered == null) memory.delete();
+        else Files.write(memory.toPath(), remembered);
+    }
+
+    private byte[] answer(String request) throws Exception {
+        String path = request.substring(4, request.indexOf(' ', 4));
+        if (!path.endsWith("?token=SECRET")) return null;
+        switch (path.substring(0, path.indexOf('?'))) {
+            case "/art/joy-library.txt":
+                return ("warm.css = Warm paper\r\npictures/cat.png = Sleepy cat\r\nart.svg = Drawing\r\nbrush.ttf = Brush\r\n"
+                        + "bad.ttf = Broken font\r\n../up.png\r\n").getBytes(StandardCharsets.UTF_8);
+            case "/art/warm.css": return evilStyle().getBytes(StandardCharsets.UTF_8);
+            case "/art/pictures/cat.png": return png();
+            case "/art/art.svg": return evilDrawing().getBytes(StandardCharsets.UTF_8);
+            case "/art/brush.ttf": return Files.readAllBytes(brush().toPath());
+            case "/art/bad.ttf": return "not a font".getBytes(StandardCharsets.UTF_8);
+            default: return null;
+        }
+    }
+
+    // ── the walk ─────────────────────────────────────────────────────────────
+
+    @Test public void oneAddressThreePicksAndAFilmWithoutInternet() throws Exception {
+        FaditorProject p = project("TEST online library");
+        File folder = new ProjectStorage(app).projectDir(p.getId());
+        File slides = SlideFiles.slidesDir(folder);
+        FaditorEditorActivity a = open(p);
+        String html = card();
+        try {
+            put(a, html);
+            Bitmap plain = drawn(a);
+            MotionEmu.save(plain, picture("1-card-before"));
+            shot("2-editor-before");
+            assertEquals("nothing is asked before the library is opened", "[]", asked.toString());
+
+            AtomicReference<String> picked = new AtomicReference<>();
+            sheet(a, html, slides, picked);
+            await("the address is asked for", "How to set it up");
+            shot("3-address");
+            type("192.168.1.20/art");
+            assertTrue(click("Open"));
+            Thread.sleep(1000);
+            shot("4-home-network");
+            assertTrue("still asking", find("How to set it up") != null);
+            type(site + "/art/?token=SECRET");
+            assertTrue(click("Open"));
+            await("the list", "Warm paper");
+            Thread.sleep(1000);
+            shot("5-styles");
+            assertEquals("one request, for the list", 1, asked.size());
+            assertNull("the address is not on the screen", find("SECRET"));
+            assertTrue(click("Warm paper"));
+            html = wait(picked);
+            shot("6-style-picked");
+
+            sheet(a, html, slides, picked);
+            await("the address is remembered", "Warm paper");
+            assertTrue(click("Pictures"));
+            await("the pictures", "Sleepy cat");
+            shot("7-pictures");
+            assertTrue(click("Sleepy cat"));
+            html = wait(picked);
+
+            sheet(a, html, slides, picked);
+            await("the list again", "Warm paper");
+            assertTrue(click("Fonts"));
+            await("the fonts", "Broken font");
+            assertTrue(click("Broken font"));
+            Thread.sleep(2500);
+            shot("8-broken-font");
+            assertTrue("a broken font changes nothing and the list is still there", find("Brush") != null && picked.get() == null);
+            assertTrue(click("Brush"));
+            html = wait(picked);
+
+            for (String r : asked) {
+                assertTrue("a plain GET: " + r, r.startsWith("GET /art/") && !r.toLowerCase().contains("cookie") && !r.toLowerCase().contains("referer"));
+                assertFalse("nothing of the project's: " + r, r.contains(p.getId()) || r.contains("TEST"));
+            }
+            assertEquals("three lists, three picks and a broken font", 7, asked.size());
+            assertEquals("three copies in the project", 3, new File(slides, "library").list().length);
+
+            // From here there is no website and no internet, and the card is drawn for the first time.
+            server.close();
+            WebDoor.standInPort = LibraryAddress.standInPort = -1;
+            online(false);
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(1000);
+            put(a, html);
+            Bitmap done = drawn(a);
+            MotionEmu.save(done, picture("9-card-after"));
+            Thread.sleep(2000);
+            shot("10-editor-after");
+            String said = ask(a);
+            MotionEmu.log("the card in the preview: " + said);
+            assertEquals("the preview has the style, the picture and the font", "\"rgb(255, 0, 0) 64 loaded true\"", said);
+            assertEquals("the picture is in what the film uses", Color.MAGENTA, done.getPixel(done.getWidth() / 2, done.getHeight() * 900 / 1920));
+            assertTrue("the style's red words are too", reds(done) > 200 && reds(plain) == 0);
+
+            // Undo, then again: its files are still there.
+            onMain(() -> invoke(a, "performUndo"));
+            Thread.sleep(1000);
+            assertTrue("no card after Undo", cardOf(now(a)) == null);
+            onMain(() -> invoke(a, "performRedo"));
+            Thread.sleep(3000);
+            assertEquals("Redo brings it back whole", Color.MAGENTA, middle(drawn(a)));
+            assertTrue(new ProjectStorage(app).save(now(a)));
+        } finally {
+            close(a);
+        }
+
+        File film = KeyframesFilmTest.export(app, new ProjectStorage(app).load(p.getId()));
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        r.setDataSource(film.getAbsolutePath());
+        Bitmap frame = r.getFrameAtTime(700_000, MediaMetadataRetriever.OPTION_CLOSEST);
+        r.release();
+        MotionEmu.save(frame, picture("11-film"));
+        assertTrue("the picture is in the film: " + magentas(frame) + "%", magentas(frame) > 5);
+
+        // Sent to another phone.
+        File zip = new File(app.getCacheDir(), "TEST_library.zip");
+        ProjectBundle.ExportResult out = ProjectBundle.exportToZip(app, p.getId(), zip);
+        assertTrue("the project is packed: " + out.error, out.ok);
+        try (ZipFile z = new ZipFile(zip)) {
+            for (Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements(); ) {
+                ZipEntry one = e.nextElement();
+                String words = one.getName() + new String(read(z.getInputStream(one)), StandardCharsets.ISO_8859_1);
+                assertFalse("no address in " + one.getName(), words.contains("SECRET") || words.contains(site));
+            }
+        }
+        ProjectBundle.ImportResult in = ProjectBundle.importFromFile(app, zip);
+        assertTrue("and opened: " + in.error, in.ok);
+        File there = new File(SlideFiles.slidesDir(new ProjectStorage(app).projectDir(in.newProjectId)), "library");
+        for (File f : new File(slides, "library").listFiles()) {
+            assertArrayEquals(f.getName() + " came along", Files.readAllBytes(f.toPath()), Files.readAllBytes(new File(there, f.getName()).toPath()));
+        }
+        zip.delete();
+    }
+
+    /** Past the cleaner: a style and a drawing that do try, put in the project by hand, get nowhere either. */
+    @Test public void nothingFromTheLibraryAsksTheWeb() throws Exception {
+        FaditorProject p = project("TEST online library walls");
+        File slides = SlideFiles.slidesDir(new ProjectStorage(app).projectDir(p.getId()));
+        File lib = new File(slides, "library");
+        FaditorEditorActivity a = open(p);
+        try {
+            assertTrue(lib.isDirectory() || lib.mkdirs());
+            Files.write(new File(lib, "evil.css").toPath(), evilStyle().getBytes(StandardCharsets.UTF_8));
+            Files.write(new File(lib, "evil.svg").toPath(), evilDrawing().getBytes(StandardCharsets.UTF_8));
+            put(a, CardParts.with(CardParts.with(card(), LibraryItem.Kind.STYLE, "library/evil.css"), LibraryItem.Kind.PICTURE, "library/evil.svg"));
+            Bitmap b = drawn(a);
+            MotionEmu.save(b, picture("12-walls"));
+            Thread.sleep(3000);
+            shot("13-walls-editor");
+            assertEquals("the drawing is shown", Color.GREEN, middle(b));
+            assertEquals("and nothing was asked of the web, in the editor or for the film", "[]", asked.toString());
+            // The same website does hear a card the person wrote an address into, so silence means something.
+            String theirs = card().replace("<div id=\"label\">", "<img src=\"http://" + site + "/control.png\"><div id=\"label\">");
+            SlideWeb.personWrote(app, p.getId(), theirs, card());
+            put(a, theirs);
+            for (int i = 0; i < 60 && asked.isEmpty(); i++) Thread.sleep(500);
+            assertTrue("the control was heard", asked.toString().contains("/control.png"));
+        } finally {
+            close(a);
+        }
+    }
+
+    @Test public void onATablet() throws Exception {
+        shell("wm size 1600x2560");
+        shell("wm density 320");
+        Thread.sleep(3000);
+        FaditorProject p = project("TEST online library tablet");
+        FaditorEditorActivity a = open(p);
+        try {
+            AtomicReference<String> picked = new AtomicReference<>();
+            sheet(a, card(), SlideFiles.slidesDir(new ProjectStorage(app).projectDir(p.getId())), picked);
+            await("the address is asked for", "How to set it up");
+            shot("14-tablet-address");
+            type(site + "/nothing/?token=SECRET");
+            assertTrue(click("Open"));
+            await("no list there", "There is no joy-library.txt in that folder. See how to set it up.");
+            shot("15-tablet-no-list");
+            assertTrue(click("Change address"));
+            await("the address again", "Web address");
+            type(site + "/art/?token=SECRET");
+            assertTrue(click("Open"));
+            await("the list", "Warm paper");
+            Thread.sleep(1000);
+            shot("16-tablet-list");
+        } finally {
+            close(a);
+        }
+    }
+
+    // ── what the website holds ───────────────────────────────────────────────
+
+    private String evilStyle() {
+        return "@import url(\"http://" + site + "/evil-import.css\");/* http://" + site + "/?token=SECRET */"
+                + "@font-face{font-family:x;src:url(http://" + site + "/evil-font.woff)}"
+                + "#label{color:#ff0000 !important;text-decoration:underline;font-family:x;cursor:url(http://" + site + "/evil-cursor.png),auto;"
+                + "background-image:image-set(\"http://" + site + "/evil-set.png\" 1x)}"
+                + "#label::after{content:\"\";background:\\75 rl(http://" + site + "/evil-coded.png)}";
+    }
+
+    private String evilDrawing() {
+        return "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"90\" height=\"160\" onload=\"new Image().src='http://" + site
+                + "/evil-onload'\"><script>new Image().src='http://" + site + "/evil-script'</script><style>@import url(http://" + site + "/evil-svg.css);</style>"
+                + "<rect width=\"90\" height=\"160\" fill=\"#00ff00\"/><image xlink:href=\"http://" + site + "/evil-image.png\" width=\"9\" height=\"9\"/></svg>";
+    }
+
+    private static byte[] png() {
+        Bitmap b = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888);
+        new Canvas(b).drawColor(Color.MAGENTA);
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        b.compress(Bitmap.CompressFormat.PNG, 100, o);
+        return o.toByteArray();
+    }
+
+    /** A font of the phone's own that looks like no other. */
+    private static File brush() {
+        for (String n : new String[]{"DancingScript-Regular.ttf", "CutiveMono.ttf", "ComingSoon.ttf"}) {
+            File f = new File("/system/fonts", n);
+            if (f.isFile()) return f;
+        }
+        throw new AssertionError("no font to serve");
+    }
+
+    private static String card() {
+        return "<!doctype html><!-- faditor-slide-contract v1 --><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;color:#fff}"
+                + "#stage{width:1080px;height:1920px;position:relative;overflow:hidden;background:#222}#label{font-size:150px}</style></head><body><div id=\"stage\">"
+                + "<div id=\"label\">Hello there</div></div><script src=\"gsap.min.js\"></script><script src=\"faditor_runtime.js\"></script><script>"
+                + "const tl = gsap.timeline({ paused: true });tl.to('#label', { x: 40, duration: 1 });Faditor.register(tl, 1000);</script></body></html>";
+    }
+
+    // ── the pieces ───────────────────────────────────────────────────────────
+
+    private FaditorProject project(String name) throws Exception {
+        FaditorProject p = new FaditorProject(name);
+        File media = new File(new ProjectStorage(app).projectDir(p.getId()), "media");
+        assertTrue(media.isDirectory() || media.mkdirs());
+        File f = new File(media, "TEST_library.mp4");
+        MotionFootageTransitionTest.film(f, 640, 360, 90);
+        Clip c = new Clip(Uri.fromFile(f), 3000);
+        c.setOutPointMs(3000);
+        c.setAudioMuted(true);
+        p.getTimeline().addClip(c);
+        p.setCanvasPreset("9_16");
+        return p;
+    }
+
+    private static void sheet(FaditorEditorActivity a, String html, File slides, AtomicReference<String> picked) throws Exception {
+        picked.set(null);
+        Thread.sleep(800);
+        onMain(() -> OnlineLibrarySheet.over(html, slides, picked::set).show(a.getSupportFragmentManager(), "onlineLibrary"));
+    }
+
+    private static String wait(AtomicReference<String> picked) throws Exception {
+        for (int i = 0; i < 80 && picked.get() == null; i++) Thread.sleep(250);
+        if (picked.get() == null) shot("never-picked");
+        assertTrue("something was picked", picked.get() != null);
+        return picked.get();
+    }
+
+    private static void put(FaditorEditorActivity a, String html) {
+        onMain(() -> invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, html, "test", true));
+    }
+
+    private static TextOverlayItem cardOf(FaditorProject p) {
+        TextOverlayItem last = null;
+        for (TextOverlayItem o : p.getTimeline().getTextOverlays()) if (o.isGeneratedSlide()) last = o;
+        return last;
+    }
+
+    /** The newest card as it is drawn for the film; waits until it is. */
+    private static Bitmap drawn(FaditorEditorActivity a) throws Exception {
+        for (int i = 0; i < 240; i++) {
+            TextOverlayItem o = cardOf(now(a));
+            String dir = o == null ? null : o.getGeneratedSource().renderSequenceDir;
+            File last = dir == null ? null : new File(Uri.parse(dir).getPath(), "frame0020.png");
+            Bitmap b = last == null || !last.isFile() ? null : BitmapFactory.decodeFile(new File(last.getParentFile(), "frame0010.png").getPath());
+            if (b != null) return b;
+            Thread.sleep(500);
+        }
+        shot("never-drawn");
+        throw new AssertionError("the card was never drawn for the film");
+    }
+
+    private static int middle(Bitmap b) { return b.getPixel(b.getWidth() / 2, b.getHeight() * 900 / 1920); }
+
+    private static int reds(Bitmap b) {
+        int n = 0;
+        for (int y = 0; y < b.getHeight(); y += 2) for (int x = 0; x < b.getWidth(); x += 2) if (b.getPixel(x, y) == Color.RED) n++;
+        return n;
+    }
+
+    /** In % of the picture; a film's colours are never quite the ones it was made from. */
+    private static int magentas(Bitmap b) {
+        int n = 0, all = 0;
+        for (int y = 0; y < b.getHeight(); y += 4) {
+            for (int x = 0; x < b.getWidth(); x += 4, all++) {
+                int c = b.getPixel(x, y);
+                if (Color.red(c) > 180 && Color.green(c) < 90 && Color.blue(c) > 180) n++;
+            }
+        }
+        return 100 * n / all;
+    }
+
+    /** The words' colour, the picture's own width, the font's state and whether the words wear it, in the preview. */
+    private static String ask(FaditorEditorActivity a) throws Exception {
+        String js = "(function(){var l=document.getElementById('label'),i=document.images[0],f=Array.from(document.fonts).filter(function(x){return x.family.indexOf('joy-')>=0})[0];"
+                + "var s=getComputedStyle(l);return s.color+' '+(i?i.naturalWidth:0)+' '+(f?f.status:'none')+' '+(s.fontFamily.indexOf('joy-library-brush')>=0)})()";
+        AtomicReference<GeneratedSlideView> card = new AtomicReference<>();
+        AtomicReference<String> said = new AtomicReference<>();
+        for (int i = 0; i < 20; i++) {
+            onMain(() -> look(a.getWindow().getDecorView(), card));
+            assertTrue("a card is in the preview", card.get() != null);
+            CountDownLatch done = new CountDownLatch(1);
+            onMain(() -> card.get().evaluateJavascript(js, v -> { said.set(v); done.countDown(); }));
+            assertTrue("the page answers", done.await(10, TimeUnit.SECONDS));
+            if (String.valueOf(said.get()).contains(" loaded ")) break;
+            Thread.sleep(500);
+        }
+        return said.get();
+    }
+
+    private static void look(View v, AtomicReference<GeneratedSlideView> into) {
+        if (v instanceof GeneratedSlideView && v.isShown()) into.set((GeneratedSlideView) v);
+        else if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) look(((ViewGroup) v).getChildAt(i), into);
+    }
+
+    private void online(boolean on) throws Exception {
+        shell("svc wifi " + (on ? "enable" : "disable"));
+        shell("svc data " + (on ? "enable" : "disable"));
+        if (on) return;
+        ConnectivityManager m = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+        for (int i = 0; i < 40 && m.getActiveNetwork() != null; i++) Thread.sleep(500);
+        assertNull("the internet is off", m.getActiveNetwork());
+    }
+
+    private static String shell(String command) throws Exception {
+        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(MotionEmu.ins().getUiAutomation().executeShellCommand(command))) {
+            return new String(read(in), StandardCharsets.UTF_8);
+        }
+    }
+
+    private static byte[] read(InputStream in) throws Exception {
+        ByteArrayOutputStream o = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        for (int n; (n = in.read(buf)) != -1; ) o.write(buf, 0, n);
+        return o.toByteArray();
+    }
+
+    private static FaditorProject now(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }
+
+    private static AccessibilityNodeInfo find(String text) {
+        for (AccessibilityWindowInfo w : MotionEmu.ins().getUiAutomation().getWindows()) {
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null) continue;
+            for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(text)) {
+                // Section labels are shown in capitals.
+                if (n.getText() != null && text.equalsIgnoreCase(n.getText().toString())) return n;
+                if (n.getContentDescription() != null && text.contentEquals(n.getContentDescription())) return n;
+            }
+        }
+        return null;
+    }
+
+    private static void type(String words) throws Exception {
+        AccessibilityNodeInfo box = find("Web address");
+        if (box == null) box = find(HINT);
+        assertTrue("the address field is there", box != null);
+        Bundle b = new Bundle();
+        b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, words);
+        assertTrue("typed", box.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b));
+        Thread.sleep(300);
+    }
+
+    private static void await(String what, String text) throws Exception {
+        for (int i = 0; i < 160; i++) {
+            if (find(text) != null) return;
+            Thread.sleep(250);
+        }
+        shot("never-came");
+        throw new AssertionError(what + ": \"" + text + "\" never came");
+    }
+
+    private static boolean click(String text) {
+        for (AccessibilityNodeInfo at = find(text); at != null; at = at.getParent()) {
+            if (at.isClickable()) return at.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        return false;
+    }
+
+    private FaditorEditorActivity open(FaditorProject p) throws Exception {
+        assertTrue("the project saves", new ProjectStorage(app).save(p));
+        app.startActivity(new Intent(app, FaditorEditorActivity.class)
+                .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        AtomicReference<FaditorEditorActivity> found = new AtomicReference<>();
+        for (int i = 0; i < 60 && found.get() == null; i++) {
+            Thread.sleep(250);
+            onMain(() -> {
+                for (Activity x : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+                    if (x instanceof FaditorEditorActivity) found.set((FaditorEditorActivity) x);
+                }
+            });
+        }
+        assertTrue("the editor opened", found.get() != null);
+        Thread.sleep(5000);
+        return found.get();
+    }
+
+    private static void close(FaditorEditorActivity a) throws Exception {
+        onMain(a::finish);
+        Thread.sleep(2000);
+    }
+
+    private static File picture(String name) { return new File(MotionEmu.dir("online-library"), name + ".png"); }
+
+    private static void shot(String name) throws Exception {
+        MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), picture(name));
+    }
+
+    private static void onMain(Runnable r) { MotionEmu.ins().runOnMainSync(r); }
+
+    private static Object field(FaditorEditorActivity a, String name) {
+        try {
+            Field f = FaditorEditorActivity.class.getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(a);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("could not read " + name, e);
+        }
+    }
+
+    private static Object invoke(Object on, String name) { return invoke(on, name, new Class<?>[0]); }
+
+    private static Object invoke(Object on, String name, Class<?>[] types, Object... args) {
+        try {
+            Method m = on.getClass().getDeclaredMethod(name, types);
+            m.setAccessible(true);
+            return m.invoke(on, args);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError("could not call " + name, e);
+        }
+    }
+}

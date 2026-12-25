@@ -191,6 +191,18 @@
                 android:textSize="17sp" />
         </ScrollView>
 
+        <TextView
+            android:id="@+id/qr_result_not_kept"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:fontFamily="@font/joy_body"
+            android:text="@string/scan_not_kept"
+            android:textColor="@color/s_ink_dim"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/qr_result_buttons"
             android:layout_width="match_parent"

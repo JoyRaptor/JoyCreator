@@ -38,23 +38,26 @@ public class LogBookTest {
         LogBook.delete(app);
     }
 
+    /** One of the lines the app really has (FragmentNav): of any other no word is kept. */
+    private static final String LINE = "prewarmFragmentIfMissing: Failed for position ";
+
     @After public void offAgain() { off(); }
 
     @Test public void theAppStartsItAndItGoesOnAfterARestart() {
         assertTrue("FadCamApplication started it", LogBook.started);
         setting(true);
         restart(app);
-        Log.w("LogBookTest", "Camera opened");
-        holds("Camera opened");
+        Log.w("FragmentNav", LINE + 11);
+        holds(LINE + 11);
         restart(app);                                        // the app is opened again another day
-        Log.w("LogBookTest", "Microphone opened");
-        holds("Microphone opened");
-        assertTrue("what was there stays", LogBook.read(app).contains("Camera opened"));
+        Log.w("FragmentNav", LINE + 12);
+        holds(LINE + 12);
+        assertTrue("what was there stays", LogBook.read(app).contains(LINE + 11));
         setting(false);
         restart(app);
-        Log.w("LogBookTest", "Speaker opened");
+        Log.w("FragmentNav", LINE + 13);
         SystemClock.sleep(1500);
-        assertFalse("off stays off", LogBook.read(app).contains("Speaker"));
+        assertFalse("off stays off", LogBook.read(app).contains("position 13"));
     }
 
     /** A full phone, a card that is gone, a provider that throws: the start takes no time and the app goes on. */
@@ -73,7 +76,7 @@ public class LogBookTest {
             restart(broken);
             took[0] = SystemClock.elapsedRealtimeNanos() - t;
             t = SystemClock.elapsedRealtimeNanos();
-            for (int i = 0; i < 1000; i++) Log.w("LogBookTest", "Camera opened " + i);
+            for (int i = 0; i < 1000; i++) Log.w("FragmentNav", LINE + i);
             took[1] = SystemClock.elapsedRealtimeNanos() - t;
         });
         android.util.Log.i("AvatarEmu", "log start took " + took[0] / 1000 + " us on the main thread, 1000 lines " + took[1] / 1000 + " us");
@@ -83,27 +86,27 @@ public class LogBookTest {
         assertEquals("", LogBook.read(broken));
         assertNull(LogBook.find(broken));
         assertFalse(LogBook.delete(broken));
-        Log.w("LogBookTest", "Camera opened");               // and the app goes on
+        Log.w("FragmentNav", LINE + 11);               // and the app goes on
         assertTrue(Looper.getMainLooper().getThread().isAlive());
 
         LogBook.app = app;                                    // room again, and the person turns the switch
         LogBook.on(false);
         LogBook.on(true);
-        Log.w("LogBookTest", "Microphone opened");
-        holds("Microphone opened");
+        Log.w("FragmentNav", LINE + 12);
+        holds(LINE + 12);
     }
 
     @Test public void itStaysShort() throws Exception {
         LogBook.on(true);
         for (int part = 0; part < 4; part++) {
-            for (int i = 0; i < 1800; i++) Log.w("LogBookTest", "Camera opened " + (part * 1800 + i) + " ms");
+            for (int i = 0; i < 1800; i++) Log.w("FragmentNav", LINE + (part * 1800 + i) + " ms");
             holds(part * 1800 + 1799 + " ms");
         }
         String all = LogBook.read(app);
         int n = LogLine.count(all);
         assertTrue(n + " lines", n >= 5000 && n <= 6000);
         assertTrue("it is still marked as clean", all.startsWith(LogLine.CLEAN));
-        assertFalse("the oldest are gone", all.contains("Camera opened 5 ms"));
+        assertFalse("the oldest are gone", all.contains(LINE + "5 ms"));
     }
 
     @Test public void anOldLogIsCleaned() throws Exception {
@@ -119,11 +122,11 @@ public class LogBookTest {
     /** Someone clears Downloads while the log is on. */
     @Test public void aFileTakenAwayIsMadeAgain() throws Exception {
         LogBook.on(true);
-        Log.w("LogBookTest", "Camera opened");
-        holds("Camera opened");
+        Log.w("FragmentNav", LINE + 11);
+        holds(LINE + 11);
         assertTrue(LogFile.delete(app, LogFile.find(app)));
-        Log.w("LogBookTest", "Microphone opened");
-        holds("Microphone opened");
+        Log.w("FragmentNav", LINE + 12);
+        holds(LINE + 12);
     }
 
     private void holds(String words) {

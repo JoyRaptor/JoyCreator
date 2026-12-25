@@ -49,10 +49,9 @@ public class DebugLogTest {
      */
     static final Map<String, Integer> READ = new TreeMap<>();
     static {
-        READ.put("RecordingService", 6);            // three hold the place (Scrub.PLACED), three only say true or false
-        READ.put("FragmentedMp4MuxerWrap", 1);      // holds the place (Scrub.PLACED)
+        READ.put("RecordingService", 3);            // they only say true or false
         for (String t : new String[]{"GLRecordingPipeline", "DEBUG_ASPECT", "DEBUG_COMPARISON", "DEBUG_RECORDING", "FAD-ENCODER", "MEDIACODEC_VERIFY",
-                "HomeFragment", "TorchDebug", "LibraryDetails", "WatermarkSettings"}) READ.put(t, 0);
+                "FragmentedMp4MuxerWrap", "HomeFragment", "TorchDebug", "LibraryDetails", "WatermarkSettings"}) READ.put(t, 0);
     }
 
     /** Every class of the app that uses the phone's place and writes to the log is on Scrub's list, or read. */
@@ -155,7 +154,7 @@ public class DebugLogTest {
             out("PlaceNews", "a line nobody knows yet " + n, figures);
         }
         kept("PlaceWatch", "no place from gps: closed", "no place from");
-        // in classes that log much else, these three lines hold the place; Greenwich and round numbers are no pair of long decimals
+        // in classes that log much else, these held the place until 25 December 2026, and old logs still have them; Greenwich and round numbers are no pair of long decimals
         for (String n : new String[]{"51.47783, -4.0E-4", "52.0, 4.9", "-4.0E-4, 51.47783", "52.370216, 4.895168"}) {
             String[] figures = n.replaceAll("[^0-9]+", " ").trim().split(" ");
             out("RecordingService", "Using location for SAF recording: " + n, figures);
@@ -164,6 +163,8 @@ public class DebugLogTest {
         }
         out("RecordingService", "METADATA_CHECK: Found location data in video: +52.3+004.9/", "52", "4.9");
         kept("RecordingService", "Using location for SAF recording: 52.370216, 4.895168", "Using location for SAF recording:");
+        for (String l : new String[]{"Using location for SAF recording", "Using location for internal recording", "METADATA_CHECK: Found location data in video"}) kept("RecordingService", l, l);
+        kept("FragmentedMp4MuxerWrap", "Location metadata set", "Location metadata set");
         everyPlaceIsKnown();
 
         // what must stay, or the log is of no use
@@ -221,7 +222,7 @@ public class DebugLogTest {
         // a log an older version wrote
         String old = "<font color=\"34495e\">2026-01-02 03:04:05 INFO: [GeotagHelper]gps location update: 52.4, 4.9</font><br>"
                 + "<font color=\"e74c3c\">2026-01-02 03:04:06 ERROR: [Net]failed for https://x.example/?token=abc\\njava.io.IOException: closed\n\tat a.b.C.d(E.java:1)\n</font><br>";
-        String clean = OldLog.cleaned(old);
+        String clean = OldLog.cleaned(old, 5000);
         check("an old log is cleaned: " + clean, !clean.contains("52.4") && !clean.contains("example") && !clean.contains("abc"));
         check("and stays a log", clean.contains("2026-01-02 03:04:05") && clean.contains("at a.b.C.d(E.java:1)"));
 

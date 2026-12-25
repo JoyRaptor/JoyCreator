@@ -63,6 +63,11 @@ startRecording() called on an uninitialized AudioRecord.
 Not allowed to start service {}
 Permission Denial: {}""".split("\n")
 
+# lines the app no longer writes, with the place in them: a log on somebody's phone may still have them (Scrub.PLACED)
+OLD = {"RecordingService": ["Using location for SAF recording: {}, {}", "Using location for internal recording: {}, {}",
+                            "METADATA_CHECK: Found location data in video: {}"],
+       "FragmentedMp4MuxerWrap": ["Location metadata set: {}, {}"]}
+
 LOG = re.compile(r"(?<![\w.])(?:com\.fadcam\.)?(F?Log)\.(?:d|i|w|e|v|wtf)\(")
 THROWN = re.compile(r"\bnew\s+\w+(?:Exception|Error)\(")
 STRING = re.compile(r'"((?:\\.|[^"\\\n])*)"')
@@ -189,6 +194,8 @@ def main():
     lines, names = {}, set()
     for f in FAULTS:
         lines.setdefault("!", set()).add(f.replace("{}", ANY))
+    for tag, old in OLD.items():
+        lines.setdefault(tag, set()).update(p.replace("{}", ANY) for p in old)
     calls = wordless = 0
     for root in SOURCES:
         for path in sorted(root.rglob("*.java")):

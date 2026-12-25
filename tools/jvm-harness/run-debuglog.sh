@@ -16,4 +16,11 @@ javac -nowarn -encoding UTF-8 -d "$OUT" \
 PY=$(command -v python3 || command -v python)
 [ -n "$PY" ] && { PYTHONUTF8=1 "$PY" -B tools/make_log_lines.py --missing || true; }
 
-java -Dfile.encoding=UTF-8 -cp "$OUT" cc.joycreator.log.DebugLogTest
+java -Dfile.encoding=UTF-8 -cp "$OUT" cc.joycreator.log.DebugLogTest || exit 1
+
+# a log an older version left on the phone: the real LogBook and LogFile on a stand-in for the phone's downloads
+rm -rf "$OUT/old"; mkdir -p "$OUT/old"
+SEP=":"; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=";";; esac
+javac -nowarn -encoding UTF-8 -d "$OUT/old" -sourcepath "tools/jvm-harness/oldlog-stubs${SEP}app/src/main/java" \
+  tools/jvm-harness/OldLogFileTest.java || exit 1
+java -Dfile.encoding=UTF-8 -cp "$OUT/old" cc.joycreator.log.OldLogFileTest

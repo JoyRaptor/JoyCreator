@@ -20,7 +20,7 @@ public final class LogLine {
         }
     }
 
-    /** The first line of every log this app writes: a file without it was made by an older one and is cleaned first. */
+    /** The first line of every log this app writes: a file without it was made by an older one. */
     static final String CLEAN = "<!-- joy log 2 -->";
     static final String END = "<br>\n";
 

@@ -1,0 +1,134 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="pref_df_daily_summary_enabled" value="true" />
+    <int name="pref_motion_sensitivity" value="100" />
+    <int name="trash_auto_delete_minutes" value="20000" />
+    <string name="pref_motion_trigger_mode">landscape</string>
+    <boolean name="fadrec_button_state_tint" value="true" />
+    <string name="screen_recording_resolution">1280x1280</string>
+    <boolean name="pref_completed_onboarding" value="false" />
+    <boolean name="privacy_black_swipe_up" value="true" />
+    <boolean name="watermark_accuracy_enabled" value="true" />
+    <boolean name="location_data" value="true" />
+    <boolean name="pref_record_audio" value="true" />
+    <boolean name="video_splitting_enabled" value="true" />
+    <int name="pref_player_background_timer_seconds" value="20000" />
+    <boolean name="applock_session_unlocked" value="true" />
+    <string name="pref_streaming_mode">STREAM_AND_SAVE</string>
+    <boolean name="is_recording_in_progress" value="true" />
+    <boolean name="pref_ae_lock" value="true" />
+    <int name="dual_camera_pip_margin_dp" value="3" />
+    <string name="pref_screen_recording_audio_source">landscape</string>
+    <boolean name="pref_df_evidence_enabled" value="true" />
+    <boolean name="privacy_black_triple_tap" value="true" />
+    <boolean name="hide_notification_stop_button" value="true" />
+    <string name="watermark_timezone_format">landscape</string>
+    <boolean name="pref_motion_mode_enabled" value="true" />
+    <boolean name="pref_df_event_vehicle" value="true" />
+    <boolean name="watermark_utm_enabled" value="true" />
+    <string name="watermark_location_format">landscape</string>
+    <int name="pref_player_seek_seconds" value="20000" />
+    <boolean name="watermark_compass_enabled" value="true" />
+    <int name="screen_recording_bitrate" value="20000" />
+    <boolean name="pref_faditor_ask_to_transcribe" value="true" />
+    <string name="video_orientation">landscape</string>
+    <int name="pref_player_controls_timeout_seconds" value="20000" />
+    <string name="custom_storage_uri">landscape</string>
+    <int name="video_frame_rate_back" value="1280" />
+    <string name="dual_camera_primary">FRONT</string>
+    <boolean name="privacy_black_mode_enabled" value="true" />
+    <int name="video_split_size_mb" value="20000" />
+    <boolean name="pref_is_screen_recording_in_progress" value="true" />
+    <boolean name="floating_controls_enabled" value="true" />
+    <float name="pref_exposure_comp_step" value="2.0" />
+    <boolean name="dual_camera_enabled" value="true" />
+    <float name="pan_x_back" value="2.0" />
+    <int name="pref_motion_post_roll_ms" value="20000" />
+    <long name="watermark_update_interval" value="5000000000" />
+    <string name="custom_notification_text">landscape</string>
+    <int name="battery_warning_threshold" value="20" />
+    <boolean name="pref_df_event_pet" value="true" />
+    <int name="pref_motion_pre_roll_seconds" value="20000" />
+    <string name="notification_preset">landscape</string>
+    <int name="audio_bitrate" value="20000" />
+    <string name="current_recording_mode">landscape</string>
+    <int name="audio_sampling_rate" value="20000" />
+    <string name="selected_physical_camera_id">landscape</string>
+    <string name="screen_recording_orientation">landscape</string>
+    <int name="pref_exposure_compensation" value="20000" />
+    <int name="audio_input_device_type" value="20000" />
+    <boolean name="watermark_noise_enabled" value="true" />
+    <boolean name="pref_preview_quick_actions_always_visible" value="true" />
+    <string name="watermark_custom_text">landscape</string>
+    <int name="pref_af_mode" value="20000" />
+    <boolean name="pref_motion_debug_ui_active" value="true" />
+    <string name="clock_card_color">#111114</string>
+    <boolean name="pref_fullscreen_tap_to_focus_enabled" value="true" />
+    <float name="zoom_ratio_back" value="2.0" />
+    <boolean name="isPreviewEnabled" value="true" />
+    <string name="pref_screen_recording_state">landscape</string>
+    <boolean name="fadrec_menu_auto_pause" value="true" />
+    <string name="pref_motion_zones_json">landscape</string>
+    <boolean name="watermark_weather_enabled" value="true" />
+    <boolean name="pref_df_enabled" value="true" />
+    <boolean name="dual_camera_show_border" value="false" />
+    <boolean name="pref_playback_muted" value="true" />
+    <boolean name="dualcam_two_files" value="true" />
+    <string name="storage_mode">landscape</string>
+    <boolean name="cloak_recents_enabled" value="true" />
+    <long name="video_pos_landscape" value="5000000000" />
+    <string name="audio_input_device_name">landscape</string>
+    <string name="custom_notification_title">landscape</string>
+    <string name="pref_faditor_orphan_anchor_policy">landscape</string>
+    <boolean name="pref_player_keep_screen_on" value="true" />
+    <int name="pref_motion_debounce_ms" value="20000" />
+    <string name="studio_ripple_check_choice">landscape</string>
+    <int name="fadex_unread_count" value="20000" />
+    <boolean name="pref_screen_recording_watermark_enabled" value="true" />
+    <int name="pref_exposure_comp_min" value="1280" />
+    <boolean name="pref_df_event_dangerous_object" value="true" />
+    <boolean name="dual_camera_round_corners" value="false" />
+    <boolean name="pref_audio_waveform_enabled" value="true" />
+    <long name="video_pos_fn_landscape" value="5000000000" />
+    <string name="fadex_notification_history">landscape</string>
+    <int name="battery_mah" value="5000" />
+    <set name="opened_video_uris">
+        <string>landscape</string>
+    </set>
+    <string name="dual_camera_pip_size">SMALL</string>
+    <boolean name="pref_df_overlay_enabled" value="true" />
+    <boolean name="pref_front_video_mirror_enabled" value="true" />
+    <boolean name="embed_location_data" value="true" />
+    <boolean name="privacy_black_long_press" value="true" />
+    <boolean name="watermark_timezone_enabled" value="true" />
+    <string name="audio_input_source">landscape</string>
+    <boolean name="pref_lab_hide_thumbnails" value="true" />
+    <boolean name="pref_faditor_safe_zone_overlay_enabled" value="true" />
+    <boolean name="pref_motion_auto_torch_enabled" value="true" />
+    <string name="selected_back_camera_id">landscape</string>
+    <boolean name="pref_hide_thumbnails" value="true" />
+    <boolean name="pref_player_background_playback" value="true" />
+    <int name="pref_motion_analysis_fps" value="20000" />
+    <boolean name="audio_noise_suppression" value="true" />
+    <boolean name="screen_film_fill" value="true" />
+    <boolean name="pref_screen_recording_muted" value="true" />
+    <string name="pref_df_capture_scope">both</string>
+    <int name="pref_exposure_comp_max" value="1280" />
+    <int name="screen_recording_fps" value="20000" />
+    <boolean name="capture_sound_trigger" value="true" />
+    <boolean name="pref_df_event_person" value="true" />
+    <float name="pref_quick_speed" value="2.0" />
+    <boolean name="pref_df_heatmap_enabled" value="true" />
+    <float name="pan_y_back" value="2.0" />
+    <set name="failed_physical_camera_ids">
+        <string>a</string>
+        <string>b</string>
+    </set>
+    <boolean name="pref_screen_recording_elapsed_time_labels" value="true" />
+    <boolean name="watermark_network_warning_shown" value="true" />
+    <boolean name="applock_enabled" value="true" />
+    <string name="dual_camera_pip_position">TOP_LEFT</string>
+    <boolean name="watermark_speed_enabled" value="true" />
+    <boolean name="watermark_altitude_enabled" value="true" />
+    <long name="landscape" value="5000000000" />
+</map>

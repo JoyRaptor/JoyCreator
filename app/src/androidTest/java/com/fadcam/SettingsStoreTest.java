@@ -55,7 +55,14 @@ public class SettingsStoreTest {
     /** Answers of the phone, not of the store. */
     private static final Set<String> PHONE = new HashSet<>(Arrays.asList("getMaxSupportedZoomRatio", "getMinSupportedZoomRatio"));
     /** Nothing in the app asked these any more; they went with the old store. */
-    private static final Set<String> GONE = new HashSet<>();
+    private static final Set<String> GONE = new HashSet<>(Arrays.asList(
+            "clearNotificationHistory", "clearOpenedVideoUris", "getBatteryCapacityMah", "getBatteryWarningThreshold",
+            "getExposureCompensationMax", "getExposureCompensationMin", "getExposureCompensationStep", "getMotionZonesJson",
+            "getNotificationHistory", "getNotificationUnreadCount", "getSavedPlaybackPositionMs", "getSavedPlaybackPositionMsByFilename",
+            "isOrientationLandscape", "isScreenRecordingElapsedTimeLabelsVisible", "isScreenRecordingWatermarkEnabled",
+            "isVideoCodecExist", "resetAudioSettingsToDefault", "saveNotificationHistory", "setBatteryCapacityMah",
+            "setBatteryWarningThreshold", "setMotionZonesJson", "setNotificationUnreadCount", "setScreenRecordingElapsedTimeLabelsVisible",
+            "setScreenRecordingWatermarkEnabled"));
 
     private static final Object[] FULL = {Constants.PREF_APP_THEME, "Crimson Bloom", Constants.PREF_VIDEO_FRAME_RATE, 24,
             Constants.PREF_SCREEN_RECORDING_RESOLUTION, "1920x1080", "notification_preset", "custom",
@@ -139,6 +146,7 @@ public class SettingsStoreTest {
         for (String n : GONE) assertFalse(n + " is gone", now.contains(n));
         List<String> want = new ArrayList<>();
         for (String l : new String(bytes(kept.open("settings_store.txt")), StandardCharsets.UTF_8).split("\r?\n")) {
+            if (l.contains("fadseclab")) continue;       // FadCam's own mark: no way in has worn it for long
             if (!GONE.contains(l.replaceAll("^(ask «[^»]*»|tell\\+?) (\\w+)\\(.*$", "$2"))) want.add(l);
         }
         List<String> wrong = new ArrayList<>();

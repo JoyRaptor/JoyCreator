@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
 import com.fadcam.R;
@@ -46,8 +47,9 @@ public enum AppIcon {
         this.picture = picture;
     }
 
-    @NonNull public static AppIcon now(@NonNull Context c) {
-        String key = SharedPreferencesManager.getInstance(c).sharedPreferences.getString(Constants.PREF_APP_ICON, Constants.APP_ICON_DEFAULT);
+    @NonNull public static AppIcon now(@NonNull Context c) { return of(SharedPreferencesManager.getInstance(c).getCurrentAppIcon()); }
+
+    @NonNull public static AppIcon of(@Nullable String key) {
         for (AppIcon i : values()) if (i.key.equals(key)) return i;
         return JOY;
     }

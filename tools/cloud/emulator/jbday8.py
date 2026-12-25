@@ -39,7 +39,7 @@ def main():
     tap("tap a line to pick it")
     if find("Select all lines", ui()):
         j.back()
-    ring(.13, .17, .86, .87)
+    ring(.05, .07, .95, .93)
     n = step("a loop round both", look=True)
     check(bool(find("Every layer", n)), "the every-layer button is there for paint")
     chip("every layer")
@@ -61,7 +61,7 @@ def main():
     if find(TICK):
         tap(TICK)
         time.sleep(2)
-    ring(.13, .17, .86, .87)
+    ring(.05, .07, .95, .93)
     chip("every layer")
     time.sleep(2)
     tap("Delete", exact=True)

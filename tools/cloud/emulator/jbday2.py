@@ -13,7 +13,10 @@ from jbout import back, check, find, front, hold, pixels, say, sh, step, swipe, 
 
 
 def at(x, y):
+    """The colour at a place of the page, in fractions of it."""
     w, h, d = pixels()
+    px, py = m.at(x, y)
+    x, y = px / w, py / h
     o = (int(h * y) * w + int(w * x)) * 4
     return tuple(d[o:o + 3])
 

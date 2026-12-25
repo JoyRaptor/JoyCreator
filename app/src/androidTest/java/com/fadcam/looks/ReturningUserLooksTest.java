@@ -200,7 +200,8 @@ public final class ReturningUserLooksTest {
         // the Library may stand A to Z with many films: ours is searched for, as a person would
         look.tap(look.waitFor("the Library's search", v -> v.isShown() && Look.says(v, "Search", false), 10_000));
         Look.sleep(1500);
-        Look.ins().sendStringSync(stamp);
+        View box = look.waitFor("the search box", v -> v instanceof EditText && v.isShown(), 8000);
+        Look.main(() -> ((EditText) box).setText(stamp));     // typed keys did not reach it on the phone
         Look.sleep(3000);
         look.shot("library-searched");
         // the film, not the project of the same name that stands beside it

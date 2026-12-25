@@ -1307,6 +1307,7 @@ public class GLRecordingPipeline implements CameraFilm {
     private final Runnable renderRunnable = new Runnable() {
         @Override
         public void run() {
+            if (EngineWait.slowForTestMs > 0) android.os.SystemClock.sleep(EngineWait.slowForTestMs);
             final long runnableStartMs = System.nanoTime() / 1_000_000L;
             long audioDrainMs = 0L;
             long rendererActionMs = 0L;

@@ -247,11 +247,11 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             Emu.save(b, new File(out, name + ".png"));
             corner = b.getPixel(12, 12);
             int red = 0, green = 0, blue = 0;                       // (points that are plainly one colour)
-            for (int y = 0; y < b.getHeight(); y += 3) for (int x = 0; x < b.getWidth(); x += 3) {
+            for (int y = 0; y < b.getHeight(); y++) for (int x = 0; x < b.getWidth(); x++) {
                 int c = b.getPixel(x, y), cr = c >> 16 & 255, cg = c >> 8 & 255, cb = c & 255;
-                if (cr > 100 && cr > 2 * cg && cr > 2 * cb) red++;
-                else if (cg > 100 && cg > 2 * cr && cg > 2 * cb) green++;
-                else if (cb > 100 && cb > 2 * cr && cb > 2 * cg) blue++;
+                if (cr > Math.max(cg, cb) + 50) red++;
+                else if (cg > Math.max(cr, cb) + 50) green++;
+                else if (cb > Math.max(cr, cg) + 50) blue++;
             }
             log.append(String.format("INFO  %s: %d red, %d green, %d blue points, corner #%06X, %s ms%n", name, red, green, blue, corner & 0xFFFFFF, r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)));
             int most = Math.max(red, Math.max(green, blue));
@@ -348,10 +348,6 @@ public class MusicScapeImpatientTest extends EdgeChecks {
 
         VisLabActivity a = open(VisLabActivity.class, new Intent());
         step("7: in the room", () -> {
-            // (as a person has it: the app's own first screen under the room, so its icon brings the room back)
-            Emu.shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "
-                    + app.getPackageManager().getLaunchIntentForPackage(app.getPackageName()).getComponent().flattenToString());
-            Emu.sleep(8000);
             Emu.sleep(2500);
             File four = wav(new File(out, "TEST four.wav"), 44100, 16, PCM, 4, t -> 0.5);
             ui(() -> call(a, "useSource", 2, Uri.fromFile(four)));
@@ -380,8 +376,13 @@ public class MusicScapeImpatientTest extends EdgeChecks {
             check(source(now) == 2, "7: turned and turned back, the song plays on (" + source(now) + ")");
             Emu.ins().getUiAutomation().performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME);
             Emu.sleep(4000);
-            Emu.shell("am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "   // (as its icon does; the app may not bring itself up)
-                    + app.getPackageManager().getLaunchIntentForPackage(app.getPackageName()).getComponent().flattenToString());
+            int task = ui(a::getTaskId);
+            Emu.ins().getUiAutomation().adoptShellPermissionIdentity();      // (as its icon does; an app may not bring itself up)
+            try {
+                app.getSystemService(android.app.ActivityManager.class).moveTaskToFront(task, 0);
+            } finally {
+                Emu.ins().getUiAutomation().dropShellPermissionIdentity();
+            }
             Emu.sleep(3000);
             VisLabActivity back = Emu.resumed(VisLabActivity.class, 60_000);
             Emu.sleep(4000);

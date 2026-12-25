@@ -203,7 +203,7 @@ public class EveryLookTest extends ImpatientChecks {
         List<String> ids = s.lookIds();
         for (String id : ids) step(id + " in its room", () -> {
             String was = patient(() -> s.lookJson(id));
-            VisLabActivity a = open(VisLabActivity.class, new Intent().putExtra(VisLabActivity.EXTRA_LOOK, id));
+            VisLabActivity a = open(VisLabActivity.class, new Intent().putExtra(VisLabActivity.EXTRA_LOOK, id).putExtra("vislab_still", true));
             Emu.sleep(1200);
             check(id.equals(new JSONObject(patient(s::currentLookJson)).getString("id")), id + ": Studio's way in opens the look asked for");
             shot(id + "-room");

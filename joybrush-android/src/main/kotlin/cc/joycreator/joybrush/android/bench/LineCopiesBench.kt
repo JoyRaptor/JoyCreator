@@ -111,7 +111,7 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
     private fun fromFrame(next: () -> Unit) {
         var n = 0
         canvas.editBoards { d -> BoardDocumentOps.createAnimation(d, "Clip", RectPx(canvas.pageWidth / 8, canvas.pageHeight / 5, canvas.pageWidth * 3 / 4, canvas.pageHeight / 4)) { "lc-${++n}" } }
-        later { line(.32f, BLUE, nib) { copy { pasteOnNewLayer(1) { down(.35f) { next() } } } } }
+        later { line(.32f, BLUE, nib) { copy { pasteOnNewLayer(1) { down(.06f) { next() } } } } }
     }
 
     /** What is in the hand carried down the page by [by] of its height, so the picture shows both. */

@@ -144,6 +144,33 @@ public class FilmIndexTest {
         assertEquals("taken out of the list", 4, mine().size());
     }
 
+    /** A length measured while the film was still growing is not that of the film; one of unknown origin is measured again. */
+    @Test public void aLengthBelongsToTheFilmItWasMeasuredOf() throws Exception {
+        File cam = new File(app.getExternalFilesDir(null), "Joy Creator/Camera/Back"), film = new File(cam, "Camera TEST.mp4");
+        put(cam, film.getName(), 10);
+        String uri = Uri.fromFile(film).toString();
+        index.invalidateIndex();
+        VideoItem was = mine().get(0);
+        index.persistDurationToDb(uri, 4000);                    // as every length saved until now
+        assertEquals(1, mine().size());
+        assertEquals("shown", 4000, index.getCachedDuration(uri, was.size, was.lastModified));
+        assertTrue("but measured again", !index.isDurationOf(uri, was.size, was.lastModified));
+
+        index.persistDurationToDb(uri, 5000, was.size, was.lastModified);
+        index.invalidateIndex();
+        assertEquals(1, mine().size());
+        assertTrue("kept with what it was measured of", index.isDurationOf(uri, was.size, was.lastModified));
+
+        put(cam, film.getName(), 90);                            // filmed on, and the list has looked at it...
+        index.invalidateIndex();
+        VideoItem now = mine().get(0);
+        index.persistDurationToDb(uri, 5000, was.size, was.lastModified);      // ...before the measuring was done
+        index.invalidateIndex();
+        assertEquals(1, mine().size());
+        assertEquals("no part-length", -1, index.getCachedDuration(uri, now.size, now.lastModified));
+        assertTrue(!index.isDurationOf(uri, now.size, now.lastModified));
+    }
+
     /** More takes gone at once than the phone's database takes names in one go (999 up to Android 11). */
     @Test public void thousandsMayGoAtOnce() throws Exception {
         File cam = new File(app.getExternalFilesDir(null), "Joy Creator/Camera/Back");

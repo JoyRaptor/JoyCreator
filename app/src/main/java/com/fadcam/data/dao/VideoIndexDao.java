@@ -38,8 +38,8 @@ public interface VideoIndexDao {
     @Query("UPDATE OR REPLACE video_index SET uri_string = :to WHERE uri_string = :from")
     void moved(String from, String to);
 
-    @Query("UPDATE video_index SET duration_ms = :ms, duration_resolved = 1 WHERE uri_string = :uri")
-    void updateDuration(String uri, long ms);
+    @Query("UPDATE video_index SET duration_ms = :ms, duration_resolved = 1, thumbnail_path = :of WHERE uri_string = :uri")
+    void updateDuration(String uri, long ms, String of);
 
     /** Not more than 999 at once. */
     @Query("DELETE FROM video_index WHERE uri_string IN (:uris)")

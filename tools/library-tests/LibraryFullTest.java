@@ -28,25 +28,14 @@ public final class LibraryFullTest {
             if (it.kind == LibraryKind.PROJECTS) { it.searchAlias = "Untitled " + i; it.tags = Arrays.asList("holiday", "Été " + i % 9); }
             all.add(it);
         }
-        long unit = Long.MAX_VALUE;
-        for (int r = 0; r < 9; r++) unit = Math.min(unit, cost(() -> { for (LibraryItem it : all) Find.fold(it.name); }));
-
         LibraryFilter f = new LibraryFilter();
         // Everything the screen asks of the filter for one letter.
         String[] typed = {"g", "ga", "gar", "gard", "garde", "garden", "garden 4", "zzzz", "hol", "ete 3"};
         f.setQuery("x"); screen(f, all);   // the first letter may read every name once
-        long worst = 0;
-        for (String q : typed) {
-            long best = Long.MAX_VALUE;
-            for (int r = 0; r < 7; r++) best = Math.min(best, cost(() -> { f.setQuery(q); screen(f, all); }));
-            worst = Math.max(worst, best);
-        }
-        under("one more letter in the search", worst, unit, 6.0);
+        for (String q : typed) under("one more letter in the search, " + q, () -> { f.setQuery(q); screen(f, all); }, all, 6.0);
 
         f.setQuery("");
-        long name = Long.MAX_VALUE;
-        for (int r = 0; r < 7; r++) name = Math.min(name, cost(() -> { f.setSort(LibraryFilter.Sort.NAME); f.apply(all); }));
-        under("putting them in name order", name, unit, 12.0);
+        under("putting them in name order", () -> { f.setSort(LibraryFilter.Sort.NAME); f.apply(all); }, all, 12.0);
 
         // The same answers as reading every word afresh.
         for (String q : typed) {
@@ -105,8 +94,15 @@ public final class LibraryFullTest {
         return used / n;
     }
 
-    private static void under(String what, long got, long unit, double times) {
-        double x = got / (double) Math.max(1, unit);
+    /** Held against reading every name once, timed right beside it: a busy computer slows both. The best of a few tries counts. */
+    private static void under(String what, Runnable work, List<LibraryItem> all, double times) {
+        double x = Double.MAX_VALUE;
+        long got = 0;
+        for (int r = 0; r < 15 && (r < 2 || x > times); r++) {
+            long unit = cost(() -> { for (LibraryItem it : all) Find.fold(it.name); });
+            long one = cost(work);
+            if (one / (double) Math.max(1, unit) < x) { x = one / (double) Math.max(1, unit); got = one; }
+        }
         check(String.format("%s: %.1f ms, %.1f times reading every name once (at most %.0f)", what, got / 1e6, x, times), x <= times);
     }
 

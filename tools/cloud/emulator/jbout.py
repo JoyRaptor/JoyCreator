@@ -1191,7 +1191,7 @@ def walk_boards():
 
     def tools(row):
         tap("Tools", None, False, 2)
-        return menu_tap(row)
+        return menu_row(row) or menu_tap(row)      # the row itself: a board's own tab says "Animation, animation board" too
 
     def boards_menu():
         return tools("Boards…")

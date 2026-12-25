@@ -3,7 +3,7 @@
   1. A brush in the hand, a photo brought in, the tick: the brush is back and the next stroke paints.
   2. The same, let go with a tap beside the photo.
   3. Select chosen by the person stays after the tick.
-  4. Animation board: the words stay on the page until the drag; a tap makes no board.
+  4. Animation board: the words stay on the page until the drag; a tap cancels and makes no board.
 """
 import os
 import sys
@@ -12,7 +12,7 @@ import time
 import jbout as j
 from jbout import changed, check, find, pixels, say, sh, step, stroke, tap, tap_xy, ui
 
-HINT = "Drag out where the board goes"
+HINT = "Drag out the new board"
 TICK = "Done: let go of the selection"
 
 
@@ -71,7 +71,10 @@ def main():
         tap_xy(w // 2, h // 2)
         time.sleep(2)
         n = step("board tapped", look=True)
-        check(bool(find(HINT, n)) and not find("New board", n), "a tap makes no board and the words stay")
+        check(not find(HINT, n) and not find("New board", n), "a tap cancels: no words, no board")
+        tap("boards, rulers and guides")
+        tap("Animation board")
+        time.sleep(2)
         j.swipe(int(w * .3), int(h * .35), int(w * .8), int(h * .6), 900)
         time.sleep(3)
         check(bool(find("New board", step("board dragged", look=True))), "a drag asks for its name")

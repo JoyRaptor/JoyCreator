@@ -528,7 +528,7 @@ public class PuppetHelperView extends View {
                     return true;
                 }
                 downIndex = indexAt(x, y);
-                downX = x; downY = y; downAt = System.currentTimeMillis();
+                downX = x; downY = y; downAt = e.getEventTime();
                 held = false; swiped = false; scrubbing = false;
                 if (downIndex == DEPTH) scrubBase = host.depth();
                 invalidate();
@@ -579,7 +579,7 @@ public class PuppetHelperView extends View {
                     return true;
                 }
 
-                if (!held && System.currentTimeMillis() - downAt > HOLD_MS
+                if (!held && e.getEventTime() - downAt > HOLD_MS
                         && Math.hypot(dx, dy) < 10 * d) {
                     held = true;
                     onHold(downIndex);
@@ -610,7 +610,7 @@ public class PuppetHelperView extends View {
                     host.onChanged();
                     return true;
                 }
-                if (System.currentTimeMillis() - downAt > HOLD_MS) { onHold(idx); return true; }
+                if (e.getEventTime() - downAt > HOLD_MS) { onHold(idx); return true; }
                 onTap(idx);
                 return true;
             }

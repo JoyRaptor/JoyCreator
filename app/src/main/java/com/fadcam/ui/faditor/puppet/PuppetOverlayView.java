@@ -711,7 +711,7 @@ public class PuppetOverlayView extends View {
                 // The badge first, always: it has to stay reachable even when a pin sits under
                 // it, and it is the only control that still works on a locked rig.
                 if (rig.pinCount() > 0 && !host.previewIsSmall() && badgeRect.contains(x, y)) {
-                    badgeDownAt = System.currentTimeMillis();
+                    badgeDownAt = e.getEventTime();
                     return true;
                 }
                 if (rig.locked) return false;    // fall through to whatever is beneath
@@ -823,7 +823,7 @@ public class PuppetOverlayView extends View {
                     // HELD on him: the drawer, where the deeper controls are. TAPPED: the pins go
                     // away and the transform box comes back. One control, two depths, and the
                     // shallow one is the one you will want ninety times out of a hundred.
-                    if (System.currentTimeMillis() - badgeDownAt > HOLD_MS) {
+                    if (e.getEventTime() - badgeDownAt > HOLD_MS) {
                         host.openPuppetDrawer();
                     } else {
                         host.putPinsAway();

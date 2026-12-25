@@ -282,6 +282,7 @@ jobs:
             fullfilm) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFullFilmTest ;;
             hurry1) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#title,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#titleWords,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#film,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#effect,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#smallDrawers,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#picture,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#transition,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#document,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#standIn,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#blends ;;
             clipblack) C=com.fadcam.ui.faditor.motion.emu.StudioClipInFrontTest; CLASSES="$C#undoneAndRedoneCard,$C#undoneAndRedoneDelete,$C#aCardBeforeAVideo" ;;
+            busytap) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioBusyTapTest ;;
             clipfront) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioClipInFrontTest ;;
             clipfront2) C=com.fadcam.ui.faditor.motion.emu.StudioClipInFrontTest; CLASSES="$C#aVideoPutInFrontElsewhere,$C#itsOwnSaveIsNotSomeoneElses" ;;
             hurry2) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioFullFilmTest,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#layer,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#sound,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#sprite,com.fadcam.ui.faditor.motion.emu.StudioInAHurryTest#captions ;;

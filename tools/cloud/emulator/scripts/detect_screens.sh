@@ -33,6 +33,12 @@ NOW=$(( $(date +%s) * 1000 ))
         echo "INSERT OR REPLACE INTO ai_event (event_uid,media_uid,event_type,class_name,start_ms,end_ms,confidence,priority,detected_at_epoch_ms,first_seen_epoch_ms,last_seen_epoch_ms,sample_count,peak_confidence,media_missing) VALUES ('seede$n','seedm','$1','$2',$4,$(($4 + 4000)),$3,1,$at,$at,$at,3,$3,0);"
         echo "INSERT OR REPLACE INTO ai_event_snapshot (snapshot_uid,event_uid,media_uid,captured_epoch_ms,timeline_ms,event_type,class_name,confidence,image_uri) VALUES ('seeds$n','seede$n','seedm',$at,$4,'$1','$2',$3,'file:///data/data/$PKG/files/seed/seed$n.png');"
     done
+    # Sixty more without a picture, over four days: the activity summary has a day to show, the gallery stays as it is.
+    for i in $(seq 1 60); do
+        set -- $(case $((i % 5)) in 0|1|2) echo "PERSON person";; 3) echo "VEHICLE car";; *) echo "PET dog";; esac)
+        at=$((NOW - (i * i * 97 % 5700) * 60000))
+        echo "INSERT OR REPLACE INTO ai_event (event_uid,media_uid,event_type,class_name,start_ms,end_ms,confidence,bbox_norm,priority,detected_at_epoch_ms,first_seen_epoch_ms,last_seen_epoch_ms,sample_count,peak_confidence,media_missing) VALUES ('seedx$i','seedm','$1','$2',1000,2000,0.$((50 + i * 7 % 45)),'0.$((10 + i * 13 % 80)),0.$((40 + i * 5 % 50)),0.2,0.3',1,$at,$at,$at,1,0.$((50 + i * 7 % 45)),0);"
+    done
 } > /tmp/seed.sql
 adb push /tmp/seed.sql /data/local/tmp/seed.sql >/dev/null
 adb shell "sqlite3 $DB < /data/local/tmp/seed.sql" 2>&1 | tee "$OUT/seed.log"

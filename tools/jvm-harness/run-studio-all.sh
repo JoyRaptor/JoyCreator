@@ -81,6 +81,7 @@ STUDIO_SUITES="$STUDIO_SUITES voiceturns" # W1-P014 F3: two voices, the quiet on
 STUDIO_SUITES="$STUDIO_SUITES eqcard eqscale" # EQ-1: curve drawn = curve heard, no clicks, Linear phase in step; the graph's places and colours (own line)
 STUDIO_SUITES="$STUDIO_SUITES previewtape" # VOX-3c/d: a clean-up preview's tapes share one scale; run-time maths (own line)
 STUDIO_SUITES="$STUDIO_SUITES stepcosts" # VOX-3d: how long a clean-up takes and what is left, by this phone's own step times (own line)
+STUDIO_SUITES="$STUDIO_SUITES voicetake" # a voice take on its way into a project: file, note, place in step with the film (own line)
 STUDIO_SUITES="$STUDIO_SUITES roomecho" # VOX-2 Remove room echo: LocalVQE mask on the 48 kHz voice (own line)
 STUDIO_SUITES="$STUDIO_SUITES pushslide" # STU-1m: Push and Wipe slide in place beside the older squeeze; old projects keep it (own line)
 STUDIO_SUITES="$STUDIO_SUITES captionfade" # STU-5g: an outgoing clip's captions fade across an overlapping blend, or end at the cut (own line)

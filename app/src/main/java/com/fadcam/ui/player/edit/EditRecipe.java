@@ -9,7 +9,7 @@ import java.util.Map;
 
 /**
  * The FFmpeg run for one player-toolkit edit (PTK-1): the arguments, tried in turn until one works (the phone's own
- * H.264 encoder first, then MPEG-4, both in our LGPL {@code ffmpeg-kit-full} build), and the new copy's
+ * H.264 encoder first, then MPEG-4, both in our GPL {@code ffmpeg-kit-full} build), and the new copy's
  * file ending. Pure: the runner reads {@link MediaFacts} first and gives the paths.
  *
  * <p>Clean my voice ({@link QuickEdits#CLEAN_VOICE}) is not here: Studio's Clean-up bake makes its sound

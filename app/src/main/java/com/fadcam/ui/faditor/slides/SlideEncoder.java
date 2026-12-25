@@ -27,7 +27,7 @@ public class SlideEncoder {
      * H.264 has no alpha, so a fullscreen slide is expected to render an opaque
      * background; transparent regions are flattened to black.
      *
-     * <p>The bundled {@code ffmpeg-kit} variant is non-GPL and therefore has no
+     * <p>The bundled {@code ffmpeg-kit} variant is GPL 3 or later, but was noted as having no
      * {@code libx264} (that encoder is GPL-only). Some ffmpeg-kit builds ship
      * OpenH264, so {@code libopenh264} is tried first — but the build bundled
      * here does NOT have it ("Unknown encoder", verified on-device 2026-07-16),

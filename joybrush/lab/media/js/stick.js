@@ -359,8 +359,23 @@ function lutAt(arr, maxMm, c) {
 }
 
 // One stroke of a dry stick. Samples in → instanced dabs out (20 floats each, see jb_dry_dab.vert).
-/** Marks lie at most 2.5 px apart, or this share of a wide mark's width: a pencil twice the size paints four times the pixels. */
-export const DRY_HOP = { share: Number(globalThis.location ? new URLSearchParams(location.search).get('dryhop') ?? 0.025 : 0.025) };
+/** Twin of core DryThin.kt (MED-e): a wide pencil's marks waiting for one frame, the middle ones laid together. ?drythin=0: all. */
+export const DRY_THIN = { share: Number((globalThis.location && new URLSearchParams(location.search).get('drythin')) ?? 0.04), ends: 8 };
+function thinMarks(p, pxPerMm) {
+  const { share, ends } = DRY_THIN;
+  if (!(share > 0) || p.length <= 2 * ends + 1) return p;
+  const wide = p.reduce((w, d) => Math.min(w, Math.min(d[5] - d[4], 2 * d[6]) * pxPerMm), Infinity), together = Math.floor(share * wide / 2.5);
+  if (together < 2) return p;
+  const out = [];
+  for (let i = 0; i < p.length;) {
+    const k = i < ends || i >= p.length - ends ? 1 : Math.min(together, p.length - ends - i), d = p[i + (k >> 1)].slice();
+    d[15] = 0;
+    for (let j = i; j < i + k; j++) d[15] += p[j][15];
+    out.push(d);
+    i += k;
+  }
+  return out;
+}
 
 export class DryStroke {
   constructor(stick, paper, pxPerMm, press = PRESS) {
@@ -398,8 +413,7 @@ export class DryStroke {
     if (!prev.c && !cur.c) return;
     // Spacing: a fraction of the narrowest contact so the slide integral is smooth.
     const width = c => (c ? Math.max(0.05, Math.min(c.xMax - c.xMin, 2 * c.yMax)) : 0.05);
-    const wide = Math.min(width(prev.c), width(cur.c)) * this.pxPerMm;
-    const spacingPx = Math.min(Math.max(2.5, DRY_HOP.share * wide), Math.max(0.35, 0.18 * wide));
+    const spacingPx = Math.min(2.5, Math.max(0.35, 0.18 * Math.min(width(prev.c), width(cur.c)) * this.pxPerMm));
     const dwellMm = Math.max(0, (cur.s.t - prev.s.t)) * 0.00012;   // a held pencil still leaves a trace
     let pos = spacingPx - this.carry;
     if (len < 1e-6) {
@@ -441,7 +455,8 @@ export class DryStroke {
   }
 
   take() {
-    const out = { dabs: new Float32Array(this.pending.flat()), count: this.pending.length, dirty: this.dirty, travel: this.travel };
+    const marks = thinMarks(this.pending, this.pxPerMm);
+    const out = { dabs: new Float32Array(marks.flat()), count: marks.length, dirty: this.dirty, travel: this.travel };
     this.pending = [];
     this.dirty = null;
     return out;

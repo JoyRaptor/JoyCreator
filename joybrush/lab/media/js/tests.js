@@ -288,7 +288,7 @@ export const SHEETS = {
   },
   // JB-2.11c: the paint a held shape's quick line stands in for. ?tool= one brush, ?kind= paste or dry, ?rgb=r,g,b (0..1),
   // ?tilt= degrees: one level line at each press 0.2 0.35 0.5 0.75 1, 10 mm apart. joybrush/tools/standin_measure.js reads it.
-  // MED-e: big pencils. ?tool= ?grow= times its shipped size, ?dryhop= the marks' spacing as a share of their width (0: 2.5 px).
+  // MED-e: big pencils. ?tool= ?grow= times its shipped size, ?drythin= marks laid together, as a share of their width (0: none).
   bigpencil: {
     size: [2400, 2000],
     paper: 'drawing_tooth',

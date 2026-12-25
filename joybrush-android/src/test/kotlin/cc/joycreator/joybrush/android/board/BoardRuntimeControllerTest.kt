@@ -951,6 +951,27 @@ class BoardRuntimeControllerTest {
             controller.stop()
         }
     }
+    /** JB-sel2: choosing a board said so in a banner that was gone in seconds, and a tap then made a board 1 px wide. */
+    @Test fun theBoardHintStaysUntilADragAndATapMakesNoBoard() {
+        val host = Host(document()); val (controller,parent) = setup(host)
+        val overlay = beginPlacementThroughMenu(controller,parent)
+        val menu = ShadowDialog.getLatestDialog()
+        fun inked(): Boolean { val b=Bitmap.createBitmap(548,1126,Bitmap.Config.ARGB_8888); overlay.draw(Canvas(b))
+            val px=IntArray(548*1126); b.getPixels(px,0,548,0,0,548,1126); return px.any { it ushr 24 != 0 } }
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(30))
+        assertEquals("Drag out where the board goes",overlay.contentDescription)
+        assertTrue("the words are on the page",inked())
+        penTouch(parent,MotionEvent.ACTION_DOWN,320f,320f); penTouch(parent,MotionEvent.ACTION_UP,322f,321f)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+        assertSame("a tap keeps waiting for the drag",parent,overlay.parent)
+        assertSame(menu,ShadowDialog.getLatestDialog())
+        assertTrue(inked())
+        penTouch(parent,MotionEvent.ACTION_DOWN,320f,320f); penTouch(parent,MotionEvent.ACTION_UP,400f,420f)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
+        assertTrue(hasLabel(ShadowDialog.getLatestDialog(),"New board"))
+        ShadowDialog.getLatestDialog().dismiss()
+        controller.stop()
+    }
     @Test fun parentDispatchedPlacementCancelNeverShowsCreationForm() {
         val host = Host(document()); val (controller,parent) = setup(host)
         val before = parent.childCount

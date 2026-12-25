@@ -1602,6 +1602,7 @@ open class JoyBrushActivity : Activity() {
 
         override fun selectTapped(anchor: View) {
             val sel = selection ?: return
+            lentSelect.forget()
             if (selectInHand) { sel.showSettings(anchor); return }   // tapped again: its Settings
             popovers.close()
             leaveFill()
@@ -5380,7 +5381,7 @@ open class JoyBrushActivity : Activity() {
     /**
      * EVD-a / EVD-e: [uris] onto the drawing, each on a new layer of its own, fitted into the part of the page on screen
      * (several share it side by side). Read off the main thread; laid down as ONE undo step. The last one stays selected
-     * with Select in the hand, so its box moves, sizes and corners it at once.
+     * with Select in the hand, so its box moves, sizes and corners it at once; let go, the brush comes back ([lentSelect]).
      */
     private fun importPictures(uris: List<Uri>, waited: Int = 0, at: Pair<Float, Float>? = null) {
         if (uris.isEmpty() || destroyed) return
@@ -5451,7 +5452,12 @@ open class JoyBrushActivity : Activity() {
             return
         }
         endSelection()
+<<<<<<< HEAD
         takeSelectToPlace()
+=======
+        lentSelect.lend(handNow())
+        takeSelectInHand()
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
         canvas.beginUndoGroup()
         var placed = 0
         try {
@@ -5624,6 +5630,8 @@ open class JoyBrushActivity : Activity() {
 
     /** The strip's Select is the tool in the hand (the brush buttons then show unchosen). */
     private var selectInHand = false
+    /** JB-sel2: the tool to give back once a brought-in picture is let go. */
+    private val lentSelect = cc.joycreator.joybrush.core.chrome.LentSelect()
 
     /** JB-2.06b: the strip's paint bucket is the tool in the hand: a tap on the canvas fills the closed shape there. */
     private var fillInHand = false
@@ -5914,6 +5922,11 @@ open class JoyBrushActivity : Activity() {
     private fun selectApp(host: CanvasSelectionHost) = object : SelectController.App {
         override fun paperArgb(): Int = canvas.paperArgb
 
+        // Posted: the touch that let go is still being handed out by the canvas's tool.
+        override fun letGo() { ui.post {
+            if (!destroyed && selectInHand && selection?.tool?.selection == null) lentSelect.back()?.takeIf(::canTakeUp)?.let { takeUp(it) }
+        } }
+
         override fun openColour(anchor: View, current: Int, onPicked: (Int) -> Unit) = openSelectionColour(anchor, current, onPicked)
 
         override fun openLineBrushes(anchor: View, onPicked: (String) -> Unit) = pickLineBrush(host, onPicked)
@@ -6020,7 +6033,11 @@ open class JoyBrushActivity : Activity() {
     private fun linesSelected(): Boolean = selection?.tool?.selection is SelectionState.Lines
 
     private fun leaveSelect() {
+<<<<<<< HEAD
         placing.forget()
+=======
+        lentSelect.forget()
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
         selectInHand = false
         selection?.selectToolInHand = false
         strip.showSelect(shown = true, chosen = false)

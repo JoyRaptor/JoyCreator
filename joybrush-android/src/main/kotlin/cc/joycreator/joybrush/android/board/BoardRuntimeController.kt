@@ -1121,6 +1121,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         var end: Pair<Float, Float>? = null
         val overlay = object : View(context) {
             private var finished = false
+            // Said on the page until the drag starts: as a banner it was gone before it was read, and nothing else showed.
+            private val hint = cc.joycreator.joybrush.android.chrome.ValueHud(cc.joycreator.joybrush.android.chrome.ChromeKit(context)).also { it.showHint(PLACE_HINT) }
+            init { contentDescription = PLACE_HINT }
             private fun finish(rect: RectPx? = null) {
                 if (finished) return
                 finished = true
@@ -1131,6 +1134,7 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                     if (rect != null && active && placement == placementEpoch) creationForm(kind, rect, tile)
                 }
             }
+<<<<<<< HEAD
             // JB-sel2: until the finger lands the page says what it waits for; a passing note left nothing to see.
             private val words = "Drag out the new board. Tap to cancel."
             init { contentDescription = words }
@@ -1146,6 +1150,10 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 canvas.drawText(words, x, y - (text.ascent() + text.descent()) / 2, text)
             }
             override fun onDraw(canvas: Canvas) { val a = start ?: return drawWaiting(canvas); val b = end ?: a
+=======
+            override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { hint.layout(0, 0, w, h) }
+            override fun onDraw(canvas: Canvas) { val a = start ?: run { hint.draw(canvas); return }; val b = end ?: a
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
                 val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(b.first,b.second)
                 val path = Path(); listOf(p.first to p.second,q.first to p.second,q.first to q.second,p.first to q.second).forEachIndexed { n, point ->
                     val s = t.docToScreen(point.first,point.second); if (n == 0) path.moveTo(s.first,s.second) else path.lineTo(s.first,s.second)
@@ -1160,9 +1168,15 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                     MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> finish()
                     MotionEvent.ACTION_UP -> {
                         val a = start
+<<<<<<< HEAD
                         // A tap is no board: it used to make one a single pixel big.
                         val least = 8 * resources.displayMetrics.density
                         if (a == null || abs(event.x - a.first) < least && abs(event.y - a.second) < least) { finish(); return true }
+=======
+                        if (a == null) { finish(); return true }
+                        // A tap, or a slip of the finger, is no board (it made one 1 px wide): the words come back.
+                        if (min(abs(event.x-a.first),abs(event.y-a.second)) < MIN_DRAG_DP * resources.displayMetrics.density) { start = null; end = null; invalidate(); return true }
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
                         val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(event.x,event.y)
                         val rect = RectPx(floor(min(p.first,q.first)).toInt(),floor(min(p.second,q.second)).toInt(),abs(q.first-p.first).roundToInt().coerceAtLeast(1),abs(q.second-p.second).roundToInt().coerceAtLeast(1))
                         finish(rect)
@@ -1171,6 +1185,10 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             }
         }
         capture = overlay; parent.addView(overlay, FrameLayout.LayoutParams(-1,-1))
+<<<<<<< HEAD
+=======
+        overlay.announceForAccessibility(PLACE_HINT)
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
     }
     private fun creationForm(kind: BoardKind, rect: RectPx, tile: Boolean=false) {
         if (kind == BoardKind.DOCUMENT) { chooseDocument("New document board") { rel, text -> createDocumentBoard(rect, rel, text) }; return }
@@ -1248,6 +1266,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         }
     }
     companion object {
+        /** JB-sel2: said on the page while a new board waits for its drag; a drag narrower than this makes none. */
+        internal const val PLACE_HINT = "Drag out where the board goes"
+        private const val MIN_DRAG_DP = 8f
         /** DOC-1i: one log line per hidden-UI tap or hold, so a device run can tell what the tap did. */
         const val HIDDEN_TAG = "JoyBrushHiddenTap"
         /** Frame thumbnails held at once (80 x 80, 25.6 KB each: about 327). */

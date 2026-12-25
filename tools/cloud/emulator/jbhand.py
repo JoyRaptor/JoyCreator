@@ -35,9 +35,16 @@ def paints(what):
     """One stroke; whether it painted, and that it made no selection."""
     a = pixels()
     stroke(.3, .75, .7, .8)
+<<<<<<< HEAD
     time.sleep(1)
     n = step(what, look=True)
     check(not find(TICK, n) and not find("no paint inside", n) and changed(a, pixels()) > 0, what + ": the next stroke paints")
+=======
+    time.sleep(3)
+    said = [x for x in sh("logcat -d").split("\n") if "no paint inside that selection" in x]
+    n = step(what, look=True)
+    check(not find(TICK, n) and not said and changed(a, pixels()) > 0, what + ": the next stroke paints")
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
 
 
 def main():
@@ -60,9 +67,15 @@ def main():
             tap(TICK)
             time.sleep(2)
             stroke(.3, .75, .7, .8)
+<<<<<<< HEAD
             time.sleep(1)
             n = step("select kept", look=True)
             check(bool(find("no paint inside", n) or find(TICK, n)), "Select the person asked for is still in the hand")
+=======
+            time.sleep(2)
+            step("select kept", look=True)
+            check("no paint inside that selection" in sh("logcat -d"), "Select the person asked for is still in the hand")
+>>>>>>> 735655dca2 (JoyBrush: the brush comes back once a brought-in photo is let go, and a new board says what to do until it is dragged out (JB-sel2))
     j.new_drawing()
     if check(tap("boards, rulers and guides"), "the boards menu opens") and check(tap("Animation board"), "Animation board is chosen"):
         time.sleep(8)

@@ -116,7 +116,7 @@ verdict "search among 300 finds its cards" "$(has "29. tile 29" && has "290. til
 key 4; settle 1; dump; tap_text "Search this board" >/dev/null 2>&1; settle 2
 # a slow emulator can take a swipe for a tap, which opens a card: then back to the board, and on
 for r in $(seq 1 30); do
-    for k in 1 2 3 4 5; do swipe 362 1500 362 500 350; done; settle 1; dump
+    for k in 1 2 3 4 5; do swipe 362 1500 362 500 250; done; settle 1; dump
     has "300. tile 300" && break
     if has ".png" || has "Take off the board"; then key 4; settle 1; fi
 done

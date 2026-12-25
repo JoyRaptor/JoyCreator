@@ -27,10 +27,11 @@ import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
 
+import cc.joycreator.playing.SharedPlayer;
+
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.PlayerHolder;
 import com.fadcam.ui.custom.AudioWaveformView;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.library.LibraryItem;
@@ -42,7 +43,7 @@ import com.fadcam.ui.library.LibraryItem;
  * and Joybot lower left whenever the controls show: his chat holds share, Studio, frame, details, Recently deleted,
  * screen-off play, the sleep timer and the speeds ({@link PlayerHands}, {@link PlayerVideo}).
  *
- * <p>It plays through the same shared player as the classic one ({@link PlayerHolder}: fMP4 recordings keep their
+ * <p>It plays through the same shared player as the classic one ({@link SharedPlayer}: fMP4 recordings keep their
  * seeking) and saves where you were in the same place, so the two players and the Library agree. The classic player
  * stays selectable in Settings &gt; Video player.
  */
@@ -184,10 +185,10 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         findViewById(R.id.player_touch).setOnTouchListener(new PlayerTouch(this, this));
 
         holder = this;
-        player = PlayerHolder.getInstance().getOrCreate(this);
+        player = SharedPlayer.of(this);
         picture.setPlayer(player);
         player.addListener(listen);
-        PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        SharedPlayer.open(uri);
         speed = prefs.sharedPreferences.getFloat("pref_default_playback_speed", 1f);
         player.setPlaybackParameters(new PlaybackParameters(speed));
         silent = prefs.isPlaybackMuted();
@@ -205,7 +206,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 FLog.i(TAG, "carries on at " + at + " ms, with Start over");
             }
         }
-        if (at > 0) PlayerHolder.getInstance().seekToPosition(at);
+        SharedPlayer.jump(at);                               // to its start too: the player may still have it somewhere
         player.play();
 
         wave.analyzeAudioFromVideo(uri);
@@ -229,7 +230,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         label(off, getString(R.string.player_sound_on));
         off.setOnClickListener(v -> { silent = false; sound(); scheduleHide(); });
         startOver.setOnClickListener(v -> {
-            PlayerHolder.getInstance().seekToPosition(0L);
+            SharedPlayer.jump(0L);
             savePosition(0L);
             main.removeCallbacks(hideStartOver);
             fade(startOver, false);
@@ -250,7 +251,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                     // fall through
                 case MotionEvent.ACTION_MOVE:
                     long to = (long) (PlayerRule.fraction(ev.getX(), v.getWidth()) * dur);
-                    PlayerHolder.getInstance().seekToPosition(to);
+                    SharedPlayer.jump(to);
                     tick();
                     return true;
                 case MotionEvent.ACTION_UP:
@@ -313,7 +314,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         if (player.isPlaying()) player.pause();
         else {
             if (player.getPlaybackState() == Player.STATE_IDLE) player.prepare();      // after an error: try again
-            if (player.getPlaybackState() == Player.STATE_ENDED) PlayerHolder.getInstance().seekToPosition(0L);
+            if (player.getPlaybackState() == Player.STATE_ENDED) SharedPlayer.jump(0L);
             player.play();
         }
     }
@@ -366,7 +367,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         long to = PlayerRule.skip(player.getCurrentPosition(), forward, prefs.getPlayerSeekSeconds(), duration());
         FLog.i(TAG, "skip " + (forward ? "forward" : "back") + " from " + player.getCurrentPosition() + " to " + to
                 + " ms (length " + duration() + " ms)");
-        PlayerHolder.getInstance().seekToPosition(to);
+        SharedPlayer.jump(to);
         say((forward ? "+" : "−") + Math.max(1, prefs.getPlayerSeekSeconds()) + " s");
         savePosition(to);
         tick();
@@ -465,14 +466,14 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         Uri link = edits && version != null ? Uri.fromFile(version) : uri;
         com.fadcam.ui.player.edit.LiveLook l = edits ? look : null;
         if (l != null && (l.startS > 0 || l.endS >= 0)) {
-            PlayerHolder.getInstance().setMediaClipped(link, Math.round(l.startS * 1000), l.endS < 0 ? -1 : Math.round(l.endS * 1000));
+            SharedPlayer.open(link, Math.round(l.startS * 1000), l.endS < 0 ? -1 : Math.round(l.endS * 1000));
         } else {
-            PlayerHolder.getInstance().setMediaIfNeeded(link);
+            SharedPlayer.open(link);
         }
         sound();
         if (liveFx == null) liveFx = new LiveEffects(picture);
         liveFx.show(l);
-        PlayerHolder.getInstance().seekToPosition(Math.max(0L, at));
+        SharedPlayer.jump(at);
         if (player != null && was) player.play();
         wave.analyzeAudioFromVideo(link);
         if (strip != null) strip.refresh();
@@ -507,9 +508,9 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         showOriginal = false;
         versionPill();
         FLog.i(TAG, "follows " + now.key);
-        PlayerHolder.getInstance().setMediaIfNeeded(uri);
+        SharedPlayer.open(uri);
         sound();
-        PlayerHolder.getInstance().seekToPosition(0L);
+        SharedPlayer.jump(0L);
         if (player != null) player.play();
         wave.analyzeAudioFromVideo(uri);
         if (strip != null) strip.refresh();
@@ -556,7 +557,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         switch (g) {
             case SEEK: {
                 long delta = PlayerRule.seekDeltaMs(dx, width);
-                PlayerHolder.getInstance().seekToPosition(PlayerRule.clamp(slideFromMs + delta, duration()));
+                SharedPlayer.jump(PlayerRule.clamp(slideFromMs + delta, duration()));
                 readout.setText((delta >= 0 ? "+" : "−") + Math.abs(delta / 1000L) + " s");
                 main.removeCallbacks(hideReadout);
                 fade(readout, true);
@@ -591,7 +592,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
 
     @Override public void slideEnd(@NonNull PlayerRule.Gesture g, boolean cancelled) {
         if (g == PlayerRule.Gesture.CLOSE && !cancelled) { finish(); return; }
-        if (g == PlayerRule.Gesture.SEEK && cancelled) PlayerHolder.getInstance().seekToPosition(slideFromMs);
+        if (g == PlayerRule.Gesture.SEEK && cancelled) SharedPlayer.jump(slideFromMs);
         if (g == PlayerRule.Gesture.BRIGHTNESS) slideFromBrightness = getWindow().getAttributes().screenBrightness;
         if (g == PlayerRule.Gesture.SEEK && player != null) savePosition(player.getCurrentPosition());
         main.postDelayed(hideReadout, 600L);

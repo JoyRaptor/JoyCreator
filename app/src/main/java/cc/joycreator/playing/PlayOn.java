@@ -30,14 +30,13 @@ import androidx.media3.exoplayer.ExoPlayer;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.playback.PlayerHolder;
 import com.fadcam.ui.player.PlayerRule;
 
 /**
  * A film or sound that goes on when its player is left: a notice with its name, how far it is, and the buttons, which
  * a headset and the lock screen work too.
  *
- * <p>The player that plays is the one the screen had ({@link PlayerHolder}); nothing is loaded anew, so an edited film
+ * <p>The player that plays is the one the screen had ({@link SharedPlayer}); nothing is loaded anew, so an edited film
  * goes on edited and the sound has no gap. A tap on the notice brings that same screen back. The place is kept as it
  * plays, so it opens there next time, also after the sleep timer. Only ever used on the main thread.
  */
@@ -173,14 +172,12 @@ public final class PlayOn extends Service {
     }
 
     private void take() {
-        ExoPlayer p = PlayerHolder.getInstance().getOrCreate(this);
+        ExoPlayer p = SharedPlayer.of(this);
         if (player != p) {
             if (player != null) player.removeListener(listen);
             player = p;
             p.addListener(listen);
         }
-        p.setAudioAttributes(p.getAudioAttributes(), true);  // a call, or another app's music, pauses it
-        p.setHandleAudioBecomingNoisy(true);                 // so does pulling out the headphones
         p.setWakeMode(C.WAKE_MODE_LOCAL);                    // or it falls asleep with the screen
         main.removeCallbacks(keeper);
         main.postDelayed(keeper, KEEP_EVERY_MS);

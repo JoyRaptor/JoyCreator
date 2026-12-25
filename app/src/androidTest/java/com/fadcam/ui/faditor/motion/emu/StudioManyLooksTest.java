@@ -41,7 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @RunWith(AndroidJUnit4.class)
 public final class StudioManyLooksTest {
-    private static final String[] LOOKS = {"sound-city", "disco-ocean", "glass-peaks", "record-hop", "trap-halo",
+    static final String[] LOOKS = {"sound-city", "disco-ocean", "glass-peaks", "record-hop", "trap-halo",
             "halo-lyrics", "lyric-flight", "spiral-banner", "tunnel-ticker", "smoke-words", "weaving-ribbon", "neon-drive",
             "written-in-stars", "firework-words", "northern-lights", "outrun", "phosphor", "mandala", "neon-bars", "hypno"};
 

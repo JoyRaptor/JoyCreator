@@ -82,6 +82,47 @@ public class VisLookSizeTest {
         assertTrue(wrong.toString(), wrong.isEmpty());
     }
 
+    /** Every look of the twenty-look film, at the size and the moment that film draws it, against 720 lines. */
+    @Test public void noLookGoesDarkInASmallPicture() throws Exception {
+        File tone = new File(app.getCacheDir(), "look-size-long.wav");
+        MotionOrderParityTest.tone(tone, 25);
+        Uri uri = Uri.fromFile(tone);
+        CountDownLatch baked = new CountDownLatch(1);
+        PcmSidecar.bakeAsync(app, uri, new PcmSidecar.BakeCallback() {
+            @Override public void onBaked(File f) { baked.countDown(); }
+            @Override public void onFailed(String m) { baked.countDown(); }
+        });
+        assertTrue("the sound can be heard", baked.await(60, TimeUnit.SECONDS) && PcmSidecar.isBaked(app, uri));
+        CountDownLatch loaded = new CountDownLatch(1);
+        VisLabSession session = VisLabSession.get(app);
+        MotionEmu.ins().runOnMainSync(() -> session.whenLoaded(loaded::countDown));
+        assertTrue("the looks load", loaded.await(30, TimeUnit.SECONDS));
+        File dir = MotionEmu.dir("look-size");
+        List<String> wrong = new ArrayList<>();
+        for (int n = 0; n < StudioManyLooksTest.LOOKS.length; n++) {
+            String look = StudioManyLooksTest.LOOKS[n];
+            double[] light = new double[2];
+            for (int i = 0; i < 2; i++) {
+                int h = i == 0 ? 216 : 720;
+                Bitmap b = null;
+                for (int f = 0; f < 3; f++) {
+                    if (b != null) b.recycle();
+                    long ms = n * 1000L + 400 + f * 33;
+                    b = StudioVis.get(app).renderBlocking(StudioVis.exportKey("dark-" + look + h), session.lookJson(look),
+                            uri, 2500 + ms, ms, h * 8 / 3, h, new VisControls(1f, 1f, 0f, 1f, 1f), null, null);
+                }
+                assertNotNull(look + " draws at " + h, b);
+                MotionEmu.save(b, new File(dir, "all-" + look + "-" + h + ".png"));
+                for (double d : blocks(b)) light[i] += d / (32 * 12 * 3);
+                b.recycle();
+            }
+            String line = String.format(Locale.US, "%s: light %.2f at 216 lines, %.2f at 720", look, light[0], light[1]);
+            MotionEmu.log("DARK " + line);
+            if (light[1] > 1 && light[0] < light[1] / 2) wrong.add(line);
+        }
+        assertTrue(wrong.toString(), wrong.isEmpty());
+    }
+
     /** The mean light of each of 32 x 12 blocks, per channel, 0..255, over black. */
     private static double[] blocks(Bitmap b) {
         int w = b.getWidth(), h = b.getHeight();

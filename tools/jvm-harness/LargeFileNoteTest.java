@@ -77,6 +77,8 @@ public class LargeFileNoteTest {
         String s = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                 "app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java")), java.nio.charset.StandardCharsets.UTF_8);
         check("Studio: taking a film in shows no note", !body(s, "void noteLargeLinked(").contains("LargeFileNote.show"));
+        check("Studio: a film left before its note counts as unsaid the next time Studio opens (what was said is kept by each Studio)",
+                s.contains("private final java.util.Set<String> largeWarned =") && s.contains("private final LargeFileNote largeNote ="));
         check("Studio: the note is shown in one place", s.split("LargeFileNote\\.show\\(", -1).length == 2
                 && body(s, "void largeFilmAdded(").contains("LargeFileNote.show("));
         check("Studio: \"Added\", with or without the question before it", body(s, "void toastInsertedWhere(").contains("largeFilmAdded()")

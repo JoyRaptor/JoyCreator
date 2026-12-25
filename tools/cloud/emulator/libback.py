@@ -384,8 +384,13 @@ def walk_large():
         said = lm.listen(9)
         check(bool(asked), "large: Studio asks whether to transcribe the film")
         check("large file" not in said and "Ask Joybot" not in sh("logcat -d -b main -s JoyBanner"), "large: left while it asks: no note comes (%s)" % said[:200])
+        # and it doesn't count as said: back in Studio (the last app, twice the button for it) the question is still there, and the note follows it
+        sh("input keyevent 187; sleep .2; input keyevent 187")
+        if check(bool(until(lambda: st.EDITOR in front() and find("Transcribe this video"), 12)), "large: back in Studio it still asks"):
+            j.tap("Not now", exact=True, wait=0) or j.tap("OK", exact=True, wait=0)
+            said, _ = watch(14, None, "This is a large file", "the note after coming back")
+            check("This is a large file" in said, "large: answered after coming back, the note comes (%s)" % said[:200])
         lm.alive("Studio left while it asks")
-
         # one: the person takes six seconds to answer, and wants no such question again
         if not studio(p, "TEST large"):
             return

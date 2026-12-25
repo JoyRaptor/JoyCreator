@@ -1184,6 +1184,134 @@ def walk_reorder():
     step("reopened with the board", look=True)
 
 
+def walk_boards():
+    """Many boards on one page: every kind, overlapping, tiny and huge; duplicated, removed, undone; the screen turned
+    wide and cut short (as in split screen); Android ending the app in the middle of a resize."""
+    w, h = size_now
+
+    def tools(row):
+        tap("Tools", None, False, 2)
+        return menu_tap(row)
+
+    def names():
+        """The boards' names, read from the Boards list."""
+        if not tools("Boards"):
+            return None
+        time.sleep(1)
+        seen = [n.text for n in ui() if n.text]
+        key("KEYCODE_BACK")
+        time.sleep(1.5)
+        if "Page (clear selection)" not in seen:
+            return []
+        rest = seen[seen.index("Page (clear selection)") + 1:]
+        return [t for t in rest if not t.startswith(("Play all", "Stop all", "Export Play"))]
+
+    def make(row, box):
+        if not check(tools(row), "Tools offers: " + row):
+            return
+        time.sleep(1.5)
+        swipe(int(w * box[0]), int(h * box[1]), int(w * box[2]), int(h * box[3]), 600)
+        time.sleep(2.5)
+        if not tap("Apply", None, True, 3):
+            tap("New document", None, False, 3)
+
+    def tabs():
+        return [n for n in ui() if " board. Tap to show" in n.desc]
+
+    def hold(n):
+        swipe(n.cx, n.cy, n.cx, n.cy, 900)
+        time.sleep(1.5)
+
+    new_drawing()
+    pick_brush("Ink")
+    for k in range(5):
+        stroke(.1, .1 + k * .18, .9, .2 + k * .18)
+    make("Image board", (.20, .20, .60, .42))
+    make("Animation board", (.35, .30, .80, .55))
+    make("Sprite board", (.20, .50, .60, .70))
+    make("Tile board", (.55, .55, .90, .75))
+    make("Animation board", (.45, .40, .52, .43))         # tiny
+    make("Image board", (.14, .10, .98, .90))             # huge, over all of them
+    time.sleep(2)
+    first = names()
+    say("INFO", "boards: %s" % first)
+    check(first is not None and len(first) >= 6, "six boards stand on one page")
+    step("six boards", look=True)
+
+    t = tabs()
+    say("INFO", "tabs on screen: %s" % [n.desc.split(".")[0] for n in t])
+    if check(bool(t), "a board's tab can be seen"):
+        hold(t[0])
+        step("a board's menu", look=True)
+        if check(menu_tap("Duplicate board"), "its menu duplicates it"):
+            time.sleep(1)
+            if tap("Apply", None, True, 3) or tap("OK", None, True, 3):
+                pass
+            time.sleep(2)
+            more = names()
+            check(len(more) == len(first) + 1, "one more board (%d)" % len(more))
+            tap("Undo (or tap", None, False, 2.5)
+            check(names() == first, "one Undo takes the copy away")
+    t = tabs()
+    if check(bool(t), "a tab is there to remove"):
+        hold(t[-1])
+        if check(menu_tap("Remove board"), "its menu removes it"):
+            time.sleep(1)
+            tap("Remove", None, True, 2)
+            time.sleep(1.5)
+            less = names()
+            check(len(less) == len(first) - 1, "one board fewer (%d)" % len(less))
+            tap("Undo (or tap", None, False, 2.5)
+            check(sorted(names()) == sorted(first), "one Undo brings it back")
+
+    tap("Tools", None, False, 2)
+    menu_tap("Boards")
+    time.sleep(1)
+    menu_tap("Page (clear selection)")
+    time.sleep(2)
+    upright = pixels()
+    try:
+        for size, say_it in (("2160x1080", "turned wide"), ("1080x1100", "cut short as in split screen")):
+            sh("wm size " + size)
+            time.sleep(6)
+            check(in_jb(), "still open %s" % say_it)
+            check(names() == first, "all boards are there %s" % say_it)
+            step("boards " + say_it, look=True)
+    finally:
+        sh("wm size reset")
+    time.sleep(6)
+    d = changed(upright, pixels(), (150, 300, w - 20, h - 300))
+    check(d < .02, "upright again the page looks as before (%.2f %% different)" % (d * 100))
+    step("upright again", look=True)
+
+    check(reopen(), "opens again with six boards")
+    time.sleep(3)
+    check(names() == first, "all boards are there after reopening")
+
+    # Android ends the app while a board's edge is being dragged
+    t = tabs()
+    if check(bool(t), "a tab to select"):
+        tap_xy(t[0].cx, t[0].cy)
+        time.sleep(1.5)
+        lock = [n for n in ui() if n.desc.startswith("Locked in place")]
+        if lock:
+            tap_xy(lock[0].cx, lock[0].cy)
+            time.sleep(1.5)
+        handles = [n for n in ui() if n.desc.startswith("Drag to resize") and 150 < n.cx < w - 40 and 200 < n.cy < h - 250]
+        step("handles before the kill", look=True)
+        if check(bool(handles), "a resize handle is on screen (%d)" % len(handles)):
+            n = handles[-1]
+            sh("input motionevent DOWN %d %d" % (n.cx, n.cy))
+            for k in range(1, 6):
+                sh("input motionevent MOVE %d %d" % (n.cx + k * 20, n.cy + k * 20))
+            sh("am force-stop " + PKG)
+            time.sleep(1)
+            check(reopen(), "opens again after being ended mid-drag")
+            time.sleep(3)
+            check(names() == first, "all boards are there after the kill")
+            step("after the kill mid-drag", look=True)
+
+
 def walk_lecture():
     """A lecture's drawing side: eight pages of quick sketching, each interrupted (screen locked and woken, a call, another
     app, Home) and then ended by Android; a page written on a nearly full phone; and a kill with the pen down. No mark may

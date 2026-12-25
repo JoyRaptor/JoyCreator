@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 298 points**
+**Total open: 299 points**
 
 | Wing | Points |
 |---|---|
@@ -29,16 +29,16 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 75 |
+| FadCam freedom | 76 |
 | Library/files/safety | 12 |
 | App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **298** |
+| **Total** | **299** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 130.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 131.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -201,7 +201,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (75)
+## FadCam freedom (76)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -1210,3 +1210,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-checks: boards hunt on the cloud phone, 28 pass 0 fail (six boards, duplicate, remove, Undo, turned wide, cut short, ended mid-resize). There is no way to bring a board in from another drawing, so that was not tried
 - 2026-12-24 jb-tools DOC-1w closed: documents, Hebrew and the ticker seen right on the Note 9 (queue 1506): -1. No points: a web address typed as it is is a link; the brush import hunt (wrong endings, empty, packed and huge files, full phone, kill half way, remove a set with Undo, Find among 900) fixed what it found (emulator jb_arrive_hunt)
 - 2026-12-24 MusicScape and TitleScreen used in a hurry on the cloud emulator, and every look opened from Studio and back: nine finds fixed on the spot (long and low-rate songs, films in the look asked for on its own backdrop, long titles, slow looks, Hebrew and emoji in pen and neon looks, a deleted font). Points unchanged: found and closed the same day
+- 2026-12-24 Looks are one picture at any size: glow, scanlines, floor lines, stars and trail blur no longer count target pixels, so a small preview has the film's glow. Outrun 5.19% to 0.03% apart, Phosphor 4.61% to 0.61%; the 720-line pictures of twenty looks are as before. Never a row: 0

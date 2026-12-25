@@ -81,6 +81,15 @@ class SharedFolderCopyTest {
         assertArrayEquals(threeBytes, inFolder("Drawing 3.joybrush"))
     }
 
+    /** A working file cut off (a power cut) is never written over the whole copy in the folder. */
+    @Test fun aCutOffDrawingDoesNotReplaceTheFolderCopy() {
+        phoneAsFound()
+        DrawingLibrary.mirrorFile(app, jf, dir, three, "jb-three")
+        File(dir, three).writeBytes(threeBytes.copyOf(40))
+        assertEquals("Drawing 3.joybrush", DrawingLibrary.mirrorFile(app, jf, dir, three, "jb-three"))
+        assertArrayEquals(threeBytes, inFolder("Drawing 3.joybrush"))
+    }
+
     @Test fun laterSavesStayInTheirOwnFiles() {
         phoneAsFound()
         DrawingLibrary.mirrorFile(app, jf, dir, three, "jb-three")

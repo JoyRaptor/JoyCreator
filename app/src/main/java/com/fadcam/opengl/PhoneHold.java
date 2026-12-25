@@ -29,7 +29,7 @@ public final class PhoneHold extends OrientationEventListener {
     private int screen;
     private long screenAt = -SCREEN_MS;
 
-    PhoneHold(Context context) {
+    public PhoneHold(Context context) {
         super(context.getApplicationContext());
         DisplayManager dm = (DisplayManager) context.getApplicationContext().getSystemService(Context.DISPLAY_SERVICE);
         display = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);

@@ -384,7 +384,7 @@ public class ForensicIntelligenceFragment extends Fragment
         List<ForensicsSnapshotWithMedia> chosen = wall.chosenPictures();
         if (chosen.isEmpty()) return;
         MomentKeep.toDownloads(requireContext(), chosen, move);
-        com.fadcam.ui.JoyToast.done(requireContext(), getResources().getQuantityString(
+        com.fadcam.ui.dialogkit.JoyToast.done(requireContext(), getResources().getQuantityString(
                 move ? R.plurals.detect_moving : R.plurals.detect_copying, chosen.size(), chosen.size()), Toast.LENGTH_SHORT).show();
         chooseNone();
     }
@@ -404,8 +404,8 @@ public class ForensicIntelligenceFragment extends Fragment
                     ? app.getString(R.string.detect_folder_some, done, chosen.size())
                     : app.getResources().getQuantityString(R.plurals.detect_folder_all, done, done);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                if (done < chosen.size()) com.fadcam.ui.JoyToast.warn(app, said, Toast.LENGTH_LONG).show();
-                else com.fadcam.ui.JoyToast.done(app, said, Toast.LENGTH_SHORT).show();
+                if (done < chosen.size()) com.fadcam.ui.dialogkit.JoyToast.warn(app, said, Toast.LENGTH_LONG).show();
+                else com.fadcam.ui.dialogkit.JoyToast.done(app, said, Toast.LENGTH_SHORT).show();
                 if (done == chosen.size() && getView() != null) chooseNone();
             });
         }, "DetectFolder").start();
@@ -422,7 +422,7 @@ public class ForensicIntelligenceFragment extends Fragment
             here.post(() -> {
                 if (getView() != here) return;
                 if (n < 0) {
-                    com.fadcam.ui.JoyToast.warn(requireContext(), R.string.storyboard_detect_pin_failed, Toast.LENGTH_SHORT).show();
+                    com.fadcam.ui.dialogkit.JoyToast.warn(requireContext(), R.string.storyboard_detect_pin_failed, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 chooseNone();
@@ -456,7 +456,7 @@ public class ForensicIntelligenceFragment extends Fragment
                 String said = n < chosen.size() ? app.getString(R.string.detect_trashed_some, n, chosen.size())
                         : app.getResources().getQuantityString(R.plurals.detect_trashed, n, n);
                 if (getView() != here) {
-                    com.fadcam.ui.JoyToast.makeText(app, said, Toast.LENGTH_SHORT).show();
+                    com.fadcam.ui.dialogkit.JoyToast.makeText(app, said, Toast.LENGTH_SHORT).show();
                     return;
                 }
                 read();
@@ -471,7 +471,7 @@ public class ForensicIntelligenceFragment extends Fragment
         new Thread(() -> {
             int n = MomentDelete.back(app, gone);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-                com.fadcam.ui.JoyToast.makeText(app, app.getResources().getQuantityString(R.plurals.detect_back, n, n), Toast.LENGTH_SHORT).show();
+                com.fadcam.ui.dialogkit.JoyToast.makeText(app, app.getResources().getQuantityString(R.plurals.detect_back, n, n), Toast.LENGTH_SHORT).show();
                 if (getView() != null) read();
             });
         }, "DetectUndo").start();

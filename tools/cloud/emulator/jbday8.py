@@ -9,11 +9,26 @@ import time
 import jbout as j
 from jbday1 import BLUE, ORANGE, TICK, where
 from jbday3 import chip, ring
-from jbout import check, find, say, sh, step, swipe, tap, ui
+from jbout import check, find, pixels, say, sh, step, swipe, tap, ui
 
 
 def both():
     return where(ORANGE), where(BLUE)
+
+
+def near(p, x, y, colour):
+    w, h, d = p
+    o = (y * w + x) * 4
+    return sum(abs(d[o + k] - colour[k]) for k in range(3)) < 90
+
+
+def corner(colour):
+    """The right and top edge of a photo: the middle of what shows hides how far a wide one went."""
+    p = pixels()
+    w, h, _ = p
+    y0 = next((y for y in range(0, h, 2) if near(p, w // 2, y, colour)), 0)
+    x0 = next((x for x in range(w - 1, 0, -2) if near(p, x, y0 + 40, colour)), 0)
+    return x0, y0
 
 
 def main():
@@ -46,13 +61,16 @@ def main():
     time.sleep(2)
     n = step("both in the hand", look=True)
     check(bool(find("Paint on one layer", n)), "every layer's paint is selected")
+    o0, b0 = corner(ORANGE), corner(BLUE)
     swipe(a[0], a[1], a[0] + 70, a[1] + 60, 900)
     time.sleep(4)
     step("moved", look=True)
     c, d = both()
-    say("INFO", "orange %s blue %s" % (c, d))
-    check(abs(c[0] - a[0] - 70) < 25 and abs(c[1] - a[1] - 60) < 25, "the orange photo moved")
-    check(abs(d[0] - b[0] - 70) < 25 and abs(d[1] - b[1] - 60) < 25, "and the blue one with it")
+    o1, b1 = corner(ORANGE), corner(BLUE)
+    go = [o1[0] - o0[0], o1[1] - o0[1], b1[0] - b0[0], b1[1] - b0[1]]
+    say("INFO", "right and top edges went: orange %d, %d; blue %d, %d" % tuple(go))
+    check(40 < go[0] < 90 and 35 < go[1] < 85, "the orange photo moved")
+    check(abs(go[0] - go[2]) < 5 and abs(go[1] - go[3]) < 5, "and the blue one exactly with it")
     check(c[2] > a[2] * .85 and d[2] > b[2] * .85, "both whole")
     tap("Undo (or tap")
     time.sleep(3)
@@ -73,6 +91,19 @@ def main():
     time.sleep(3)
     e, f = both()
     check(e[2] > a[2] * .85 and f[2] > b[2] * .85, "and one Undo brings both back")
+    # a loop round a part: after the move everything outside it is faded, right up to the moved paint
+    if find(TICK):
+        tap(TICK)
+        time.sleep(2)
+    ring(.25, .15, .75, .85)
+    chip("every layer")
+    time.sleep(2)
+    swipe(540, 1600, 610, 1660, 900)
+    time.sleep(4)
+    step("a part moved", look=True)
+    p = pixels()
+    check(near(p, 600, 1800, BLUE), "the moved part is in full colour")
+    check(not near(p, 600, 1985, BLUE) and not near(p, 895, 1700, BLUE), "what is right beside it is faded")
     check(j.in_jb(), "JoyBrush is still in front")
 
 

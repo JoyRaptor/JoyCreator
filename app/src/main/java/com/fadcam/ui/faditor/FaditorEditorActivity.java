@@ -38775,7 +38775,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * project now holds, or close it if that clip is gone.
      */
     private void rebindAudioDrawerToModel() {
-        if (lastAudioDrawerId == null || objectDrawer == null || !objectDrawer.isShowing()) return;
+        if (lastAudioDrawerId == null || !soundDrawerOpen()) return;
         AudioClip now = findAudioClipById(lastAudioDrawerId);
         if (now == audioDrawerClip) return;
         lastAudioDrawerId = null;   // so showAudioDrawer opens rather than toggling closed
@@ -38786,6 +38786,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
     @Nullable private String lastClipAudioDrawerId;
+
+    /** The open drawer is a sound's: the id kept from the last sound says nothing once another object's opened over it. */
+    private boolean soundDrawerOpen() {
+        final com.fadcam.ui.faditor.tools.DrawerOwner o = drawerOwner();
+        return o != null && com.fadcam.ui.faditor.tools.DrawerOwner.AUDIO.equals(o.kind);
+    }
 
     /**
      * B4: the master level meter in the preview's top-right corner. Created lazily on the
@@ -39731,7 +39737,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void showAudioDrawer(@NonNull AudioClip ac) {
         if (project == null) return;
         // G3: double-tap toggles — if same audio clip's drawer is already open, close it
-        if (objectDrawer != null && objectDrawer.isShowing() && ac.getId().equals(lastAudioDrawerId)) {
+        if (soundDrawerOpen() && ac.getId().equals(lastAudioDrawerId)) {
             objectDrawer.hide();
             lastAudioDrawerId = null;
             return;
@@ -39833,7 +39839,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // B9: audio-only projects raise the drawer's height cap to 0.75 (§2.3 rider) —
         // there is no picture being covered worth protecting.
         ensureObjectDrawer().setAudioOnly(isAudioOnlyProject());
-        ensureObjectDrawer().setOnClose(null);
         // The drawer wears the OBJECT's colour, so its own controls say what you
         // are editing without a row spent announcing it.
         ensureObjectDrawer().setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.AUDIO);
@@ -46674,6 +46679,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         textDrawerItemId = item.getId();
         drawer.show(tabs, overlayToggles(item), false, null,
                 buildTextFontHeaderButton(item, session));
+        textDrawerItemId = item.getId();   // again: a title's drawer that was open closed just now, and took the name with it
         ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.TEXT, item.getId(), item);
         offerItemRename(drawer, item.getName(), item::setName);
         // The in-picture editor takes focus a frame later and can raise the keyboard; if the

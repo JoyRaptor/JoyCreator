@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 284 points**
+**Total open: 290 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 32 |
-| JoyBrush | 61 |
+| JoyBrush | 67 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 3 |
 | Store and legal | 21 |
 | Wave 1 | 12 |
-| **Total** | **284** |
+| **Total** | **290** |
 
 **Owner (needs the owner): 169 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 115.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -78,7 +78,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-pipmask | The same with a masked and a blended picture-in-picture (`aMaskedAndABlendedPipDrawInTrueOrder`, 11.6 % off, not every run) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | stu4-phonecheck |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 
-## JoyBrush (61)
+## JoyBrush (67)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -128,6 +128,8 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-c | Owner try: Distort corners (select a picture, More > Distort corners, drag one corner). Built and emulator-proven 12-17 (jb_adjust_distort run 50205376500) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
+| DAY-7 | Draw and hold for an arrow, as lines, circles and boxes do | 1 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
+| DAY-8 | Move, size and turn several layers together | 5 | [Four everyday jobs](joybrush/reviews/DAILY_FOUR_JOBS_20261225.md) | worker |
 
 ## VisLab (5)
 
@@ -1238,3 +1240,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-25 jb-paint: L6-c, first half: the slow frame is the pen's lift, where the whole stroke was laid once more only to ask whether it could be kept as a line; it now asks just what can refuse. Old and new in turn on the Note 9 (1531-jbpaint-liftframe, -lifthard), slowest frame on average: Flat 75 to 49 ms, Chalk 79 to 59, Hard 53 to 41. Stays 1: a frame of 40 to 60 ms is left. The paint hunt (every brush: paint, undo, redo, save, reopen, the app killed) can be run on the cloud emulator: `tools/cloud/emulator/scripts/jb_hunt_*.sh`. 0
 - 2026-12-25 first export on a new phone (no row; found while filming for the store): the export's own process and the app both copied MusicScape's looks into the folder, so the Library held 37 second copies as the person's work; the export now only reads them, and start-up chores run once. `export_first_looks` fails on the old app (run 51771306396: 40 items), passes on the new (51771357684: 3). MusicScape offers the phone's settings when Android no longer asks for the microphone. 0
 - 2026-12-25 AUD-live2, late sounds cured: every reader counted a long MP3 through from its start (19 MB for one place, now 12 KB); it is gone through once and the places kept (`Mp3Places`). Same film before and after on the Note 9 (20 minutes, 369 sounds on four lanes, 15 minutes played in one go): 1.3 s of an hour of lane sound late, 13.1 before; no sound found waiting longer than 0.25 s when looked at every two seconds, over 2 s before (queues 1504, 1534). Earlier lines here called that film "20 lanes": it is 20 minutes long and has four. The row stays 2: dissolves and the cable. 0
+- 2026-12-25 DAY (jb-tools): JoyBrush walked beside Infinite Painter and Concepts for sketching, photo edits, collage and lecture notes; 15 gaps found. Built and landed with no rows of their own: DAY-1 to DAY-6, DAY-9 to DAY-11, and the action row's hidden last button. All 37 suites green (run 51775750150; core 3518, androidkit 1748, android 1233 tests). New rows DAY-7 (1) and DAY-8 (5): +6

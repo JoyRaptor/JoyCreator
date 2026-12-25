@@ -22,6 +22,9 @@ side by side here, so speed is not compared. Most used first.
 | 14 | Blur or sharpen a photo | filters | no | DAY-10 |
 | 15 | Pause a recorded lecture | yes | stop and start again | DAY-11 |
 
+**Built 12-25:** DAY-1 to DAY-6 and DAY-9 to DAY-11. **Open:** DAY-7 (arrow), DAY-8 (several layers together), BRA-b (the owner's pick).
+DAY-6 also holds after the photo is let go of and picked up again, until it is painted on or the drawing is closed.
+
 Where ours is already ahead or level: one-press Undo of whole jobs, heal and clone, editable lines beside paint, words that stay
 editable, recording with the voice from inside the app.
 

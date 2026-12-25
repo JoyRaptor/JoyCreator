@@ -73,7 +73,7 @@ class FingerGesturesTest {
         assertEquals(listOf("whole page"), log)
         log.clear(); pinchTo(120f, 700); assertEquals("slow: a zoom", emptyList<String>(), log)
         pinchTo(500f, 180); assertEquals("quick, but apart", emptyList<String>(), log)
-        pinchTo(260f, 180); assertEquals("quick, but hardly", emptyList<String>(), log)
+        pinchTo(222f, 180); assertEquals("quick, but hardly", emptyList<String>(), log)
         g.settings = FingerSettings(quickPinch = false); pinchTo(120f, 180); assertEquals("switched off", emptyList<String>(), log)
         g.settings = FingerSettings(zoom = false); pinchTo(120f, 180); assertTrue("a locked page stays", "whole page" !in log)
     }

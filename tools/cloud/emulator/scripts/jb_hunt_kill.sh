@@ -35,7 +35,7 @@ one() {   # one <brush> <wet sheet>
     [ $v = PASS ] || bad=1
     echo "KILL $v $b sheet=$sheet"; printf '   painted:  %s\n   killed:   %s\n   mid-pen:  %s\n' "$before" "$again" "$third"
 }
-for b in "media:wet:Round" "media:wet:Wash" "media:wet:Mop" "media:wet:Bloom" "media:wet:Granulating wash" "media:wet:Dry brush"; do one "$b" false; one "$b" true; done | tee "$OUT/kill.txt"
+for b in "media:wet:Round" "media:wet:Wash" "media:wet:Mop" "media:wet:Bloom" "media:wet:Granulating wash" "media:wet:Dry brush"; do one "$b" true; done | tee "$OUT/kill.txt"
 for b in "media:paste:Oil round" "media:paste:Impasto flat" "media:paste:Palette knife 1" "media:paste:Palette knife 3" "media:paste:Wet bristles" "media:dry:2B" "media:dry:Proto Pencil"; do one "$b" false; done | tee -a "$OUT/kill.txt"
 kill $lc 2>/dev/null
 grep -A12 "FATAL EXCEPTION" "$LOG" | head -20

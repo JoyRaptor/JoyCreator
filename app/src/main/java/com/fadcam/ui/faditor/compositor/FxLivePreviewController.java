@@ -342,7 +342,10 @@ public final class FxLivePreviewController {
 
     /** The decoder-facing surface, once the GL thread has published one. */
     @Nullable private Surface inputSurface;
+    // What this chain draws in place of the items' own views, told to the host by handOver().
     private java.util.Set<String> plannedGlSprites = java.util.Collections.emptySet();
+    private java.util.Set<String> plannedGlImages = java.util.Collections.emptySet();
+    private java.util.Set<String> plannedGlCaptions = java.util.Collections.emptySet();
     /**
      * The PiP decoder-facing surfaces, by live slot, as the GL thread publishes them. Slot 0 is
      * the one that has always existed; the rest appear only after {@link #buildPlan} asks for
@@ -379,7 +382,6 @@ public final class FxLivePreviewController {
         view.setSurfaceListener(new FxPreviewTextureView.SurfaceListener() {
             @Override public void onFxInputSurfaceReady(@NonNull Surface s) {
                 inputSurface = s;
-                host.onGlOwnedSprites(plannedGlSprites);
                 // The surface arrives a frame or so after the view is laid out, which is usually
                 // AFTER the first sync asked to route. Re-running the decision here is what makes
                 // the deferred attach actually happen.
@@ -391,9 +393,12 @@ public final class FxLivePreviewController {
                 // paused on a photo, never comes.
                 view.requestFrame();
             }
+            @Override public void onFxFirstFrame() {
+                handOver();
+            }
             @Override public void onFxInputSurfaceLost() {
                 inputSurface = null;
-                host.onGlOwnedSprites(java.util.Collections.emptySet());
+                handOver();
                 clearMotionClock();
                 java.util.Arrays.fill(pipSurfaces, null);
                 OverlayVideoPreviewView ov = host.overlayVideoLayer();
@@ -702,7 +707,8 @@ public final class FxLivePreviewController {
         if (captionPips != null) {
             for (FxPreviewTextureView.Pip p : captionPips) captionOwned.add(p.clipId);
         }
-        host.onCaptionGlOwned(captionOwned);
+        plannedGlCaptions = captionOwned;
+        handOver();
         // GL pilot: layer_image_overlay rasterised to a full-frame bitmap at video
         // resolution, composited at its real z inside the GL pass. The View stays in
         // layout as an invisible hit-test surface (alpha 0, still VISIBLE so it receives
@@ -1282,7 +1288,7 @@ public final class FxLivePreviewController {
             rungs.add(FxPreviewTextureView.Rung.pip(p));
             glSprites.add(sp.getId());
         }
-        publishPlannedGlSprites(glSprites);
+        plannedGlSprites = glSprites;
         host.onGlOwnedVisualizers(glViz);
         // Logged when it changes only (this runs every frame): which blended visualizers the
         // composite owns and how many reached it with a frame.
@@ -1298,7 +1304,8 @@ public final class FxLivePreviewController {
         owned.addAll(glOwned);
         owned.addAll(glBelowTextIds);   // by id: the Canvas layer hands over texts the same way
         // Told every tick, INCLUDING when the set is empty — see Host#onGlOwnedImages.
-        host.onGlOwnedImages(owned);
+        plannedGlImages = owned;
+        handOver();
 
         int shape = ((rungs.size() * 31 + pipRungs) * 31 + snapshot.size()) * 31
                 + spineLayerIndex;
@@ -1378,8 +1385,9 @@ public final class FxLivePreviewController {
                             RigidTextureShutterPass.Source.PICTURE, motion::exposure)));
             ownedImages.add(entry.id);
         }
-        host.onGlOwnedImages(ownedImages);
-        publishPlannedGlSprites(ownedSprites);
+        plannedGlImages = ownedImages;
+        plannedGlSprites = ownedSprites;
+        handOver();
         host.onGlOwnedVisualizers(ownedViz);
         return new FxPreviewTextureView.CompositePlan(layers, rungs, spineLayerIndex);
     }
@@ -2424,9 +2432,17 @@ public final class FxLivePreviewController {
         return p == null ? 0 : p.getVideoSize().unappliedRotationDegrees;
     }
 
-    private void publishPlannedGlSprites(java.util.Set<String> ids) {
-        plannedGlSprites = ids;
-        if (inputSurface != null) host.onGlOwnedSprites(ids);
+    /**
+     * Tell the host which drawings, pictures and captions this chain draws, so their own views stop: only once it has
+     * a frame on screen to put in their place. Told at once, they were gone until then (a drawing just sent from
+     * JoyBrush showed, went black and came back). Cheap to repeat: the views ignore an unchanged set.
+     */
+    private void handOver() {
+        boolean on = inputSurface != null && view.isPresented();
+        java.util.Set<String> none = java.util.Collections.emptySet();
+        host.onGlOwnedSprites(on ? plannedGlSprites : none);
+        host.onGlOwnedImages(on ? plannedGlImages : none);
+        host.onCaptionGlOwned(on ? plannedGlCaptions : none);
     }
 
     /** Attach the decoder to the GL view, if it is not already there. */
@@ -2566,9 +2582,10 @@ public final class FxLivePreviewController {
         titleMotionTiles.evictAll();
         // Same reason, for image OVERLAYS: this chain is no longer drawing them, so their own
         // views have to come back. Cheap to repeat — the layer ignores an unchanged set.
-        host.onGlOwnedImages(java.util.Collections.emptySet());
-        publishPlannedGlSprites(java.util.Collections.emptySet());
-        host.onCaptionGlOwned(java.util.Collections.emptySet());
+        plannedGlImages = java.util.Collections.emptySet();
+        plannedGlSprites = java.util.Collections.emptySet();
+        plannedGlCaptions = java.util.Collections.emptySet();
+        handOver();
         orderedPreviewActive = false;
         OverlayVideoPreviewView ov = host.overlayVideoLayer();
         if (ov != null) ov.setRefreshPausedFxFrame(false);

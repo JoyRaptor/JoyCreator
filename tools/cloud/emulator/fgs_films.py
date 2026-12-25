@@ -16,7 +16,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 FILMS = os.path.join(j.OUT, "films")
 os.makedirs(FILMS, exist_ok=True)
-KIND = {"dataSync": 0x1, "mediaPlayback": 0x2, "mediaProjection": 0x20, "camera": 0x40, "microphone": 0x80, "specialUse": 0x40000000}
+SERVICE = {"dataSync": ("ExportService", "RemoteStreamService"), "mediaPlayback": ("PlaybackService",), "mediaProjection": ("ScreenRecordingService",),
+           "camera": ("RecordingService",), "microphone": ("VoiceRecordService",), "specialUse": ("AnnotationService", "VisOverlayService")}
 W, H = 1080, 2220
 
 
@@ -60,7 +61,7 @@ class Film:
             n = j.find(label, nodes, True) or (None if exact else j.find(label, nodes))
             if n:
                 self.tap(n.cx, n.cy, words, wait)
-                return True
+                return n.cx, n.cy
             time.sleep(1.5)
         j.shot(self.name + "_no_" + label)
         j.say("FAIL", "%s: '%s' is not on the screen: %s" % (self.name, label, [n.text or n.desc for n in j.ui() if n.text or n.desc][:30]))
@@ -71,10 +72,12 @@ class Film:
         self.say(words)
         running(self.name, kind)
         j.swipe(W // 2, 6, W // 2, 1500, 500)
+        time.sleep(1)
+        j.sh("cmd statusbar expand-notifications")
         time.sleep(3.5)
         j.shot(self.name + "_notification")
         seen = " | ".join(n.text for n in j.ui() if n.text)
-        j.say("INFO", "%s: the shade says: %s" % (self.name, seen[:400]))
+        j.check("Clear all" in seen or "Manage" in seen, "%s: the shade with the notification is in the film: %s" % (self.name, seen[:400]))
         shut_shade()
 
     def __exit__(self, *_):
@@ -148,20 +151,15 @@ def running(name, kind):
     for _ in range(8):
         said = j.sh("dumpsys activity services " + j.PKG)
         for block in said.split("* ServiceRecord{")[1:]:
-            types = re.search(r"foregroundServiceType=(0x)?([0-9a-fA-F]+)|types=0x([0-9a-fA-F]+)", block)
             if "isForeground=true" not in block:
                 continue
-            value = 0
-            if types:
-                value = int(types.group(2) or types.group(3), 16)
             who = block.split("\n")[0]
-            j.say("INFO", "%s: in the foreground: %s types=0x%x" % (name, who[:120], value))
-            # Android 13 and older name the kinds only on newer builds: then the declared kind is checked from the manifest
-            found = found or bool(value & KIND[kind]) or value == 0
+            j.say("INFO", "%s: in the foreground: %s" % (name, who[:120]))
+            found = found or any("." + k in who for k in SERVICE[kind])
         if found:
             break
         time.sleep(1)
-    j.check(found, "%s: Android lists a foreground service of the kind %s" % (name, kind))
+    j.check(found, "%s: Android lists the foreground service of the kind %s" % (name, kind))
     note = j.sh("dumpsys notification --noredact")
     j.check("pkg=" + j.PKG in note, "%s: the app's notification is up" % name)
 
@@ -197,7 +195,8 @@ def quiet():
 def camera():
     main_tab(0)
     with Film("camera", "Recording a video. The person opens Capture.") as f:
-        if not f.press("Start recording", "They press Record. The camera service starts.", 8):
+        at = f.press("Start recording", "They press Record. The camera service starts.", 8)
+        if not at:
             return
         home()
         f.say("They go to another app: the recording carries on, as they asked.")
@@ -205,7 +204,7 @@ def camera():
         f.notification("camera", "The notification says it is recording for as long as it does.")
         j.sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
         time.sleep(3)
-        f.press("Stop recording", "Back in the app, they press Stop. The service and its notification end.", 6)
+        f.tap(*at, "Back in the app, they press Stop. The service and its notification end.", 6)
         gone("camera")
 
 
@@ -213,7 +212,8 @@ def microphone():
     main_tab(0)
     with Film("microphone", "Recording a voice note. The person opens Capture.") as f:
         f.press("Record sound only", "They choose sound only.", 3)
-        if not f.press("Start recording", "They press Record. The microphone service starts.", 7):
+        at = f.press("Record", "They press Record. The microphone service starts.", 7)
+        if not at:
             return
         home()
         f.say("They go to another app: the recording carries on, as they asked.")
@@ -221,7 +221,7 @@ def microphone():
         f.notification("microphone", "The notification says it is recording for as long as it does.")
         j.sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
         time.sleep(3)
-        f.press("Stop recording", "Back in the app, they press Stop. The service and its notification end.", 6)
+        f.tap(*at, "Back in the app, they press Stop. The service and its notification end.", 6)
         gone("microphone")
 
 
@@ -229,7 +229,8 @@ def media_projection():
     main_tab(0)
     with Film("mediaProjection", "Recording the screen. The person opens Capture.") as f:
         f.press("Record the screen", "They choose the screen.", 3)
-        if not f.press("Start recording", "They press Record.", 4):
+        at = f.press("Start recording", "They press Record.", 4)
+        if not at:
             return
         for label in ("Start now", "Start"):
             n = j.find(label, None, True)
@@ -245,7 +246,7 @@ def media_projection():
         f.notification("mediaProjection", "The notification says so, and can stop it.")
         j.sh("am start -n %s/com.fadcam.MainActivity" % j.PKG)
         time.sleep(3)
-        f.press("Stop recording", "They press Stop. The service and its notification end.", 6)
+        f.tap(*at, "They press Stop. The service and its notification end.", 6)
         gone("mediaProjection")
 
 
@@ -257,14 +258,16 @@ def media_playback():
     with Film("mediaPlayback", "Playing a video with the screen off. The person opens their Library.") as f:
         if not f.press("Evening sky", "They open a video, and it plays.", 6, exact=False):
             return
-        f.tap(W // 2, H // 2, None, 1)
-        if f.press("Joybot", "They ask Joybot for the player's buttons.", 3, exact=False):
-            f.press("Screen off", "They choose that it keeps playing with the screen off.", 3, exact=False)
+        f.tap(W // 2, H // 2, None, 1)                       # a tap brings the player's buttons
+        j.shot("mediaPlayback_player")
+        if f.press("Joybot", "They ask Joybot for what a video can do.", 4, exact=False):
+            f.press("screen off", "They choose: keep playing with the screen off.", 4, exact=False)
+            j.shot("mediaPlayback_chosen")
             j.back()
         n = j.find("Play", None, True)
         if n:
-            f.tap(n.cx, n.cy, None, 3)
-        f.say("They leave the player. The sound carries on.")
+            f.tap(n.cx, n.cy, None, 2)
+        f.say("They leave the player, and the sound carries on.")
         home()
         time.sleep(3)
         f.notification("mediaPlayback", "The notification shows what plays, with Pause and Stop.")
@@ -297,6 +300,7 @@ def data_sync():
         j.tap_xy(n.cx, n.cy)
     time.sleep(14)
     quiet()
+    j.shot("dataSync_project")
     with Film("dataSync", "Exporting a video. The person has a project open in Studio.") as f:
         n = next((m for m in j.ui() if m.rid.endswith("btn_export")), None) or j.find("Export")
         if not n:
@@ -407,8 +411,8 @@ def fan_places():
     return spots
 
 
-ALL = {"camera": camera, "microphone": microphone, "mediaProjection": media_projection, "mediaPlayback": media_playback,
-       "dataSync": data_sync, "specialUse": special_use}
+ALL = {"camera": camera, "microphone": microphone, "mediaProjection": media_projection, "dataSync": data_sync,
+       "mediaPlayback": media_playback, "specialUse": special_use}
 for name in (os.environ.get("FILMS") or ",".join(ALL)).split(","):
     try:
         ALL[name]()

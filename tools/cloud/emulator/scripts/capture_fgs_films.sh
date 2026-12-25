@@ -1,3 +1,4 @@
+# limit: 2400
 # SH2-f: the six films Google Play asks for (fgs_films.py), made with the Play build. Named capture_* for the emulator's test camera.
 # Run with:  tools/cloud-build.ps1 emulator <ref> capture_fgs_films phone33 "" playRelease
 . "$HERE_LIB/lib_app.sh"
@@ -14,4 +15,6 @@ adb push /tmp/sky.mp4 "/sdcard/Movies/Evening sky.mp4" >/dev/null
 adb shell "am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d 'file:///sdcard/Movies/Evening%20sky.mp4'" >/dev/null 2>&1
 adb shell appops set "$PKG" SYSTEM_ALERT_WINDOW allow
 through_intro; settle 3
+choose_folder || echo "choose_folder stopped early"
+adb shell mkdir -p "/sdcard/Documents/JoyCreatorTest/Videos"; adb push /tmp/sky.mp4 "/sdcard/Documents/JoyCreatorTest/Videos/Evening sky.mp4" >/dev/null
 python3 "$HERE_LIB/fgs_films.py"

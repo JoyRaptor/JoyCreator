@@ -1,40 +1,25 @@
 package com.fadcam.utils;
 
-import com.fadcam.Log;
-import com.fadcam.FLog;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
+
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 
 import com.fadcam.Constants;
 
-/**
- * Central policy for recording-action service start mode.
- * Start actions use foreground start; control/query actions use normal startService.
- */
+import java.util.Arrays;
+import java.util.List;
+
+/** Sends word to a recorder. Android wants the word that starts a take said "in front"; stop, pause and questions go the plain way. */
 public final class ServiceStartPolicy {
-    private static final String TAG = "ServiceStartPolicy";
+    private static final List<String> STARTS = Arrays.asList(Constants.INTENT_ACTION_START_RECORDING, Constants.INTENT_ACTION_START_DUAL_RECORDING,
+            Constants.INTENT_ACTION_START_SCREEN_RECORDING, Constants.ACTION_START_SCREEN_RECORDING_FROM_OVERLAY);
 
-    private ServiceStartPolicy() {}
+    private ServiceStartPolicy() { }
 
-    public static void startRecordingAction(@NonNull Context context, @NonNull Intent intent) {
-        final String action = intent.getAction();
-        final boolean foreground = isForegroundStartAction(action);
-        FLog.d(TAG, "dispatch action=" + action + ", mode=" + (foreground ? "foreground" : "service"));
-        if (foreground && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.startForegroundService(intent);
-        } else {
-            context.startService(intent);
-        }
-    }
-
-    private static boolean isForegroundStartAction(String action) {
-        if (action == null) return false;
-        return Constants.INTENT_ACTION_START_RECORDING.equals(action)
-                || Constants.INTENT_ACTION_START_DUAL_RECORDING.equals(action)
-                || Constants.INTENT_ACTION_START_SCREEN_RECORDING.equals(action)
-                || Constants.ACTION_START_SCREEN_RECORDING_FROM_OVERLAY.equals(action);
+    public static void startRecordingAction(@NonNull Context c, @NonNull Intent word) {
+        if (STARTS.contains(word.getAction())) ContextCompat.startForegroundService(c, word);
+        else c.startService(word);
     }
 }
-

@@ -36,6 +36,9 @@ final class AboutCredits {
     /** FFmpeg, x264 and the libraries with them in the ffmpeg kit: the kit's own licence texts (AboutLibrariesTest). */
     static final String FFMPEG_NOTICE = "licenses/ffmpeg-kit.txt";
 
+    /** Letters. Longer than this in one box, a notice would hold the screen up while it is laid out. */
+    private static final int LONG = 40_000;
+
     private AboutCredits() {}
 
     @NonNull
@@ -156,18 +159,30 @@ final class AboutCredits {
         } catch (java.io.IOException e) {
             text.append(c.getString(fallback));
         }
-        TextView body = AboutKit.text(c, 10f, Studio.INK_DIM, AboutKit.MONO, Type.REGULAR);
-        body.setText(text);
-        body.setTextIsSelectable(true);
-        int pad = AboutKit.dp(c, 16);
-        body.setPadding(pad, pad, pad, pad);
-        android.widget.ScrollView scroll = new android.widget.ScrollView(c);
-        scroll.addView(body);
+        android.view.View page;
+        if (text.length() > LONG) {
+            page = new LongNotice(c, text.toString());
+        } else {
+            TextView body = noticeText(c);
+            body.setText(text);
+            int pad = AboutKit.dp(c, 16);
+            body.setPadding(pad, pad, pad, pad);
+            android.widget.ScrollView scroll = new android.widget.ScrollView(c);
+            scroll.addView(body);
+            page = scroll;
+        }
         com.fadcam.ui.faditor.StudioDialog.builder(c).kind(com.fadcam.ui.dialogkit.DialogKind.HELP)
                 .setTitle(title)
-                .setView(scroll)
+                .setView(page)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
+    }
+
+    @NonNull
+    static TextView noticeText(@NonNull Context c) {
+        TextView t = AboutKit.text(c, 10f, Studio.INK_DIM, AboutKit.MONO, Type.REGULAR);
+        t.setTextIsSelectable(true);
+        return t;
     }
 
     @NonNull

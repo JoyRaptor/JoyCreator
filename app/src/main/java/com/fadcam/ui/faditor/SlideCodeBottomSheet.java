@@ -16,8 +16,13 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import cc.joycreator.cards.HtmlFile;
+import cc.joycreator.cards.PickedHtml;
 
 import com.fadcam.R;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -45,6 +50,14 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
     @Nullable private Runnable refreshWebCopies;
     @Nullable private java.io.File cardsFolder;
     private boolean pastedWhole;
+    @Nullable private TextView openFile, undoFile;
+    /** Why a file didn't come in: here, as a banner would lie behind this sheet. */
+    @Nullable private TextView fileWords;
+    /** What the box held before a file came into it, and whether that was a pasted card. */
+    @Nullable private String before;
+    private boolean beforePasted;
+    private final ActivityResultLauncher<String[]> chooser =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::filePicked);
 
     public static SlideCodeBottomSheet newInstance() {
         return new SlideCodeBottomSheet();
@@ -112,7 +125,23 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         LinearLayout outer = new LinearLayout(requireContext());
         outer.setOrientation(LinearLayout.VERTICAL);
 
-        outer.addView(SheetKit.header(requireContext(), getString(R.string.studio_slidecode_title), null).view);
+        undoFile = headerIcon("undo", R.string.html_file_undo, this::swapBack);
+        undoFile.setVisibility(View.GONE);
+        openFile = headerIcon("file_open", R.string.html_file_open, () -> {
+            sayOfFile(0);
+            try {
+                chooser.launch(HtmlFile.types());
+            } catch (android.content.ActivityNotFoundException e) {
+                sayOfFile(R.string.html_file_no_chooser);
+            }
+        });
+        outer.addView(SheetKit.header(requireContext(), getString(R.string.studio_slidecode_title), null)
+                .addTrailing(undoFile).addTrailing(openFile).view);
+        fileWords = SheetKit.subtitle(requireContext(), "");
+        fileWords.setTextColor(Studio.CAREFUL);
+        fileWords.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        fileWords.setVisibility(View.GONE);
+        outer.addView(fileWords);
 
         outer.addView(SheetKit.subtitle(requireContext(),
                 getString(R.string.studio_slidecode_subtitle)));
@@ -238,6 +267,66 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
         scroll.setFillViewport(true);
         scroll.addView(outer);
         return SheetKit.fitNavBar(scroll);
+    }
+
+    /** An icon on the title's line, a finger's size. */
+    private TextView headerIcon(String icon, int what, @NonNull Runnable onClick) {
+        TextView b = SheetKit.iconButton(requireContext(), icon, Studio.INK_DIM, getString(what));
+        b.setTextSize(22);
+        b.setMinWidth(SheetKit.dp(requireContext(), 48));
+        b.setMinHeight(SheetKit.dp(requireContext(), 48));
+        b.setOnClickListener(v -> onClick.run());
+        return b;
+    }
+
+    private void sayOfFile(int words) {
+        if (fileWords == null) return;
+        fileWords.setText(words == 0 ? "" : getString(words));
+        fileWords.setVisibility(words == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private void filePicked(@Nullable android.net.Uri file) {
+        if (file == null) return;
+        if (callback == null) {   // Android closed the app in between, and this sheet no longer knows its card
+            JoyToast.error(requireContext(), R.string.html_file_card_gone, Toast.LENGTH_LONG).show();
+            dismissAllowingStateLoss();
+            return;
+        }
+        if (openFile != null) openFile.setEnabled(false);
+        PickedHtml.read(requireContext(), file, HtmlFile.BOX_LIMIT, got -> {
+            if (!isAdded() || codeBox == null || openFile == null) return;
+            openFile.setEnabled(true);
+            if (got.text == null) {
+                sayOfFile(PickedHtml.says(got.trouble, true));
+                return;
+            }
+            String was = codeBox.getText().toString();
+            if (was.equals(got.text)) return;
+            boolean wasPasted = pastedWhole;
+            fill(got.text, true);   // it may be somebody else's page
+            if (was.trim().isEmpty()) return;
+            before = was;
+            beforePasted = wasPasted;
+            if (undoFile != null) undoFile.setVisibility(View.VISIBLE);
+        });
+    }
+
+    /** The text from before the file, and the other way round when tapped again, so neither is lost. */
+    private void swapBack() {
+        if (codeBox == null || before == null) return;
+        String now = codeBox.getText().toString();
+        boolean nowPasted = pastedWhole;
+        fill(before, beforePasted);
+        before = now;
+        beforePasted = nowPasted;
+    }
+
+    private void fill(@NonNull String html, boolean pasted) {
+        if (codeBox == null) return;
+        codeBox.getText().replace(0, codeBox.length(), html);   // not setText: that forgets the box's own undo (Ctrl+Z)
+        pastedWhole = pasted;
+        codeBox.setSelection(0);
+        codeBox.scrollTo(0, 0);
     }
 
     /** A pill: the one primary action (Apply) wears the Studio gradient, the rest are flat. */

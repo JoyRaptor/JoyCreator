@@ -17,7 +17,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
-import android.media.MediaMetadataRetriever;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
@@ -179,17 +180,25 @@ public class ScanTakeTest extends CameraRoomCase {
         until("a take runs", 20_000, () -> state() == RecordingState.IN_PROGRESS);
     }
 
-    /** How long the only film of this test is. */
+    /** How long the only film of this test is, by its last picture: the recorder writes in pieces, and the file's header says 0. */
     private long length() throws Exception {
         until("a film is kept", 20_000, () -> !fresh().isEmpty());
         sleep(2500);
         assertEquals("one film, not pieces", 1, fresh().size());
-        MediaMetadataRetriever m = new MediaMetadataRetriever();
+        MediaExtractor x = new MediaExtractor();
         try {
-            m.setDataSource(fresh().iterator().next().getAbsolutePath());
-            return Long.parseLong(m.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+            x.setDataSource(fresh().iterator().next().getAbsolutePath());
+            for (int i = 0; i < x.getTrackCount(); i++) {
+                if (String.valueOf(x.getTrackFormat(i).getString(MediaFormat.KEY_MIME)).startsWith("video/")) x.selectTrack(i);
+            }
+            long last = 0;
+            while (x.getSampleTime() >= 0) {
+                last = Math.max(last, x.getSampleTime());
+                if (!x.advance()) break;
+            }
+            return last / 1000;
         } finally {
-            m.release();
+            x.release();
         }
     }
 

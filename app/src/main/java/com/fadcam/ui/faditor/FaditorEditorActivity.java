@@ -3990,7 +3990,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (liveLanes != null) liveLanes.close();
         liveLanes = null;
         releaseTransitionRetriever();
-        releaseGlTransitionNextPlayer();
+        dropNextClip();
         // M-COMP-2: free the overlay-video decoder.
         if (overlayVideoLayer != null) overlayVideoLayer.releasePlayer();
         // The image-clip base bitmap goes back through the GL trash queue, not a direct recycle.
@@ -7501,9 +7501,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         loadClipForPlayback(clip, 0L);
     }
 
-    /** @param startMediaMs where to start, in media ms after the clip's in-point. */
-    private void loadClipForPlayback(@NonNull Clip clip, long startMediaMs) {
-        if (playerManager == null) return;
+    /**
+     * @param startMediaMs where to start, in media ms after the clip's in-point.
+     * @return true when the clip was running already and only took over (AUD-live2)
+     */
+    private boolean loadClipForPlayback(@NonNull Clip clip, long startMediaMs) {
+        if (playerManager == null) return false;
         transitionPlaybackActive = false;
         // Loading a VIDEO clip means no image timer can still be running — clear it HERE, at the
         // funnel, exactly as transitionPlaybackActive is cleared on the line above. Patching the
@@ -7517,10 +7520,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // forces the play/pause button to "paused" — wrong here, since this method is on the
         // path that advances into the NEXT clip mid-playback.
         imagePlaybackActive = false;
-        hideTransitionPreview();
-        playerManager.loadClip(getPlaybackClip(clip), startMediaMs);
-        durationCorrectionPending = true;
+        handOver(this::hideTransitionPreview);
+        boolean ranAhead = playerManager.loadClip(getPlaybackClip(clip), startMediaMs);
+        durationCorrectionPending = !ranAhead;
         if (playerView != null) playerView.setAlpha(1f);
+        if (ranAhead) {
+            correctDurationFromPlayer();   // it was READY before anyone listened
+            // The effects draw the film: they take its picture from the new player now, not at the next tick.
+            if (fxLivePreview != null && fxLivePreview.isRouted()) syncAdjustmentPreview(Math.max(0, lastPlayheadAbsoluteMs));
+        }
+        return ranAhead;
     }
 
     @Nullable
@@ -8501,6 +8510,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         playerManager.addListener(new Player.Listener() {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
+                if (!isPlaying && nextTakesOver()) return;   // the next clip runs: the film goes on, and the music with it
                 if (isPlaying) playIntent.rolling();   // STU-8 B-1: the start is over; whoever started it, it plays
                 // Keep screen on only during active playback
                 playbackHoldsScreen = isPlaying;
@@ -8579,7 +8589,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onPlaybackStateChanged(int playbackState) {
-                if (playbackState == Player.STATE_ENDED && !audioTailActive) {
+                if (playbackState == Player.STATE_ENDED && !audioTailActive && !nextTakesOver()) {
                     updatePlayPauseButton(false);
                     pauseAudioPlayer(); // don't let the music run on past the video end
                 }
@@ -15698,6 +15708,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Stop image clip playback timer.
      */
     private void stopImagePlayback() {
+        if (imagePlaybackActive && !handingOver) dropNextClip();
         imagePlaybackActive = false;
         updatePlayPauseButton(false);
     }
@@ -15790,6 +15801,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (clip.isImageClip() && imagePlaybackActive && !playerManager.isGapless()) {
             long positionMs = getImagePlaybackPositionMs();
             long clipDuration = clip.getTrimmedDurationMs();
+            leadIntoNext(clip);
 
             // STU-5q: the blend that ends a picture PLAYS (player/PictureBlend). The timer knew only the clip's end,
             // so a film playing through a transition out of a picture showed a hard cut where the export blends
@@ -15825,7 +15837,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             if (positionMs >= clipDuration) {
                 // Image clip reached its end — auto-advance or pause
-                stopImagePlayback();
+                handOver(this::stopImagePlayback);
                 Timeline timeline = project.getTimeline();
                 int nextIndex = selectedClipIndex + 1;
                 if (nextIndex < timeline.getClipCount()) {
@@ -16050,7 +16062,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // (glBlendFrame hands over when the clock reaches the blend's end or A stops at its end).
         if (transitionPlaybackActive && !isPlaying && playerManager.isAtTrimEnd()
                 && glTransitionAnimator == null) {
-            hideTransitionPreview();
+            handOver(this::hideTransitionPreview);
             // Autoplay only while the transport still wants to play: a pause that lands at the
             // trim end (a sped-up clip reaches it sooner) must hand over parked, not restart.
             continueAfterBlend(transitionPlaybackSeam + 1, playerManager.getPlayWhenReady());
@@ -16096,6 +16108,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         if (isPlaying) {
             long currentPos = playerManager.getCurrentPosition();
+            leadIntoNext(clip);
             // Clear the loop-restart pending flag once the seek-to-0 has
             // landed (player position is near start). This guard lives inside
             // isPlaying because currentPos is ~0 here, NOT at the clip end.
@@ -16121,7 +16134,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     // The poll only supplies the hard-cut fallback for a decode that never landed
                     // within the window (A's live tail stayed on screen the whole time).
                     if (glTransitionAnimator == null && progress >= 1f) {
-                        hideTransitionPreview();
+                        handOver(this::hideTransitionPreview);
                         continueAfterBlend(transitionPlaybackSeam + 1, true);
                     }
                     return;
@@ -16146,18 +16159,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // blend can start on its first frame instead of eating decode latency.
                 // STU-8aa: the end pictures as soon as the clip plays, whatever is left of it: they took 1 to 3.5 s on
                 // an emulator, and the blend waited for them with the outgoing clip alone on screen. The incoming
-                // clip's player is held back to a few seconds ahead: a phone has few video decoders to spare.
+                // clip's player comes a few seconds ahead (leadIntoNext): a phone has few video decoders to spare.
                 if (seamTransition.drawsWithShader() && glEndsPrefetchSeam != selectedClipIndex
                         && blendOpensAt != Long.MAX_VALUE && currentPos < blendOpensAt) {
                     glEndsPrefetchSeam = selectedClipIndex;
                     prefetchGlTransitionEndpoints(selectedClipIndex);
-                }
-                if (seamTransition.drawsWithShader() && glTransitionPrefetchSeam != selectedClipIndex
-                        && blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt - GL_BLEND_WARM_MS) {
-                    glTransitionPrefetchSeam = selectedClipIndex;
-                    // Live tier: warm a muted player on B so the blend can composite B's real
-                    // MOTION (not a frozen endpoint). Prepared here so it's READY at the seam.
-                    prepareGlTransitionNextPlayer(selectedClipIndex);
                 }
                 if (blendOpensAt != Long.MAX_VALUE && currentPos >= blendOpensAt) {
                     // STU-5a: one line per blend, read by the phone check of preview timing (editor clock vs the model's).
@@ -16200,7 +16206,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             // End of non-looped clip reached while playing — advance or stop
             // (runs after transition detection so transitions are not skipped)
-            if (isAtEnd) {
+            // "At the end" begins 150 ms early. With the next clip ready the cut is made at the end itself (changeNow).
+            if (isAtEnd && !cutIsComing(clip, currentPos)) {
                 Timeline timeline = project.getTimeline();
                 int nextIndex = selectedClipIndex + 1;
                 if (nextIndex < timeline.getClipCount()) {
@@ -16987,7 +16994,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             if (playerManager != null) playerManager.restoreVideoOutput();
             glTransitionLiveRetargeted = false;
         }
-        releaseGlTransitionNextPlayer();
+        if (!handingOver) dropNextClip();
         // STU-5q: at the hand-over to or from a picture the overlay HOLDS the blend's last picture while the incoming
         // clip loads, as the GL view does below; released with it.
         if (transitionPreviewOverlay != null && !blendOverlayHold) {
@@ -17034,9 +17041,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         Clip prev = seam >= 0 && seam < tl.getClipCount() ? tl.getClip(seam) : null;
         Clip next = seam + 1 < tl.getClipCount() ? tl.getClip(seam + 1) : null;
         boolean pictureSide = (prev != null && prev.isImageClip()) || (next != null && next.isImageClip());
-        blendOverlayHold = pictureSide && transitionPreviewOverlay != null
-                && transitionPreviewOverlay.getVisibility() == View.VISIBLE;
-        hideTransitionPreview();
+        // Two videos too when the incoming one is running: its first picture on this surface is a moment away, and
+        // the outgoing clip's last one would show until then.
+        blendOverlayHold = (pictureSide || (playerManager != null && playerManager.nextIsRolling()))
+                && transitionPreviewOverlay != null && transitionPreviewOverlay.getVisibility() == View.VISIBLE;
+        handOver(this::hideTransitionPreview);
         continueAfterBlend(seam + 1, true);
         if (blendOverlayHold && playheadHandler != null) {
             playheadHandler.postDelayed(this::releaseGlTransitionHold, 1500L);
@@ -17092,7 +17101,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // A running shader blend draws its own last frame and hands over (glBlendFrame, a display frame from now).
             return;
         }
-        stopImagePlayback();
+        handOver(this::stopImagePlayback);
         if (running && !transition.drawsWithShader()) {
             renderTransitionPreview(1f, clipDuration);   // the incoming clip alone: the picture the hold keeps
             finishOverlayBlend(seam);
@@ -17100,7 +17109,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         // No blend picture of its own to hold (a shader blend whose pictures never arrived, a blend the timer never
         // met): the next clip still goes on from the head the export gives it.
-        hideTransitionPreview();
+        handOver(this::hideTransitionPreview);
         continueAfterBlend(seam + 1, true);
     }
 
@@ -17202,70 +17211,149 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** When the last blend opened (uptime), for the first-frame timing line. */
     private long blendOpenedAtUptimeMs;
 
-    /** Muted warm-up player on the incoming clip; alive from prefetch to blend end. */
-    @Nullable private androidx.media3.exoplayer.ExoPlayer glTransitionNextPlayer;
-    private int glTransitionNextPlayerSeam = -1;
     /** True while the MAIN player's video output is diverted into the blend's SurfaceTexture. */
     private boolean glTransitionLiveRetargeted;
-    @Nullable private com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory glTransitionLiveFmp4Factory;
 
-    /** Prepare (paused, muted, exact-seeked to B's in-point) the incoming clip's warm-up player. */
-    private void prepareGlTransitionNextPlayer(int seam) {
-        Timeline tl = project.getTimeline();
-        if (seam + 1 >= tl.getClipCount()) return;
-        Clip next = tl.getClip(seam + 1);
-        Clip prev = tl.getClip(seam);
-        // Live needs two VIDEO decoders; images/slides render elsewhere → static tier.
-        if (next.isImageClip() || next.isGeneratedSlide()
-                || prev.isImageClip() || prev.isGeneratedSlide()) {
-            return;
-        }
-        if (glTransitionNextPlayer != null && glTransitionNextPlayerSeam == seam) return;
-        releaseGlTransitionNextPlayer();
+    // ── AUD-live2: the next clip runs before its turn (player/NextClipPlayer) ───────────────────────────────────────
+    // A film with a transition plays clip by clip. The next clip was loaded when its turn came, and the film stood
+    // still for it: five dissolves put it 2 s behind and stopped the music at each. Now its player is made ready 3 s
+    // ahead, runs silently under the blend, and takes over at the blend's end; at a plain cut the same, at the cut.
+
+    /** The film is being handed to the next clip: its player stays, whatever is taken down around it. */
+    private boolean handingOver;
+    private final Runnable nextStart = this::startNextNow;
+    private final Runnable nextTurn = this::changeNow;
+
+    private void handOver(@NonNull Runnable step) {
+        boolean was = handingOver;
+        handingOver = true;
         try {
-            androidx.media3.exoplayer.ExoPlayer p =
-                    new androidx.media3.exoplayer.ExoPlayer.Builder(this).build();
-            p.setVolume(0f); // A's audio tail owns the window, matching the static tier
-            p.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT);
-            p.setPlaybackParameters(new androidx.media3.common.PlaybackParameters(
-                    Math.max(0.01f, next.getSpeedMultiplier())));
-            Uri resolved = resolvePlaybackUri(next.getSourceUri());
-            androidx.media3.common.MediaItem item = androidx.media3.common.MediaItem.fromUri(resolved);
-            boolean usedFmp4 = false;
-            try {
-                // Raw fMP4 has no seek index — same treatment as the main player (F6) or the
-                // in-point seek lands at 0 and the blend would show B's file start.
-                if (glTransitionLiveFmp4Factory == null) {
-                    glTransitionLiveFmp4Factory =
-                            new com.fadcam.playback.SeekableFragmentedMp4MediaSourceFactory(this);
-                }
-                if (glTransitionLiveFmp4Factory.isFragmentedMp4(resolved)) {
-                    p.setMediaSource(glTransitionLiveFmp4Factory.createMediaSource(item));
-                    usedFmp4 = true;
-                }
-            } catch (Exception ignored) {
-            }
-            if (!usedFmp4) p.setMediaItem(item);
-            p.setPlayWhenReady(false);
-            p.prepare();
-            p.seekTo(next.getInPointMs());
-            glTransitionNextPlayer = p;
-            glTransitionNextPlayerSeam = seam;
-        } catch (Exception e) {
-            FLog.w(TAG, "GL live transition: warm-up player failed (static tier carries it)", e);
-            releaseGlTransitionNextPlayer();
+            step.run();
+        } finally {
+            handingOver = was;
         }
     }
 
-    private void releaseGlTransitionNextPlayer() {
-        if (glTransitionNextPlayer != null) {
-            try {
-                glTransitionNextPlayer.release();
-            } catch (Exception ignored) {
-            }
-            glTransitionNextPlayer = null;
+    private void dropNextClip() {
+        if (playheadHandler != null) {
+            playheadHandler.removeCallbacks(nextStart);
+            playheadHandler.removeCallbacks(nextTurn);
         }
-        glTransitionNextPlayerSeam = -1;
+        if (playerManager != null) playerManager.dropNext();
+    }
+
+    /** The clip after this one if it is a video that can run ahead of its turn, else null. */
+    @Nullable
+    private Clip nextVideo() {
+        if (project == null || playerManager == null || playerManager.isGapless()) return null;
+        Timeline tl = project.getTimeline();
+        int i = selectedClipIndex;
+        if (i < 0 || i + 1 >= tl.getClipCount()) return null;
+        Clip next = tl.getClip(i + 1);
+        return next == null || next.isImageClip() || next.isGeneratedSlide() ? null : next;
+    }
+
+    /** Where in the playing clip the next one begins to run: the blend's opening, or the cut. MAX: not in this pass. */
+    private long nextOpensAt(@NonNull Clip clip) {
+        Timeline tl = project.getTimeline();
+        if (getTransitionAtSeam(selectedClipIndex) == null) return clip.hasLoopExtension() ? Long.MAX_VALUE : placeAtEnd(clip);
+        return clip.isImageClip() ? com.fadcam.ui.faditor.model.PreviewClock.blendStartMediaMs(tl, selectedClipIndex)
+                : com.fadcam.ui.faditor.model.PreviewClock.blendOpensAtInPass(tl, selectedClipIndex,
+                        clip.getLoopBeforeMs() + loopVisualOffsetMs);
+    }
+
+    /** The playing clip's own place, end and speed: a picture has its timer, a video its player. */
+    private long placeIn(@NonNull Clip clip) {
+        return clip.isImageClip() ? getImagePlaybackPositionMs() : playerManager.getCurrentPosition();
+    }
+
+    private static long placeAtEnd(@NonNull Clip clip) {
+        return clip.isImageClip() ? clip.getTrimmedDurationMs() : clip.getOutPointMs() - clip.getInPointMs();
+    }
+
+    private static float paceOf(@NonNull Clip clip) {
+        return clip.isImageClip() ? 1f : Math.max(0.01f, clip.getSpeedMultiplier());
+    }
+
+    /** Each tick of a playing clip: ready the next one, start it in time, make the change on the moment. */
+    private void leadIntoNext(@NonNull Clip clip) {
+        Clip next = nextVideo();
+        if (next == null) return;
+        long opensAt = nextOpensAt(clip);
+        long place = placeIn(clip);
+        float pace = paceOf(clip);
+        if (!com.fadcam.ui.faditor.player.NextClipClock.near(place, opensAt, pace)) return;
+        Clip asPlayed = getPlaybackClip(next);
+        if (playerManager.nextGivenUp(asPlayed)) return;
+        if (!playerManager.nextIs(asPlayed)) {
+            if (!isMissing(next)) playerManager.warmNext(asPlayed);
+            return;
+        }
+        // Where clips do not overlap the blend shows the next clip's head, and the clip then plays from its start.
+        boolean runsUnderIt = getTransitionAtSeam(selectedClipIndex) == null
+                || project.getTimeline().isClipsOverlapAtTransitions();
+        if (!runsUnderIt) return;
+        long left = com.fadcam.ui.faditor.player.NextClipClock.leftMs(place, placeAtEnd(clip), pace);
+        if (!playerManager.nextIsRolling()) {
+            long wait = com.fadcam.ui.faditor.player.NextClipClock.startsIn(place, opensAt, pace, playerManager.nextLeadMs());
+            if (wait > PLAYHEAD_UPDATE_INTERVAL_MS + 20L) return;
+            playheadHandler.removeCallbacks(nextStart);
+            if (wait > 0) playheadHandler.postDelayed(nextStart, wait);
+            else startNextNow();
+        } else {
+            playerManager.followNext(com.fadcam.ui.faditor.player.NextClipClock.due(place, opensAt, pace, paceOf(next)), left);
+        }
+        if (left <= PLAYHEAD_UPDATE_INTERVAL_MS + 20L && !clip.isImageClip()) {
+            playheadHandler.removeCallbacks(nextTurn);
+            playheadHandler.postDelayed(nextTurn, Math.max(0L, left));
+        }
+    }
+
+    private void startNextNow() {
+        Clip next = nextVideo();
+        Clip clip = next == null ? null : getSelectedClip();
+        if (clip == null || userDragging || !(clip.isImageClip() ? imagePlaybackActive : playerManager.isPlaying())) return;
+        Clip asPlayed = getPlaybackClip(next);
+        long opensAt = nextOpensAt(clip);
+        if (opensAt == Long.MAX_VALUE || !playerManager.nextIs(asPlayed) || !playerManager.nextIsReady()) return;
+        playerManager.rollNext(com.fadcam.ui.faditor.player.NextClipClock.due(placeIn(clip), opensAt, paceOf(clip), paceOf(next)));
+    }
+
+    /** At a plain cut the outgoing clip plays to its last frame while the next one waits to take over. */
+    private boolean cutIsComing(@NonNull Clip clip, long place) {
+        Clip next = nextVideo();
+        return next != null && getTransitionAtSeam(selectedClipIndex) == null && !clip.hasLoopExtension()
+                && place < placeAtEnd(clip) - 12L * paceOf(clip) && playerManager.nextIsReady()
+                && playerManager.nextIs(getPlaybackClip(next));
+    }
+
+    /** The outgoing clip has ended (or is about to): the next one is the film. A shader blend ends itself. */
+    private void changeNow() {
+        Clip next = nextVideo();
+        Clip clip = next == null ? null : getSelectedClip();
+        if (clip == null || clip.isImageClip() || userDragging || !playerManager.nextIsRolling()
+                || !playerManager.getPlayWhenReady()) return;
+        float pace = paceOf(clip);
+        long left = com.fadcam.ui.faditor.player.NextClipClock.leftMs(placeIn(clip), placeAtEnd(clip), pace);
+        if (left > 12L && !playerManager.isEnded()) {
+            if (playerManager.isPlaying()) playheadHandler.postDelayed(nextTurn, left);
+            return;
+        }
+        Transition transition = getTransitionAtSeam(selectedClipIndex);
+        if (transition == null) {
+            advanceToSegment(selectedClipIndex + 1, true);
+        } else if (transitionPlaybackActive && !transition.drawsWithShader()) {
+            finishOverlayBlend(transitionPlaybackSeam);
+        }
+    }
+
+    /** The outgoing clip stopped because it is over, and the next one is running: the change comes now. */
+    private boolean nextTakesOver() {
+        if (playerManager == null || !playerManager.nextIsRolling() || !playerManager.getPlayWhenReady()
+                || !playerManager.isEnded()) return false;
+        playheadHandler.removeCallbacks(nextTurn);
+        playheadHandler.post(nextTurn);
+        return true;
     }
 
     /**
@@ -17279,8 +17367,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (glTransitionPreviewView == null || playerManager == null) return;
         if (prev.isImageClip() || prev.isGeneratedSlide()
                 || next.isImageClip() || next.isGeneratedSlide()) return;
-        final androidx.media3.exoplayer.ExoPlayer bPlayer = glTransitionNextPlayer;
-        if (bPlayer == null || glTransitionNextPlayerSeam != seam) return;
+        final androidx.media3.exoplayer.ExoPlayer bPlayer = playerManager.nextPlayerFor(next.getId());
+        if (bPlayer == null) return;
         // Leg aspect sources: A = the decoded size the main player reported (post-rotation);
         // B = the warm-up player's track format (container-parsed, so available without a
         // surface), rotated to display orientation. Unknown size → no live this window.
@@ -17307,18 +17395,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     || glTransitionAnimator == null || playerManager == null) {
                 return;
             }
-            androidx.media3.exoplayer.ExoPlayer b = glTransitionNextPlayer;
-            if (b == null || glTransitionNextPlayerSeam != seam) return;
+            androidx.media3.exoplayer.ExoPlayer b = playerManager.nextPlayerFor(next.getId());
+            if (b == null) return;
             playerManager.retargetVideoOutput(fromSurface);
             glTransitionLiveRetargeted = true;
             b.setVideoSurface(toSurface);
-            // STU-8aa: the incoming clip starts where the blend is, not at its head: it is engaged a moment after the
-            // blend opened, and started from its in-point it ran behind the film's clock for the whole blend.
-            float engageAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
-                    playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs, transitionPlaybackDurationMs);
-            if (engageAt > 0f) b.seekTo(transitionNextSourceMs(transition, next, engageAt));
-            // STU-8e: through the player manager, so it plays only while the film is meant to (a pause owns it too).
-            playerManager.playAlongside(b);
+            // It runs along with the film already (leadIntoNext). Not yet: it starts where the blend is, not at its
+            // head (STU-8aa), and only while the film is meant to play (a pause owns it too, STU-8e).
+            if (!playerManager.nextIsRolling()) {
+                playerManager.rollNext(com.fadcam.ui.faditor.player.NextClipClock.due(playerManager.getCurrentPosition(),
+                        transitionPlaybackStartPositionMs, paceOf(prev), paceOf(next)));
+            }
             FLog.i(TAG, "GL live blend ENGAGED seam=" + seam);
         });
     }
@@ -17412,16 +17499,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // a wall-clock animation: a pause did not stop it, a film waiting for data fell behind it, and with
         // the phone's animations switched off it was over at its first frame, so the blend was never seen
         // and the film jumped its whole length ahead (cloud emulator run 49615201396).
-        if (joined && playerManager != null && glTransitionNextPlayer != null
-                && glTransitionNextPlayerSeam == seam) {
-            // Joined part-way (play pressed inside the blend): the incoming clip starts there too.
-            float joinAt = com.fadcam.ui.faditor.player.BlendRest.clockProgress(
-                    playerManager.getCurrentPosition(), transitionPlaybackStartPositionMs,
-                    transitionPlaybackDurationMs);
-            if (joinAt > 0f) {
-                glTransitionNextPlayer.seekTo(transitionNextSourceMs(transition, next, joinAt));
-            }
-        }
         final com.fadcam.ui.faditor.player.FramePump[] self = new com.fadcam.ui.faditor.player.FramePump[1];
         self[0] = new com.fadcam.ui.faditor.player.FramePump(() ->
                 glTransitionAnimator == self[0] && glBlendFrame(seam, transition, next, from, to));
@@ -17507,7 +17584,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (!transitionPlaybackActive || transitionPlaybackSeam != seam) return;
         // STU-5q: out of a picture, its timer stops here, as at a picture's end without a blend. Left running under
         // an incoming video, every "is the film playing" question said yes after that video was paused.
-        if (pictureLeadsBlend(seam)) stopImagePlayback();
+        if (pictureLeadsBlend(seam)) handOver(this::stopImagePlayback);
         // Live tier: if B actually PLAYED its head inside the blend, the handoff must continue B from where the
         // blend left it. Starting at the in-point would visibly rewind B by the transition's duration (and
         // contradict the overlap timeline model, which already subtracts the transition from the output duration).
@@ -17515,7 +17592,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Hold the final blend frame (== B's first frame) over the canvas while B prepares; released by
         // onRenderedFirstFrame or the timeout.
         glTransitionHold = true;
-        hideTransitionPreview();
+        handOver(this::hideTransitionPreview);
         boolean overlap = project.getTimeline().isClipsOverlapAtTransitions();
         if (overlap) {
             // Clips overlap: B goes on from where the blend left it, live or not (one rule).
@@ -17911,13 +17988,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // (The image-timer flag is cleared inside loadClipForPlayback, the funnel every
             // video-clip load goes through — see the comment there for why the call site is the
             // wrong place to fix it.)
-            loadClipForPlayback(nextClip, startMediaMs);
+            boolean ranAhead = loadClipForPlayback(nextClip, startMediaMs);
             playerManager.setVolume(project == null ? (nextClip.isAudioMuted() ? 0f : nextClip.getVolumeLevel())
                         : com.fadcam.ui.faditor.compositor.LayerPreviewController.effectiveMasterVolume(project.getTimeline(), nextClip));
             playerManager.setPlaybackSpeed(nextClip.getSpeedMultiplier(), nextClip.isPitchCompensationEnabled());
             updatePreviewTransforms();
             if (autoPlay) {
                 playerManager.play();
+            } else if (ranAhead) {
+                playerManager.pause();   // it ran under the blend; the film is not to go on
             }
         }
 

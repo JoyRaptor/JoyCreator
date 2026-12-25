@@ -53,6 +53,7 @@ AUTHORITY = {
 # Play owners: the player classes; everyone else plays through playerManager.
 PLAY_OWNER = {
     F + "player/FaditorPlayerManager.java": "the film's player manager (PlayIntent)",
+    F + "player/NextClipPlayer.java": "the next clip's player, started only by the player manager (rollNext)",
     F + "compositor/MasterPlaybackEngine.java": "the gapless engine the manager drives",
     F + "compositor/AudioClipPreviewPlayer.java": "the sound lanes' player",
     F + "audio/live/LaneOutput.java": "the sound lanes' one output (AUD-live), which follows the film",

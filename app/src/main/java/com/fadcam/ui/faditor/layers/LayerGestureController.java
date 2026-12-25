@@ -829,6 +829,8 @@ public final class LayerGestureController {
             clipBeforeOutMs = item.getClip().getOutPointMs();
         } else if (item.getAdjustment() != null) {
             adjustBeforeStartMs = item.getAdjustment().getStartMs();
+            adjustBeforeKeysFromMs = item.getAdjustment().soundKeysFromMs();
+            adjustBeforeOwnDurationMs = item.getAdjustment().getDurationMs();
             // MATERIALISE an open end. A layer is created with duration 0, which
             // TimedItem.getDisplayDurationMs reads as "runs to the end of the timeline" -- so a
             // freshly made full-width layer reports 0 here, endMs collapses to its own start,
@@ -875,6 +877,8 @@ public final class LayerGestureController {
             pipBefore = com.fadcam.ui.faditor.model.ItemOpsBind.state(item.getClip());
         } else if (item.getAdjustment() != null) {
             adjustBeforeStartMs = item.getAdjustment().getStartMs();
+            adjustBeforeKeysFromMs = item.getAdjustment().soundKeysFromMs();
+            adjustBeforeOwnDurationMs = item.getAdjustment().getDurationMs();
             // MATERIALISE an open end. A layer is created with duration 0, which
             // TimedItem.getDisplayDurationMs reads as "runs to the end of the timeline" -- so a
             // freshly made full-width layer reports 0 here, endMs collapses to its own start,
@@ -3076,6 +3080,16 @@ public final class LayerGestureController {
                     item.getClip().setInPointMs(clipBeforeInMs);
                     item.getClip().setOutPointMs(clipBeforeOutMs);
                 }
+            } else if (item.getAdjustment() != null) {
+                item.getAdjustment().restoreStartMs(adjustBeforeStartMs, adjustBeforeKeysFromMs);
+                item.getAdjustment().setDurationMs(adjustBeforeOwnDurationMs);
+            } else if (item.getSprite() != null) {
+                // Its range first, then "goes on until something is in its way": the other way round that would work out an end again.
+                com.fadcam.ui.faditor.sprite.SpriteOverlayItem s = item.getSprite();
+                s.setTrimmedTimeRange(dragStartSpriteStartMs, dragStartSpriteEndMs);
+                s.setSequenceStartFrame(dragStartSpriteStartFrame);
+                if (spriteFpsProvider != null && spriteFpsProvider.isSequence(s)) spriteFpsProvider.setFps(s, dragStartSpriteFps);
+                s.setContinuesUntilBlocked(dragStartSpriteContinues);
             }
         }
         callback.onGestureLive(item); // refresh preview/timeline with the restored state
@@ -3098,9 +3112,12 @@ public final class LayerGestureController {
      */
     private long adjustBeforeStartMs;
     private long adjustBeforeDurationMs;
+    /** Its sound cards' clock, and its length as it says it (0: to the film's end). */
+    private long adjustBeforeKeysFromMs, adjustBeforeOwnDurationMs;
 
     public long getAdjustBeforeStartMs() { return adjustBeforeStartMs; }
     public long getAdjustBeforeDurationMs() { return adjustBeforeDurationMs; }
+    public long getAdjustBeforeKeysFromMs() { return adjustBeforeKeysFromMs; }
 
     public long getClipBeforeStartMs() { return clipBeforeStartMs; }
     public long getClipBeforeInMs() { return clipBeforeInMs; }

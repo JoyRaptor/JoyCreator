@@ -158,11 +158,14 @@ class SelectController(
             override fun overlayChanged() { overlay.invalidate() }
         }
         canvas.tool = tool
+        root.viewTreeObserver.addOnGlobalLayoutListener(layoutWatch)
         applyPicks()
     }
 
     fun detach() {
         inkGeneration++
+        root.viewTreeObserver.removeOnGlobalLayoutListener(layoutWatch)
+        root.removeCallbacks(chromeWatch)
         tool.end()
         toast.dispose()
         if (canvas.tool === tool) canvas.tool = null
@@ -369,8 +372,24 @@ class SelectController(
      * bar and the count keep clear of Joy Brush's own controls (the strip, the top bar, the layer column, the round
      * button): each slides along its band to the nearest free gap.
      */
+    private fun chromeNow() = SelectPlacement.chromeRects(root, setOf(canvas, overlay, box, row, bar, count), kit.dp(12f))
+
+    /** What the pieces were last placed round. */
+    private var placedRound: List<RectF> = emptyList()
+
+    /** The layer column opened or the strip moved while something is selected: the row and the bar step out of their way. */
+    private val chromeWatch = Runnable {
+        if (row.isAttachedToWindow && tool.selection != null && !boxMoving && !sheetOver && chromeNow() != placedRound) { place(); readInk() }
+    }
+    private val layoutWatch = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+        if (tool.selection == null) return@OnGlobalLayoutListener
+        root.removeCallbacks(chromeWatch)
+        root.post(chromeWatch)
+        root.postDelayed(chromeWatch, 400)   // a panel that slides in is laid out before it stands still
+    }
+
     private fun place() {
-        val chrome = SelectPlacement.chromeRects(root, setOf(canvas, overlay, box, row, bar, count), kit.dp(12f))
+        val chrome = chromeNow().also { placedRound = it }
         val gap = kit.dp(6f)
         val q = FloatArray(8)
         val bw = (bar.width.takeIf { it > 0 } ?: bar.measuredWidth).toFloat()
@@ -387,17 +406,16 @@ class SelectController(
         val top = minOf(q[1], q[3], q[5], q[7])
         val bottom = maxOf(q[1], q[3], q[5], q[7])
         val cx = (q[0] + q[2] + q[4] + q[6]) / 4f
-        val rw = (row.width.takeIf { it > 0 } ?: row.measuredWidth).toFloat()
         val rh = kit.dp(44f)
         val above = top - kit.dp(12f) - rh
         val below = (bottom + kit.dp(46f + 10f + 12f)).coerceAtMost(by - gap - rh)
         val ys = if (above >= kit.dp(TOP_RESERVE_DP)) listOf(above, below) else listOf(below)
-        var placed = false
-        for (y in ys) {
-            val x = SelectPlacement.freeX(y, y + rh, cx - rw / 2f, rw, root.width.toFloat(), gap, chrome) ?: continue
-            row.x = x; row.y = y; placed = true; break
-        }
-        if (!placed) { row.x = (cx - rw / 2f).coerceIn(gap, maxOf(gap, root.width - rw - gap)); row.y = ys.first() }
+        val spot = SelectPlacement.rowSpot(ys, rh, row.widthFor(false).toFloat(), row.widthFor(true).toFloat(), cx, root.width.toFloat(), gap,
+            chrome, kit.dp(TOP_RESERVE_DP), by - gap)
+        row.short = spot?.short == true
+        val rw = row.widthFor(row.short).toFloat()
+        row.x = spot?.x ?: (cx - rw / 2f).coerceIn(gap, maxOf(gap, root.width - rw - gap))
+        row.y = spot?.y ?: ys.first()
         placeCount(RectF(row.x, row.y, row.x + rw, row.y + rh), chrome, top, bottom)
     }
 
@@ -519,6 +537,10 @@ class SelectController(
             }
             kit.label(t, label)
             list.addView(t)
+        }
+        if (row.short && tool.canTransform) {   // no room for them on the row just now
+            item(JbIcon.FLIP_H, "Flip horizontal", "Flip horizontal") { tool.flip(true); refresh() }
+            item(JbIcon.FLIP_V, "Flip vertical", "Flip vertical") { tool.flip(false); refresh() }
         }
         if (s is SelectionState.Lines) item(JbIcon.CUT, "Cut", "Cut: copy the selected lines and take them away, ready to paste") { app.cutSelection(s) }
         if (s is SelectionState.Lines) item(JbIcon.PAPERCLIP, "Copy", "Copy the selected lines for pasting in this drawing or another") { app.copySelection(s) }

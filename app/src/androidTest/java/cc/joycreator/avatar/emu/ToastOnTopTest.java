@@ -312,7 +312,8 @@ public class ToastOnTopTest extends EdgeChecks {
 
     private static List<View> windows() {
         List<View> l = new ArrayList<>();
-        Emu.ins().runOnMainSync(() -> l.addAll(WindowInspector.getGlobalWindowViews()));
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) l.addAll(WindowInspector.getGlobalWindowViews());
+        else Emu.ins().runOnMainSync(() -> l.addAll(WindowInspector.getGlobalWindowViews()));
         return l;
     }
 

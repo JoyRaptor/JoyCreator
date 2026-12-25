@@ -195,6 +195,7 @@ public final class RowsE2E {
         MarksE2E.all();
         LooksE2E.all();
         WordsE2E.all();
+        AppUndoE2E.all();
         System.out.println("\n" + TroubleE2E.pass + " passed, " + TroubleE2E.fail + " failed");
         System.exit(TroubleE2E.fail == 0 ? 0 : 1);
     }

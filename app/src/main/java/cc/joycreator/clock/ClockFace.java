@@ -49,7 +49,7 @@ public final class ClockFace {
         if (h24) v.setViewVisibility(R.id.clock_ampm, View.GONE); else live(v, R.id.clock_ampm, "a", Math.max(8f, time / 4));
 
         float room = stack ? wide : wide - GAP - width(c, "00:00", time) - (h24 ? 0 : 4 + width(c, "MM", Math.max(8f, time / 4)));
-        float line = ((stack ? high - top : high) - 2) / Math.max(1, lines) / 1.29f / text(c), least = SMALLEST / text(c);
+        float line = ((stack ? high - top : high) - 2) / Math.max(1, lines) / (other.isEmpty() ? 1.29f : 1.42f) / text(c), least = SMALLEST / text(c);
         if (date) live(v, R.id.clock_date, set.getDateFormat(), Math.max(least, Math.min(line, fit(c, longest, 16f, room))));
         else v.setViewVisibility(R.id.clock_date, View.GONE);
         if (other.isEmpty()) v.setViewVisibility(R.id.clock_date_arabic, View.GONE);
@@ -83,6 +83,7 @@ public final class ClockFace {
     @NonNull
     public static String longest(@NonNull String pattern) {
         Paint p = new Paint();
+        p.setTextSize(500);
         String most = "";
         float w = 0;
         for (long day = System.currentTimeMillis(), i = 0; i < 366; i += 1, day += DateUtils.DAY_IN_MILLIS) {
@@ -99,10 +100,11 @@ public final class ClockFace {
     /** {@code sp}, or as much less as it takes. */
     private static float fit(Context c, String words, float sp, float room) { return sp * Math.max(0.1f, Math.min(1f, room / (1.06f * width(c, words, sp)))); }
 
+    /** In dp. Measured large: at the size of a date every letter's width is rounded to whole dots, and ten letters add up. */
     private static float width(Context c, String words, float sp) {
         Paint p = new Paint();
-        p.setTextSize(sp * text(c));
-        return p.measureText(words);
+        p.setTextSize(500);
+        return p.measureText(words) * sp * text(c) / 500;
     }
 
     /** The person's own text size. */

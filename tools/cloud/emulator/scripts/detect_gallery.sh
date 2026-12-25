@@ -97,8 +97,8 @@ tap_text "Picture 4 of 4"; settle 2; shot viewer_other
 after=$(nodes text 'imageViewerMeta$')
 verdict "a tap shows another one" "$(echo "$after" | grep -q '66%' && [ "$before" != "$after" ] && echo yes)" "$before / $after"
 tap_text "Play the video from here"; settle 5; shot film
-is "the video opens" VideoPlayerActivity "$(front)"
-key 4; settle 3; [ "$(front)" = VideoPlayerActivity ] && { key 4; settle 3; }
+is "the video opens in our own player" PlayerActivity "$(front)"
+key 4; settle 3; [ "$(front)" = PlayerActivity ] && { key 4; settle 3; }
 key 4; settle 3; [ "$(front)" = ImageViewerActivity ] && { key 4; settle 3; }
 is "opened: no longer new" 2 "$(nodes content-desc 'dot_gallery_new$' | wc -l)"
 sheet; swipe 540 1700 540 900; settle 2; tap_text "new moments as seen"; settle 2; shut

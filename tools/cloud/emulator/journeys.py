@@ -287,7 +287,7 @@ def walk_photo():
         first_of(p, ["Apply"], wait=4)
         seen("an animation board")
     for k in range(3):
-        p.draw(.3 + .1 * k, .4, .4 + .1 * k, .55)
+        p.draw(.4 + .1 * k, .4, .46 + .1 * k, .55)
         seen("frame %d painted" % (k + 1))
         first_of(p, ["Add a frame", "Add frame", "Next frame", "New frame"], wait=3)
     first_of(p, ["Play"], wait=1)

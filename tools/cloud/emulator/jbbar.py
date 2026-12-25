@@ -20,10 +20,20 @@ def hits(a, b): return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[
 
 def main():
     j.new_drawing()
-    m.three_lines()
+    m.ink()
+    m.stroke(.10, -.10, .90, -.06)      # high up, so the row stands beside the layer column
+    time.sleep(5)
+    m.stroke(.10, 0, .90, .10)
+    m.stroke(.10, .20, .60, .20)
+    time.sleep(2)
     m.select()
-    m.loop(-.05, .05, 1.02, .75)
-    before = step("lines selected", look=True)
+    for i in range(2):
+        m.loop(-.03, -.16, 1.02, .30)
+        time.sleep(2)
+        before = step("lines selected", look=True)
+        if find("More actions for the selected lines", before):
+            break
+        say("INFO", "loop %d took nothing" % (i + 1))
     if not check(bool(find("More actions for the selected lines", before)), "the row of actions for lines is up"):
         return
     whole = len(row(before))

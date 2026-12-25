@@ -168,7 +168,7 @@ public final class JoyBanner {
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             whole.share(t, pills, Math.round(16 * d));
-            whole.limit = most;
+            whole.limit = most - card.content().getPaddingTop() - card.content().getPaddingBottom();
         } else if (!below) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));

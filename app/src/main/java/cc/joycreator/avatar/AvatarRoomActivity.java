@@ -3313,7 +3313,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private com.fadcam.vislab.audio.SoundTurn soundTurn;
     /** A call stopped the voice file, or the take (each goes on after it). */
     private boolean voiceHushed, takeHushed;
-    private int callTick;
+    private long callAsked;
 
     /** Every frame: the room holds the phone's sound while it has something to say, and lets go of the microphone when a call has it. */
     private void soundTurnFrame() {
@@ -3335,7 +3335,9 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
         if (talks) soundTurn.take();
         else if (soundTurn != null && !soundTurn.hushed() && !inputs.recorder.playing()) soundTurn.give();   // (playing: between two rounds of the loop it is still ours)
-        if (inputs.micOn() && voicePlayer == null && callTick++ % 20 == 0) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (inputs.micOn() && voicePlayer == null && now - callAsked >= 300) {     // (by the clock: a slow phone's twenty frames were seconds of silence)
+            callAsked = now;
             int mode = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getMode();
             if (mode == android.media.AudioManager.MODE_IN_CALL || mode == android.media.AudioManager.MODE_IN_COMMUNICATION) callHasMic();
         }

@@ -22,14 +22,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
+| Studio | 30 |
 | JoyBrush | 65 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 76 |
+| FadCam freedom | 75 |
 | Library/files/safety | 12 |
 | App-wide UI | 15 |
 | Play build | 6 |
@@ -42,7 +42,7 @@ hands-on tries, accounts). They are part of the total above, not added to it; wo
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -74,6 +74,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | VOX-4 | **Windy outside** clean-up (owner 12-22): built: 24 dB/octave cut at 100 Hz, DeepFilterNet3, -16 LUFS; no echo or hum step; same preview and hold card. VoiceWindTest 11/0 with spoken words in made-up wind: rumble against the voice 16.2 to -23.2 dB (the model alone -18.3). Left: his ears on a real windy recording | 1 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | owner |
 | AUD-live2 | What Preview in step still needs (setting Automatic, On, Off). (1) In some recordings the lanes read a steady 15 to 50 ms late; Android's own clocks say 8 to 10; a cable from the headphone socket would settle it. (2) Dissolves: the film falls 2 s behind over five of them, in both ways, and the mix's music goes silent there longer than today's (1.5 s against 0.75), so Automatic keeps today's way up to 16 sounds; the cure is dissolves inside the film's running player. (3) Four lanes that change within two seconds, each deep inside a long MP3, were up to 2.7 s late: **cured 12-24** (`OpeningTime`: each file is opened as much earlier as it needs there); left: the 15 minutes on the Note 9 again | 2 | [VOX-3](jobs/VOX-3_effect_cards_and_preview.md) | worker |
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
+| STU-shortanim | A JoyBrush animation sent to Studio arrives as a sliver: four frames make a third of a second and the film reads 00:00, so a new user sees nothing to play; judge whether it should arrive looped or held longer | 1 | studio-bugs |
 
 ## JoyBrush (65)
 
@@ -201,7 +202,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (76)
+## FadCam freedom (75)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -220,7 +221,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
 | FR1-h | Classic Records / Trash / Studio list stay as FadCam-looking compare copies behind the Classic rows: restyle or retire them? | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | owner |
-| FR1-intro-tap | New intro: "Start creating" does nothing when tapped in its middle (fresh-install emulator run 51707492902, 45 taps); likely the invisible second page lying over it | 1 | free1-screens |
 | CAP-OVL | The floating screen-recording overlay (owner's favourite early feature) back within reach: an Overlay pill beside New in the Lobby's Capture room starts and stops it; its record button now records with no classic Capture home (built 12-16, emulator 7/7 run 49732570225, base 0 takes run 49732570031). Left: a phone check of the real "Display over other apps" page and the capture prompt, one take saved | 1 | [STATE](STATE.md#shared-feature-map--read-before-building-or-writing-help) | worker |
 | REC-dbl | Recorder double start (owner Note 20 can hit it): while a take is STARTING, the camera-opened callback and a preview surface change each posted startRecording; two sessions, the second closed the first, every take on the Z Fold 4 came out 0.0 s (queue 287). Fix: TakeStartGate, once per take (claude/rec-double-start; JVM fail-first 1/6 -> 6/6); owed: emulator, Fold re-walk, Note 9 safety | 0 | [REB-CAM](jobs/REB-CAM_camera_recorder_rebuild.md) | free1-ui1 |
 | FR2-a | S1: confirm the permanent app id `cc.joycreator.app` | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
@@ -1211,3 +1211,5 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 jb-tools DOC-1w closed: documents, Hebrew and the ticker seen right on the Note 9 (queue 1506): -1. No points: a web address typed as it is is a link; the brush import hunt (wrong endings, empty, packed and huge files, full phone, kill half way, remove a set with Undo, Find among 900) fixed what it found (emulator jb_arrive_hunt)
 - 2026-12-24 MusicScape and TitleScreen used in a hurry on the cloud emulator, and every look opened from Studio and back: nine finds fixed on the spot (long and low-rate songs, films in the look asked for on its own backdrop, long titles, slow looks, Hebrew and emoji in pen and neon looks, a deleted font). Points unchanged: found and closed the same day
 - 2026-12-24 Looks are one picture at any size: glow, scanlines, floor lines, stars and trail blur no longer count target pixels, so a small preview has the film's glow. Outrun 5.19% to 0.03% apart, Phosphor 4.61% to 0.61%; the 720-line pictures of twenty looks are as before. Never a row: 0
+- 2026-12-24 FR1-intro-tap closed: fresh install on 1752cceb40 got past "Start creating" to the lobby (emulator 51717964444): -1
+- 2026-12-24 STU-shortanim found walking a drawing into Studio: +1

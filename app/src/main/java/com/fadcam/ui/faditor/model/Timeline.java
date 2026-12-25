@@ -1958,12 +1958,22 @@ public class Timeline {
     public long overlapBeforeClipMs(int index) {
         if (!clipsOverlapAtTransitions || transitions.isEmpty()) return 0L;
         long off = 0L;
-        int upto = Math.min(index, clips.size() - 1);
-        for (int s = 0; s < upto; s++) {
-            Transition t = TimeMap.transitionAtSeam(this, s);
-            if (t != null) off += TimeMap.effectiveTransitionMs(this, t, s);
-        }
+        long[] seams = TimeMap.seamLengths(this);
+        for (int s = 0; s < Math.min(index, seams.length); s++) off += seams[s];
         return off;
+    }
+
+    /**
+     * {@link #overlapBeforeClipMs} of every clip, with the whole track's at the end, in one go. Ask this in a loop over
+     * the clips.
+     */
+    @NonNull
+    public long[] overlapsBeforeClips() {
+        long[] out = new long[clips.size() + 1];
+        if (!clipsOverlapAtTransitions || transitions.isEmpty()) return out;
+        long[] seams = TimeMap.seamLengths(this);
+        for (int i = 1; i < out.length; i++) out[i] = out[i - 1] + (i - 1 < seams.length ? seams[i - 1] : 0L);
+        return out;
     }
 
     // ── Track flags side-table (M6; PLAN Part 7 M6 scope 3 / M5 status note) ──
@@ -2713,17 +2723,18 @@ public class Timeline {
         return out;
     }
 
-    /** {@link #segmentStartMs} of every clip, in one go through the film. */
+    /**
+     * {@link #getClipStartMs} of every clip, in one go through the film. Ask this in a loop over the clips: asking for
+     * one start at a time adds the whole film up again for each clip, which an hour of film feels.
+     */
     @NonNull
-    private long[] clipStarts() {
+    public long[] clipStarts() {
         long[] out = new long[clips.size()];
-        boolean overlaps = clipsOverlapAtTransitions && !transitions.isEmpty();
+        long[] overlaps = overlapsBeforeClips();
         long t = 0;
         for (int i = 0; i < out.length; i++) {
-            out[i] = t;
+            out[i] = t - overlaps[i];
             t += clipSpanMs(clips.get(i));
-            Transition seam = overlaps && i < out.length - 1 ? TimeMap.transitionAtSeam(this, i) : null;
-            if (seam != null) t -= TimeMap.effectiveTransitionMs(this, seam, i);
         }
         return out;
     }

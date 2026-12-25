@@ -215,7 +215,7 @@ public class TorchPageTest extends CameraRoomCase {
         until("out: let go", 3000, () -> !awake_());
     }
 
-    private static boolean awake_() { return HoverRig.shell("dumpsys power").contains("JoyCreator:torch"); }
+    private static boolean awake_() { return HoverRig.shell("dumpsys power").contains("'JoyCreator:torch'"); }
 
     /** Android's own switch lit it: the page shows it, and its button puts it out. */
     @Test public void tb_litBySomebodyElse() {

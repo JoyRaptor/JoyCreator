@@ -4,4 +4,5 @@
     <string name="torch_press_on">څراغ ولګوئ</string>
     <string name="torch_press_off">څراغ مړ کړئ</string>
     <string name="torch_refused">څراغ نه لګېږي. ښايي کامره یې کاروي.</string>
+    <string name="torch_none">دا ټلیفون څراغ نه لري</string>
 </resources>

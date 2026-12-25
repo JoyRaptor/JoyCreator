@@ -4,4 +4,5 @@
     <string name="torch_press_on">Nyalakan senter</string>
     <string name="torch_press_off">Matikan senter</string>
     <string name="torch_refused">Senter tidak mau menyala. Mungkin sedang dipakai kamera.</string>
+    <string name="torch_none">Ponsel ini tidak punya senter</string>
 </resources>

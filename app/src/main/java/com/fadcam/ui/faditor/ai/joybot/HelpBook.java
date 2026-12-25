@@ -1848,6 +1848,17 @@ public final class HelpBook {
                             + " and drag the purple pins to pose it. Choose what blends it in (the mouth, a blink, your smile, "
                             + "a button) and How far, then Done posing.",
                     "avatar", null),
+            new Topic("avatar_mouth_sheet", "mouth sheet|sheet of mouths|mouths from a sheet|mouth chart|drawn mouths|wrong mouth|change which mouth",
+                    "In Avatar Studio's Set up, pick the mouth, or the head, and tap Mouth sheet, then the picture with your "
+                            + "mouths on it. Each is cut out, matched to its sound and put on at every head angle. If one is "
+                            + "wrong, tap it there and pick its sound. Or give me the picture here and say which "
+                            + "character it is for.",
+                    "avatar", null),
+            new Topic("avatar_rig_talk", "pins follow|pin follow|pin+shoulders|pins+shoulders|pin+sway|pins+sway|name a pin|rig by talking|rig my character",
+                    "Tell me here, with your character open in Avatar Studio: \"pins 1 and 2 follow my shoulders, 4 and 5 sway\". "
+                            + "I wire them, say which pins are missing and offer a fix; \"undo that\" takes back "
+                            + "the last one. By hand: in Set up pick the part, find Shapes, and choose what blends each in.",
+                    "avatar", null),
             new Topic("avatar_classic", "classic avatar|old avatar studio|older avatar studio|my old avatar|my old character"
                     + "|where did my characters go|face test",
                     "Every Avatar door now opens the new Avatar Studio. Old characters show in Menu marked classic: "

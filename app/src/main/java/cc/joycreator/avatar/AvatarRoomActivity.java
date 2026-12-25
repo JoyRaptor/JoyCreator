@@ -63,6 +63,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     private static final int REQ_WHOLE = 47;
     private static final int REQ_SHEET = 48;
     private static final int REQ_RIDER = 50;
+    private static final int REQ_MOUTHS = 57;
     private static final int REQ_LOOK = 51;
     private static final int REQ_BODY = 56;
     private static final int REQ_TONE = 52;
@@ -2599,6 +2600,17 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
     }
 
+    @Override
+    public void mouthSays(String nodeId, String sound) {
+        CharacterDoc.Node n = character == null ? null : character.find(nodeId);
+        if (n == null) return;
+        final int from = n.json.optInt("sheet", -1);
+        edit.apply(getString(R.string.avatar_step_mouth_says, sound), d -> {
+            if (from >= 0) cc.joycreator.avatar.file.MouthFit.say(d.json.getJSONObject("root"), from, sound);
+            else d.find(nodeId).json.put("shape", sound);
+        });
+    }
+
     private static org.json.JSONObject mouthArt(org.json.JSONObject j) {
         if (!"set".equals(j.optString("type"))) return j;
         String rest = j.optJSONObject("pick") == null ? "" : j.optJSONObject("pick").optString("rest", "");
@@ -4427,6 +4439,99 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return moved[0] ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
     }
 
+    // ── a sheet of mouths (P113) ──
+
+    /** The character the open picker's sheet is for: another one opened meanwhile does not get it. */
+    private CharacterDoc mouthFor;
+
+    /** The mouth card's Mouth sheet: pick the picture; it is cut, sorted and put on in one step. */
+    @Override
+    public void mouthSheet() {
+        mouthFor = character;
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+        try {
+            startActivityForResult(i, REQ_MOUTHS);
+        } catch (Exception e) {
+            Log.w(TAG, "no file picker", e);
+        }
+    }
+
+    private void mouthDoor(final Uri uri) {
+        final String forUid = mouthFor == null ? null : mouthFor.json.optString("uid");
+        mouthFor = null;
+        JoyFolderHome.io().execute(() -> {
+            cc.joycreator.avatar.intake.MouthSheet read = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                android.graphics.Bitmap b = in == null ? null : com.fadcam.ui.faditor.util.ArtReader.read(readAll(in), 2000);
+                if (b != null) {
+                    read = cc.joycreator.avatar.intake.MouthSheet.read(b, 0, 0, null);
+                    b.recycle();
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                Log.w(TAG, "mouths not read", e);
+            }
+            final cc.joycreator.avatar.intake.MouthSheet sheet = read;
+            main.post(() -> {
+                if (isFinishing()) return;
+                if (sheet == null || character == null || (forUid != null && !forUid.equals(character.json.optString("uid")))) {
+                    JoyToast.error(this, R.string.avatar_mouth_sheet_none, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                cc.joycreator.avatar.file.MouthFit.Done d = wearMouths(sheet, null, getString(R.string.avatar_step_mouth_sheet));
+                if (d == null || d.why != null) {
+                    JoyToast.error(this, d != null && "head".equals(d.why) ? R.string.avatar_mouth_sheet_no_head : R.string.avatar_mouth_sheet_none, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                JoyToast.done(this, getString(R.string.avatar_mouth_sheet_done, sheet.found, sheet.mouths.size()), Toast.LENGTH_LONG).show();
+            });
+        });
+    }
+
+    /** The one edit both doors make: named {@code step}. Null when it could not be kept; {@code why} is set when nothing was to be done. */
+    private cc.joycreator.avatar.file.MouthFit.Done wearMouths(cc.joycreator.avatar.intake.MouthSheet sheet, String angle, String step) {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        if (r == null || character == null || edit == null) return null;
+        final cc.joycreator.avatar.solve.Pics pics = r.pics();
+        final java.util.Random rnd = new java.util.Random();
+        final cc.joycreator.avatar.file.MouthFit.Done[] done = {null};
+        boolean ok = edit.apply(step, d -> done[0] = cc.joycreator.avatar.file.MouthFit.wear(d.json, pics, sheet.mouths, angle, () -> "n" + Long.toString(rnd.nextLong() & Long.MAX_VALUE, 36)));
+        if (!ok) return null;
+        testVis = null;
+        refreshPins();
+        parts.show(character, inHand, stageIndex);
+        return done[0];
+    }
+
+    String joybotMouths(cc.joycreator.avatar.intake.MouthSheet sheet, String angle) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        final cc.joycreator.avatar.file.MouthFit.Done[] got = {null};
+        edit.asJoybot(() -> got[0] = wearMouths(sheet, angle, getString(R.string.avatar_step_joybot_mouth_sheet)));
+        cc.joycreator.avatar.file.MouthFit.Done d = got[0];
+        if (d == null) throw new AvatarRoom.No("The mouths could not be put on; nothing was changed.");
+        if ("head".equals(d.why)) throw new AvatarRoom.No("Nothing on " + characterName() + " is called the head yet, so there is nowhere to put a mouth. Ask which layer is the head, set it with avatar_rig_part, then try again.");
+        if ("angle".equals(d.why)) throw new AvatarRoom.No("The head has no angle called " + angle + ". Its angles: " + String.join(", ", angleNames()) + ".");
+        StringBuilder b = new StringBuilder(characterName()).append(d.on.size() == 1 ? " has them on the head" : " has them at " + d.on.size() + " head angles (" + String.join(", ", d.on) + ")");
+        b.append(d.guessed ? ", placed where a mouth would be: there was none before." : ", in the old mouth's place and size.");
+        if (!d.without.isEmpty()) b.append(" Left without a mouth, as before: ").append(String.join(", ", d.without)).append(".");
+        return b.toString();
+    }
+
+    private java.util.List<String> angleNames() {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        CharacterDoc.Node h = byName("head");
+        if (h != null) for (CharacterDoc.Node k : h.kids) if (!"mirror".equals(k.type)) out.add(k.name);
+        return out;
+    }
+
+    String joybotMouthSound(int n, String sound) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        final boolean[] any = {false};
+        edit.asJoybot(() -> edit.apply(getString(R.string.avatar_step_joybot_mouth_sound, n, sound), d -> any[0] = cc.joycreator.avatar.file.MouthFit.say(d.json.getJSONObject("root"), n, sound)));
+        if (!any[0]) throw new AvatarRoom.No("No mouth here has drawing " + n + " of a sheet on it. Put the sheet on again with avatar_mouth_sheet and name it: " + n + "=" + sound + ".");
+        parts.show(character, inHand, stageIndex);
+        return "Drawing " + n + " is " + sound + " now, at every angle; the drawing that was " + sound + " took its old sound.";
+    }
+
     /** Saves into the Joy Creator folder now (the same as Menu, Save). */
     void joybotSave(java.util.function.Consumer<String> done) {
         if (character == null) {
@@ -5435,6 +5540,10 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         }
         if (req == REQ_BODY && res == RESULT_OK && data != null && data.getData() != null) {
             bodyDoor(data.getData());
+            return;
+        }
+        if (req == REQ_MOUTHS && res == RESULT_OK && data != null && data.getData() != null) {
+            mouthDoor(data.getData());
             return;
         }
         if (req == REQ_SHEET && res == RESULT_OK && data != null && data.getData() != null) {

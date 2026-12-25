@@ -4398,8 +4398,8 @@ open class JoyBrushActivity : Activity() {
                                     if (part == null) exportBytes(contents, dest.target) { warned.add(it) }
                                     else { part.outputStream().buffered().use { writeLayered(it, contents, dest.target, part.parentFile) { w -> warned.add(w) } }; null }
                                 }
-                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove)
-                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove)
+                                if (bytes != null) cc.joycreator.joybrush.android.board.ExportWrite.write(bytes, open(bytes.size.toLong()), writtenSize, remove, exportNote.before(dest.uri))
+                                else cc.joycreator.joybrush.android.board.ExportWrite.write(part!!, open(part.length()), writtenSize, remove, exportNote.before(dest.uri))
                             } finally { part?.let { cc.joycreator.joybrush.android.board.FolderExport.discard(it) } }
                             if (dest.target.paperTwin) dest.uri.path?.let { p ->
                                 File(p.removeSuffix(".png") + cc.joycreator.joybrush.android.handoff.StudioPaper.ON_PAPER)
@@ -4518,15 +4518,12 @@ open class JoyBrushActivity : Activity() {
         val temp = File(cacheDir, COPY_TEMP)
         try {
             JbArchive.save(temp, contents)
-            val out = contentResolver.openOutputStream(uri, "wt")
-                ?: throw JbArchiveException("the file you chose could not be opened for writing")
-            exportNote.writing(uri, temp.length())
-            try {
-                out.use { stream -> temp.inputStream().use { source -> source.copyTo(stream) } }
-            } catch (e: Exception) {
-                removeCutOff(uri)   // a half-written copy would look like a finished one
-                throw e
-            }
+            val length = temp.length()
+            // A copy saved over an older one: the older one stays until the new one is all there.
+            cc.joycreator.joybrush.android.board.ExportWrite.write(temp,
+                { contentResolver.openOutputStream(uri, "wt")?.also { exportNote.writing(uri, length) } },
+                { cc.joycreator.joybrush.android.board.ExportNote.sizeOf(contentResolver, uri) },
+                { removeCutOff(uri); true }, exportNote.before(uri))
         } finally {
             // Whatever happened, the temporary is not left lying around: it is a whole drawing
             // sitting in a cache directory, and the next copy would overwrite it anyway.
@@ -5703,13 +5700,15 @@ open class JoyBrushActivity : Activity() {
         val resolver = applicationContext.contentResolver
         fileIo.execute {
             val problem = try {
-                (resolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("it could not be opened"))
-                    .use { out -> staged.inputStream().use { it.copyTo(out) } }
+                exportNote.begin(uri)
+                cc.joycreator.joybrush.android.board.ExportWrite.write(staged,
+                    { resolver.openOutputStream(uri, "wt")?.also { exportNote.writing(uri, staged.length()) } },
+                    { cc.joycreator.joybrush.android.board.ExportNote.sizeOf(resolver, uri) },
+                    { android.provider.DocumentsContract.deleteDocument(resolver, uri) }, exportNote.before(uri))
                 null
             } catch (e: Exception) {
-                runCatching { android.provider.DocumentsContract.deleteDocument(resolver, uri) }   // no half file
                 e.message ?: "it could not be written"
-            }
+            } finally { exportNote.end(uri) }
             if (problem == null) cc.joycreator.joybrush.android.board.FolderExport.discard(staged)
             ui.post {
                 if (problem == null) toast("Saved where you chose.")

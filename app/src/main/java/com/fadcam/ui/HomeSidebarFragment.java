@@ -289,7 +289,7 @@ public class HomeSidebarFragment extends DialogFragment {
         // QR Scanner Mini App - ready to use
         View qrScannerRow = view.findViewById(R.id.row_mini_app_qr_scanner);
         if (qrScannerRow != null) qrScannerRow.setOnClickListener(v -> {
-            Intent intent = new Intent(getContext(), com.fadcam.ui.miniapps.QRScannerActivity.class);
+            Intent intent = new Intent(getContext(), cc.joycreator.scan.QRScannerActivity.class);
             startActivity(intent);
             dismiss();
         });

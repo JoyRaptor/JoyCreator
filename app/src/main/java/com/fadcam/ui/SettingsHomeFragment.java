@@ -419,7 +419,7 @@ public class SettingsHomeFragment extends Fragment {
         setupMiniCard(root, R.id.group_mini_qr_scanner, R.string.mini_app_qr_scanner_title,
                 R.string.mini_app_qr_scanner_desc, "qr_code_scanner", 0, // no "Soon" badge — it's ready
                 () -> {
-                    Intent intent = new Intent(requireContext(), com.fadcam.ui.miniapps.QRScannerActivity.class);
+                    Intent intent = new Intent(requireContext(), cc.joycreator.scan.QRScannerActivity.class);
                     startActivity(intent);
                 });
         setupMiniCard(root, R.id.group_mini_pedometer, R.string.mini_app_pedometer_title,

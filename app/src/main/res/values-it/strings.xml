@@ -1970,13 +1970,10 @@
     <string name="torch_notification_channel_desc">Notifica quando la torcia è accesa</string>
     <string name="torch_notification_title">La torcia è accesa</string>
     <string name="torch_notification_text">Tocca per spegnere</string>
-    <string name="qr_scanner_format_badge">CODICE QR</string>
     <string name="qr_scanner_hint">Inquadra un codice QR o codice a barre</string>
-    <string name="qr_scanner_camera_permission_required">Autorizzazione fotocamera richiesta</string>
     <string name="qr_scanner_copied">Copiato negli appunti</string>
     <string name="qr_scanner_could_not_load">Impossibile caricare l\'immagine</string>
     <string name="qr_scanner_no_barcode">Nessun codice a barre trovato nell\'immagine</string>
-    <string name="qr_scanner_failed_process">Elaborazione dell\'immagine fallita</string>
     <string name="watermark_utm_title">UTM</string>
     <string name="watermark_utm_off">Spento</string>
     <string name="watermark_utm_on">Acceso</string>
@@ -2482,9 +2479,6 @@
     <string name="client_no_clients">Nessun client connesso</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Info scansione</string>
-    <string name="scan_copied_clipboard">Copiato negli appunti</string>
-    <string name="scan_copy_metadata">Copia metadati scansione negli appunti</string>
     <string name="scan_value_copied">Valore copiato</string>
 
     <!-- UpdateAvailableBottomSheet -->

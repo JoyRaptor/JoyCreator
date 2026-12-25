@@ -10,7 +10,6 @@
     <string name="hover_sweep_faditorminifragment_row">Open this project</string>
     <string name="hover_sweep_inputactionbottomsheetfragment_row">Choose this action</string>
     <string name="hover_sweep_prefsbackupbottomsheetfragment_row">Choose this backup option</string>
-    <string name="hover_sweep_scaninfobottomsheet_valuerow">Show more about this value</string>
     <string name="hover_sweep_objectmenusheet_btn">Run this action</string>
     <string name="hover_sweep_assetbrowserpanel_panel">Empty space in the asset browser</string>
     <string name="hover_sweep_lutlibrarypanel_button">Use this look</string>

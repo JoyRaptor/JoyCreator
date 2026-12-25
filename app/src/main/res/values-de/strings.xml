@@ -1982,13 +1982,10 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="torch_notification_channel_desc">Benachrichtigung bei aktiver Taschenlampe</string>
     <string name="torch_notification_title">Taschenlampe ist an</string>
     <string name="torch_notification_text">Zum Ausschalten tippen</string>
-    <string name="qr_scanner_format_badge">QR-CODE</string>
     <string name="qr_scanner_hint">Kamera auf QR- oder Barcode richten</string>
-    <string name="qr_scanner_camera_permission_required">Kameraberechtigung erforderlich</string>
     <string name="qr_scanner_copied">In Zwischenablage kopiert</string>
     <string name="qr_scanner_could_not_load">Bild konnte nicht geladen werden</string>
     <string name="qr_scanner_no_barcode">Kein Barcode im Bild gefunden</string>
-    <string name="qr_scanner_failed_process">Bildverarbeitung fehlgeschlagen</string>
     <string name="torch_timer_custom_title">Benutzerdefinierten Timer festlegen</string>
     <string name="torch_unavailable">Taschenlampe für diese Kamera nicht verfügbar</string>
     <string name="trash_auto_delete_picker_helper">Wähle, wann Elemente im Papierkorb automatisch gelöscht werden sollen.</string>
@@ -2437,9 +2434,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="client_no_clients">Keine Clients verbunden</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Scan-Info</string>
-    <string name="scan_copied_clipboard">In die Zwischenablage kopiert</string>
-    <string name="scan_copy_metadata">Scan-Metadaten in die Zwischenablage kopieren</string>
     <string name="scan_value_copied">Wert kopiert</string>
 
     <!-- UpdateAvailableBottomSheet -->

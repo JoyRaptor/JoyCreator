@@ -2189,13 +2189,10 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="torch_notification_channel_desc">Notificación cuando la linterna está encendida</string>
     <string name="torch_notification_title">La linterna está encendida</string>
     <string name="torch_notification_text">Toca para apagar</string>
-    <string name="qr_scanner_format_badge">CÓDIGO QR</string>
     <string name="qr_scanner_hint">Apunta la cámara a un código QR o código de barras</string>
-    <string name="qr_scanner_camera_permission_required">Permiso de cámara requerido</string>
     <string name="qr_scanner_copied">Copiado al portapapeles</string>
     <string name="qr_scanner_could_not_load">No se pudo cargar la imagen</string>
     <string name="qr_scanner_no_barcode">No se encontró código de barras en la imagen</string>
-    <string name="qr_scanner_failed_process">Error al procesar la imagen</string>
 
     <string name="watermark_utm_title">Coordenadas UTM</string>
     <string name="watermark_utm_off">Desactivado</string>
@@ -2606,9 +2603,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="client_no_clients">No hay clientes conectados</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Información de escaneo</string>
-    <string name="scan_copied_clipboard">Copiado al portapapeles</string>
-    <string name="scan_copy_metadata">Copiar metadatos de escaneo al portapapeles</string>
     <string name="scan_value_copied">Valor copiado</string>
 
     <!-- UpdateAvailableBottomSheet -->

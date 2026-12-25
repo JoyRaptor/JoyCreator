@@ -3646,13 +3646,10 @@ For the smoothest playback experience, you can use an external player like VLC. 
 <string name="torch_notification_channel_desc">Notification lorsque la lampe torche est allumée</string>
 <string name="torch_notification_title">La lampe torche est allumée</string>
 <string name="torch_notification_text">Appuyez pour éteindre</string>
-<string name="qr_scanner_format_badge">CODE QR</string>
 <string name="qr_scanner_hint">Placez l\'appareil devant un QR code ou un code-barres</string>
-<string name="qr_scanner_camera_permission_required">Autorisation de la caméra requise</string>
 <string name="qr_scanner_copied">Copié dans le presse-papier</string>
 <string name="qr_scanner_could_not_load">Impossible de charger l\'image</string>
 <string name="qr_scanner_no_barcode">Aucun code-barres trouvé dans l\'image</string>
-<string name="qr_scanner_failed_process">Échec du traitement de l\'image</string>
 
 <string name="watermark_utm_title">Coordonnées UTM</string>
 
@@ -4134,9 +4131,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="client_no_clients">Aucun client connecté</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Infos de scan</string>
-    <string name="scan_copied_clipboard">Copié dans le presse-papier</string>
-    <string name="scan_copy_metadata">Copier les métadonnées de scan dans le presse-papier</string>
     <string name="scan_value_copied">Valeur copiée</string>
 
     <!-- UpdateAvailableBottomSheet -->

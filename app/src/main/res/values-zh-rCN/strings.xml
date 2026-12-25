@@ -3668,13 +3668,10 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="torch_notification_channel_desc">手电筒开启时显示的通知</string>
 <string name="torch_notification_title">手电筒已开启</string>
 <string name="torch_notification_text">点击关闭</string>
-<string name="qr_scanner_format_badge">二维码</string>
 <string name="qr_scanner_hint">将相机对准二维码或条形码</string>
-<string name="qr_scanner_camera_permission_required">需要相机权限</string>
 <string name="qr_scanner_copied">已复制到剪贴板</string>
 <string name="qr_scanner_could_not_load">无法加载图片</string>
 <string name="qr_scanner_no_barcode">未在图片中找到条形码</string>
-<string name="qr_scanner_failed_process">处理图片失败</string>
 
 <!-- torch_timer_custom_error_positive -->
 
@@ -4336,9 +4333,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="client_no_clients">无已连接客户端</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">扫描信息</string>
-    <string name="scan_copied_clipboard">已复制到剪贴板</string>
-    <string name="scan_copy_metadata">复制扫描元数据到剪贴板</string>
     <string name="scan_value_copied">值已复制</string>
 
     <!-- UpdateAvailableBottomSheet -->

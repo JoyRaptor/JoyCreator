@@ -2024,13 +2024,10 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="torch_notification_channel_desc">Teavitus, kui taskulamp põleb</string>
     <string name="torch_notification_title">Taskulamp põleb</string>
     <string name="torch_notification_text">Vajuta väljalülitamiseks</string>
-    <string name="qr_scanner_format_badge">QR-KOOD</string>
     <string name="qr_scanner_hint">Suuna kaamera QR- või vöötkoodile</string>
-    <string name="qr_scanner_camera_permission_required">Kaamera luba on vajalik</string>
     <string name="qr_scanner_copied">Kopeeritud lõikelauale</string>
     <string name="qr_scanner_could_not_load">Pildi laadimine ebaõnnestus</string>
     <string name="qr_scanner_no_barcode">Pildilt ei leitud vöötkoodi</string>
-    <string name="qr_scanner_failed_process">Pildi töötlemine ebaõnnestus</string>
     <string name="watermark_utm_title">UTM koordinaadid</string>
     <string name="watermark_utm_off">Väljas</string>
     <string name="watermark_utm_on">Sees — Universaalse ristküliku Mercatori võrgu koordinaadid</string>
@@ -2502,9 +2499,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="client_no_clients">Kliente pole ühendatud</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Skanni teave</string>
-    <string name="scan_copied_clipboard">Lõikelauale kopeeritud</string>
-    <string name="scan_copy_metadata">Kopeeri skanni metaandmed lõikelauale</string>
     <string name="scan_value_copied">Väärtus kopeeritud</string>
 
     <!-- UpdateAvailableBottomSheet -->

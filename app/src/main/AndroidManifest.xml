@@ -563,11 +563,10 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".ui.miniapps.QRScannerActivity"
-            android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar"
+            android:name="cc.joycreator.scan.QRScannerActivity"
+            android:theme="@style/Theme.FadCam.JoyCreator"
             android:exported="false"
-            android:configChanges="keyboardHidden|orientation|screenSize"
-            android:screenOrientation="portrait" />
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout" />
         <activity
             android:name=".ScreenShotCaptureActivity"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"

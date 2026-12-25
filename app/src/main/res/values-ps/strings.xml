@@ -1833,13 +1833,10 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="torch_notification_channel_desc">Kala che torch faal wi notification dari kegi</string>
     <string name="torch_notification_title">Torch Faal De</string>
     <string name="torch_notification_text">Band kawalo la para tap ka</string>
-    <string name="qr_scanner_format_badge">QR CODE</string>
     <string name="qr_scanner_hint">Camera QR ya barcode pa lara nisawa</string>
-    <string name="qr_scanner_camera_permission_required">Camera ijaazat dar kar de</string>
     <string name="qr_scanner_copied">Clipboard ta copy shu</string>
     <string name="qr_scanner_could_not_load">Aks load kawalo na shu</string>
     <string name="qr_scanner_no_barcode">Aks ke barcode wa najda shu</string>
-    <string name="qr_scanner_failed_process">Aks process kawalo ke na kaamyaab shu</string>
     <string name="torch_timer_custom_title">Set Custom Timer</string>
     <string name="torch_unavailable">Torch da de camera lapara mojood nadi</string>
     <string name="trash_auto_delete_info_immediate">Items are deleted immediately.</string>
@@ -2499,9 +2496,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="client_no_clients">Sara client wasal nadi</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Scan Maloomat</string>
-    <string name="scan_copied_clipboard">Clipboard ta copy sho</string>
-    <string name="scan_copy_metadata">Scan metadata clipboard ta copy ka</string>
     <string name="scan_value_copied">Qimat copy shwe</string>
 
     <!-- UpdateAvailableBottomSheet -->

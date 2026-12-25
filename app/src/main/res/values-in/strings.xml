@@ -2228,13 +2228,10 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="torch_notification_channel_desc">Notifikasi saat senter menyala</string>
     <string name="torch_notification_title">Senter menyala</string>
     <string name="torch_notification_text">Ketuk untuk mematikan</string>
-    <string name="qr_scanner_format_badge">KODE QR</string>
     <string name="qr_scanner_hint">Arahkan kamera ke QR atau barcode</string>
-    <string name="qr_scanner_camera_permission_required">Izin kamera diperlukan</string>
     <string name="qr_scanner_copied">Disalin ke clipboard</string>
     <string name="qr_scanner_could_not_load">Tidak dapat memuat gambar</string>
     <string name="qr_scanner_no_barcode">Tidak ada barcode yang ditemukan di gambar</string>
-    <string name="qr_scanner_failed_process">Gagal memproses gambar</string>
 
     <string name="watermark_utm_title">Koordinat UTM</string>
     <string name="watermark_utm_off">Mati</string>
@@ -2706,9 +2703,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="client_no_clients">Tidak ada klien terhubung</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Info Pindai</string>
-    <string name="scan_copied_clipboard">Disalin ke papan klip</string>
-    <string name="scan_copy_metadata">Salin metadata pindaian ke papan klip</string>
     <string name="scan_value_copied">Nilai disalin</string>
 
     <!-- UpdateAvailableBottomSheet -->

@@ -1987,11 +1987,7 @@ public class RecordsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private void showMiniAppsInfoDialog(VideoItem videoItem) {
         if (context == null || videoItem == null || videoItem.uri == null) return;
         try {
-            if (context instanceof FragmentActivity) {
-                ScanInfoBottomSheet sheet = ScanInfoBottomSheet.newInstance(
-                        videoItem.uri.toString(), videoItem.displayName);
-                sheet.show(((FragmentActivity) context).getSupportFragmentManager(), "scan_info");
-            }
+            cc.joycreator.scan.ScanCard.open(context, videoItem.uri);
         } catch (Exception e) { FLog.w(TAG, "Info sheet error", e); }
     }
 

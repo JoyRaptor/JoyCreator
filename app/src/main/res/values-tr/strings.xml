@@ -962,13 +962,10 @@
     <string name="torch_notification_channel_desc">Fener açıkken gösterilen bildirim</string>
     <string name="torch_notification_title">Fener Açık</string>
     <string name="torch_notification_text">Kapatmak için dokun</string>
-    <string name="qr_scanner_format_badge">QR KODU</string>
     <string name="qr_scanner_hint">Kamerayı QR veya barkoda doğrultun</string>
-    <string name="qr_scanner_camera_permission_required">Kamera izni gerekli</string>
     <string name="qr_scanner_copied">Panoya kopyalandı</string>
     <string name="qr_scanner_could_not_load">Görüntü yüklenemedi</string>
     <string name="qr_scanner_no_barcode">Görüntüde barkod bulunamadı</string>
-    <string name="qr_scanner_failed_process">Görüntü işlenemedi</string>
     <string name="watermark_utm_title">UTM Koordinatları</string>
     <string name="watermark_utm_off">Kapalı</string>
     <string name="watermark_utm_on">Açık — Universal Transverse Mercator grid koordinatları</string>
@@ -2392,9 +2389,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="client_no_clients">Bağlı istemci yok</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Tarama Bilgisi</string>
-    <string name="scan_copied_clipboard">Panoya kopyalandı</string>
-    <string name="scan_copy_metadata">Tarama meta verilerini panoya kopyala</string>
     <string name="scan_value_copied">Değer kopyalandı</string>
 
     <!-- UpdateAvailableBottomSheet -->

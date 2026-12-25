@@ -2750,13 +2750,10 @@ Joy Creator использует фрагментированный формат
     <string name="torch_notification_channel_desc">Уведомление при включенном фонарике</string>
     <string name="torch_notification_title">Фонарик включен</string>
     <string name="torch_notification_text">Нажмите для выключения</string>
-    <string name="qr_scanner_format_badge">QR-КОД</string>
     <string name="qr_scanner_hint">Наведите камеру на QR-код или штрихкод</string>
-    <string name="qr_scanner_camera_permission_required">Требуется разрешение камеры</string>
     <string name="qr_scanner_copied">Скопировано в буфер обмена</string>
     <string name="qr_scanner_could_not_load">Не удалось загрузить изображение</string>
     <string name="qr_scanner_no_barcode">Штрихкод не найден в изображении</string>
-    <string name="qr_scanner_failed_process">Не удалось обработать изображение</string>
     <string name="torch_unavailable">Фонарик недоступен для этой камеры</string>
 
     <!-- Trash -->
@@ -3183,9 +3180,6 @@ Joy Creator использует фрагментированный формат
     <string name="client_no_clients">Клиенты не подключены</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Информация сканирования</string>
-    <string name="scan_copied_clipboard">Скопировано в буфер обмена</string>
-    <string name="scan_copy_metadata">Копировать метаданные сканирования в буфер обмена</string>
     <string name="scan_value_copied">Значение скопировано</string>
 
     <!-- UpdateAvailableBottomSheet -->

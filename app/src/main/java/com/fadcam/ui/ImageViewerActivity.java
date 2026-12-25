@@ -336,10 +336,7 @@ public class ImageViewerActivity extends AppCompatActivity {
 
     private void showInfoSheet(@NonNull Uri snapshotUri) {
         if ("MINIAPPS".equals(itemCategory)) {
-            String name = itemDisplayName != null ? itemDisplayName
-                    : snapshotUri.getLastPathSegment();
-            ScanInfoBottomSheet.newInstance(snapshotUri.toString(), name)
-                    .show(getSupportFragmentManager(), "scan_info");
+            cc.joycreator.scan.ScanCard.open(this, snapshotUri);
             return;
         }
         ForensicsEvidenceInfoBottomSheet.newInstance(

@@ -2082,13 +2082,10 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="torch_notification_channel_desc">Ειδοποίηση όταν ο φακός είναι αναμμένος</string>
     <string name="torch_notification_title">Ο φακός είναι αναμμένος</string>
     <string name="torch_notification_text">Πατήστε για απενεργοποίηση</string>
-    <string name="qr_scanner_format_badge">QR CODE</string>
     <string name="qr_scanner_hint">Στρέψτε την κάμερα σε QR ή barcode</string>
-    <string name="qr_scanner_camera_permission_required">Απαιτείται άδεια κάμερας</string>
     <string name="qr_scanner_copied">Αντιγράφηκε στο πρόχειρο</string>
     <string name="qr_scanner_could_not_load">Δεν ήταν δυνατή η φόρτωση της εικόνας</string>
     <string name="qr_scanner_no_barcode">Δεν βρέθηκε barcode στην εικόνα</string>
-    <string name="qr_scanner_failed_process">Απέτυχε η επεξεργασία της εικόνας</string>
     <string name="watermark_utm_title">Συντεταγμένες UTM</string>
     <string name="watermark_utm_off">Απενεργοποιημένο</string>
     <string name="watermark_utm_on">Ενεργοποιημένο — Συντεταγμένες UTM</string>
@@ -2561,9 +2558,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="client_no_clients">Δεν υπάρχουν συνδεδεμένοι πελάτες</string>
 
     <!-- ScanInfoBottomSheet -->
-    <string name="scan_info_title">Πληροφορίες Σάρωσης</string>
-    <string name="scan_copied_clipboard">Αντιγράφηκε στο πρόχειρο</string>
-    <string name="scan_copy_metadata">Αντιγραφή μεταδεδομένων σάρωσης στο πρόχειρο</string>
     <string name="scan_value_copied">Η τιμή αντιγράφηκε</string>
 
     <!-- UpdateAvailableBottomSheet -->

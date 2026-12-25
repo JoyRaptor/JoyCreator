@@ -84,7 +84,7 @@ final class SettingsDestinations {
             // ── shortcuts and tools ──
             case SHORTCUTS:          over(a, new com.fadcam.ui.livepage.HomePageFragment()); break;
             case TORCH:              OverlayNavUtil.show(a, new com.fadcam.ui.livepage.TorchPageFragment(), "torch_tool"); break;
-            case QR_SCANNER:         a.startActivity(new Intent(a, com.fadcam.ui.miniapps.QRScannerActivity.class)); break;
+            case QR_SCANNER:         a.startActivity(new Intent(a, cc.joycreator.scan.QRScannerActivity.class)); break;
             // ── labs ──
             case MOTION_LAB:         over(a, new com.fadcam.ui.capture.MotionPageFragment()); break;
             case SMART_DETECTION:    over(a, new com.fadcam.ui.capture.DetectPageFragment()); break;

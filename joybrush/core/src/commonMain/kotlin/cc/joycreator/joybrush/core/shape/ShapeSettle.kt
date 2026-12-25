@@ -8,6 +8,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -38,6 +39,7 @@ class ShapeSettle(rough: List<PenSample>, shape: Shape, private val zoom: Float,
         // The clean path from the place the hand began, and the clean fractions of its corners.
         val path: (Double) -> Pt
         val corners: List<Pair<Double, Pt>>
+        var reach = 0.2     // how far from its own place along the stroke a corner is looked for
         when (shape) {
             is Shape.Line -> { path = { t -> lerp(shape.a, shape.b, t) }; corners = emptyList() }
             is Shape.Arc -> {
@@ -63,6 +65,13 @@ class ShapeSettle(rough: List<PenSample>, shape: Shape, private val zoom: Float,
                 val at = Geometry.cumulative(ring)
                 corners = (1 until ring.size - 1).map { at[it] / at.last() to ring[it] }
             }
+            is Shape.Arrow -> {
+                path = open(shape.way)
+                val at = Geometry.cumulative(shape.way)
+                corners = (1..3).map { at[it] / at.last() to shape.way[it] }
+                // The pen is at the tip twice: each visit is looked for nearer to itself than to the other.
+                reach = min(reach, (at[3] - at[1]) / 2 / at.last())
+            }
         }
 
         // Each clean corner belongs to the place where the hand turned it, so sides settle onto their own sides.
@@ -72,7 +81,7 @@ class ShapeSettle(rough: List<PenSample>, shape: Shape, private val zoom: Float,
             var best = -1; var bestD = Double.MAX_VALUE
             for (i in rp.indices) {
                 val f = cum[i] / length
-                if (f <= pairs.last().first + 0.02 || f >= 0.98 || abs(f - t) > 0.2) continue
+                if (f <= pairs.last().first + 0.02 || f >= 0.98 || abs(f - t) > reach) continue
                 val d = dist(rp[i], corner)
                 if (d < bestD) { bestD = d; best = i }
             }

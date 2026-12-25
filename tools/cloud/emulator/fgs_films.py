@@ -267,6 +267,7 @@ def media_playback():
     with Film("mediaPlayback", "Playing a video with the screen off. The person opens their Library.") as f:
         if not f.press("Evening sky", "They open a video, and it plays.", 6, exact=False):
             return
+        f.tap(W // 2, H // 2, None, 1.5)                     # paused while they ask: Android cannot read the screen of a playing video
         j.shot("mediaPlayback_player")
         if f.press("Joybot", "They ask Joybot for what a video can do.", 4, exact=False):
             f.say("They look along his row for: Play with screen off.")
@@ -347,12 +348,16 @@ def data_sync():
             time.sleep(3)
             f.press("Turn Remote off", "They turn it off. The service and its notification end.", 5, exact=False)
         gone("dataSync")
-    # one film for the one kind of service
-    a, b = (os.path.join(FILMS, "foreground-service-%s.mp4" % n) for n in ("dataSync", "dataSync-remote"))
+    one_film("dataSync", "dataSync-remote")
+
+
+def one_film(first, second):
+    """Two halves become the one film for a kind of service."""
+    a, b = (os.path.join(FILMS, "foreground-service-%s.mp4" % n) for n in (first, second))
     both = os.path.join(FILMS, "both.mp4")
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", a, "-i", b, "-filter_complex", "[0:v][1:v]concat=n=2:v=1[v]", "-map", "[v]",
                         "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", both], capture_output=True, text=True)
-    if j.check(r.returncode == 0, "dataSync: the two halves are one film %s" % r.stderr[-200:]):
+    if j.check(r.returncode == 0, "%s: the two halves are one film %s" % (first, r.stderr[-200:])):
         os.replace(both, a)
         os.remove(b)
 
@@ -361,6 +366,13 @@ FAN = os.environ.get("FAN", "")
 
 
 def special_use():
+    # a drawing and the moving music picture at once stop the emulator, so each has its half
+    floated("specialUse", "Drawing on the screen. The person is in the lobby.", "draw")
+    floated("specialUse-music", "A floating music picture. The person is in the lobby.", "visualiser")
+    one_film("specialUse", "specialUse-music")
+
+
+def floated(name, title, what):
     main_tab(0)
     j.sh("am force-stop " + j.PKG)
     j.sh("am start -n %s/com.fadcam.SplashActivity" % j.PKG)
@@ -374,36 +386,32 @@ def special_use():
         j.swipe(950, 700, 120, 700, 350)
         time.sleep(3)
     if not pill:
-        j.shot("specialUse_no_pill")
-        return j.say("FAIL", "specialUse: no overlay button in the lobby's Capture room")
-    with Film("specialUse", "Drawing on the screen, and a floating music picture. The person is in the lobby.") as f:
+        j.shot(name + "_no_pill")
+        return j.say("FAIL", "%s: no overlay button in the lobby's Capture room" % name)
+    with Film(name, title) as f:
         f.tap(pill.cx, pill.cy, "They turn on the floating controls (allowed once in Android's settings).", 6)
         home()
-        f.notification("specialUse", "The notification shows for as long as the controls float.")
+        if what == "draw":
+            f.notification("specialUse", "The notification shows for as long as the controls float.")
         where = tab_place()
         f.tap(where[0], where[1], "They open the controls over another app.", 3)
-        j.shot("specialUse_open")
+        j.shot(name + "_open")
         spots = fan_places()
-        if "visualiser" in spots:                            # before Draw: the fan holds other buttons while drawing
-            f.tap(*spots["visualiser"], "They float a music picture over the screen.", 7)
-            j.shot("specialUse_visualiser")
-            if not any(200 < w[2] - w[0] < 400 and w[3] - w[1] > 400 for w in windows()):    # the fan shut meanwhile
-                where = tab_place()
-                f.tap(where[0], where[1], None, 3)
-            # Its buttons stand where they stood: with the music picture moving, Android's reading of the screen comes back empty.
-        if "draw" in spots:
+        if what not in spots:
+            j.say("FAIL", "%s: the controls' buttons were not found" % name)
+        elif what == "draw":
             f.tap(*spots["draw"], "They choose Draw, and draw on the screen.", 3)
             f.say("The drawing sits on top of whatever is on the screen.")
             j.swipe(250, 700, 800, 1000, 900)
             j.swipe(800, 700, 250, 1000, 900)
             time.sleep(2)
-            j.shot("specialUse_drawing")
         else:
-            j.say("FAIL", "specialUse: the controls' buttons were not found")
-        f.notification("specialUse", "Each has its own notification, and can be ended from there.")
+            f.tap(*spots[what], "They float a music picture over the screen. It moves with the sound.", 7)
+        j.shot(name + "_shows")
+        f.notification("specialUse", "It has its own notification, and can be ended from there.")
         j.sh("am start -n %s/com.fadcam.SplashActivity" % j.PKG)
         time.sleep(5)
-        j.shot("specialUse_end")
+        j.shot(name + "_end")
 
 
 def windows():

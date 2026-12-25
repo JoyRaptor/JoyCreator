@@ -38319,7 +38319,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         offerAdjustmentRename(layer);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
-        ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+        ensureObjectDrawer().setOnClose(endOf(compSession));
     }
 
     /**
@@ -39387,6 +39387,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (session != null) session.settle();
     }
 
+    /** For a closing drawer: its own session ends. When the next drawer opened over it, that one's went too, and nothing done there had an Undo. */
+    @NonNull
+    private Runnable endOf(@NonNull com.fadcam.ui.faditor.tools.CompositingSession session) {
+        return () -> {
+            session.settle();
+            if (compSession == session) compSession = null;
+        };
+    }
+
     private void showPipDrawer(@NonNull Clip c,
                                @NonNull java.util.List<ObjectMenuSheet.Prop> props) {
         // Any previous clip's session ends here, before this one's snapshot is taken.
@@ -39647,7 +39656,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         offerItemRename(ensureObjectDrawer(), c.getName(), c::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
-        ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+        ensureObjectDrawer().setOnClose(endOf(compSession));
     }
 
     /**
@@ -44030,7 +44039,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         offerItemRename(drawer, o.getName(), o::setName);
         // AFTER show(): show() flushes any hook left by the PREVIOUS drawer by running it at once,
         // so a hook registered before it was consumed on open and the close-time undo never ran.
-        ensureObjectDrawer().setOnClose(this::commitPendingCompUndo);
+        ensureObjectDrawer().setOnClose(endOf(compSession));
     }
 
     /**

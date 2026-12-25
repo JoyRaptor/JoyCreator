@@ -637,6 +637,7 @@ class SelectController(
     private fun dressPaint() {
         val h = host as? CanvasSelectionHost ?: return
         val lift = h.activePaint ?: return
+        if (lift is cc.joycreator.joybrush.androidkit.select.PaintLifts) { host.toast("A look goes on one layer. Tap the single layer in the bar first."); return }
         val selection = tool.selection
         lift.copy { paint ->
             if (paint == null) { host.toast(kit.context.getString(cc.joycreator.joybrush.android.R.string.jb_ink_no_marks)); return@copy }
@@ -1018,9 +1019,13 @@ class SelectController(
             (tool.selection as? SelectionState.Lines)?.reading ?: (tool.selection as? SelectionState.Pixels)?.reading ?: SelectionState.Reading()
 
         // K13: a line filter on paint means lines; the core falls back to Touching when none is whole.
-        override fun take(lines: Boolean) { tool.reread(reading().copy(take = if (lines) SelectionState.Take.LINES else SelectionState.Take.PIXELS, allLayers = if (lines) reading().allLayers else false)) }
+        override fun take(lines: Boolean) { tool.reread(reading().copy(take = if (lines) SelectionState.Take.LINES else SelectionState.Take.PIXELS)) }
         override fun whole(whole: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, reach = if (whole) cc.joycreator.joybrush.core.select.LineLasso.Reach.WHOLE else cc.joycreator.joybrush.core.select.LineLasso.Reach.TOUCHING)) }
-        override fun allLayers(all: Boolean) { tool.reread(reading().copy(take = SelectionState.Take.LINES, allLayers = all)) }
+        // DAY-8: with no line in the loop on any layer it is the paint of every layer, and from there back to one layer's paint.
+        override fun allLayers(all: Boolean) {
+            val paint = reading().allLayers && tool.selection is SelectionState.Pixels
+            tool.reread(reading().copy(take = if (paint) SelectionState.Take.PIXELS else SelectionState.Take.LINES, allLayers = all))
+        }
         override fun keepWeights(keep: Boolean) { tool.keepWeights = keep; refresh() }
         override fun add(on: Boolean) { tool.addArmed = on; refresh() }
         override fun colourReach(reach: Float) { tool.reachFor(reach) }

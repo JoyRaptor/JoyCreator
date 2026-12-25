@@ -108,6 +108,8 @@ internal class FakeCanvas : HostCanvas {
         cc.joycreator.joybrush.androidkit.select.PaintLift.lift(paint, paintLayers, mask, keepSource, { to ->
             val from = activePaintLayer; activePaintLayer = to; picked?.invoke(from, to)
         }, refused)
+    override fun liftPaintEverywhere(mask: cc.joycreator.joybrush.core.select.SelectionMask, keepSource: Boolean, refused: (String) -> Unit) =
+        cc.joycreator.joybrush.androidkit.select.PaintLifts.lift(paint, paintLayers, activePaintLayer, mask, keepSource, refused)
     override fun layerName(id: String): String? = "Layer $id"
     /** Why the layer in the hand gives no lines (locked, hidden); null = it does. */
     var linesRefusal: String? = null
@@ -147,7 +149,12 @@ internal class FakePaintGl : cc.joycreator.joybrush.androidkit.select.PaintLiftG
     override fun beginLift(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
                            items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) { lifted = true; transform = null }
     override fun setLiftTransform(rowMajor: DoubleArray?) { transform = rowMajor }
-    override fun endLift() { lifted = false }
+    override fun endLift() { lifted = false; liftedLayers.clear() }
+    /** DAY-8: the layers whose paint is in the hand, bottom to top. */
+    val liftedLayers = ArrayList<String>()
+    override fun beginLiftToo(layerId: String, shownInstead: Map<Long, ByteArray?>, floating: Map<Long, ByteArray>,
+                              items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?) { check(lifted); liftedLayers += layerId }
+    override fun mergeNewest(count: Int) { steps -= count - 1; top = Any() }
     override fun writeMove(layerId: String, changes: Map<Long, ByteArray?>,
                            items: cc.joycreator.joybrush.androidkit.select.PaintMoveItems?): Int {
         if (changes.isEmpty()) return 0   // the engine writes nothing and makes no step

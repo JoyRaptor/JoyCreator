@@ -587,6 +587,11 @@ class SelectTool(
     /** Fill the lifted paint through its coverage mask, ONE step, keeping the selection and paint clip. */
     fun fill(argb: Int, shade: cc.joycreator.joybrush.core.fill.PixelColour? = null): Boolean {
         if (state.current !is SelectionState.Pixels) return false
+        if (state.paintOnEveryLayer) {   // DAY-8: the same colour on every layer is nobody's wish
+            state.paintOnOneLayer()
+            reliftPaint()
+            host.toast("Filled on one layer.")
+        }
         val pixels = liftedPixels ?: return false
         val changed = if (shade == null) pixels.fill(argb) else pixels.fillShaded(argb, shade)
         if (changed) {
@@ -685,7 +690,7 @@ class SelectTool(
         val h = Homography.translate(o, o).wholePixels()
         releaseLift()
         val m = SelectionMask.polygon(s.loop)
-        val copy = host.liftPixels(m, keepSource = true) ?: run { onSelectionChanged(); return false }
+        val copy = liftPaint(m, keepSource = true) ?: run { onSelectionChanged(); return false }
         copy.setTransform(h)
         if (!copy.commit()) { copy.release(); onSelectionChanged(); return false }
         state.moved(h)
@@ -1103,7 +1108,7 @@ class SelectTool(
                 if (refusePixelMask(s.loop)) state.clear() else {
                     val m = SelectionMask.polygon(s.loop)
                     mask = m
-                    liftedPixels = host.liftPixels(m, keepSource = false)
+                    liftedPixels = liftPaint(m, keepSource = false)
                     host.paintClip = m
                     // A refused lift (nothing there, lines on the same tiles, a locked layer) is said by the host in words (G9).
                 }
@@ -1146,10 +1151,13 @@ class SelectTool(
         liftedPixels?.release(); liftedPixels = null
         val m = mask ?: SelectionMask.polygon(s.loop)
         mask = m
-        liftedPixels = host.liftPixels(m, keepSource = false)
+        liftedPixels = liftPaint(m, keepSource = false)
         host.paintClip = m
         listener?.selectionChanged()
     }
+
+    private fun liftPaint(m: SelectionMask, keepSource: Boolean): LiftedPixels? =
+        if (state.paintOnEveryLayer) host.liftPixelsEverywhere(m, keepSource) else host.liftPixels(m, keepSource)
 
     private fun releaseLift() {
         liftedLines?.release(); liftedLines = null

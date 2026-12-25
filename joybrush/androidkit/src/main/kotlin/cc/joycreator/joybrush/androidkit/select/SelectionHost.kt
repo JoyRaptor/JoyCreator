@@ -109,6 +109,9 @@ interface SelectionHost {
     /** [mask] lifted off the active layer's cel (kept in place when [keepSource], for Duplicate); null = refused. */
     fun liftPixels(mask: SelectionMask, keepSource: Boolean): LiftedPixels?
 
+    /** DAY-8: as [liftPixels], the paint of every layer that can be seen and is not locked, moved together. */
+    fun liftPixelsEverywhere(mask: SelectionMask, keepSource: Boolean): LiftedPixels? = liftPixels(mask, keepSource)
+
     /** DAY-1: the picture (a layer's paint) seen at a point of the page, on the UI thread; null = none there. */
     fun paintAt(docX: Float, docY: Float, done: (cc.joycreator.joybrush.core.select.PaintHit?) -> Unit) = done(null)
 

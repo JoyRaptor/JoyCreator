@@ -117,8 +117,8 @@ class SelectBarView(private val kit: ChromeKit, private val chips: Chips) : Line
                 Chip(JbIcon.TOUCH, null, m.lines && !m.whole, "Every line the loop touches (switches to lines)") { chips.whole(false) },
             )
             seg(
-                Chip(JbIcon.LAYER_ONE, null, m.lines && !m.allLayers, "Lines on this layer") { chips.allLayers(false) },
-                Chip(JbIcon.LAYERS, null, m.lines && m.allLayers, "Lines on every layer (switches to lines)") { chips.allLayers(true) },
+                Chip(JbIcon.LAYER_ONE, null, m.lines && !m.allLayers, if (!m.lines && m.allLayers) "Paint on one layer" else "Lines on this layer") { chips.allLayers(false) },
+                Chip(JbIcon.LAYERS, null, m.allLayers, if (m.lines) "Lines on every layer" else "Every layer: its lines, or its paint when the loop holds no lines") { chips.allLayers(true) },
             )
         } else {
             text(if (m.lines) (if (m.count == 1) "1 line" else "${m.count} lines") else "Paint")

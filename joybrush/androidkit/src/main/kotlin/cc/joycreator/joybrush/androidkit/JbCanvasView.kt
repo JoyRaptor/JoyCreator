@@ -2397,6 +2397,10 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private var redrawn: StrokeLuck? = null
     private var roughStep: cc.joycreator.joybrush.core.paint.UndoLog.Step<Int>? = null   // GL thread
     private var quietHistory = false   // GL thread
+    /** The stroke being started is a held shape's quick line ([ShapeDraft]): the plain round [brush], never a line item. */
+    private var draftStroke = false
+    /** Bench only: the next strokes' chances (grain, belly), so the same stroke can be painted twice. */
+    var benchLuck: Long? = null
 
     private val shapeHold = cc.joycreator.joybrush.androidkit.input.ShapeHold(object : cc.joycreator.joybrush.androidkit.input.ShapeHold.Page {
         override fun later(ms: Long, run: Runnable) { postDelayed(run, ms) }
@@ -2408,6 +2412,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             finishStroke()
             // A watercolour line still drying is in the history only once it has dried.
             onGl { engine.settleWatercolourFade(); roughStep = engine.undo.peekUndo(); if (!engine.takeBackNewest()) roughStep = null }
+        }
+        // On a mask the plain line would paint the mask, which realistic paint never does.
+        override val heavy get() = !editingMask && cc.joycreator.joybrush.androidkit.input.ShapeDraft.heavy(preset)
+        override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) {
+            val own = brush
+            val plain = preset?.let(cc.joycreator.joybrush.androidkit.input.ShapeDraft::of) ?: return draw(samples, drawn)
+            brush = plain; draftStroke = true
+            try { draw(samples, drawn) } finally { brush = own; draftStroke = false }
         }
         override fun draw(samples: List<PenSample>, drawn: () -> Unit) {
             asShape {
@@ -3146,7 +3158,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             val first = out[0]
             val argb = colorArgb ?: brush.argb
             val again = redrawn
-            val now = again?.mediaAt ?: SystemClock.uptimeMillis()
+            val now = again?.mediaAt ?: benchLuck ?: SystemClock.uptimeMillis()
             if (again != null) lastMediaArgb = again.mediaLast else luck?.let { it.mediaAt = now; it.mediaLast = lastMediaArgb }
             val belly = p.media?.let { m ->
                 MediaBelly.colorFor(m.belly, rgbOf(argb), now.toInt(), last = lastMediaArgb?.let(::rgbOf))?.let(::argbOf)
@@ -3289,7 +3301,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         showForPaint()
         if (redrawn == null) onBeforeStroke?.invoke()
         val b = brush
-        var p = preset
+        var p = if (draftStroke) null else preset
         // New whole-stroke contracts need the recorded lift owner. Historical unmarked
         // recipes keep their existing native dispatch; a line section/version alone is not opt-in.
         val modernStamp = p?.let { brush ->
@@ -3318,7 +3330,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             drawing = false; onRefused?.invoke(e.message ?: "The stabilizer settings are unavailable"); return
         }
         // The resolver's dual bake and the dabber/record must share this one contact seed.
-        val contactSeed = watercolourPreviewSeed ?: redrawn?.seed ?: SystemClock.uptimeMillis()
+        val contactSeed = watercolourPreviewSeed ?: redrawn?.seed ?: benchLuck ?: SystemClock.uptimeMillis()
         if (redrawn == null) luck = StrokeLuck(contactSeed, clipDownDoc)
         val contactPngs = try {
             p?.takeIf { cc.joycreator.joybrush.core.brush.BrushAssetPaths.required(it).isNotEmpty() }?.let { brushPngs?.invoke(it) }
@@ -3415,7 +3427,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
             frozeForLiquify = true
         }
         var lineFrozen: FrozenBrushResult? = null
-        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify) {
+        if (!maskStroke && watercolourPreviewSeed == null && !frozeForLiquify && !draftStroke) {
             val holdsItems = lineSnapshot.holdsItemsOnLayer(activeLayer)
             if (editableLines || holdsItems) {
                 if (holdsItems) LineAdmission.slabRefusal(p, tileBoardId != null)?.let { why ->

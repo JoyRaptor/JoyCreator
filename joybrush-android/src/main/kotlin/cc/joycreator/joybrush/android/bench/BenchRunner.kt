@@ -98,6 +98,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val bandBatch: Boolean? = null,
                /** `jb_soak_minutes`: how long the `mediaSoak` case paints. */
                val soakMinutes: Double = 30.0,
+               /** `jb_hunt_cases`: some of `paintHunt`'s cases (PaintHuntBench); empty = all of them. */
+               val huntCases: List<String> = emptyList(),
                /** `jb_steps_at_once`: a blade's steps many at a time (MediaLayerEngine.stepsAtOnce; shipped STEPS_AT_ONCE_SHIPPED). */
                val stepsAtOnce: Boolean? = null,
                /** `jb_hair_at_once`: a hair brush's steps in compute (MediaLayerEngine.hairStepsAtOnce; shipped HAIR_AT_ONCE_SHIPPED). */
@@ -403,6 +405,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
         }
         if ("longScrub" in spec.cases) { LongScrubBench(canvas, clips, onDone).start(); return }
         if ("brdOnion" in spec.cases) { BrdOnionBench(canvas, clips, spec.holdMs, onDone).start(); return }
+        if ("paintHunt" in spec.cases) { PaintHuntBench(canvas, spec, onDone).start(); return }
         if ("matrix" in spec.cases) { MatrixBench(canvas, spec, onDone).start(); return }
         if ("select" in spec.cases) {
             selectBench = SelectBench(canvas, spec.selectRunId, onDone).also { it.start() }
@@ -1936,6 +1939,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 copyTwo = if (intent.hasExtra("jb_copy_two")) intent.getBooleanExtra("jb_copy_two", true) else null,
                 bandBatch = if (intent.hasExtra("jb_band_batch")) intent.getBooleanExtra("jb_band_batch", true) else null,
                 soakMinutes = intent.getFloatExtra("jb_soak_minutes", 30f).toDouble(),
+                huntCases = list(intent.getStringExtra("jb_hunt_cases")),
                 bladeWide = if (intent.hasExtra("jb_blade_wide")) intent.getBooleanExtra("jb_blade_wide", true) else null,
                 hairAtOnce = if (intent.hasExtra("jb_hair_at_once")) intent.getBooleanExtra("jb_hair_at_once", true) else null,
                 stepsAtOnce = if (intent.hasExtra("jb_steps_at_once")) intent.getBooleanExtra("jb_steps_at_once", true) else null,

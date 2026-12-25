@@ -1135,7 +1135,9 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 }
             }
             override fun onSizeChanged(w: Int, h: Int, oldW: Int, oldH: Int) { hint.layout(0, 0, w, h) }
-            override fun onDraw(canvas: Canvas) { val a = start ?: run { hint.draw(canvas); return }; val b = end ?: a
+            /** Under the empty page's own "Draw, or start from a photo", which stands in the middle. */
+            private fun drawHint(canvas: Canvas) { canvas.save(); canvas.translate(0f, 48 * resources.displayMetrics.density); hint.draw(canvas); canvas.restore() }
+            override fun onDraw(canvas: Canvas) { val a = start ?: run { drawHint(canvas); return }; val b = end ?: a
                 val t = host.transform(); val p = t.screenToDoc(a.first,a.second); val q = t.screenToDoc(b.first,b.second)
                 val path = Path(); listOf(p.first to p.second,q.first to p.second,q.first to q.second,p.first to q.second).forEachIndexed { n, point ->
                     val s = t.docToScreen(point.first,point.second); if (n == 0) path.moveTo(s.first,s.second) else path.lineTo(s.first,s.second)

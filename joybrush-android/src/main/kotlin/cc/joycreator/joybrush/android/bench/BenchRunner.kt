@@ -51,7 +51,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
     private val onDone: () -> Unit = {
         if (spec.atlas != null) canvas.mediaAtlasEnabled = atlasBefore
         cc.joycreator.joybrush.core.media.PasteSpacing.fixed = null
-        cc.joycreator.joybrush.core.media.DryHop.share = cc.joycreator.joybrush.core.media.DryHop.SHARE
+        cc.joycreator.joybrush.core.media.DryThin.share = cc.joycreator.joybrush.core.media.DryThin.SHARE
         cc.joycreator.joybrush.core.media.PasteHeap.every = cc.joycreator.joybrush.core.media.PasteHeap.EVERY
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = 8
         cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.stepsAtOnce = cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.STEPS_AT_ONCE_SHIPPED
@@ -246,8 +246,8 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                val frameLog: Boolean = false,
                /** `jb_lift_old`: a line is checked at the pen's lift by laying all its dabs once more, as until 2026-12-25 (L6-c). */
                val liftOld: Boolean = false,
-               /** `jb_dry_hop`: how far apart a wide pencil's marks lie, as a share of its width (0: the old 2.5 px; MED-e). */
-               val dryHop: Double? = null,
+               /** `jb_dry_thin`: a wide pencil's marks waiting for one frame, laid together up to this share of its width (0: every one, as before; MED-e). */
+               val dryThin: Double? = null,
                /** `jb_wc_break_reopen` (debug builds only, like every bench extra): `wcReopenProbe` drops the line records from the reopened file on purpose; the probe must then FAIL (break-test rule). */
                val wcBreakReopen: Boolean = false,
                /** Debug-only resolved nominal stamp size; null retains the actual recipe. */
@@ -329,7 +329,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
             shipped.copy(dt = shipped.dt * shipped.substeps / n, substeps = n)
         }
         spec.atlas?.let { canvas.mediaAtlasEnabled = it; Log.i(TAG, "media atlas: $it") }
-        spec.dryHop?.let { cc.joycreator.joybrush.core.media.DryHop.share = it; Log.i(TAG, "pencil marks apart: $it of the width") }
+        spec.dryThin?.let { cc.joycreator.joybrush.core.media.DryThin.share = it; Log.i(TAG, "pencil marks together: $it of the width") }
         spec.pasteSpacing?.let { cc.joycreator.joybrush.core.media.PasteSpacing.fixed = it; Log.i(TAG, "paste spacing: $it") }
         spec.pasteHeapEvery?.let { cc.joycreator.joybrush.core.media.PasteHeap.every = it; Log.i(TAG, "paste heap every: $it") }
         spec.pasteBands?.let { cc.joycreator.joybrush.androidkit.gl.media.MediaLayerEngine.pasteBands = it; Log.i(TAG, "paste bands: $it") }
@@ -2025,7 +2025,7 @@ class BenchRunner(private val canvas: JbCanvasView, private val spec: Spec,
                 stampCheck = intent.getBooleanExtra("jb_stamp_check", false),
                 frameLog = intent.getBooleanExtra("jb_frame_log", false),
                 liftOld = intent.getBooleanExtra("jb_lift_old", false),
-                dryHop = intent.getStringExtra("jb_dry_hop")?.toDoubleOrNull(),
+                dryThin = intent.getStringExtra("jb_dry_thin")?.toDoubleOrNull(),
                 wcBreakReopen = intent.getBooleanExtra("jb_wc_break_reopen", false),
                 mediaBudgetMb = intent.getIntExtra("jb_media_budget_mb", -1).takeIf { it > 0 },
                 dropDry = if (intent.hasExtra("jb_drop_dry")) intent.getBooleanExtra("jb_drop_dry", true) else null,

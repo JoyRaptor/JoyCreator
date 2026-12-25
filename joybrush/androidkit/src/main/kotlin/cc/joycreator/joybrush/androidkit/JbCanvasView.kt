@@ -1072,7 +1072,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     private fun boardsChanged(doc: JbDocument) {
         // The page's own board deleted (another Image board left): the page is that one now, or nothing could crop it.
         val page = doc.boards.firstOrNull { it.id == pageBoardId }
-            ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.IMAGE }?.also { pageBoardId = it.id }
+            ?: doc.boards.firstOrNull { it.kind == cc.joycreator.joybrush.core.doc.BoardKind.CANVAS }?.also { pageBoardId = it.id }
         page?.rect?.let { pageX = it.x; pageY = it.y; pageW = it.w; pageH = it.h }
         onBoardsChanged?.invoke(doc)
     }
@@ -4962,7 +4962,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 order.addAll(made.contents.tiles.keys); order.addAll(made.contents.mediaTiles.keys)
                 val source=cc.joycreator.joybrush.androidkit.io.BatchedTileSource(order,sizes,held,streamBatchBytes,
                     post={ work -> onGl(allowLost=true){ work() } },
-                    read={ k -> ice.take(index.getValue(k)).takeIf { engine.graphicsAnswers() || run { graphicsWentAway(); false } } },
+                    read={ k -> ice.take(index.getValue(k)).also { if (!engine.graphicsAnswers()) { graphicsWentAway(); error("the graphics chip stopped answering") } } },
                     drop={ ice.dropAll() },
                     alive={ !closing && !viewPaused && !surfaceGone })
                 lastSparseReport="${prints.size} tiles asked, $readBack read back now, $frozenCount frozen for a streamed save in ${android.os.SystemClock.elapsedRealtime()-freezeBegan} ms, " +

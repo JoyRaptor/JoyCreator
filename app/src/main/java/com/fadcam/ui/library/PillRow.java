@@ -22,7 +22,9 @@ public final class PillRow extends LinearLayout {
     /** The button grows with its words; {@code minHeightDp} is its usual height. */
     public void add(@NonNull TextView pill, int minHeightDp) {
         pill.setMinHeight(LibraryViews.dp(getContext(), minHeightDp));
-        addView(pill, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        lp.setMarginStart(gap);
+        addView(pill, lp);
     }
 
     @Override
@@ -38,7 +40,6 @@ public final class PillRow extends LinearLayout {
         setOrientation(fits ? HORIZONTAL : VERTICAL);
         for (int i = 0; i < getChildCount(); i++) {
             LayoutParams lp = (LayoutParams) getChildAt(i).getLayoutParams();
-            lp.setMarginStart(gap);
             lp.topMargin = fits || i == 0 ? 0 : gap;
         }
         super.onMeasure(w, h);

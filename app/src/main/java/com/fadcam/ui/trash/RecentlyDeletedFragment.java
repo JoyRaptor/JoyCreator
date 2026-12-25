@@ -116,6 +116,11 @@ public class RecentlyDeletedFragment extends BaseFragment {
         grid.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         grid.setAdapter(adapter);
 
+        final int floor = grid.getPaddingBottom();
+        v.findViewById(R.id.trash2_dock).addOnLayoutChangeListener((d, l, t, r, b, ol, ot, or, ob) -> {   // the last row clears a taller dock
+            int want = Math.max(floor, b - t);
+            if (want != grid.getPaddingBottom()) grid.post(() -> grid.setPadding(grid.getPaddingLeft(), grid.getPaddingTop(), grid.getPaddingRight(), want));
+        });
         dock = new TrashDock(v.findViewById(R.id.trash2_dock), new TrashDock.Listener() {
             @Override public void onKind(@Nullable TrashKind k) { chooseKind(k); }
             @Override public void onOptions() { options(); }

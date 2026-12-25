@@ -45,6 +45,7 @@ public class AboutLibrariesTest {
         PROOF.put("soxr", new String[]{"libswresample.so", "soxr_create"});
         PROOF.put("OpenSSL", new String[]{"libavformat.so", "OpenSSL Default Provider"});
         PROOF.put("libiconv", new String[]{"libavformat.so", "UCS-2-INTERNAL"});
+        PROOF.put("libc++", new String[]{"libc++_shared.so", "NSt6__ndk1"});
         PROOF.put("cpu_features", new String[]{"libffmpegkit_abidetect.so", "GetAarch64FeaturesEnumValue"});
     }
 
@@ -77,12 +78,17 @@ public class AboutLibrariesTest {
                         && text.trim().equals("zimg is under the WTFPL, version 2. Its project: https://github.com/sekrit-twc/zimg"));
                 String own = new String(kit.get("license_zimg.txt"), StandardCharsets.UTF_8);
                 check("the kit's file for it holds no other notice", own.split("Copyright", -1).length == 2 && own.contains("Sam Hocevar") && own.length() < 500);
+            } else if (lib.equals("libc++")) {               // the kit has no text for it: the NDK's, the Apache part by pointing to it
+                check("libc++ has LLVM's exception and points to the Apache text", text != null && text.contains("above, under OpenSSL")
+                        && text.contains("LLVM Exceptions to the Apache 2.0 License") && text.contains("Sections 4(a), 4(b) and 4(d)")
+                        && text.contains("The libc++ library is dual licensed"));
+                check("which is there, whole", texts.get("OpenSSL").contains("TERMS AND CONDITIONS FOR USE") && texts.get("OpenSSL").contains("END OF TERMS AND CONDITIONS"));
             } else {
                 check(lib + " has a licence text", text != null && text.trim().length() > 200);
             }
             String[] proof = PROOF.get(lib);
             check(lib + " shows in the kit's code", proof != null && new String(kit.get(proof[0]), StandardCharsets.ISO_8859_1).contains(proof[1]));
-            if (!lib.equals(NO_TEXT)) check(lib + "'s text is one of the kit's own", text != null && kit.entrySet().stream().anyMatch(e -> e.getKey().startsWith("license")
+            if (!lib.equals(NO_TEXT) && !lib.equals("libc++")) check(lib + "'s text is one of the kit's own", text != null && kit.entrySet().stream().anyMatch(e -> e.getKey().startsWith("license")
                     && even(new String(e.getValue(), StandardCharsets.UTF_8)).equals(even(text))));
         }
         for (String lib : texts.keySet()) check("the text of " + lib + " belongs to one that is named", named.contains(lib));
@@ -104,9 +110,9 @@ public class AboutLibrariesTest {
     /** The libraries in the sentence: what stands in it as a name of its own. */
     static List<String> names(String said) {
         List<String> out = new ArrayList<>();
-        for (Matcher m = Pattern.compile("[A-Za-z][A-Za-z0-9_]*").matcher(said); m.find(); ) {
+        for (Matcher m = Pattern.compile("[A-Za-z][A-Za-z0-9_]*\\+*").matcher(said); m.find(); ) {
             String w = m.group();
-            boolean name = PROOF.containsKey(w) || w.startsWith("lib") || w.matches("x26\\d|[a-z]+_[a-z]+") || w.matches("(?!GNU)[A-Z]{3,}|[A-Z]+[a-z]+[A-Z]\\w*");
+            boolean name = PROOF.containsKey(w) || w.startsWith("lib") || w.matches("x26\\d|[a-z]+_[a-z]+") || w.matches("(?!GNU|LLVM)[A-Z]{3,}|[A-Z]+[a-z]+[A-Z]\\w*");
             if (name && !out.contains(w)) out.add(w);
         }
         return out;
@@ -124,7 +130,7 @@ public class AboutLibrariesTest {
         }
         for (int i = 0; i < at.size(); i++) {
             String text = notice.substring(at.get(i)[1], i + 1 < at.size() ? at.get(i + 1)[0] : notice.length());
-            for (String n : who.get(i).split(", | and ")) out.put(n.replace(" 6.0", ""), text);
+            for (String n : who.get(i).split(", | and ")) out.put(n.replace(" 6.0", "").replace("LLVM ", ""), text);
         }
         return out;
     }

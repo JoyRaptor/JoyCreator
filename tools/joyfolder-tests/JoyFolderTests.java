@@ -66,6 +66,7 @@ public final class JoyFolderTests {
         run("trash: a full phone, then the app closed: still knows the folder (LIB-MESS)", JoyFolderTests::trashFullDiskThenClosed);
         run("trash: the first thing ever trashed, on a full phone (LIB-MESS)", JoyFolderTests::trashFirstOnFullDisk);
         run("names: put back, moved and undone under the very same name, however long or odd (LIB-HUNT)", JoyFolderTests::exactNames);
+        run("undo: of a rename or a Trash touches only its own file, whatever was done since", JoyFolderTests::undoOnlyItsOwn);
         run("names: a name made only of signs keeps its ending; the same name typed untidily is no change (LIB-HUNT)", JoyFolderTests::namesOfSigns);
         run("trash: put back when its folder is gone, or something else has the folder's name (LIB-HUNT)", JoyFolderTests::restoreFolderGone);
         run("trash: a put back that stops half way leaves it in Trash under its own entry (LIB-HUNT)", JoyFolderTests::restoreHalfWay);
@@ -1034,6 +1035,35 @@ public final class JoyFolderTests {
         eq(0, jf.trashed().size());
     }
 
+    /** The Library's Undo waits 8 seconds on the screen: pressed after something newer, it takes back its own change and no other. */
+    static void undoOnlyItsOwn() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        for (String n : new String[] {"a", "b", "c"}) write(fs, "Clips/" + n + ".mp4", n);
+        // a renamed, then b: the Undo of a leaves b with its new name
+        String a = jf.renameFile("Clips/a.mp4", "first"), b = jf.renameFile("Clips/b.mp4", "newer");
+        eq("Clips/a.mp4", jf.renameBack(a, "a.mp4"));
+        eq("a", read(fs, "Clips/a.mp4"));
+        check((fs.stat(b) != null) && read(fs, b).equals("b") && !(fs.stat("Clips/b.mp4") != null), "the newer rename of another file stays");
+        // a renamed twice: the first Undo finds no file by that name, and does nothing
+        a = jf.renameFile("Clips/a.mp4", "one");
+        String again = jf.renameFile(a, "two"), back;
+        try { back = jf.renameBack(a, "a.mp4"); } catch (IOException e) { back = null; }
+        eq(null, back);
+        check((fs.stat(again) != null) && read(fs, again).equals("a") && !(fs.stat("Clips/a.mp4") != null), "the second name stays, the first one is not back");
+        eq("Clips/one.mp4", jf.renameBack(again, "one.mp4"));   // its own Undo goes one step back
+        // one put in Trash, then another: the Undo of the first leaves the second there
+        String t1 = jf.trash("Clips/one.mp4", T), t2 = jf.trash("Clips/c.mp4", T + 1000);
+        JoyFolder.Many m = jf.restoreMany(java.util.Arrays.asList(t1));
+        eq(1, m.done.size());
+        eq("a", read(fs, "Clips/one.mp4"));
+        eq(java.util.Arrays.asList(t2), jf.trashed());
+        check(!(fs.stat("Clips/c.mp4") != null) && (fs.stat(b) != null), "the newer Trash and the newer rename stay");
+        // pressed again: gone from Trash by now, and nothing else moves
+        m = jf.restoreMany(java.util.Arrays.asList(t1));
+        check(m.done.isEmpty() && m.gone.equals(java.util.Arrays.asList(t1)) && read(fs, "Clips/one.mp4").equals("a"), "a second press changes nothing");
+        eq(java.util.Arrays.asList(t2), jf.trashed());
+    }
     static void trashList() throws IOException {
         FileJoyFs fs = tempFs();
         JoyFolder jf = JoyFolder.open(fs);

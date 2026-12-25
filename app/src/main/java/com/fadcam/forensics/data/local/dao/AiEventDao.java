@@ -8,6 +8,7 @@ import androidx.room.Update;
 
 import com.fadcam.forensics.data.local.entity.AiEventEntity;
 import com.fadcam.forensics.data.local.model.AiEventWithMedia;
+import com.fadcam.forensics.data.local.model.SeenAt;
 
 import java.util.List;
 
@@ -55,14 +56,10 @@ public interface AiEventDao {
             int limitCount
     );
 
-    @Query("SELECT COUNT(*) FROM ai_event WHERE detected_at_epoch_ms >= :sinceEpochMs")
-    int countSince(long sinceEpochMs);
-
-    @Query("SELECT COUNT(*) FROM ai_event WHERE event_type = :eventType AND detected_at_epoch_ms >= :sinceEpochMs")
-    int countByTypeSince(String eventType, long sinceEpochMs);
-
-    @Query("SELECT * FROM ai_event WHERE detected_at_epoch_ms >= :sinceEpochMs ORDER BY detected_at_epoch_ms DESC LIMIT :limitCount")
-    List<AiEventEntity> getRecentForHeatmap(long sinceEpochMs, int limitCount);
+    /** Every moment since then, newest first, as the activity summary counts it. */
+    @Query("SELECT event_uid AS uid, event_type AS type, detected_at_epoch_ms AS at, MAX(confidence, peak_confidence) AS sure, bbox_norm AS box "
+            + "FROM ai_event WHERE detected_at_epoch_ms >= :sinceEpochMs ORDER BY detected_at_epoch_ms DESC")
+    List<SeenAt> seenSince(long sinceEpochMs);
 
     @Query("SELECT class_name FROM ai_event " +
             "WHERE detected_at_epoch_ms >= :sinceEpochMs " +

@@ -19,7 +19,6 @@ RIGHT = {
     "WatermarkSettingsFragment.java": 2,                                                           # how that will look
     "ShortcutsSettingsFragment.java": 2,                            # the widget's own setting
     "PhotoStorageHelper.java": 1, "Stamp.java": 1, "LegacyFolderMove.java": 2,        # burnt in; a file's own stamp
-    "ForensicsInsightsFragment.java": 2,                 # owed: old FadCam screens
 }
 PATTERN = re.compile(r'SimpleDateFormat\(\s*"([^"]*[hH]:mm[^"]*)"')
 

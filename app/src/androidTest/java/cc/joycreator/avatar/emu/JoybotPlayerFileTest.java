@@ -110,7 +110,7 @@ public class JoybotPlayerFileTest extends JoybotRoomChecks {
             for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n);
         }
         folder().writeAtomic(FILM, o.toByteArray());
-        folder().fs.mkdirs("Holidays");
+        folder().writeAtomic("Holidays/TEST list.txt", "sun cream".getBytes("UTF-8"));   // (the Move sheet lists the folders that hold something)
         folderDone();
         folder().index.scan(folder().fs);
         folderDone();

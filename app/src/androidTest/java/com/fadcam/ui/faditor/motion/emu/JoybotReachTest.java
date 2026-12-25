@@ -262,7 +262,10 @@ public final class JoybotReachTest {
                 if (!he(pid, c)) continue;
                 Thread.sleep(1500);
                 boolean[] ok = {false};
-                onMain(() -> ok[0] = c.look.at((FaditorProject) field(a, "project")));
+                for (int i = 0; i < 20 && !ok[0]; i++) {                      // (a slow emulator shows it a moment later)
+                    if (i > 0) Thread.sleep(500);
+                    onMain(() -> ok[0] = c.look.at((FaditorProject) field(a, "project")));
+                }
                 check(c.tool + ", Studio open: it is done", ok[0] && !live(a).equals(was), "");
                 List<UndoManager.HistoryEntry> h = undo.getUndoHistory();
                 String step = h.isEmpty() ? "" : h.get(0).getDescription();

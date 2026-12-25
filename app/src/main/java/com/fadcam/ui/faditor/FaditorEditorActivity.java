@@ -20121,7 +20121,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         java.util.List<String> out = new java.util.ArrayList<>();
         if (project == null) return out;
         for (int i = 0; i < project.getTimeline().getClipCount(); i++) {
-            out.add(project.getTimeline().getClip(i).getId());
+            Clip c = project.getTimeline().getClip(i);
+            out.add(c.getId() + " " + c.getSourceUri());   // a full-screen card keeps its id when its page is changed
         }
         return out;
     }

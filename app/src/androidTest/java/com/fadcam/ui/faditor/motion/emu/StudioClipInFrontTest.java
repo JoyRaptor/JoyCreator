@@ -178,6 +178,29 @@ public final class StudioClipInFrontTest {
         });
         check("once it is made, the player has the card's own film", got[0].equals(got[1]), got[1] + ", not " + got[0]);
         stays("with its film", 0, GREEN);
+        if (Build.SUPPORTED_ABIS[0].startsWith("arm")) return;
+        // Its page changed, and Undo before the new film is made: the player has the first film again.
+        onMain(() -> {
+            Clip card = p(a).getTimeline().getClip(0);
+            String old = com.fadcam.ui.faditor.slides.SlideHtmlReader.read(new File(Uri.parse(card.getGeneratedSource().htmlUri).getPath()));
+            invoke(a, "applySlideCodeEdit", new Class<?>[]{Clip.class, String.class, String.class, boolean.class}, card, old, old.replace("HELLO", "OTHER"), true);
+        });
+        Thread.sleep(2500);
+        onMain(() -> { got[1] = inPlayer(); });
+        check("a changed page has no film yet, and the player waits", !got[0].equals(got[1]), "" + got[1]);
+        undo("performUndo");
+        onMain(() -> { got[1] = inPlayer(); });
+        check("Undo of its page: the player has the first film", got[0].equals(got[1]), got[1] + ", not " + got[0]);
+    }
+
+    /** What the player holds in the place of the first clip. */
+    private String inPlayer() {
+        Clip first = p(a).getTimeline().getClip(0);
+        androidx.media3.common.Player at = ((androidx.media3.ui.PlayerView) field(a, "playerView")).getPlayer();
+        for (int i = 0; at != null && i < at.getMediaItemCount(); i++) {
+            if (first.getId().equals(at.getMediaItemAt(i).mediaId)) return String.valueOf(at.getMediaItemAt(i).localConfiguration.uri);
+        }
+        return null;
     }
 
     private static FaditorProject p(FaditorEditorActivity a) { return (FaditorProject) field(a, "project"); }

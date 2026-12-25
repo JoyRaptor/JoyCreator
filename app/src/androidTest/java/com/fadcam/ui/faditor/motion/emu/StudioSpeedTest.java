@@ -158,6 +158,41 @@ public final class StudioSpeedTest {
         there("left with the sheet open", before);
     }
 
+    /** A clip made shorter brings the title and the sound after it onto longer ones that stayed: each gets its own lane. */
+    @Test public void whatMeetsGetsALane() throws Exception {
+        name = "meet";
+        FaditorProject p = StudioMessyFilmTest.film(false, false);
+        Timeline tl = p.getTimeline();
+        long cut = tl.getClipStartMs(SLOWED + 1);
+        for (int i = 0; i < 2; i++) {
+            TextOverlayItem x = new TextOverlayItem(i == 0 ? "LONG" : "AFTER", 0xFFFFFFFF, 0.5f, 0.5f, 0.07f, 0f);
+            x.setTimeRange(i == 0 ? cut - 1500 : cut + 100, i == 0 ? cut + 100 : cut + 1200);
+            x.setLayerId("meet");
+            tl.addTextOverlay(x);
+            tl.attachOverlayToHostUnderStart(x);
+            AudioClip s = new AudioClip(tl.getAudioClips().get(0).getSourceUri(), 1600);
+            s.setOffsetMs(x.getStartMs());
+            s.setLayerId("audio-meet");
+            tl.addAudioClip(s, false);
+        }
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            Thread.sleep(1000);
+            apart("before");
+            String id = timeline(a).getClip(SLOWED).getId();
+            Map<String, String> before = state();
+            int steps = undos();
+            long film = timeline(a).getVideoTrackDurationMs();
+            onMain(() -> StudioMessyFilmTest.hand(a).trim(id, false, -1, (ms, others, along) -> { }));
+            Thread.sleep(1500);
+            check("shorter", timeline(a).getVideoTrackDurationMs() < film - 200, film + " to " + timeline(a).getVideoTrackDurationMs());
+            same("trimmed: one step", 1, undos() - steps);
+            apart("trimmed");
+            there("trimmed", before);
+        }
+        assertTrue(name + ": " + wrong, wrong.isEmpty());
+    }
+
     /** A screen recording and its webcam, linked: they stay the same length whichever of the two is sped. */
     @Test public void aLinkedPair() throws Exception {
         name = "pair";

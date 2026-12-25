@@ -28,6 +28,7 @@
     <string name="avatar_save">Save</string>
     <string name="avatar_close">Close</string>
     <string name="avatar_saved">Saved in your Joy Creator folder.</string>
+    <string name="avatar_cannot_save_full">Your phone is full, so it could not be saved. Nothing was lost; it is still on the stage. Make some room and it is saved by itself.</string>
     <string name="avatar_cannot_save">Couldn\'t save just now. Nothing was lost; it is still on the stage.</string>
     <string name="avatar_hover_menu">Menu: your characters, open, save</string>
     <string name="avatar_hover_open">Open a character from a file</string>
@@ -842,6 +843,8 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <!-- a save that did not work by itself: %1$s is the character or the scene -->
     <string name="avatar_not_saved_yet">“%1$s” could not be saved just now. It is tried again by itself while this room is open.</string>
     <string name="avatar_not_saved_left">The last changes to “%1$s” could not be saved. Open the Avatar room again and they are tried once more.</string>
+    <string name="avatar_not_saved_full">Your phone is full, so “%1$s” could not be saved. Make some room and it is saved by itself while this room is open.</string>
+    <string name="avatar_not_saved_full_left">Your phone is full, so the last changes to “%1$s” are not saved yet. Make some room, then open the Avatar room again before you close the app.</string>
     <string name="avatar_not_saved_folder">“%1$s” is not saved yet. Choose your Joy Creator folder first.</string>
     <!-- a permission said no to -->
     <string name="avatar_no_camera">Joy Creator may not use the camera, so your face cannot move the character.</string>

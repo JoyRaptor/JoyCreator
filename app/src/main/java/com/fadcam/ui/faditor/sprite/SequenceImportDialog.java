@@ -113,7 +113,7 @@ public final class SequenceImportDialog {
 
         fpsField.addTextChangedListener(new Simple(() -> {
             if (syncing[0]) return;
-            float v = parseFloat(fpsField.getText().toString());
+            float v = typed(fpsField.getText().toString());
             if (Float.isNaN(v) || v <= 0f) return;
             fps[0] = SequenceTiming.clampFps(v);
             syncing[0] = true;
@@ -228,9 +228,9 @@ public final class SequenceImportDialog {
         return s;
     }
 
-    private static float parseFloat(@Nullable String s) {
+    private static float typed(@Nullable String s) {
         try {
-            return Float.parseFloat(s == null ? "" : s.trim().replace(',', '.'));
+            return (float) com.fadcam.ui.faditor.util.TypedNumber.parse(s);
         } catch (Exception e) {
             return Float.NaN;
         }

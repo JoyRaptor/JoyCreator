@@ -480,9 +480,9 @@ public final class MarksDrawer {
                 R.string.timeline_marks_name_hint);
         form.addView(name, new LinearLayout.LayoutParams(-1, dp(48)));
         int number = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
-        EditText start = input(seconds(inMs), number, R.string.timeline_marks_in_ms);
+        EditText start = input(com.fadcam.ui.faditor.util.TypedNumber.shown(seconds(inMs)), number, R.string.timeline_marks_in_ms);
         form.addView(start, new LinearLayout.LayoutParams(-1, dp(44)));
-        EditText end = input(region ? seconds(outMs) : "", number, R.string.timeline_marks_out_ms);
+        EditText end = input(region ? com.fadcam.ui.faditor.util.TypedNumber.shown(seconds(outMs)) : "", number, R.string.timeline_marks_out_ms);
         Type.mono(start, Type.REGULAR);
         Type.mono(end, Type.REGULAR);
         end.setVisibility(region ? View.VISIBLE : View.GONE);
@@ -703,7 +703,7 @@ public final class MarksDrawer {
     }
 
     private static long millis(String value) {
-        double n = Double.parseDouble(value.trim());
+        double n = com.fadcam.ui.faditor.util.TypedNumber.parse(value);
         if (n < 0) throw new NumberFormatException();
         return Math.round(n * 1000.0);
     }

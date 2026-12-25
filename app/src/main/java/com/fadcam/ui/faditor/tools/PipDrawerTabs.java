@@ -637,7 +637,7 @@ public final class PipDrawerTabs {
                     | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                     | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
         }
-        input.setText(isRotation ? trimNumber(cur) : trimNumber(inUnits ? cur * sc + off : cur));
+        input.setText(com.fadcam.ui.faditor.util.TypedNumber.shown(trimNumber(inUnits && !isRotation ? cur * sc + off : cur)));
         input.setSelectAllOnFocus(true);
         if (isRotation) {
             input.setHint(R.string.lane_a_rotation_hint);
@@ -689,23 +689,7 @@ public final class PipDrawerTabs {
      */
     @Nullable
     private static Float leadingNumber(@NonNull String s) {
-        int i = 0, n = s.length();
-        while (i < n && (Character.isWhitespace(s.charAt(i)))) i++;
-        int start = i;
-        if (i < n && (s.charAt(i) == '-' || s.charAt(i) == '+')) i++;
-        boolean digits = false, dot = false;
-        while (i < n) {
-            char c = s.charAt(i);
-            if (c >= '0' && c <= '9') { digits = true; i++; }
-            else if (c == '.' && !dot) { dot = true; i++; }
-            else break;
-        }
-        if (!digits) return null;
-        try {
-            return Float.parseFloat(s.substring(start, i));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return com.fadcam.ui.faditor.util.TypedNumber.leading(s);
     }
 
     /** "400" not "400.0"; keeps two decimals only when they carry information. */
@@ -1503,7 +1487,7 @@ public final class PipDrawerTabs {
                 .setView(input)
                 .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                     try {
-                        float v = Float.parseFloat(input.getText().toString().trim());
+                        float v = (float) com.fadcam.ui.faditor.util.TypedNumber.parse(input.getText().toString());
                         dial.setDegrees(v);
                         value.setText(String.valueOf(Math.round(v)));
                         onChange.accept(v);

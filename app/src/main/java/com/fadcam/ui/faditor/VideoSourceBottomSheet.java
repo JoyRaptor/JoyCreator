@@ -537,7 +537,7 @@ public class VideoSourceBottomSheet extends BottomSheetDialogFragment {
 
         emptyState.setVisibility(View.GONE);
         Typeface materialIcons = ResourcesCompat.getFont(requireContext(), R.font.materialicons);
-        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, h:mm a", Locale.getDefault());
+        SimpleDateFormat dateFormat = com.fadcam.ui.ClockWords.dayAndTime(requireContext(), "MMMd");
 
         for (RecordingItem item : items) {
             View row = createRecordingRow(item, materialIcons, dateFormat);

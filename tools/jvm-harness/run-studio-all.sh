@@ -101,6 +101,7 @@ STUDIO_SUITES="$STUDIO_SUITES quickedit" # PTK-1: the player toolkit (names, rec
 STUDIO_SUITES="$STUDIO_SUITES recipeedit" # PTK-r: quick edits as a recipe; one cached render per source under a budget; exports refused when space is low (own line)
 STUDIO_SUITES="$STUDIO_SUITES libraryshelf" # LIB-x2: a new export shows in the Library at once and never vanishes and comes back; the old two-pass paint is the control (own line)
 STUDIO_SUITES="$STUDIO_SUITES playintent" # STU-8 B-1: a pause tap while play is still starting pauses; no restart after the user's pause
+STUDIO_SUITES="$STUDIO_SUITES typednumber" # ACC-1: a number box takes "0,5" as it takes "0.5" (own line)
 STUDIO_SUITES="$STUDIO_SUITES tapelabel" # STU-8s: a tape shows the object's own name, cut with an ellipsis to fit (own line)
 STUDIO_SUITES="$STUDIO_SUITES pausedframe" # STU-8c: a paused film rests on the frame on screen; picture, exact seek and one-frame export are one frame (own line)
 STUDIO_SUITES="$STUDIO_SUITES scrubseek" # STU-8c: a slow or resting finger gets the exact frame while it scrubs, one exact seek at a time; the last position is always exact (own line)

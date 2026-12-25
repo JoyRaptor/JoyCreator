@@ -611,7 +611,7 @@ public class FaditorMiniFragment extends BaseFragment {
 
         // Show all projects
         Typeface materialIcons = ResourcesCompat.getFont(requireContext(), R.font.materialicons);
-        SimpleDateFormat dateFormat = new SimpleDateFormat("MMM d, h:mm a", Locale.getDefault());
+        SimpleDateFormat dateFormat = com.fadcam.ui.ClockWords.dayAndTime(requireContext(), "MMMd");
 
         for (int i = 0; i < currentProjects.size(); i++) {
             ProjectStorage.ProjectSummary summary = currentProjects.get(i);

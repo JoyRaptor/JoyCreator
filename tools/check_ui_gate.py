@@ -29,6 +29,7 @@ CHECKS = [
     ("hard-coded English", "check_hardcoded_english.py"),
     ("translation files", "check_strings.py"),
     ("the translation check itself", "test_check_strings.py"),
+    ("times follow the phone's clock", "check_clock_times.py"),
     ("plain error words", "check_plain_errors.py"),
     ("undo steps", "check_undo_steps.py"),
     ("part previews", "check_part_previews.py"),

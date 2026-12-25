@@ -20,10 +20,10 @@ object EarlierVersions {
     fun any(drawing: File): Boolean = DrawingHistory.list(DrawingVersions.directory(drawing)).isNotEmpty() ||
         DrawingHistory.list(File(drawing.parentFile, "recent")).isNotEmpty()
 
-    /** "Today, 3:12 PM", "Yesterday, 9:05 AM", "Dec 3, 9:05 AM". */
+    /** "Today, 3:12 PM", "Yesterday, 9:05 AM", "Dec 3, 9:05 AM" (or 15:12, as the phone's clock goes). */
     fun words(time: Long, now: Long = System.currentTimeMillis()): String {
         val day = DateUtils.getRelativeTimeSpanString(time, now, DateUtils.DAY_IN_MILLIS, DateUtils.FORMAT_ABBREV_MONTH)
-        val clock = java.text.SimpleDateFormat("h:mm a", java.util.Locale.getDefault()).format(java.util.Date(time))
+        val clock = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(time))
         return "$day, $clock"
     }
 

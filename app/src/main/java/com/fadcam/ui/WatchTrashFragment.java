@@ -294,7 +294,7 @@ public class WatchTrashFragment extends Fragment {
     private class WatchTrashAdapter extends RecyclerView.Adapter<WatchTrashAdapter.VH> {
 
         private final SimpleDateFormat dateFormat =
-                new SimpleDateFormat("MMM d, HH:mm", Locale.getDefault());
+                ClockWords.dayAndTime(requireContext(), "MMMd");
 
         class VH extends RecyclerView.ViewHolder {
             final ImageView ivThumb;

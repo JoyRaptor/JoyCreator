@@ -135,7 +135,7 @@ public class KeyframeSet {
         while (i < n) {
             char c = t.charAt(i);
             if (c >= '0' && c <= '9') { digits = true; i++; }
-            else if (c == '.' && !dot) { dot = true; i++; }
+            else if ((c == '.' || c == ',') && !dot) { dot = true; i++; }   // "1,5x" on a German phone
             else return null;
         }
         if (!digits) return null;                  // "+", ".", "-"

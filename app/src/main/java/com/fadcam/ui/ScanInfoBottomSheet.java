@@ -159,7 +159,7 @@ public class ScanInfoBottomSheet extends BottomSheetDialogFragment {
         if (timestamp.isEmpty()) return "";
         try {
             Date d = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).parse(timestamp);
-            String abs = new SimpleDateFormat("MMM dd, yyyy  hh:mm:ss a", Locale.US).format(d);
+            String abs = ClockWords.dayAndTime(requireContext(), "MMMdy").format(d);
             String rel = getRelativeTime(d);
             return rel.isEmpty() ? abs : rel + "  (" + abs + ")";
         } catch (Exception e) { return timestamp; }

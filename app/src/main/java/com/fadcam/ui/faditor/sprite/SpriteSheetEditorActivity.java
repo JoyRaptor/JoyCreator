@@ -3586,7 +3586,7 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     if (!n.isEmpty()) pr.name = n;
                     pr.type = types[idx[0]];
                     try {
-                        float f = Float.parseFloat(fps.getText().toString().trim());
+                        float f = (float) com.fadcam.ui.faditor.util.TypedNumber.parse(fps.getText().toString());
                         if (f > 0) pr.fps = Math.min(120f, f);
                     } catch (NumberFormatException ignored) { }
                     markDirty();
@@ -5125,14 +5125,14 @@ public class SpriteSheetEditorActivity extends AppCompatActivity {
                     | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                     | android.text.InputType.TYPE_NUMBER_FLAG_SIGNED);
             in.setText(integral ? String.valueOf(Math.round(get.get()))
-                                : String.format(java.util.Locale.US, "%.2f", get.get()));
+                                : com.fadcam.ui.faditor.util.TypedNumber.shown(String.format(java.util.Locale.US, "%.2f", get.get())));
             in.setSelectAllOnFocus(true);
             StudioDialog.builder(SpriteSheetEditorActivity.this).kind(DialogKind.NUMBER)
                     .setTitle(key.isEmpty() ? "Value" : key)
                     .setView(in)
                     .setPositiveButton(R.string.btn_set, (dl, w) -> {
                         try {
-                            set.set(Float.parseFloat(in.getText().toString().trim()));
+                            set.set((float) com.fadcam.ui.faditor.util.TypedNumber.parse(in.getText().toString()));
                             sync();
                         } catch (NumberFormatException ignored) {
                             // An unparseable entry means "never mind", not a crash.

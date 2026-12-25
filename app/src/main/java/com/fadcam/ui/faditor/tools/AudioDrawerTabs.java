@@ -1429,7 +1429,7 @@ private static void promptForFadeSeconds(@NonNull Context ctx, @NonNull AudioCli
         EditText input = new EditText(ctx);
         input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        input.setText(trimNumber(readFade(clip, fadeIn) / 1000f));
+        input.setText(com.fadcam.ui.faditor.util.TypedNumber.shown(trimNumber(readFade(clip, fadeIn) / 1000f)));
         input.setSelectAllOnFocus(true);
         input.setHint(ctx.getString(R.string.lane_b_audio_prompt_fade_hint,
                 trimNumber(maxFade / 1000f)));
@@ -1498,22 +1498,6 @@ private static void promptForFadeSeconds(@NonNull Context ctx, @NonNull AudioCli
     /** The first number in {@code s}, or null (same reader as PipDrawerTabs). */
     @Nullable
     private static Float leadingNumber(@NonNull String s) {
-        int i = 0, n = s.length();
-        while (i < n && Character.isWhitespace(s.charAt(i))) i++;
-        int start = i;
-        if (i < n && (s.charAt(i) == '-' || s.charAt(i) == '+')) i++;
-        boolean digits = false, dot = false;
-        while (i < n) {
-            char c = s.charAt(i);
-            if (c >= '0' && c <= '9') { digits = true; i++; }
-            else if (c == '.' && !dot) { dot = true; i++; }
-            else break;
-        }
-        if (!digits) return null;
-        try {
-            return Float.parseFloat(s.substring(start, i));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return com.fadcam.ui.faditor.util.TypedNumber.leading(s);
     }
 }

@@ -12628,7 +12628,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         wField.setHint("W"); // L18-ok: a width letter on a size field
         wField.setGravity(Gravity.CENTER);
-        if (customCropRatioW > 0f) wField.setText(trimNum(customCropRatioW));
+        if (customCropRatioW > 0f) wField.setText(com.fadcam.ui.faditor.util.TypedNumber.shown(trimNum(customCropRatioW)));
         LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         wField.setLayoutParams(wLp);
@@ -12645,7 +12645,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 | android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);
         hField.setHint("H"); // L18-ok: a height letter on a size field
         hField.setGravity(Gravity.CENTER);
-        if (customCropRatioH > 0f) hField.setText(trimNum(customCropRatioH));
+        if (customCropRatioH > 0f) hField.setText(com.fadcam.ui.faditor.util.TypedNumber.shown(trimNum(customCropRatioH)));
         LinearLayout.LayoutParams hLp = new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         hField.setLayoutParams(hLp);
@@ -12656,8 +12656,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .setView(rowLayout)
                 .setPositiveButton(android.R.string.ok, (d, which) -> {
                     try {
-                        float w = Float.parseFloat(wField.getText().toString().trim());
-                        float h = Float.parseFloat(hField.getText().toString().trim());
+                        float w = (float) com.fadcam.ui.faditor.util.TypedNumber.parse(wField.getText().toString());
+                        float h = (float) com.fadcam.ui.faditor.util.TypedNumber.parse(hField.getText().toString());
                         if (w > 0f && h > 0f) {
                             customCropRatioW = w;
                             customCropRatioH = h;
@@ -24791,7 +24791,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private long parseTsMs(String text) throws NumberFormatException {
-        text = text.trim();
+        text = com.fadcam.ui.faditor.util.TypedNumber.plain(text).trim();
         if (text.isEmpty()) throw new NumberFormatException("Empty input");
         String[] parts = text.split(":");
         if (parts.length == 1) {
@@ -48132,7 +48132,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     .setView(in)
                     .setPositiveButton(android.R.string.ok, (dlg, w) -> {
                         try {
-                            item.setShadowAngleDeg(Float.parseFloat(in.getText().toString().trim()));
+                            item.setShadowAngleDeg((float) com.fadcam.ui.faditor.util.TypedNumber.parse(in.getText().toString()));
                             if (item.isShadowArmed()) item.addShadowKeyframeAt(lastPlayheadAbsoluteMs);
                             syncAngle.run();
                             refreshOverlayPreview();

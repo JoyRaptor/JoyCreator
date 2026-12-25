@@ -2415,7 +2415,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         override val heavy get() = !editingMask && cc.joycreator.joybrush.androidkit.input.ShapeDraft.heavy(preset)
         override fun drawDraft(samples: List<PenSample>, drawn: () -> Unit) {
             val own = brush
-            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples) } ?: return draw(samples, drawn)
+            val plain = preset?.let { cc.joycreator.joybrush.androidkit.input.ShapeDraft.of(it, samples, colorArgb ?: own.argb) } ?: return draw(samples, drawn)
             brush = plain; draftStroke = true
             try { draw(samples, drawn) } finally { brush = own; draftStroke = false }
         }
@@ -3718,7 +3718,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         // primary on the first real dab, as before the optional colour-dynamics adapter.
         val argb = if (p?.color?.dynamics?.isActive == true)
             checkNotNull(contactColors) { "The stroke palette was not frozen at contact" }.primaryArgb
-        else (colorArgb ?: b.argb).let { if (strokeOnMask) maskGrey(it) else it }
+        else (if (draftStroke) b.argb else colorArgb ?: b.argb).let { if (strokeOnMask) maskGrey(it) else it }
         diagnosticContact?.let { it.start = DiagnosticStrokeStart(argb, opacity, tip.hardness) }
         for (c in lineContacts) c.startArgb = argb
         strokeBegin = StrokeBegin(strokeLayerId, argb, accumulate, strokeBlend(p, eraseBlend), tip)

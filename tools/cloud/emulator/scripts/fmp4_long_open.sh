@@ -55,8 +55,8 @@ scans() {
 stall() { grep -o "Skipped [0-9]* frames" "$OUT/log_$1.txt" | awk '{ if ($2 > m) m = $2 } END { print m + 0 }'; }
 judge_open() {
     local m; m=$(scans "$1" main)
-    grep -E "Index scanned|Index kept|Index built in|SeekMapIntercept" "$OUT/log_$1.txt" | head -5
-    check "$1: the project opened with its recording" "$(grep -q "Editor loaded saved project.*clips=1" "$OUT/log_$1.txt" && grep -q "SeekMapIntercept" "$OUT/log_$1.txt" && echo 1)"
+    grep -E "Index scanned|Index kept|Index built in|SeekMapIntercept|RawFilm" "$OUT/log_$1.txt" | head -5
+    check "$1: the project opened with its recording" "$(grep -q "Editor loaded saved project.*clips=1" "$OUT/log_$1.txt" && grep -qE "SeekMapIntercept|RawFilm *:" "$OUT/log_$1.txt" && echo 1)"
     check "$1: no scan on the main thread ($m)" "$([ "$m" = 0 ] && echo 1)"
     check "$1: no ANR" "$(grep -q "ANR in $PKG" "$OUT/log_$1.txt" && echo 0 || echo 1)"
     say "INFO $1: worst main-thread stall $(stall "$1") frames, $(wc -l < "$OUT/log_$1.txt") log lines"

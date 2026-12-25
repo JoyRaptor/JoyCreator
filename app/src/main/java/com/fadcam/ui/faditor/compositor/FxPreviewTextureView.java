@@ -1496,6 +1496,27 @@ public class FxPreviewTextureView extends TextureView
 
     /** Echo Trails' previous frames, per adjustment layer and feedback pass. GL thread only. */
     @NonNull private final FxHistory history = new FxHistory();
+    /** The playhead has rested this long after a jump before its trails are built up: scrubbing stays one step a frame. */
+    private static final long SETTLE_AFTER_MS = 150;
+    /** GL thread: this draw builds the trails up ({@link FxHistory#settle}). */
+    private boolean settlingTrails;
+    private final Runnable settleTrails = () -> {
+        if (previewPlaying) return;
+        settlingTrails = true;
+        try {
+            drawFrame();
+        } finally {
+            settlingTrails = false;
+        }
+    };
+
+    /** GL thread: a paused frame drew a trail that a jump cut short; build it up once nothing new comes for a moment. */
+    private void settleTrailsSoon() {
+        Handler h = glHandler;
+        if (h == null) return;
+        h.removeCallbacks(settleTrails);
+        h.postDelayed(settleTrails, SETTLE_AFTER_MS);
+    }
 
     /** One RENDER: a program, which pass it came from, and its separable-kernel axis. */
     private static final class Step {
@@ -4274,6 +4295,11 @@ public class FxPreviewTextureView extends TextureView
             FxHistory.Target hist = step.passIndex < layer.plan.passes.size()
                     && layer.plan.passes.get(step.passIndex).feedback && i < steps.size() - 1
                     ? history.begin(layerIndex + ":" + i, vw, vh, ms) : null;
+            boolean settle = hist != null && settlingTrails && hist.jumped();
+            if (hist != null && !settle) {
+                if (previewPlaying) history.played(hist); else if (hist.jumped()) settleTrailsSoon();
+            }
+            if (settle) history.settle(hist, 0);
             // Any slot that is neither the layer's base nor the current source is free.
             dst = freeTargetOther(base, src);
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER,
@@ -4313,6 +4339,14 @@ public class FxPreviewTextureView extends TextureView
             setF(step.program, "uBlendMode", layer.blendMode);
 
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            for (int n = 1; settle && n < FxHistory.SETTLE; n++) {
+                history.end(hist, ms);
+                history.settle(hist, n);
+                GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, hist.writeFbo());
+                setSampler(step.program, FxCompiler.U_PREV, hist.prevTex(), 2, false);
+                setF(step.program, FxCompiler.U_PREV_VALID, hist.prevValid());
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+            }
             if (hist != null) {
                 srcTex = hist.writeTex();
                 history.end(hist, ms);

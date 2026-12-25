@@ -16,7 +16,8 @@ import java.util.Map;
  * than {@link #JUMP_MS} (a seek, a gap where the layer was off) or a new size starts again from
  * the picture itself ({@link FxCompiler#U_PREV_VALID} = 0), so trails never carry over from
  * somewhere else on the timeline. Drawing the same moment again (paused) shows one ordinary step
- * over the current picture without advancing the history (see {@link #begin}).</p>
+ * over the current picture without advancing the history (see {@link #begin}). A playhead that rests
+ * after a jump gets the trail the film would have there (see {@link #settle}).</p>
  *
  * <p>GL thread only. Plain GLES20, so both renderers share it.</p>
  */
@@ -34,6 +35,8 @@ public final class FxHistory {
         long lastMs = Long.MIN_VALUE;
         /** Set by {@link #begin}. */
         boolean valid, hold;
+        /** The trail started at a jump and no played frame has built it since. */
+        boolean jumped;
         float dt;
 
         /** The framebuffer this frame draws the pass into. */
@@ -46,6 +49,8 @@ public final class FxHistory {
         public float prevValid() { return valid ? 1f : 0f; }
         /** Seconds since last frame (one 1/30 s step when the same moment is drawn again). */
         public float dt() { return dt; }
+        /** True while the trail is only what a jump left: {@link FxHistory#settle} can build it up. */
+        public boolean jumped() { return jumped; }
     }
 
     @NonNull private final Map<String, Target> targets = new HashMap<>();
@@ -91,7 +96,28 @@ public final class FxHistory {
         // was (end() does not commit), so pausing neither freezes nor smears the trails.
         t.hold = t.valid && gap == 0;
         t.dt = t.valid && !t.hold ? gap / 1000f : 1f / 30f;
+        if (!t.valid) t.jumped = true;
         return t;
+    }
+
+    /** This frame is played, not looked at paused: from here on the trail is the film's own. */
+    public void played(@NonNull Target t) {
+        if (t.valid && !t.hold) t.jumped = false;
+    }
+
+    /** How many steps {@link #settle} takes: one second of film, by when all but the longest trails have faded out. */
+    public static final int SETTLE = 30;
+
+    /**
+     * Step {@code n} of building a trail up over the picture the playhead rests on after a jump. The film has a second of
+     * trail there and the paused preview had one step of it (a zooming trail showed two echoes where the film has four or
+     * more). Step 0 starts from the picture alone, so nothing from before the jump stays; each step is one 1/30 s frame
+     * and is kept by {@link #end}.
+     */
+    public void settle(@NonNull Target t, int n) {
+        t.valid = n > 0;
+        t.hold = false;
+        t.dt = 1f / 30f;
     }
 
     /** The pass is drawn: what it wrote becomes next frame's history (unless it was a redraw). */

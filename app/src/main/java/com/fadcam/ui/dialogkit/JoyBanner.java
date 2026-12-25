@@ -227,6 +227,7 @@ public final class JoyBanner {
             clp.topMargin = head;
             clp.bottomMargin = Math.max(rest, aboveButtons(host, d));
             layer.setPadding(0, 0, 0, 0);
+            layer.room(BannerRoom.ANY);
             // Above every bar in the room: a header with its own elevation was drawing over Joybot's head and cutting
             // off his eyes when he bowed (owner 12-13).
             layer.setElevation(64f * d);
@@ -243,6 +244,7 @@ public final class JoyBanner {
             host.addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             layer.setClickable(false);
             ViewCompat.requestApplyInsets(layer);
+            layer.writing = new BannerWriting(host, layer, clp, layer::room, kind.act != null ? Math.round(24 * d) : 0);
         };
         // (over a sheet the card stays solid: the still is of the screen under the sheet)
         final boolean over = BannerWindow.covered(a) && layer.standOver(a);
@@ -391,6 +393,8 @@ public final class JoyBanner {
         int rowRound;
         /** Puts it in the activity's own views, where it is at home. */
         Runnable onScreen;
+        /** Keeps it off the line being written there. */
+        @Nullable BannerWriting writing;
 
         Layer(@NonNull Context c) { super(c); }
 
@@ -403,15 +407,21 @@ public final class JoyBanner {
 
         /** Its window may be that tall: the words give way, the buttons do not. */
         private void fit(int window) {
+            room(window == BannerRoom.ANY ? window : window - getPaddingTop() - getPaddingBottom());
+        }
+
+        /** The same for the card, on the screen itself. */
+        private void room(int tall) {
             View card = getChildAt(0);
-            int left = window == BannerRoom.ANY ? window : window - getPaddingTop() - getPaddingBottom()
-                    - card.getPaddingTop() - card.getPaddingBottom() - rowRound;
+            int left = tall == BannerRoom.ANY ? tall : tall - card.getPaddingTop() - card.getPaddingBottom() - rowRound;
             if (column != null) column.near = left;
             else words.near = left;
             words.requestLayout();
         }
 
         void takeAway() {
+            if (writing != null) writing.stop();
+            writing = null;
             if (over) BannerWindow.remove(this);
             else if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
             over = false;

@@ -253,36 +253,6 @@ public class BannerLettersTest extends MessageChecks {
         }
     }
 
-    /** Until the message has stood where it is, as large as it is, for a whole second. */
-    private static void settled() throws Exception {
-        long end = System.currentTimeMillis() + PATIENCE;
-        Rect was = card();
-        for (long since = System.currentTimeMillis(); System.currentTimeMillis() - since < 1000; ) {
-            if (System.currentTimeMillis() > end) throw new NotReached("a message that stands still");
-            Emu.sleep(150);
-            Rect now = card();
-            if (!now.equals(was)) since = System.currentTimeMillis();
-            was = now;
-        }
-    }
-
-    private static int keyboardTop() {
-        for (android.view.accessibility.AccessibilityWindowInfo w : Emu.ins().getUiAutomation().getWindows()) {
-            if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
-            Rect r = new Rect();
-            w.getBoundsInScreen(r);
-            return r.top;
-        }
-        return 0;
-    }
-
-    /** What is seen of the message, without the empty edge its shadow falls on. */
-    private static Rect card() throws Exception {
-        View c = message("").getChildAt(0);
-        Rect r = rect(c);
-        return new Rect(r.left + c.getPaddingLeft(), r.top + c.getPaddingTop(), r.right - c.getPaddingRight(), r.bottom - c.getPaddingBottom());
-    }
-
     private static int lines() throws Exception {
         TextView t = words();
         return ui(() -> Math.min(t.getLayout().getLineCount(), t.getMaxLines()));
@@ -451,14 +421,6 @@ public class BannerLettersTest extends MessageChecks {
             List<Button> l = new ArrayList<>();
             find(b, v -> { if (v instanceof Button) l.add((Button) v); return false; });
             return l;
-        });
-    }
-
-    private static Rect rect(View v) throws Exception {
-        return ui(() -> {
-            int[] at = new int[2];
-            v.getLocationOnScreen(at);
-            return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
         });
     }
 }

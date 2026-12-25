@@ -1,6 +1,7 @@
 package cc.joycreator.avatar.emu;
 
 import android.app.Dialog;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inspector.WindowInspector;
@@ -65,6 +66,45 @@ abstract class MessageChecks extends EdgeChecks {
         });
         Emu.sleep(400);                                                        // (laid out is not yet on the glass)
         return b[0];
+    }
+
+    /** Until the message has stood where it is, as large as it is, for a whole second. */
+    static void settled() throws Exception {
+        long end = System.currentTimeMillis() + PATIENCE;
+        Rect was = card();
+        for (long since = System.currentTimeMillis(); System.currentTimeMillis() - since < 1000; ) {
+            if (System.currentTimeMillis() > end) throw new NotReached("a message that stands still");
+            Emu.sleep(150);
+            Rect now = card();
+            if (!now.equals(was)) since = System.currentTimeMillis();
+            was = now;
+        }
+    }
+
+    /** Where the keyboard begins, or 0 when it is not up. */
+    static int keyboardTop() {
+        for (android.view.accessibility.AccessibilityWindowInfo w : Emu.ins().getUiAutomation().getWindows()) {
+            if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
+            Rect r = new Rect();
+            w.getBoundsInScreen(r);
+            return r.top;
+        }
+        return 0;
+    }
+
+    /** What is seen of the message, without the empty edge its shadow falls on. */
+    static Rect card() throws Exception {
+        View c = message("").getChildAt(0);
+        Rect r = rect(c);
+        return new Rect(r.left + c.getPaddingLeft(), r.top + c.getPaddingTop(), r.right - c.getPaddingRight(), r.bottom - c.getPaddingBottom());
+    }
+
+    static Rect rect(View v) throws Exception {
+        return ui(() -> {
+            int[] at = new int[2];
+            v.getLocationOnScreen(at);
+            return new Rect(at[0], at[1], at[0] + v.getWidth(), at[1] + v.getHeight());
+        });
     }
 
     /** Takes the message away and waits until none is left. */

@@ -2,10 +2,12 @@ package com.fadcam.ui.dialogkit;
 
 import android.graphics.Rect;
 import android.os.Build;
+import android.text.Layout;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -110,6 +112,24 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
     /** The room above and below the field in that window the keyboard is up for, px, or null. A field out of sight is in nobody's way. */
     @Nullable
     private static int[] rooms(@NonNull View over) {
+        Typed t = typed(over, false);
+        return t == null ? null : t.out ? new int[] {ANY, 0} : new int[] {Math.max(0, t.at.top - t.top), Math.max(0, t.keys - t.at.bottom)};
+    }
+
+    /** What is being typed in, on the screen, px: where it is, where the screen begins under its status bar, and where the keyboard does. */
+    static final class Typed {
+        final Rect at = new Rect();
+        int top, keys;
+        /** Scrolled out of sight, or behind the keyboard. */
+        boolean out;
+    }
+
+    /** A field that may grow past this many lines is a page: only the line being written counts there. Joybot's stops at four. */
+    private static final int PAGE_LINES = 6;
+
+    /** The field in that window the keyboard is up for, or null. {@code line}: of a page, only the line being written. */
+    @Nullable
+    static Typed typed(@NonNull View over, boolean line) {
         View f = over.findFocus();
         if (f == null || !f.onCheckIsTextEditor()) return null;
         Rect screen = new Rect(), part = new Rect();
@@ -127,7 +147,21 @@ final class BannerRoom implements ViewTreeObserver.OnPreDrawListener, Runnable {
             if (up > 0) keys = Math.min(keys, at[1] + over.getHeight() - up);
         }
         f.getLocationOnScreen(at);
-        if (!f.getLocalVisibleRect(part) || at[1] + part.top >= keys) return new int[] {ANY, 0};
-        return new int[] {Math.max(0, at[1] + part.top - screen.top), Math.max(0, keys - at[1] - part.bottom)};
+        Typed t = new Typed();
+        t.top = screen.top;
+        t.keys = keys;
+        t.out = !f.getLocalVisibleRect(part);                                   // (it counts from the top of what the field holds, scrolled or not)
+        if (line && !t.out && f instanceof TextView) {
+            TextView w = (TextView) f;
+            Layout l = w.getLayout();
+            if (l != null && (w.getMaxLines() < 0 || w.getMaxLines() > PAGE_LINES)) {
+                int n = l.getLineForOffset(Math.max(0, w.getSelectionEnd()));
+                t.out = !part.intersect(part.left, l.getLineTop(n) + w.getTotalPaddingTop(), part.right, l.getLineBottom(n) + w.getTotalPaddingTop());
+            }
+        }
+        t.at.set(part);
+        t.at.offset(at[0] - f.getScrollX(), at[1] - f.getScrollY());
+        t.out |= t.at.top >= keys;
+        return t;
     }
 }

@@ -57,6 +57,8 @@ public final class FadCamFolderMove {
 
     /** Once per run, a few seconds after the app opens, on the folder's thread. Never shows anything. */
     public static void runOnce(Context context) {
+        // FR2-d: the recordings inside the app have a move of their own, in every build; it starts at the same moment.
+        RecordingsMoveRun.runOnce(context);
         if (BuildConfig.PLAY_BUILD) return;
         synchronized (FadCamFolderMove.class) {
             if (ranThisProcess) return;

@@ -23,6 +23,7 @@ import com.fadcam.joyfolder.Placement;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.ui.VideoItem.Category;
 import com.fadcam.ui.VideoItem.MediaType;
+import com.fadcam.joyfolder.studio.RecordingsMoveRun;
 import com.fadcam.utils.RecordingStoragePaths;
 
 import java.io.File;
@@ -89,6 +90,8 @@ public final class TakeFinder {
         List<File> bases = RecordingStoragePaths.getInternalBaseDirs(context);
         if (bases.isEmpty()) unread.add("file:");           // the phone's storage itself is away
         for (File b : bases) if (b.isDirectory()) own(b, null);
+        Set<String> copied = RecordingsMoveRun.hidden(context);          // its copy in the folder is shown instead (FR2-d)
+        if (!copied.isEmpty()) takes.removeIf(e -> e.uriString.startsWith("file:") && copied.contains(Uri.parse(e.uriString).getPath()));
     }
 
     /** {@code room}: what lies here is, or null at the top. */

@@ -130,25 +130,30 @@ public final class EditStackStore {
      * On the folder's own thread, right after a Library rename or move (LIB-m3's {@code FileRenamed.follow}): the
      * recipe and its render follow the file. Reads and writes the folder directly (a hop to the folder thread from
      * here would wait on itself).
+     *
+     * @return false when they could not follow (they still name {@code from})
      */
-    public static void renamedOnFolder(@NonNull Context c, @NonNull JoyFolder jf, @NonNull String from, @NonNull String to) {
-        if (from.equals(to)) return;
+    public static boolean renamedOnFolder(@NonNull Context c, @NonNull JoyFolder jf, @NonNull String from, @NonNull String to) {
+        if (from.equals(to)) return true;
         Context app = c.getApplicationContext();
         synchronized (EditStackStore.class) {
             try {
                 if (memo == null) {
-                    memo = EditStack.parse(jf.fs.stat(FOLDER_FILE) == null ? null
+                    memo = EditStack.parse(jf.fs.stat(FOLDER_FILE) == null ? loadLocal(app)
                             : new String(jf.readAll(FOLDER_FILE), StandardCharsets.UTF_8));
                     publish();
                 }
-                if (!memo.sources().contains(from)) return;
+                if (!memo.sources().contains(from)) return true;
                 memo.renamed(from, to);
                 publish();
                 jf.writeAtomic(FOLDER_FILE, memo.toJson().getBytes(StandardCharsets.UTF_8));
                 cache(app).renamed(from, to);
                 FLog.i(TAG, "edits follow " + from + " -> " + to);
+                return true;
             } catch (Exception e) {
                 FLog.w(TAG, "edits did not follow the rename", e);
+                memo = null;      // read again: what is on the disk is what counts
+                return false;
             }
         }
     }
@@ -172,6 +177,10 @@ public final class EditStackStore {
         } catch (Exception e) {
             FLog.w(TAG, "folder recipes not read", e);
         }
+        return loadLocal(app);
+    }
+
+    private static String loadLocal(Context app) {
         File f = local(app);
         if (!f.isFile()) return null;
         try (InputStream in = new FileInputStream(f)) {

@@ -35,6 +35,9 @@ public interface VideoIndexDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertOrReplaceAll(List<VideoIndexEntity> rows);
 
+    @Query("UPDATE OR REPLACE video_index SET uri_string = :to WHERE uri_string = :from")
+    void moved(String from, String to);
+
     @Query("UPDATE video_index SET duration_ms = :ms, duration_resolved = 1 WHERE uri_string = :uri")
     void updateDuration(String uri, long ms);
 

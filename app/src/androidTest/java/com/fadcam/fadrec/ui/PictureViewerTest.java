@@ -97,8 +97,8 @@ public class PictureViewerTest {
         show(of(photo));
         assertNotNull("its name", said("TEST hill.png"));
         float[] m = matrix();
-        assertEquals("as wide as the screen", picture().getWidth() / 1200f, m[Matrix.MSCALE_X], 0.02f);
-        assertEquals("in the middle", (picture().getHeight() - 900 * m[Matrix.MSCALE_Y]) / 2f, m[Matrix.MTRANS_Y], 3f);
+        assertEquals("as wide as the screen", picture().getWidth(), wide() * m[Matrix.MSCALE_X], 3f);
+        assertEquals("in the middle", (picture().getHeight() - wide() * 0.75f * m[Matrix.MSCALE_Y]) / 2f, m[Matrix.MTRANS_Y], 3f);
         rig.shot("viewer_photo");
     }
 
@@ -145,7 +145,7 @@ public class PictureViewerTest {
         doubleTap(rig.w * 0.25f, rig.h / 2f);
         float[] m = matrix();
         assertTrue("closer: " + m[Matrix.MSCALE_X] / whole, m[Matrix.MSCALE_X] > whole * 1.8f);
-        assertNotEquals("there, not in the middle", (rig.w - 1200 * m[Matrix.MSCALE_X]) / 2f, m[Matrix.MTRANS_X], 20f);
+        assertNotEquals("there, not in the middle", (rig.w - wide() * m[Matrix.MSCALE_X]) / 2f, m[Matrix.MTRANS_X], 20f);
         rig.shot("viewer_close");
         doubleTap(rig.w / 2f, rig.h / 2f);
         assertEquals("and back", whole, matrix()[Matrix.MSCALE_X], 0.01f);
@@ -205,6 +205,12 @@ public class PictureViewerTest {
             v.getImageMatrix().getValues(m);
             return m;
         });
+    }
+
+    /** As it was read: the old viewer reads a picture larger than it is. */
+    private float wide() {
+        ImageView v = picture();
+        return main(() -> (float) v.getDrawable().getIntrinsicWidth());
     }
 
     private View details() {

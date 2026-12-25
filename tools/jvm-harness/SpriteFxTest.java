@@ -40,7 +40,7 @@ public class SpriteFxTest {
         check(live.contains("if (sp.hasActiveFx()) { objectFx = true; break; }"),
                 "a project whose only effect is on a sprite switches the GL preview on (it stayed off and the sprite showed plain)");
         String exp = read("app/src/main/java/com/fadcam/ui/faditor/export/SpriteBlendGlEffect.java");
-        check(exp.contains("FxCompiler.plan(") && exp.contains("getFx().resolveAt("), "the export runs the same effects on the sprite");
+        check(exp.contains("ObjectFx.splice(") && exp.contains("ObjectFx.uniforms("), "the export runs the same effects on the sprite");
         String act = read("app/src/main/java/com/fadcam/ui/faditor/FaditorEditorActivity.java");
         check(act.contains("buildSpriteFxTab(ctx, s)"), "the sprite's drawer has an Effects tab");
 

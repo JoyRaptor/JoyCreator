@@ -122,12 +122,12 @@ public class PipExportTest {
                     "app/src/main/java/com/fadcam/ui/faditor/export/" + f + ".java")), StandardCharsets.UTF_8);
             int at = -1, n = 0;
             boolean ok = true;
-            while ((at = src.indexOf(".resolveAt(", at + 1)) >= 0) {
+            while ((at = src.indexOf("ObjectFx.uniforms(", at + 1)) >= 0) {
                 n++;
                 String before = src.substring(Math.max(0, at - 400), at + 160);
                 ok &= before.contains("chunkToEditorMs(");
             }
-            check(n > 0 && ok, f + ": its effect keys are read on the editor's clock (" + n + " resolve)");
+            check(n > 0 && ok, f + ": its effect keys are read on the editor's clock (" + n + " places)");
         }
 
         if (fails > 0) { System.out.println(fails + " FAILED"); System.exit(1); }

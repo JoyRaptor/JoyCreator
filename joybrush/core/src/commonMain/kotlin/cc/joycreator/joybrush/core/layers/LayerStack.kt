@@ -62,7 +62,10 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
         require(this[id] == null) { "layer id $id is taken" }
         val src = this[sourceId] ?: return null
         val list = layers.toMutableList()
-        list.add(indexOf(sourceId) + 1, src.copy(id = id, name = copyName(src.name)))
+        var at = indexOf(sourceId) + 1
+        // Past the layers clipped to it: between them the copy would become what they are clipped to.
+        if (!src.clip) while (at < list.size && list[at].clip) at++
+        list.add(at, src.copy(id = id, name = copyName(src.name)))
         return LayerStack(list, id)
     }
 

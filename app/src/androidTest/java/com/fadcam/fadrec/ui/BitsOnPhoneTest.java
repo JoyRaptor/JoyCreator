@@ -12,6 +12,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -26,7 +27,9 @@ import android.text.style.ClickableSpan;
 import android.util.Size;
 import android.view.InputDevice;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -51,7 +54,9 @@ import com.fadcam.utils.ServiceStartPolicy;
 import com.fadcam.utils.ServiceUtils;
 import com.fadcam.utils.StorageInfoCache;
 
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ErrorCollector;
 import org.junit.runner.RunWith;
 
 import java.io.File;
@@ -159,6 +164,19 @@ public class BitsOnPhoneTest extends CameraRoomCase {
         until("done closes them", 5000, () -> !shown(byId(R.id.btn_next_tip)));
     }
 
+    /** One mistake does not hide the rest: what fails here is told at the end, and the test goes on. */
+    @Rule public final ErrorCollector faults = new ErrorCollector();
+
+    private interface Step { void go() throws Exception; }
+
+    private void step(Step s) {
+        try {
+            s.go();
+        } catch (Throwable t) {
+            faults.addError(t);
+        }
+    }
+
     @Test public void blackScreen() {
         room();
         ways(true);
@@ -168,34 +186,54 @@ public class BitsOnPhoneTest extends CameraRoomCase {
             for (int i = 0; i < 3; i++) down(x, y);
         }, swipe = () -> flick(x, rig.h * 0.7f, rig.h * 0.3f), hold = () -> HoverRig.drag(x, y, x, y, 1500);
         try {
-            black();
-            sleep(4000);            // its word has gone
-            rig.shot("black");
-            assertEquals("black", 0xFF000000, HoverRig.screen().getPixel(rig.w / 2, rig.h / 3));
-            HoverRig.quickTap(x, y);
-            sleep(1200);
-            assertTrue("one tap is not enough", isBlack());
-            tap.run();
-            until("three taps", 5000, () -> !isBlack());
-            black();
-            swipe.run();
-            until("a swipe up", 5000, () -> !isBlack());
-            black();
-            hold.run();
-            until("a long press", 5000, () -> !isBlack());
+            step(() -> {
+                black();
+                sleep(4000);            // its word has gone
+                rig.shot("black");
+                assertEquals("black", 0xFF000000, HoverRig.screen().getPixel(rig.w / 2, rig.h / 3));
+                HoverRig.quickTap(x, y);
+                sleep(1200);
+                assertTrue("one tap is not enough", isBlack());
+            });
+            leads("three taps", tap);
+            leads("a swipe up", swipe);
+            leads("a long press", hold);
 
             ways(false);
-            black();
-            hold.run();
-            sleep(700);
-            swipe.run();
-            sleep(1200);
-            assertTrue("a way that is turned off does nothing", isBlack());
-            tap.run();
-            until("the one that is left", 5000, () -> !isBlack());
+            step(() -> {
+                black();
+                hold.run();
+                sleep(700);
+                assertTrue("a long press that is turned off does nothing", isBlack());
+            });
+            step(() -> {
+                black();
+                swipe.run();
+                sleep(1200);
+                assertTrue("a swipe that is turned off does nothing", isBlack());
+            });
+            leads("the one that is left", tap);
         } finally {
             ways(true);
+            away();
         }
+    }
+
+    private void leads(String how, Runnable hand) {
+        step(() -> {
+            black();
+            hand.run();
+            until(how, 5000, () -> !isBlack());
+        });
+    }
+
+    private static void away() {
+        main(() -> {
+            for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                if (a instanceof PrivacyBlackActivity) a.finish();
+            }
+            return null;
+        });
     }
 
     /** A quick tap without HoverRig's rest after it: three must fit in a second. */
@@ -210,17 +248,35 @@ public class BitsOnPhoneTest extends CameraRoomCase {
         }
     }
 
-    /** A swipe that is still moving as the finger leaves. HoverRig's rests 40 ms first, which Android reads as no speed at all. */
-    private static void flick(float x, float from, float to) {
+    /**
+     * A swipe that is still moving as the finger leaves, five times as fast as the black screen asks (50 px, 100 px a second) and as
+     * Android does before it calls it a swipe, by the phone's own measure. HoverRig's rests before it leaves: its speed is told beside it.
+     */
+    private void flick(float x, float from, float to) {
+        List<MotionEvent> hand = new ArrayList<>(), rested = new ArrayList<>();
         long t = SystemClock.uptimeMillis() - 100;
-        for (int i = 0; i <= 10; i++) {
-            MotionEvent e = MotionEvent.obtain(t, t + i * 10, i == 0 ? MotionEvent.ACTION_DOWN : i == 10 ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE,
-                    x, from + (to - from) * i / 10f, 0);
-            e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-            InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(e, false);
-            e.recycle();
-        }
+        for (int i = 0; i <= 10; i++) hand.add(at(t, t + i * 10, i == 10, x, from + (to - from) * i / 10f));
+        for (int i = 0; i <= 5; i++) rested.add(at(t, t + i * 40, i == 5, x, from + (to - from) * Math.min(i, 4) / 4f));
+        float least = Math.max(100, ViewConfiguration.get(rig.app).getScaledMinimumFlingVelocity()), speed = speed(hand);
+        android.util.Log.i("AvatarEmu", "the swipe goes " + speed + " px a second, HoverRig's " + speed(rested) + "; asked for: " + least);
+        assertTrue("the test's own swipe is too slow: " + speed, -speed > 5 * least && from - to > 5 * 50);
+        for (MotionEvent e : hand) InstrumentationRegistry.getInstrumentation().getUiAutomation().injectInputEvent(e, false);
         sleep(600);
+    }
+
+    private static MotionEvent at(long down, long now, boolean last, float x, float y) {
+        MotionEvent e = MotionEvent.obtain(down, now, now == down ? MotionEvent.ACTION_DOWN : last ? MotionEvent.ACTION_UP : MotionEvent.ACTION_MOVE, x, y, 0);
+        e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+        return e;
+    }
+
+    private static float speed(List<MotionEvent> hand) {
+        VelocityTracker v = VelocityTracker.obtain();
+        for (MotionEvent e : hand) v.addMovement(e);
+        v.computeCurrentVelocity(1000);
+        float y = v.getYVelocity();
+        v.recycle();
+        return y;
     }
 
     private void ways(boolean on) {
@@ -229,6 +285,7 @@ public class BitsOnPhoneTest extends CameraRoomCase {
     }
 
     private void black() {
+        away();             // one that a step before left standing
         sleep(800);
         rig.app.startActivity(new Intent(rig.app, PrivacyBlackActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         until("the black screen", 8000, BitsOnPhoneTest::isBlack);

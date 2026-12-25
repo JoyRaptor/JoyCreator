@@ -11,11 +11,15 @@ import static org.junit.Assert.assertTrue;
 
 import android.database.Cursor;
 import android.provider.MediaStore;
+import android.text.Spanned;
+import android.text.style.BackgroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.Constants;
@@ -29,14 +33,32 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.FixMethodOrder;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.ErrorCollector;
 import org.junit.runner.RunWith;
 import org.junit.runners.MethodSorters;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** The debug log as a person meets it: the switch on its page, what is then written, and looking through it. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @RunWith(AndroidJUnit4.class)
 public class LogOnPhoneTest extends CameraRoomCase {
+
+    /** One mistake does not hide the rest: what fails here is told at the end, and the test goes on. */
+    @Rule public final ErrorCollector faults = new ErrorCollector();
+
+    private interface Step { void go() throws Exception; }
+
+    private void step(Step s) {
+        try {
+            s.go();
+        } catch (Throwable t) {
+            faults.addError(t);
+        }
+    }
 
     @Before public void off() {
         if (prefs == null) return;
@@ -52,7 +74,7 @@ public class LogOnPhoneTest extends CameraRoomCase {
     private static final String LINE = "prewarmFragmentIfMissing: Failed for position ";
 
     @Test public void a_offWritesNothingAndMakesNoFile() {
-        assertEquals("no file to begin with", 0, files());
+        step(() -> assertEquals("no file to begin with", 0, files()));
         room();
         FLog.w("FragmentNav", LINE + 11);
         FLog.e("LogOnPhoneTest", "Camera failed", new IllegalStateException("closed"));
@@ -60,71 +82,93 @@ public class LogOnPhoneTest extends CameraRoomCase {
         sheet();
         sleep(1500);
         rig.shot("log_off");
-        assertEquals("nothing is written, and looking at it makes no file", 0, files());
-        assertEquals("", Log.readLogAsHtml(rig.app));
+        step(() -> assertFalse("the switch shows it is off", inSheet(JoybotSwitch.class).isChecked()));
+        step(() -> assertEquals("nothing is written, and looking at it makes no file", 0, files()));
+        step(() -> assertEquals("", Log.readLogAsHtml(rig.app)));
     }
 
     @Test public void b_theSwitchTurnsItOn() {
         room();                          // today's app: the old Home, which used to start the log, is never opened
         sheet();
-        tap(inSheet(JoybotSwitch.class));
-        until("the choice is kept", 3000, () -> prefs.isDebugLoggingEnabled());
+        step(() -> tap(inSheet(JoybotSwitch.class)));
+        step(() -> until("the choice is kept", 3000, () -> prefs.isDebugLoggingEnabled()));
+        if (!prefs.isDebugLoggingEnabled()) on();        // the switch has failed and is told; the rest can still be seen
         FLog.w("FragmentNav", LINE + 11);
         FLog.w("FragmentNav", LINE + "of 'our last film' https://a.example/x?key=1 token=SECRETabc123");
         FLog.w("DocEdit", "could not read our last film");
         FLog.e("LogOnPhoneTest", "Camera failed", new IllegalStateException("closed"));
-        until("what the app says is written", 8000, () -> Log.readLogAsHtml(rig.app).contains(LINE + 11));
-        until("the start of a line about a film", 8000, () -> Log.readLogAsHtml(rig.app).contains("could not read"));
-        until("faults too", 8000, () -> Log.readLogAsHtml(rig.app).contains("IllegalStateException"));
+        for (String s : new String[]{LINE + 11, "could not read", "IllegalStateException", "Debug logging enabled. App="}) {
+            step(() -> until("\"" + s + "\" is written", 8000, () -> Log.readLogAsHtml(rig.app).contains(s)));
+        }
         String log = Log.readLogAsHtml(rig.app);
-        for (String s : new String[]{"our last film", "a.example", "SECRET"}) assertFalse(s + " is in the log", log.contains(s));
-        assertTrue("which app and phone", log.contains("Debug logging enabled. App="));
-        assertEquals("one file", 1, files());
+        for (String s : new String[]{"our last film", "a.example", "SECRET"}) step(() -> assertFalse(s + " is in the log", log.contains(s)));
+        step(() -> assertEquals("one file", 1, files()));
 
-        close();
+        step(this::close);
         sheet();
         sleep(2500);
         rig.shot("log_on");
-        tap(inSheet(JoybotSwitch.class));
-        until("off again", 3000, () -> !prefs.isDebugLoggingEnabled());
+        step(() -> assertTrue("the switch shows it is on", inSheet(JoybotSwitch.class).isChecked()));
+        step(() -> assertTrue("the page shows the log", rows().stream().anyMatch(r -> r.toString().contains("Debug logging enabled"))));
+        step(() -> tap(inSheet(JoybotSwitch.class)));
+        step(() -> until("off again", 3000, () -> !prefs.isDebugLoggingEnabled()));
         sleep(1500);
         FLog.w("FragmentNav", LINE + 12);
         sleep(1500);
-        assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains(LINE + 12));
+        step(() -> assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains(LINE + 12)));
     }
 
     /** The places of the words were counted in the bare text, but the row shows it with its spaces drawn together. */
     @Test public void z_lookingForWordsKeepsTheAppOpen() {
         room();
-        Log.init(rig.app);
-        prefs.sharedPreferences.edit().putBoolean(Constants.PREF_DEBUG_DATA, true).commit();
-        Log.setDebugEnabled(true);
+        on();
         Log.w("FragmentNav", LINE + "1                                        222");
-        until("the row is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("222"));
+        step(() -> until("the row is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("222")));
         sheet();
         sleep(1500);
-        EditText words = inSheet(EditText.class);
-        main(() -> {
-            words.setText("222");
-            return null;
+        step(() -> {
+            EditText words = inSheet(EditText.class);
+            main(() -> {
+                words.setText("position 1 222");         // as the row shows it
+                return null;
+            });
         });
         sleep(2500);
         rig.shot("log_search");
-        assertTrue("the page is still there", shown(inSheet(EditText.class)));
+        step(() -> assertTrue("the page is still there", shown(inSheet(EditText.class))));
+        step(() -> assertTrue("the place is marked", rows().stream().anyMatch(r -> r instanceof Spanned
+                && ((Spanned) r).getSpans(0, r.length(), BackgroundColorSpan.class).length > 0)));
+    }
+
+    private void on() {
+        prefs.sharedPreferences.edit().putBoolean(Constants.PREF_DEBUG_DATA, true).commit();
+        Log.setDebugEnabled(true);
     }
 
     private void sheet() {
-        main(() -> {
-            DebugLogBottomSheetFragment.newInstance().show(activity().getSupportFragmentManager(), "log_test");
-            return null;
-        });
-        until("the log's page", 8000, () -> inSheet(JoybotSwitch.class) != null);
-        main(() -> {        // pulled all the way up: on a wide tablet it opens as a strip at the bottom
-            ((BottomSheetDialog) ((DebugLogBottomSheetFragment) activity().getSupportFragmentManager().findFragmentByTag("log_test")).getDialog())
-                    .getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
-            return null;
+        step(() -> {
+            main(() -> {
+                DebugLogBottomSheetFragment.newInstance().show(activity().getSupportFragmentManager(), "log_test");
+                return null;
+            });
+            until("the log's page", 8000, () -> inSheet(JoybotSwitch.class) != null);
+            main(() -> {        // pulled all the way up: on a wide tablet it opens as a strip at the bottom
+                ((BottomSheetDialog) ((DebugLogBottomSheetFragment) activity().getSupportFragmentManager().findFragmentByTag("log_test")).getDialog())
+                        .getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+                return null;
+            });
         });
         sleep(1200);
+    }
+
+    /** What the rows of the log say that are on the page now. */
+    private List<CharSequence> rows() {
+        return main(() -> {
+            List<CharSequence> out = new ArrayList<>();
+            RecyclerView r = inSheet(RecyclerView.class);
+            for (int i = 0; r != null && i < r.getChildCount(); i++) out.add(((TextView) r.getChildAt(i)).getText());
+            return out;
+        });
     }
 
     /** On the log's own page, and to be seen: the room under it has switches too, and the page's layout has a hidden one. */

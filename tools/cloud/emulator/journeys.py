@@ -81,8 +81,9 @@ def record(p, shape):
         seen("after New in Capture")
         prompts(p)                                # Capture asks for the camera and microphone on the way in
         seen("the Capture page")
-    if not find("Start recording"):
-        first_of(p, ["Record the screen", "Screen"])
+    if not p.tap("Screen", exact=True, wait=4):    # Capture opens on the camera; the screen is the middle tab
+        first_of(p, ["Record the screen"])
+    prompts(p)
     seen("screen recording page, before %s" % shape)
     if down(p, [shape], 3):
         p.tap(shape, wait=3)
@@ -198,13 +199,13 @@ def walk_film():
     p.at(cards[0].cx, cards[0].cy, "open the newest card", wait=7)
     seen("the newest take opened")
     if s.EDITOR not in front():
-        if not first_of(p, ["Edit", "Studio"]):
+        if not p.tap("Open in Studio", wait=6):
             back()
             p.count("hold the card")
             swipe(cards[0].cx, cards[0].cy, cards[0].cx, cards[0].cy, 1000)
             time.sleep(4)
             seen("the card held")
-            first_of(p, ["Edit", "Studio"])
+            first_of(p, ["Open in Studio"])
     if not check(s.wait_editor(), "the take opens in Studio"):
         shot("no editor")
         j.finish()

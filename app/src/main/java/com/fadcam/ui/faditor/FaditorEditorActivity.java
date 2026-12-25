@@ -15052,11 +15052,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 Timeline mt = project.getTimeline();
                 int mc = mt.getClipCount();
                 java.util.List<Clip> spine = new java.util.ArrayList<>(mc);
-                long[] spineStarts = new long[mc];
-                for (int i = 0; i < mc; i++) {
-                    spine.add(mt.getClip(i));
-                    spineStarts[i] = mt.getClipStartMs(i);
-                }
+                long[] spineStarts = mt.clipStarts();
+                for (int i = 0; i < mc; i++) spine.add(mt.getClip(i));
                 meter.setSpine(spine, spineStarts);
                 if (editorTimeline != null) {
                     meter.setSpineAmplitude((clip, sourceMs) ->

@@ -3,7 +3,9 @@ import com.fadcam.ui.faditor.layers.TrackKind;
 import com.fadcam.ui.faditor.model.AdjustmentLayer;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.CutJumps;
 import com.fadcam.ui.faditor.model.EditBracket;
+import com.fadcam.ui.faditor.model.PreviewClock;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.TimeMap;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -28,7 +30,8 @@ public class FullFilmCostTest {
             c.setOutPointMs(12_000);
             tl.addClip(c);
         }
-        for (int i = 0; i < clips; i += 10) tl.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 600, i));
+        tl.setClipsOverlapAtTransitions(true);
+        for (int i = 0; i < clips - 1; i += 2) tl.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 600, i));
         for (int l = 0; l < 14; l++) {
             String id = tl.createLayerTrack(l < 8 ? TrackKind.TEXT : l < 12 ? TrackKind.LAYER : TrackKind.ADJUSTMENT, "L" + l);
             int n = clips / 8;
@@ -71,6 +74,9 @@ public class FullFilmCostTest {
         Map<String, Runnable> m = new LinkedHashMap<>();
         m.put("total length", () -> sink += tl.getTotalDurationMs());
         m.put("every clip's start", () -> sink += tl.captureClipStarts().size());
+        m.put("the clip at a moment", () -> sink += PreviewClock.clipAt(tl, tl.getClipCount() * 11_000L));
+        m.put("jumps over cut pieces", () -> sink += CutJumps.of(tl).hashCode() & 1);
+        m.put("overlaps before clips", () -> sink += tl.overlapBeforeClipMs(tl.getClipCount()));
         m.put("space links", tl::resolveSpaceLinks);
         m.put("visualizers follow", tl::resyncAttachedVisualizers);
         m.put("link groups follow", tl::resyncLinkGroups);
@@ -107,7 +113,44 @@ public class FullFilmCostTest {
         return t[4];
     }
 
+    /** The one-pass answers are the seam-by-seam ones, on films with short clips, two transitions on a cut and strays. */
+    static void sameAnswers() {
+        java.util.Random dice = new java.util.Random(7);
+        int wrong = 0;
+        for (int film = 0; film < 400; film++) {
+            Timeline tl = new Timeline();
+            tl.setClipsOverlapAtTransitions(film % 4 != 0);
+            int n = dice.nextInt(9);
+            for (int i = 0; i < n; i++) {
+                Clip c = new Clip(null, 9000);
+                c.setInPointMs(0);
+                c.setOutPointMs(200 + dice.nextInt(3000));
+                c.setSpeedMultiplier(new float[]{0.5f, 1f, 2f, 7f}[dice.nextInt(4)]);
+                tl.addClip(c);
+            }
+            for (int i = 0; i < dice.nextInt(12); i++) {
+                tl.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, dice.nextInt(2500), dice.nextInt(n + 3) - 1));
+            }
+            TimeMap map = TimeMap.of(tl);
+            long[] starts = tl.clipStarts(), before = tl.overlapsBeforeClips();
+            long at = 0, off = 0;
+            for (int i = 0; i < n; i++) {
+                if (starts[i] != at - off || starts[i] != tl.getClipStartMs(i)) wrong++;
+                if (before[i] != off || tl.overlapBeforeClipMs(i) != off) wrong++;
+                at += tl.getClipSpanMs(i);
+                Transition t = i < n - 1 ? TimeMap.transitionAtSeam(tl, i) : null;
+                long eff = t == null ? 0 : TimeMap.effectiveTransitionMs(tl, t, i);
+                if (map.seamMs(i) != eff) wrong++;
+                if (tl.isClipsOverlapAtTransitions()) off += eff;
+            }
+            if (before[n] != off || tl.overlapBeforeClipMs(n) != off) wrong++;
+        }
+        if (wrong == 0) pass++; else fail++;
+        System.out.println((wrong == 0 ? "ok  " : "FAIL") + " one pass answers as seam by seam: " + wrong + " wrong");
+    }
+
     public static void main(String[] args) {
+        sameAnswers();
         Map<String, Runnable> small = asks(film(80)), big = asks(film(320));
         for (Map.Entry<String, Runnable> e : big.entrySet()) {
             double s = cost(small.get(e.getKey())), b = cost(e.getValue());

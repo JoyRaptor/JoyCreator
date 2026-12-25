@@ -29,6 +29,7 @@ import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.model.Timeline;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 import com.fadcam.ui.faditor.timeline.EditorTimelineView;
@@ -345,6 +346,8 @@ public final class StudioFullFilmTest {
             c.addCaptionBinding(new Clip.CaptionBinding(nt.id, "pop", true, 0.5f, 0.82f, 0.06f, "Captions"));
             tl.addClip(c);
         }
+        tl.setClipsOverlapAtTransitions(true);
+        for (int i = 0; i < CLIPS - 1; i += 3) tl.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 600, i));
         long all = (long) CLIPS * LEN;
         for (int lane = 0; lane < 8; lane++) {
             String l = tl.createLayerTrack(TrackKind.TEXT, "Titles " + lane);

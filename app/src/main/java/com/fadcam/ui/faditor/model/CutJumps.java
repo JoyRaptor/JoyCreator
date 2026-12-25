@@ -49,12 +49,13 @@ public final class CutJumps {
         List<long[]> raw = new ArrayList<>();
         int n = timeline.getClipCount();
         long[] clipStart = new long[n + 1];
+        long[] overlaps = timeline.overlapsBeforeClips();
         long cursor = 0L;
         for (int i = 0; i < n; i++) {
-            clipStart[i] = cursor - timeline.overlapBeforeClipMs(i);
+            clipStart[i] = cursor - overlaps[i];
             cursor += timeline.getClip(i).getVisualDurationMs();
         }
-        clipStart[n] = cursor - timeline.overlapBeforeClipMs(n);
+        clipStart[n] = cursor - overlaps[n];
         boolean overlap = timeline.isClipsOverlapAtTransitions();
 
         for (int i = 0; i < n; i++) {
@@ -90,10 +91,9 @@ public final class CutJumps {
 
         // Keep every jump off the transitions: [P - T, P + T) around each seam's editor point P.
         List<long[]> blocked = new ArrayList<>();
+        long[] seams = TimeMap.seamLengths(timeline);
         for (int s = 0; s + 1 < n; s++) {
-            Transition t = TimeMap.transitionAtSeam(timeline, s);
-            if (t == null) continue;
-            long tMs = TimeMap.effectiveTransitionMs(timeline, t, s);
+            long tMs = seams[s];
             if (tMs <= 0L) continue;
             long p = clipStart[s + 1];
             // Older clock: the outgoing tail sits before P and the incoming head after it. Overlapped (choice A): both

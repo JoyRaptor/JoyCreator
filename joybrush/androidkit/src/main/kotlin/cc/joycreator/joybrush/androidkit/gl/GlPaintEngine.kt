@@ -2418,7 +2418,19 @@ class GlPaintEngine(
         requireLocalPaint()
         require(rgba.size == size * size * 4) { "tile must be ${size * size * 4} bytes, got ${rgba.size}" }
         val layer = storeOrCreate(layerId)
-        uploadTile(layer.tiles.getOrPut(key) { newLayerTile() }, rgba)
+        uploadOpened(layer.tiles.getOrPut(key) { newLayerTile() }, rgba)
+    }
+
+    /**
+     * A tile of a drawing being opened. A driver often only promises a texture's storage and finds none when the pixels
+     * arrive: that upload is refused here, or the tile would open as a hole.
+     */
+    private fun uploadOpened(tex: Int, rgba: ByteArray) = refusingShortUpload { uploadTile(tex, rgba) }
+
+    private inline fun refusingShortUpload(upload: () -> Unit) {
+        for (i in 0 until 8) if (GLES30.glGetError() == GLES30.GL_NO_ERROR) break   // an earlier pass's, not this upload's
+        upload()
+        if (GLES30.glGetError() == GLES30.GL_OUT_OF_MEMORY) throw GraphicsMemoryException("The phone has no graphics memory for this drawing")
     }
 
     /**
@@ -3058,7 +3070,7 @@ class GlPaintEngine(
         require(rgba.size==size*size*4)
         val layer=layers[layerId] ?: error("No live layer $layerId")
         val store=layer.cels[celId] ?: error("No live cel $celId")
-        uploadTile(store.getOrPut(key){newLayerTile()},rgba); invalidateProjection(layer)
+        uploadOpened(store.getOrPut(key){newLayerTile()},rgba); invalidateProjection(layer)
     }
     fun readCelTile(layerId: String,celId: String,key: Long): ByteArray? {
         paintWaitingTileStroke()
@@ -9488,7 +9500,7 @@ class GlPaintEngine(
         require(bytes.size == MediaStores.tileBytes(size, store)) { "media tile must be ${MediaStores.tileBytes(size, store)} bytes, got ${bytes.size}" }
         val layer = storeOrCreate(layerId)
         val tex = payload(layer, store, planeOf(layer, plane)).getOrPut(key) { newPayloadTile(store) }
-        if (store == MediaStores.GROUND) { uploadTile(tex, bytes); return }
+        if (store == MediaStores.GROUND) { uploadOpened(tex, bytes); return }
         // Uploaded as full floats (ES 3 takes FLOAT data for an RGBA16F texture) so the rounding is the one [HalfFloat] did.
         // A store tile is always size x size x 4 values (the require above), which is what the reused pair holds.
         val floats = if (reuseMediaStaging) mediaFloats.also { HalfFloat.decodeInto(bytes, it) } else HalfFloat.decode(bytes)
@@ -9497,7 +9509,7 @@ class GlPaintEngine(
         buf.rewind()
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, tex)
         GLES30.glPixelStorei(GLES30.GL_UNPACK_ALIGNMENT, 4)
-        GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, size, size, GLES30.GL_RGBA, GLES30.GL_FLOAT, buf)
+        refusingShortUpload { GLES30.glTexSubImage2D(GLES30.GL_TEXTURE_2D, 0, 0, 0, size, size, GLES30.GL_RGBA, GLES30.GL_FLOAT, buf) }
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
     }
 

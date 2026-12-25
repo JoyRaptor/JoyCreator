@@ -26,7 +26,7 @@ public final class LibraryWeb implements LibraryFetch {
         now = ask;
         SafeFetch.Got got = web.get(ask);
         if (got.answer == SafeFetch.Answer.OK) return got.bytes;
-        throw new LibraryTrouble(why(got));
+        throw new LibraryTrouble(why(got), got.sentToHost);
     }
 
     @Override

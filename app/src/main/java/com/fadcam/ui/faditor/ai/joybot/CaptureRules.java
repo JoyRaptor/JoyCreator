@@ -39,6 +39,25 @@ public final class CaptureRules {
                 && !personSaid.toLowerCase(Locale.US).matches("(?s).*\\b(stop|pause|don't|do not|end)\\b.*record.*");
     }
 
+    private static final String A_PHOTO = "(photo|photograph|picture|selfie|snapshot|shot|pic)s?\\b";
+    private static final Pattern PHOTO = Pattern.compile("(?i)\\b(take|snap|shoot|grab|capture)\\s+(me\\s+|us\\s+)?((a|an|another|one|some|my|our)\\s+)?(\\w+\\s+){0,2}?" + A_PHOTO
+                    + "(?!\\s+(off|away|out|down)\\b)|\\bselfie\\b|\\bsnap (me|us|this|it)\\b|^\\s*((a|another|one more)\\s+)?" + A_PHOTO + "(\\s+please)?\\s*[.!]?\\s*$"),
+            GO_ON = Pattern.compile("(?i)\\b(resume|continue|go on|carry on|again|keep going|add to)\\b"),
+            NOT = Pattern.compile("(?i)\\b(stop|don't|do not|never|no)\\b|^\\s*(how|what|why|where|which|when|can i|could i|do i)\\b"),
+            LISTEN = Pattern.compile("(?i)\\b(record(?! player)|start (the |a )?(voice |sound |audio )?record(er|ing)|(make|take|new|another) (a |an )?(new )?(voice |sound |audio )?(note|memo|recording)"
+                    + "|listen to (me|this|us)|dictate|take this down|note this down)\\b|^\\s*(a )?voice (note|memo)\\b");
+
+    /** The person's own words ask for a photo: "take a photo", "selfie". */
+    public static boolean askedForPhoto(@Nullable String personSaid) {
+        return personSaid != null && PHOTO.matcher(personSaid).find() && !NOT.matcher(personSaid).find();
+    }
+
+    /** The person's own words ask the voice recorder to start ("record a voice note"), or to carry on. */
+    public static boolean askedForVoice(@NonNull String step, @Nullable String personSaid) {
+        if (personSaid == null || NOT.matcher(personSaid).find()) return false;
+        return LISTEN.matcher(personSaid).find() || "go_on".equals(step) && GO_ON.matcher(personSaid).find();
+    }
+
     /**
      * The same rules for the SCREEN recorder (BOT-A29, second half). A start takes the person's own
      * words and then Android's own consent prompt, which only the person can accept: it is answered

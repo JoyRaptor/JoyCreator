@@ -1859,14 +1859,20 @@ public class AIToolExecutor {
                 String nm = sheet.getCellNames().get(sheet.sourceCell(i));
                 com.fadcam.ui.faditor.sprite.SpriteSheet.Cell c = sheet.cellAt(i);
                 if ((nm == null || nm.isEmpty()) && c != null && !c.name.isEmpty()) nm = c.name;
-                boolean hasTags = c != null && !c.tags.isEmpty();
-                if ((nm == null || nm.isEmpty()) && !hasTags) continue;
+                boolean hasTags = c != null && !c.tags.isEmpty(), hidden = c != null && !c.enabled;
+                com.fadcam.ui.faditor.sprite.SpriteSheet.CellXf xf = sheet.cellTransform(i);
+                boolean moved = xf != null && !xf.isIdentity();
+                if ((nm == null || nm.isEmpty()) && !hasTags && !hidden && !moved) continue;
                 JSONObject k = new JSONObject();
                 if (nm != null && !nm.isEmpty()) k.put("name", nm);
                 if (hasTags) k.put("tags", new JSONArray(c.tags));
+                if (hidden) k.put("hidden", true);
+                if (moved) k.put("alignment", new JSONObject().put("x", xf.dx).put("y", xf.dy).put("scale", xf.scale).put("rotate", xf.rot));
                 known.put(String.valueOf(i), k);
             }
             if (known.length() > 0) out.put("namesAndTags", known);
+            if (sheet.getBgKeyColor() != 0) out.put("backgroundKey", String.format(java.util.Locale.US, "#%06X", sheet.getBgKeyColor() & 0xFFFFFF));
+            if (sheet.hasCustomOrder()) out.put("cellsReordered", true);
             // The dope sheet (BOT-A31): each animation's cells, how long each holds, and its length.
             JSONArray dope = new JSONArray();
             for (com.fadcam.ui.faditor.sprite.DopeSheet.Row r
@@ -2087,8 +2093,7 @@ public class AIToolExecutor {
                 && !sheet.getPresets().isEmpty()) {
             return "Error: this sheet has " + sheet.getPresets().size() + " saved animation(s) "
                     + "whose frames are cell INDICES; changing the grid renumbers every cell and "
-                    + "would scramble them. Ask the person; then delete them with edit_sprite_animation "
-                    + "(delete=true), set the grid and make them again.";
+                    + "may scramble them. Use slice_sprite_sheet: it asks the person first.";
         }
 
         StringBuilder changed = new StringBuilder();

@@ -41,6 +41,12 @@ public final class PlayerHands {
         @NonNull Result editInStudio();
         /** LIB-v5: asks for a new name on the player (a file of the Joy Creator folder only). */
         @NonNull Result askToRename();
+        /** R-LI3: this name, straight away (the file keeps its type and its place). */
+        void renameTo(@NonNull String name, @NonNull Then then);
+        /** R-LI3: into this folder of the Joy Creator folder ("" is the top), straight away. */
+        void moveTo(@NonNull String dir, @NonNull Then then);
+        /** What is playing, as the Library knows it; null when it isn't a file of the Joy Creator folder. */
+        @Nullable com.fadcam.ui.library.LibraryItem inFolder();
         /** LIB-v5: asks where it goes on the player (a file of the Joy Creator folder only). */
         @NonNull Result askToMove();
         /** LIB-v3: the Library, scrolled to it; the player closes. */

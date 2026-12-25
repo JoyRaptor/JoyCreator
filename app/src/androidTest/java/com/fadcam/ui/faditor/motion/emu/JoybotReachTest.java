@@ -28,6 +28,7 @@ import com.fadcam.ui.faditor.ai.joybot.DirectRunner;
 import com.fadcam.ui.faditor.ai.joybot.Idea;
 import com.fadcam.ui.faditor.ai.joybot.MarkBook;
 import com.fadcam.ui.faditor.markers.MarkerWorkspace;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
@@ -59,13 +60,20 @@ import java.util.List;
 public final class JoybotReachTest {
     private interface Look { boolean at(Timeline tl); }
 
+    private interface Whole { boolean at(FaditorProject p); }
+
     /** One thing he can do: what his Undo says, how the project looks after it, his tool and what it is told. */
     private static final class Can {
         final String undo, tool;
-        final Look look;
+        final Whole look;
         final Object[] args;
 
-        Can(String undo, Look look, String tool, Object... args) { this.undo = undo; this.look = look; this.tool = tool; this.args = args; }
+        Can(String undo, Look look, String tool, Object... args) { this(tool, args, undo, p -> look.at(p.getTimeline())); }
+
+        private Can(String tool, Object[] args, String undo, Whole look) { this.undo = undo; this.look = look; this.tool = tool; this.args = args; }
+
+        /** One of the sprite sheets', or anything not on the timeline. */
+        static Can whole(String undo, Whole look, String tool, Object... args) { return new Can(tool, args, undo, look); }
     }
 
     private final Context app = MotionEmu.ins().getTargetContext();
@@ -117,9 +125,43 @@ public final class JoybotReachTest {
         p = storage.fromJson(j.toString());
         Clip beach = p.getTimeline().getClip(0);
         beach.setCaptionBindings(Collections.singletonList(new Clip.CaptionBinding("Beach-t", "pop", true, 0.5f, 0.82f, 0.06f, "Track 1")));
+        for (String name : new String[]{"Stars", "Moons"}) {
+            SpriteSheet s = SpriteSheet.create(name, picture(name));
+            s.setGrid(name.equals("Stars") ? 2 : 4, name.equals("Stars") ? 1 : 2);
+            if (name.equals("Stars")) {
+                s.setCellName(0, "left");
+                s.setCellName(1, "right");
+                s.assignViseme("AA", 1);
+                s.setCellTransform(0, new SpriteSheet.CellXf(4, 2, 1.5f, 10));
+                SpriteSheet.Preset walk = new SpriteSheet.Preset("walk", "walk");
+                walk.frames.addAll(java.util.Arrays.asList(0, 1));
+                s.getPresets().add(walk);
+            }
+            p.getSpriteSheets().add(s);
+        }
         check("the project is kept", storage.save(p), "");
         made.add(p.getId());
         return p.getId();
+    }
+
+    /** Eight discs, four across and two down, on nothing. */
+    private String picture(String name) throws Exception {
+        Bitmap b = Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        android.graphics.Paint q = new android.graphics.Paint();
+        for (int i = 0; i < 8; i++) {
+            q.setColor(android.graphics.Color.HSVToColor(new float[]{i * 45, 1, 1}));
+            c.drawCircle(50 + i % 4 * 100, 50 + i / 4 * 100, 40, q);
+        }
+        java.io.File f = new java.io.File(app.getCacheDir(), "TEST reach " + name + ".png");
+        try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        b.recycle();
+        return android.net.Uri.fromFile(f).toString();
+    }
+
+    private static SpriteSheet sheet(FaditorProject p, String name) {
+        for (SpriteSheet s : p.getSpriteSheets()) if (s.getName().equals(name)) return s;
+        return null;
     }
 
     private static Clip clip(Timeline tl, int i) { return tl.getClip(i); }
@@ -153,6 +195,14 @@ public final class JoybotReachTest {
         l.add(new Can("Undo Joybot's region “Best bit”", tl -> true, "set_region", "from", 1000, "to", 3000, "name", "Best bit"));
         l.add(new Can("Undo Joybot's marker", tl -> true, "add_marker", "at", 2000));
         l.add(new Can("Undo Joybot's colour clip “#204060”", tl -> tl.getClipCount() == 3, "add_colour_clip", "colour", "#204060", "length", 2000));
+        // Sprite Lab's sheets
+        l.add(Can.whole("Undo Joybot's grid change on “Stars”", p -> sheet(p, "Stars").getCols() == 4 && sheet(p, "Stars").getRows() == 2, "slice_sprite_sheet", "sheet", "Stars", "find", true, "confirmed", true));
+        l.add(Can.whole("Undo Joybot's cell order change on “Moons”", p -> sheet(p, "Moons").sourceCell(0) == 5 && sheet(p, "Moons").sourceCell(5) == 0, "order_sprite_cells", "sheet", "Moons", "how", "swap", "cell", "0", "to", "5"));
+        l.add(Can.whole("Undo Joybot's cell name change on “Moons”", p -> "right".equals(sheet(p, "Moons").cellName(1)), "copy_sprite_cells", "sheet", "Stars", "what", "names"));
+        l.add(Can.whole("Undo Joybot's alignment change on “Stars”", p -> sheet(p, "Stars").cellTransform(1) != null && sheet(p, "Stars").cellTransform(1).scale == 1.5f, "copy_sprite_cells", "sheet", "Stars", "what", "alignment", "from_cell", "left"));
+        l.add(Can.whole("Undo Joybot's sheet delete of “Moons”", p -> sheet(p, "Moons") == null, "remove_sprite_sheet", "sheet", "Moons", "confirmed", true));
+        l.add(Can.whole("Undo Joybot's character “Star man”", p -> p.getAvatarRigs().size() == 1 && Integer.valueOf(1).equals(p.getAvatarRigs().get(0).getVisemeMap().get("AA")), "build_sprite_rig", "sheet", "Stars", "name", "Star man"));
+        l.add(Can.whole("Undo Joybot's baked sheet “All”", p -> sheet(p, "All") != null && sheet(p, "All").cellCount() >= 10 && sheet(p, "All").getPresets().size() == 1, "bake_sprite_sheet", "sheet", "Stars", "with", new JSONArray(Collections.singletonList("Moons")), "name", "All"));
         return l;
     }
 
@@ -162,31 +212,35 @@ public final class JoybotReachTest {
         for (Can c : all()) {
             String pid = project(), was = json(pid);
             if (!he(pid, c)) continue;
-            check(c.tool + ": it is done", c.look.at(storage.load(pid).getTimeline()) && !json(pid).equals(was), "");
+            check(c.tool + ": it is done", c.look.at(storage.load(pid)) && !json(pid).equals(was), "");
             try (OnScreen<ChatAssistantActivity> s = OnScreen.open(ChatAssistantActivity.class, new Intent(app, ChatAssistantActivity.class)
                     .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid))) {
-                TextView[] b = {null};
-                StringBuilder there = new StringBuilder();
-                for (int i = 0; i < 16 && b[0] == null; i++) {
-                    Thread.sleep(500);
-                    there.setLength(0);
-                    s.main(() -> {
-                        for (TextView t : texts(s.it.findViewById(R.id.chat_messages), new ArrayList<>())) {
-                            there.append(t.getText()).append('|');
-                            if (t.isClickable() && t.isEnabled() && t.getText().toString().equals(c.undo)) b[0] = t;
-                        }
-                    });
-                }
-                check(c.tool + ": a button “" + c.undo + "”", b[0] != null, there.toString());
-                if (b[0] == null) { shot("no-" + c.tool); continue; }
-                Thread.sleep(700);
-                s.main(() -> b[0].requestRectangleOnScreen(new Rect(0, 0, b[0].getWidth(), b[0].getHeight()), true));
-                Thread.sleep(500);
-                finger(b[0]);
+                TextView b = button(s, c.undo);
+                if (b == null) continue;
+                finger(b);
                 for (int i = 0; i < 12 && !json(pid).equals(was); i++) Thread.sleep(500);
                 check(c.tool + ": a finger on it puts everything back", json(pid).equals(was), apart(was, json(pid)));
                 if (c.tool.equals("strike_words")) shot("undone");
             }
+        }
+    }
+
+    /** The cells as pictures of their own: files, not a change to the project. */
+    @Test public void cellsAsPictures() throws Exception {
+        String pid = project();
+        java.io.File assets = new java.io.File(storage.projectDir(pid), "assets");
+        com.fadcam.ui.faditor.ai.joybot.his.AppUndo.takeWaiting();
+        DirectRunner.Result r = DirectRunner.run(app, pid, Collections.singletonList(Idea.Step.of("export_sprite_frames", "sheet", "Moons")), "Joybot: “make it nice”", null, null);
+        java.io.File made = new java.io.File(assets, "Moons_frames");
+        String[] l = made.list();
+        check("eight pictures in a folder", l != null && l.length == 8, r.error + " / " + r.details);
+        try (OnScreen<ChatAssistantActivity> s = OnScreen.open(ChatAssistantActivity.class, new Intent(app, ChatAssistantActivity.class)
+                .putExtra(ChatAssistantActivity.EXTRA_ROOM, "STUDIO").putExtra(ChatAssistantActivity.EXTRA_PROJECT_ID, pid))) {
+            TextView b = button(s, "Undo Joybot's pictures of “Moons”");
+            if (b == null) return;
+            finger(b);
+            for (int i = 0; i < 20 && made.exists(); i++) Thread.sleep(500);
+            check("a finger on it takes them away", !made.exists(), "");
         }
     }
 
@@ -208,7 +262,7 @@ public final class JoybotReachTest {
                 if (!he(pid, c)) continue;
                 Thread.sleep(1500);
                 boolean[] ok = {false};
-                onMain(() -> ok[0] = c.look.at(((FaditorProject) field(a, "project")).getTimeline()));
+                onMain(() -> ok[0] = c.look.at((FaditorProject) field(a, "project")));
                 check(c.tool + ", Studio open: it is done", ok[0] && !live(a).equals(was), "");
                 List<UndoManager.HistoryEntry> h = undo.getUndoHistory();
                 String step = h.isEmpty() ? "" : h.get(0).getDescription();
@@ -232,9 +286,36 @@ public final class JoybotReachTest {
 
     // ── small ones ──
 
+    /** The button with these words in his chat, scrolled to; null, with a picture, when there is none. */
+    private TextView button(OnScreen<ChatAssistantActivity> s, String words) throws Exception {
+        TextView[] b = {null};
+        StringBuilder there = new StringBuilder();
+        for (int i = 0; i < 16 && b[0] == null; i++) {
+            Thread.sleep(500);
+            there.setLength(0);
+            s.main(() -> {
+                for (TextView t : texts(s.it.findViewById(R.id.chat_messages), new ArrayList<>())) {
+                    there.append(t.getText()).append('|');
+                    if (t.isClickable() && t.isEnabled() && t.getText().toString().equals(words)) b[0] = t;
+                }
+            });
+        }
+        check("a button “" + words + "”", b[0] != null, there.toString());
+        if (b[0] == null) { shot("no-button-" + n); return null; }
+        Thread.sleep(700);
+        s.main(() -> b[0].requestRectangleOnScreen(new Rect(0, 0, b[0].getWidth(), b[0].getHeight()), true));
+        Thread.sleep(500);
+        return b[0];
+    }
+
     private boolean he(String pid, Can c) {
         AIChatState.liveWriteRequest = "reach-" + (++n) + "-" + c.tool;
         AIChatState.liveWriteLabel = "Joybot: “make it nice”";
+        if (java.util.Arrays.asList(c.args).contains("confirmed")) {        // never without asking: only the second time, in a new message
+            DirectRunner.Result first = DirectRunner.run(app, pid, Collections.singletonList(Idea.Step.of(c.tool, c.args)), "Joybot: “make it nice”", null, null);
+            check(c.tool + ": he asks first", first.error != null && !first.changed, first.error + " / " + first.details);
+            AIChatState.liveWriteRequest = "reach-" + (++n) + "-" + c.tool;
+        }
         DirectRunner.Result r = DirectRunner.run(app, pid, Collections.singletonList(Idea.Step.of(c.tool, c.args)), "Joybot: “make it nice”", null, null);
         AIChatState.liveWriteRequest = "";
         check("he could " + c.tool, r.error == null && r.changed, r.error + " / " + r.details);

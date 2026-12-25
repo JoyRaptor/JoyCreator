@@ -55,6 +55,9 @@ public class Log {
         }
     }
 
+    /** Whether an older log could not be cleaned of private things and is therefore not shared. Not on the main thread. */
+    public static boolean oldLogLeft(Context context) { return LogBook.oldLeft(context); }
+
     /** Not on the main thread. */
     public static boolean deleteLog(Context context) { return LogBook.delete(context); }
 }

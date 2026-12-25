@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The intro's second page. Everything lines up on the AI card: the promises start where its words start. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:layoutDirection="ltr">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:id="@+id/intro_block"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="32dp"
+            android:paddingVertical="32dp">
+
+            <com.fadcam.ui.lobby.JoybotView
+                android:id="@+id/intro_joybot"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
+                android:layout_marginBottom="14dp"
+                android:contentDescription="@string/lx_onboarding_welcome_joybot" />
+
+            <TextView
+                android:id="@+id/intro_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:fontFamily="@font/joy_display"
+                android:gravity="center"
+                android:text="@string/onboarding_human_title"
+                android:textColor="@color/s_ink"
+                android:textFontWeight="900"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/onboarding_promise_desc"
+                android:textColor="@color/s_ink"
+                android:textSize="15sp" />
+
+            <TextView
+                style="@style/IntroPromise"
+                android:text="@string/onboarding_promise_1" />
+
+            <TextView
+                style="@style/IntroPromise"
+                android:text="@string/onboarding_promise_2" />
+
+            <TextView
+                style="@style/IntroPromise"
+                android:text="@string/onboarding_promise_3" />
+
+            <LinearLayout
+                android:id="@+id/intro_ai_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="30dp"
+                android:background="@drawable/intro_ai_card_bg"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/intro_ai_note"
+                    android:textColor="@color/s_ink_faint"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/intro_ai_have_key"
+                    android:textColor="@color/s_ink"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/intro_ai_add"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:background="@drawable/intro_secondary_pill"
+                        android:gravity="center"
+                        android:paddingHorizontal="16dp"
+                        android:text="@string/intro_ai_add_now"
+                        android:textColor="@color/s_ink"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/intro_ai_later"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="8dp"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="@string/intro_ai_later"
+                        android:textColor="@color/s_ink_faint"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/intro_enter"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="22dp"
+                android:background="@drawable/studio_action_pill"
+                android:fontFamily="@font/joy_display"
+                android:gravity="center"
+                android:text="@string/onboarding_human_button"
+                android:textColor="@color/s_on_go"
+                android:textFontWeight="800"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
+</ScrollView>

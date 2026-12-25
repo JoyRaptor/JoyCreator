@@ -19,13 +19,13 @@ page intro_page1
 # Walk the intro page by page, shooting each page once; stop when it hands over to something that is not the intro.
 n=1
 for i in 1 2 3 4 5 6; do
-    if ! front | grep -q "OnboardingActivity"; then break; fi
+    if ! front | grep -q "IntroScreen"; then break; fi
     moved=0
     for label in "Start creating" "Continue" "Next" "Let me in" "Get started" "Got it"; do
         if tap_text "$label" >/dev/null 2>&1; then echo "intro: tapped $label"; moved=1; break; fi
     done
     if [ "$moved" = 0 ]; then
-        # AppIntro's own chevron has no text: swipe the page instead
+        # the arrow has no text: swipe the page instead
         swipe 900 1200 150 1200 300
     fi
     settle 4

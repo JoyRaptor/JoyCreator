@@ -280,17 +280,7 @@
     <!-- Update Bottom Sheet Strings -->
     <!-- Update variations -->
     <!-- Onboarding Strings -->
-    <string name="onboarding_swipe_instruction">اسحب لليمين للمتابعة</string>
-    <string name="onboarding_select_language">اختر لغة التطبيق المفضلة لديك.</string>
-    <string name="onboarding_camera">الكاميرا</string>
-    <string name="onboarding_microphone">الميكروفون</string>
-    <string name="onboarding_storage">التخزين</string>
-    <string name="onboarding_or">أو</string>
-    <string name="onboarding_and">و</string>
-    <string name="onboarding_open_settings">فتح الإعدادات</string>
     <string name="onboarding_intro_line1">مفتوح المصدر،</string>
-    <string name="onboarding_intro_line2">بدون إعلانات،</string>
-    <string name="onboarding_intro_line3">مصمم من أجلك — وليس للمعلنين.</string>
     <string name="language_change_later_note">يمكنك تغيير هذا لاحقًا في الإعدادات.</string>
     <string name="permissions_required">الأذونات المطلوبة</string>
     <string name="permissions_description">تحتاج Joy Creator إلى الوصول إلى الكاميرا والميكروفون والتخزين لتسجيل وحفظ مقاطع الفيديو.</string>
@@ -300,9 +290,6 @@
     <string name="open_settings">فتح الإعدادات</string>
     <string name="disable_battery_optimization">تعطيل تحسين البطارية</string>
     <string name="onboarding_human_title">تحقق إذا كنت إنسانًا</string>
-    <string name="onboarding_human_desc">هممم... حسنًا. هذه القواعد غير قابلة للتفاوض. إذا لم تتمكن من الموافقة، يرجى إلغاء تثبيت Joy Creator الآن.</string>
-    <string name="onboarding_human_checkbox1">لن أستخدم Joy Creator لخرق أي قوانين، أو انتهاك خصوصية أي شخص، أو أكون مزعجًا. المطور غير مسؤول إذا أخطأت. (هذا على عاتقي.)</string>
-    <string name="onboarding_human_checkbox2">أنا بالفعل أحب Joy Creator قبل حتى استخدامه. (غير اختياري)</string>
     <string name="onboarding_human_button">دعني أدخل!</string>
     <!-- Records Options and Empty State Strings -->
     <string name="sort_by">ترتيب حسب</string>
@@ -1439,41 +1426,27 @@
 
     <string name="project_list_empty_description">أنشئ مشروعًا جديدًا للبدء</string>
 
-    <string name="prefs_backup_title">نسخ التفضيلات احتياطيًا</string>
 
-    <string name="prefs_export_label">تصدير التفضيلات</string>
 
-    <string name="prefs_export_subtitle">حفظ جميع الإعدادات إلى JSON</string>
 
-    <string name="prefs_import_label">استيراد التفضيلات</string>
 
-    <string name="prefs_import_subtitle">تحميل الإعدادات من JSON</string>
 
     <string name="prefs_reset_label">إعادة تعيين جميع التفضيلات</string>
 
     <string name="prefs_reset_subtitle">إعدادات المصنع (اكتب DELETE)</string>
 
-    <string name="prefs_export_success">اكتمل التصدير</string>
 
-    <string name="prefs_export_failed">فشل التصدير</string>
 
-    <string name="prefs_import_success">اكتمل الاستيراد</string>
 
-    <string name="prefs_import_failed">فشل الاستيراد</string>
 
-    <string name="prefs_reset_done">تم إعادة تعيين جميع التفضيلات</string>
 
-    <string name="prefs_reset_failed">فشل إعادة التعيين</string>
 
     <string name="prefs_reset_type_delete">اكتب DELETE (أحرف كبيرة) لتأكيد إعادة التعيين</string>
 
     <string name="prefs_reset_not_matched">لم يتطابق الإدخال مع DELETE</string>
 
-    <string name="prefs_preview_label">معاينة JSON</string>
 
-    <string name="prefs_preview_subtitle">فتح &amp; عرض ملف التفضيلات</string>
 
-    <string name="prefs_preview_none">لم يتم تحميل JSON بعد</string>
 
     <string name="universal_confirm">تأكيد</string>
 
@@ -2380,7 +2353,6 @@
 
     <string name="choose_language">اختر اللغة</string>
 
-    <string name="onboarding_human_checkbox3">أوافق على سياسة الخصوصية</string>
 
     <string name="applock_set_pin_enable">تعيين رمز PIN &amp; تمكين</string>
 
@@ -2830,7 +2802,6 @@
 
     <string name="app_icon_minimal" translatable="false">Minimal</string>
 
-    <string name="onboarding_intro_line4">مفتوح المصدر. بدون إعلانات. لك.</string>
 
     <string name="records_sort_helper">اختر كيفية ترتيب التسجيلات في القائمة.</string>
 
@@ -4352,8 +4323,6 @@
     <string name="lobby_a11y_hero">%1$s: %2$s. %3$s.</string>
     <string name="lobby_a11y_hero_empty">%1$s، لا شيء فيه بعد</string>
     <string name="lobby_a11y_library">افتح المكتبة</string>
-    <string name="onboarding_a11y_checked">%1$s. محدد.</string>
-    <string name="onboarding_a11y_unchecked">%1$s. غير محدد.</string>
     <string name="lobby_a11y_recent">%1$s، %2$s، %3$s</string>
     <string name="faditor_tools_more">%1$d أخرى</string>
     <string name="faditor_tools_more_desc">إظهار كل الأدوات</string>

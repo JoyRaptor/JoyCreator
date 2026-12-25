@@ -110,14 +110,6 @@
 # Preserve attributes for Android runtime - only essential ones
 -keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# Keep Lottie animations - only essential classes
--keep class com.airbnb.lottie.LottieAnimationView { *; }
--keep class com.airbnb.lottie.LottieDrawable { *; }
--keep class com.airbnb.lottie.LottieComposition { *; }
--keep class com.airbnb.lottie.LottieCompositionFactory { *; }
--keep class com.airbnb.lottie.LottieResult { *; }
--dontwarn com.airbnb.lottie.**
-
 # Keep Media3 ExoPlayer - only essential classes
 -keep class androidx.media3.exoplayer.** { *; }
 -keep class androidx.media3.common.** { *; }
@@ -159,7 +151,6 @@
 
 # Also keep other essential activities and your Application class
 -keep public class com.fadcam.SplashActivity { *; }
--keep public class com.fadcam.ui.OnboardingActivity { *; }
 -keep public class com.fadcam.FadCamApplication { *; }
 
 # SHOW-1 (2026-11-14), the first minified build of Joy Creator. FadCam's "-repackageclasses ''" and

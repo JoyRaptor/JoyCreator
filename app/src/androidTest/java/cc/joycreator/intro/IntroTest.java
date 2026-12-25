@@ -1,0 +1,106 @@
+package cc.joycreator.intro;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.lifecycle.Lifecycle;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.viewpager2.widget.ViewPager2;
+
+import com.fadcam.R;
+import com.fadcam.SharedPreferencesManager;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** The first two pages: forth, back with the phone's own Back, the AI card put away, and in, never to be asked again. */
+@RunWith(AndroidJUnit4.class)
+public class IntroTest {
+
+    private SharedPreferencesManager prefs;
+    private boolean before;
+
+    @Before public void start() {
+        Context c = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        prefs = SharedPreferencesManager.getInstance(c);
+        before = prefs.isShowOnboarding();
+        prefs.setShowOnboarding(true);
+    }
+
+    @After public void end() {
+        prefs.setShowOnboarding(before);
+    }
+
+    @Test public void thereAndBackAndIn() throws Exception {
+        try (ActivityScenario<IntroScreen> s = ActivityScenario.launch(IntroScreen.class)) {
+            page(s, 0);
+            tap(s, R.id.welcome_start);
+            page(s, 1);
+            s.onActivity(a -> {
+                assertTrue("the way in is on the page", inside(a, R.id.intro_enter));
+                View bar = a.findViewById(R.id.intro_bar), enter = a.findViewById(R.id.intro_enter);
+                int[] b = new int[2], e = new int[2];
+                bar.getLocationInWindow(b);
+                enter.getLocationInWindow(e);
+                assertTrue("the arrows do not cover the way in", e[1] + enter.getHeight() <= b[1]);
+            });
+            s.onActivity(a -> a.getOnBackPressedDispatcher().onBackPressed());
+            page(s, 0);
+            s.recreate();
+            page(s, 0);
+            tap(s, R.id.welcome_start);
+            page(s, 1);
+            tap(s, R.id.intro_ai_later);
+            s.onActivity(a -> assertEquals(View.GONE, a.findViewById(R.id.intro_ai_card).getVisibility()));
+            assertTrue(prefs.isShowOnboarding());
+            tap(s, R.id.intro_enter);
+            for (int i = 0; i < 40 && prefs.isShowOnboarding(); i++) Thread.sleep(100);
+            assertFalse("asked again next time", prefs.isShowOnboarding());
+            for (int i = 0; i < 80 && s.getState() != Lifecycle.State.DESTROYED; i++) Thread.sleep(100);
+            assertEquals(Lifecycle.State.DESTROYED, s.getState());
+        }
+    }
+
+    private static void tap(ActivityScenario<IntroScreen> s, int id) {
+        s.onActivity(a -> assertTrue(a.findViewById(id).performClick()));
+    }
+
+    private static boolean inside(IntroScreen a, int id) {
+        View v = a.findViewById(id), all = a.getWindow().getDecorView();
+        int[] at = new int[2];
+        v.getLocationInWindow(at);
+        return at[1] >= 0 && at[1] + v.getHeight() <= all.getHeight();
+    }
+
+    private static void page(ActivityScenario<IntroScreen> s, int want) throws Exception {
+        int[] at = {-1};
+        for (int i = 0; i < 50; i++) {
+            s.onActivity(a -> {
+                ViewPager2 p = pager((ViewGroup) a.findViewById(android.R.id.content));
+                at[0] = p.getScrollState() == ViewPager2.SCROLL_STATE_IDLE && p.isLaidOut() ? p.getCurrentItem() : -1;
+            });
+            if (at[0] == want) return;
+            Thread.sleep(100);
+        }
+        assertEquals("the page shown", want, at[0]);
+    }
+
+    private static ViewPager2 pager(ViewGroup g) {
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            if (v instanceof ViewPager2) return (ViewPager2) v;
+            ViewPager2 in = v instanceof ViewGroup ? pager((ViewGroup) v) : null;
+            if (in != null) return in;
+        }
+        return null;
+    }
+}

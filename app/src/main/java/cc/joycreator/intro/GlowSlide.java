@@ -1,4 +1,4 @@
-package com.fadcam.ui;
+package cc.joycreator.intro;
 
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;

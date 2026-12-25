@@ -1,4 +1,4 @@
-package com.fadcam.ui;
+package cc.joycreator.intro;
 
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -39,7 +39,7 @@ import com.fadcam.ui.faditor.Studio;
  * than like an image being swapped. The text swaps at 260ms, inside its own fade, so it is
  * never legible while it is in motion.
  */
-public final class OnboardingWelcomeFragment extends Fragment {
+public final class WelcomePage extends Fragment {
 
     /** One beat: the line, and the light behind it. */
     private static final class Beat {
@@ -102,7 +102,7 @@ public final class OnboardingWelcomeFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inf, @Nullable ViewGroup parent,
                              @Nullable Bundle state) {
-        View v = inf.inflate(R.layout.onboarding_welcome, parent, false);
+        View v = inf.inflate(R.layout.intro_welcome, parent, false);
 
         slideA = v.findViewById(R.id.welcome_slide_a);
         slideB = v.findViewById(R.id.welcome_slide_b);
@@ -159,9 +159,7 @@ public final class OnboardingWelcomeFragment extends Fragment {
         // "Start creating" moves to the next screen; AppIntro owns the pager, so this asks
         // the host rather than trying to drive it from inside a page.
         start.setOnClickListener(b -> {
-            if (getActivity() instanceof OnboardingActivity) {
-                ((OnboardingActivity) getActivity()).advanceSlide();
-            }
+            ((IntroScreen) requireActivity()).next();
         });
         return v;
     }

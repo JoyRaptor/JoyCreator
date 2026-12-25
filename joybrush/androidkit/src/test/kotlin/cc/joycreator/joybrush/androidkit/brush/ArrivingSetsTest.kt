@@ -62,4 +62,58 @@ class ArrivingSetsTest {
         assertEquals(64 * mb, BrushFileImport.capFor(512 * mb))
         assertEquals("That file is too big to bring in on this phone. A brush set can be up to 32 MB.", BrushFileImport.tooBig(32 * mb))
     }
+
+    // ---- BIM-h: files with the wrong name, nothing in them, or too much ----------------------------------------------
+
+    private fun zip(vararg inside: Pair<String, ByteArray>): ByteArray = java.io.ByteArrayOutputStream().also { o ->
+        java.util.zip.ZipOutputStream(o).use { z -> for ((n, b) in inside) { z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(b); z.closeEntry() } }
+    }.toByteArray()
+
+    /** Phones and shops rename files: what is inside decides when the name turns out wrong. */
+    @Test fun aSetWithTheWrongEndingStillComesIn() {
+        val real = mapOf("Photoshop set.abr" to 10, "Procreate set.brushset" to 7, "Krita set.bundle" to 11, "All sets.zip" to 28)
+        val wrong = ArrayList<String>()
+        for ((name, n) in real) for (end in listOf("abr", "brush", "brushset", "bundle", "kpp", "myb", "zip", "bin", "txt", "ABR.download")) {
+            val r = BrushFileImport.run("My set.$end", file(name))
+            if (r.brushes.size != n) wrong += "$name as .$end: ${r.brushes.size} of $n, ${r.sentence}"
+        }
+        for ((name, n) in real) BrushFileImport.run(null, file(name)).let { if (it.brushes.size != n) wrong += "$name with no name: ${it.sentence}" }
+        assertEquals("", wrong.joinToString("\n"))
+    }
+
+    @Test fun anEmptyFileIsCalledEmpty() {
+        for (name in listOf("Inks.abr", "Inks.brushset", "Inks.zip", "Inks", "Inks.myb")) {
+            val r = BrushFileImport.run(name, ByteArray(0))
+            assertEquals("\"Inks\" is an empty file, so there are no brushes in it. Download it again, then bring it in.", r.sentence, name)
+        }
+    }
+
+    @Test fun aPackedFileThatCannotBeOpenedSaysToUnpackItFirst() {
+        for ((end, head) in listOf("rar" to byteArrayOf(0x52, 0x61, 0x72, 0x21, 0x1A, 7, 0), "7z" to byteArrayOf(0x37, 0x7A, 0xBC.toByte(), 0xAF.toByte(), 0x27, 0x1C)))
+            assertEquals("\"Inks\" is a packed .$end file. Unpack it in a files app first, then bring in the brushes inside it.",
+                BrushFileImport.run("Inks.$end", head + ByteArray(40)).sentence)
+    }
+
+    /** A folder of Krita presets or old sets is easily over a hundred files: after 64 the rest was left out without a word. */
+    @Test fun aZipOfManyFilesLeavesNoneOutInSilence() {
+        val old = file("Photoshop old.abr")
+        val r = BrushFileImport.run("Many.zip", zip(*(1..150).map { "sets/Set $it.abr" to old }.toTypedArray()))
+        assertEquals(300, r.brushes.size, r.sentence)
+        assertEquals(150, r.brushes.map { ImportNotes.setOf(it.preset) }.toSet().size)
+    }
+
+    @Test fun oneBadSetInAZipDoesNotTakeTheOthersAlong() {
+        val r = BrushFileImport.run("Mix.zip", zip("Good.abr" to file("Photoshop old.abr"), "Empty.abr" to ByteArray(0),
+            "Junk.brushset" to ByteArray(300) { 7 }, "readme.txt" to "hello".encodeToByteArray(), "__MACOSX/._Good.abr" to ByteArray(90)))
+        assertEquals("Added 2 brushes from \"Mix\". 2 could not come across: Empty.abr, Junk.brushset.", r.sentence)
+    }
+
+    /** A web page saved under the brush's name is what a shop's sign-in gives. */
+    @Test fun aWebPageOrAPictureUnderABrushNameIsRefusedPlainly() {
+        for (b in listOf("<!DOCTYPE html><html>".encodeToByteArray(), byteArrayOf(-1, -40, -1, -32) + ByteArray(500)))
+            for (end in listOf("abr", "brushset", "brush", "bundle", "kpp", "myb")) {
+                val r = BrushFileImport.run("Inks.$end", b)
+                assertTrue(r.brushes.isEmpty()); assertTrue(r.sentence.startsWith("None of the brushes in \"Inks\""), r.sentence)
+            }
+    }
 }

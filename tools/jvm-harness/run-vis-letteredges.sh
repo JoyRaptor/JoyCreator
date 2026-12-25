@@ -19,15 +19,15 @@ grep -q "LETTER_IN ' + letterIn" tools/vislab-web/vislab-engine.js || { echo "FA
 grep -q 'fade \*= arrive(i, uv)' app/src/main/assets/vislab/shaders/words.frag || { echo "FAIL: words.frag does not use arrive()"; exit 1; }
 echo "ok   feed, phone renderer, pilot and shader wired"
 # every entrance compiles (when the NDK's glslc is here)
-G=$(ls "$HOME"/AppData/Local/Android/Sdk/ndk/*/shader-tools/*/glslc* 2>/dev/null | head -1)
-if [ -n "$G" ]; then
+. tools/jvm-harness/glslc.sh
+if [ -n "$GLSLC" ]; then
   T=tools/jvm-harness/out-vis-letteredges
   for li in 0 1 2 3 4 5 6; do
     { printf '#version 310 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n#define WPATH 6\n#define BEHAVIOUR 0\n#define LETTER_STYLE 1\n#define LETTER_IN %s\n' $li
       cat app/src/main/assets/vislab/shaders/common.glsl; printf '\n'; cat app/src/main/assets/vislab/shaders/words.frag; } > $T/w.frag
-    "$G" --target-env=opengl -fshader-stage=frag -fauto-bind-uniforms -fauto-map-locations -o $T/w.spv $T/w.frag || { echo "FAIL: words.frag does not compile with LETTER_IN $li"; exit 1; }
+    "$GLSLC" --target-env=opengl -fshader-stage=frag -fauto-bind-uniforms -fauto-map-locations -o $T/w.spv $T/w.frag || { echo "FAIL: words.frag does not compile with LETTER_IN $li"; exit 1; }
   done
   echo "ok   words.frag compiles for all seven Letters arrive choices"
 else
-  echo "skip shader compile (no glslc)"
+  no_glslc
 fi

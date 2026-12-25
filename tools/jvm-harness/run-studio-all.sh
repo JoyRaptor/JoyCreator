@@ -19,8 +19,8 @@ transvol timemap footagespans motionlayer titlestyle undo visfollow snap preview
 STUDIO_SUITES="$STUDIO_SUITES playheadcatch" # W1-P013 (own line so the list above merges cleanly)
 STUDIO_SUITES="$STUDIO_SUITES avatar-drawingupdate avatar-filemoves avatar-joybrushdoor avatar-lidlimit avatar-looktones avatar-looseends avatar-meshlines avatar-topps-upgrade avatar-walkeralloc" # forgotten until 12-25: Avatar (own line)
 STUDIO_SUITES="$STUDIO_SUITES look-bench-judge sprite-v4bench spritelab-bench spritelab-features spritelab-edge" # forgotten until 12-25: the verdicts of the phone benches (own line)
-# tledges, tlgrow (and vis-letteredges): their shader-compile half NEVER RUNS on GitHub. They look for the NDK's glslc only in the
-# Windows place (~/AppData/Local/Android/Sdk), print "skip shader compile (no glslc)" and pass on their text checks alone.
+# tledges, tlgrow (and vis-letteredges) compile shaders with the NDK's glslc (glslc.sh finds it). Without one they pass on their
+# text checks alone, and a line NOT COMPLETE under their PASS says so.
 STUDIO_SUITES="$STUDIO_SUITES tledges tlgrow tlruns transitiontouch griddetector siblingrelink scenedrops sheethold stretch" # forgotten until 12-25: the timeline and transitions (own line)
 STUDIO_SUITES="$STUDIO_SUITES bundle docdrafts drawercover fontconsolidate mappedshorts oldlookpictures ownfolders projectcover recentslots storageids lookstakein" # forgotten until 12-25: files, covers and folders (own line)
 STUDIO_SUITES="$STUDIO_SUITES crashreport detailsfacts exporttimeleft gadgetmath lobbynote loudness" # forgotten until 12-25: the rest (own line)
@@ -154,6 +154,7 @@ for s in $SUITES; do
   start=$(date +%s)
   if bash "$script" > "$LOGS/$s.log" 2>&1; then
     printf 'PASS     %-16s %3ss\n' "$s" "$(( $(date +%s) - start ))"; pass=$((pass+1))
+    grep '^NOT COMPLETE' "$LOGS/$s.log" | sed 's/^/           /'
   else
     printf 'FAIL     %-16s %3ss  (see %s)\n' "$s" "$(( $(date +%s) - start ))" "$LOGS/$s.log"
     fail=$((fail+1)); failed="$failed $s"

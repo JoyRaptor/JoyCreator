@@ -50,7 +50,7 @@ try {
     Check "two wrong ones are both named" (Test-EmuClasses $old "a.b.Nope,a.b.Neither") "*Nope*|*Neither*"
     Check "one method of an avatar test" (Test-EmuClasses $old "AvatarRoomSmokeTest#opens") ""
     Check "a method that is not there" (Test-EmuClasses $old "AvatarRoomSmokeTest#closes") "*no test in it is called closes"
-    Check "a method with a package: the workflow stops at #" (Test-EmuClasses $old "$over#a") "*no #method*"
+    Check "one method, with its package" (Test-EmuClasses $old "cc.joycreator.avatar.emu.AvatarRoomSmokeTest#opens,$over") ""
     Check "a space" (Test-EmuClasses $old "$over $full") "*no spaces*"
 
     # the ref: here, moved on GitHub since the last fetch, only there, and nowhere

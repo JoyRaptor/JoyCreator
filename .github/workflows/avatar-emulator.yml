@@ -266,9 +266,9 @@ jobs:
                     | awk -v n="$SHARDS" -v i="$SHARD" '(NR-1) % n == i { printf "%scc.joycreator.avatar.emu.%s", (c++ ? "," : ""), $0 }')
                   echo "shard $SHARD of $SHARDS: $(echo "$CLASSES" | tr ',' '\n' | wc -l) classes" ;;
             *.*|*,*)  # whole class names (GL-MASK: com.fadcam.ui.faditor.export.emu.MaskFallbackGlTest), or a few, comma-separated
-                  [[ "$TESTS" =~ ^[A-Za-z][A-Za-z0-9_.,]+$ ]] || { echo "tests: class names are letters, digits, dots, commas"; exit 1; }
+                  [[ "$TESTS" =~ ^[A-Za-z][A-Za-z0-9_.,#]+$ ]] || { echo "tests: class names are letters, digits, dots, commas (one method: full.Class#method)"; exit 1; }
                   CLASSES="$TESTS" ;;
-            *)    [[ "$TESTS" =~ ^[A-Za-z0-9]+$ ]] || { echo "tests: all, draw, room, studio, send, hand, face, shoulders, cameras or one test class name"; exit 1; }
+            *)    [[ "$TESTS" =~ ^[A-Za-z0-9_]+(#[A-Za-z0-9_]+)?$ ]] || { echo "tests: all, draw, room, studio, send, hand, face, shoulders, cameras or one test class name"; exit 1; }
                   CLASSES="cc.joycreator.avatar.emu.$TESTS" ;;
           esac
           COMMON=(-e msaa "$MSAA" -e orientation "$ORIENT")

@@ -33,8 +33,8 @@ function Test-EmuClasses([string] $sha, [string] $tests) {
     $ErrorActionPreference = "Continue"
     if (-not $tests -or $tests -cin $EmuWords) { return }
     $whole = $tests -match '[.,]'          # then the workflow takes every name as it stands
-    if ($whole -and $tests -notmatch '^[A-Za-z][A-Za-z0-9_.,]+$') {
-        "'$tests': with a package or a comma the workflow takes only letters, digits, dots and commas (no #method, no spaces; more than one name: in quotes)"
+    if ($whole -and $tests -notmatch '^[A-Za-z][A-Za-z0-9_.,#]+$') {
+        "'$tests': with a package or a comma the workflow takes only letters, digits, dots, commas and # for one method (no spaces; more than one name: in quotes)"
         return
     }
     foreach ($one in ($tests -split ',' | Where-Object { $_ })) {

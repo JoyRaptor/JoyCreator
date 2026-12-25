@@ -29,6 +29,8 @@ public final class StoryBoardIdeas {
         out.add(direct("storyboard_delete", "Delete board", "Delete this board",
                 "Asks first; the files on it stay", 40));
         out.add(direct("storyboard_undo", "Undo last board change", "Undo that", "Takes back the last change to the board", 30));
+        out.add(Idea.of("storyboard_redo", Idea.Kind.DIRECT, "Redo board change").say("Redo that")
+                .hint("Puts back what was undone last").step(Idea.Step.of("storyboard_undo", "redo", "true")).priority(28).build());
     }
 
     private static Idea direct(String tool, String label, String say, String hint, int priority) {

@@ -23,9 +23,55 @@ public class StoryBoardTests {
         store();
         links();
         lines();
+        steps();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }
+
+    /** Undo and Redo: one step for each change, and nothing put on the board meanwhile is lost to a Redo. */
+    static void steps() throws Exception {
+        com.fadcam.joyfolder.StoryBoardSteps steps = new com.fadcam.joyfolder.StoryBoardSteps();
+        StoryBoard[] now = {board(folder())};
+        java.util.function.Function<String, StoryBoard> find = id -> now[0] != null && now[0].id.equals(id) ? now[0] : null;
+        String empty = words(now[0]);
+        check(steps.press(false, find) == null && steps.press(true, find) == null, "nothing done yet: neither does anything");
+        steps.did(now[0].copy(), "a note", true);
+        now[0].addNote("one", 0);
+        String one = words(now[0]);
+        steps.did(now[0].copy(), "another", false);
+        now[0].addNote("two", 0);
+        String two = words(now[0]);
+
+        check(steps.next(false, find).said.equals("another") && !steps.next(false, find).joybot, "Undo is about the last change, and knows whose it is");
+        now[0] = steps.press(false, find);
+        eq(one, words(now[0]));
+        now[0] = steps.press(false, find);
+        eq(empty, words(now[0]));
+        check(steps.press(false, find) == null, "no more to undo");
+        check(steps.next(true, find).said.equals("a note") && steps.next(true, find).joybot, "Redo starts with what was undone last");
+        now[0] = steps.press(true, find);
+        eq(one, words(now[0]));
+        now[0] = steps.press(true, find);
+        eq(two, words(now[0]));
+        check(steps.press(true, find) == null, "no more to redo");
+        now[0] = steps.press(false, find);
+        eq(one, words(now[0]));
+
+        steps.did(now[0].copy(), "a third", false);   // a new change: the undone one cannot come back
+        now[0].addNote("three", 0);
+        check(steps.next(true, find) == null, "a new change ends the Redo");
+        now[0] = steps.press(false, find);
+        eq(one, words(now[0]));
+
+        now[0].pin("Videos/beach.mp4", null);   // pinned from the Library while the board was not in front
+        String pinned = words(now[0]);
+        check(steps.press(true, find) == null, "a Redo does not wipe out what was pinned meanwhile");
+        eq(pinned, words(now[0]));
+        steps.forget(now[0].id);
+        check(steps.next(false, find) == null, "a deleted board takes its steps along");
+    }
+
+    static String words(StoryBoard b) { return new String(b.toBytes(), StandardCharsets.UTF_8); }
 
     /** Joybot's storyboard_cards: what dragging a card and its sheet do, by words. */
     static void lines() throws Exception {

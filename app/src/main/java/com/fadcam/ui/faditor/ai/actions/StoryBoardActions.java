@@ -134,10 +134,13 @@ final class StoryBoardActions {
 
         r.add(ActionSpec.of("storyboard_undo", "Undo the last board change")
                 .help("Takes back the last change to the open board (a move, a note, a tag, a card taken off, a rename)."
-                        + " When that is the person's own it asks them first: pass its question on, and call it again only once they say yes.")
+                        + " When that is the person's own it asks them first: pass its question on, and call it again only once they say yes."
+                        + " With redo it puts back what was undone last.")
                 .wing("APP", FAMILY).effect(Effect.EDIT).where("the Story Board › Joybot › Undo")
+                .flag("redo", false, "true to press Redo instead")
                 .build(), (c, a) -> {
-                    return VisLabActions.undone(false, gate -> onMain(() -> board().undo(gate)));
+                    boolean redo = Boolean.TRUE.equals(a.bool("redo"));
+                    return VisLabActions.undone(redo, gate -> onMain(() -> board().undo(redo, gate)));
                 });
     }
 
@@ -146,6 +149,7 @@ final class StoryBoardActions {
             + "• Each card shows its place in the story; hold one and drag to change the order.\n"
             + "• Tap a card for its note and tags; the chips at the top show one tag at a time.\n"
             + "• Note cards (\"music comes in here\") sit in the order like clips.\n"
+            + "• After a change, Undo waits at the bottom for a moment, and Redo after an Undo; I have both too.\n"
             + "• Send to Studio makes a new project in that order, with your notes as marks. The board stays.\n"
             + "Ask me anything else about it.";
 

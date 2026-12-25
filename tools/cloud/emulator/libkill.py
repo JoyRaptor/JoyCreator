@@ -83,8 +83,13 @@ def walk_rename():
         say("INFO", "the sheet: " + h.words()[:200])
     m.row("Rename")
     time.sleep(2)
-    sh("input keyevent 123; for i in $(seq 1 30); do echo 67; done | xargs input keyevent; input text Fox")
+    shot("the name field")
+    sh("input keyevent 123; for i in $(seq 1 6); do echo 67; done | xargs input keyevent")
+    shot("the name rubbed out")
+    sh("input text Fox")
+    time.sleep(1)
     shot("about to rename")
+    check(bool(find("=Rename".strip("="), None, True)), "rename: the name field and its button are still there after typing")
     ok = kill_when("[ -f %s/Clips/Fox.jpg ]" % F, "input keyevent 66")     # one shell: a press left behind in its own dies with it
     if not check(ok, "rename: the file got its new name and the app was closed that moment"):
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))
@@ -142,7 +147,7 @@ def walk_share():
     h.sees(r"[Ss]aved in|Couldn't save", 200)
     shot("shared again")
     e = h.files(F)
-    check(sorted(e.values()) == sorted(sizes), "share: shared again, all 30 are there, once each (%d)" % len(e))
+    check(sorted(e.values()) == sorted(sizes), "share: shared again, all 30 are there, once each (%d%s)" % (len(e), "" if len(e) == 30 else ": %s" % sorted(e.items())))
     m.shut()
     sh(MAIN)
     time.sleep(6)

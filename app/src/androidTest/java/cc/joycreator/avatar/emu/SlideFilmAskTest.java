@@ -31,8 +31,10 @@ import com.fadcam.ui.faditor.motion.emu.SlideViewSurvivesTest;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
 import org.junit.After;
+import org.junit.FixMethodOrder;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.junit.runners.MethodSorters;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -48,6 +50,7 @@ import java.util.concurrent.TimeUnit;
  * a full-screen card may not, and nothing is ever left out unsaid.
  */
 @RunWith(AndroidJUnit4.class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)   // the one that fails an export goes last: the next editor would tell of it, over the question
 public final class SlideFilmAskTest {
 
     private final Context app = Emu.ins().getTargetContext();
@@ -230,15 +233,15 @@ public final class SlideFilmAskTest {
         p.getTimeline().addClip(film(60));
         p.getTimeline().addClip(fullScreen(dir));
         Clip named = fullScreen(dir);
-        named.setLabel("Closing title");
+        named.setName("Closing title");
         p.getTimeline().addClip(named);
         open(p);
         Emu.sleep(6000);
         export();
         assertNotNull("the editor asks", Emu.find("Something is missing", 30_000));
+        shows("full-1-asks");
         assertNotNull("one question names them all", Emu.find("This couldn't be drawn, and the film can't be made without it:\nCard at 0:02\nClosing title, at 0:04", 2000));
         assertNull("a film with a hole is not offered", Emu.find("=Export anyway", 500));
-        shows("full-1-asks");
         Emu.tapText("=Try again", 3000);
         Emu.sleep(2500);
         assertNotNull("the same question again", Emu.find("Something is missing", 30_000));

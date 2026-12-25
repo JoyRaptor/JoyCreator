@@ -118,7 +118,7 @@ public final class SlideRenderer {
     public static FilmCards cardsForFilm(@NonNull com.fadcam.ui.faditor.model.Timeline timeline, @NonNull List<Clip> clips,
                                          @NonNull List<com.fadcam.ui.faditor.model.TextOverlayItem> onTop) {
         List<FilmCards.Card> cards = new ArrayList<>();
-        for (Clip c : clips) cards.add(new FilmCards.Card(c, true, c.getLabel(), timeline.getClipStartMs(timeline.indexOfClip(c))));
+        for (Clip c : clips) cards.add(new FilmCards.Card(c, true, c.getName(), timeline.getClipStartMs(timeline.indexOfClip(c))));
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : onTop) cards.add(new FilmCards.Card(o, false, o.getName(), o.getStartMs()));
         return new FilmCards(cards);
     }

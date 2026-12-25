@@ -139,6 +139,12 @@
         <receiver
             android:name="com.fadcam.ui.faditor.doc.DocStudioProbe"
             android:exported="true" />
+        <!-- P120: a test's own web server, one port on 127.0.0.1 (see WebDoor); only adb holds this permission:
+             adb shell am broadcast -n com.fadcam.beta/cc.joycreator.web.WebDoor -\-ei port 8765 -->
+        <receiver
+            android:name="cc.joycreator.web.WebDoor"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
         <!-- DOC-1d: the teleprompter is never in the recording: share of a colour in a take's frames or a screenshot
              (tools/cloud/emulator/scripts/capture_prompter.sh); adb shell am broadcast -n
              com.fadcam.beta/com.fadcam.ui.capture.prompter.PrompterFrameProbe -e path <mp4|png> -e colour F6F1E7 -->

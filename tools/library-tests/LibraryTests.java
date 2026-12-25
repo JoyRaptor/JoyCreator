@@ -305,6 +305,8 @@ public final class LibraryTests {
         check(!a.sameShown(d), "facts that arrive later (layers) make a different card");
         d.layers = -1;
         check(a.sameShown(d), "and back");
+        d.pinned = true;
+        check(!a.sameShown(d) && !d.sameShown(a), "pinned to a Story Board, or taken off it: the card shows or loses its pin");
     }
 
     static void lengths() throws Exception {

@@ -108,7 +108,7 @@ public final class LibraryItem {
         return o != null && key.equals(o.key) && kind == o.kind && name.equals(o.name)
                 && modified == o.modified && size == o.size && sharedIn == o.sharedIn
                 && fileKind == o.fileKind && layers == o.layers && durationMs == o.durationMs
-                && needsRestore == o.needsRestore && trouble == o.trouble && inPack == o.inPack
+                && needsRestore == o.needsRestore && trouble == o.trouble && inPack == o.inPack && pinned == o.pinned
                 && voiceovers == o.voiceovers && voiceoverBytes == o.voiceoverBytes && tags.equals(o.tags)
                 && eq(fileName, o.fileName) && eq(uri, o.uri) && eq(thumb, o.thumb)
                 && eq(thumbSheet, o.thumbSheet) && java.util.Objects.equals(clipFrames, o.clipFrames) && clipFps == o.clipFps && eq(folderPath, o.folderPath)

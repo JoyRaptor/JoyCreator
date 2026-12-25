@@ -163,6 +163,21 @@ class BrushDrawerView(
     private var fillFirst = FILL_AT_ONCE
     private val slots = ArrayList<Slot>()
     private val asks = ArrayList<PreviewCancel>()
+    private val clock = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pendingFind: Runnable? = null
+    private val standIns = ArrayDeque<Slot>()
+    private val drawStandIn = object : Runnable {
+        override fun run() {
+            while (standIns.isNotEmpty()) {
+                val slot = standIns.removeFirst()
+                // Its own picture is there already, or its row is gone: nothing to stand in for.
+                if (slot.shelf != shelfShowing || slot.img.tag == ENGINE_PICTURE || slot.img.width <= 0) continue
+                slot.img.setImageBitmap(sample(slot.preset, slot.img.width, slot.img.height))
+                break
+            }
+            if (standIns.isNotEmpty()) postOnAnimation(this)
+        }
+    }
     private var shelfShowing = 0
 
     init {
@@ -279,9 +294,6 @@ class BrushDrawerView(
         (context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager)
             ?.hideSoftInputFromWindow(windowToken, 0)
     }
-
-    private val clock = android.os.Handler(android.os.Looper.getMainLooper())
-    private var pendingFind: Runnable? = null
 
     /**
      * BIM-h: with hundreds of brushes the list is made once the typing rests, not at every letter. A letter that finds 900
@@ -486,20 +498,6 @@ class BrushDrawerView(
             } catch (e: Exception) {
                 android.util.Log.w("JoyBrushDrawer", "no preview for ${slot.preset.name}", e); PreviewCancel { }
             }
-        }
-    }
-
-    private val standIns = ArrayDeque<Slot>()
-    private val drawStandIn = object : Runnable {
-        override fun run() {
-            while (standIns.isNotEmpty()) {
-                val slot = standIns.removeFirst()
-                // Its own picture is there already, or its row is gone: nothing to stand in for.
-                if (slot.shelf != shelfShowing || slot.img.tag == ENGINE_PICTURE || slot.img.width <= 0) continue
-                slot.img.setImageBitmap(sample(slot.preset, slot.img.width, slot.img.height))
-                break
-            }
-            if (standIns.isNotEmpty()) postOnAnimation(this)
         }
     }
 

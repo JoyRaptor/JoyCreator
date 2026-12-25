@@ -1136,7 +1136,6 @@ class BoardRuntimeController(private val context: Context, private val parent: F
             init { contentDescription = words }
             private fun drawWaiting(canvas: Canvas) {
                 val dp = resources.displayMetrics.density
-                canvas.drawColor(0x40000000)
                 val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; textSize = 16 * dp * resources.configuration.fontScale }
                 val room = width - 48 * dp
                 if (text.measureText(words) > room && room > 0) text.textSize *= room / text.measureText(words)

@@ -53,7 +53,7 @@ class LineCopiesBench(private val canvas: JbCanvasView, private val screen: Word
             "picture brush to another drawing" to { n -> between(picture, null, n) }, "ordinary brush beside a picture brush" to { n -> between(nib, picture, n) },
             "nib turned right round" to ::turned, "words in another drawing" to ::words,
             "clipped to a hidden layer" to ::clippedToHidden, "pasted on a hidden layer" to ::onHidden,
-            "half out of its frame" to { n -> outOfFrame(.2f, 2, n) }, "right out of its frame" to { n -> outOfFrame(.4f, 1, n) },
+            "half out of its frame" to { n -> outOfFrame(.08f, 2, n) }, "right out of its frame" to { n -> outOfFrame(.4f, 1, n) },
             "a photo put down" to ::photoDown, "a new board waiting" to ::boardWaiting))
         fun next() {
             if (!active) return

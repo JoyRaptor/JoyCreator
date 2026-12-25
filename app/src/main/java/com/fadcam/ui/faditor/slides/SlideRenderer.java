@@ -100,11 +100,44 @@ public final class SlideRenderer {
     @Nullable
     public static String renderAll(@NonNull Context context, @NonNull File projectDir,
                                    @NonNull List<Clip> pending) {
+        String first = null;
         for (Clip clip : pending) {
-            String error = renderOne(context, projectDir, clip);
-            if (error != null) return error;
+            String error = gaveUp(clip.getGeneratedSource()) ? "crashed before" : renderOne(context, projectDir, clip);
+            if (first == null) first = error;
         }
-        return null;
+        return first;
+    }
+
+    /** Its page crashed again and again. Nobody waits for it here, so it isn't tried; the film tries it, and asks. */
+    private static boolean gaveUp(@Nullable GeneratedSource gs) {
+        return gs != null && PageLoss.FILM.gaveUp(PageLoss.key(fileFromUri(gs.htmlUri)), android.os.SystemClock.elapsedRealtime());
+    }
+
+    /** The cards of {@link #collectUnrendered} and {@link #collectUnrenderedOverlays}, with their names and places. */
+    @NonNull
+    public static FilmCards cardsForFilm(@NonNull com.fadcam.ui.faditor.model.Timeline timeline, @NonNull List<Clip> clips,
+                                         @NonNull List<com.fadcam.ui.faditor.model.TextOverlayItem> onTop) {
+        List<FilmCards.Card> cards = new ArrayList<>();
+        for (Clip c : clips) cards.add(new FilmCards.Card(c, true, c.getLabel(), timeline.getClipStartMs(timeline.indexOfClip(c))));
+        for (com.fadcam.ui.faditor.model.TextOverlayItem o : onTop) cards.add(new FilmCards.Card(o, false, o.getName(), o.getStartMs()));
+        return new FilmCards(cards);
+    }
+
+    /** Draws them all, blocking, and returns those that could not be drawn. */
+    @NonNull
+    public static FilmCards drawForFilm(@NonNull Context context, @NonNull File projectDir, @NonNull FilmCards cards) {
+        return cards.draw(card -> {
+            String why;
+            try {
+                why = card.fullScreen ? renderOne(context, projectDir, (Clip) card.what)
+                        : renderOverlayOne(context, projectDir, (com.fadcam.ui.faditor.model.TextOverlayItem) card.what);
+            } catch (RuntimeException e) {
+                FLog.w(TAG, "a card was not drawn", e);
+                why = String.valueOf(e);
+            }
+            if (why != null) FLog.w(TAG, "Not drawn for the film: " + why);
+            return why;
+        });
     }
 
     /**
@@ -177,7 +210,7 @@ public final class SlideRenderer {
                             RENDER_FPS, authoredMs, totalMs, animStartMs, animEndMs,
                             frameDir);
             if (!captured.ok) {
-                return "slide capture failed: " + captured.error;
+                return captured.lost ? captured.error : "slide capture failed: " + captured.error;
             }
             boolean encoded = new SlideEncoder()
                     .encodePngSequenceToMp4(frameDir, baked, RENDER_FPS);
@@ -252,11 +285,12 @@ public final class SlideRenderer {
     @Nullable
     public static String renderAllOverlays(@NonNull Context context, @NonNull File projectDir,
             @NonNull List<com.fadcam.ui.faditor.model.TextOverlayItem> pending) {
+        String first = null;
         for (com.fadcam.ui.faditor.model.TextOverlayItem o : pending) {
-            String err = renderOverlayOne(context, projectDir, o);
-            if (err != null) return err;
+            String err = gaveUp(o.getGeneratedSource()) ? "crashed before" : renderOverlayOne(context, projectDir, o);
+            if (first == null) first = err;
         }
-        return null;
+        return first;
     }
 
     @Nullable
@@ -289,7 +323,12 @@ public final class SlideRenderer {
         SlideCaptureEngine.Result captured = new SlideCaptureEngine()
                 .capturePngSequence(context, html.getAbsolutePath(), w, h,
                         RENDER_FPS, authoredMs, span, 0, span, frameDir);
-        if (!captured.ok) return "overlay capture failed: " + captured.error;
+        if (!captured.ok) {
+            // An older drawing (other words, another length) must not stand in for it unsaid.
+            gs.renderSequenceDir = null;
+            gs.renderStateHash = null;
+            return captured.lost ? captured.error : "overlay capture failed: " + captured.error;
+        }
         SlideWeb.noteMissing(projectDir, html, gs.contentHash);
         gs.renderSequenceDir = android.net.Uri.fromFile(frameDir).toString();
         gs.renderStateHash = state;

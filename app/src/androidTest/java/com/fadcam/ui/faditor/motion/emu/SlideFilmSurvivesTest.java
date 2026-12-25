@@ -25,25 +25,46 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * The page process is lost while a card is drawn for the film (see {@link SlideViewSurvivesTest}): the app lives, the card
- * is reported as not drawn, in plain words, no half or blank card is left for a film to use, and the next try works.
+ * is drawn once more; lost again it is reported as not drawn, in plain words, and no half or blank card is left for a film.
  */
 @RunWith(AndroidJUnit4.class)
 public final class SlideFilmSurvivesTest {
 
-    @Test public void aCardLostWhileItIsDrawnIsNotInTheFilm() throws Exception {
-        Context app = MotionEmu.ins().getTargetContext();
-        FaditorProject p = new FaditorProject("TEST card film survives");
-        File dir = new ProjectStorage(app).projectDir(p.getId());
-        TextOverlayItem card = SlideViewSurvivesTest.card(dir, 8000);        // long enough to be caught half way
+    private final Context app = MotionEmu.ins().getTargetContext();
+    private final FaditorProject p = new FaditorProject("TEST card film survives");
+    private final File dir = new ProjectStorage(app).projectDir(p.getId());
+    private final AtomicReference<String> said = new AtomicReference<>("nothing said");
+    private TextOverlayItem card;
+
+    private Thread draw() throws Exception {
+        card = SlideViewSurvivesTest.card(dir, 8000);                        // long enough to be caught half way
         p.getTimeline().addTextOverlay(card);
-        AtomicReference<String> said = new AtomicReference<>("nothing said");
         Thread film = new Thread(() -> said.set(SlideRenderer.renderOverlayOne(app, dir, card)));
         film.start();
+        return film;
+    }
+
+    private void loseItHalfWay(Thread film, String how) throws Exception {
         int half = 0;
         for (int i = 0; i < 400 && (half = drawn(dir)) < 5; i++) Thread.sleep(50);
         assertTrue("it is being drawn: " + half, half >= 5 && film.isAlive());
-        SlideViewSurvivesTest.crash(app);
+        SlideViewSurvivesTest.crash(app, how);
         MotionEmu.log("the app lives; pictures so far " + drawn(dir) + ", still drawing " + film.isAlive());
+        for (int i = 0; i < 20 && drawn(dir) >= half; i++) Thread.sleep(50);  // the half card is thrown away
+    }
+
+    @Test public void lostOnceItIsDrawnOnceMore() throws Exception {
+        Thread film = draw();
+        loseItHalfWay(film, "chrome://crash");
+        film.join(240_000);
+        assertNull("drawn after all, and nothing to say", said.get());
+        whole("once");
+    }
+
+    @Test public void lostTwiceItSaysSo() throws Exception {
+        Thread film = draw();
+        loseItHalfWay(film, "chrome://crash");
+        loseItHalfWay(film, "chrome://crash");
         film.join(20_000);
         assertTrue("it does not wait for minutes", !film.isAlive());
         MotionEmu.log("said: " + said.get());
@@ -53,16 +74,31 @@ public final class SlideFilmSurvivesTest {
         assertEquals("in plain words", app.getString(words), said.get());
         assertEquals("no picture of it is left", 0, drawn(dir));
         assertEquals("it still waits to be drawn", 1, SlideRenderer.collectUnrenderedOverlays(dir, p).size());
+        assertNotNull("by itself the app doesn't try that card again", SlideRenderer.renderAllOverlays(app, dir, SlideRenderer.collectUnrenderedOverlays(dir, p)));
+        assertEquals("not even begun", 0, drawn(dir));
+        assertNull("but when the person asks, it does", SlideRenderer.renderOverlayOne(app, dir, card));
+        whole("twice");
+    }
 
-        assertNull("the next try works", SlideRenderer.renderOverlayOne(app, dir, card));
+    @Test public void aPhoneShortOfMemoryGetsMoreTries() throws Exception {
+        Thread film = draw();
+        loseItHalfWay(film, "chrome://kill");
+        loseItHalfWay(film, "chrome://kill");
+        film.join(240_000);
+        assertNull("drawn after all", said.get());
+        whole("memory");
+    }
+
+    private void whole(String name) throws Exception {
         assertTrue("nothing waits", SlideRenderer.collectUnrenderedOverlays(dir, p).isEmpty());
         File frames = new File(Uri.parse(card.getGeneratedSource().renderSequenceDir).getPath());
         File[] all = frames.listFiles();
         assertNotNull(all);
+        assertEquals("every picture is there", 240, all.length);
         java.util.Arrays.sort(all);
         for (File f : new File[]{all[0], all[all.length / 2], all[all.length - 1]}) {
             Bitmap b = BitmapFactory.decodeFile(f.getPath());
-            MotionEmu.save(b, new File(MotionEmu.dir("card-survives"), "film-" + f.getName()));
+            MotionEmu.save(b, new File(MotionEmu.dir("card-survives"), "film-" + name + "-" + f.getName()));
             assertEquals("the red box is whole in " + f.getName(), 90_000, SlideViewSurvivesTest.count(b, SlideViewSurvivesTest.RED), 900);
             assertTrue("the green is there", SlideViewSurvivesTest.count(b, SlideViewSurvivesTest.GREEN) > 300_000);
         }

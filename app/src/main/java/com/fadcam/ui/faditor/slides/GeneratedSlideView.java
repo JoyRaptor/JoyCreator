@@ -2,9 +2,15 @@ package com.fadcam.ui.faditor.slides;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.webkit.ValueCallback;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -12,7 +18,7 @@ import androidx.annotation.Nullable;
 import java.io.File;
 
 /**
- * Thin {@link WebView} wrapper that gives a live, scrubbable preview of an
+ * Holds a {@link WebView} that gives a live, scrubbable preview of an
  * AI-authored slide inside the editor — the same HTML that gets rasterized at
  * export, driven by the playhead instead of frame-stepped.
  *
@@ -22,12 +28,24 @@ import java.io.File;
  *
  * <p>Communication is one-directional (Java → JS via {@code evaluateJavascript});
  * there is no JS-to-Java bridge to secure.</p>
+ *
+ * <p>The page stands IN this view, because Android can take it away (see {@link PageLoss}) and a WebView that lost its
+ * page is of no more use. A new one then takes its place, at the same moment, and whoever holds this view sees no
+ * change. When that doesn't help, a {@link SlideCalmCard} says so.</p>
  */
-public class GeneratedSlideView extends WebView {
+public class GeneratedSlideView extends FrameLayout {
 
-    private static final String ASSET_BASE = "file:///android_asset/faditor/";
     private static final String READY_TITLE = "FADITOR_READY";
 
+    /** Null while there is none: just lost, or not to be drawn. */
+    @Nullable private WebView page;
+    @Nullable private SlideCalmCard calm;
+    /** Lost while nobody could see it: made anew when it is seen again. */
+    private boolean owed;
+    private boolean seen;
+    private boolean destroyed;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable anew = this::makeAnew;
     private boolean ready;
     @Nullable private Runnable onReadyListener;
     @Nullable private Runnable onDoubleTapListener;
@@ -42,19 +60,22 @@ public class GeneratedSlideView extends WebView {
 
     public GeneratedSlideView(@NonNull Context context) {
         super(context);
-        init();
+        ALL.add(this);
+        makePage();
     }
 
     public GeneratedSlideView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        init();
+        ALL.add(this);
+        makePage();
     }
 
     @SuppressWarnings("SetJavaScriptEnabled")
-    private void init() {
-        ALL.add(this);
-        setBackgroundColor(Color.TRANSPARENT);
-        WebSettings settings = getSettings();
+    private void makePage() {
+        final WebView made = new WebView(getContext());
+        page = made;
+        made.setBackgroundColor(Color.TRANSPARENT);
+        WebSettings settings = made.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(true);
         // The fixed-pixel stage is scaled to fit by fitStage(), NOT by page zoom. Overview mode
@@ -64,12 +85,14 @@ public class GeneratedSlideView extends WebView {
         settings.setUseWideViewPort(false);
         settings.setLoadWithOverviewMode(false);
 
-        SlideOfflineClient.guard(this).first = UNSEEN;
-        setWebChromeClient(new SlideChrome() {
+        SlideOfflineClient client = SlideOfflineClient.guard(made);
+        client.first = UNSEEN;
+        client.lost = crashed -> pageLost(made, crashed);
+        made.setWebChromeClient(new SlideChrome() {
             @Override
             public void onReceivedTitle(WebView view, String title) {
                 super.onReceivedTitle(view, title);
-                if (READY_TITLE.equals(title)) {
+                if (READY_TITLE.equals(title) && page == made) {
                     ready = true;
                     fitStage();
                     if (pendingSeekMs >= 0) {
@@ -80,6 +103,81 @@ public class GeneratedSlideView extends WebView {
                 }
             }
         });
+        addView(made, 0, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    }
+
+    // ---- the page is taken away
+
+    private void pageLost(@NonNull WebView gone, boolean crashed) {
+        dropPage(gone);
+        if (destroyed || page != null) return;
+        if (loaded == null) {   // nothing was in it yet
+            owed = true;
+            return;
+        }
+        pendingSeekMs = lastSeekMs;
+        // While a card is being drawn for the film, the crash may well be that one's: this card isn't blamed for it.
+        boolean blamed = crashed && !SlideRenderActivity.drawingNow();
+        if (!PageLoss.SHOWN.goesOn(PageLoss.key(loaded), SystemClock.elapsedRealtime(), blamed)) {
+            showCalm();
+            return;
+        }
+        owed = true;
+        if (seen) handler.postDelayed(anew, 400);   // the app's other pages hear of it first; the old process is gone by then
+    }
+
+    private void dropPage(@NonNull WebView gone) {
+        if (gone == page) {
+            page = null;
+            ready = false;
+        }
+        removeView(gone);
+        gone.destroy();
+    }
+
+    private void makeAnew() {
+        if (!owed || destroyed) return;
+        owed = false;
+        if (loaded != null) loadSlide(loaded);
+    }
+
+    private void showCalm() {
+        owed = false;
+        handler.removeCallbacks(anew);
+        if (page != null) dropPage(page);
+        if (calm != null) return;
+        calm = new SlideCalmCard(getContext(), this::tryAgain);
+        addView(calm, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+    }
+
+    private void tryAgain() {
+        if (loaded == null) return;
+        PageLoss.SHOWN.askedFor(PageLoss.key(loaded));
+        pendingSeekMs = lastSeekMs;
+        loadSlide(loaded);
+    }
+
+    /** It couldn't be drawn, and says so. */
+    public boolean isCalm() { return calm != null; }
+
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+        seen = isVisible;
+        if (isVisible && owed) handler.post(anew);
+    }
+
+    /** For good: the view isn't used after this. */
+    public void destroy() {
+        destroyed = true;
+        ALL.remove(this);
+        handler.removeCallbacks(anew);
+        if (page != null) dropPage(page);
+    }
+
+    public void evaluateJavascript(@NonNull String script, @Nullable ValueCallback<String> answer) {
+        if (page != null) page.evaluateJavascript(script, answer);
+        else if (answer != null) answer.onReceiveValue(null);
     }
 
     public void setOnReadyListener(@Nullable Runnable listener) {
@@ -104,10 +202,16 @@ public class GeneratedSlideView extends WebView {
         }
     }
 
+    /** Touches are this view's own (its owner moves the card by them), but for the button that tries again. */
     @Override
-    public boolean onTouchEvent(android.view.MotionEvent event) {
+    public boolean onInterceptTouchEvent(MotionEvent event) {
+        return calm == null || !calm.onButton(event.getX(), event.getY());
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
         if (gestureDetector != null) gestureDetector.onTouchEvent(event);
-        return super.onTouchEvent(event);
+        return page != null ? page.onTouchEvent(event) : gestureDetector != null || super.onTouchEvent(event);
     }
 
     /**
@@ -121,9 +225,27 @@ public class GeneratedSlideView extends WebView {
         // still until the editor built it anew (12-23). A new address each time it is loaded again.
         String again = htmlFile.equals(loaded) ? "?again=" + ++loads : "";
         loaded = htmlFile;
+        if (PageLoss.SHOWN.gaveUp(PageLoss.key(htmlFile), SystemClock.elapsedRealtime())) {
+            showCalm();
+            return;
+        }
+        owed = false;
+        if (page == null) {
+            try {
+                makePage();
+            } catch (RuntimeException e) {   // the phone is full, or Android is updating its web view
+                com.fadcam.FLog.w("GeneratedSlideView", "no new page for a card", e);
+                showCalm();
+                return;
+            }
+        }
+        if (calm != null) {
+            removeView(calm);
+            calm = null;
+        }
         File dir = htmlFile.getParentFile();
         if (dir != null) SlideFiles.ensureRuntimeIn(getContext(), dir);
-        loadUrl(android.net.Uri.fromFile(htmlFile) + again);
+        page.loadUrl(android.net.Uri.fromFile(htmlFile) + again);
     }
 
     /** The person changed what cards may use: every card on screen loads again, at the moment it was showing. */

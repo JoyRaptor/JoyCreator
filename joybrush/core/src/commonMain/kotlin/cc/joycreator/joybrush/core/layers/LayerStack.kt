@@ -94,7 +94,9 @@ data class LayerStack(val layers: List<LayerState>, val activeId: String) {
         val item = list.removeAt(i)
         val at = toIndex.coerceIn(0, list.size)
         if (at == i) return this
-        list.add(at, if (at > 0 && list.getOrNull(at)?.clip == true) item.copy(clip = true) else item)
+        // A base dragged up among the layers clipped to it is not joining them: clipped to its own former child, it vanished.
+        val intoOwn = !item.clip && at > i && (i until at).all { list[it].clip }
+        list.add(at, if (at > 0 && !intoOwn && list.getOrNull(at)?.clip == true) item.copy(clip = true) else item)
         return copy(layers = list).normalized()
     }
 

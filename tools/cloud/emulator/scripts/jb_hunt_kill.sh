@@ -1,4 +1,5 @@
 # Paint hunt, the kill (12-24): Home with the paint still wet and Android ends the app; then ended again in the middle of the
+# limit: 2400
 # next stroke. Opened again each time, the drawing must hold the paint (pencil and oil: exactly; watercolour runs on, so its
 # count). The room is the real one on a file of its own (jb_bench_life).
 . "$HERE_LIB/scripts/jb_l2_common.sh"

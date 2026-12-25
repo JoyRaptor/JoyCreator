@@ -4,7 +4,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.CompositingSpec;
-import com.fadcam.ui.faditor.undo.EditAction;
 import com.google.gson.JsonParser;
 
 import java.util.function.Consumer;

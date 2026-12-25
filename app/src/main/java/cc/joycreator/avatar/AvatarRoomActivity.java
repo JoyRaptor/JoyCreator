@@ -2639,8 +2639,14 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final String label = n.name.isEmpty() ? n.id : n.name;
         String said = role;
         for (String[] c : cc.joycreator.avatar.file.PartOps.ROLE_CHOICES) if (c[0].equals(role)) said = c[1];
+        rolled(nodeId, role, getString(R.string.avatar_step_role, label, said));
+    }
+
+    private boolean rolled(String nodeId, String role, String step) {
+        final cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        if (r == null) return false;
         final String[] after = {null};
-        edit.apply(getString(R.string.avatar_step_role, label, said), d -> {
+        boolean ok = edit.apply(step, d -> {
             org.json.JSONObject root = d.json.getJSONObject("root");
             after[0] = cc.joycreator.avatar.file.PartOps.setRole(root, nodeId, role);
             if (after[0] != null) {
@@ -2652,6 +2658,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         });
         refreshPins();
         parts.show(character, inHand, stageIndex);
+        return ok;
     }
 
     /** The pin guess of {@link #guessPins}, as a change inside an undo step: works on the file's JSON, so a layer just wrapped in a set is found. */
@@ -4439,6 +4446,196 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         return moved[0] ? "Moved " + nm + " " + h + "." : nm + " is already as far " + (by < 0 ? "back" : "forward") + " as it goes.";
     }
 
+    // ── rigging by talking (P112) ──
+
+    /** The part whose pins are meant: the one named, the one in hand, or the only one that has any. */
+    private CharacterDoc.Node pinPart(String what, boolean mayBeBare) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        if (what != null && !what.trim().isEmpty()) {
+            java.util.List<CharacterDoc.Node> same = new java.util.ArrayList<>();
+            for (CharacterDoc.Node k : pinned(character.root)) if (k.name.trim().equalsIgnoreCase(what.trim())) same.add(k);
+            if (same.size() > 1) return oneOf(same);                // (every head angle has a Face: the one on the stage)
+            CharacterDoc.Node n = byName(what);
+            if (n == null) throw new AvatarRoom.No("No part is called " + what.trim() + ". avatar_describe lists them.");
+            java.util.List<CharacterDoc.Node> in = pinned(n);
+            if (!in.isEmpty()) return in.get(0) == n || in.size() == 1 ? in.get(0) : oneOf(in);
+            if (!mayBeBare) throw new AvatarRoom.No(called(n) + " has no pins yet. Offer to put some on it with avatar_pin_add, one for each spot that should move and one that holds the rest still."
+                    + (withPins().isEmpty() ? "" : " Parts with pins: " + withPins() + "."));
+            return bend(n);
+        }
+        CharacterDoc.Node hand = inHand == null ? null : character.find(inHand);
+        if (hand != null) {
+            java.util.List<CharacterDoc.Node> in = pinned(hand);
+            if (!in.isEmpty()) return in.get(0);
+            if (mayBeBare) return bend(hand);
+        }
+        java.util.List<CharacterDoc.Node> all = pinned(character.root);
+        if (all.size() == 1) return all.get(0);
+        if (all.isEmpty()) throw new AvatarRoom.No(characterName() + " has no pins yet. Ask which part should move, then avatar_pin_add puts them there.");
+        return oneOf(all);
+    }
+
+    private CharacterDoc.Node oneOf(java.util.List<CharacterDoc.Node> several) {
+        CharacterDoc.Node shown = null;
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        java.util.Set<String> up = new java.util.HashSet<>();
+        if (r != null) character.walk((n, d, p) -> { if (p == null || up.contains(n.id)) for (CharacterDoc.Node k : "set".equals(n.type) ? r.shown(n) : n.kids) up.add(k.id); });
+        for (CharacterDoc.Node n : several) if (up.contains(n.id)) {
+            if (shown != null) throw new AvatarRoom.No("Which part? These have pins: " + withPins() + ".");
+            shown = n;
+        }
+        if (shown == null) throw new AvatarRoom.No("Which part? These have pins: " + withPins() + ".");
+        return shown;                                           // (the head angle on the stage now)
+    }
+
+    private java.util.List<CharacterDoc.Node> pinned(CharacterDoc.Node from) {
+        java.util.List<CharacterDoc.Node> out = new java.util.ArrayList<>();
+        if (cc.joycreator.avatar.file.ShapeOps.hasPins(from.json)) out.add(from);
+        for (CharacterDoc.Node k : from.kids) out.addAll(pinned(k));
+        return out;
+    }
+
+    private String withPins() {
+        java.util.Set<String> names = new java.util.LinkedHashSet<>();
+        for (CharacterDoc.Node n : pinned(character.root)) names.add(called(n));
+        return String.join(", ", names);
+    }
+
+    private static String called(CharacterDoc.Node n) {
+        return n.name.isEmpty() ? n.role.isEmpty() ? n.id : n.role : n.name;
+    }
+
+    /** What pins can sit on: a set's drawing on the stage now; an arm or leg has its own three. */
+    private CharacterDoc.Node bend(CharacterDoc.Node n) {
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        while ("set".equals(n.type) && r != null && !r.shown(n).isEmpty()) n = r.shown(n).get(0);
+        if (n.json.has("limb")) throw new AvatarRoom.No(called(n) + " is an arm or leg: it has its own pins where it joins, bends and ends, and follows the hands and the shoulders by itself.");
+        return n;
+    }
+
+    private double[] pinBox(CharacterDoc.Node n) {
+        double[] b = bounds(n.id);
+        if (b == null) throw new AvatarRoom.No(called(n) + " has no drawing to pin.");
+        return b;
+    }
+
+    private String lacks(CharacterDoc.Node n) {
+        CharacterDoc.Node now = character.find(n.id);
+        java.util.List<String> l = cc.joycreator.avatar.file.PinTalk.lacks(character.json, now.json, pinBox(now));
+        return l.isEmpty() ? "" : " To tell the person, and offer to fix: " + String.join(" ", l);
+    }
+
+    private String pinList(CharacterDoc.Node n) {
+        return called(n) + " has pins " + cc.joycreator.avatar.file.PinTalk.list(character.json, n.json, pinBox(n)) + " (places as you see the picture).";
+    }
+
+    String joybotPins(String part) {
+        CharacterDoc.Node n = pinPart(part, false);
+        String others = withPins();
+        return pinList(n) + lacks(n) + (others.equals(called(n)) ? "" : " Parts with pins: " + others + ".") + " A pin can follow " + cc.joycreator.avatar.file.PinTalk.CAN + ".";
+    }
+
+    String joybotPinsFollow(String part, String pins, String what, double percent, String toward, boolean bouncy) {
+        final CharacterDoc.Node n = pinPart(part, false);
+        final cc.joycreator.avatar.file.PinTalk.Which w = cc.joycreator.avatar.file.PinTalk.which(n.json, pins);
+        String gone = w.missing.isEmpty() ? "" : "There is no pin " + String.join(" or ", w.missing) + " on " + called(n) + ".";
+        if (w.at.isEmpty()) throw new AvatarRoom.No((gone.isEmpty() ? "Which pins? Say their numbers or names." : gone) + " " + pinList(n)
+                + " Ask what they meant, or offer to add one with avatar_pin_add.");
+        final double[] box = pinBox(n);
+        final double k = facePinScale();
+        final cc.joycreator.avatar.file.PinTalk.Told[] told = {null};
+        final java.util.List<String> names = new java.util.ArrayList<>();
+        for (int i : w.at) names.add(cc.joycreator.avatar.file.PinName.of(n.json.optJSONObject("mesh").optJSONArray("pins").optJSONObject(i), i));
+        final double[][] arms = cc.joycreator.avatar.file.PinTalk.shoulders(character.json.optJSONObject("root"));
+        try {
+            told[0] = cc.joycreator.avatar.file.PinTalk.follow(new org.json.JSONObject(cc.joycreator.avatar.file.PinTalk.bare(character.json)), new org.json.JSONObject(n.json.toString()),
+                    w.at, what, percent, toward, bouncy, box, arms, k);                                   // (tried on a copy first: words not understood leave no step)
+        } catch (org.json.JSONException e) {
+            throw new AvatarRoom.No("Those pins could not be read; nothing was changed.");
+        }
+        if (told[0].why != null) throw new AvatarRoom.No(told[0].why);
+        final boolean[] ok = {false};
+        edit.asJoybot(() -> ok[0] = edit.apply(getString(R.string.avatar_step_joybot_pin_follow, String.join(", ", names), what.trim()),
+                d -> told[0] = cc.joycreator.avatar.file.PinTalk.follow(d.json, d.find(n.id).json, w.at, what, percent, toward, bouncy, box, arms, k)));
+        if (!ok[0]) throw new AvatarRoom.No("That could not be kept; nothing was changed.");
+        afterLimbEdit();
+        String said = what.toLowerCase(java.util.Locale.ROOT);
+        String see = said.contains("shoulder") || said.contains("shrug") || said.matches(".*\\b(my|face)\\b.*") ? " It shows in Perform with the camera on." : " It shows in Motion and Perform.";
+        return String.join(" ", told[0].did) + see + (gone.isEmpty() ? "" : " " + gone + " Ask what they meant, or offer to add it with avatar_pin_add.") + lacks(n);
+    }
+
+    String joybotPinName(String part, String pin, String name) {
+        final CharacterDoc.Node n = pinPart(part, false);
+        cc.joycreator.avatar.file.PinTalk.Which w = cc.joycreator.avatar.file.PinTalk.which(n.json, pin);
+        if (w.at.size() != 1) throw new AvatarRoom.No("Name one pin at a time. " + pinList(n));
+        final int i = w.at.get(0);
+        final String id = n.json.optJSONObject("mesh").optJSONArray("pins").optJSONObject(i).optString("id"), s = name.trim(), no = String.valueOf(i + 1);
+        edit.asJoybot(() -> edit.apply(s.isEmpty() ? getString(R.string.avatar_step_joybot_pin_unname, no) : getString(R.string.avatar_step_joybot_pin_name, no, s),
+                d -> cc.joycreator.avatar.file.PinName.set(d.find(n.id).json, id, s)));
+        afterLimbEdit();
+        return s.isEmpty() ? "Pin " + no + " goes by its number again." : "Pin " + no + " of " + called(n) + " is called " + s + " now, on the picture too.";
+    }
+
+    String joybotPinAdd(String part, String at, String name) {
+        final CharacterDoc.Node n = pinPart(part, true);
+        final double[] box = pinBox(n), p = cc.joycreator.avatar.file.PinTalk.place(n.json, at, box,
+                cc.joycreator.avatar.file.PinTalk.shoulders(character.json.optJSONObject("root")), solid(n));
+        if (p == null) throw new AvatarRoom.No("“" + at + "” is no place I know. Say left shoulder, right shoulder, top left, top, right, middle, bottom, or opposite 1.");
+        final String s = name == null ? "" : name.trim();
+        final int[] no = {0};
+        final boolean[] ok = {false};
+        edit.asJoybot(() -> ok[0] = edit.apply(getString(R.string.avatar_step_joybot_pin_add, at.trim()), d -> {
+            org.json.JSONObject j = d.find(n.id).json;
+            cc.joycreator.avatar.file.Reshape.on(j, null);
+            org.json.JSONObject q = cc.joycreator.avatar.file.Reshape.dropPin(j, null, p[0], p[1], (nid, px, py, w) -> glStage == null ? new double[]{px, py} : glStage.warpAt(nid, px, py, w));
+            no[0] = j.getJSONObject("mesh").getJSONArray("pins").length();
+            if (!s.isEmpty()) cc.joycreator.avatar.file.PinName.set(j, q.getString("id"), s);
+        }));
+        if (!ok[0]) throw new AvatarRoom.No("The pin could not be put there; nothing was changed.");
+        afterLimbEdit();
+        CharacterDoc.Node now = character.find(n.id);
+        return "Pin " + no[0] + (s.isEmpty() ? "" : " (" + s + ")") + " is on " + called(n) + ", " + cc.joycreator.avatar.file.PinTalk.where(p[0], p[1], box)
+                + " as you see the picture. It holds still until it follows something (avatar_pin_follow). " + pinList(now);
+    }
+
+    /** Whether a drawing has something at a spot; null for a folder, where nobody can say. */
+    private cc.joycreator.avatar.file.PinTalk.Solid solid(CharacterDoc.Node n) {
+        cc.joycreator.avatar.ui.PoseRenderer r = stage.renderer();
+        final String img = n.json.optString("img");
+        if (r == null || !"art".equals(n.type) || !r.pics().has(img)) return null;
+        final int w = r.pics().w(img), h = r.pics().h(img);
+        final byte[] a = r.pics().alpha(img);
+        final double x0 = n.json.optDouble("x", 0), y0 = n.json.optDouble("y", 0);
+        return a == null || a.length < w * h ? null : (x, y) -> {
+            int ix = (int) Math.round(x - x0), iy = (int) Math.round(y - y0);
+            return ix >= 0 && iy >= 0 && ix < w && iy < h && (a[iy * w + ix] & 255) > 60;
+        };
+    }
+
+    String joybotRigPart(String layer, String is) {
+        if (character == null) throw new AvatarRoom.No("No character is open.");
+        CharacterDoc.Node n = byName(layer);
+        if (n == null) throw new AvatarRoom.No("No layer is called " + layer.trim() + ". avatar_describe lists them.");
+        String w = is.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("^(the|a|an|its|his|her|their) ", ""), role = null, label = null;
+        StringBuilder can = new StringBuilder();
+        for (String[] c : cc.joycreator.avatar.file.PartOps.ROLE_CHOICES) {
+            String full = c[1].toLowerCase(java.util.Locale.ROOT), brief = full.replaceAll(" \\(.*\\)$", "");
+            can.append(can.length() == 0 ? "" : ", ").append(brief);
+            if (role == null && (c[0].equalsIgnoreCase(w) || brief.equals(w) || w.length() > 2 && full.matches(".*\\b" + java.util.regex.Pattern.quote(w) + "\\b.*"))) {
+                role = c[0];
+                label = brief;
+            }
+        }
+        if (role == null) throw new AvatarRoom.No("I can't make it “" + is.trim() + "”. It can be: " + can + ".");
+        if (role.equals(n.role)) return called(n) + " is the " + label + " already.";
+        final String id = n.id, nm = called(n), r = role, as = getString(R.string.avatar_step_joybot_role, nm, label);
+        final boolean[] ok = {false};
+        edit.asJoybot(() -> ok[0] = rolled(id, r, as));
+        if (!ok[0]) throw new AvatarRoom.No("That could not be kept; nothing was changed.");
+        if ("prop".equals(r)) return nm + " is something else now: just a layer, with no rig of its own.";
+        return nm + " is the " + label + " now, rigged as one: its pins are guessed from the drawing.";
+    }
+
     // ── a sheet of mouths (P113) ──
 
     /** The character the open picker's sheet is for: another one opened meanwhile does not get it. */
@@ -4508,7 +4705,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         edit.asJoybot(() -> got[0] = wearMouths(sheet, angle, getString(R.string.avatar_step_joybot_mouth_sheet)));
         cc.joycreator.avatar.file.MouthFit.Done d = got[0];
         if (d == null) throw new AvatarRoom.No("The mouths could not be put on; nothing was changed.");
-        if ("head".equals(d.why)) throw new AvatarRoom.No("Nothing on " + characterName() + " is called the head yet, so there is nowhere to put a mouth. Its card on Set up has What is this?: the person picks the head there, then try again.");
+        if ("head".equals(d.why)) throw new AvatarRoom.No("Nothing on " + characterName() + " is called the head yet, so there is nowhere to put a mouth. Ask which layer is the head, set it with avatar_rig_part, then try again.");
         if ("angle".equals(d.why)) throw new AvatarRoom.No("The head has no angle called " + angle + ". Its angles: " + String.join(", ", angleNames()) + ".");
         StringBuilder b = new StringBuilder(characterName()).append(d.on.size() == 1 ? " has them on the head" : " has them at " + d.on.size() + " head angles (" + String.join(", ", d.on) + ")");
         b.append(d.guessed ? ", placed where a mouth would be: there was none before." : ", in the old mouth's place and size.");

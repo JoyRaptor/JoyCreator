@@ -28,7 +28,7 @@ final class FollowSections {
             {"sway", "the body leaning"}, {"bounce", "the body bouncing"}, {"shrug", "the shoulders shrugging"},
             {"face.cheekPuff", "your cheeks puffed out"}, {"face.smile", "your smile"}, {"face.jaw", "your jaw dropping"}, {"face.mouthWide", "your mouth stretched wide"},
             {"face.pucker", "your lips puckered"}, {"face.wide", "your eyes wide"}, {"face.squint", "your eyes squinting"}, {"face.browInner", "your brows raised"},
-            {"face.frown", "your frown"}, {"face.sneer", "your sneer"}, {"always", "all the time"}};
+            {"face.frown", "your frown"}, {"face.sneer", "your sneer"}, {"always", "all the time"}, {"rock", "time, to and fro"}};
     private static final String[][] PROPS = {
             {"y", "slides up and down"}, {"x", "slides sideways"}, {"rot", "turns"}, {"s", "grows and shrinks"}, {"sy", "stretches tall"}, {"sx", "stretches wide"},
             {"shake", "shakes"}, {"spin", "spins"}};

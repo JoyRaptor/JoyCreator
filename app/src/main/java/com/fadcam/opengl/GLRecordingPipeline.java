@@ -2647,7 +2647,7 @@ public class GLRecordingPipeline implements CameraFilm {
                 
                 while (audioThreadRunning) {
                     // Check if we're paused - wait for resume
-                    SoundListener ear = soundListener;
+                    Ear ear = soundListener;
                     com.fadcam.gadgets.CaptureGadgets meterTap = gadgets;
                     boolean meterWants = meterTap != null && meterTap.wantsPcm();
                     int readSize = readBuffer.length;

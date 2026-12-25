@@ -35,18 +35,18 @@ public final class DualCameraCapability {
 
     @Nullable public String getConcurrentFrontCameraId() {
         SecondCameraPlan.Pair p = pair();
-        return p == null ? null : p.front;
+        return p == null ? null : p.front();
     }
 
     @Nullable public String getConcurrentBackCameraId() {
         SecondCameraPlan.Pair p = pair();
-        return p == null ? null : p.back;
+        return p == null ? null : p.back();
     }
 
     /** The phone itself says these two run together; if not, it may still work. */
     public boolean isConcurrentApiConfirmed() {
         SecondCameraPlan.Pair p = pair();
-        return p != null && p.sure;
+        return p != null && p.sure();
     }
 
     /** Asked once; a "no" is asked again, for a camera that was only away for a moment. */

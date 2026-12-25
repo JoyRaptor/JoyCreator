@@ -64,6 +64,38 @@ public class TwoCamerasInTroubleTest {
         assertEquals("told once", "dual_second_camera_lost", t.rig.heard());
     }
 
+    /** The big picture's camera goes: the other one takes its place and the take goes on. */
+    @Test public void theFirstGoes() throws Exception {
+        go(true);
+        t.filming();
+        SystemClock.sleep(8000);
+        TakeTrouble.call(TakeTrouble.service(DualCameraRecordingService.class), "cameraLost", new Class<?>[]{boolean.class}, true);
+        SystemClock.sleep(8000);
+        assertTrue("it goes on", t.rig.prefs.isRecordingInProgress());
+        go(false);
+        SystemClock.sleep(8000);
+        List<TakeTrouble.Piece> all = t.kept();
+        assertFalse("nothing is kept", all.isEmpty());
+        assertTrue("LOST: " + all, all.get(0).pictureTo > 14 && all.get(0).soundTo > 14 && all.get(0).pictureHole < 3);
+        assertEquals("told once", "dual_first_camera_lost", t.rig.heard());
+    }
+
+    /** Stop, and Record again before the first file is done: two films, both whole. */
+    @Test public void againAtOnce() throws Exception {
+        go(true);
+        t.filming();
+        SystemClock.sleep(6000);
+        go(false);
+        go(true);
+        assertTrue("the second never began", t.until(40, () -> t.rig.fresh().size() == 2 && t.rig.prefs.isRecordingInProgress()));
+        SystemClock.sleep(8000);
+        go(false);
+        SystemClock.sleep(8000);
+        List<TakeTrouble.Piece> all = t.kept();
+        assertEquals("" + all, 2, all.size());
+        for (TakeTrouble.Piece p : all) assertTrue("LOST: " + all, p.pictureTo > 4 && p.soundTo > 4);
+    }
+
     /** No picture ever comes: it stops, says so and leaves no empty file. */
     @Test public void noPicture() throws Exception {
         com.fadcam.media.FilmWatch.filmlessForTest.set(1);

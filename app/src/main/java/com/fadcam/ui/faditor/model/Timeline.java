@@ -16,10 +16,7 @@ import com.fadcam.ui.faditor.layers.LayerTrackDef;
 import java.util.LinkedHashMap;
 import java.util.Map;
 /**
- * Ordered list of {@link Clip}s that make up the editor timeline.
- *
- * <p>For MVP (Phase 1) this holds a single clip.
- * Scales to multi-clip editing in Phase 2 without changes.</p>
+ * What is in a film and when: the clips one after another, and everything over and under them.
  *
  * <h3>Schema-v8 layer model (M5)</h3>
  * <p>The flat lists ({@link #clips}, {@link #textOverlays}, {@link #audioClips},
@@ -37,12 +34,10 @@ import java.util.Map;
  */
 public class Timeline {
 
-    @NonNull
-    private final List<Clip> clips;
-
-    /** Audio clips on the audio track (independent of video segments). */
-    @NonNull
-    private final List<AudioClip> audioClips;
+    /** The film itself, one after another; a clip has no time of its own, it starts where the one before it ends. */
+    @NonNull private final List<Clip> clips = new ArrayList<>();
+    /** Sounds, each at its own time. */
+    @NonNull private final List<AudioClip> audioClips = new ArrayList<>();
 
     /**
      * Cross-fades between adjacent AUDIO lanes (SPEC_AUDIO_UX_V1 §5, row B2).
@@ -215,8 +210,6 @@ public class Timeline {
     private final List<Clip> overlayClips = new ArrayList<>();
 
     public Timeline() {
-        this.clips = new ArrayList<>();
-        this.audioClips = new ArrayList<>();
         this.audioCrossfades = new ArrayList<>();
         this.textOverlays = new ArrayList<>();
         this.transitions = new ArrayList<>();
@@ -224,33 +217,21 @@ public class Timeline {
         this.spriteOverlays = new ArrayList<>();
     }
 
-    // ── Clip management ──────────────────────────────────────────────
+    // ── the clips of the film ──
 
-    public void addClip(@NonNull Clip clip) {
-        clips.add(clip);
-    }
+    public void addClip(@NonNull Clip clip) { clips.add(clip); }
+    public void addClip(int index, @NonNull Clip clip) { clips.add(index, clip); }
+    public void removeClip(@NonNull Clip clip) { clips.remove(clip); }
+    public void removeClip(int index) { if (hasClip(index)) clips.remove(index); }
 
-    public void addClip(int index, @NonNull Clip clip) {
-        clips.add(index, clip);
-    }
+    private boolean hasClip(int index) { return index >= 0 && index < clips.size(); }
 
-    public void removeClip(@NonNull Clip clip) {
-        clips.remove(clip);
-    }
+    /** To look at only. */
+    @NonNull public List<Clip> getClips() { return Collections.unmodifiableList(clips); }
 
-    public void removeClip(int index) {
-        if (index >= 0 && index < clips.size()) {
-            clips.remove(index);
-        }
-    }
-
-    /**
-     * Returns an unmodifiable view of the clip list.
-     */
-    @NonNull
-    public List<Clip> getClips() {
-        return Collections.unmodifiableList(clips);
-    }
+    @Nullable public Clip getClip(int index) { return hasClip(index) ? clips.get(index) : null; }
+    public int getClipCount() { return clips.size(); }
+    public boolean isEmpty() { return clips.isEmpty(); }
 
     // ── Adjustment layers (SPEC_ADJUSTMENT_LAYERS_FX M3) ─────────────
 
@@ -355,23 +336,6 @@ public class Timeline {
         return null;
     }
 
-    /**
-     * Returns the clip at the given index, or null if out of bounds.
-     */
-    @Nullable
-    public Clip getClip(int index) {
-        if (index < 0 || index >= clips.size()) return null;
-        return clips.get(index);
-    }
-
-    public int getClipCount() {
-        return clips.size();
-    }
-
-    public boolean isEmpty() {
-        return clips.isEmpty();
-    }
-
     /** Nothing in the project at all: no film, sound, title, picture, sprite, visualiser or adjustment. */
     public boolean hasNothing() {
         return clips.isEmpty() && getAudioClips().isEmpty() && getOverlayClips().isEmpty()
@@ -380,22 +344,11 @@ public class Timeline {
                 && getPathItems().isEmpty();
     }
 
-    /**
-     * Total duration of the timeline in milliseconds.
-     * This is the maximum of the video track duration and the furthest audio clip end.
-     */
+    /** To the end of the film or of the last sound, whichever comes later. */
     public long getTotalDurationMs() {
-        long videoTotal = 0;
-        for (Clip clip : clips) {
-            videoTotal += clip.hasLoopExtension() ? clip.getVisualDurationMs() : clip.getTrimmedDurationMs();
-        }
-        videoTotal -= overlapBeforeClipMs(clips.size());
-        long audioEnd = 0;
-        for (AudioClip ac : audioClips) {
-            long end = ac.getEndOnTimelineMs();
-            if (end > audioEnd) audioEnd = end;
-        }
-        return Math.max(videoTotal, audioEnd);
+        long end = getVideoTrackDurationMs();
+        for (AudioClip sound : audioClips) end = Math.max(end, sound.getEndOnTimelineMs());
+        return end;
     }
 
     /**
@@ -482,76 +435,40 @@ public class Timeline {
         return max;
     }
 
-    /**
-     * Total duration of the video track only (sum of all trimmed clip durations).
-     */
+    /** The film alone: its clips, less what they overlap at transitions. */
     public long getVideoTrackDurationMs() {
-        long total = 0;
-        for (Clip clip : clips) {
-            total += clip.hasLoopExtension() ? clip.getVisualDurationMs() : clip.getTrimmedDurationMs();
-        }
-        return total - overlapBeforeClipMs(clips.size());
+        long all = 0;
+        for (Clip c : clips) all += c.hasLoopExtension() ? c.getVisualDurationMs() : c.getTrimmedDurationMs();
+        return all - overlapBeforeClipMs(clips.size());
     }
 
-    /**
-     * Swap clip ordering (for drag-to-reorder).
-     */
-    public void swapClips(int fromIndex, int toIndex) {
-        if (fromIndex >= 0 && fromIndex < clips.size()
-                && toIndex >= 0 && toIndex < clips.size()) {
-            Collections.swap(clips, fromIndex, toIndex);
-        }
+    /** Carries a clip to another place; {@code to} is where it stands afterwards. */
+    public void moveClip(int from, int to) {
+        if (from != to && hasClip(from) && hasClip(to)) clips.add(to, clips.remove(from));
     }
 
-    /**
-     * Move a clip from one position to another (insert at new position).
-     * This removes the clip from the old position and inserts it at the new position.
-     *
-     * @param fromIndex current index of the clip
-     * @param toIndex   target index for the clip
-     */
-    public void moveClip(int fromIndex, int toIndex) {
-        if (fromIndex < 0 || fromIndex >= clips.size()
-                || toIndex < 0 || toIndex >= clips.size()
-                || fromIndex == toIndex) return;
-        Clip clip = clips.remove(fromIndex);
-        clips.add(toIndex, clip);
-    }
+    /** Neither half of a cut is shorter than this, in the file's own time. */
+    private static final long SHORTEST_PIECE_MS = 100;
 
     /**
-     * Split a clip at the given absolute position into two new clips.
+     * Cuts a clip in two; everything done to it goes with both halves.
      *
-     * <p>The original clip is replaced by two clips:
-     * <ul>
-     *   <li>Clip A: same source, inPoint = original.inPoint, outPoint = splitPointMs</li>
-     *   <li>Clip B: same source, inPoint = splitPointMs, outPoint = original.outPoint</li>
-     * </ul>
-     * Both inherit all effects (speed, volume, rotate, flip, crop) from the original.</p>
-     *
-     * @param clipIndex       index of the clip to split
-     * @param splitPointMs    absolute position in the source video to split at
-     * @return the index of the first part (clipA), or -1 if invalid
+     * @param splitPointMs where, in the file's own time
+     * @return where the first half stands, or -1 when there is no such clip or the cut is too near an end
      */
     public int splitAt(int clipIndex, long splitPointMs) {
-        if (clipIndex < 0 || clipIndex >= clips.size()) return -1;
-
+        if (!hasClip(clipIndex)) return -1;
         syncFilmKeys();
         Clip original = clips.get(clipIndex);
-
-        // Validate split point is within the clip's trim region (with margin)
-        long minSplitMs = original.getInPointMs() + 100; // At least 100ms from start
-        long maxSplitMs = original.getOutPointMs() - 100; // At least 100ms from end
+        long minSplitMs = original.getInPointMs() + SHORTEST_PIECE_MS, maxSplitMs = original.getOutPointMs() - SHORTEST_PIECE_MS;
         if (splitPointMs < minSplitMs || splitPointMs > maxSplitMs) return -1;
         // A sped clip: move the cut by under a frame so the halves keep the clip's length (each half's length is
         // cut off to whole ms separately, which pulled everything after the split 1 ms earlier; STU-5c, D9).
         splitPointMs = SplitPoint.balanced(original.getInPointMs(), original.getOutPointMs(), splitPointMs,
                 original.getSpeedMultiplier(), minSplitMs, maxSplitMs);
 
-        // Create two copies with the same effects
-        Clip clipA = new Clip(original);
+        Clip clipA = new Clip(original), clipB = new Clip(original);
         clipA.setOutPointMs(splitPointMs);
-
-        Clip clipB = new Clip(original);
         clipB.setInPointMs(splitPointMs);
         // Every kind of key carries on across the cut on its own footage, and the cut itself does not fade.
         ClipKeys.piece(original, clipA);
@@ -563,12 +480,9 @@ public class Timeline {
         // shifted/misaligned after every cut.
         partitionAfterSplit(original, clipA, clipB, splitPointMs);
 
-        // Replace original with the two parts
-        String originalId = clips.get(clipIndex).getId();
-        clips.remove(clipIndex);
-        clips.add(clipIndex, clipB);
-        clips.add(clipIndex, clipA); // A goes first
-
+        String originalId = original.getId();
+        clips.set(clipIndex, clipA);
+        clips.add(clipIndex + 1, clipB);
         reanchorAfterSplit(originalId, clipIndex);
         carryLinks(originalId, clipA.getId(), clipB.getId());
         syncFilmKeys();
@@ -817,34 +731,22 @@ public class Timeline {
         }
     }
 
-    /**
-     * Duplicate a clip at the given index. The copy is inserted
-     * immediately after the original.
-     *
-     * @param clipIndex index of the clip to duplicate
-     * @return the index of the new copy, or -1 if invalid
-     */
+    /** The same clip once more, right after itself. @return where the copy stands, or -1 when there is no such clip */
     public int duplicateClip(int clipIndex) {
-        if (clipIndex < 0 || clipIndex >= clips.size()) return -1;
-        Clip copy = new Clip(clips.get(clipIndex));
-        clips.add(clipIndex + 1, copy);
+        if (!hasClip(clipIndex)) return -1;
+        clips.add(clipIndex + 1, new Clip(clips.get(clipIndex)));
         return clipIndex + 1;
     }
 
     @NonNull
     @Override
     public String toString() {
-        return "Timeline{clips=" + clips.size()
-                + ", audioClips=" + audioClips.size()
-                + ", totalMs=" + getTotalDurationMs() + "}";
+        return "Timeline " + clips.size() + " clips, " + audioClips.size() + " sounds, " + getTotalDurationMs() + " ms";
     }
 
-    // ── Audio clip management ────────────────────────────────────────
+    // ── the sounds ──
 
-    /**
-     * Add an audio clip to the audio track, auto-resolving any overlap
-     * with existing clips on the same layer track (audio-overlap P0 fix).
-     */
+    /** At the time it asks for, on a lane that is free then. */
     public void addAudioClip(@NonNull AudioClip audioClip) {
         String freeLane = findFreeAudioLane(audioClip);
         if (freeLane != null) {
@@ -1063,25 +965,18 @@ public class Timeline {
         audioClips.addAll(Math.max(0, Math.min(index, audioClips.size())), clips);
     }
 
-    /**
-     * Remove an audio clip from the audio track.
-     */
-    public void removeAudioClip(@NonNull AudioClip audioClip) {
-        audioClips.remove(audioClip);
-    }
+    public void removeAudioClip(@NonNull AudioClip sound) { audioClips.remove(sound); }
+    public void removeAudioClip(int index) { if (hasSound(index)) audioClips.remove(index); }
 
-    /**
-     * Remove an audio clip by index.
-     */
-    public void removeAudioClip(int index) {
-        if (index >= 0 && index < audioClips.size()) {
-            audioClips.remove(index);
-        }
-    }
+    private boolean hasSound(int index) { return index >= 0 && index < audioClips.size(); }
 
-    /**
-     * Returns an unmodifiable view of the audio clip list.
-     */
+    /** To look at only. */
+    @NonNull public List<AudioClip> getAudioClips() { return Collections.unmodifiableList(audioClips); }
+
+    @Nullable public AudioClip getAudioClip(int index) { return hasSound(index) ? audioClips.get(index) : null; }
+    public int getAudioClipCount() { return audioClips.size(); }
+    public boolean hasAudioClips() { return !audioClips.isEmpty(); }
+
     /** Live list — mutate through the add/remove helpers so callers stay undoable. */
     @NonNull
     public List<AudioCrossfade> getAudioCrossfades() { return audioCrossfades; }
@@ -1121,34 +1016,6 @@ public class Timeline {
     public AudioCrossfade findAudioCrossfade(@NonNull String id) {
         for (AudioCrossfade x : audioCrossfades) if (x.getId().equals(id)) return x;
         return null;
-    }
-
-    @NonNull
-    public List<AudioClip> getAudioClips() {
-        return Collections.unmodifiableList(audioClips);
-    }
-
-    /**
-     * Returns the audio clip at the given index, or null if out of bounds.
-     */
-    @Nullable
-    public AudioClip getAudioClip(int index) {
-        if (index < 0 || index >= audioClips.size()) return null;
-        return audioClips.get(index);
-    }
-
-    /**
-     * Returns the number of audio clips.
-     */
-    public int getAudioClipCount() {
-        return audioClips.size();
-    }
-
-    /**
-     * Whether there are any audio clips.
-     */
-    public boolean hasAudioClips() {
-        return !audioClips.isEmpty();
     }
 
     // ── Text overlay management ──────────────────────────────────────

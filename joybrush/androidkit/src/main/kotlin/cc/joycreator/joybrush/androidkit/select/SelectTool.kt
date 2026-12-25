@@ -579,7 +579,7 @@ class SelectTool(
         if (no != null) { host.toast(no); return false }
         val one = cc.joycreator.joybrush.core.vector.LineJoin.join(records)
         val at = picked.first { it.address.recordId == one.id }.address
-        if (!host.eraseParts(listOf(AddressedStroke(at, one)), picked.map { it.address } - at)) return false
+        if (!host.eraseParts(listOf(AddressedStroke(at, one)), picked.map { it.address }.toSet() - at)) return false
         return selectAddresses(listOf(at))
     }
 

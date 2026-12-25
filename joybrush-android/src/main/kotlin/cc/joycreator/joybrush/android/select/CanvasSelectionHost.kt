@@ -131,7 +131,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     override fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
                            refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, picked, refused)
     override fun layerName(id: String): String? = canvas.layers[id]?.name
-    override fun lineLayers(): List<String> = canvas.layers.let { s -> s.layers.filter { it.text == null && !it.locked && s.shows(it.id) }.map { it.id }.reversed() }
+    override fun lineLayers(): List<String> = canvas.layers.let { s -> s.layers.filter { it.text == null && !it.locked && s.shows(it.id) }.map { it.id }.asReversed() }
     override fun selectLayer(id: String) = canvas.selectLayer(id)
     override fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =

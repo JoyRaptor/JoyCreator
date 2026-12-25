@@ -156,7 +156,8 @@ public class JoybotPlayerFileTest extends JoybotRoomChecks {
             check(fresh(was) != null, "a picture beside it (" + r + ")");
             taken(was, "saved frame");
         });
-        step("a frame and the sound with the edits", () -> {
+        // An emulator can't run the phone's FFmpeg at all (SIGILL in its ARM translator, 12-25): the edited copies are proven on a phone.
+        if (!cc.joycreator.ScreenSize.emulator()) step("a frame and the sound with the edits", () -> {
             String r = he("player_edit_crop_square", a());
             check(until(60_000, () -> {
                 try {

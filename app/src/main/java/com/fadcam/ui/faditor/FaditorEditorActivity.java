@@ -92,6 +92,7 @@ import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.model.MovePlan;
 import com.fadcam.ui.faditor.move.MoveSubject;
 import com.fadcam.ui.faditor.tools.MoveTab;
+import com.fadcam.ui.faditor.undo.ClipSpeedEdit;
 import com.fadcam.ui.faditor.undo.EditActions;
 import com.fadcam.ui.faditor.undo.UndoManager;
 import com.fadcam.ui.faditor.util.SilenceDetector;
@@ -3913,6 +3914,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         hideTransitionPreview();
         // M-COMP-2: park the overlay decoder while backgrounded.
         if (overlayVideoLayer != null) overlayVideoLayer.pausePlayback();
+        if (speedSheetStep != null) speedSheetStep.run();
         // A touch cut off by leaving may never deliver its lift: end it here, before the save below, so a trim or a
         // drag in progress is either finished as one Undo step or put back, never saved half done.
         if (editorTouchDown) {
@@ -4827,6 +4829,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     }
                 }
             }
+
+            @Override public void onNextMoveJoins() { undoManager.mergeNextIntoTop(); }
 
             @Override
             public void onSegmentReordered(int fromIndex, int toIndex) {
@@ -9325,7 +9329,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             r = answer != null ? answer.result : new Timeline.AnchorShiftResult();
             android.util.Log.i("RippleAnswer", "close[" + where + "] change=" + check.changeMs + " after=" + check.layers
                     + " differ=" + (answer == null ? -1 : answer.layersThatDiffer()));
-            if (answer != null && !check.nothingToAsk() && answer.layersThatDiffer() > 0) {
+            // A new speed moves the layers over the clip itself too, not only those after it.
+            boolean ask = !check.nothingToAsk() || ("speed".equals(where) && check.changeMs != 0);
+            if (answer != null && ask && answer.layersThatDiffer() > 0) {
                 com.fadcam.ui.faditor.tools.RippleAnswerLine.offer(this, rippleAnswerHost(), answer, check.changeMs);
             }
         } else {
@@ -11769,26 +11775,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             JoyToast.selectFirst(this, R.string.studio_toast_select_a_clip_first, Toast.LENGTH_SHORT).show();
             return;
         }
-        float oldSpeed = clip.getSpeedMultiplier();
-        boolean oldPitch = clip.isPitchCompensationEnabled();
-        final com.fadcam.ui.faditor.model.ClipKeys keysBefore = com.fadcam.ui.faditor.model.ClipKeys.of(clip);
+        final Timeline tl = project.getTimeline();
+        final float firstSpeed = clip.getSpeedMultiplier();
+        final ClipSpeedEdit[] edit = {new ClipSpeedEdit(tl, clip)};
+        // One visit to the sheet is one step, as for a sound: the slider passes dozens of speeds on its way. Leaving Studio
+        // with the sheet still open (a call) ends the step before the save; going on afterwards is a step of its own.
+        final Runnable done = () -> {
+            if (project == null || project.getTimeline() != tl || !edit[0].changed()) return;
+            float speed = clip.getSpeedMultiplier();
+            undoManager.recordAction(edit[0].step());
+            speedEdit(edit[0], tl, speed, "speed");
+            enforceLaneInvariantUndoably();   // slowed, a picture-in-picture reaches the next one; sped, two titles meet
+            edit[0] = new ClipSpeedEdit(tl, clip);
+            syncTimelineOverlays();
+            if (clip.isOverlayClip()) refreshOverlayPreview();
+        };
+        speedSheetStep = done;
         SpeedSliderBottomSheet sheet = SpeedSliderBottomSheet.newInstance(
                 clip.getSpeedMultiplier(), clip.isPitchCompensationEnabled());
         sheet.setCallback(new SpeedSliderBottomSheet.Callback() {
             @Override
             public void onSpeedChanged(float speed) {
-                if (oldSpeed != speed) {
-                    undoManager.recordAction(new EditActions.SpeedAction(
-                            clip, oldSpeed, speed, keysBefore));
-                }
                 // A speed change IS a length change — getTrimmedDurationMs is raw/speed — so it
                 // moves every later clip's start, and until this bracket every object after the
                 // clip stayed put while its footage slid. A PiP's speed does not touch the spine,
                 // so there the bracket sees no delta and does nothing.
-                java.util.Map<String, Long> speedBefore = beginStructuralEdit();
-                clip.setSpeedMultiplier(speed);
-                keysBefore.follow(clip);   // every keyframe stays on the footage it was put on
-                endStructuralEdit(speedBefore, "speed");
+                speedEdit(edit[0], tl, speed, "speedLive");
                 // §3.5: for a selected PiP the model IS the target — the master player rate must
                 // NOT follow (adversarial review #2: it played the master at the PiP's speed).
                 if (clip.isOverlayClip()) {
@@ -11816,12 +11828,32 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 // Only re-bake if the speed ACTUALLY changed: a rebuild is a visible hitch,
                 // and merely peeking at the sheet during playback used to cost one. The gapless
                 // bake is the MASTER clip's concern — a PiP's speed rides the model/compositor.
-                if (clip.getSpeedMultiplier() != oldSpeed && !clip.isOverlayClip()) {
-                    commitClipSpeedToGaplessEngine(clip);
-                }
+                boolean changed = clip.getSpeedMultiplier() != firstSpeed;
+                done.run();
+                if (speedSheetStep == done) speedSheetStep = null;
+                if (changed && !clip.isOverlayClip()) commitClipSpeedToGaplessEngine(clip);
+                scheduleAutoSave();
             }
         });
         sheet.show(getSupportFragmentManager(), "speed_slider");
+    }
+
+    /** Ends the open speed sheet's step (leaving Studio saves what is there); null while none is open. */
+    @Nullable private Runnable speedSheetStep;
+
+    /** The clip at {@code speed}, from how it was when the sheet opened: its keys and the layers over it on their moments. */
+    private void speedEdit(@NonNull ClipSpeedEdit edit, @NonNull Timeline tl, float speed, @NonNull String where) {
+        edit.back();
+        java.util.Map<String, Long> before = beginStructuralEdit();
+        edit.set(speed);
+        endStructuralEdit(before, where);
+        if (edit.ofLayer()) {
+            syncTimelineOverlays();
+            return;
+        }
+        editorTimeline.setTimeline(tl, selectedClipIndex);
+        editorTimeline.invalidate();
+        refreshTotalTimeDisplay();
     }
 
     /**
@@ -17481,14 +17513,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             advanceToSegment(seam + 1, true);
         }
         if (liveRan && playerManager != null && !overlap) {
-            long bOffsetMs = (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier()));
+            long bOffsetMs = com.fadcam.ui.faditor.model.PreviewClock.headMediaMs(project.getTimeline(), seam + 1);
             // A transition can be LONGER than the clip it hands off to, in which case this offset addresses a
             // position past the end of B. Measured on the Note 9: a 600ms blend into a 500ms clip (SEEKRANGE
             // "rel=600 window=500"), which parks B at its out point with play still on: the same "wants to play,
-            // will never play" park as LEDGER section 2a, reached by a different road. Clamp to B's own length, a
-            // frame short of the end so it still has something to play.
-            long bTrimmedMs = Math.max(0L, next.getTrimmedDurationMs());
-            bOffsetMs = Math.min(bOffsetMs, Math.max(0L, bTrimmedMs - 40L));
+            // will never play" park as LEDGER section 2a, reached by a different road. headMediaMs stays inside B's own
+            // footage, a frame short of its end so it still has something to play.
             // Trim-relative; queued as a pending seek if B isn't READY yet.
             playerManager.seekInClip(next, bOffsetMs);
         }
@@ -17497,9 +17527,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
     }
 
+    /** Where in the incoming clip's file the blend is: over as long as the blend really lasts, which a short clip cuts down. */
     private long transitionNextSourceMs(@NonNull Transition transition, @NonNull Clip next, float progress) {
-        long transitionSourceDuration = Math.max(1L,
-                (long) (transition.durationMs * Math.max(0.01f, next.getSpeedMultiplier())));
+        if (progress <= 0f) return next.getInPointMs();
+        long transitionSourceDuration = Math.max(1L, com.fadcam.ui.faditor.model.PreviewClock.mediaSpan(next.getSpeedMultiplier(),
+                com.fadcam.ui.faditor.model.TimeMap.effectiveTransitionMs(project.getTimeline(), transition, transition.clipIndex)));
         long local = (long) (transitionSourceDuration * progress);
         return Math.max(next.getInPointMs(), Math.min(next.getOutPointMs(), next.getInPointMs() + local));
     }
@@ -23584,6 +23616,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     long beforeDur = ctrl.getAdjustBeforeDurationMs();
                     long afterStart = a.getStartMs();
                     long afterDur = a.getDurationMs();
+                    final long keysFrom = ctrl.getAdjustBeforeKeysFromMs();
                     boolean changed = beforeStart != afterStart || beforeDur != afterDur;
                     // A move carries the sound cards' keys along; a trim leaves them on their sound (GEN-1).
                     final boolean moved = beforeDur == afterDur;
@@ -23595,7 +23628,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         undoManager.recordAction(mergedAction(desc,
                                 changed ? () -> { if (moved) a.setStartMs(afterStart); else a.trimStartMs(afterStart);
                                                   a.setDurationMs(afterDur); } : null,
-                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.trimStartMs(beforeStart);
+                                changed ? () -> { if (moved) a.setStartMs(beforeStart); else a.restoreStartMs(beforeStart, keysFrom);
                                                   a.setDurationMs(beforeDur); } : null,
                                 trackChange));
                     }
@@ -38440,13 +38473,14 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         long total = Math.max(1L, project.getTimeline().getTotalDurationMs());
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
+        final long keysFrom = layer.soundKeysFromMs();
         if (beforeStart == 0L && beforeDur == total) return;
         layer.trimStartMs(0L);
         layer.setDurationMs(total);
         undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_span_whole_timeline),
                 () -> { layer.trimStartMs(0L); layer.setDurationMs(total);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.restoreStartMs(beforeStart, keysFrom); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();
@@ -38473,6 +38507,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         final long beforeStart = layer.getStartMs();
         final long beforeDur = layer.getDurationMs();
+        final long keysFrom = layer.soundKeysFromMs();
         if (cut == beforeStart) return;
         layer.trimStartMs(cut);
         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
@@ -38480,7 +38515,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 () -> { layer.trimStartMs(cut);
                         layer.setDurationMs(layer.getDurationMs() > 0L ? end - cut : 0L);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); },
-                () -> { layer.trimStartMs(beforeStart); layer.setDurationMs(beforeDur);
+                () -> { layer.restoreStartMs(beforeStart, keysFrom); layer.setDurationMs(beforeDur);
                         refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         scheduleAutoSave();

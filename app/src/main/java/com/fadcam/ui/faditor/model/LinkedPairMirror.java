@@ -30,6 +30,11 @@ public final class LinkedPairMirror {
         return clamp(at, partnerIn + 1, partnerOut - 1);
     }
 
+    /** The partner's speed once the master went from {@code was} to {@code now}: both still last as long as each other. */
+    public static float speed(float partnerSpeed, float was, float now) {
+        return was <= 0f ? partnerSpeed : (float) (partnerSpeed * (double) now / was);
+    }
+
     private static long clamp(long v, long low, long high) {
         return Math.max(low, Math.min(v, high));
     }

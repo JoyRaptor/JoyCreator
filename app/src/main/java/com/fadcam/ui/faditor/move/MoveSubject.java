@@ -334,11 +334,11 @@ public abstract class MoveSubject {
         @Override public boolean slides() { return false; }
 
         @NonNull @Override public Step stretch(long start, long end, long totalMs) {
-            final long s0 = a.getStartMs(), d0 = a.getDurationMs();
+            final long s0 = a.getStartMs(), d0 = a.getDurationMs(), keysFrom = a.soundKeysFromMs();
             final long dur = open() && end == endMs(totalMs) ? 0L : Math.max(1L, end - start);
             final Step step = new Step() {   // a trim: no key moves
                 @Override public void redo() { a.trimStartMs(start); a.setDurationMs(dur); }
-                @Override public void undo() { a.trimStartMs(s0); a.setDurationMs(d0); }
+                @Override public void undo() { a.restoreStartMs(s0, keysFrom); a.setDurationMs(d0); }
             };
             step.redo();
             return step;

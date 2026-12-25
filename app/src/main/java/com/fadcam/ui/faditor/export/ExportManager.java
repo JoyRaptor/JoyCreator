@@ -5742,7 +5742,7 @@ public class ExportManager {
                 /* isTransitionItem = */ false,
                 /* preOverlayExtra = */ null,
                 /* isLoopBeforeItem = */ false,
-                clipLocalStartMs, Math.max(sourceDurationMs, timelineDurationMs), timelineDurationMs);
+                clipLocalStartMs, Math.max(sourceDurationMs, timelineDurationMs), timelineDurationMs, timelineDurationMs);
         // Filmed-video Motion Blur, per piece: only a piece inside one of the clip's continuous
         // spans (FootageSpans: the body outside its transitions) blurs, on the span's editor
         // clock, so the preview and this file blur the same frames. A transition piece is
@@ -5833,7 +5833,7 @@ public class ExportManager {
                 /* preOverlayExtra = */ glTrans,
                 /* isLoopBeforeItem = */ false,
                 com.fadcam.ui.faditor.model.TimeMap.clipLocalMsAt(clip, transInMs),
-                Math.max(sourceDur, timelineDurMs), 0L);
+                Math.max(sourceDur, timelineDurMs), 0L, timelineDurMs);
 
         // Audio: mirror the outgoing clip's mute/volume. Previously the transition
         // segment carried the clip's ORIGINAL audio at full volume — so a muted clip
@@ -5982,7 +5982,7 @@ public class ExportManager {
                 canvasDims, waveformSlots,
                 /* isTransitionItem = */ false,
                 /* preOverlayExtra = */ null,
-                /* isLoopBeforeItem = */ isBefore, 0L, Math.max(sourceSpanMs, playedMs), 0L);
+                /* isLoopBeforeItem = */ isBefore, 0L, Math.max(sourceSpanMs, playedMs), 0L, playedMs);
 
         // Filmed-video Motion Blur inside this repeat (FootageSpans.loopPass): each repeat is a
         // continuous run of one file, fenced at both ends, so the jump back to the in-point at a
@@ -6044,16 +6044,18 @@ public class ExportManager {
 
         // The clip here is the original source video (used to read opacity
         // envelopes, captions, and the in-point), but the MediaItem is the still
-        // image. Media3 applies Speed/Scale/Crop to image MediaItems correctly,
+        // image. Media3 applies Scale/Crop to image MediaItems correctly,
         // so passing the original clip's properties through the canonical
         // helper is the right call — a still-loop extension honors the user's
-        // speed/rotate/crop/captions/text exactly like a video extension would.
+        // rotate/crop/captions/text exactly like a video extension would. Not its
+        // speed: the extension is as long as it is on the timeline, and a still at
+        // twice the speed lasted half of that, with all that follows too early.
         List<Effect> videoEffects = assembleClipVideoEffects(
                 clip, project, timelineCursorMs, outW, outH,
                 canvasDims, waveformSlots,
                 /* isTransitionItem = */ false,
                 /* preOverlayExtra = */ null,
-                /* isLoopBeforeItem = */ isBefore, 0L, extensionMs, 0L);
+                /* isLoopBeforeItem = */ isBefore, 0L, extensionMs, 0L, /* footageMs = */ 0L);
 
         if (!videoEffects.isEmpty()) {
             eb.setEffects(new Effects(Collections.emptyList(), videoEffects));
@@ -7652,6 +7654,7 @@ public class ExportManager {
      * @param clipLocalStartMs where this item starts on the clip's own clock: non-zero only for
      *        a clip's main piece after a transition, whose head plays under the blend. The
      *        clip-local readers (opacity and fade, spine placement) start their clock there.
+     * @param footageMs how long the piece's footage plays in the film; 0 for a still, which has no speed
      */
     private List<Effect> assembleClipVideoEffects(@NonNull Clip clip,
                                                   @NonNull FaditorProject project,
@@ -7663,7 +7666,8 @@ public class ExportManager {
                                                   @Nullable Effect preOverlayExtra,
                                                   boolean isLoopBeforeItem,
                                                   long clipLocalStartMs, long pieceDurationMs,
-                                                  long continuousPieceDurationMs) {
+                                                  long continuousPieceDurationMs,
+                                                  long footageMs) {
         boolean motionBlurEnabled = project.isMotionBlurEnabled();
         long shutterPieceDurationMs = motionBlurEnabled ? continuousPieceDurationMs : 0L;
         boolean recordedAvatarRun = shutterPieceDurationMs > 0 && !isTransitionItem
@@ -7717,8 +7721,8 @@ public class ExportManager {
 
         if (isVideo) {
             float speed = clip.getSpeedMultiplier();
-            if (speed != 1.0f) {
-                videoEffects.add(new SpeedFromCutEffect(speed, timelineCursorMs));   // AUD-slow: from the cut, not the first frame
+            if (speed != 1.0f && footageMs > 0) {
+                videoEffects.add(new SpeedFromCutEffect(speed, timelineCursorMs, footageMs));   // AUD-slow: from the cut, not the first frame
             }
         }
 

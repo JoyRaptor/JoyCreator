@@ -52,6 +52,7 @@ class BoardExportCoordinator(private val activity: Activity,
         val dp = { value: Int -> (value*density+.5f).toInt() }
         val sheet = ExportChoiceSheet(activity)
         val paper = CheckBox(activity).apply {
+            textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START   // right to left, an English name stood beside the next box
             text = "Include paper"; setTextColor(Color.WHITE)
             isChecked = doc.paper.includeInExport && !doc.paper.screenTransparent
             isEnabled = !doc.paper.screenTransparent

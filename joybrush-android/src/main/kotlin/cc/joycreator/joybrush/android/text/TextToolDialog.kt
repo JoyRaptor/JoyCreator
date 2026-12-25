@@ -106,6 +106,7 @@ internal class TextToolDialog(
         column.addView(plainPart); column.addView(lookPart); showPart()
         column.addView(sizeRow())
         val keep = CheckBox(context).apply {
+            textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START   // right to left, an English name stood beside the next box
             text = context.getString(R.string.jb_text_keep_editable)
             isChecked = lastEditable
             kit.label(this, context.getString(R.string.jb_text_keep_editable_label))

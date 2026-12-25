@@ -292,6 +292,7 @@ class BrushSettingsView(
 
     /** An on/off setting as a checkbox, in the chrome's ink. */
     private fun checkRow(knob: BrushKnobs.Knob): android.widget.CheckBox = android.widget.CheckBox(context).apply {
+        textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START   // right to left, an English name stood beside the next box
         text = knob.label
         textSize = 13f
         setTextColor(kit.p.drawerInk)
@@ -309,6 +310,7 @@ class BrushSettingsView(
 
     /** A media choice's tick box: kept in the positions under its own key, so Reset returns it to its default. */
     private fun mediaRow(choice: MediaChoices.Choice): android.widget.CheckBox = android.widget.CheckBox(context).apply {
+        textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START   // right to left, an English name stood beside the next box
         text = choice.label
         textSize = 13f
         setTextColor(kit.p.drawerInk)

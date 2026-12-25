@@ -333,6 +333,7 @@ class PaperSheetView(
     }
 
     private fun toggle(name: String, hint: String, action: (Boolean) -> Unit): CheckBox = CheckBox(context).apply {
+        textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START   // right to left, an English name stood beside the next box
         text = name
         textSize = 12f
         setTextColor(kit.p.drawerInk)

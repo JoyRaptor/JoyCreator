@@ -61,7 +61,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Studio's sound, heard. A cross-fade pill between two lanes with a tone each: how loud each tone is, second by second, in
  * what the editor's lanes play (a player each, and all in one mix) and in the exported film. An effect whose keys are set on a
- * film clip that starts late, heard at the moments they were set. Then Align by clap and Find beats by their own buttons, their one
+ * film clip that starts late, heard at the moments they were set; a clip's card and pan, heard from the cut on. Then Align by clap and Find beats by their own buttons, their one
  * Undo each, and the beats still there when the project is opened again. TEST projects and sounds made here only.
  */
 @RunWith(AndroidJUnit4.class)
@@ -86,6 +86,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
             step("align by clap", this::align);
             step("beat marks", this::beats);
             step("effect keys on a clip that starts late", this::keys);
+            step("a card and a pan that begin at a cut", this::cuts);
         } finally {
             LiveLanesSetting.setMode(app, was);
             AudioClipPreviewPlayer.debugTail = null;
@@ -233,6 +234,53 @@ public class StudioSoundHeardTest extends EdgeChecks {
     }
 
     /** The clip's own tone begins half a second into it, at 4.5 s of the film: every time is measured from there. */
+    /** Three pieces of one film, 3 s each: plain, with a Tone card, and all to the right. */
+    private void cuts() throws Exception {
+        File film = film(6, s -> 0.3 * Math.sin(2 * Math.PI * LOW * s));
+        FaditorProject p = project("cuts", 1);
+        for (int i = 0; i < 3; i++) {
+            Clip c = new Clip(Uri.fromFile(film), 6000);
+            c.setInPointMs(1000);
+            c.setOutPointMs(4000);
+            if (i == 1) {
+                AudioFxCard card = c.getOrCreateAudioFx().add("tone");
+                card.set("hz", (float) HIGH);
+                card.set("level", 1f);
+            }
+            if (i == 2) c.setPan(1f);
+            p.getTimeline().addClip(c);
+        }
+        String id = keep(p);
+        List<Loop> loops = new java.util.concurrent.CopyOnWriteArrayList<>();
+        MasterPlaybackEngine.debugTail = () -> {
+            Loop l = new Loop();
+            loops.add(l);
+            return l;
+        };
+        FaditorEditorActivity a = editor(id);
+        ui(() -> a.findViewById(R.id.btn_play_pause).performClick());
+        until(60_000, () -> loops.stream().anyMatch(l -> l.seconds() > 8));
+        MasterPlaybackEngine.debugTail = null;
+        ui(() -> { a.finish(); return null; });
+        Loop played = null;
+        for (Loop l : loops) if (played == null || l.seconds() > played.seconds()) played = l;
+        begins("preview", played == null ? new double[0] : played.best(), played == null ? RATE : played.rate);
+        double[][] f = listen(export(st.load(id)));
+        begins("film", f[0], (int) f[1][0]);
+    }
+
+    private void begins(String where, double[] x, int rate) {
+        int from = -1;
+        for (int i = 0; i < x.length && from < 0; i++) if (Math.abs(x[i]) > 0.05) from = i;
+        double b = from / (double) rate, full = tone(x, rate, b + 4.5, HIGH), low = tone(x, rate, b + 1.5, LOW);
+        check(full > 0.05 && low > 0.05, String.format(Locale.US, "%s: the card and the film are heard (%.3f, %.3f), %.1f s", where, full, low, x.length / (double) rate));
+        double before = tone(x, rate, b + 2.8, HIGH) / full, after = tone(x, rate, b + 3.2, HIGH) / full;
+        check(near(before, 0) && near(after, 1), String.format(Locale.US, "%s: the card starts at the cut (%.2f before, %.2f after)", where, before, after));
+        before = tone(x, rate, b + 5.8, LOW) / low;
+        after = tone(x, rate, b + 6.2, LOW) / low;
+        check(before > 0.5 && near(after, 0), String.format(Locale.US, "%s: the left goes silent at the next cut (%.2f before, %.2f after)", where, before, after));
+    }
+
     private void rises(String where, double[] x, int rate) {
         int from = -1;
         for (int i = 0; i < x.length && from < 0; i++) if (Math.abs(x[i]) > 0.05) from = i;

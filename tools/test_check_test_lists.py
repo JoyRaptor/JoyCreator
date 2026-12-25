@@ -32,7 +32,7 @@ JOYBOT = {"suite joybot": "by hand"}
 bad = 0
 
 
-def check(what, files, exceptions, want):
+def check(what, files, exceptions, want, said=()):
     global bad
     root = tempfile.mkdtemp()
     try:
@@ -41,12 +41,12 @@ def check(what, files, exceptions, want):
             os.makedirs(os.path.dirname(full), exist_ok=True)
             with open(full, "w", encoding="utf-8") as f:
                 f.write(text)
-        got = c.problems(root, exceptions)[0]
+        got, notes = c.problems(root, exceptions)[:2]
     finally:
         shutil.rmtree(root)
-    ok = got == want
+    ok = got == want and notes == list(said)
     bad += not ok
-    print("%s   %s%s" % ("ok" if ok else "FAIL", what, "" if ok else ": " + repr(got)))
+    print("%s   %s%s" % ("ok" if ok else "FAIL", what, "" if ok else ": " + repr((got, notes))))
 
 
 def without(name):
@@ -60,8 +60,11 @@ check("a suite started by hand is not run", FILES, {}, ["tools/jvm-harness/run-b
 check("an exception needs a reason", FILES, {"suite joybot": " "}, ["EXCEPTIONS: suite joybot has no reason"])
 check("an exception for one that runs is named", FILES, dict(JOYBOT, **{"tools/jvm-harness/run-two.sh": "slow"}),
       ["EXCEPTIONS: tools/jvm-harness/run-two.sh runs by itself now; take it off"])
-check("an exception for one that is gone is named", FILES, dict(JOYBOT, **{"tools/jvm-harness/run-gone.sh": "slow"}),
-      ["EXCEPTIONS: tools/jvm-harness/run-gone.sh is not there any more; take it off"])
+GONE = "EXCEPTIONS: tools/jvm-harness/run-gone.sh is not there any more; take it off"
+check("an exception for one that is gone is said, and fails nobody", FILES,
+      dict(JOYBOT, **{"tools/jvm-harness/run-gone.sh": "slow"}), [], [GONE])
+check("even then it needs a reason", FILES, dict(JOYBOT, **{"tools/jvm-harness/run-gone.sh": ""}),
+      ["EXCEPTIONS: tools/jvm-harness/run-gone.sh has no reason"], [GONE])
 check("a listed one that is not there is named", without("tools/jvm-harness/run-two.sh"), JOYBOT,
       ["tools/jvm-harness/run-two.sh is on the Studio list and is not there"])
 print("test lists' own test: %d failed" % bad)

@@ -91,7 +91,7 @@ def by_itself(root, blocks):
 def problems(root, exceptions):
     blocks = suite_blocks(root)
     have, run = scripts(root), by_itself(root, blocks)
-    out, spared = [], set()
+    out, notes, spared = [], [], set()
     for name, why in sorted(exceptions.items()):
         if name.startswith("suite "):
             group = reached(root, blocks.get(name[6:], set())) & have
@@ -100,7 +100,8 @@ def problems(root, exceptions):
         if not why.strip():
             out.append("EXCEPTIONS: %s has no reason" % name)
         if not group:
-            out.append("EXCEPTIONS: %s is not there any more; take it off" % name)
+            # Said, not failed: nothing is left to forget, and whoever removed the script need not know this file.
+            notes.append("EXCEPTIONS: %s is not there any more; take it off" % name)
         elif group <= run:
             out.append("EXCEPTIONS: %s runs by itself now; take it off" % name)
         spared |= group
@@ -108,17 +109,18 @@ def problems(root, exceptions):
         if not os.path.isfile(os.path.join(root, name)):
             out.append("%s is on the Studio list and is not there" % name)
     forgotten = sorted(have - run - spared)
-    return out + ["%s runs in no list" % n for n in forgotten], len(have), len(have & run), len((spared & have) - run)
+    return out + ["%s runs in no list" % n for n in forgotten], notes, len(have), len(have & run), len((spared & have) - run)
 
 
 def main():
-    bad, total, run, spared = problems(ROOT, EXCEPTIONS)
-    for line in bad:
+    bad, notes, total, run, spared = problems(ROOT, EXCEPTIONS)
+    for line in notes + bad:
         print(line)
     if bad:
         print("test lists: %d to mend, of %d test scripts. Put each on the list in %s." % (len(bad), total, RUN_ALL))
         return 1
-    print("test lists: ok, %d scripts, %d run by themselves, %d excepted with a reason" % (total, run, spared))
+    print("test lists: ok, %d scripts, %d run by themselves, %d excepted with a reason%s"
+          % (total, run, spared, "; %d exceptions to take off" % len(notes) if notes else ""))
     return 0
 
 

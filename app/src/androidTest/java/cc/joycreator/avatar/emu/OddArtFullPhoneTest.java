@@ -345,7 +345,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
         final String wav = "data:audio/wav;base64," + android.util.Base64.encodeToString(noise, android.util.Base64.NO_WRAP);
         ui(() -> ((RoomEdit) get(a, "edit")).apply(mark, d -> {
             d.json.put(mark, true);
-            d.json.put("take", new org.json.JSONObject().put("TESTvoice", wav));
+            d.json.put("take", new org.json.JSONObject().put("fps", 30).put("n", 0).put("ch", new org.json.JSONObject()).put("TESTvoice", wav));
             org.json.JSONObject body = byRole(d.json.getJSONObject("root"), "torso");
             cc.joycreator.avatar.file.Reshape.on(body, null);
             org.json.JSONObject pin = new org.json.JSONObject().put("id", "TESTpin").put("name", mark).put("x", 10).put("y", 10).put("home", "fix");

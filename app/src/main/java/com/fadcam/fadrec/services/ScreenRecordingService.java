@@ -142,6 +142,7 @@ public class ScreenRecordingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        com.fadcam.media.OldRecorder.read(this);
         FLog.d(TAG, "onCreate: ScreenRecordingService creating...");
         
         // Initialize SharedPreferencesManager

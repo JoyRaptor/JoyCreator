@@ -1,0 +1,37 @@
+package com.fadcam.media;
+
+import android.content.Context;
+
+import androidx.annotation.NonNull;
+
+import com.fadcam.SharedPreferencesManager;
+
+/**
+ * The parts of the recorder that were there before ours, kept one tick away (Settings, Playing videos, "The old recorder") until
+ * ours have filmed on real phones. A take asks when it begins, so a change never lands in the middle of one.
+ */
+public final class OldRecorder {
+
+    public static final String KEY = "recorder_use_old";
+
+    private static volatile boolean files;
+
+    private OldRecorder() { }
+
+    /** The film file is written by the old code: {@link FilmFile}. */
+    static boolean files() { return files; }
+
+    /** A recorder wakes up. */
+    public static void read(@NonNull Context c) {
+        files = on(c);
+    }
+
+    public static boolean on(@NonNull Context c) {
+        return SharedPreferencesManager.getInstance(c).sharedPreferences.getBoolean(KEY, false);
+    }
+
+    public static void set(@NonNull Context c, boolean on) {
+        SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putBoolean(KEY, on).apply();
+        files = on;
+    }
+}

@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment;
 
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
+import com.fadcam.media.OldRecorder;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
 import com.fadcam.ui.capture.CaptureChoice;
@@ -108,6 +109,8 @@ public final class PlayPageFragment extends Fragment {
                 on -> PlayerChoice.setClassic(requireContext(), on)).id(R.id.play_page_old_player));
         page.row(Choice.tick("videocam", getString(R.string.play_page_old_camera), "", () -> CaptureChoice.classic(requireContext()),
                 on -> CaptureChoice.setClassic(requireContext(), on)).id(R.id.play_page_old_camera));
+        page.row(Choice.tick("radio_button_checked", getString(R.string.play_page_old_recorder), "", () -> OldRecorder.on(requireContext()),
+                on -> OldRecorder.set(requireContext(), on)).id(R.id.play_page_old_recorder));
         page.foot(SheetKit.pillButton(c, getString(R.string.camera_page_old), false,
                 v -> OverlayNavUtil.show(requireActivity(), new VideoPlayerSettingsFragment(), "VideoPlayerSettingsFragment")));
         page.open(speed);

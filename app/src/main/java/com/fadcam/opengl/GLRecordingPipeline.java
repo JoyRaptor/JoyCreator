@@ -24,7 +24,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.VideoCodec;
 import com.fadcam.dualcam.DualCameraConfig;
-import com.fadcam.media.FragmentedMp4MuxerWrapper;
+import com.fadcam.media.FilmFile;
 
 /**
  * GLRecordingPipeline manages the OpenGL pipeline for real-time watermarking
@@ -56,8 +56,7 @@ public class GLRecordingPipeline {
     private final WatermarkInfoProvider watermarkInfoProvider;
     private GLWatermarkRenderer glRenderer;
     private MediaCodec videoEncoder;
-    // Use FragmentedMp4MuxerWrapper for fMP4 streaming
-    private FragmentedMp4MuxerWrapper mediaMuxer;
+    private FilmFile mediaMuxer;
     private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
     /** Told once when the recording file can no longer be written (work-loss audit F5). */
     private volatile Runnable writeFailureListener;
@@ -1409,32 +1408,23 @@ public class GLRecordingPipeline {
     }
 
     /**
-     * Sets up the media muxer for the current output file.
-     * Uses FragmentedMp4MuxerWrapper for fMP4 streaming (Media3).
-     * This is called for each segment.
-     */
-    /**
      * Ask to be told when the file being recorded can no longer be written (storage full or gone).
      * It is carried to every muxer this pipeline makes, including the one for the next segment.
      */
     public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
-        FragmentedMp4MuxerWrapper m = mediaMuxer;
+        FilmFile m = mediaMuxer;
         if (m != null) m.setWriteFailureListener(listener);
     }
 
     private void setupMuxer() throws IOException {
-        // Use FragmentedMp4MuxerWrapper for fMP4 streaming
-        // Native Android MediaMuxer does NOT support fragmented MP4 output!
-        // We must use Media3's FragmentedMp4Muxer
         if (goesOn) {
             final int next = segmentNumber;
-            mediaMuxer = new FragmentedMp4MuxerWrapper(files, () -> nextFile(next));
+            mediaMuxer = FilmFile.next(files, () -> nextFile(next));
         } else if (currentOutputFd != null) {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd).on(files);
+            mediaMuxer = FilmFile.at(currentOutputFd, files);
         } else {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath).on(files);
-            // FLog.d(TAG, "Created FragmentedMp4Muxer with path: " + currentOutputFilePath + " (fMP4 for streaming)");
+            mediaMuxer = FilmFile.at(currentOutputFilePath, files);
         }
         mediaMuxer.showOnRemote();
         mediaMuxer.leads(zero);

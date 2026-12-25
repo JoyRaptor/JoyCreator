@@ -20,7 +20,7 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.ui.faditor.project.ProjectStorage;
-import com.fadcam.ui.faditor.util.AudioExtractor;
+import cc.joycreator.sound.SoundShape;
 import com.fadcam.ui.faditor.waveform.PcmSidecar;
 import com.fadcam.ui.faditor.waveform.WaveformExtractor;
 import com.fadcam.vislab.room.VisLabSession;
@@ -127,9 +127,9 @@ public class RoomLeftoversTest extends EdgeChecks {
             for (int i = Math.min(125, bins.length - 1); i < Math.min(175, bins.length); i++) quiet += bins[i] / 50.0;
             check(Math.abs(bins.length - 200) < 12 && loud > 40 && quiet < loud / 5, n + ": drawn on its timeline row as it sounds (" + bins.length + " of 200 steps, " + Math.round(loud) + " then " + Math.round(quiet) + ")");
         }
-        AudioExtractor x = new AudioExtractor(app);
-        File row = (File) call(x, "waveformCacheFile", u);
-        until(5000, () -> row.length() > 100);
+        Method place = SoundShape.class.getDeclaredMethod("place", Context.class, Uri.class);
+        place.setAccessible(true);
+        File row = (File) place.invoke(null, app, u);
         again(row, row, 0, 1, misread, n + ", on its timeline row", () -> line(u));
 
         Assert.assertNotNull(music.copy(f, 60_000));
@@ -141,14 +141,7 @@ public class RoomLeftoversTest extends EdgeChecks {
     }
 
     private int[] line(Uri u) throws Exception {
-        int[][] got = {null};
-        CountDownLatch done = new CountDownLatch(1);
-        new AudioExtractor(app).generateWaveform(u, new AudioExtractor.WaveformCallback() {
-            @Override public void onWaveformReady(@NonNull int[] waveform) { got[0] = waveform; done.countDown(); }
-            @Override public void onError(@NonNull Exception error) { done.countDown(); }
-        });
-        if (!done.await(60, TimeUnit.SECONDS) || got[0] == null) throw new AssertionError("no drawing of " + u);
-        return got[0];
+        return SoundShape.now(app, u);
     }
 
     // ---- titles --------------------------------------------------------------------------------------

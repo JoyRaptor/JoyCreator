@@ -7,7 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.AudioClip;
-import com.fadcam.ui.faditor.util.AudioExtractor;
+import cc.joycreator.sound.SoundShape;
 
 /**
  * An audio clip's STORED waveform (the saved {@code int[]} the timeline draws while its richer
@@ -16,12 +16,10 @@ import com.fadcam.ui.faditor.util.AudioExtractor;
  * from that file. Before 2026-11-10 nothing did this, and a fixed clip kept the unfixed picture
  * for good (STU-4).
  *
- * <p>Reads are disk-cached per file by {@link AudioExtractor}, so swapping back to a file seen
- * before (undo, redo, a repeated Fix) answers at once. One shared reader thread for the app.
+ * <p>Reads are disk-cached per file by {@link SoundShape}, so swapping back to a file seen
+ * before (undo, redo, a repeated Fix) answers at once.
  */
 public final class SourceWaveform {
-
-    @Nullable private static AudioExtractor reader;
 
     private SourceWaveform() {}
 
@@ -35,24 +33,11 @@ public final class SourceWaveform {
                                @Nullable Runnable onReady) {
         final Uri uri = clip.getSourceUri();
         if (uri == null) return;
-        reader(context).generateWaveform(uri, new AudioExtractor.WaveformCallback() {
-            @Override
-            public void onWaveformReady(@NonNull int[] waveform) {
-                if (!uri.equals(clip.getSourceUri())) return;
-                clip.setWaveform(waveform);
-                if (onReady != null) onReady.run();
-            }
-
-            @Override
-            public void onError(@NonNull Exception error) {
-                // Keep the old picture: a wrong-but-present waveform beats an empty row.
-            }
+        // When it cannot be read the old picture stays: a wrong one beats an empty row.
+        SoundShape.of(context, uri, waveform -> {
+            if (!uri.equals(clip.getSourceUri())) return;
+            clip.setWaveform(waveform);
+            if (onReady != null) onReady.run();
         });
-    }
-
-    @NonNull
-    private static synchronized AudioExtractor reader(@NonNull Context context) {
-        if (reader == null) reader = new AudioExtractor(context.getApplicationContext());
-        return reader;
     }
 }

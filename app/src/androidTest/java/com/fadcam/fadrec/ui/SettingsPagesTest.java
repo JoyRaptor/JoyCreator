@@ -30,7 +30,7 @@ import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.SecuritySettingsFragment;
 import com.fadcam.ui.VideoPlayerSettingsFragment;
 import com.fadcam.ui.capture.StampPageFragment;
-import com.fadcam.ui.custom.AudioWaveformView;
+import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.livepage.LockPageFragment;
 import com.fadcam.ui.livepage.NoticePageFragment;
 import com.fadcam.ui.livepage.PlayLook;
@@ -154,7 +154,7 @@ public class SettingsPagesTest extends CameraRoomCase {
         until("the skip button says 30", 5000, () -> text(R.id.play_page_skip_back).equals("replay_30"));
         rig.shot("play_3_skip");
 
-        AudioWaveformView wave = (AudioWaveformView) byId(R.id.play_page_wave_view);
+        SoundBar wave = (SoundBar) byId(R.id.play_page_wave_view);
         tap(byId(R.id.play_page_wave));
         until("a plain line", 3000, () -> !prefs.isAudioWaveformEnabled() && main(wave::isPlain));
         rig.shot("play_4_plain");
@@ -328,7 +328,7 @@ public class SettingsPagesTest extends CameraRoomCase {
             PlayerActivity p = play(film, seen);
             assertEquals("with sound, as before", 1f, volume(p), 0f);
             assertFalse(shown(byId(R.id.player_silent)));
-            assertFalse(main(() -> ((AudioWaveformView) p.findViewById(R.id.player_wave_view)).isPlain()));
+            assertFalse(main(() -> ((SoundBar) p.findViewById(R.id.player_wave_view)).isPlain()));
             assertTrue("the screen stays on", main(() -> awake(p)));
             close(p);
 
@@ -338,7 +338,7 @@ public class SettingsPagesTest extends CameraRoomCase {
             seen.set(null);
             PlayerActivity q = play(film, seen);
             assertEquals("starts silent", 0f, volume(q), 0f);
-            assertTrue(main(() -> ((AudioWaveformView) q.findViewById(R.id.player_wave_view)).isPlain()));
+            assertTrue(main(() -> ((SoundBar) q.findViewById(R.id.player_wave_view)).isPlain()));
             assertFalse("the screen may sleep", main(() -> awake(q)));
             assertTrue("a button says so", shown(byId(R.id.player_silent)));
             rig.shot("player_silent");

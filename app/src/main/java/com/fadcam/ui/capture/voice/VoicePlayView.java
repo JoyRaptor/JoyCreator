@@ -18,7 +18,7 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 
 import com.fadcam.R;
-import com.fadcam.ui.custom.AudioWaveformView;
+import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.Studio;
 
@@ -45,7 +45,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
     private final ExecutorService reader = Executors.newSingleThreadExecutor();
     private final TextView listToggle, marksToggle, clock, total, silences, abPill, speedPill;
     private final ImageButton undo, play;
-    private final AudioWaveformView wave;
+    private final SoundBar wave;
     private final VoicePlayFlags flags;
     private final VoiceMarkList marks;
     private Runnable onRecordMore;
@@ -121,8 +121,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
 
         // the player's waveform bar with the flags on top; drag anywhere on it to scrub
         FrameLayout bar = new FrameLayout(c);
-        wave = new AudioWaveformView(c);
-        wave.useJoyColours();
+        wave = new SoundBar(c);
         wave.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         bar.addView(wave, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         flags = new VoicePlayFlags(c);
@@ -244,7 +243,7 @@ public final class VoicePlayView extends LinearLayout implements VoiceEngine.Lis
         onHidden();
         player.release();
         reader.shutdownNow();
-        wave.cleanup();
+        wave.close();
     }
 
     // ------------------------------------------------------------------ listening

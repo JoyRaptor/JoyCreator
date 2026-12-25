@@ -32,7 +32,7 @@ import cc.joycreator.playing.SharedPlayer;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.ui.custom.AudioWaveformView;
+import cc.joycreator.sound.SoundBar;
 import com.fadcam.ui.faditor.ai.RoomChat;
 import com.fadcam.ui.library.LibraryItem;
 
@@ -64,7 +64,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
     private PlayerView picture;
     private View controls;
     private TextView play, time, length, startOver, readout;
-    private AudioWaveformView wave;
+    private SoundBar wave;
     private ImageView joybot;
     private AudioManager audio;
     private RoomChat chat;
@@ -170,7 +170,6 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         startOver = findViewById(R.id.player_start_over);
         readout = findViewById(R.id.player_readout);
         wave = findViewById(R.id.player_wave_view);
-        wave.useJoyColours();
         wave.setPlain(!prefs.isAudioWaveformEnabled());
         joybot = findViewById(R.id.player_joybot);
         if (getIntent().getBooleanExtra(EXTRA_ONLY_LOOK, false)) joybot.setVisibility(View.GONE);
@@ -209,7 +208,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         SharedPlayer.jump(at);                               // to its start too: the player may still have it somewhere
         player.play();
 
-        wave.analyzeAudioFromVideo(uri);
+        wave.show(uri);
         showControls(true);
         edits.opened();                                       // PTK-r: an edited file plays with its edits
     }
@@ -475,7 +474,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         liveFx.show(l);
         SharedPlayer.jump(at);
         if (player != null && was) player.play();
-        wave.analyzeAudioFromVideo(link);
+        wave.show(link);
         if (strip != null) strip.refresh();
         showControls(true);
     }
@@ -512,7 +511,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
         sound();
         SharedPlayer.jump(0L);
         if (player != null) player.play();
-        wave.analyzeAudioFromVideo(uri);
+        wave.show(uri);
         if (strip != null) strip.refresh();
         showControls(true);
     }
@@ -720,7 +719,7 @@ public class PlayerActivity extends AppCompatActivity implements PlayerTouch.Hos
                 if (!video.playsWithScreenOff() || isFinishing()) player.pause();
             }
         }
-        if (wave != null) wave.cleanup();
+        if (wave != null) wave.close();
         super.onDestroy();
     }
 

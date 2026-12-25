@@ -308,7 +308,7 @@ def walk_photo():
     if j.menu_row("Send to Studio  ›") or p.tap("Send to Studio", wait=3):
         p.count("Send to Studio")
         seen("Send to Studio chosen")
-        p.tap("Export", exact=True, wait=8)         # the board sheet's own button does it
+        p.at(540, 2068, "Export, the sheet's own button", wait=8)   # the screen reader dump does not list this sheet
         time.sleep(15)
         prompts(p, 3)
     else:

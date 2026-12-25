@@ -441,6 +441,7 @@ public final class EffectsE2E {
         groupsAndChannels();
         crossfade();
         beatsAndClap();
+        for (String f : TroubleE2E.failed) System.out.println("FAILED: " + f);
         System.out.println("\n" + TroubleE2E.pass + " passed, " + TroubleE2E.fail + " failed");
         System.exit(TroubleE2E.fail == 0 ? 0 : 1);
     }

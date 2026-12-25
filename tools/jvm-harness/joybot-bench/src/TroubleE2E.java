@@ -35,9 +35,11 @@ public final class TroubleE2E {
     static String fixture;
     static int made;
 
+    /** Said once more at the end: a cloud run shows only the last lines. */
+    static final java.util.List<String> failed = new java.util.ArrayList<>();
     static void check(String what, boolean ok, String detail) {
         if (ok) { pass++; System.out.println("PASS " + what); }
-        else { fail++; System.out.println("FAIL " + what + "   " + detail); }
+        else { fail++; System.out.println("FAIL " + what + "   " + detail); failed.add(what + "   " + detail); }
     }
 
     /** What a person must never read: a key, an error number, the insides of a service or of the app. */

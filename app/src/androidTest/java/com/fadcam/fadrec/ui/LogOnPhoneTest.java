@@ -1,6 +1,5 @@
 package com.fadcam.fadrec.ui;
 
-import static com.fadcam.fadrec.ui.HoverRig.byId;
 import static com.fadcam.fadrec.ui.HoverRig.main;
 import static com.fadcam.fadrec.ui.HoverRig.shown;
 import static com.fadcam.fadrec.ui.HoverRig.sleep;
@@ -12,14 +11,16 @@ import static org.junit.Assert.assertTrue;
 
 import android.database.Cursor;
 import android.provider.MediaStore;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 
+import androidx.fragment.app.Fragment;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.Log;
-import com.fadcam.R;
 import com.fadcam.ui.DebugLogBottomSheetFragment;
 import com.fadcam.ui.joybot.JoybotSwitch;
 
@@ -45,10 +46,13 @@ public class LogOnPhoneTest extends CameraRoomCase {
 
     @After public void offAgain() { off(); }
 
+    /** One of the lines the app really has (FragmentNav): of any other no word is kept. */
+    private static final String LINE = "prewarmFragmentIfMissing: Failed for position ";
+
     @Test public void a_offWritesNothingAndMakesNoFile() {
         assertEquals("no file to begin with", 0, files());
         room();
-        FLog.w("LogOnPhoneTest", "Camera opened while off");
+        FLog.w("FragmentNav", LINE + 11);
         FLog.e("LogOnPhoneTest", "Camera failed", new IllegalStateException("closed"));
         Log.setRecordingActive(true);
         sheet();
@@ -61,14 +65,17 @@ public class LogOnPhoneTest extends CameraRoomCase {
     @Test public void b_theSwitchTurnsItOn() {
         room();                          // today's app: the old Home, which used to start the log, is never opened
         sheet();
-        tap(HoverRig.firstOf(JoybotSwitch.class));
+        tap(inSheet(JoybotSwitch.class));
         until("the choice is kept", 3000, () -> prefs.isDebugLoggingEnabled());
-        FLog.w("LogOnPhoneTest", "Camera opened for 'Grandma Rosa' https://a.example/x?key=1 token=SECRETabc123");
+        FLog.w("FragmentNav", LINE + 11);
+        FLog.w("FragmentNav", LINE + "of 'our last film' https://a.example/x?key=1 token=SECRETabc123");
+        FLog.w("DocEdit", "could not read our last film");
         FLog.e("LogOnPhoneTest", "Camera failed", new IllegalStateException("closed"));
-        until("what the app says is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("Camera opened"));
+        until("what the app says is written", 8000, () -> Log.readLogAsHtml(rig.app).contains(LINE + 11));
+        until("the start of a line about a film", 8000, () -> Log.readLogAsHtml(rig.app).contains("could not read"));
         until("faults too", 8000, () -> Log.readLogAsHtml(rig.app).contains("IllegalStateException"));
         String log = Log.readLogAsHtml(rig.app);
-        for (String s : new String[]{"Rosa", "a.example", "SECRET"}) assertFalse(s + " is in the log", log.contains(s));
+        for (String s : new String[]{"our last film", "a.example", "SECRET"}) assertFalse(s + " is in the log", log.contains(s));
         assertTrue("which app and phone", log.contains("Debug logging enabled. App="));
         assertEquals("one file", 1, files());
 
@@ -76,12 +83,12 @@ public class LogOnPhoneTest extends CameraRoomCase {
         sheet();
         sleep(2500);
         rig.shot("log_on");
-        tap(HoverRig.firstOf(JoybotSwitch.class));
+        tap(inSheet(JoybotSwitch.class));
         until("off again", 3000, () -> !prefs.isDebugLoggingEnabled());
         sleep(1500);
-        FLog.w("LogOnPhoneTest", "Microphone opened after the switch");
+        FLog.w("FragmentNav", LINE + 12);
         sleep(1500);
-        assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains("Microphone opened"));
+        assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains(LINE + 12));
     }
 
     /** The places of the words were counted in the bare text, but the row shows it with its spaces drawn together. */
@@ -90,18 +97,18 @@ public class LogOnPhoneTest extends CameraRoomCase {
         Log.init(rig.app);
         prefs.sharedPreferences.edit().putBoolean(Constants.PREF_DEBUG_DATA, true).commit();
         Log.setDebugEnabled(true);
-        Log.w("LogOnPhoneTest", "Camera                                        opened");
-        until("the row is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("opened"));
+        Log.w("FragmentNav", LINE + "1                                        222");
+        until("the row is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("222"));
         sheet();
         sleep(1500);
-        EditText words = HoverRig.firstOf(EditText.class);
+        EditText words = inSheet(EditText.class);
         main(() -> {
-            words.setText("opened");
+            words.setText("222");
             return null;
         });
         sleep(2500);
         rig.shot("log_search");
-        assertTrue("the page is still there", shown(byId(R.id.picker_list_container)));
+        assertTrue("the page is still there", shown(inSheet(EditText.class)));
     }
 
     private void sheet() {
@@ -109,8 +116,26 @@ public class LogOnPhoneTest extends CameraRoomCase {
             DebugLogBottomSheetFragment.newInstance().show(activity().getSupportFragmentManager(), "log_test");
             return null;
         });
-        until("the log's page", 8000, () -> shown(HoverRig.firstOf(JoybotSwitch.class)));
+        until("the log's page", 8000, () -> shown(inSheet(JoybotSwitch.class)));
         sleep(1200);
+    }
+
+    /** On the log's own page: the room under it has switches too. */
+    private <T extends View> T inSheet(Class<T> kind) {
+        return main(() -> {
+            Fragment f = activity().getSupportFragmentManager().findFragmentByTag("log_test");
+            View top = f == null || f.getView() == null ? null : f.getView().getRootView();
+            return top == null ? null : first(top, kind);
+        });
+    }
+
+    private static <T extends View> T first(View v, Class<T> kind) {
+        if (kind.isInstance(v)) return kind.cast(v);
+        for (int i = 0; v instanceof ViewGroup && i < ((ViewGroup) v).getChildCount(); i++) {
+            T t = first(((ViewGroup) v).getChildAt(i), kind);
+            if (t != null) return t;
+        }
+        return null;
     }
 
     private void close() {

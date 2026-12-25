@@ -120,6 +120,26 @@ class BrushDrawerFindTest {
         assertFalse("not twice", buttons()[0].isEnabled)
     }
 
+    private fun rest() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(400))
+
+    /** One letter finds 900 of 900: the list was made anew for each letter, and the screen stood still meanwhile. */
+    @Test fun withHundredsOfBrushesTheListWaitsForTheTypingToRest() {
+        val list = (0 until 900).map { imported("b$it", "Bench $it", "Big", it) }
+        val drawer = BrushDrawerView(kit, list, BrushShelf.Kind.ALL, null, onPick = {})
+        val before = words(drawer).filter { it.startsWith("Bench") }
+        assertTrue("${before.size} rows made before anything is seen", before.size <= 12)
+        for (t in listOf("b", "be", "bench", "bench 48", "bench 487")) {
+            field(drawer).setText(t)
+            assertEquals("nothing is made while typing", before, words(drawer).filter { it.startsWith("Bench") })
+        }
+        rest()
+        assertEquals(listOf("Bench 487"), words(drawer).filter { it.startsWith("Bench") })
+        field(drawer).setText("ben")
+        field(drawer).setText("")
+        rest()
+        assertEquals("a cleared field stays cleared", before, words(drawer).filter { it.startsWith("Bench") })
+    }
+
     @Test fun twoThousandBrushesAreSearchedWhileTyping() {
         val list = (0 until 2000).map { imported("b$it", "Encré sèche $it", "Set ${it / 100}", it % 100) }
         val index = BrushFinder.Index(list)
@@ -137,6 +157,7 @@ class BrushDrawerFindTest {
         val drawer = BrushDrawerView(kit, list, BrushShelf.Kind.ALL, null, onPick = {}, marks = marks)
         for (n in listOf(599, 300)) {
             field(drawer).setText("brush $n")
+            rest()
             all(drawer).single { it.contentDescription == "Star Brush $n: keep it at the top of Mine" }.performClick()
         }
         field(drawer).setText("")

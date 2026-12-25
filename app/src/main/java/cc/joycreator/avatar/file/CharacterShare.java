@@ -117,22 +117,9 @@ public final class CharacterShare {
         return out;
     }
 
-    /** Why a file somebody sent does not open. */
-    public enum Why { NEWER, CUT, OTHER }
-
-    private static final String FAMILY = "joycreator.character/";
-
     /** The reason, from the file's own text: made by a newer app, only part of it arrived, or not a character at all. */
-    public static Why whyNot(String text) {
-        try {
-            String f = new JSONObject(text).optString("format", "");
-            return f.startsWith(FAMILY) && Integer.parseInt(f.substring(FAMILY.length()))
-                    > Integer.parseInt(CharacterFile.CHARACTER.substring(FAMILY.length())) ? Why.NEWER : Why.OTHER;
-        } catch (JSONException e) {
-            return text.trim().startsWith("{") && text.replace("\\/", "/").contains(FAMILY) ? Why.CUT : Why.OTHER;
-        } catch (NumberFormatException e) {
-            return Why.OTHER;
-        }
+    public static CharacterFile.Why whyNot(String text) {
+        return CharacterFile.whyNot(text, CharacterFile.CHARACTER);
     }
 
     private static String mime(String path) {

@@ -154,7 +154,7 @@ public final class CharacterStore {
             out.put("edited", System.currentTimeMillis());
             int dropped = StarterOps.dropUnusedTurns(out);                   // AVA-i3: colours the walk-through left behind
             if (dropped > 0) Log.i(TAG, "save: " + dropped + " unused turned pictures left out");
-            String rel = path;
+            String rel = RenamedFiles.now(c, path);             // (renamed in the Library while it was open here)
             if (rel == null || jf.fs.stat(rel) == null) {
                 String dir = jf.prepareDir(Placement.What.NEW_WORK, null, null, FileKind.CHARACTER);
                 String name = doc.name.isEmpty() ? "New character" : doc.name;

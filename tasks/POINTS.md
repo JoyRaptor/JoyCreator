@@ -18,7 +18,7 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 302 points**
+**Total open: 303 points**
 
 | Wing | Points |
 |---|---|
@@ -35,10 +35,10 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **302** |
+| **Total** | **303** |
 
 **Owner (needs the owner): 166 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 121.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 137.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
@@ -1188,5 +1188,7 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Fill and Fit (owner's ask): built and closed the same day, no points moved. A screen film of another shape is filled instead of barred, Fit is one touch away, and both recorder pages show what is cut off at half strength
 - 2026-12-24 FadCam freedom -3: Motion Lab and Smart Detection (FR1-detect 5 to 3), Shortcuts and Appearance (FR1-pages 3 to 2) are our own live pages; the old ones stay one tap away
 - 2026-12-24 Safe takes: the picture no longer stands still at a new file (0.5 to 0.8 s before; 0.12 s at most in an 8-minute Note 9 take of four files in the chosen folder), and all 17 shape and quality choices were filmed there. REC-rest keeps its point for the battery cost of Stay ready
+- 2026-12-24 jb-checks: layers dragged, undone, reopened and dragged during playback (23 pass), a lecture of eight pages with interruptions, a nearly full phone and a kill with the pen down (49 pass), interruptions and pen with a resting palm re-run green: no loss found. BRD-col opened: +1
+- 2026-12-24 Studio's messy film, transitions and gap mode landed (7ed7f45988; Studio suite 443 passed; six messy films 0 wrong). Found and fixed on the way: a slowed clip without its own sound stopped the export for good, a sped-up one made later sound late. No rows were open for these: 0
 - 2026-12-24 FR1-detect (3) split by piece into FR1-d1 to FR1-d9, 22 points: +19. No new work: it was there and counted too low (piece 8, the settings pages, was done already)
 - 2026-12-24 FR1-d1 closed: Detect's store is never emptied (another version's, a damaged or missing one is carried over, the old one kept), films renamed early keep their moments; emulator `detect_store`: -3

@@ -83,7 +83,7 @@ public final class AudioFxCardChain extends TailAudioProcessor {
     /** The film's and a picture-in-picture's preview, before each buffer: its place on the clip's clock, at the clip's speed. */
     public void nextFrom(double clipMs, float speed) {
         AudioFormat f = format;
-        if (f != null) nextAt(clipMs, 1000.0 / f.sampleRate / (speed > 0 ? speed : 1));
+        if (f != null) nextAt(clipMs, com.fadcam.ui.faditor.model.PreviewClock.editorSpanExact(speed, 1000.0 / f.sampleRate));
     }
 
     private double toldMs, toldPer;

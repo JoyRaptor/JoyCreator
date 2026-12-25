@@ -127,6 +127,7 @@ public class FxPreviewTextureView extends TextureView
             + "uniform samplerExternalOES uOesTexture;\n"
             + "uniform mat4 uTexMatrix;\n"
             + "uniform float uRotation;\n"
+            + "uniform vec2 uMirror;\n"   // 1 where the decoded frame is read from its other end, once turned
             + "void main() {\n"
             // Rotate FIRST, into the decoder's own frame, then let uTexMatrix crop in that
             // space — the matrix describes the OES image as decoded, so cropping before
@@ -135,6 +136,7 @@ public class FxPreviewTextureView extends TextureView
             + "  if (uRotation > 269.0) s = vec2(1.0 - vFxUv.y, vFxUv.x);\n"
             + "  else if (uRotation > 179.0) s = vec2(1.0 - vFxUv.x, 1.0 - vFxUv.y);\n"
             + "  else if (uRotation > 89.0) s = vec2(vFxUv.y, 1.0 - vFxUv.x);\n"
+            + "  s = mix(s, 1.0 - s, uMirror);\n"
             + "  vec2 uv = (uTexMatrix * vec4(s, 0.0, 1.0)).xy;\n"
             + "  gl_FragColor = texture2D(uOesTexture, uv);\n"
             + "}\n";
@@ -1376,6 +1378,8 @@ public class FxPreviewTextureView extends TextureView
     private volatile int sourceW = 0, sourceH = 0;
     /** @see #setVideoRotation */
     private volatile int rotation = 0;
+    /** The clip's own mirroring, along the decoded frame's own axes; see {@link #setVideoMirror}. */
+    private volatile boolean mirrorX, mirrorY;
 
     // ── GL-thread state. Touched ONLY on glHandler. ──────────────────────────────────────────
 
@@ -1417,6 +1421,12 @@ public class FxPreviewTextureView extends TextureView
     /** The incoming clip's frame, owned here once handed over (retired through stillTrash). */
     @Nullable private volatile android.graphics.Bitmap dissolveIn;
     private volatile float dissolveMix;
+    /** @see #setDissolveLook */
+    @Nullable private volatile com.fadcam.ui.faditor.export.ClipPicture dissolveLook;
+    private volatile long dissolveLookMs;
+    /** GL thread: {@link #dissolveLookDrawn}'s own objects. */
+    @Nullable private com.fadcam.ui.faditor.export.ClipPictureStage dissolveStage;
+    @Nullable private com.fadcam.ui.faditor.export.ClipPicture dissolveLookDrawn;
     /**
      * STU-5k: the export's shader for this transition (GlTransitionShaderLoader
      * #loadWrappedChainShader) and its parameters, or null for the plain mix. Published together.
@@ -1650,6 +1660,18 @@ public class FxPreviewTextureView extends TextureView
     }
 
     /**
+     * The clip's own mirroring (12-25: the chain drew every clip unturned and unmirrored; its turn comes in with
+     * {@link #setVideoRotation}). It happens to the upright picture, before the clip's turn, so on a frame stored lying
+     * on its side the two axes change places: the caller has swapped them.
+     */
+    public void setVideoMirror(boolean x, boolean y) {
+        if (x == mirrorX && y == mirrorY) return;
+        mirrorX = x;
+        mirrorY = y;
+        requestFrame();
+    }
+
+    /**
      * Publish the composite plan for the next frames — PiPs and adjustment layers interleaved
      * in z, the export's chain order. Null clears the walk: the staged video (and any grade)
      * still renders, which is the passthrough a plain project sees.
@@ -1836,6 +1858,17 @@ public class FxPreviewTextureView extends TextureView
         if (old != null && old != b && !old.isRecycled()) stillTrash.offer(old);
         dissolveIn = b;
         dissolveMix = m;
+        requestFrame();
+    }
+
+    /**
+     * The incoming clip's own look (null: none), run on the frame of {@link #setDissolveIncoming}, which is then the
+     * clip's raw one, before it is mixed in: the export's ClipPicture, at the editor's time {@code editorMs}.
+     */
+    public void setDissolveLook(@Nullable com.fadcam.ui.faditor.export.ClipPicture look, long editorMs) {
+        if (look == dissolveLook && (look == null || editorMs == dissolveLookMs)) return;
+        dissolveLookMs = editorMs;
+        dissolveLook = look;
         requestFrame();
     }
 
@@ -2105,6 +2138,7 @@ public class FxPreviewTextureView extends TextureView
             belowBlendUploaded = null;
             dissolveTexId = 0;
             dissolveUploaded = null;
+            if (dissolveLookDrawn != null) dissolveStage.forget();
             transitionPrograms.clear();
             overlayTexIds.clear();
             overlayUploaded.clear();
@@ -3067,6 +3101,7 @@ public class FxPreviewTextureView extends TextureView
         GLES20.glUniformMatrix4fv(
                 GLES20.glGetUniformLocation(stageProgram, "uTexMatrix"), 1, false, texMatrix, 0);
         setF(stageProgram, "uRotation", rotation);
+        setF2(stageProgram, "uMirror", mirrorX ? 1f : 0f, mirrorY ? 1f : 0f);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTexId);
         GLES20.glUniform1i(GLES20.glGetUniformLocation(stageProgram, "uOesTexture"), 0);
@@ -3293,8 +3328,25 @@ public class FxPreviewTextureView extends TextureView
     /** STU-5i: the incoming clip mixed over {@code src}; see {@link #DISSOLVE_FRAGMENT}. */
     private int drawDissolve(@NonNull android.graphics.Bitmap b, int src, int vw, int vh) {
         if (dissolveProgram == 0) return src;
-        if (dissolveTexId == 0) dissolveTexId = newStillTexture();
-        if (dissolveUploaded != b) {
+        com.fadcam.ui.faditor.export.ClipPicture look = dissolveLook;
+        if (look != dissolveLookDrawn) {
+            if (dissolveStage != null) dissolveStage.release();
+            dissolveStage = look == null ? null : new com.fadcam.ui.faditor.export.ClipPictureStage(look);
+            dissolveLookDrawn = look;
+        }
+        int inTex = 0;
+        float bw = b.getWidth(), bh = b.getHeight();
+        if (dissolveStage != null) {
+            try {
+                inTex = dissolveStage.draw(b, dissolveLookMs * 1000L);
+                bw = dissolveStage.width();
+                bh = dissolveStage.height();
+            } catch (Exception e) {
+                FLog.w(TAG, "the incoming clip's look did not draw", e);
+            }
+        }
+        if (inTex == 0 && dissolveTexId == 0) dissolveTexId = newStillTexture();
+        if (inTex == 0 && dissolveUploaded != b) {
             try {
                 GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, dissolveTexId);
                 android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
@@ -3304,8 +3356,8 @@ public class FxPreviewTextureView extends TextureView
                 return src;
             }
         }
+        if (inTex == 0) inTex = dissolveTexId;
         // Fit-centre: the frame's aspect against the frame's own.
-        float bw = b.getWidth(), bh = b.getHeight();
         float sx = 1f, sy = 1f;
         if (bw > 0f && bh > 0f) {
             float frameAspect = vw / (float) vh, picAspect = bw / bh;
@@ -3322,7 +3374,7 @@ public class FxPreviewTextureView extends TextureView
             GLES20.glUseProgram(tp);
             bindQuad(tp);
             setSampler(tp, "uFromTex", targets[src][0], 0, true);
-            setSampler(tp, "uToTex", dissolveTexId, 1, true);
+            setSampler(tp, "uToTex", inTex, 1, true);
             setF2(tp, "uFit", sx, sy);
             setF(tp, "progress", dissolveMix);
             setF(tp, "ratio", vw / (float) vh);
@@ -3333,7 +3385,7 @@ public class FxPreviewTextureView extends TextureView
         GLES20.glUseProgram(dissolveProgram);
         bindQuad(dissolveProgram);
         setSampler(dissolveProgram, "uBaseSampler", targets[src][0], 0, true);
-        setSampler(dissolveProgram, "uInSampler", dissolveTexId, 1, true);
+        setSampler(dissolveProgram, "uInSampler", inTex, 1, true);
         setF2(dissolveProgram, "uFit", sx, sy);
         setF(dissolveProgram, "uMix", dissolveMix);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
@@ -4805,6 +4857,7 @@ public class FxPreviewTextureView extends TextureView
                     dissolveTexId = 0;
                 }
                 dissolveUploaded = null;
+                if (dissolveStage != null) dissolveStage.release();
                 for (java.util.Map.Entry<String, Integer> e : overlayTexIds.entrySet()) {
                     try { GLES20.glDeleteTextures(1, new int[]{e.getValue()}, 0); } catch (Exception ignored) {}
                 }

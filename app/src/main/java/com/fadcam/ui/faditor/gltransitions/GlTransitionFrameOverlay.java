@@ -46,6 +46,8 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
      */
     private MediaMetadataRetriever retriever;
     private final Object retrieverLock = new Object();
+    /** Hand over the clip's frame as it was decoded, at its own size: ClipPicture does the crop, the fit and the rest. */
+    private final boolean raw;
     private String retrieverUri;
     private long lastSourceMs = Long.MIN_VALUE;
     private Bitmap lastFrame;
@@ -57,7 +59,8 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
                                     long durationMs,
                                     long timelineStartMs,
                                     @Nullable int[] canvasDims,
-                                    @NonNull android.net.Uri sourceUri) {
+                                    @NonNull android.net.Uri sourceUri,
+                                    boolean raw) {
         this.context = context.getApplicationContext();
         this.clip = clip;
         this.transition = transition;
@@ -65,11 +68,13 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
         this.timelineStartMs = timelineStartMs;
         this.canvasDims = canvasDims == null ? null : new int[]{canvasDims[0], canvasDims[1]};
         this.sourceUri = sourceUri;
+        this.raw = raw;
         this.sourceDurationMs = Math.max(1L, transitionSourceDuration(this.durationMs, clip));
     }
 
     @Override
     public void configure(@NonNull Size size) {
+        if (raw) return;   // the size of the clip's own frames, known with the first one
         allocatePictures(Math.max(1, size.getWidth()), Math.max(1, size.getHeight()));
     }
 
@@ -97,6 +102,16 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
     @NonNull
     @Override
     public Bitmap getBitmap(long presentationTimeUs) throws VideoFrameProcessingException {
+        float localMs = (presentationTimeUs / 1000f) - timelineStartMs;
+        float progress = clamp(localMs / durationMs);
+        Bitmap frame = clip.isImageClip() ? image()
+                : decodeFrame(clip.getInPointMs() + (long) (sourceDurationMs * progress));
+        if (raw) {
+            // At its own size, short of what a phone's GPU takes in one texture (a photo can be larger).
+            float k = frame == null ? 1f : Math.min(1f, 4096f / Math.max(frame.getWidth(), frame.getHeight()));
+            allocatePictures(frame == null ? 16 : Math.max(1, Math.round(frame.getWidth() * k)),
+                    frame == null ? 16 : Math.max(1, Math.round(frame.getHeight() * k)));
+        }
         if (pictureA == null || pictureA.isRecycled()) allocatePictures(1080, 1920);
         // TWO PICTURES IN TURN, not a new copy per frame (code review 11-11, E17: 8 MB a frame
         // at 1080p). BitmapOverlay.getTextureId re-uploads when the instance differs from the
@@ -107,21 +122,9 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
         bitmap = useB ? pictureB : pictureA;
         canvas = useB ? canvasB : canvasA;
         canvas.restoreToCount(1);
-        float localMs = (presentationTimeUs / 1000f) - timelineStartMs;
-        float progress = clamp(localMs / durationMs);
         canvas.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
-        if (clip.isImageClip()) {
-            drawImage();
-        } else {
-            long sourceMs = clip.getInPointMs()
-                    + (long) (sourceDurationMs * progress);
-            Bitmap frame = decodeFrame(sourceMs);
-            if (frame == null) {
-                drawSolid(Color.BLACK);
-            } else {
-                drawFrame(frame);
-            }
-        }
+        if (frame == null) drawSolid(Color.BLACK);
+        else drawFrame(frame);
         // A DIFFERENT instance from last frame so BitmapOverlay.getTextureId() re-uploads.
         // Handing back the same picture uploads only the first frame and the Wipe/Glitch/
         // whatever transition then shows that frame as a still (the user reported "flips
@@ -156,25 +159,16 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
         super.release();
     }
 
-    private void drawImage() {
-        if (cachedImageBitmap != null && !cachedImageBitmap.isRecycled()) {
-            drawFrame(cachedImageBitmap);
-            return;
-        }
+    /** The picture of a picture clip, the way up it is shown everywhere else (its camera's turn mark is obeyed, 12-25). */
+    @Nullable
+    private Bitmap image() {
+        if (cachedImageBitmap != null && !cachedImageBitmap.isRecycled()) return cachedImageBitmap;
         try (InputStream in = context.getContentResolver().openInputStream(sourceUri)) {
-            if (in == null) {
-                drawSolid(Color.BLACK);
-                return;
-            }
-            Bitmap source = BitmapFactory.decodeStream(in);
-            if (source == null) {
-                drawSolid(Color.BLACK);
-                return;
-            }
-            cachedImageBitmap = source;
-            drawFrame(cachedImageBitmap);
+            Bitmap source = in == null ? null : BitmapFactory.decodeStream(in);
+            if (source != null) cachedImageBitmap = com.fadcam.ui.faditor.util.ArtReader.upright(context, sourceUri, source);
+            return cachedImageBitmap;
         } catch (Exception e) {
-            drawSolid(Color.BLACK);
+            return null;
         }
     }
 
@@ -227,7 +221,8 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
         // clip's crop, so the exported blend showed the uncropped frame + black bars,
         // then snapped to the cropped framing at the cut. Mirrors the preview fix
         // (FaditorEditorActivity.cropToClipBounds).
-        android.graphics.Rect src = cropSrcRect(frame);
+        android.graphics.Rect src = raw ? new android.graphics.Rect(0, 0, frame.getWidth(), frame.getHeight())
+                : cropSrcRect(frame);
         android.graphics.RectF rect = fitRect(src.width(), src.height(),
                 bitmap.getWidth(), bitmap.getHeight());
         canvas.drawBitmap(frame, src, rect, new android.graphics.Paint(
@@ -244,13 +239,9 @@ public class GlTransitionFrameOverlay extends BitmapOverlay {
         // Crop effect for ANY preset, so ignoring presets here made a preset-cropped
         // incoming clip blend uncropped and then snap at the cut.
         //
-        // EXCEPT for image clips. ExportManager gates that Crop effect on `isVideo`
-        // (= !isImageClip), so an image clip's own segment is never crop-effected at all;
-        // honouring a preset here would crop the blend and NOT the cut — the same snap,
-        // mirrored. Images therefore keep the pre-existing "custom"-only rule, which makes
-        // this expression identical to the old code for them.
-        float[] cf = (!clip.isImageClip() || "custom".equals(clip.getCropPreset()))
-                ? clip.effectiveCropFractions() : null;
+        // EXCEPT for image clips: ExportManager never crops a picture's own piece, nor does the
+        // editor, so cropping one here made it jump at the cut.
+        float[] cf = clip.isImageClip() ? null : clip.effectiveCropFractions();
         if (cf == null) return full;
         float l = cf[0], t = cf[1];
         float r = cf[2], b = cf[3];

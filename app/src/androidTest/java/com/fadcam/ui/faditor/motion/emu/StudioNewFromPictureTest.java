@@ -65,6 +65,8 @@ public final class StudioNewFromPictureTest {
         @Override public Instrumentation.ActivityResult onStartActivity(Intent i) {
             if (!Intent.ACTION_OPEN_DOCUMENT.equals(i.getAction())) return null;
             asked = i;
+            // It greys out what it was not asked for: nothing comes back.
+            if (!takes(i, "image/png")) return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null);
             Intent back = new Intent();
             if (files.length == 1) {
                 back.setData(files[0]);
@@ -113,9 +115,7 @@ public final class StudioNewFromPictureTest {
             Fragment sheet = host.getChildFragmentManager().findFragmentByTag("video_source");
             assertNotNull("the sheet is up", sheet);
             MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(MotionEmu.dir("new-from-picture"), name + "-sheet.png"));
-            Instrumentation.ActivityMonitor editor = new Instrumentation.ActivityMonitor(FaditorEditorActivity.class.getName(), null, false);
             MotionEmu.ins().addMonitor(list);
-            MotionEmu.ins().addMonitor(editor);
             try {
                 MotionEmu.ins().runOnMainSync(() -> press(sheet.requireView(), app.getString(R.string.faditor_browse_device)));
                 for (int i = 0; i < 50 && list.asked == null; i++) Thread.sleep(100);
@@ -135,10 +135,12 @@ public final class StudioNewFromPictureTest {
                     }
                     assertTrue("a name is asked, and Create pressed", pressed);
                 }
-                made = (FaditorEditorActivity) MotionEmu.ins().waitForMonitorWithTimeout(editor, 15_000);
+                for (int i = 0; i < 75 && made == null; i++) {
+                    Thread.sleep(200);
+                    made = editorOtherThan(on.get());
+                }
             } finally {
                 MotionEmu.ins().removeMonitor(list);
-                MotionEmu.ins().removeMonitor(editor);
             }
             assertNotNull("the editor opens", made);
             Thread.sleep(5000);
@@ -149,6 +151,8 @@ public final class StudioNewFromPictureTest {
             assertEquals("a piece for each file", files.length, p.getTimeline().getClipCount());
             Clip first = p.getTimeline().getClip(0);
             assertTrue("the photo is a picture on the strip", first.isImageClip());
+            assertTrue("the project keeps its own copy", String.valueOf(first.getSourceUri().getPath())
+                    .startsWith(new ProjectStorage(app).projectDir(p.getId()).getPath()));
             assertTrue("it is held for a while", first.getOutPointMs() - first.getInPointMs() >= 1000);
             assertNotNull("it is saved", new ProjectStorage(app).load(p.getId()));
             Bitmap seen = MotionOrderParityTest.previewOnScreen(made);
@@ -162,6 +166,18 @@ public final class StudioNewFromPictureTest {
                 MotionEmu.ins().runOnMainSync(m::finish);
             }
         }
+    }
+
+    /** The editor in front, once it is not {@code first}. */
+    private static FaditorEditorActivity editorOtherThan(Activity first) {
+        AtomicReference<FaditorEditorActivity> r = new AtomicReference<>();
+        MotionEmu.ins().runOnMainSync(() -> {
+            for (Activity a : androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry.getInstance()
+                    .getActivitiesInStage(androidx.test.runner.lifecycle.Stage.RESUMED)) {
+                if (a != first && a instanceof FaditorEditorActivity) r.set((FaditorEditorActivity) a);
+            }
+        });
+        return r.get();
     }
 
     private static boolean takes(Intent i, String mime) {

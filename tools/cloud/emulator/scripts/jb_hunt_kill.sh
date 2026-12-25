@@ -1,7 +1,8 @@
 # Paint hunt, the kill (12-24): Home with the paint still wet and Android ends the app; then ended again in the middle of the
-# limit: 2400
 # next stroke. Opened again each time, the drawing must hold the paint (pencil and oil: exactly; watercolour runs on, so its
-# count). The room is the real one on a file of its own (jb_bench_life).
+# count). The emulator can take seconds to draw one stroke, so the walk waits for it, and for the save Home asks for.
+# limit: 2400
+# The room is the real one on a file of its own (jb_bench_life).
 . "$HERE_LIB/scripts/jb_l2_common.sh"
 l2_big_heap
 A="$PKG/com.fadcam.joybrush.JoyBrushBenchActivity"; LOG="$OUT/kill-logcat.txt"; bad=0
@@ -13,15 +14,16 @@ digest() { tail -n +"$(( $1 + 1 ))" "$LOG" | grep "life: digest $2" | tail -1 | 
 open_again() {   # -> what the drawing holds, opened after the kill
     local m; m=$(mark)
     adb shell am start -n "$A" --es jb_bench lifeOpen --es jb_bench_life hunt --ez jb_bench_life_keep true --ez jb_wet_sheet "$1" --es jb_bench_then "\"wait 1500;digest reopened\"" --el jb_hold_ms 60000 >/dev/null
-    seen "$m" "digest reopened" 90; digest "$m" reopened
+    seen "$m" "life: digest reopened" 120; digest "$m" reopened
 }
 one() {   # one <brush> <wet sheet>
     local b="$1" sheet="$2" m before again third
     adb shell am force-stop "$PKG"; m=$(mark)
     adb shell am start -n "$A" --es jb_bench band3 --es jb_bench_brushes "\"$b\"" --ei jb_bench_runs 1 --es jb_bench_life hunt --ez jb_wet_sheet "$sheet" --es jb_bench_then "\"digest painted\"" --el jb_hold_ms 60000 >/dev/null
-    seen "$m" "digest painted" 120 || { echo "KILL FAIL $b sheet=$sheet: the stroke was not painted"; bad=1; return; }
+    seen "$m" "life: digest painted" 180 || { echo "KILL FAIL $b sheet=$sheet: the stroke was not painted"; bad=1; return; }
     before=$(digest "$m" painted)
-    key 3; sleep 6; adb shell am kill "$PKG"; sleep 1; adb shell am force-stop "$PKG"
+    m=$(mark); key 3; seen "$m" "working save" 60 || echo "   no save seen a minute after Home"
+    adb shell am kill "$PKG"; sleep 1; adb shell am force-stop "$PKG"
     again=$(open_again "$sheet" | tail -1)
     adb shell am force-stop "$PKG"; m=$(mark)
     adb shell am start -n "$A" --es jb_bench band6 --ez jb_bench_clear false --es jb_bench_brushes "\"$b\"" --ei jb_bench_runs 1 --es jb_bench_life hunt --ez jb_bench_life_keep true --ez jb_wet_sheet "$sheet" --el jb_hold_ms 60000 >/dev/null

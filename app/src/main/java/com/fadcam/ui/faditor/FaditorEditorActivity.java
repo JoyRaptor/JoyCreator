@@ -51209,10 +51209,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.setTransitions(project.getTimeline().getTransitions());
         if (glTransitionPreviewView != null) glTransitionPreviewView.clear();
         recordTransitionChange(t, index, before, getString(R.string.faditor_transition_type_title));
-        resyncPlayerForTransitionChange();
         updateTransitionSelection();
         showTransitionInspector(index);
-        saveProjectNow();
         return true;
     }
 
@@ -51498,7 +51496,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) {
                         editorTimeline.setTransitions(project.getTimeline().getTransitions());
                     }
-                    saveProjectNow();
                     recordTransitionChange(transition, index, before,
                             getString(R.string.faditor_transition_duration_title));
                     showTransitionInspector(index);
@@ -51520,7 +51517,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     if (editorTimeline != null) {
                         editorTimeline.setTransitions(project.getTimeline().getTransitions());
                     }
-                    saveProjectNow();
                     recordTransitionChange(transition, index, before,
                             getString(R.string.studio_transition_motion_title));
                     showTransitionInspector(index);
@@ -51806,6 +51802,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         undoManager.recordAction(new EditActions.LambdaAction(label,
                 () -> applyTransitionLook(t, index, after),
                 () -> applyTransitionLook(t, index, before)));
+        resyncPlayerForTransitionChange();
+        saveProjectNow();       // the whole change: a new length has moved the layers above by now
     }
 
     private void applyTransitionLook(@NonNull Transition t, int index, @NonNull TransitionLook look) {

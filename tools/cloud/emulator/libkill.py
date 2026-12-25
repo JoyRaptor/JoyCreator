@@ -17,9 +17,9 @@ LOOKS = 150
 MAIN = "am start -W -n %s/com.fadcam.MainActivity" % j.PKG
 
 
-def kill_when(test):
+def kill_when(test, press=""):
     """On the phone itself, so nothing is waited for: closes the app the moment the test holds. False when it never did."""
-    return "closed" in sh("i=0; while ! %s && [ $i -lt 4000 ]; do i=$((i+1)); done; %s && am force-stop %s && echo closed" % (test, test, j.PKG), 200)
+    return "closed" in sh((press + " & " if press else "") + "i=0; while ! %s && [ $i -lt 4000 ]; do i=$((i+1)); done; %s && am force-stop %s && echo closed" % (test, test, j.PKG), 200)
 
 
 def used_by():
@@ -85,8 +85,7 @@ def walk_rename():
     time.sleep(2)
     sh("input keyevent 123; for i in $(seq 1 30); do echo 67; done | xargs input keyevent; input text Fox")
     shot("about to rename")
-    sh("input keyevent 66 & true")
-    ok = kill_when("[ -f %s/Clips/Fox.jpg ]" % F)
+    ok = kill_when("[ -f %s/Clips/Fox.jpg ]" % F, "input keyevent 66")     # one shell: a press left behind in its own dies with it
     if not check(ok, "rename: the file got its new name and the app was closed that moment"):
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))
         return
@@ -105,8 +104,7 @@ def walk_move():
     n = find("Trip")
     if not check(bool(n), "move: the folder is offered"):
         return
-    sh("input tap %d %d & true" % (n.cx, n.cy))
-    ok = kill_when("[ -f %s/Trip/Pic.jpg ]" % F)
+    ok = kill_when("[ -f %s/Trip/Pic.jpg ]" % F, "input tap %d %d" % (n.cx, n.cy))
     if not check(ok, "move: the file was in its new folder and the app was closed that moment"):
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))
         return

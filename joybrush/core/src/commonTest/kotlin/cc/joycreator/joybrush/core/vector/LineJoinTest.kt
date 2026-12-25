@@ -4,7 +4,10 @@ import cc.joycreator.joybrush.core.brush.BrushPreset
 import cc.joycreator.joybrush.core.brush.Param
 import cc.joycreator.joybrush.core.brush.TipSpec
 import cc.joycreator.joybrush.core.input.PenSample
+import cc.joycreator.joybrush.core.select.Homography
+import cc.joycreator.joybrush.core.select.LineTransform
 import cc.joycreator.joybrush.core.stroke.StrokeRecord
+import cc.joycreator.joybrush.core.stroke.StrokeWashFrame
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -25,6 +28,20 @@ class LineJoinTest {
             val t = i / (n - 1f)
             PenSample(from.first + (to.first - from.first) * t, from.second + (to.second - from.second) * t, i * 8.0, 0.3f + 0.5f * t)
         }, seq = seq)
+
+    /** 12-25, seen on the emulator: a line that was moved carries a frame, and Join refused any two that were not moved together. */
+    @Test fun linesThatWereMovedApartJoinTheSame() {
+        val a = rec("a", 1, 0 to 0, 100 to 0); val b = rec("b", 2, 0 to 50, 40 to 50)
+        val movedA = LineTransform.apply(a, Homography.translate(0.0, 20.0), LineTransform.Weight.SCALE)!!
+        val movedB = LineTransform.apply(b, Homography.translate(120.0, -30.0), LineTransform.Weight.SCALE)!!
+        for (pair in listOf(listOf(movedA, b), listOf(a, movedB), listOf(movedA, movedB))) {
+            assertNull(LineJoin.refusal(pair))
+            assertEquals(pair[0].washFrame, LineJoin.join(pair).washFrame, "the longest line keeps its paper texture")
+        }
+        val tilted = StrokeWashFrame(1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.001, 0.0, 1.0)
+        assertNull(LineJoin.join(listOf(a.copy(washFrame = tilted), b)).washFrame)
+        assertEquals(tilted, LineJoin.join(listOf(a.copy(washFrame = tilted), b.copy(washFrame = tilted))).washFrame)
+    }
 
     private fun ends(r: StrokeRecord) = listOf(r.samples.first(), r.samples.last()).map { it.x.toInt() to it.y.toInt() }
 

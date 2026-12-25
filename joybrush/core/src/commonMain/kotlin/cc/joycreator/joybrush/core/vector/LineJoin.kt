@@ -22,8 +22,6 @@ object LineJoin {
         lines.any { it.locked } -> "Unlock the lines first."
         lines.any { it.samples.isEmpty() } -> "One of these has nothing to join."
         lines.any { it.capturedPhysicalSource != null } -> "One of these is a copied piece of a picture, so it cannot be joined."
-        // A watercolour wash bent with the box is drawn in a frame of its own; two frames make no one wash.
-        lines.any { it.washFrame != lines[0].washFrame } -> "These washes were bent differently, so they cannot be joined."
         else -> null
     }
 
@@ -51,7 +49,17 @@ object LineJoin {
             }
             free.removeAt(bi); free[ai] = one
         }
-        return look.copy(id = lowest.id, seq = lowest.seq, groupId = lowest.groupId, samples = free[0])
+        return look.copy(id = lowest.id, seq = lowest.seq, groupId = lowest.groupId, samples = free[0],
+            washFrame = frame(lines, look))
+    }
+
+    /**
+     * Where the joined line's paper texture lies. Every line that was ever moved carries such a frame, an ink line too (which
+     * never looks at it), so differing frames are the usual case and no reason to refuse. The longest line keeps its texture;
+     * one bent in perspective cannot be carried past its own line, so there the texture lies as on a new line.
+     */
+    private fun frame(lines: List<StrokeRecord>, look: StrokeRecord) = look.washFrame?.takeIf { f ->
+        lines.all { it.washFrame == f } || f.m20 == 0.0 && f.m21 == 0.0
     }
 
     /** [b] after [a]. Their own times are kept while they run on; otherwise [b] starts when a steady hand would reach it. */

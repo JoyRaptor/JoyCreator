@@ -549,14 +549,14 @@ class SelectBench(private val canvas: JbCanvasView, private val runId: String, p
                 undoDepth { d0 ->
                     moreAction(name, label, next) {
                         then {
-                            waitFor(500, 5000, { ok(before.size) }) {
+                            waitFor(500, 8000, { ok(before.size) }) {
                                 undoDepth { d1 ->
                                     val pass = ok(before.size) && d1 == d0 + 1
                                     val held = lines().size
                                     shot(picture)
                                     hold {
                                         if (d1 > d0) canvas.undo()
-                                        waitFor(500, 5000, { canvas.lineSnapshot.planes.values.sumOf { it.size } == before.size }) {
+                                        waitFor(500, 8000, { activeLines().mapNotNull { record(it.address) } == before }) {
                                             if (canvas.activeLayerId != home) canvas.selectLayer(home)
                                             val back = activeLines().mapNotNull { record(it.address) } == before
                                             report(name, pass && back && held > 0, JSONObject().put("lines", before.size).put("steps", d1 - d0)

@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.ai.AIChatState;
 import com.fadcam.ui.faditor.ai.joybot.JoybotStorage;
+import com.fadcam.ui.faditor.ai.joybot.MarkBook;
 import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.project.BookmarkStore;
 import com.fadcam.ui.faditor.project.ProjectStorage;
@@ -66,9 +67,16 @@ public final class StudioActions {
         add(r, "effects", EffectActions::register);
         add(r, "voiceover", VoiceActions::register);   // P073
         add(r, "captions", CaptionActions::register);
+        add(r, "caption tracks", CaptionTrackActions::register);
+        add(r, "words", WordActions::register);
         add(r, "transform", TransformActions::register);
         add(r, "organise", OrganiseActions::register);
         add(r, "pieces", PieceActions::register);
+        add(r, "rows", RowActions::register);
+        add(r, "marks", MarkActions::register);
+        add(r, "masks", MaskActions::register);
+        add(r, "filters", FilterActions::register);
+        add(r, "small edits", SmallEditActions::register);
         add(r, "links", LinkActions::register);
         add(r, "slides", SlideActions::register);
         add(r, "looks", LooksActions::register);
@@ -156,15 +164,27 @@ public final class StudioActions {
                 // A live editor takes its markers from the sidecar inside save() (swapInProject), so
                 // write the sidecar first then. A file save writes it only once the save has succeeded.
                 boolean live = JoybotStorage.isLive(projectId);
+                // Names, colours and regions (R-ST9) stand in a file of their own; that one says when the markers are, too.
+                com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks = ctx.marksNow;
+                if (marks != null) {
+                    proj.setBookmarksMs(MarkBook.times(marks));
+                    marksChanged = false;
+                    if (live && !MarkBook.save(dir, marks)) return "Error: the marks couldn't be saved, so nothing changed. Try again.";
+                    com.fadcam.ui.faditor.ai.joybot.his.HisLog.marks(ctx.marksWere, marks);
+                } else {
+                    com.fadcam.ui.faditor.ai.joybot.his.HisLog.marks(marksBefore, proj.getBookmarksMs());
+                }
                 if (marksChanged && live) BookmarkStore.save(dir, proj.getBookmarksMs());
-                com.fadcam.ui.faditor.ai.joybot.his.HisLog.marks(marksBefore, proj.getBookmarksMs());
                 boolean saved;
                 try { saved = storage.save(proj); } finally { com.fadcam.ui.faditor.ai.joybot.his.HisLog.done(); }
                 if (!saved) {
                     // Not saved = not done: never report it as a change (audit 2026-10-18 J6).
                     TOUCHED.set(new ArrayList<>());
+                    if (marks != null && live) MarkBook.save(dir, ctx.marksWere);
+                    if (marksChanged && live) BookmarkStore.save(dir, marksBefore);
                     return "Error: that change couldn't be saved, so it didn't happen. Try again.";
                 }
+                if (marks != null && !live && !MarkBook.save(dir, marks)) return "Error: the marks couldn't be saved. The phone may be full.";
                 if (marksChanged && !live) BookmarkStore.save(dir, proj.getBookmarksMs());
                 AIChatState.signalModified(projectId, res.summary);
             }

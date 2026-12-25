@@ -5909,20 +5909,10 @@ public final class ChatPane extends android.content.ContextWrapper {
      * shows the settings, and only "Export now" starts the Studio's own export.
      */
     private void buildExportCard(@NonNull JSONObject payload) throws Exception {
-        final String projectId = payload.optString("projectId", "");
-        final String resolution = payload.optString("resolution", "Original");
-        final String quality = payload.optString("quality", "HIGH");
-        final boolean ranged = payload.has("fromMs") && payload.has("toMs");
-        final long fromMs = payload.optLong("fromMs", 0L);
-        final long toMs = payload.optLong("toMs", 0L);
-        String qualityWords = "LOW".equals(quality) ? "Low quality"
-                : "MEDIUM".equals(quality) ? "Medium quality" : "High quality";
-        String part = ranged ? formatClock(fromMs) + "–" + formatClock(toMs) : "full video";
-
         LinearLayout card = newCardContainer();
-        addCardTitle(card, "Export the video?");
-        addCardSubtitle(card, resolution + " · " + qualityWords + " · " + part);
-        addExportCardButtons(card, v -> startExportFromCard(projectId, resolution, quality, ranged, fromMs, toMs));
+        addCardTitle(card, com.fadcam.ui.faditor.ai.joybot.ExportCard.title(payload));
+        addCardSubtitle(card, com.fadcam.ui.faditor.ai.joybot.ExportCard.line(payload));
+        addExportCardButtons(card, v -> startExportFromCard(payload));
         messagesContainer.addView(card);
         scrollToBottom();
     }
@@ -5959,61 +5949,21 @@ public final class ChatPane extends android.content.ContextWrapper {
      * (FaditorEditorActivity.doStartOutOfProcessExport): the project is written to an export snapshot file,
      * then ExportService gets ACTION_START_EXPORT with the same extras. Off the UI thread.
      */
-    private void startExportFromCard(@NonNull String projectId, @NonNull String resolution,
-                                     @NonNull String quality, boolean ranged, long fromMs, long toMs) {
+    private void startExportFromCard(@NonNull JSONObject payload) {
         aiExecutor.execute(() -> {
             String problem = null;
             try {
                 com.fadcam.ui.faditor.project.ProjectStorage storage =
                         new com.fadcam.ui.faditor.project.ProjectStorage(this);
                 storage.flushPendingWrites();
-                com.fadcam.ui.faditor.model.FaditorProject proj = storage.load(projectId);
+                com.fadcam.ui.faditor.model.FaditorProject proj = storage.load(payload.optString("projectId", ""));
                 if (proj == null) {
                     problem = "I couldn't find this project any more, so nothing was exported.";
-                } else if (proj.getTimeline().getClipCount() == 0) {
-                    problem = "There is no video to export yet.";
+                } else if (proj.getTimeline().getTotalDurationMs() <= 0) {
+                    problem = "There is nothing to export yet.";
                 } else {
-                    // The sheet's choices, set on the copy the export reads (the same fields the sheet sets).
-                    com.fadcam.ui.faditor.model.ExportSettings es = proj.getExportSettings();
-                    if (es != null) {
-                        com.fadcam.ui.faditor.model.ExportSettings.Resolution res =
-                                com.fadcam.ui.faditor.model.ExportSettings.Resolution.ORIGINAL;
-                        if ("1080p".equals(resolution)) res = com.fadcam.ui.faditor.model.ExportSettings.Resolution.FHD_1080P;
-                        else if ("720p".equals(resolution)) res = com.fadcam.ui.faditor.model.ExportSettings.Resolution.HD_720P;
-                        else if ("480p".equals(resolution)) res = com.fadcam.ui.faditor.model.ExportSettings.Resolution.SD_480P;
-                        es.setResolution(res);
-                        com.fadcam.ui.faditor.model.ExportSettings.Quality q =
-                                com.fadcam.ui.faditor.model.ExportSettings.Quality.HIGH;
-                        if ("MEDIUM".equals(quality)) q = com.fadcam.ui.faditor.model.ExportSettings.Quality.MEDIUM;
-                        else if ("LOW".equals(quality)) q = com.fadcam.ui.faditor.model.ExportSettings.Quality.LOW;
-                        es.setQuality(q);
-                    }
-                    // The snapshot file the Studio writes at export time (ExportService reads it and deletes it).
-                    java.io.File dir = new java.io.File(getFilesDir(), "faditor");
-                    //noinspection ResultOfMethodCallIgnored
-                    dir.mkdirs();
-                    java.io.File snapshot = new java.io.File(dir,
-                            "export_snapshot_" + System.currentTimeMillis() + ".json");
-                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(snapshot)) {
-                        fos.write(com.fadcam.vislab.studio.LooksCarried.into(this, proj.getTimeline(), storage.toJson(proj)).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
-                    android.content.Intent svc = new android.content.Intent(this,
-                            com.fadcam.ui.faditor.export.ExportService.class);
-                    svc.setAction(com.fadcam.ui.faditor.export.ExportService.ACTION_START_EXPORT);
-                    svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_PROJECT_SNAPSHOT_PATH,
-                            snapshot.getAbsolutePath());
-                    svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_AUDIO_ONLY, false);
-                    if (ranged) {
-                        svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_RANGE_START_MS, fromMs);
-                        svc.putExtra(com.fadcam.ui.faditor.export.ExportService.EXTRA_RANGE_END_MS, toMs);
-                    }
-                    // The loudness target the sheet last stored (the Studio reads the same key).
-                    svc.putExtra("extra_loudness_target", getSharedPreferences("faditor_export", MODE_PRIVATE)
-                            .getString("pending_loudness_target", "OFF"));
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                        startForegroundService(svc);
-                    } else {
-                        startService(svc);
+                    for (android.content.Intent svc : com.fadcam.ui.faditor.ai.joybot.ExportCard.jobs(this, storage, proj, payload)) {
+                        androidx.core.content.ContextCompat.startForegroundService(this, svc);
                     }
                 }
             } catch (Exception e) {

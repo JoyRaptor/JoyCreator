@@ -223,7 +223,7 @@ final class ClipShapeActions {
 
     /** An id, then the name, then its place in the timeline (1 = first, "2" or "clip 2"). */
     @NonNull
-    private static Clip findClip(@NonNull StudioCtx ctx, @Nullable String ref) throws ActionError {
+    static Clip findClip(@NonNull StudioCtx ctx, @Nullable String ref) throws ActionError {
         List<Clip> all = ctx.project.getTimeline().getClips();
         String r = ref == null ? "" : ref.trim();
         for (Clip c : all) {

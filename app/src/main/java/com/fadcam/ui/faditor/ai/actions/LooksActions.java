@@ -261,6 +261,11 @@ final class LooksActions {
     }
 
     @NonNull
+    static Object maskable(@NonNull StudioCtx ctx, @NonNull String ref) throws ActionError {
+        return resolve(ctx, ref, OVERLAY | PICTURE | ADJUST, "floating video, picture or adjustment layer");
+    }
+
+    @NonNull
     private static List<Object> pool(@NonNull StudioCtx ctx, int kinds) {
         Timeline tl = ctx.project.getTimeline();
         List<Object> out = new ArrayList<>();
@@ -347,7 +352,7 @@ final class LooksActions {
     }
 
     @NonNull
-    private static CompositingSpec specOf(@NonNull Object o) {
+    static CompositingSpec specOf(@NonNull Object o) {
         CompositingSpec s = null;
         if (o instanceof Clip) s = ((Clip) o).getCompositing();
         else if (o instanceof TextOverlayItem) s = ((TextOverlayItem) o).getCompositing();
@@ -356,7 +361,7 @@ final class LooksActions {
     }
 
     /** Written back the way the drawers do it: an empty spec is stored as none. */
-    private static void storeSpec(@NonNull Object o, @NonNull CompositingSpec s) {
+    static void storeSpec(@NonNull Object o, @NonNull CompositingSpec s) {
         if (o instanceof Clip) ((Clip) o).setCompositing(s.isEmpty() ? null : s);
         else if (o instanceof TextOverlayItem) ((TextOverlayItem) o).setCompositing(s.isEmpty() ? null : s);
         else ((AdjustmentLayer) o).setCompositing(s);
@@ -365,7 +370,7 @@ final class LooksActions {
     // ── naming ───────────────────────────────────────────────────────────────
 
     @NonNull
-    private static String idOf(@NonNull Object o) {
+    static String idOf(@NonNull Object o) {
         if (o instanceof Clip) return ((Clip) o).getId();
         if (o instanceof AdjustmentLayer) return ((AdjustmentLayer) o).getId();
         if (o instanceof WaveformOverlayInstance) return ((WaveformOverlayInstance) o).getId();
@@ -373,7 +378,7 @@ final class LooksActions {
     }
 
     @NonNull
-    private static String nameOf(@NonNull Object o) {
+    static String nameOf(@NonNull Object o) {
         String s;
         if (o instanceof Clip) s = ((Clip) o).getLabel();
         else if (o instanceof AdjustmentLayer) s = ((AdjustmentLayer) o).getName();
@@ -392,7 +397,7 @@ final class LooksActions {
 
     /** Person words for a summary: "the floating video "Intro"". No ids. */
     @NonNull
-    private static String words(@NonNull Object o) {
+    static String words(@NonNull Object o) {
         String name = nameOf(o);
         return "the " + kindOf(o) + (name.isEmpty() ? "" : " \"" + shorten(name) + "\"");
     }

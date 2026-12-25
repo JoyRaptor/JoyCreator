@@ -50,7 +50,7 @@ public final class UndoWords {
         private String words() {
             if (count > 1) return String.format(Locale.US, "%,d", count) + " " + many(noun);
             if (name.isEmpty()) return noun;
-            String to = noun.equals("delete") || noun.equals("lining up") || noun.endsWith(" clean-up") ? " of" : noun.startsWith("removed ") ? " from" : noun.endsWith(" effect") ? " on" : noun.equals("new name") ? " for" : touches(noun) ? " on" : "";
+            String to = noun.endsWith("delete") || noun.equals("lining up") || noun.endsWith(" clean-up") ? " of" : noun.startsWith("removed ") ? " from" : noun.endsWith(" effect") ? " on" : noun.equals("new name") ? " for" : touches(noun) ? " on" : "";
             return noun + to + " “" + name + "”";
         }
     }
@@ -115,7 +115,7 @@ public final class UndoWords {
 
     /** A change to something that was there, not a new thing. */
     private static boolean touches(String noun) {
-        return noun.endsWith(" change") || noun.equals("new name") || noun.equals("new order") || noun.startsWith("hidden") || noun.startsWith("locked");
+        return noun.endsWith(" change") || noun.equals("filter") || noun.equals("copied look") || noun.equals("bleep") || noun.equals("quiet stretch") || noun.equals("cleaned stretch") || noun.equals("mask") || noun.equals("new name") || noun.equals("new order") || noun.startsWith("hidden") || noun.startsWith("locked");
     }
 
     /** Android 7 has no String.join. */

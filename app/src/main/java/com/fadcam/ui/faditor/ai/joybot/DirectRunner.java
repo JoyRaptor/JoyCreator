@@ -205,7 +205,7 @@ public final class DirectRunner {
 
     /**
      * Undo the newest Joybot step for this project by writing its before-state back: only while the project is still as
-     * that step left it. A rename since doesn't stop it, and the new name stays.
+     * that step left it. A rename since doesn't stop it, and the person's name stays.
      */
     @WorkerThread
     @NonNull
@@ -227,7 +227,7 @@ public final class DirectRunner {
                 ? new JoybotStorage(context.getApplicationContext())
                 : new ProjectStorage(context.getApplicationContext());
         FaditorProject restored = storage.fromJson(s.before);
-        if (restored != null) restored.setName(now.getName());
+        if (restored != null && !com.fadcam.ui.faditor.ai.joybot.his.HisLog.named(context, projectId, now.getName())) restored.setName(now.getName());
         boolean saved = restored != null && (storage instanceof JoybotStorage
                 ? ((JoybotStorage) storage).saveAs(restored, s.label + ", taken back", "")
                 : storage.save(restored));

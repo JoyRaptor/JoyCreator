@@ -36,6 +36,22 @@ public final class StudioCtx {
     @NonNull
     java.io.File projectDir() { return projectDir; }
 
+    /** The markers and regions as they were, and this action's own copy once it changes them ({@link StudioActions} saves it). */
+    @androidx.annotation.Nullable com.fadcam.ui.faditor.markers.MarkerWorkspace.State marksWere, marksNow;
+
+    @NonNull
+    com.fadcam.ui.faditor.markers.MarkerWorkspace.State marks() {
+        if (marksWere == null) marksWere = com.fadcam.ui.faditor.ai.joybot.MarkBook.load(projectDir);
+        return marksNow != null ? marksNow : marksWere;
+    }
+
+    @NonNull
+    com.fadcam.ui.faditor.markers.MarkerWorkspace.State editMarks() throws ActionError {
+        if (!com.fadcam.ui.faditor.ai.joybot.MarkBook.canChange(marks())) throw new ActionError("This project's marks were made by a newer Joy Creator, so I leave them as they are.");
+        if (marksNow == null) marksNow = marksWere.copy();
+        return marksNow;
+    }
+
     /**
      * Text layers matching {@code ref}: an id, "all", the exact words on it, or words it contains —
      * tried in that order. Several matches by words is an error naming each, so the model asks.

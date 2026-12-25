@@ -436,7 +436,9 @@ class GlPaintEngine(
     }
 
     private var mediaPaperFor: PaperResources.Loaded? = null
-    private var mediaPaperGl: cc.joycreator.joybrush.androidkit.gl.media.MediaPaperGl? = null
+    @Volatile private var mediaPaperGl: cc.joycreator.joybrush.androidkit.gl.media.MediaPaperGl? = null
+    /** The paper as the last media stroke read it, for a held shape's quick line; null before the first. Any thread. */
+    val mediaPaperStats: cc.joycreator.joybrush.core.media.MediaPaper? get() = mediaPaperGl?.stats
 
     /**
      * The document paper as the media passes read it (M5.4): the same surface and fluid maps the brushes bind, plus the

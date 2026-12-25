@@ -137,7 +137,7 @@ final class LibraryThingActions {
         } catch (ActionError e) {
             throw e;
         } catch (LibraryHands.Cannot e) {
-            throw new ActionError(e.getMessage());
+            throw new ActionError(com.fadcam.ui.faditor.ai.joybot.PlainTrouble.why(e, "The Library couldn't do that."));
         } catch (Exception e) {
             com.fadcam.FLog.w("LibraryThings", "not done", e);
             throw new ActionError("The Library couldn't do that.");
@@ -163,7 +163,7 @@ final class LibraryThingActions {
     }
 
     /** The whole path, else the folder's own name when only one is called that. */
-    private static String folder(AppCtx ctx, List<String> dirs, String ref) throws ActionError {
+    static String folder(AppCtx ctx, List<String> dirs, String ref) throws ActionError {
         String want = ref.replace(" › ", "/").replace('\\', '/').replaceAll("^/+|/+$", "").toLowerCase(Locale.ROOT);
         if (want.isEmpty() || want.equals("top") || want.equalsIgnoreCase(LibraryHands.readable(ctx.app, ""))) return "";
         List<String> same = new ArrayList<>();

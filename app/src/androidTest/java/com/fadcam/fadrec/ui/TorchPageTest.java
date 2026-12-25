@@ -135,6 +135,7 @@ public class TorchPageTest extends CameraRoomCase {
         assertTrue("" + left, left > 20000 && left < 29000);
         Lamp.of(rig.app).offAfter(1500);
         until("it is out", 5000, () -> !burns);
+        sleep(800);     // the page lays its choices out anew when the lamp goes out
         chip(rig.app.getString(R.string.torch_timer_custom_duration));
         chip(rig.app.getString(R.string.torch_custom_unit_minutes));
         sleep(1500);

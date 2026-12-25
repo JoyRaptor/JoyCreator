@@ -243,6 +243,22 @@ def walk_many():
     alive("flinging through 2,000 files")
     say("INFO", "memory: " + " ".join(sh("dumpsys meminfo %s | grep -E 'TOTAL PSS|Java Heap:|Native Heap:'" % j.PKG).split()))
 
+    # another order: once through all four and back
+    for here in ("Sorted newest first", "Sorted by name", "Biggest first", "Sorted oldest first"):
+        b = find(here)
+        if not b:
+            say("FAIL", "the order button does not say '%s'" % here)
+            break
+        sh("logcat -c")
+        t0 = now()
+        tap_xy(b.cx, b.cy)
+        time.sleep(3)
+        skipped = [int(x) for x in re.findall(r"Skipped (\d+) frames", sh("logcat -d -s Choreographer"))]
+        say("INFO", "from '%s': the longest stop %d frames" % (here, max(skipped or [0])))
+        check(max(skipped or [0]) < 60, "from '%s' to the next order without a stop of a second" % here)
+    shot("back to newest first")
+    alive("2,000 files in every order")
+
     # nothing silently left out
     gone = []
     for name in ODD:

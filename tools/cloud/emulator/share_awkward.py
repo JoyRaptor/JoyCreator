@@ -50,7 +50,7 @@ def walk():
 
     for one, words in (("empty", "empty"), ("short", "part of it"), ("refused", "didn't let Joy Creator read it"), ("midway", "stopped part way")):
         share(one)
-        w = result()
+        w = h.sees(r"Couldn't save", 60) or h.words()   # the last share's card can show for a moment first
         say("INFO", "%s alone: says %s" % (one, w[:300]))
         check("Couldn't save" in w and words in w, "%s on its own is said plainly" % one)
         check(not re.search(r"content://|Exception|\bE[A-Z]{3,}\b|Denial", w), "%s: no system words" % one)

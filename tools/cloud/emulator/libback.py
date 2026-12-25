@@ -31,6 +31,11 @@ MB = 1024 * 1024
 TMP = "/tmp/libback"
 
 
+def on_emulator():
+    """These walks wipe the app and everything in it: never on a phone. Asked before anything is touched; no clear answer is a no."""
+    said = sh("getprop ro.kernel.qemu; getprop ro.boot.qemu; getprop ro.hardware").split()
+    return ("1" in said or "ranchu" in said or "goldfish" in said) and not any(w in " ".join(said) for w in ("error", "more", "unauthorized"))
+
 # ---- what the walks share
 
 def make():
@@ -520,6 +525,11 @@ WALKS = {k[5:]: v for k, v in list(globals().items()) if k.startswith("walk_")}
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    if not on_emulator():
+        say("FAIL", "this is not an emulator: nothing was touched and nothing tested")
+        sys.exit(1)
+    if sys.argv[1:] == ["only-emulator"]:       # the scripts ask this before their first step
+        sys.exit(0)
     try:
         for walk in sys.argv[1:]:
             WALKS[walk]()

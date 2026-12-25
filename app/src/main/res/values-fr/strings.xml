@@ -1970,13 +1970,9 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="faditor_speed_reset">Reset to 1x</string>
 
-<string name="faditor_volume_title">Volume</string>
 
-<string name="faditor_volume_warning">Above 100%% may degrade audio quality</string>
 
-<string name="faditor_volume_mute">Mute Audio</string>
 
-<string name="faditor_volume_unmute">Unmute Audio</string>
 
 <string name="faditor_tool_volume">Volume</string>
 

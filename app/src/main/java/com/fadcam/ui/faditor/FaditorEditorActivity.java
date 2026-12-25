@@ -10227,86 +10227,6 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     /** Legacy bottom-sheet volume control (kept for reference / ducking; not wired to the tap). */
-    private void showVolumeControlSheet() {
-        // Check if an audio clip is selected — control its volume instead
-        int audioIdx = editorTimeline.getSelectedAudioIndex();
-        if (audioIdx >= 0 && project.getTimeline().hasAudioClips()) {
-            AudioClip ac = project.getTimeline().getAudioClip(audioIdx);
-            if (ac != null) {
-                float oldVol = ac.getVolumeLevel();
-                boolean oldMuted = ac.isMuted();
-                VolumeControlBottomSheet sheet = VolumeControlBottomSheet.newInstance(
-                        ac.getVolumeLevel(), ac.isMuted());
-                sheet.setCallback(new VolumeControlBottomSheet.Callback() {
-                    @Override
-                    public void onVolumeChanged(float volume, boolean muted) {
-                        if (audioVolumeKeyframeMode && !muted) {
-                            // Write a keyframe at the current playhead (clip-local time).
-                            long clipMs = editorTimeline.getPlayheadPositionMs() - ac.getOffsetMs();
-                            ac.addOrUpdateFinalGainKeyframe(clipMs, volume);
-                            // Live: apply this gain immediately so the user hears it.
-                            com.fadcam.ui.faditor.audio.live.LanePlayer livePlayer =
-                                    readyAudioPlayer(audioIdx);
-                            if (livePlayer != null) livePlayer.setVolume(volume, volume);
-                            editorTimeline.invalidate();
-                            scheduleAutoSave();
-                            return;
-                        }
-                        if (oldVol != volume || oldMuted != muted) {
-                            undoManager.recordAction(new EditActions.AudioVolumeAction(
-                                    ac, oldVol, volume));
-                            if (oldMuted != muted) {
-                                undoManager.recordAction(new EditActions.AudioMuteAction(
-                                        ac, oldMuted, muted));
-                            }
-                        }
-                        ac.setVolumeLevel(volume);
-                        ac.setMuted(muted);
-                        com.fadcam.ui.faditor.audio.live.LanePlayer sheetPlayer =
-                                readyAudioPlayer(audioIdx);
-                        if (sheetPlayer != null) {
-                            float vol = muted ? 0f : volume;
-                            sheetPlayer.setVolume(vol, vol);
-                        }
-                        updateVolumeUI(volume, muted);
-                        scheduleAutoSave();
-                    }
-                });
-                sheet.show(getSupportFragmentManager(), "volumeControl");
-                return;
-            }
-        }
-
-        Clip clip = volumeClip();
-        if (clip == null) return;
-        // The sheet shows what the export does, and every change in it is ONE undo step back to how it was opened.
-        final VolumeState opened = new VolumeState(clip);
-        VolumeControlBottomSheet sheet = VolumeControlBottomSheet.newInstance(
-                clip.getVolumeLevel(), volumeShownMuted(clip));
-        sheet.setCallback(new VolumeControlBottomSheet.Callback() {
-            /** The state the one undo step redoes to: the sheet's latest change. Null until the first change. */
-            private VolumeState[] latest;
-            @Override
-            public void onVolumeChanged(float volume, boolean muted) {
-                clip.setVolumeLevel(volume);
-                setVolumeMuted(clip, muted);
-                updateVolumeUI(volume, muted);
-                applyClipVolumeLive(clip);
-                scheduleAutoSave();
-                final VolumeState now = new VolumeState(clip);
-                if (latest == null) {
-                    final VolumeState[] step = {now};
-                    latest = step;
-                    undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.undo_step_volume),
-                            () -> applyVolumeState(step[0]), () -> applyVolumeState(opened)));
-                } else {
-                    latest[0] = now;
-                }
-            }
-        });
-        sheet.show(getSupportFragmentManager(), "volumeControl");
-    }
-
     // ── Volume drag-adjust (vertical drag on the Volume tool) ─────────
     // Drag the Volume tool up/down to raise/lower the SELECTED audio clip's volume live.
     // When keyframe mode is armed, the drag drops/updates a keyframe at the playhead and
@@ -11823,6 +11743,17 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onSpeedCommitted() {
+                // The whole sheet is ONE undo step, as for a sound. Until 12-25 every tick of the slider was a step of its
+                // own, all of them back to the same old speed: a drag took dozens of presses and pushed real steps out.
+                float newSpeed = clip.getSpeedMultiplier();
+                boolean newPitch = clip.isPitchCompensationEnabled();
+                if (newSpeed != oldSpeed || newPitch != oldPitch) {
+                    EditActions.SpeedAction step = new EditActions.SpeedAction(clip, oldSpeed, newSpeed, keysBefore);
+                    undoManager.recordAction(newPitch == oldPitch ? step : new EditActions.LambdaAction(
+                            newSpeed == oldSpeed ? getString(R.string.studio_speed_maintain_pitch) : step.getDescription(),
+                            () -> { clip.setPitchCompensationEnabled(newPitch); step.execute(); },
+                            () -> { clip.setPitchCompensationEnabled(oldPitch); step.undo(); }));
+                }
                 // Only re-bake if the speed ACTUALLY changed: a rebuild is a visible hitch,
                 // and merely peeking at the sheet during playback used to cost one. The gapless
                 // bake is the MASTER clip's concern — a PiP's speed rides the model/compositor.
@@ -12298,13 +12229,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         FlipPickerBottomSheet sheet = FlipPickerBottomSheet.newInstance(
                 clip.isFlipHorizontal(), clip.isFlipVertical());
         sheet.setCallback((flipH, flipV) -> {
-            if (oldH != flipH) {
-                undoManager.recordAction(new EditActions.FlipHorizontalAction(
-                        clip, oldH, flipH));
-            }
-            if (oldV != flipV) {
-                undoManager.recordAction(new EditActions.FlipVerticalAction(
-                        clip, oldV, flipV));
+            if (oldH != flipH || oldV != flipV) {
+                undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.faditor_tool_flip),
+                        () -> { clip.setFlipHorizontal(flipH); clip.setFlipVertical(flipV); },
+                        () -> { clip.setFlipHorizontal(oldH); clip.setFlipVertical(oldV); }));
             }
             clip.setFlipHorizontal(flipH);
             clip.setFlipVertical(flipV);
@@ -23317,7 +23245,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * M7); this callback only does what the activity is uniquely responsible for —
      * recording exactly ONE undo step per completed gesture using the SAME undo action
      * classes the on-canvas/existing-lane edits already use ({@code OverlayTransformAction}
-     * for text, {@code AudioTrimAction}/{@code LambdaAction} for audio), and re-running the
+     * for text, {@code LambdaAction} for audio), and re-running the
      * existing refresh paths so BOTH surfaces (the row on the timeline AND the on-canvas
      * {@code TextOverlayLayer} / the audio lane) stay coherent, since both read the SAME
      * mutated payload objects (PLAN scope item 6).
@@ -23508,7 +23436,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         // STU-8 C-1: a handle drag now moves the clip's start as well as its place in the
                         // sound (front handle) and re-times its volume and pan curves, so the undo step holds
                         // the WHOLE state before and after, read from the one place that writes it
-                        // (ItemOpsBind). The old step (AudioTrimAction) put back the two source points only,
+                        // (ItemOpsBind). The old step put back the two source points only,
                         // which would leave the start and the curves where the drag put them.
                         // TRIM never carries a track change (LayerGestureController only resolves a drag
                         // target for MOVE gestures), so no merge needed.
@@ -24602,7 +24530,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 .setTitle(R.string.studio_ui_remove_audio_clip)
                 .setNegativeButton(R.string.studio_ui_cancel, null)
                 .setPositiveButton(R.string.studio_ui_remove, (d, w) -> {
-                    undoManager.recordAction(new EditActions.DeleteAudioClipAction(timeline, clip, index));
+                    undoManager.recordAction(new EditActions.DeleteAudioClipAction(timeline, clip));
                     timeline.removeAudioClip(clip);
                     editorTimeline.setAudioClips(timeline.getAudioClips());
                     syncTimelineOverlays();
@@ -60275,7 +60203,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
         // Record undo action before modifying timeline
         undoManager.recordAction(new EditActions.SplitAudioClipAction(
-                timeline, audioIdx, ac, left, right));
+                timeline, ac, left, right));
 
         // Remove original, add the two new clips
         timeline.removeAudioClip(audioIdx);
@@ -60533,7 +60461,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // Record undo action before deletion
         AudioClip deletedClip = timeline.getAudioClip(audioIndex);
         undoManager.recordAction(new EditActions.DeleteAudioClipAction(
-                timeline, deletedClip, audioIndex));
+                timeline, deletedClip));
 
         timeline.removeAudioClip(audioIndex);
         editorTimeline.setAudioClips(timeline.getAudioClips());

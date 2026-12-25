@@ -2030,13 +2030,9 @@ Joy Creator использует фрагментированный формат
 
     <string name="faditor_speed_reset">Сбросить на 1x</string>
 
-    <string name="faditor_volume_title">Громкость</string>
 
-    <string name="faditor_volume_warning">Выше 100%% может ухудшить качество аудио</string>
 
-    <string name="faditor_volume_mute">Отключить звук</string>
 
-    <string name="faditor_volume_unmute">Включить звук</string>
 
     <string name="faditor_tool_volume">Громкость</string>
 

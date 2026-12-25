@@ -30,7 +30,6 @@ import com.fadcam.ui.faditor.AddAssetBottomSheet;
 import com.fadcam.ui.faditor.CanvasPickerBottomSheet;
 import com.fadcam.ui.faditor.FlipPickerBottomSheet;
 import com.fadcam.ui.faditor.SpeedSliderBottomSheet;
-import com.fadcam.ui.faditor.VolumeControlBottomSheet;
 import com.fadcam.ui.faditor.crop.CropOverlayView;
 import com.google.android.material.slider.Slider;
 
@@ -44,7 +43,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Studio's small sheets under a real finger: canvas, flip, volume, speed and add. What each answers, what it shows, and
+ * Studio's small sheets under a real finger: canvas, flip, speed and add. What each answers, what it shows, and
  * that it opens on whatever a clip can be set to. The odd values come last: FadCam's sheets took the app down with them.
  */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -203,45 +202,6 @@ public class StudioSheetsTest extends CameraRoomCase {
         assertEquals("false false", last());
     }
 
-    private void volume(float v, boolean muted) {
-        VolumeControlBottomSheet s = VolumeControlBottomSheet.newInstance(v, muted);
-        s.setCallback((to, quiet) -> said.add(Math.round(to * 100) + " " + quiet));
-        open(s);
-    }
-
-    @Test public void c_volume() {
-        room();
-        volume(1f, false);
-        rig.shot("studio_volume");
-        assertNotNull(words("100%"));
-        assertNull("nothing to put back", words(word(R.string.studio_sheet_reset)));
-        press(word(R.string.faditor_volume_mute));
-        assertEquals("100 true", last());
-        rig.shot("studio_volume_muted");
-        assertNotNull(words(word(R.string.faditor_tool_muted)));
-        assertEquals(0f, main(() -> slider().getValue()), 0f);
-        press(word(R.string.faditor_volume_unmute));
-        assertEquals("100 false", last());
-        assertEquals(100f, main(() -> slider().getValue()), 0f);
-        slideTo(0.9f);
-        int at = Math.round(main(() -> slider().getValue()));
-        assertTrue("past 100: " + at, at > 150);
-        assertEquals(at + " false", last());
-        assertNotNull(words(at + "%"));
-        assertNotNull("it warns", words(word(R.string.faditor_volume_warning)));
-        rig.shot("studio_volume_loud");
-        press(word(R.string.studio_sheet_reset));
-        assertEquals("100 false", last());
-        assertNull(words(word(R.string.faditor_volume_warning)));
-        assertNull(words(word(R.string.studio_sheet_reset)));
-        close();
-        volume(0.8f, true);
-        slideTo(0.5f);
-        assertTrue("sliding up lets it sound again: " + last(), last().endsWith("false"));
-        assertNotNull(words(word(R.string.faditor_volume_mute)));
-        close();
-    }
-
     private void speed(SpeedSliderBottomSheet s) {
         s.setCallback(new SpeedSliderBottomSheet.Callback() {
             @Override public void onSpeedChanged(float to) { said.add("to " + Math.round(to * 100)); }
@@ -317,16 +277,6 @@ public class StudioSheetsTest extends CameraRoomCase {
             assertTrue("opening changes nothing: " + said, said.isEmpty());
             close();
             said.clear();
-        }
-    }
-
-    @Test public void y_anyVolumeOpens() {
-        room();
-        for (float v : new float[]{0.333f, 1.005f, 1.9999f}) {
-            volume(v, false);
-            assertNotNull("says " + Math.round(v * 100), words(Math.round(v * 100) + "%"));
-            assertTrue("opening changes nothing: " + said, said.isEmpty());
-            close();
         }
     }
 

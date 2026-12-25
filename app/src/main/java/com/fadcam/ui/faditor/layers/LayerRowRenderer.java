@@ -1748,7 +1748,7 @@ public final class LayerRowRenderer {
     /**
      * §3b: a REAL speaker — the Material Symbols {@code volume_up} glyph when the lane is
      * audible, {@code volume_off} (speaker with a cross through it) when it is muted. The app
-     * already speaks this vocabulary elsewhere ({@code VolumeControlBottomSheet}), so the lane
+     * already speaks this vocabulary elsewhere (the Volume drawer), so the lane
      * row now matches it instead of approximating a speaker out of a rectangle and a trapezoid,
      * which read as a flag at 12dp and gave no hint that it was a toggle.
      *

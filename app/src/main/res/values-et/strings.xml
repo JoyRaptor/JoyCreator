@@ -1004,10 +1004,6 @@
     <string name="faditor_tool_sound">Heli</string>
     <string name="faditor_speed_title">Esituskiirus</string>
     <string name="faditor_speed_reset">Lähtesta 1x-le</string>
-    <string name="faditor_volume_title">Helitugevus</string>
-    <string name="faditor_volume_warning">Üle 100%% võib halvendada heli kvaliteeti</string>
-    <string name="faditor_volume_mute">Vaigista heli</string>
-    <string name="faditor_volume_unmute">Heli vaigistus välja</string>
     <string name="faditor_tool_volume">Helitugevus</string>
     <string name="faditor_tool_rotate">Pööra</string>
     <string name="faditor_tool_flip">Pööra ümber</string>

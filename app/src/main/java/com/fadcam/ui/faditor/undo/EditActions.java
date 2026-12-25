@@ -11,19 +11,32 @@ import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
 
 /**
- * Collection of concrete {@link EditAction} implementations for all
- * Faditor editor operations.
- *
- * <p>Each action captures the old and new state so it can be reversed.
- * Actions operate directly on the project model.</p>
+ * Everything done to a project that can be taken back, each with what it was and what it became. They work on the project
+ * itself; the editor shows the result afterwards. Their words stand in the history and in the note after an undo.
  */
 public final class EditActions {
 
-    private EditActions() {} // Utility class
+    private EditActions() {}
 
-    // ═══════════════════════════════════════════════════════════════
-    // Video Clip Actions
-    // ═══════════════════════════════════════════════════════════════
+    /** One thing that had one value and got another. */
+    private abstract static class Change<T> implements EditAction {
+        private final T was, now;
+        private final String words;
+
+        Change(T was, T now, String words) {
+            this.was = was;
+            this.now = now;
+            this.words = words;
+        }
+
+        abstract void put(T value);
+
+        @Override public final void execute() { put(now); }
+        @Override public final void undo() { put(was); }
+        @NonNull @Override public final String getDescription() { return words; }
+    }
+
+    // ── a clip ──
 
     /** Trim change (in-point and/or out-point). */
     public static final class TrimAction implements EditAction {
@@ -109,51 +122,15 @@ public final class EditActions {
         }
     }
 
-    /** Volume level change. */
-    public static final class VolumeAction implements EditAction {
+    public static final class VolumeAction extends Change<Float> {
         private final Clip clip;
-        private final float oldVolume, newVolume;
 
-        public VolumeAction(@NonNull Clip clip, float oldVolume, float newVolume) {
+        public VolumeAction(@NonNull Clip clip, float was, float now) {
+            super(was, now, "Volume " + was + " → " + now);
             this.clip = clip;
-            this.oldVolume = oldVolume;
-            this.newVolume = newVolume;
         }
 
-        @Override public void execute() { clip.setVolumeLevel(newVolume); }
-        @Override public void undo() { clip.setVolumeLevel(oldVolume); }
-        @NonNull @Override public String getDescription() {
-            return "Volume " + oldVolume + " → " + newVolume;
-        }
-    }
-
-    /** Audio mute/unmute toggle. */
-    public static final class MuteAction implements EditAction {
-        private final Clip clip;
-        private final boolean oldMuted, newMuted;
-        private final float oldVolume, newVolume;
-
-        public MuteAction(@NonNull Clip clip,
-                          boolean oldMuted, float oldVolume,
-                          boolean newMuted, float newVolume) {
-            this.clip = clip;
-            this.oldMuted = oldMuted;
-            this.oldVolume = oldVolume;
-            this.newMuted = newMuted;
-            this.newVolume = newVolume;
-        }
-
-        @Override public void execute() {
-            clip.setAudioMuted(newMuted);
-            clip.setVolumeLevel(newVolume);
-        }
-        @Override public void undo() {
-            clip.setAudioMuted(oldMuted);
-            clip.setVolumeLevel(oldVolume);
-        }
-        @NonNull @Override public String getDescription() {
-            return "Mute " + oldMuted + " → " + newMuted;
-        }
+        @Override void put(Float level) { clip.setVolumeLevel(level); }
     }
 
     /** Speed multiplier change. */
@@ -229,22 +206,15 @@ public final class EditActions {
         }
     }
 
-    /** Rotation change. */
-    public static final class RotateAction implements EditAction {
+    public static final class RotateAction extends Change<Integer> {
         private final Clip clip;
-        private final int oldDegrees, newDegrees;
 
-        public RotateAction(@NonNull Clip clip, int oldDegrees, int newDegrees) {
+        public RotateAction(@NonNull Clip clip, int was, int now) {
+            super(was, now, "Rotate " + was + "° → " + now + "°");
             this.clip = clip;
-            this.oldDegrees = oldDegrees;
-            this.newDegrees = newDegrees;
         }
 
-        @Override public void execute() { clip.setRotationDegrees(newDegrees); }
-        @Override public void undo() { clip.setRotationDegrees(oldDegrees); }
-        @NonNull @Override public String getDescription() {
-            return "Rotate " + oldDegrees + "° → " + newDegrees + "°";
-        }
+        @Override void put(Integer degrees) { clip.setRotationDegrees(degrees); }
     }
 
     /**
@@ -341,95 +311,41 @@ public final class EditActions {
         @NonNull @Override public String getDescription() { return "Caption style keyframes"; }
     }
 
-    /** Horizontal flip change. */
-    public static final class FlipHorizontalAction implements EditAction {
-        private final Clip clip;
-        private final boolean oldFlip, newFlip;
-
-        public FlipHorizontalAction(@NonNull Clip clip,
-                                    boolean oldFlip, boolean newFlip) {
-            this.clip = clip;
-            this.oldFlip = oldFlip;
-            this.newFlip = newFlip;
-        }
-
-        @Override public void execute() { clip.setFlipHorizontal(newFlip); }
-        @Override public void undo() { clip.setFlipHorizontal(oldFlip); }
-        @NonNull @Override public String getDescription() {
-            return "Flip horizontal " + oldFlip + " \u2192 " + newFlip;
-        }
-    }
-
-    /** Vertical flip change. */
-    public static final class FlipVerticalAction implements EditAction {
-        private final Clip clip;
-        private final boolean oldFlip, newFlip;
-
-        public FlipVerticalAction(@NonNull Clip clip,
-                                  boolean oldFlip, boolean newFlip) {
-            this.clip = clip;
-            this.oldFlip = oldFlip;
-            this.newFlip = newFlip;
-        }
-
-        @Override public void execute() { clip.setFlipVertical(newFlip); }
-        @Override public void undo() { clip.setFlipVertical(oldFlip); }
-        @NonNull @Override public String getDescription() {
-            return "Flip vertical " + oldFlip + " \u2192 " + newFlip;
-        }
-    }
-
-    /** Crop preset / bounds change. */
+    /** The crop: its named shape and its four sides. */
     public static final class CropAction implements EditAction {
         private final Clip clip;
-        private final String oldPreset, newPreset;
-        private final float oldL, oldT, oldR, oldB;
-        private final float newL, newT, newR, newB;
+        private final String was, now;
+        private final float[] wasAt, nowAt;
 
-        public CropAction(@NonNull Clip clip,
-                          @NonNull String oldPreset, float oldL, float oldT, float oldR, float oldB,
-                          @NonNull String newPreset, float newL, float newT, float newR, float newB) {
+        public CropAction(@NonNull Clip clip, @NonNull String was, float wasL, float wasT, float wasR, float wasB,
+                          @NonNull String now, float nowL, float nowT, float nowR, float nowB) {
             this.clip = clip;
-            this.oldPreset = oldPreset;
-            this.oldL = oldL; this.oldT = oldT; this.oldR = oldR; this.oldB = oldB;
-            this.newPreset = newPreset;
-            this.newL = newL; this.newT = newT; this.newR = newR; this.newB = newB;
+            this.was = was;
+            this.now = now;
+            wasAt = new float[]{wasL, wasT, wasR, wasB};
+            nowAt = new float[]{nowL, nowT, nowR, nowB};
         }
 
-        @Override public void execute() {
-            clip.setCropPreset(newPreset);
-            clip.setCustomCropBounds(newL, newT, newR, newB);
-            // Override preset back since setCustomCropBounds always sets "custom"
-            clip.setCropPreset(newPreset);
+        private void put(String shape, float[] at) {
+            clip.setCustomCropBounds(at[0], at[1], at[2], at[3]);
+            clip.setCropPreset(shape);   // last: setting the sides calls any crop "custom"
         }
-        @Override public void undo() {
-            clip.setCropPreset(oldPreset);
-            clip.setCustomCropBounds(oldL, oldT, oldR, oldB);
-            clip.setCropPreset(oldPreset);
-        }
-        @NonNull @Override public String getDescription() {
-            return "Crop " + oldPreset + " → " + newPreset;
-        }
+
+        @Override public void execute() { put(now, nowAt); }
+        @Override public void undo() { put(was, wasAt); }
+        @NonNull @Override public String getDescription() { return "Crop " + was + " → " + now; }
     }
 
-    /** Canvas preset change (project-level). */
-    public static final class CanvasPresetAction implements EditAction {
+    /** The shape of the whole film. */
+    public static final class CanvasPresetAction extends Change<String> {
         private final FaditorProject project;
-        private final String oldPreset, newPreset;
 
-        public CanvasPresetAction(@NonNull FaditorProject project,
-                                  @NonNull String oldPreset,
-                                  @NonNull String newPreset) {
+        public CanvasPresetAction(@NonNull FaditorProject project, @NonNull String was, @NonNull String now) {
+            super(was, now, "Canvas " + was + " → " + now);
             this.project = project;
-            this.oldPreset = oldPreset;
-            this.newPreset = newPreset;
         }
 
-        @Override public void execute() { project.setCanvasPreset(newPreset); }
-        @Override public void undo() { project.setCanvasPreset(oldPreset); }
-        @NonNull @Override public String getDescription() {
-            return "Canvas " + oldPreset + " → " + newPreset;
-        }
+        @Override void put(String shape) { project.setCanvasPreset(shape); }
     }
 
     /**
@@ -457,165 +373,45 @@ public final class EditActions {
         @NonNull @Override public String getDescription() { return description; }
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // Audio Clip Actions
-    // ═══════════════════════════════════════════════════════════════
+    // ── a sound ──
 
-    /** Add an audio clip to the timeline. */
+    /** A sound put on the timeline; when it was taken out of a video clip, that clip is silenced with it. */
     public static final class AddAudioClipAction implements EditAction {
         private final Timeline timeline;
-        private final AudioClip audioClip;
-        /** Video clip that was auto-muted after extraction (null if N/A). */
-        private final Clip autoMutedClip;
-        private final boolean prevMuted;
-        private final float prevVolume;
+        private final AudioClip sound;
+        @Nullable private final Clip from;
+        private final boolean fromMuted;
+        private final float fromVolume;
 
-        public AddAudioClipAction(@NonNull Timeline timeline,
-                                  @NonNull AudioClip audioClip,
-                                  @NonNull Clip autoMutedClip,
-                                  boolean prevMuted, float prevVolume) {
+        public AddAudioClipAction(@NonNull Timeline timeline, @NonNull AudioClip sound, @Nullable Clip from,
+                                  boolean fromMuted, float fromVolume) {
             this.timeline = timeline;
-            this.audioClip = audioClip;
-            this.autoMutedClip = autoMutedClip;
-            this.prevMuted = prevMuted;
-            this.prevVolume = prevVolume;
+            this.sound = sound;
+            this.from = from;
+            this.fromMuted = fromMuted;
+            this.fromVolume = fromVolume;
+        }
+
+        private void hear(boolean muted, float volume) {
+            if (from == null) return;
+            from.setAudioMuted(muted);
+            from.setVolumeLevel(volume);
         }
 
         @Override public void execute() {
-            timeline.addAudioClip(audioClip, false);
-            if (autoMutedClip != null) {
-                autoMutedClip.setAudioMuted(true);
-                autoMutedClip.setVolumeLevel(0f);
-            }
+            timeline.addAudioClip(sound, false);
+            hear(true, 0f);
         }
         @Override public void undo() {
-            timeline.removeAudioClip(audioClip);
-            if (autoMutedClip != null) {
-                autoMutedClip.setAudioMuted(prevMuted);
-                autoMutedClip.setVolumeLevel(prevVolume);
-            }
+            timeline.removeAudioClip(sound);
+            hear(fromMuted, fromVolume);
         }
-        @NonNull @Override public String getDescription() {
-            return "Add audio: " + audioClip.getLabel();
-        }
+        @NonNull @Override public String getDescription() { return "Add audio: " + sound.getLabel(); }
     }
 
-    /** Remove an audio clip from the timeline. */
-    public static final class RemoveAudioClipAction implements EditAction {
-        private final Timeline timeline;
-        private final AudioClip audioClip;
-        private final int index;
+    // ── what stands where on the timeline ──
 
-        public RemoveAudioClipAction(@NonNull Timeline timeline,
-                                     @NonNull AudioClip audioClip,
-                                     int index) {
-            this.timeline = timeline;
-            this.audioClip = audioClip;
-            this.index = index;
-        }
-
-        @Override public void execute() { timeline.removeAudioClip(audioClip); }
-        @Override public void undo() {
-            // Re-insert at original position
-            if (index >= 0 && index <= timeline.getAudioClipCount()) {
-                timeline.getAudioClips(); // just verify
-                // Timeline doesn't have addAudioClip(index), so add at end
-                timeline.addAudioClip(audioClip, false);
-            } else {
-                timeline.addAudioClip(audioClip, false);
-            }
-        }
-        @NonNull @Override public String getDescription() {
-            return "Remove audio: " + audioClip.getLabel();
-        }
-    }
-
-    /** Audio clip trim change. */
-    public static final class AudioTrimAction implements EditAction {
-        private final AudioClip clip;
-        private final long oldIn, oldOut, newIn, newOut;
-        /** The timeline the clip lives on, so undo/redo can RIPPLE its riders. See TrimAction. */
-        @Nullable private final Timeline timeline;
-
-        public AudioTrimAction(@NonNull AudioClip clip,
-                               long oldIn, long oldOut,
-                               long newIn, long newOut) {
-            this(null, clip, oldIn, oldOut, newIn, newOut);
-        }
-
-        public AudioTrimAction(@Nullable Timeline timeline,
-                               @NonNull AudioClip clip,
-                               long oldIn, long oldOut,
-                               long newIn, long newOut) {
-            this.timeline = timeline;
-            this.clip = clip;
-            this.oldIn = oldIn;
-            this.oldOut = oldOut;
-            this.newIn = newIn;
-            this.newOut = newOut;
-        }
-
-        /** Apply a bounds change and carry the riders with it, as the live edit paths do. */
-        private void retrim(long in, long out) {
-            if (timeline == null) {
-                clip.setInPointMs(in);
-                clip.setOutPointMs(out);
-                return;
-            }
-            java.util.Map<String, Long> before = timeline.beginStructural();
-            clip.setInPointMs(in);
-            clip.setOutPointMs(out);
-            timeline.endStructural(before);
-        }
-
-        @Override public void execute() { retrim(newIn, newOut); }
-        @Override public void undo() { retrim(oldIn, oldOut); }
-        @NonNull @Override public String getDescription() {
-            return "Audio trim [" + oldIn + "–" + oldOut + "] → [" + newIn + "–" + newOut + "]";
-        }
-    }
-
-    /** Audio clip volume change. */
-    public static final class AudioVolumeAction implements EditAction {
-        private final AudioClip clip;
-        private final float oldVolume, newVolume;
-
-        public AudioVolumeAction(@NonNull AudioClip clip, float oldVolume, float newVolume) {
-            this.clip = clip;
-            this.oldVolume = oldVolume;
-            this.newVolume = newVolume;
-        }
-
-        @Override public void execute() { clip.setVolumeLevel(newVolume); }
-        @Override public void undo() { clip.setVolumeLevel(oldVolume); }
-        @NonNull @Override public String getDescription() {
-            return "Audio volume " + oldVolume + " → " + newVolume;
-        }
-    }
-
-    /** Audio clip mute toggle. */
-    public static final class AudioMuteAction implements EditAction {
-        private final AudioClip clip;
-        private final boolean oldMuted, newMuted;
-
-        public AudioMuteAction(@NonNull AudioClip clip, boolean oldMuted, boolean newMuted) {
-            this.clip = clip;
-            this.oldMuted = oldMuted;
-            this.newMuted = newMuted;
-        }
-
-        @Override public void execute() { clip.setMuted(newMuted); }
-        @Override public void undo() { clip.setMuted(oldMuted); }
-        @NonNull @Override public String getDescription() {
-            return "Audio mute " + oldMuted + " → " + newMuted;
-        }
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // Timeline Structure Actions
-    // ═══════════════════════════════════════════════════════════════
-
-    /** Split a video clip into two at a given point. */
+    /** One clip cut in two. */
     public static final class SplitClipAction implements EditAction {
         private final Timeline timeline;
         private final int originalIndex;
@@ -713,57 +509,45 @@ public final class EditActions {
         @NonNull @Override public String getDescription() { return "Split clip"; }
     }
 
-    /** Split an audio clip into two at a given point. */
+    /** One sound cut in two. */
     public static final class SplitAudioClipAction implements EditAction {
         private final Timeline timeline;
-        private final AudioClip originalClip;
-        private final AudioClip leftClip;
-        private final AudioClip rightClip;
-        private final int originalIndex;
+        private final AudioClip whole, left, right;
 
-        public SplitAudioClipAction(@NonNull Timeline timeline, int originalIndex,
-                                    @NonNull AudioClip originalClip,
-                                    @NonNull AudioClip leftClip,
-                                    @NonNull AudioClip rightClip) {
+        /** Made once the cut is done; both halves join the groups the whole one was in. */
+        public SplitAudioClipAction(@NonNull Timeline timeline, @NonNull AudioClip whole, @NonNull AudioClip left, @NonNull AudioClip right) {
             this.timeline = timeline;
-            this.originalIndex = originalIndex;
-            this.originalClip = originalClip;
-            this.leftClip = leftClip;
-            this.rightClip = rightClip;
-            timeline.carryLinks(originalClip.getId(), leftClip.getId(), rightClip.getId());
+            this.whole = whole;
+            this.left = left;
+            this.right = right;
+            timeline.carryLinks(whole.getId(), left.getId(), right.getId());
         }
 
         @Override public void execute() {
-            timeline.removeAudioClip(originalClip);
-            timeline.addAudioClip(leftClip, false);
-            timeline.addAudioClip(rightClip, false);
+            timeline.removeAudioClip(whole);
+            timeline.addAudioClip(left, false);
+            timeline.addAudioClip(right, false);
         }
         @Override public void undo() {
-            timeline.removeAudioClip(rightClip);
-            timeline.removeAudioClip(leftClip);
-            timeline.addAudioClip(originalClip, false);
+            timeline.removeAudioClip(right);
+            timeline.removeAudioClip(left);
+            timeline.addAudioClip(whole, false);
         }
         @NonNull @Override public String getDescription() { return "Split audio clip"; }
     }
 
-    /** Delete a video clip from the timeline. */
+    /** A clip taken off the timeline. Made BEFORE it goes. */
     public static final class DeleteClipAction implements EditAction {
         private final Timeline timeline;
         private final Clip clip;
         private final int index;
         /**
-         * Transitions as they were BEFORE the delete. Deleting a clip also runs
-         * {@code removeTransitionsForDeletedClip}, which drops the transitions adjacent to
-         * the removed clip AND renumbers every later {@code clipIndex} in place. Re-adding
-         * the clip undid neither, so a delete+undo used to leave every later transition on
-         * the WRONG seam (one between clips 5 and 6 came back between 4 and 5) with the
-         * adjacent ones gone for good — silent corruption of the edit, not just data loss.
-         * Captured at construction, which every call site does before mutating.
+         * Every transition as it was. Deleting drops the ones that touch the clip and renumbers all later ones in place, and
+         * putting the clip back mends neither: they came back one cut off, and those beside it not at all.
          */
         private final java.util.List<com.fadcam.ui.faditor.model.Transition> transitionsBefore;
 
-        public DeleteClipAction(@NonNull Timeline timeline,
-                                @NonNull Clip clip, int index) {
+        public DeleteClipAction(@NonNull Timeline timeline, @NonNull Clip clip, int index) {
             this.timeline = timeline;
             this.clip = clip;
             this.index = index;
@@ -772,16 +556,11 @@ public final class EditActions {
 
         @Override public void execute() {
             timeline.removeClip(clip);
-            // REDO must reproduce the whole delete, transitions included — undo() restored
-            // them, so without this a redo would leave them pointing at a clip that is gone.
-            timeline.removeTransitionsForDeletedClip(index);
+            timeline.removeTransitionsForDeletedClip(index);   // undo brought them back
         }
         @Override public void undo() {
-            if (index >= 0 && index <= timeline.getClipCount()) {
-                timeline.addClip(index, clip);
-            } else {
-                timeline.addClip(clip);
-            }
+            boolean stillThere = index >= 0 && index <= timeline.getClipCount();
+            timeline.addClip(stillThere ? index : timeline.getClipCount(), clip);
             timeline.restoreTransitions(transitionsBefore);
         }
         @NonNull @Override public String getDescription() { return "Delete clip"; }
@@ -851,104 +630,76 @@ public final class EditActions {
         @NonNull @Override public String getDescription() { return "Remove silence"; }
     }
 
-    /** Delete an audio clip from the timeline. */
+    /** A sound taken off the timeline. */
     public static final class DeleteAudioClipAction implements EditAction {
         private final Timeline timeline;
-        private final AudioClip audioClip;
-        private final int index;
+        private final AudioClip sound;
 
-        public DeleteAudioClipAction(@NonNull Timeline timeline,
-                                     @NonNull AudioClip audioClip, int index) {
+        public DeleteAudioClipAction(@NonNull Timeline timeline, @NonNull AudioClip sound) {
             this.timeline = timeline;
-            this.audioClip = audioClip;
-            this.index = index;
+            this.sound = sound;
         }
 
-        @Override public void execute() { timeline.removeAudioClip(audioClip); }
-        @Override public void undo() {
-            if (index >= 0 && index <= timeline.getAudioClipCount()) {
-                timeline.addAudioClip(audioClip, false);
-            } else {
-                timeline.addAudioClip(audioClip, false);
-            }
-        }
+        @Override public void execute() { timeline.removeAudioClip(sound); }
+        @Override public void undo() { timeline.addAudioClip(sound, false); }
         @NonNull @Override public String getDescription() { return "Delete audio clip"; }
     }
 
-    /** Duplicate a clip (insert copy after original). */
-    public static final class DuplicateClipAction implements EditAction {
-        private final Timeline timeline;
-        private final Clip duplicatedClip;
-        private final int insertIndex;
-
-        public DuplicateClipAction(@NonNull Timeline timeline,
-                                   @NonNull Clip duplicatedClip, int insertIndex) {
-            this.timeline = timeline;
-            this.duplicatedClip = duplicatedClip;
-            this.insertIndex = insertIndex;
-        }
-
-        @Override public void execute() {
-            timeline.addClip(insertIndex, duplicatedClip);
-            timeline.shiftTransitionsAfterInsert(insertIndex); // redo the index shift too
-        }
-        @Override public void undo() {
-            timeline.removeClip(duplicatedClip);
-            // Duplicating inserts a clip, which renumbered every later transition in place;
-            // removing it does not put them back. Exact inverse — see AddClipAction.
-            timeline.unshiftTransitionsAfterInsert(insertIndex);
-        }
-        @NonNull @Override public String getDescription() { return "Duplicate clip"; }
-    }
-
-    /** Add a clip (image or video) to the timeline. */
-    public static final class AddClipAction implements EditAction {
+    /**
+     * A clip put in among the others. That renumbers every later transition in place, and taking the clip out again does not
+     * put them back; nothing was dropped, so counting them down again is exact.
+     */
+    private static class PutIn implements EditAction {
         private final Timeline timeline;
         private final Clip clip;
-        private final int insertIndex;
+        private final int index;
+        private final String words;
 
-        public AddClipAction(@NonNull Timeline timeline,
-                             @NonNull Clip clip, int insertIndex) {
+        PutIn(Timeline timeline, Clip clip, int index, String words) {
             this.timeline = timeline;
             this.clip = clip;
-            this.insertIndex = insertIndex;
+            this.index = index;
+            this.words = words;
         }
 
         @Override public void execute() {
-            timeline.addClip(insertIndex, clip);
-            // REDO must reproduce the index shift the insert performs, or the transitions
-            // undo() pushed back down stay one seam too far left.
-            timeline.shiftTransitionsAfterInsert(insertIndex);
+            timeline.addClip(index, clip);
+            timeline.shiftTransitionsAfterInsert(index);
         }
         @Override public void undo() {
             timeline.removeClip(clip);
-            // Inserting renumbered every later transition's clipIndex IN PLACE, and removing
-            // the clip does not put them back — so an undone insert used to leave every later
-            // transition one seam too far right (it still plays, at a cut the user never
-            // chose). An insert drops nothing, so the arithmetic inverse is exact and no
-            // snapshot is needed.
-            timeline.unshiftTransitionsAfterInsert(insertIndex);
+            timeline.unshiftTransitionsAfterInsert(index);
         }
-        @NonNull @Override public String getDescription() { return "Add clip"; }
+        @NonNull @Override public String getDescription() { return words; }
     }
 
-    /** Reorder a clip (move from one position to another). */
+    public static final class DuplicateClipAction extends PutIn {
+        public DuplicateClipAction(@NonNull Timeline timeline, @NonNull Clip copy, int index) {
+            super(timeline, copy, index, "Duplicate clip");
+        }
+    }
+
+    /** A film or a picture. */
+    public static final class AddClipAction extends PutIn {
+        public AddClipAction(@NonNull Timeline timeline, @NonNull Clip clip, int index) {
+            super(timeline, clip, index, "Add clip");
+        }
+    }
+
+    /** A clip carried to another place in the film. */
     public static final class ReorderClipAction implements EditAction {
         private final Timeline timeline;
-        private final int fromIndex, toIndex;
+        private final int from, to;
 
-        public ReorderClipAction(@NonNull Timeline timeline,
-                                 int fromIndex, int toIndex) {
+        public ReorderClipAction(@NonNull Timeline timeline, int from, int to) {
             this.timeline = timeline;
-            this.fromIndex = fromIndex;
-            this.toIndex = toIndex;
+            this.from = from;
+            this.to = to;
         }
 
-        @Override public void execute() { timeline.moveClip(fromIndex, toIndex); }
-        @Override public void undo() { timeline.moveClip(toIndex, fromIndex); }
-        @NonNull @Override public String getDescription() {
-            return "Reorder clip " + fromIndex + " → " + toIndex;
-        }
+        @Override public void execute() { timeline.moveClip(from, to); }
+        @Override public void undo() { timeline.moveClip(to, from); }
+        @NonNull @Override public String getDescription() { return "Reorder clip " + from + " → " + to; }
     }
 
     /** Replace a clip's source URI while keeping all edits (relink/replace media). */

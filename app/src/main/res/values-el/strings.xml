@@ -965,10 +965,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="faditor_tool_sound">Ήχος</string>
     <string name="faditor_speed_title">Ταχύτητα Αναπαραγωγής</string>
     <string name="faditor_speed_reset">Επαναφορά στο 1x</string>
-    <string name="faditor_volume_title">Ένταση</string>
-    <string name="faditor_volume_warning">Πάνω από 100%% μπορεί να υποβαθμίσει την ποιότητα ήχου</string>
-    <string name="faditor_volume_mute">Σίγαση Ήχου</string>
-    <string name="faditor_volume_unmute">Αναίρεση Σίγασης Ήχου</string>
     <string name="faditor_tool_volume">Ένταση</string>
     <string name="faditor_tool_rotate">Περιστροφή</string>
     <string name="faditor_tool_flip">Αναστροφή</string>

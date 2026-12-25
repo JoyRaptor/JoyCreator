@@ -837,10 +837,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="faditor_undo">Wrusta</string>
     <string name="faditor_version_info">Studio · لومړی پړاو · غوڅول + صادرول</string>
     <string name="faditor_video_count">%1$d video(s)</string>
-    <string name="faditor_volume_mute">Khamosh Ghag</string>
-    <string name="faditor_volume_title">Aawaz</string>
-    <string name="faditor_volume_unmute">Unmute Ghag</string>
-    <string name="faditor_volume_warning">Above 100%% may degrade audio quality</string>
     <string name="faditor_your_recordings">Your Recordings</string>
     <string name="fadrec_audio_source_choose">Da ghag manba intikhab ka</string>
     <string name="fadrec_audio_source_internal">Da Device Ghag (Dakhili)</string>

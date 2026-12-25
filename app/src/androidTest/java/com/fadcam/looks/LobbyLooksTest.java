@@ -408,11 +408,30 @@ public class LobbyLooksTest {
             Look.sleep(500);
         }
         Look.sleep(1500);
+        // A phone may not take the built pen: the system's own stylus, then a finger, draw the same lines. Said which.
+        for (String source : new String[]{"stylus", "touchscreen"}) {
+            Bitmap now = Look.ins().getUiAutomation().takeScreenshot();
+            if (differing(now, before, x0, y - step, x1, y + 4 * step) >= 20) break;
+            look.info(what + ": nothing yet, trying input " + source);
+            for (int i = 0; i < 3; i++) {
+                shell("input " + source + " swipe " + x0 + " " + (y + i * step) + " " + x1 + " " + (y + i * step + step) + " 500");
+                Look.sleep(500);
+            }
+            Look.sleep(1500);
+        }
         look.shot("after-" + what.replace(' ', '-'));
         look.tree("after-" + what.replace(' ', '-'));
         Bitmap after = Look.ins().getUiAutomation().takeScreenshot();
         if (differing(after, before, x0, y - step, x1, y + 4 * step) < 20) {
             throw new AssertionError(what + " did not show (is the tool in hand a brush?)");
+        }
+    }
+
+    private static void shell(String command) throws Exception {
+        try (ParcelFileDescriptor out = Look.ins().getUiAutomation().executeShellCommand(command);
+             FileInputStream in = new FileInputStream(out.getFileDescriptor())) {
+            byte[] b = new byte[512];
+            while (in.read(b) > 0) { /* wait for the command to finish */ }
         }
     }
 

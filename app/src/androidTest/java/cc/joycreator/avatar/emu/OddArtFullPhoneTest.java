@@ -179,7 +179,7 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
         try {
             check(dir.setWritable(false, false), "the project's folder cannot be written");
             ui(() -> { ((EditText) get(a, "nameField")).setText("TEST named on a full phone"); return null; });
-            check(Emu.find("This sheet could not be saved just now", 8000) != null, "a save by itself that does not work is said");
+            check(told(a, "This sheet could not be saved just now", 12_000), "a save by itself that does not work is said");
             shot("4-not-saved");
         } finally {
             dir.setWritable(true, false);
@@ -241,14 +241,26 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
 
     /** The folder's own last room: the phone keeps some for its media writer when an app has none left. */
     private void fillFolder() {
-        Emu.shell("dd if=/dev/zero of=/sdcard/TEST_fill.bin bs=1048576");
-        Emu.shell("dd if=/dev/zero of=/sdcard/TEST_fill2.bin bs=4096");
-        log.append("INFO  the folder's reserve: ").append(Emu.shell("ls -l /sdcard/TEST_fill.bin /sdcard/TEST_fill2.bin")).append(Emu.shell("df -k /data"));
+        String[] df = Emu.shell("df -k /data").trim().split("\\s+");       // (… all, used, free, share, where)
+        int n = df.length;
+        long kept = Long.parseLong(df[n - 5]) - Long.parseLong(df[n - 4]) - Long.parseLong(df[n - 3]), mb = Math.max(0, kept / 1024 - 6);
+        if (mb > 0) Emu.shell("dd if=/dev/zero of=/sdcard/TEST_fill.bin bs=1048576 count=" + mb);
+        log.append("INFO  the phone kept ").append(kept / 1024).append(" MB to itself, ").append(mb).append(" of them filled\n");
+    }
+
+    /** Whether the room says so, on a banner over it. */
+    private static boolean told(android.app.Activity a, String words, long ms) {
+        return until(ms, () -> {
+            try {
+                return ui(() -> find(a.getWindow().getDecorView(), v -> v instanceof android.widget.TextView && v.isShown() && ((android.widget.TextView) v).getText().toString().startsWith(words))) != null;
+            } catch (Exception e) {
+                return false;
+            }
+        });
     }
 
     private void folderRoomAgain() {
         Emu.shell("rm -f /sdcard/TEST_fill.bin");
-        Emu.shell("rm -f /sdcard/TEST_fill2.bin");
     }
 
     private void roomAgain() {
@@ -276,11 +288,11 @@ public class OddArtFullPhoneTest extends ImpatientChecks {
                 log.append("INFO  ").append(app.getExternalFilesDir(null).getUsableSpace() / 1024).append(" KB left\n");
                 ui(() -> ((RoomEdit) get(a, "edit")).apply("a change", x -> {
                     hold(x.json, "armL", LIME, 60);
-                    byte[] noise = new byte[3 << 20];                             // (more than the room that is left)
+                    byte[] noise = new byte[9 << 20];                             // (more than the room that is left)
                     new java.util.Random(3).nextBytes(noise);
                     x.json.getJSONObject("pictures").put("iTESTnoise", "data:image/png;base64," + android.util.Base64.encodeToString(noise, android.util.Base64.NO_WRAP));
                 }));
-                check(Emu.find("\u201c" + word + "\u201d could not be saved", 30_000) != null, "on a full phone the room says it could not save");
+                check(told(a, "\u201c" + word + "\u201d could not be saved", 40_000), "on a full phone the room says it could not save");
                 shot("5-full");
                 check(Boolean.TRUE.equals(get(a, "unsaved")) && Emu.resumed() == a, "the change stays on the stage, and the room goes on");
                 CharacterDoc[] file = {null};

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The QR and barcode scanner (FREE-1): the camera, a frame to hold the code in, and what it says. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF000000">
+
+    <androidx.camera.view.PreviewView
+        android:id="@+id/qr_preview"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <cc.joycreator.scan.ScanFrame
+        android:id="@+id/qr_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/qr_edges"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp">
+
+            <TextView
+                android:id="@+id/qr_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/player_round"
+                android:fontFamily="@font/materialicons"
+                android:gravity="center"
+                android:text="close"
+                android:textColor="@color/s_ink"
+                android:textSize="20sp" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:fontFamily="@font/joy_body"
+                android:maxLines="1"
+                android:text="@string/mini_app_qr_scanner_title"
+                android:textColor="@color/s_ink"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/qr_tools"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="28dp">
+
+            <TextView
+                android:id="@+id/qr_hint_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/qr_scanner_hint"
+                android:textColor="@color/s_ink"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/joy_body"
+                android:gravity="center"
+                android:text="@string/qr_info_banner_text"
+                android:textColor="@color/s_ink_dim"
+                android:textSize="12.5sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/qr_gallery"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:layout_marginEnd="28dp"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="photo_library"
+                    android:textColor="@color/s_ink"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:id="@+id/qr_torch"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:fontFamily="@font/materialicons"
+                    android:gravity="center"
+                    android:text="flashlight_off"
+                    android:textColor="@color/s_ink"
+                    android:textSize="24sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- What it says: clickable, so that a tap beside a button does not go through to the camera's. -->
+    <LinearLayout
+        android:id="@+id/qr_result_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:clickable="true"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="18dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/qr_result_format"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/joy_mono"
+            android:textColor="@color/s_ink_dim"
+            android:textSize="11sp" />
+
+        <ScrollView
+            android:id="@+id/qr_result_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:id="@+id/qr_result_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/joy_body"
+                android:textColor="@color/s_ink"
+                android:textIsSelectable="true"
+                android:textSize="17sp" />
+        </ScrollView>
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/qr_result_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" />
+    </LinearLayout>
+</FrameLayout>

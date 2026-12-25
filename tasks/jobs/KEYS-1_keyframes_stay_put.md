@@ -41,8 +41,8 @@ exports a film and compares it with the paused preview at four moments: top row 
   six 0 wrong (run 51669682860); the two exported ones match the paused preview at 16 of 16 moments. It found and fixed: Undo of a removed effect
   layer closed Studio; lanes, lengths, the black tail, groups and riders did not come back exactly; a copy was lost on Redo; a cut could
   land in the wrong clip where clips overlap; what rode a clip deleted in gap mode was left behind.
-- **Cut short** (`StudioCutShortTest`, `cutshort`): a call, a turn or leaving halfway through a drag. "Putting a clip elsewhere" only
-  scrolled there: that one is unproven.
+- **Cut short** (`StudioCutShortTest`, `cutshort`): a call, a turn or leaving halfway through a drag. "Putting a clip elsewhere" was
+  proven with the speed work below.
 - **Export** (`StudioMessyExportTest`, `messyexport`): a film clip at another speed whose own sound is not used (muted, or filmed
   without any) got silence as long as its source. Slowed, the export never ended (error after 5 minutes); sped up, all later film sound was
   late (2 s after a 4 s clip at 2x). `ExportManager.paceSilence` puts the speed on the silence.
@@ -53,3 +53,16 @@ exports a film and compares it with the paused preview at four moments: top row 
 - **At rest:** 45 hidden cards of the transitions bar moved all the time, so Studio never counted as idle (a reader test hung on it). They
   drew nothing: 66 ms of processor in 5 s, now 2. No large battery cost was there.
 - Studio suite 443/0; `twotaps` 51675762375, `reader` 51677741929. Not run on a phone.
+
+## Speed, and a clip carried elsewhere (12-25, landed 4aff74a48a)
+
+- **Speed** (`run-speedmoments.sh` 106/0; `StudioSpeedTest`, `speed`): titles, sound, layers, effects and keys over a clip stay on the moment of
+  footage they were on (`model/SpeedSpan`); what lands on another thing in its lane gets a lane of its own; one Undo for the whole visit to the
+  Speed sheet. A layer follows by its start and keeps its own length.
+- **Exports of sped and slowed clips** (`speedexport` 25/0, `muxer`): pictures at an even pace, no export that stops for good (a writer change in
+  `tools/cloud/media3-fadcam.patch`), and a blend into a short fast clip is the same in preview and film.
+- **A clip carried elsewhere** while a call, a turn, leaving or a kill cuts in (`cutshort` 274/0): dropped or put back, never half.
+- **Preview**: it no longer plays into a surface that is gone.
+- **Messy film** again, all six 0 wrong (runs 51735655497 and 51753707593). A question with Joybot moving on it never lets the screen fall idle, so
+  the test waits five seconds at most now.
+- Not run on a phone. Joybot stops at 4x where the slider goes to 10x. There is no plain "reverse" for a clip, only the ping-pong loop.

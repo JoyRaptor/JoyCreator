@@ -145,6 +145,8 @@ final class WebPageRender {
             v.stopLoading();
             v.destroy();
         }
+        if (workers != null) workers.run();
+        workers = null;
         WebPageFile.Writer w = writer;
         writer = null;
         work.execute(() -> {                                                  // after a strip being written
@@ -214,10 +216,24 @@ final class WebPageRender {
         if (Build.VERSION.SDK_INT >= 26) s.setSafeBrowsingEnabled(false);
     }
 
-    /** Service workers ask through a door of their own; no page script runs, so there are none, and the door is shut too. */
-    private static void closeWorkers() {
+    @Nullable private Runnable workers;
+
+    /**
+     * Service workers ask through a door of their own; no page script runs, so there are none, and the door is shut too. It is
+     * one door for the whole app: {@link #workers} puts it back as it was, and nothing else in the app hangs a client on it.
+     */
+    private void closeWorkers() {
         ServiceWorkerController c = ServiceWorkerController.getInstance();
         ServiceWorkerWebSettings s = c.getServiceWorkerWebSettings();
+        boolean blocked = s.getBlockNetworkLoads(), files = s.getAllowFileAccess(), content = s.getAllowContentAccess();
+        int cache = s.getCacheMode();
+        workers = () -> {
+            c.setServiceWorkerClient(null);
+            s.setBlockNetworkLoads(blocked);
+            s.setAllowFileAccess(files);
+            s.setAllowContentAccess(content);
+            s.setCacheMode(cache);
+        };
         s.setBlockNetworkLoads(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
@@ -237,7 +253,7 @@ final class WebPageRender {
                 if (r.isForMainFrame()) {
                     if (pageGiven || !"GET".equalsIgnoreCase(r.getMethod())) return nothing();
                     pageGiven = true;
-                    return new WebResourceResponse(page.type, page.charset == null ? null : page.charset.name(), 200, "OK",
+                    return new WebResourceResponse(page.type, "utf-8", 200, "OK",
                             WebPageGate.headers(true), new ByteArrayInputStream(page.html));
                 }
                 WebPageGate.Piece p = "GET".equalsIgnoreCase(r.getMethod()) ? gate.piece(r.getUrl().toString()) : null;
@@ -364,8 +380,8 @@ final class WebPageRender {
         if (over || view == null) return;
         int n = WebPageFile.count(height);
         watcher.going(60 + 38 * i / n);
-        if (i == n) {
-            finish(t, height, cut);
+        if (i == n) {                                                        // lost just now, the last strip would be blank: it answers once more
+            ask("ready", still -> { if (still.isEmpty()) fail(Problem.CRASHED); else finish(t, height, cut); });
             return;
         }
         int top = i * WebPageFile.STRIP;

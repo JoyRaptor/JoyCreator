@@ -31,7 +31,12 @@ import com.fadcam.ui.faditor.doc.DocBoxView;
 import com.fadcam.ui.faditor.doc.DocDrawerTabs;
 import com.fadcam.ui.faditor.doc.DocItemDraw;
 import com.fadcam.ui.faditor.doc.DocPages;
+import com.fadcam.ui.faditor.export.ExportService;
+import com.fadcam.ui.faditor.export.ExportSheetParts;
+import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.DocObject;
+import com.fadcam.ui.faditor.model.ExportSettings;
+import com.fadcam.ui.faditor.model.FaditorProject;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.project.ProjectStorage;
 
@@ -60,10 +65,11 @@ import cc.joycreator.web.WebDoor;
 @RunWith(AndroidJUnit4.class)
 public class WebPageFilmTest {
 
-    private static final String TAG = "AvatarEmu", PROJECT = "TEST-webfilm", QUOTE = "The sea keeps no footprints.";
+    private static final String TAG = "AvatarEmu", QUOTE = "The sea keeps no footprints.";
 
     private final Instrumentation in = InstrumentationRegistry.getInstrumentation();
     private final AtomicInteger asked = new AtomicInteger();
+    private final FaditorProject project = new FaditorProject("TEST webfilm");
     private Context app;
     private ServerSocket server;
     private File dir;
@@ -71,7 +77,7 @@ public class WebPageFilmTest {
 
     @Before public void open() throws Exception {
         app = in.getTargetContext();
-        dir = new ProjectStorage(app).projectDir(PROJECT);
+        dir = new ProjectStorage(app).projectDir(project.getId());
         wipe(dir);
         dir.mkdirs();
         server = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
@@ -171,7 +177,7 @@ public class WebPageFilmTest {
     }
 
     private void start() {
-        screen = in.startActivitySync(WebPageActivity.intent(app, PROJECT).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        screen = in.startActivitySync(WebPageActivity.intent(app, project.getId()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     /** A finger on the quote. */
@@ -204,7 +210,7 @@ public class WebPageFilmTest {
         start();
         in.removeMonitor(m);
         if (pictures) shot("1_link");
-        link("127.0.0.1:" + server.getLocalPort() + "/sea");
+        link("http://127.0.0.1:" + server.getLocalPort() + "/sea");   // (without http it is asked for protected, which this server cannot)
         press(R.string.web_page_save);
         WebPageView v = wait(WebPageView.class, null);
         if (pictures) shot("2_page");
@@ -322,6 +328,111 @@ public class WebPageFilmTest {
         assertTrue("its highlight is taken off", !d.hasKeys(DocObject.MARK));
         assertTrue("the glide stays", d.hasKeys(DocObject.PROGRESS));
         assertEquals("no yellow left", 0, yellow(export(e, d, 4000, w, h)));
+    }
+
+    private String shell(String c) throws Exception {
+        try (java.io.InputStream i = new android.os.ParcelFileDescriptor.AutoCloseInputStream(in.getUiAutomation().executeShellCommand(c))) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            for (int b; (b = i.read()) >= 0; ) o.write(b);
+            return o.toString("UTF-8");
+        }
+    }
+
+    private boolean online() { return app.getSystemService(android.net.ConnectivityManager.class).getActiveNetwork() != null; }
+
+    private void network(boolean on) throws Exception {
+        shell("cmd connectivity airplane-mode " + (on ? "disable" : "enable"));
+        shell("svc wifi " + (on ? "enable" : "disable"));
+        shell("svc data " + (on ? "enable" : "disable"));
+        for (int i = 0; i < 100 && online() != on; i++) SystemClock.sleep(200);
+    }
+
+    /**
+     * The whole way with the network off: a page saved through the screen, the phone offline, the project opened from its file
+     * and exported by the app's own export; the film shows the page glide to the marked sentence, as the preview does.
+     */
+    @Test public void theExportNeedsNoNetwork() throws Exception {
+        DocObject d = throughTheScreen(false);
+        in.runOnMainSync(screen::finish);
+        screen = null;
+        server.close();
+        WebDoor.standInPort = -1;
+        DocPages pages = new DocPages(app, true);
+        DocPage p = pages.load(d);
+        WebPageFile f = ((WebPageStrips) p.strips).file;
+        WebPageGlide.to(d, p.layout, f, quote(f), 2000);
+        File film = new File(app.getCacheDir(), "TEST_webfilm.mp4");
+        com.fadcam.ui.faditor.motion.emu.MotionFootageTransitionTest.film(film, 640, 360, 120);
+        Clip c = new Clip(android.net.Uri.fromFile(film), 4000);
+        c.setOutPointMs(4000);
+        project.getTimeline().addClip(c);
+        project.setCanvasPreset("9_16");
+        project.getExportSettings().setResolution(ExportSettings.Resolution.SD_480P);
+        TextOverlayItem item = new TextOverlayItem("", 0xFFFFFFFF, .5f, .5f, .8f, 0f);
+        item.setDocObject(d);
+        item.placeTimeRange(0, 4000);
+        project.getTimeline().addTextOverlay(item);
+        ProjectStorage storage = new ProjectStorage(app);
+        assertTrue(storage.save(project));
+        String[] at = new String[2];
+        java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(1);
+        android.content.BroadcastReceiver ears = ExportSheetParts.receiver(new ExportSheetParts.Events() {
+            @Override public void onStarted() { }
+            @Override public void onProgress(float v, int i, int n, long bytes, long eta, String phase) { }
+            @Override public void onFinalizing() { }
+            @Override public void onCompletedNotes(String notes) { Log.i(TAG, "export notes " + notes); }
+            @Override public void onCompleted(String output, boolean audioOnly, boolean copyFailed) { at[0] = output; done.countDown(); }
+            @Override public void onError(String message, String kind) { at[1] = message; done.countDown(); }
+            @Override public void onCancelled() { at[1] = "cancelled"; done.countDown(); }
+        });
+        network(false);
+        try {
+            assertFalse("the phone is offline", online());
+            FaditorProject again = storage.load(project.getId());
+            assertNotNull("the project opens", again);
+            File snap = new File(app.getFilesDir(), "faditor/export_snapshot_" + java.util.UUID.randomUUID() + ".json");
+            snap.getParentFile().mkdirs();
+            try (FileOutputStream o = new FileOutputStream(snap)) { o.write(storage.toJson(again).getBytes(StandardCharsets.UTF_8)); }
+            in.runOnMainSync(() -> ExportSheetParts.listen(app, ears));
+            app.startForegroundService(new Intent(app, ExportService.class).setAction(ExportService.ACTION_START_EXPORT)
+                    .putExtra(ExportService.EXTRA_PROJECT_SNAPSHOT_PATH, snap.getAbsolutePath()).putExtra(ExportService.EXTRA_AUDIO_ONLY, false)
+                    .putExtra(ExportService.EXTRA_OUTPUT_FILE_NAME, "TEST webfilm"));
+            assertTrue("the export ends", done.await(420, java.util.concurrent.TimeUnit.SECONDS));
+            assertFalse("still offline", online());
+        } finally {
+            network(true);
+        }
+        assertNotNull("a film: " + at[1], at[0]);
+        SystemClock.sleep(2500);
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(cc.joycreator.avatar.emu.ExportedFiles.copy(app, at[0], "webfilm.mp4").getAbsolutePath());
+            long[] times = {500, 1500, 3500};
+            Bitmap[] made = new Bitmap[3], want = new Bitmap[3];
+            for (int i = 0; i < 3; i++) {
+                made[i] = r.getFrameAtTime(times[i] * 1000, android.media.MediaMetadataRetriever.OPTION_CLOSEST).copy(Bitmap.Config.ARGB_8888, true);
+                picture("film_" + times[i], made[i]);
+                int w = made[i].getWidth(), h = made[i].getHeight(), high = Math.round(h * .8f), wide = Math.round(high * d.at(DocObject.ASPECT, 0));
+                want[i] = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                assertTrue(DocItemDraw.drawOnFrame(new Canvas(want[i]), p, d, null, null, 0, times[i], w / 2f, h / 2f, high, 0f, 1f));
+                int bw = Math.min(w, wide) - 20, bh = high - 20;              // inside the page's own box
+                want[i] = Bitmap.createBitmap(want[i], (w - bw) / 2, (h - bh) / 2, bw, bh);
+                made[i] = Bitmap.createBitmap(made[i], (w - bw) / 2, (h - bh) / 2, bw, bh);
+                picture("film_wanted_" + times[i], want[i]);
+            }
+            for (int i = 0; i < 3; i++) {
+                double own = far(made[i], want[i]);
+                for (int k = 0; k < 3; k++) {
+                    double other = far(made[i], want[k]);
+                    Log.i(TAG, "film at " + times[i] + " to the page at " + times[k] + ": " + other);
+                    if (k != i) assertTrue("the film at " + times[i] + " shows its own moment: " + own + " to " + other, own < other * .8);
+                }
+            }
+            assertTrue("the marker is in the film: " + yellow(made[2]), yellow(made[2]) > yellow(want[2]) / 2 && yellow(want[2]) > 200);
+        } finally {
+            r.release();
+            cc.joycreator.avatar.emu.ExportedFiles.away(app, at[0]);
+        }
     }
 
     /** A page whose file is gone or broken says so on the preview, and the export goes on without it. */

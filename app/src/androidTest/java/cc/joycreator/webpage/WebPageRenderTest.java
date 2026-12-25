@@ -142,17 +142,25 @@ public class WebPageRenderTest {
 
     /** "saved", or why not. {@code midway} runs on the main thread once the page is being laid out. */
     private String save(String link, File to, Runnable midway) throws Exception {
+        String s = saveFor(link, to, midway, 150);
+        assertFalse("an answer in time", s.equals("nothing said"));
+        return s;
+    }
+
+    private WebPageRender render;
+
+    private String saveFor(String link, File to, Runnable midway, int seconds) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         String[] said = {"nothing said"};
-        onMain(() -> new WebPageRender(stage, stage.stage, SafeFetches.forPhone(app)::get, to, new WebPageRender.Watcher() {
+        onMain(() -> (render = new WebPageRender(stage, stage.stage, SafeFetches.forPhone(app)::get, to, new WebPageRender.Watcher() {
             boolean ran;
             @Override public void going(int percent) {
                 if (percent >= 35 && !ran) { ran = true; if (midway != null) midway.run(); }
             }
             @Override public void saved(File f) { said[0] = "saved"; done.countDown(); }
             @Override public void failed(WebPageGate.Problem why) { said[0] = why.name(); done.countDown(); }
-        }).start(link));
-        assertTrue("an answer in time", done.await(150, TimeUnit.SECONDS));
+        })).start(link));
+        done.await(seconds, TimeUnit.SECONDS);
         return said[0];
     }
 
@@ -165,7 +173,7 @@ public class WebPageRenderTest {
     }
 
     /** Every way a page can reach out, each at the other server (and some through a redirect of its own site). */
-    private String traps() {
+    private String traps(String only) {
         String w = world.at(""), s = site.at("");
         site.answers.put("/moved", new Object[]{"302 Found\r\nLocation: " + w + "/moved", "text/plain", new byte[0]});
         site.put("/ok.png", "image/png", png(0xFF2266CC));
@@ -193,16 +201,18 @@ public class WebPageRenderTest {
                 + "<video poster='" + w + "/poster.png' src='" + w + "/film.mp4' autoplay muted preload=auto></video><audio src='" + w + "/sound.mp3' autoplay preload=auto></audio>"
                 + "<iframe src='" + w + "/frame'></iframe><iframe srcdoc=\"<img src='" + w + "/srcdoc.png'>\"></iframe><object data='" + w + "/object'></object><embed src='" + w + "/embed'>"
                 + "<input type=image src='" + w + "/input.png'><a href='http://qxqz-anchor.example.com/' ping='" + w + "/ping'>A link to another place</a>"
-                + "<p style='background:url(" + w + "/inlinestyle.png)'>" + QUOTE + " It was written by nobody in particular, on a day with much wind.</p></body></html>";
+                + "<p style='background:url(" + w + "/inlinestyle.png)'>" + QUOTE + " It was written by nobody in particular, on a day with much wind.</p><p>" + only + "</p></body></html>";
     }
 
     private void savesWithoutReachingOut(String what, String type, Charset letters) throws Exception {
         clearCookies();                                                      // another test's: a cookie knows no port
         CookieManager.getInstance().setCookie(site.at("/"), "mine=1");
-        site.put("/page", type, traps().getBytes(letters));
+        // An address and words that only the hidden view is ever given: found anywhere, they came from it.
+        String only = "only" + java.util.UUID.randomUUID().toString().replace("-", "");
+        site.put("/" + only, type, traps("Words " + only).getBytes(letters));
         File to = new File(dir, "trap.joypage");
         String names = askedNames();
-        assertEquals("saved", save(site.at("/page"), to, null));
+        assertEquals("saved", save(site.at("/" + only), to, null));
         Thread.sleep(2500);                                                  // the refresh and anything slow
         assertEquals(what + ": nothing may reach the other server: " + world.paths(), 0, world.connected.get());
         assertEquals(what + ": names looked up", names, askedNames());
@@ -216,7 +226,7 @@ public class WebPageRenderTest {
             }
         }
         assertEquals("the app's own cookies are as they were", "mine=1", CookieManager.getInstance().getCookie(site.at("/")));
-        assertEquals("nothing of the page is left where WebViews keep things", "[]", holding("nobody in particular").toString());
+        assertEquals("neither the page nor its address is anywhere in the app's folders but in the saved page", "[]", holding(only).toString());
         {
             WebPageFile f = new WebPageFile(to);
             assertEquals("no script ran", "Trap page", f.title);
@@ -234,19 +244,22 @@ public class WebPageRenderTest {
         assertTrue(gone.await(10, TimeUnit.SECONDS));
     }
 
-    /** The files of the app's WebViews (their data and their cache) that hold {@code words}. */
+    /** Every file of the app (WebViews' data and cache, logs, all) that holds {@code words}, in narrow or wide letters, in it or in its name. */
     private List<String> holding(String words) throws Exception {
         List<String> out = new ArrayList<>();
-        look(new File(app.getApplicationInfo().dataDir, "app_webview"), words, out);
-        look(new File(app.getCacheDir(), "WebView"), words, out);
-        look(new File(app.getCacheDir(), "org.chromium.android_webview"), words, out);
+        look(new File(app.getApplicationInfo().dataDir), words, out);
+        if (app.getExternalFilesDir(null) != null) look(app.getExternalFilesDir(null).getParentFile(), words, out);
         return out;
     }
 
-    private static void look(File f, String words, List<String> out) throws Exception {
+    private void look(File f, String words, List<String> out) throws Exception {
+        if (f.equals(dir) || java.nio.file.Files.isSymbolicLink(f.toPath())) return;                 // the saved page's own folder
+        if (f.getName().contains(words)) out.add(f.getPath());
         File[] all = f.listFiles();
         if (all != null) { for (File k : all) look(k, words, out); return; }
-        if (f.isFile() && f.length() < 20_000_000 && new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.ISO_8859_1).contains(words)) out.add(f.getPath());
+        if (!f.isFile() || !f.canRead() || f.length() > 40_000_000) return;
+        String s = new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.ISO_8859_1);
+        if (s.contains(words) || s.contains(new String(words.getBytes(StandardCharsets.UTF_16LE), StandardCharsets.ISO_8859_1))) out.add(f.getPath());
     }
 
     /**
@@ -259,7 +272,8 @@ public class WebPageRenderTest {
 
     /** The traps are real: an ordinary WebView walks into them. */
     @Test public void anOrdinaryWebViewReachesTheOtherServer() throws Exception {
-        site.put("/page", "text/html; charset=utf-8", traps());
+        String only = "control" + java.util.UUID.randomUUID().toString().replace("-", "");
+        site.put("/" + only, "text/html; charset=utf-8", traps("Words " + only));
         String names = askedNames();
         WebView[] v = new WebView[1];
         onMain(() -> {
@@ -267,11 +281,14 @@ public class WebPageRenderTest {
             if (Build.VERSION.SDK_INT >= 26) assertTrue("Safe Browsing is off in the hidden view alone", v[0].getSettings().getSafeBrowsingEnabled());
             v[0].getSettings().setJavaScriptEnabled(true);
             stage.stage.addView(v[0], 1080, 1500);
-            v[0].loadUrl(site.at("/page"));
+            v[0].loadUrl(site.at("/" + only));
         });
         Thread.sleep(6000);
-        onMain(v[0]::destroy);
-        Log.i(TAG, "an ordinary WebView leaves the page in " + holding("nobody in particular"));
+        onMain(() -> { v[0].clearCache(false); v[0].destroy(); });           // (only the memory's: the files stay)
+        List<String> left = holding(only);
+        Log.i(TAG, "an ordinary WebView leaves the page in " + left);
+        assertFalse("the search does find a page that is left behind", left.isEmpty());
+        clearCookies();
         Log.i(TAG, "ordinary WebView: " + world.connected.get() + " connections, " + world.paths());
         Log.i(TAG, "names seen before [" + names + "] after [" + askedNames() + "] (the same: this phone cannot show them)");
         assertTrue("connections: " + world.connected.get(), world.connected.get() > 10);
@@ -403,6 +420,86 @@ public class WebPageRenderTest {
         Thread.sleep(500);
         assertEquals("nothing left behind", 0, dir.list().length);
         assertEquals("and the next one works", "saved", save(site.at("/article"), to, null));
+    }
+
+    // ---- the app's other WebViews
+
+    private static final String MINE = "<!DOCTYPE html><title>mine</title><p>mine</p><script>"
+            + "async function put(){localStorage.a='kept';document.cookie='c=kept; max-age=9999';await navigator.serviceWorker.register('/sw.js');"
+            + "await navigator.serviceWorker.ready;var c=await caches.open('k');await c.put('/kept',new Response('kept'));await fetch('/cached.txt');return 'ok'}"
+            + "async function get(){var m=await caches.match('/kept'),r=await navigator.serviceWorker.getRegistration(),n=await fetch('/through'),h=await fetch('/cached.txt');"
+            + "return [localStorage.a,document.cookie.includes('c=kept'),m?await m.text():'none',!!(r&&r.active),await n.text(),await h.text()].join('|')}"
+            + "async function go(f){try{window.out=await f()}catch(e){window.out='failed '+e}}</script>";
+
+    /** An ordinary WebView of the app at its own page; what {@code f} came to. */
+    private String mine(String f) throws Exception {
+        WebView[] v = new WebView[1];
+        onMain(() -> {
+            v[0] = new WebView(stage);
+            v[0].getSettings().setJavaScriptEnabled(true);
+            v[0].getSettings().setDomStorageEnabled(true);
+            v[0].setWebViewClient(new android.webkit.WebViewClient());
+            stage.stage.addView(v[0], 400, 400);
+            v[0].loadUrl(site.at("/mine"));
+        });
+        try {
+            Thread.sleep(1500);
+            onMain(() -> v[0].evaluateJavascript("go(" + f + ")", null));
+            for (int i = 0; i < 100; i++) {
+                java.util.concurrent.LinkedBlockingQueue<String> said = new java.util.concurrent.LinkedBlockingQueue<>();
+                onMain(() -> v[0].evaluateJavascript("window.out||''", said::add));
+                String s = said.poll(10, TimeUnit.SECONDS);
+                if (s != null && s.length() > 2) return s.substring(1, s.length() - 1);
+                Thread.sleep(200);
+            }
+            return "nothing said";
+        } finally {
+            onMain(() -> { stage.stage.removeView(v[0]); v[0].destroy(); });
+        }
+    }
+
+    private static String door() {
+        String[] s = new String[1];
+        onMain(() -> {
+            android.webkit.ServiceWorkerWebSettings w = android.webkit.ServiceWorkerController.getInstance().getServiceWorkerWebSettings();
+            s[0] = w.getBlockNetworkLoads() + " " + w.getAllowFileAccess() + " " + w.getAllowContentAccess() + " " + w.getCacheMode();
+        });
+        return s[0];
+    }
+
+    /** What the app's other WebViews hold is the same after a page is saved, refused, stopped half way or crashed. */
+    @Test public void theAppsOtherWebViewsKeepWhatTheyHave() throws Exception {
+        clearCookies();
+        site.put("/mine", "text/html; charset=utf-8", MINE);
+        site.put("/sw.js", "text/javascript", "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(clients.claim()));"
+                + "self.addEventListener('fetch',e=>{if(e.request.url.includes('/through'))e.respondWith(fetch(e.request).then(r=>r.text()).then(t=>new Response(t+' by the worker')))})");
+        site.answers.put("/cached.txt", new Object[]{"200 OK\r\nCache-Control: max-age=9999", "text/plain", "cached".getBytes(StandardCharsets.US_ASCII)});
+        site.answers.put("/through", new Object[]{"200 OK\r\nCache-Control: no-store", "text/plain", "through".getBytes(StandardCharsets.US_ASCII)});
+        site.put("/article", "text/html; charset=utf-8", article(90));
+        site.put("/login", "text/html", "<title>Hello</title><form>Name <input> Password <input type=password></form>");
+        String door = door();
+        assertEquals("ok", mine("put"));
+        String all = "kept|true|kept|true|through by the worker|cached";
+        assertEquals("before", all, mine("get"));
+        int asked = Collections.frequency(site.paths(), "/cached.txt");
+        File to = new File(dir, "others.joypage");
+        for (String how : new String[]{"saved", "SIGN_IN", "stopped", "CRASHED"}) {
+            if (how.equals("CRASHED") && Build.VERSION.SDK_INT < 29) continue;
+            Runnable midway = () -> assertFalse("the door is shut meanwhile", door.equals(doorNow()));
+            if (how.equals("stopped")) midway = () -> render.stop();
+            if (how.equals("CRASHED")) midway = () -> ((WebView) stage.stage.getChildAt(0)).getWebViewRenderProcess().terminate();
+            if (how.equals("stopped")) assertEquals("nothing said", saveFor(site.at("/article"), to, midway, 8));
+            else assertEquals(how, save(site.at(how.equals("SIGN_IN") ? "/login" : "/article"), to, midway));
+            assertEquals("the service workers' door is as it was, " + how, door, door());
+            assertEquals("all is as it was, " + how, all, mine("get"));
+            assertEquals("and the cached file still comes from the cache, " + how, asked, Collections.frequency(site.paths(), "/cached.txt"));
+        }
+        clearCookies();
+    }
+
+    private static String doorNow() {
+        android.webkit.ServiceWorkerWebSettings w = android.webkit.ServiceWorkerController.getInstance().getServiceWorkerWebSettings();
+        return w.getBlockNetworkLoads() + " " + w.getAllowFileAccess() + " " + w.getAllowContentAccess() + " " + w.getCacheMode();
     }
 
     private void picture(String name, Bitmap b) throws Exception {

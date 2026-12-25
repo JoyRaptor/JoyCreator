@@ -46,4 +46,6 @@
     <string name="web_page_no_headings">This page has no headings. Choose a sentence on the Document tab instead.</string>
     <string name="web_page_undo_glide">Glide to sentence</string>
     <string name="web_page_undo_mark_off">Remove highlight</string>
+    <!-- after "Keyframe 2 of 3, " when the timeline is read out -->
+    <string name="web_page_key_mark">highlight</string>
 </resources>

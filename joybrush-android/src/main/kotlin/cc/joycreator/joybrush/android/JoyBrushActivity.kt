@@ -1107,6 +1107,13 @@ open class JoyBrushActivity : Activity() {
             .apply { onMoved = { post { boardController?.refreshTransform() } } }
         overPage.addView(boardOverlay, FrameLayout.LayoutParams(MATCH, MATCH))
         boardController = BoardRuntimeController(this, boardOverlay, object : BoardRuntimeController.Host {
+            override fun passToPage(event: android.view.MotionEvent): Boolean {
+                val from = IntArray(2).also { boardOverlay.getLocationOnScreen(it) }
+                val to = IntArray(2).also { canvas.getLocationOnScreen(it) }
+                val at = android.view.MotionEvent.obtain(event)
+                at.offsetLocation((from[0] - to[0]).toFloat(), (from[1] - to[1]).toFloat())
+                return canvas.dispatchTouchEvent(at).also { at.recycle() }
+            }
             override fun ensureDocument(ready: (cc.joycreator.joybrush.core.doc.JbDocument) -> Unit) = canvas.ensureBoardDocument(ready)
             override fun edit(change: (cc.joycreator.joybrush.core.doc.JbDocument) -> cc.joycreator.joybrush.core.doc.RegionChange) = canvas.editBoards(change)
             override fun selectFrame(boardId: String, frameId: String) = canvas.selectBoardFrame(boardId, frameId)

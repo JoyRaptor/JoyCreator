@@ -842,14 +842,8 @@ public class FxPreviewTextureView extends TextureView
 
         /**
          * Resolve an object's stack at {@code editorMs} into the fused pass and its uniforms,
-         * with the composite EXTRAS off — the PiP shape, unchanged.
-         *
-         * <p>A PiP's key is deliberately not packed here. The ACTIVE keyed PiP owns its own live
-         * tier ({@code ChromaKeyTextureView}) and {@code fxPipFor} returns null for it, so keying
-         * it here as well would key it twice; a keyed PiP in a LOWER tier is unkeyed in this
-         * preview today, and turning that on is a separate change that would need its own device
-         * proof. See {@link #ofImage} for the overlay-image path, where the key is the whole
-         * point.</p>
+         * the PiP shape. The composite extras come in only for a clip with a live chroma key (12-25): its
+         * key, mask, effects and blend are then drawn together, in the film's order.
          */
         @NonNull
         public static Pip of(float cx, float cy, float halfW, float halfH, float rot, float alpha,
@@ -860,7 +854,7 @@ public class FxPreviewTextureView extends TextureView
                              int liveSlot) {
             return build(cx, cy, halfW, halfH, rot, alpha, stack, editorMs, spec, blendMode,
                     frameW, frameH, clipId, still, liveSlot,
-                    /* extras= */ false, /* revealFrac= */ 1f);
+                    /* extras= */ com.fadcam.ui.faditor.model.ChromaKey.isActive(spec), /* revealFrac= */ 1f);
         }
 
         /**
@@ -912,7 +906,7 @@ public class FxPreviewTextureView extends TextureView
                                   int frameW, int frameH, @NonNull String itemId,
                                   @Nullable android.graphics.Bitmap still, float revealFrac,
                                   @Nullable float[] cornerPin8) {
-            float[][] pin = pinUniforms(cornerPin8, halfW < 0f, halfH < 0f);
+            float[][] pin = pinUniforms(cornerPin8);
             if (pin == null) {
                 return build(cx, cy, halfW, halfH, rot, alpha, stack, editorMs, spec, blendMode,
                         frameW, frameH, itemId, still, /* liveSlot= */ 0,
@@ -951,30 +945,19 @@ public class FxPreviewTextureView extends TextureView
          *         the Canvas paths — an item drawn flat for a frame is recoverable, an item drawn
          *         through garbage is not.
          *
-         * <p><b>Composition order is mirror OUTSIDE pin</b> — {@code (M . H)^-1} — the order the
-         * export draws ({@code ImageOverlayDraw} concats the mirror first and the pin second)
-         * and the order {@code CornerPinImageView} assembles. The fragment coordinate the
-         * shader feeds in already wears the mirror (it divides by the SIGNED half-extent), so
-         * the inverse must unmirror first and unpin second; inverting the pin alone reads the
-         * mirrored coordinate as an unmirrored one and shoves the picture sideways exactly
-         * like the Canvas path did before it was fixed (JoyRaptor 2026-09-07). A flat pin still
-         * returns null — the signed box alone draws a flat mirror with no matrix at all.
+         * <p><b>The mirror is not in here.</b> The export draws mirror outside pin, {@code M . H}
+         * ({@code ImageOverlayDraw}, {@code SpriteOverlayView}, {@code CornerPinImageView}). The fragment
+         * coordinate already wears {@code M}: it was divided by the SIGNED half-extent. So the pin alone is
+         * left to undo. Undoing the mirror here as well took it off again, and a mirrored, bent picture or
+         * sprite showed unmirrored with its bend on the wrong side (12-25).</p>
          */
         @Nullable
-        private static float[][] pinUniforms(@Nullable float[] cornerPin8,
-                                             boolean mirrorX, boolean mirrorY) {
+        private static float[][] pinUniforms(@Nullable float[] cornerPin8) {
             if (com.fadcam.ui.faditor.model.CornerPin.isFlat(cornerPin8)) return null;
             android.graphics.Matrix h = new android.graphics.Matrix();
             if (!com.fadcam.ui.faditor.model.CornerPin.buildMatrix(
                     h, 0f, 0f, 1f, 1f, cornerPin8)) {
                 return null;
-            }
-            if (mirrorX || mirrorY) {
-                android.graphics.Matrix total = new android.graphics.Matrix();
-                total.setScale(mirrorX ? -1f : 1f, mirrorY ? -1f : 1f, 0.5f, 0.5f);
-                // preConcat multiplies on the source side: total = mirror . pin.
-                total.preConcat(h);
-                h = total;
             }
             android.graphics.Matrix inv = new android.graphics.Matrix();
             if (!h.invert(inv)) return null;

@@ -38507,7 +38507,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     com.fadcam.ui.faditor.model.LayerSplit.cut(left, cut, total, java.util.UUID.randomUUID().toString());
             if (right == null) return true;
             final com.fadcam.ui.faditor.model.LayerSplit.TextState half = com.fadcam.ui.faditor.model.LayerSplit.whole(left);
-            timeline.addTextOverlay(right);
+            timeline.addSecondHalf(right);
             timeline.carryLinks(left.getId(), right.getId());
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_split_text),
                     () -> {
@@ -60429,7 +60429,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         right.setLoopBeforeMs(0);
         com.fadcam.ui.faditor.model.ClipKeys.piece(partner, left);
         com.fadcam.ui.faditor.model.ClipKeys.piece(partner, right);
-        right.setOverlayStartMs(partner.getOverlayStartMs() + left.getEffectiveDurationMs());
+        right.setOverlayStartMs(partner.getOverlayStartMs() + left.getTrimmedDurationMs());   // a layer plays its struck-out words too
 
         // Apply the overlay split + re-link now (master halves already on the timeline).
         timeline.removeOverlayClip(partner);

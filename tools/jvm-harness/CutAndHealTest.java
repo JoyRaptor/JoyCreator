@@ -1,5 +1,6 @@
 import com.fadcam.ui.faditor.model.AudioClip;
 import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.LayerSplit;
 import com.fadcam.ui.faditor.model.SpaceLink;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -250,6 +251,14 @@ public class CutAndHealTest {
         t.addTextOverlay(follower2);
         t.resolveSpaceLinks();
         check("the new leader is found", follower2.getSpaceLink().parentRef == leader2, true);
+
+        TextOverlayItem over = title(t, "over", 4000);          // on A, 5 s long; it runs on into B
+        over.setTimeRange(4000, 9000);
+        TextOverlayItem rest = LayerSplit.cut(over, 7000, 10_000, "rest");
+        t.addSecondHalf(rest);
+        check("the second half of a title belongs to the clip it is on", host(t, rest), 1);
+        check("the first to its own", host(t, over), 0);
+        check("and is where it was cut", rest.getStartMs() + " to " + rest.getEndMs(), "7000 to 9000");
 
         SpriteOverlayItem[] s = new SpriteOverlayItem[3];
         for (int i = 0; i < 3; i++) t.addSpriteOverlay(s[i] = SpriteOverlayItem.create("sheet"));

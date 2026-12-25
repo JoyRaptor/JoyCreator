@@ -17,7 +17,6 @@
     <string name="settingshub_off">关</string>
     <string name="settingshub_status_folder_none">还没有选择。点按来选一个。</string>
     <string name="settingshub_status_folder_lost">无法访问。点按重新连接。</string>
-    <string name="settingshub_status_inside_app">在应用内部</string>
     <string name="settingshub_status_free">这部手机还有 %1$s 可用</string>
     <string name="settingshub_status_video">%1$d × %2$d · %3$d fps</string>
     <string name="settingshub_status_theme">%1$s主题</string>
@@ -49,12 +48,9 @@
     <string name="settingshub_joy_folder">Joy Creator 文件夹</string>
     <string name="settingshub_joy_folder_desc">你的作品存放的地方，删除应用也不会丢失</string>
     <string name="settingshub_joy_folder_names">文件夹, 文件, 备份, 存储卡, SD卡, 保存, 卸载, 重新安装, 重新连接, 同步, 位置</string>
-    <string name="settingshub_recording_location">录制文件保存位置</string>
-    <string name="settingshub_recording_location_desc">应用内部，或你选的文件夹</string>
-    <string name="settingshub_recording_location_names">存储, 存储位置, 保存位置, 路径, SD卡, 自定义文件夹, 目录, 录制</string>
     <string name="settingshub_space">空间</string>
     <string name="settingshub_space_desc">看看手机里什么最占地方，再腾出一些空间</string>
-    <string name="settingshub_space_names">腾出空间, 存储, 缓存, 磁盘, 已满, 大小, 清理, 空间, 内存</string>
+    <string name="settingshub_space_names">腾出空间, 存储, 缓存, 磁盘, 已满, 大小, 清理, 空间, 内存, 存储, 存储位置, 保存位置, 路径, SD卡, 自定义文件夹, 目录, 录制</string>
     <string name="settingshub_recently_deleted">最近删除</string>
     <string name="settingshub_recently_deleted_desc">找回你删除的录制文件和项目</string>
     <string name="settingshub_recently_deleted_names">垃圾箱, 回收站, 恢复, 撤销删除, 已删除, 撤销</string>

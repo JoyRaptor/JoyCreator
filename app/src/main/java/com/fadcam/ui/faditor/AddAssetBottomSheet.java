@@ -93,6 +93,9 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
         /** DOC-1j: a Markdown or text document from the Joy Creator folder, on the video. */
         default void onDocumentSelected() { }
 
+        /** P122: a card with an article's main points and picture. */
+        default void onWikipediaCardSelected() { }
+
         /**
          * Called when the user picks "Sprite" — opens the same sprite palette the Sprites tool
          * opens (place a cell or a saved animation, load or make a sheet from there).
@@ -214,6 +217,8 @@ public class AddAssetBottomSheet extends BottomSheetDialogFragment {
                 () -> { if (callback != null) callback.onVoiceoverFromTextSelected(); }));
         tiles.add(tile(getString(R.string.add_tile_document), full(R.string.doc_studio_add_row, R.string.doc_studio_add_row_hover), "description",
                 () -> { if (callback != null) callback.onDocumentSelected(); }));
+        tiles.add(tile(getString(R.string.wiki_card_title), full(R.string.wiki_card_title, R.string.wiki_card_start), "article",
+                () -> { if (callback != null) callback.onWikipediaCardSelected(); }));
         tiles.add(tile(getString(R.string.add_tile_slide), getString(R.string.studio_addasset_ai_slide), "auto_awesome",
                 () -> { if (callback != null) callback.onGeneratedSlideSelected(); }));
         tiles.add(tile(getString(R.string.add_tile_fx), getString(R.string.studio_addasset_fx_layer), "auto_fix_high",

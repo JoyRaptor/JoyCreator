@@ -17982,6 +17982,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             helper.setTextColor(Studio.INK_DIM);
             helper.setTextSize(13);
             root.addView(helper);
+            View wikiCredit = cc.joycreator.wiki.WikiCardDoor.creditLine(this, wikiCardStudio());
+            if (wikiCredit != null) root.addView(wikiCredit);
 
             // ── Editable output file name (pre-filled with the default name) ──
             // Named after the product, not the legacy fork (drawer audit 2026-09-24, ExportConf-1).
@@ -46269,6 +46271,27 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (docPages != null) docPages.forget(rel);
     }
 
+    /** P122: what the Wikipedia card needs of the editor. */
+    private cc.joycreator.wiki.WikiCardDoor.Studio wikiCardStudio() {
+        return new cc.joycreator.wiki.WikiCardDoor.Studio() {
+            @NonNull @Override public Timeline timeline() { return project.getTimeline(); }
+            @Override public int frameWidth() {
+                float aspect = resolveCanvasAspect();
+                return Math.round(1080f * (aspect > 0f ? aspect : com.fadcam.ui.faditor.model.NoFilmCanvas.aspect()));
+            }
+            @Override public int frameHeight() { return 1080; }
+            @Override public long playheadMs() { return Math.max(0, lastPlayheadAbsoluteMs); }
+            @NonNull @Override public java.io.File projectDir() { return projectStorage.projectDir(project.getId()); }
+            @Override public void changed(@NonNull String label, @NonNull Runnable redo, @NonNull Runnable undo, @NonNull String select) {
+                refreshAfterOverlayLayerChange();
+                undoManager.recordAction(new EditActions.LambdaAction(label,
+                        () -> { redo.run(); refreshAfterOverlayLayerChange(); }, () -> { undo.run(); refreshAfterOverlayLayerChange(); }));
+                scheduleAutoSave();
+                selectAndRevealNewObject(select);
+            }
+        };
+    }
+
     /** Add > Document: choose one from the folder (or start a new one), then it lands at the playhead. */
     private void pickStudioDocument() {
         if (project == null) return;
@@ -58338,6 +58361,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             @Override
             public void onDocumentSelected() {   // DOC-1j
                 pickStudioDocument();
+            }
+
+            @Override
+            public void onWikipediaCardSelected() {   // P122
+                if (project == null) return;
+                if (inCropMode) exitCropMode(false);
+                cc.joycreator.wiki.WikiCardDoor.open(FaditorEditorActivity.this, wikiCardStudio());
             }
 
             @Override

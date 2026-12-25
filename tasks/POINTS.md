@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 295 points**
+**Total open: 292 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 29 |
-| JoyBrush | 65 |
+| Studio | 30 |
+| JoyBrush | 61 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,14 +35,14 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **295** |
+| **Total** | **292** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 127.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 124.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (29)
+## Studio (30)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -76,12 +76,11 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tb | A film clip tapped on the timeline shows no handles on the picture until Move is opened, while titles and pictures do: should it? | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | owner |
 | STU-shortanim | A JoyBrush animation sent to Studio arrives as a sliver: four frames make a third of a second and the film reads 00:00, so a new user sees nothing to play; judge whether it should arrive looped or held longer | 1 | studio-bugs |
 
-## JoyBrush (65)
+## JoyBrush (61)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23). **12-24:** five tries on the Note 9 (queues 1402-1466e): the walk's drawn pen never landed a stroke there, so nothing is proven yet; jb-checks is on other work, so it needs someone to take it (orchestrator to assign) | 1 | [ROADMAP](ROADMAP.md) | worker |
-| JB-sel2 | After a photo is put down with the tick, Select stays in hand (during placing that is on purpose), so the first stroke paints nothing; choosing a board shows nothing until something is dragged | 2 | jb-tools | worker |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
@@ -127,7 +126,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | GOTO-c | Owner try: Distort corners (select a picture, More > Distort corners, drag one corner). Built and emulator-proven 12-17 (jb_adjust_distort run 50205376500) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-d | Owner try: editable words (T button, Plain + a font or a TextLab look, "Keep the words editable"; T again on that layer changes them; layer menu > Flatten text). Built and emulator-proven 12-17 (jb_text_edit run 50210690637) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
 | GOTO-e | Owner try: clone, heal and spot heal on a photo (the stamp button; long-press the source, brush; hold the button for Heal / Spot heal). Built and emulator-proven 12-17 (jb_clone run 50203528241) | 1 | [GOTO-1](jobs/GOTO-1_joybrush_goto_tools.md) | owner |
-| FRM-out | A line dragged out of its animation frame disappears (it is still there and selected; Undo or dragging it back shows it). It should come out onto the page, or say why it can't be seen. Seen in an emulator picture 12-24 | 2 | [JB roadmap](joybrush/ROADMAP.md) | worker |
 
 ## VisLab (5)
 
@@ -1212,3 +1210,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 FR1-intro-tap closed: fresh install on 1752cceb40 got past "Start creating" to the lobby (emulator 51717964444): -1
 - 2026-12-24 STU-shortanim found walking a drawing into Studio: +1
 - 2026-12-25 Note 9 field run (queue fld-field-takes-note9): FLD-c closed (0 starts in 40 s of quiet, 2 starts and stops on talk), FLD-g closed (six screen and webcam parts, each pair within 0.2 s), FLD-a 2 to 1 (motion take proven, loud marks marked every sentence: fixed): -3
+- 2026-12-24 jb-lines: FRM-out closed (-2), a line let go over an animation frame's edge stays seen, on the page, in the frame or on both sides. JB-sel2 closed (-2), the brush is back in the hand once a photo, words or a paste is put down; a new board says it waits to be dragged out, and a tap cancels. Emulator pictures; not on a phone

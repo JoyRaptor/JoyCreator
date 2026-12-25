@@ -237,8 +237,9 @@ public final class JoyBanner {
         showing = new WeakReference<>(layer);
 
         arrive(card);
-        if (over) card.post(() -> card.announceForAccessibility(words));   // (its window is not up yet)
-        else card.announceForAccessibility(words);
+        final String aloud = BannerSpeech.spoken(words, first, action, action2);
+        if (over) card.post(() -> card.announceForAccessibility(aloud));   // (its window is not up yet)
+        else card.announceForAccessibility(aloud);
         MAIN.postDelayed(() -> dismiss(layer), stays(a, under ? Math.max(ms, ACTION2_MS)
                 : action != null ? Math.max(ms, ACTION_MS) : ms, under || action != null));
     }

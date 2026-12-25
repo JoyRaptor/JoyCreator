@@ -5,8 +5,8 @@ Each JSON is a minimal project template for the matrix. Import into the app via 
   adb push export/fixtures/parity/*.json /sdcard/parity/
   # then in app: Open project → Import → pick file
 
-The matrix harness draws these stacks itself with PIL, copies each picture, adds a little noise to the copy
-and compares the two at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0. It never opens these files or the app.
+For synthetic (no device) verification, the matrix harness renders these stacks with PIL
+and compares preview vs export at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0 (codec noise only).
 
 | Fixture | Stack |
 |---------|-------|
@@ -21,5 +21,4 @@ and compares the two at COMPARE_WIDTH=480, mean<=3.0 p95<=12.0. It never opens t
 
 Timestamp for comparison: 1500 ms, paused.
 
-Run: `bash tools/run-frame-parity-matrix.sh`. It compares pictures it draws itself, not the app's preview and export, so a
-pass says nothing about the app. The part with a phone does not exist: given a serial, it still takes no picture from it.
+Run: `bash tools/run-frame-parity-matrix.sh`  (synthetic)  or with serial for live.

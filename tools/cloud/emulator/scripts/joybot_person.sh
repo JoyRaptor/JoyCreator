@@ -7,7 +7,7 @@ adb shell mkdir -p /sdcard/Documents/JoyCreatorTest
 # the system file picker must be awake before the folder step, or it opens blank (as folder_trash.sh / pack_brush.sh)
 adb shell pm enable com.android.documentsui >/dev/null 2>&1; settle 15
 launch_app; settle 10
-for label in "Start creating" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
+for label in "Start creating" "Let me in" "Continue" "Skip" "Not now"; do tap_text "$label" >/dev/null 2>&1 && settle 3; done
 settle 3
 choose_folder || echo "choose_folder stopped early"
 settle 3
@@ -15,6 +15,7 @@ shot lobby_after_folder
 JCF=$(adb shell "find /sdcard/Documents/JoyCreatorTest -maxdepth 2 -type d" 2>/dev/null | tr -d '\r' | grep -i "joy creator" | head -1)
 echo "joy creator folder: ${JCF:-not found}"
 for f in drawn_family drawn_family_side; do adb push "$HERE_LIB/assets/person/$f.jpg" "${JCF:-/sdcard/Documents/JoyCreatorTest}/$f.jpg" >/dev/null && echo "pushed $f"; done
+adb shell am force-stop "$PKG"; settle 3   # the Library reads the folder afresh
 adb shell am start -n "$PKG/cc.joycreator.joybrush.android.JoyBrushActivity" >/dev/null
 settle 14
 for label in "Got it" "Not now" "Skip" "Continue"; do tap_text "$label" >/dev/null 2>&1 && settle 2; done

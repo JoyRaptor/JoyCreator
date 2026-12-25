@@ -1156,8 +1156,7 @@ public class TextOverlayLayer extends FrameLayout {
             if (gsv != null && gs != null && gs.htmlUri != null) {
                 String p = android.net.Uri.parse(gs.htmlUri).getPath();
                 if (p != null) {
-                    java.io.File f = new java.io.File(p);
-                    if (f.isFile()) gsv.loadSlide(f);
+                    gsv.loadSlide(new java.io.File(p));   // it says so itself when the file isn't there
                 }
             }
             view = gsv != null ? gsv : new View(getContext());

@@ -33,6 +33,7 @@
     <string name="slide_web_export_anyway">Export anyway</string>
     <!-- Android stopped the card's page, twice. The first stands in the card's place, with "Try again" under it. -->
     <string name="slide_not_drawn">This card couldn\'t be drawn</string>
+    <string name="slide_page_missing">This card\'s page is missing, so it can\'t be shown here</string>
     <string name="slide_draw_stopped">Drawing the card stopped before it was done</string>
     <!-- Before a film is made. %1$s is one card a line: its name and where it starts. -->
     <string name="slide_film_without">This couldn\'t be drawn, so the film would be made without it:\n%1$s</string>

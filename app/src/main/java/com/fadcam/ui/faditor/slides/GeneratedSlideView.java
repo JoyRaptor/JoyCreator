@@ -40,12 +40,15 @@ public class GeneratedSlideView extends FrameLayout {
     /** Null while there is none: just lost, or not to be drawn. */
     @Nullable private WebView page;
     @Nullable private SlideCalmCard calm;
+    /** What {@link #calm} says: the card's page file isn't there. */
+    private boolean missing;
     /** Lost while nobody could see it: made anew when it is seen again. */
     private boolean owed;
     private boolean seen;
     private boolean destroyed;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable anew = this::makeAnew;
+    private final Runnable lookAgain = this::lookForPage;
     private boolean ready;
     @Nullable private Runnable onReadyListener;
     @Nullable private Runnable onDoubleTapListener;
@@ -121,7 +124,7 @@ public class GeneratedSlideView extends FrameLayout {
         // While a card is being drawn for the film, the crash may well be that one's: this card isn't blamed for it.
         boolean blamed = crashed && !SlideRenderActivity.drawingNow();
         if (!PageLoss.SHOWN.goesOn(PageLoss.key(loaded), SystemClock.elapsedRealtime(), blamed)) {
-            showCalm();
+            showCalm(false);
             return;
         }
         owed = true;
@@ -143,14 +146,32 @@ public class GeneratedSlideView extends FrameLayout {
         if (loaded != null) loadSlide(loaded);
     }
 
-    private void showCalm() {
+    private void showCalm(boolean noFile) {
         owed = false;
         handler.removeCallbacks(anew);
         if (page != null) dropPage(page);
-        if (calm != null) return;
-        calm = new SlideCalmCard(getContext(), this::tryAgain);
+        if (calm != null && missing == noFile) return;
+        if (calm != null) removeView(calm);
+        missing = noFile;
+        calm = new SlideCalmCard(getContext(), noFile ? null : this::tryAgain);
         addView(calm, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        lookForPage();
     }
+
+    /** A Relink, an Undo or Joybot can bring the page back: then the card is back by itself. Looked for only while it is missed and seen. */
+    private void lookForPage() {
+        handler.removeCallbacks(lookAgain);
+        if (calm == null || !missing || !seen || destroyed || loaded == null) return;
+        if (loaded.isFile()) {
+            pendingSeekMs = lastSeekMs;
+            loadSlide(loaded);
+        } else {
+            handler.postDelayed(lookAgain, 1000);
+        }
+    }
+
+    /** The card's page file isn't there, and it says so. */
+    public boolean isMissing() { return calm != null && missing; }
 
     private void tryAgain() {
         if (loaded == null) return;
@@ -167,6 +188,7 @@ public class GeneratedSlideView extends FrameLayout {
         super.onVisibilityAggregated(isVisible);
         seen = isVisible;
         if (isVisible && owed) handler.post(anew);
+        if (isVisible && isMissing()) handler.post(lookAgain);
     }
 
     /** For good: the view isn't used after this. */
@@ -174,6 +196,7 @@ public class GeneratedSlideView extends FrameLayout {
         destroyed = true;
         ALL.remove(this);
         handler.removeCallbacks(anew);
+        handler.removeCallbacks(lookAgain);
         if (page != null) dropPage(page);
     }
 
@@ -233,8 +256,9 @@ public class GeneratedSlideView extends FrameLayout {
         // still until the editor built it anew (12-23). A new address each time it is loaded again.
         String again = htmlFile.equals(loaded) ? "?again=" + ++loads : "";
         loaded = htmlFile;
-        if (PageLoss.SHOWN.gaveUp(PageLoss.key(htmlFile), SystemClock.elapsedRealtime())) {
-            showCalm();
+        PageLoss.Show show = PageLoss.SHOWN.show(htmlFile, SystemClock.elapsedRealtime());
+        if (show != PageLoss.Show.PAGE) {
+            showCalm(show == PageLoss.Show.MISSING);
             return;
         }
         owed = false;
@@ -243,7 +267,7 @@ public class GeneratedSlideView extends FrameLayout {
                 makePage();
             } catch (RuntimeException e) {   // the phone is full, or Android is updating its web view
                 com.fadcam.FLog.w("GeneratedSlideView", "no new page for a card", e);
-                showCalm();
+                showCalm(false);
                 return;
             }
         }

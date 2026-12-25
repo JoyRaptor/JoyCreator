@@ -4403,10 +4403,39 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         super.onPause()
     }
 
+    /** The context stands but does nothing ([GlPaintEngine.graphicsAnswers]); renewed, then restored from the last save. */
+    @Volatile private var graphicsSilent = false
+
+    private fun refuseIfGraphicsGone() {
+        if (engine.graphicsAnswers()) return
+        graphicsWentAway()
+        throw JbArchiveException("the graphics chip stopped answering; your previous save is kept")
+    }
+
+    private fun graphicsWentAway() {
+        if (graphicsSilent) return
+        graphicsSilent = true
+        contentLost = true
+        android.util.Log.e("JoyBrushSave", "the graphics chip stopped answering: nothing read from it is saved")
+        post { if (!viewPaused && !surfaceGone && !closing) renewGraphics() }
+    }
+
+    /** A new graphics context: the one road that already restores the drawing ([onGraphicsLost]). */
+    private fun renewGraphics() {
+        if (!graphicsSilent) return
+        graphicsSilent = false
+        val keep = preserveEGLContextOnPause
+        preserveEGLContextOnPause = false
+        super.onPause()
+        super.onResume()
+        preserveEGLContextOnPause = keep
+    }
+
     override fun onResume() {
         viewPaused = false
         dropPausePicture()
         super.onResume()
+        renewGraphics()
     }
 
     override fun surfaceCreated(holder: android.view.SurfaceHolder) { surfaceGone = false; super.surfaceCreated(holder) }
@@ -4818,6 +4847,8 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
         if (engine.hasJointPaintPublication) throw JbArchiveException(
             "This recorded drawing needs its physical-source save connection; your previous save is kept")
         val readBegan = android.os.SystemClock.elapsedRealtime()
+        // Before the lost-tile repair: on a silent chip every tile reads as lost and would be "repaired" blank into the file.
+        refuseIfGraphicsGone()
         val lost = engine.repairLostTiles()
         val repairMs = android.os.SystemClock.elapsedRealtime() - readBegan
         if (lost > 0) post { onTilesLost?.invoke(lost); requestRender() }
@@ -4917,6 +4948,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 // 40-layer drawing out of memory. The working save's writer takes each tile once; the others may come back.
                 spillDir=if(!stream && benchSpillAboveBytes >= 0) context.cacheDir else null, spillAboveBytes=benchSpillAboveBytes,
                 reusable=sparse != 1 && sparse != 2)
+            refuseIfGraphicsGone()   // it can go silent part way through a read
             if(stream && freezeAsks.isNotEmpty()) {
                 val freezeBegan=android.os.SystemClock.elapsedRealtime()
                 // No graphics memory for the copies: read the old way, in this same task.
@@ -4930,7 +4962,7 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
                 order.addAll(made.contents.tiles.keys); order.addAll(made.contents.mediaTiles.keys)
                 val source=cc.joycreator.joybrush.androidkit.io.BatchedTileSource(order,sizes,held,streamBatchBytes,
                     post={ work -> onGl(allowLost=true){ work() } },
-                    read={ k -> ice.take(index.getValue(k)) },
+                    read={ k -> ice.take(index.getValue(k)).takeIf { engine.graphicsAnswers() || run { graphicsWentAway(); false } } },
                     drop={ ice.dropAll() },
                     alive={ !closing && !viewPaused && !surfaceGone })
                 lastSparseReport="${prints.size} tiles asked, $readBack read back now, $frozenCount frozen for a streamed save in ${android.os.SystemClock.elapsedRealtime()-freezeBegan} ms, " +

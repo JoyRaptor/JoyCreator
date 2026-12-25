@@ -513,7 +513,7 @@ public final class StudioVis {
             if (it.sound != null) it.sound.setRate(r.ctl.rate);
             Features f = it.sound != null ? it.sound.at(r.sourceMs / 1000.0) : it.silence;
             boolean deaf = it.sound != null && !it.sound.listening();
-            if (it.drewDeaf && !deaf) it.renderer.forget();   // its stars flew in silence: fly them again, hearing
+            if ((it.sound != null && it.sound.tookUpTotals()) || (it.drewDeaf && !deaf)) it.renderer.forget();   // its stars flew in silence: fly them again, hearing
             it.drewDeaf = deaf;
             double t = r.timelineMs / 1000.0;
             double dt = Double.isNaN(it.lastTime) ? 1.0 / 30 : Math.max(0, Math.min(0.1, t - it.lastTime));

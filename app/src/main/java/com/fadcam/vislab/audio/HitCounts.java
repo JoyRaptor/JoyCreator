@@ -11,6 +11,9 @@ import java.util.function.BooleanSupplier;
  * count kept while listening only knows the part it heard, so a frame-per-beat sprite showed one
  * frame in the preview after a seek and another in the export.
  *
+ * <p>It also keeps where the music has carried a look by each moment (the bar, the bass and level travelled): running
+ * totals too, so a floor stood elsewhere in a preview jumped to than in the film (12-24).</p>
+ *
  * <p>The analysis is VisLab's own, stepped as {@code SoundClock} steps it. Pure Java: the JVM
  * harness tests it.</p>
  */
@@ -24,7 +27,14 @@ public final class HitCounts {
     private final double step;
     private final int[] beatSteps, kickSteps;
 
-    HitCounts(double step, @NonNull int[] beatSteps, @NonNull int[] kickSteps) {
+    /** By step: 0..1 through the bar, bass travelled, level travelled. */
+    private final float[] bar, bass, level;
+
+    HitCounts(double step, @NonNull int[] beatSteps, @NonNull int[] kickSteps,
+              @NonNull float[] bar, @NonNull float[] bass, @NonNull float[] level) {
+        this.bar = bar;
+        this.bass = bass;
+        this.level = level;
         this.step = step;
         this.beatSteps = beatSteps;
         this.kickSteps = kickSteps;
@@ -44,6 +54,7 @@ public final class HitCounts {
         Steps beats = new Steps(), kicks = new Steps();
         int total = (int) Math.floor(frames / (double) rate / step);
         float lastPhase = -1f;
+        float[] bar = new float[Math.max(0, total) + 1], bass = new float[bar.length], level = new float[bar.length];
         for (int n = 1; n <= total; n++) {
             if ((n & 255) == 0 && stop.getAsBoolean()) return null;
             int start = (int) Math.round(n * step * rate) - fft;
@@ -56,8 +67,11 @@ public final class HitCounts {
             if (lastPhase >= 0f && f.beatPhase < lastPhase - 0.5f) beats.add(n);
             lastPhase = f.beatPhase;
             if (f.punch > 0f) kicks.add(n);
+            bar[n] = f.barPhase;
+            bass[n] = f.bassAcc;
+            level[n] = f.levelAcc;
         }
-        return new HitCounts(step, beats.done(), kicks.done());
+        return new HitCounts(step, beats.done(), kicks.done(), bar, bass, level);
     }
 
     /** Beats landed by {@code seconds} into the sound. */
@@ -68,6 +82,22 @@ public final class HitCounts {
     /** Kicks landed by {@code seconds} into the sound. */
     public long kicksAt(double seconds) {
         return landed(kickSteps, seconds);
+    }
+
+    /** Puts {@code f}'s running totals (beat, bar, bass and level travelled) where the whole sound has them at {@code seconds}. */
+    public void place(@NonNull Features f, double seconds) {
+        double x = Math.max(0, Math.min(bar.length - 1, seconds / step));
+        int n = (int) Math.floor(x), m = Math.min(bar.length - 1, n + 1);
+        float k = (float) (x - n), b0 = bar[n], b1 = bar[m];
+        if (b1 < b0 - 0.5f) b1 += 1f;        // into the next bar
+        else if (b1 > b0 + 0.5f) b0 += 1f;   // a kick pulled the beat back over the line
+        float b = b0 + (b1 - b0) * k;
+        f.barPhase = b - (float) Math.floor(b);
+        f.beatPhase = f.barPhase * 4f - (float) Math.floor(f.barPhase * 4f);
+        f.bassAcc = bass[n] + (bass[m] - bass[n]) * k;
+        f.levelAcc = level[n] + (level[m] - level[n]) * k;
+        long beats = beatsAt(seconds);
+        f.beat = beats == 0 ? 0f : (float) Math.exp(-Math.max(0, seconds - beatSteps[(int) beats - 1] * step) / 0.12);
     }
 
     private long landed(@NonNull int[] steps, double seconds) {

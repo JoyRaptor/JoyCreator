@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -21,7 +20,7 @@ import androidx.core.widget.NestedScrollView;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.ui.ImageViewerActivity;
-import com.fadcam.ui.VideoPlayerActivity;
+import com.fadcam.ui.player.PlayerChoice;
 import com.fadcam.ui.dialogkit.JoyToast;
 import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.Studio;
@@ -146,10 +145,7 @@ public final class MomentInfo extends BottomSheetDialogFragment {
 
     private void play(Uri film, long at) {
         try {
-            startActivity(new Intent(requireContext(), VideoPlayerActivity.class)
-                    .setData(film)
-                    .putExtra(ImageViewerActivity.EXTRA_OPEN_AT_MS, at)
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+            startActivity(PlayerChoice.film(requireContext(), film).putExtra(ImageViewerActivity.EXTRA_OPEN_AT_MS, at));
             dismiss();
         } catch (RuntimeException e) {
             FLog.w("MomentInfo", "the video does not open", e);

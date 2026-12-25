@@ -1205,12 +1205,13 @@ def walk_boards():
         if cw != w:
             shot("boards list in this window")
         seen = []
-        for _ in range(6):
-            for n in ui():
-                if n.text and n.text not in seen:
-                    seen.append(n.text)
-            cw, ch = pixels()[:2]               # the window may be turned or cut short
-            swipe(cw // 2, int(ch * .66), cw // 2, int(ch * .40), 500)
+        for _ in range(12):
+            rows = [n for n in ui() if n.text and n.text not in ("Boards", "Cancel")]
+            fresh = [n.text for n in rows if n.text not in seen]
+            seen += fresh
+            if not fresh or len(rows) < 2:
+                break
+            swipe(rows[-1].cx, rows[-1].cy, rows[0].cx, rows[0].cy, 700)    # by its own rows, whatever the window
             time.sleep(1)
         if cw != w:
             shot("boards list after scrolling")

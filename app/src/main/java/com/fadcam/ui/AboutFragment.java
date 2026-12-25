@@ -1,691 +1,268 @@
 package com.fadcam.ui;
 
-import com.fadcam.Log;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Html;
+import android.text.SpannableString;
 import android.text.Spanned;
-import android.text.SpannableStringBuilder;
+import android.text.TextPaint;
+import android.text.method.LinkMovementMethod;
+import android.text.style.ClickableSpan;
+import android.text.style.StyleSpan;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.graphics.drawable.Drawable;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import androidx.cardview.widget.CardView;
-import androidx.core.text.HtmlCompat;
-import androidx.fragment.app.Fragment;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.RecyclerView;
 
+import com.fadcam.BuildConfig;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
+import com.fadcam.ui.dialogkit.DialogKind;
+import com.fadcam.ui.dialogkit.JoyDialogBuilder;
+import com.fadcam.ui.faditor.StudioDialog;
+import com.fadcam.ui.size.ContentColumn;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import cc.joycreator.updates.UpdateAnswer;
+import cc.joycreator.updates.UpdateSheet;
+import cc.joycreator.updates.Updates;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import com.fadcam.ui.dialogkit.DialogKind;
+/** Classic About: what this is and which version, a look for a newer one, the source, privacy, and whose work it stands on. */
+public class AboutFragment extends BaseFragment implements ContentColumn.Page {
+    private static final String SOURCE = "https://github.com/JoyRaptor/JoyCreator";
+    /** Owed under the GPL, and the one place it is said (tasks/DESIGN_JOY_CREATOR.md, part 6). */
+    private static final String CREDIT = "Based on FadCam by FadSec Lab", THEIRS = "FadSec Lab", THEIR_PAGE = "https://github.com/fadsec-lab";
+    private static final int OPENS_MS = 300, GOES_UP_MS = 400;
 
-public class AboutFragment extends BaseFragment implements com.fadcam.ui.size.ContentColumn.Page {
+    private AlertDialog waiting;
 
-    private View view;
-    private ExecutorService executorService;
-    private AlertDialog loadingDialog;
-    private MaterialAlertDialogBuilder alertDialogBuilder;
-
-
-    @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        view = inflater.inflate(R.layout.fragment_about, container, false);
-        
-        // Initialize with executor service
-        executorService = Executors.newSingleThreadExecutor();
-        
-        // Initialize views and setup interactions
-        initializeViews();
-        
-        // Apply theme-specific UI adjustments for Snow Veil theme
-        SharedPreferencesManager sharedPreferencesManager = SharedPreferencesManager.getInstance(requireContext());
-        String currentTheme = sharedPreferencesManager.sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        if ("Snow Veil".equals(currentTheme)) {
-            applySnowVeilThemeToUI(view);
-        }
-        
-        return view;
+    @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle saved) {
+        View v = inflater.inflate(R.layout.fragment_about, parent, false);
+        int accent = accent(), ink = ContextCompat.getColor(requireContext(), R.color.s_ink);
+        View back = v.findViewById(R.id.back_button);
+        TooltipCompat.setTooltipText(back, getString(R.string.back));
+        back.setOnClickListener(b -> OverlayNavUtil.dismiss(requireActivity()));
+        top(v, accent, ink);
+        buttons(v, ink);
+        privacy(v, accent, ink);
+        end(v, accent, ink);
+        return v;
     }
 
-    private void initializeViews() {
-        // Header back button handling (new)
-        View back = view.findViewById(R.id.back_button);
-        if (back != null) {
-            androidx.appcompat.widget.TooltipCompat.setTooltipText(back, back.getContext().getString(R.string.back));
-            back.setOnClickListener(v -> OverlayNavUtil.dismiss(requireActivity()));
-        }
-        ImageView appIcon = view.findViewById(R.id.app_icon);
-        TextView appName = view.findViewById(R.id.app_name);
-        TextView appVersion = view.findViewById(R.id.app_version);
-        TextView appDescription = view.findViewById(R.id.app_description);
-        MaterialCardView fadSecInfoCard = view.findViewById(R.id.fadsec_info_card);
-        MaterialButton sourceCodeButton = view.findViewById(R.id.source_code_button);
-        MaterialButton checkUpdatesButton = view.findViewById(R.id.check_updates_button);
-        TextView emailText = view.findViewById(R.id.email_text);
-        MaterialCardView privacyInfoCard = view.findViewById(R.id.privacy_info_card);
-        ScrollView scrollView = view.findViewById(R.id.scroll_view);
-
-        // Initialize footer elements
-        ImageView ivFadSecLabLogo = view.findViewById(R.id.ivFadSecLabLogo);
-        TextView tvAboutFooter = view.findViewById(R.id.tvAboutFooter);
-
-        int colorHeading = resolveThemeColor(R.attr.colorHeading);
-        int colorButton = resolveThemeColor(R.attr.colorButton);
-        int colorDialog = resolveThemeColor(R.attr.colorDialog);
-        int colorOnPrimary = resolveThemeColor(android.R.attr.textColorPrimary);
-        int colorOnSurface = resolveThemeColor(android.R.attr.textColorSecondary);
-        
-        // Get current theme directly from Constants to ensure consistent theme naming
-        String currentTheme = com.fadcam.SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        
-        // Define theme-specific colors - use theme-specific colors from resources instead of hardcoded values
-        int themeTextColor = aboutAccent(currentTheme);
-
-        appIcon.setImageResource(R.mipmap.ic_launcher);
-        appName.setText(getString(R.string.app_name));
-        // Set app name to theme color instead of default colorHeading
-        appName.setTextColor(themeTextColor);
-        
-        try {
-            PackageManager packageManager = requireContext().getPackageManager();
-            String packageName = requireContext().getPackageName();
-            PackageInfo packageInfo = packageManager.getPackageInfo(packageName, 0);
-            String versionName = packageInfo.versionName;
-            int versionCode = packageInfo.versionCode;
-            
-            // Format: "Version Name (versionCode)\npackage.name"
-            String versionText = getString(R.string.version_format, versionName) + " (" + versionCode + ")\n" + packageName;
-            appVersion.setText(versionText);
-            appVersion.setTextColor(ink());
-        } catch (Exception e) {
-            appVersion.setText("");
-        }
-        String appDesc = getString(R.string.app_description);
-
-        // The text with format markers for highlights and links
-        String formattedAppDesc = "";
-        
-        // Setup highlight colors that match the theme colors
-        String highlightColorHex = aboutAccentHex(currentTheme);
-        
-        // Replace any hardcoded color with the theme-specific one
-        appDesc = appDesc.replaceAll("#cfbafd", highlightColorHex);
-        
-        appDescription.setText(Html.fromHtml(appDesc, Html.FROM_HTML_MODE_LEGACY));
-        appDescription.setTextColor(ink());
-        checkUpdatesButton.setTextColor(ink());
-        checkUpdatesButton.setIconTint(ColorStateList.valueOf(ink()));
-        checkUpdatesButton.setStrokeColor(ColorStateList.valueOf(colorButton));
-        fadSecInfoCard.setCardBackgroundColor(colorDialog);
-        fadSecInfoCard.setStrokeColor(colorButton);
-        TextView fadSecInfoText = fadSecInfoCard.findViewById(R.id.fadsec_info_text);
-        if (fadSecInfoText != null) fadSecInfoText.setTextColor(ink());
-        sourceCodeButton.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.gray_button_filled)));
-        sourceCodeButton.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.gray)));
-        sourceCodeButton.setTextColor(ink());
-        sourceCodeButton.setIconTint(ColorStateList.valueOf(ink()));
-        emailText.setTextColor(ink());
-        privacyInfoCard.setCardBackgroundColor(colorDialog);
-        privacyInfoCard.setStrokeColor(colorButton);
-        LinearLayout privacyHeader = privacyInfoCard.findViewById(R.id.privacy_info_header);
-        if (privacyHeader != null) {
-            TextView privacyTitle = privacyHeader.findViewById(R.id.privacy_info_title);
-            if (privacyTitle != null) privacyTitle.setTextColor(themeTextColor);
-            ImageView expandIcon = privacyHeader.findViewById(R.id.expand_icon);
-            if (expandIcon != null) expandIcon.setColorFilter(themeTextColor);
-        }
-        TextView privacyInfoContent = privacyInfoCard.findViewById(R.id.privacy_info_content);
-        if (privacyInfoContent != null) privacyInfoContent.setTextColor(ink());
-        String[] questions = getResources().getStringArray(R.array.questions_array);
-        String[] answers = getResources().getStringArray(R.array.answers_array);
-        
-        // Setup footer text with dev attribution (de-politicized: no flags/country messaging,
-        // see tasks/DESIGN_JOY_CREATOR.md §4).
-        if (tvAboutFooter != null) {
-            // Single GPL upstream attribution line for the project (Joy Creator is a
-            // rebrand of the GPL-licensed FadCam). This is the ONE place FadSec Lab is
-            // credited; see tasks/DESIGN_JOY_CREATOR.md §6.
-            String footer = "Based on FadCam by FadSec Lab";
-            android.text.SpannableString spannable = new android.text.SpannableString(footer);
-
-            // FadSec Lab clickable, bold, and red
-            int fadSecLabStart = footer.indexOf("FadSec Lab");
-            int fadSecLabEnd = fadSecLabStart + "FadSec Lab".length();
-            if (fadSecLabStart >= 0) {
-                spannable.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.BOLD), fadSecLabStart, fadSecLabEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                spannable.setSpan(new android.text.style.ClickableSpan() {
-                    @Override
-                    public void onClick(@NonNull View widget) {
-                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/fadsec-lab"));
-                        widget.getContext().startActivity(browserIntent);
-                    }
-                    @Override
-                    public void updateDrawState(android.text.TextPaint ds) {
-                        super.updateDrawState(ds);
-                        ds.setColor(ContextCompat.getColor(requireContext(), R.color.s_danger));
-                        ds.setUnderlineText(false); // No underline
-                    }
-                }, fadSecLabStart, fadSecLabEnd, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            
-            tvAboutFooter.setText(spannable);
-            tvAboutFooter.setTextColor(isSnowVeilTheme() ? Color.BLACK : ink());
-            tvAboutFooter.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
-        }
-        
-        // Check current theme to determine answers color
-        String currentThemeAnswers = com.fadcam.SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        
-        // Use theme-specific colors for answers
-        String answerColorHex = aboutAccentHex(currentThemeAnswers);
-        
-        StringBuilder qnaContent = new StringBuilder();
-        for (int i = 0; i < questions.length; i++) {
-            qnaContent.append("<b><font color='#FFFFFF'>").append(questions[i]).append("</font></b><br>")
-                    .append("<font color='" + answerColorHex + "'>").append(answers[i]).append("</font><br><br>");
-        }
-        privacyInfoContent.setText(Html.fromHtml(qnaContent.toString(), Html.FROM_HTML_MODE_LEGACY));
-        sourceCodeButton.setOnClickListener(v -> openUrl("https://github.com/JoyRaptor/JoyCreator"));
-        checkUpdatesButton.setOnClickListener(v -> checkForUpdates());
-        emailText.setOnClickListener(v -> sendEmail());
-        // No Joy Creator address yet: hide the heading and the row rather than show the old author's.
-        if (!AboutContent.hasContact()) {
-            emailText.setVisibility(View.GONE);
-            View contactHeading = view.findViewById(R.id.contact_heading);
-            if (contactHeading != null) contactHeading.setVisibility(View.GONE);
-        }
-        setupPrivacyInfo(privacyInfoCard, scrollView);
-        view.findViewById(R.id.check_updates_button).setOnClickListener(v -> checkForUpdates());
-        // A Play install updates through Play; there is nothing for this button to do (bug hunt 11-15, B4).
-        if (com.fadcam.BuildConfig.PLAY_BUILD) checkUpdatesButton.setVisibility(View.GONE);
-
-        // Find text elements with specific content and set their colors
-        ScrollView scrollViewObj = view.findViewById(R.id.scroll_view);
-        if (scrollViewObj != null && scrollViewObj.getChildCount() > 0) {
-            ViewGroup rootLayout = (ViewGroup) scrollViewObj.getChildAt(0);
-            for (int i = 0; i < rootLayout.getChildCount(); i++) {
-                View child = rootLayout.getChildAt(i);
-                if (child instanceof TextView) {
-                    TextView textView = (TextView) child;
-                    CharSequence text = textView.getText();
-                    if (text != null) {
-                        String textStr = text.toString();
-                        // Set copyright text color
-                        if (textStr.contains(getString(R.string.copyright_info))) {
-                            textView.setTextColor(themeTextColor);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Initialize the alert dialog builder just once
-        alertDialogBuilder = com.fadcam.ui.faditor.StudioDialog.builder(requireContext()).kind(DialogKind.WORKING)
-                .setView(R.layout.loading_dialog)
-                .setCancelable(false);
+    private void top(View v, int accent, int ink) {
+        ((ImageView) v.findViewById(R.id.app_icon)).setImageResource(R.mipmap.ic_launcher);
+        text(v, R.id.app_name, getString(R.string.app_name), accent);
+        PackageInfo me = me();
+        text(v, R.id.app_version, me == null ? "" : getString(R.string.version_format, me.versionName) + " (" + me.versionCode + ")\n" + me.packageName, ink);
+        String about = getString(R.string.app_description).replace("#cfbafd", hex(accent));       // the words' own highlight
+        text(v, R.id.app_description, Html.fromHtml(about, Html.FROM_HTML_MODE_LEGACY), ink);
+        card(v, R.id.fadsec_info_card);
+        ((TextView) v.findViewById(R.id.fadsec_info_text)).setTextColor(ink);
     }
 
-    private void setupPrivacyInfo(MaterialCardView cardView, ScrollView scrollView) {
-        String[] questions = getResources().getStringArray(R.array.questions_array);
-        String[] answers = getResources().getStringArray(R.array.answers_array);
-        
-        // Check current theme to determine answers color
-        String currentTheme = com.fadcam.SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        
-        // Use theme-specific colors for answers
-        String answerColorHex = aboutAccentHex(currentTheme);
-        
-        // Determine question text color based on theme
-        String questionColorHex = "#FFFFFF"; // Default white for most themes
-        if ("Snow Veil".equals(currentTheme)) {
-            questionColorHex = "#000000"; // Black for Snow Veil theme
+    private void buttons(View v, int ink) {
+        MaterialButton newer = button(v, R.id.check_updates_button, ink, theme(R.attr.colorButton));
+        newer.setOnClickListener(b -> lookForNewer());
+        if (BuildConfig.PLAY_BUILD) newer.setVisibility(View.GONE);         // Play brings its own
+        MaterialButton source = button(v, R.id.source_code_button, ink, ContextCompat.getColor(requireContext(), R.color.gray));
+        source.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.gray_button_filled)));
+        source.setOnClickListener(b -> open(SOURCE));
+        TextView mail = v.findViewById(R.id.email_text);
+        mail.setTextColor(ink);
+        mail.setOnClickListener(b -> startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse(AboutContent.mailto(AboutContent.CONTACT_EMAIL)))
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.about_fadcam_feedback))));
+        if (!AboutContent.hasContact()) {                                    // no address of ours yet
+            mail.setVisibility(View.GONE);
+            v.findViewById(R.id.contact_heading).setVisibility(View.GONE);
         }
-        
-        StringBuilder qnaContent = new StringBuilder();
-        for (int i = 0; i < questions.length; i++) {
-            qnaContent.append("<b><font color='").append(questionColorHex).append("'>").append(questions[i]).append("</font></b><br>")
-                    .append("<font color='" + answerColorHex + "'>").append(answers[i]).append("</font><br><br>");
+    }
+
+    private void end(View v, int accent, int ink) {
+        ViewGroup page = (ViewGroup) ((ViewGroup) v.findViewById(R.id.scroll_view)).getChildAt(0);
+        String rights = getString(R.string.copyright_info);
+        for (int i = 0; i < page.getChildCount(); i++) {                     // that line has no id
+            View line = page.getChildAt(i);
+            if (line instanceof TextView && ((TextView) line).getText().toString().contains(rights)) ((TextView) line).setTextColor(accent);
         }
-        TextView privacyInfoContent = cardView.findViewById(R.id.privacy_info_content);
-        privacyInfoContent.setText(Html.fromHtml(qnaContent.toString(), Html.FROM_HTML_MODE_LEGACY));
+        SpannableString credit = new SpannableString(CREDIT);
+        int from = CREDIT.indexOf(THEIRS), to = from + THEIRS.length(), red = ContextCompat.getColor(requireContext(), R.color.s_danger);
+        credit.setSpan(new StyleSpan(Typeface.BOLD), from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        credit.setSpan(new ClickableSpan() {
+            @Override public void onClick(@NonNull View words) { open(THEIR_PAGE); }
 
-        ImageView expandIcon = cardView.findViewById(R.id.expand_icon);
-        LinearLayout headerLayout = (LinearLayout) expandIcon.getParent();
+            @Override public void updateDrawState(@NonNull TextPaint ink) { ink.setColor(red); }
+        }, from, to, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text(v, R.id.tvAboutFooter, credit, ink);
+        ((TextView) v.findViewById(R.id.tvAboutFooter)).setMovementMethod(LinkMovementMethod.getInstance());
+    }
 
-        headerLayout.setOnClickListener(v -> {
-            boolean isVisible = privacyInfoContent.getVisibility() == View.VISIBLE;
+    // ---- privacy: questions and answers behind a line that opens
 
-            if (!isVisible) {
-                privacyInfoContent.setVisibility(View.VISIBLE);
-            }
-
-            privacyInfoContent.measure(View.MeasureSpec.makeMeasureSpec(cardView.getWidth(), View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            int startHeight = isVisible ? privacyInfoContent.getHeight() : 0;
-            int endHeight = isVisible ? 0 : privacyInfoContent.getMeasuredHeight();
-
-            ValueAnimator heightAnimator = ValueAnimator.ofInt(startHeight, endHeight);
-            heightAnimator.addUpdateListener(animation -> {
-                privacyInfoContent.getLayoutParams().height = (int) animation.getAnimatedValue();
-                privacyInfoContent.requestLayout();
-            });
-            heightAnimator.setDuration(300);
-
-            heightAnimator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationStart(Animator animation) {
-                    if (!isVisible) {
-                        scrollView.post(() -> {
-                            scrollView.post(() -> {
-                                scrollView.postDelayed(() -> {
-                                    int cardTop = cardView.getTop();
-                                    ValueAnimator scrollAnimator = ValueAnimator.ofInt(scrollView.getScrollY(), cardTop);
-                                    scrollAnimator.addUpdateListener(scrollAnimation -> {
-                                        scrollView.scrollTo(0, (int) scrollAnimation.getAnimatedValue());
-                                    });
-                                    scrollAnimator.setDuration(400); // Match the card animation duration
-                                    scrollAnimator.start();
-                                }, 400); // Delay to match the expansion duration
-                            });
-
-                        });
-                    }
-                }
-
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (isVisible) {
-                        privacyInfoContent.setVisibility(View.GONE);
-                    }
-                }
-            });
-
-            heightAnimator.start();
-
-            // Add animation for icon rotation
-            float startRotation = isVisible ? 180f : 0f;
-            float endRotation = isVisible ? 0f : 180f;
-            ObjectAnimator iconAnimator = ObjectAnimator.ofFloat(expandIcon, "rotation", startRotation, endRotation);
-            iconAnimator.setDuration(300);
-            iconAnimator.start();
+    private void privacy(View v, int accent, int ink) {
+        MaterialCardView card = card(v, R.id.privacy_info_card);
+        ((TextView) v.findViewById(R.id.privacy_info_title)).setTextColor(accent);
+        ImageView arrow = v.findViewById(R.id.expand_icon);
+        arrow.setColorFilter(accent);
+        String[] asked = getResources().getStringArray(R.array.questions_array), answers = getResources().getStringArray(R.array.answers_array);
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; i < asked.length; i++) {
+            all.append("<b><font color='#FFFFFF'>").append(asked[i]).append("</font></b><br><font color='").append(hex(accent)).append("'>")
+                    .append(answers[i]).append("</font><br><br>");
+        }
+        text(v, R.id.privacy_info_content, Html.fromHtml(all.toString(), Html.FROM_HTML_MODE_LEGACY), ink);
+        TextView words = v.findViewById(R.id.privacy_info_content);
+        ScrollView page = v.findViewById(R.id.scroll_view);
+        v.findViewById(R.id.privacy_info_header).setOnClickListener(h -> {
+            boolean open = words.getVisibility() != View.VISIBLE;
+            unfold(words, open);
+            ObjectAnimator.ofFloat(arrow, View.ROTATION, open ? 0 : 180, open ? 180 : 0).setDuration(OPENS_MS).start();
+            if (open) page.postDelayed(() -> ObjectAnimator.ofInt(page, "scrollY", page.getScrollY(), card.getTop()).setDuration(GOES_UP_MS).start(), GOES_UP_MS);
         });
     }
 
-    private String getAppVersionForUpdates() {
-        try {
-            PackageManager pm = requireActivity().getPackageManager();
-            PackageInfo pInfo = pm.getPackageInfo(requireActivity().getPackageName(), 0);
-            return pInfo.versionName;
-        } catch (PackageManager.NameNotFoundException e) {
-            e.printStackTrace();
-            return "N/A";
-        }
+    private static void unfold(TextView words, boolean open) {
+        ViewGroup in = (ViewGroup) words.getParent();
+        words.setVisibility(View.VISIBLE);
+        words.measure(View.MeasureSpec.makeMeasureSpec(in.getWidth() - in.getPaddingLeft() - in.getPaddingRight(), View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.UNSPECIFIED);
+        ValueAnimator a = open ? ValueAnimator.ofInt(0, words.getMeasuredHeight()) : ValueAnimator.ofInt(words.getHeight(), 0);
+        a.addUpdateListener(now -> height(words, (int) now.getAnimatedValue()));
+        a.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator done) {
+                if (!open) words.setVisibility(View.GONE);
+                height(words, ViewGroup.LayoutParams.WRAP_CONTENT);          // so a turned phone or bigger letters still fit
+            }
+        });
+        a.setDuration(OPENS_MS).start();
     }
 
-    private void openUrl(String url) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-        startActivity(intent);
+    private static void height(View v, int h) {
+        v.getLayoutParams().height = h;
+        v.requestLayout();
     }
 
-    private void sendEmail() {
-        Intent intent = new Intent(Intent.ACTION_SENDTO);
-        intent.setData(Uri.parse(AboutContent.mailto(AboutContent.CONTACT_EMAIL)));
-        intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.about_fadcam_feedback));
-        startActivity(intent);
-    }
+    // ---- a newer version
 
-
-    // Code for checking updates
-
-
-    private void checkForUpdates() {
-        showLoadingDialog(getString(R.string.up_to_date_loading));
-        ExecutorService updateExecutor = Executors.newSingleThreadExecutor();
-        updateExecutor.execute(() -> {
+    private void lookForNewer() {
+        waiting = StudioDialog.builder(requireContext()).kind(DialogKind.WORKING).setView(words(getString(R.string.up_to_date_loading)))
+                .setCancelable(false).create();
+        waiting.show();
+        PackageInfo me = me();
+        String mine = me == null ? "N/A" : me.versionName;
+        new Thread(() -> {
+            UpdateAnswer found = null;
             try {
-                String currentVersion = getAppVersionForUpdates();
-                cc.joycreator.updates.UpdateAnswer result =
-                    cc.joycreator.updates.Updates.check(currentVersion);
-
-                requireActivity().runOnUiThread(() -> {
-                    dismissLoadingDialog();
-                    if (result.failed) {
-                        showErrorDialog(getString(R.string.about_update_failed));
-                    } else if (result.hasStable) {
-                        cc.joycreator.updates.UpdateSheet.stable(
-                            result.stableVersion, result.stableUrl)
-                            .show(getParentFragmentManager(), "UpdateAvailableBottomSheet");
-                    } else {
-                        if (result.hasBeta) {
-                            showUpToDateDialog(getString(R.string.about_beta_available, result.betaVersion),
-                                    result.betaUrl);
-                        } else {
-                            showUpToDateDialog("", null);
-                        }
-                    }
-                });
-            } catch (Exception e) {
-                e.printStackTrace();
-                requireActivity().runOnUiThread(() -> {
-                    dismissLoadingDialog();
-                    showErrorDialog(getString(R.string.about_update_failed));
-                });
+                found = Updates.check(mine);
+            } catch (RuntimeException e) {
+                FLog.w("AboutFragment", "The look for a newer version failed", e);
             }
-        });
+            UpdateAnswer answer = found;
+            View v = getView();
+            if (v != null) v.post(() -> tell(answer));
+        }, "AboutNewer").start();
     }
 
-    private void showLoadingDialog(String message) {
-        requireActivity().runOnUiThread(() -> {
-            TextView messageView = new TextView(requireContext());
-            messageView.setText(message);
-            
-            // Check if we're using Snow Veil theme
-            String currentTheme = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-            boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-            
-            // Set text color based on theme
-            messageView.setTextColor(Color.WHITE);
-            
-            messageView.setPadding(48, 32, 48, 32);
-            messageView.setTextSize(16);
-            MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.WORKING);
-            builder.setView(messageView);
-            builder.setCancelable(false);
-            loadingDialog = builder.create();
-            loadingDialog.show();
-        });
-    }
-
-    private void dismissLoadingDialog() {
-        if (loadingDialog != null && loadingDialog.isShowing()) {
-            loadingDialog.dismiss();
+    private void tell(@Nullable UpdateAnswer found) {
+        if (waiting != null) waiting.dismiss();
+        waiting = null;
+        if (!isAdded() || isStateSaved()) return;                            // the page was left meanwhile
+        if (found == null || found.failed) {
+            StudioDialog.builder(requireContext()).kind(DialogKind.ERROR).setTitle(R.string.about_dialog_error).setMessage(R.string.about_update_failed)
+                    .setPositiveButton(R.string.about_dialog_ok, null).show();
+        } else if (found.hasStable) {
+            UpdateSheet.stable(found.stableVersion, found.stableUrl).show(getParentFragmentManager(), "UpdateAvailableBottomSheet");
+        } else {
+            String beta = found.hasBeta ? getString(R.string.about_beta_available, found.betaVersion) : "";
+            JoyDialogBuilder d = StudioDialog.builder(requireContext()).kind(DialogKind.RESULT);
+            d.setTitle(R.string.up_to_date).setView(words(getString(R.string.up_to_date_description) + beta)).setPositiveButton(R.string.about_dialog_ok, null);
+            if (found.hasBeta && found.betaUrl != null && !found.betaUrl.isEmpty()) {
+                d.setNeutralButton(R.string.about_get_beta, (x, which) -> open(found.betaUrl));
+            }
+            d.show();
         }
     }
 
-
-
-
-
-    private void showUpToDateDialog() {
-        showUpToDateDialog("", null);
+    @Override public void onDestroyView() {
+        if (waiting != null) waiting.dismiss();
+        waiting = null;
+        super.onDestroyView();
     }
 
-    private void showUpToDateDialog(String extraMessage, String betaUrl) {
-        TextView messageView = new TextView(requireContext());
-        String msg = getString(R.string.up_to_date_description);
-        if (extraMessage != null && !extraMessage.isEmpty()) {
-            msg += extraMessage;
-        }
-        messageView.setText(msg);
-        
-        // Check if we're using Snow Veil theme
-        String currentTheme = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-        
-        // Set text color based on theme
-        messageView.setTextColor(Color.WHITE);
-        
-        messageView.setPadding(48, 32, 48, 32);
-        messageView.setTextSize(16);
-        
-        MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.RESULT)
-                .setTitle(getString(R.string.up_to_date))
-                .setView(messageView)
-                .setPositiveButton(getString(R.string.about_dialog_ok), null);
-
-        if (betaUrl != null && !betaUrl.isEmpty()) {
-            builder.setNeutralButton(getString(R.string.about_get_beta), (dialog, which) -> openUrl(betaUrl));
-        }
-        
-        AlertDialog dialog = builder.create();
-        dialog.show();
+    private TextView words(String s) {
+        TextView t = new TextView(requireContext());
+        t.setText(s);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(16);
+        t.setPadding(48, 32, 48, 32);
+        return t;
     }
 
-    private void showErrorDialog(String message) {
-        // Check if we're using Snow Veil theme
-        String currentTheme = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        boolean isSnowVeilTheme = "Snow Veil".equals(currentTheme);
-        
-        MaterialAlertDialogBuilder builder = themedDialogBuilder(requireContext()).kind(com.fadcam.ui.dialogkit.DialogKind.ERROR)
-                .setTitle(getString(R.string.about_dialog_error))
-                .setMessage(message)
-                .setPositiveButton(getString(R.string.about_dialog_ok), null);
-        
-        AlertDialog dialog = builder.create();
-        dialog.show();
-    }
+    // ----
 
-    private void openUpdateUrl(String url) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-        startActivity(intent);
-    }
-
-
-    /**
-     * The accent this screen writes its app name, highlights and answers in.
-     *
-     * <p>This replaced four copies of an eight-branch ladder that mapped a theme NAME to a
-     * colour resource. Every branch was reconstructing, by hand, a value the theme already
-     * holds: {@code colorButton}. Checked against themes.xml, the ladders and the attribute
-     * agree for Midnight Dusk, Crimson Bloom, Premium Gold, Silent Forest, Shadow Alloy and
-     * Pookie Pink — so asking the theme is not a change to any of them. It is the same answer,
-     * arrived at without a list that has to be updated every time a theme is added.
-     *
-     * <p>Which is the point: it was not updated. Joy Creator fell off the end of all four,
-     * where the first ladder answered FadCam red and the other three answered flat white.
-     *
-     * <p>Two themes genuinely differ from their own accent here and stay explicit. Faded
-     * Night's colorButton is a near-black panel, unreadable as text; Snow Veil is a light
-     * theme and needs its dark text colour.
-     */
-    private int aboutAccent(String currentTheme) {
-        if ("Faded Night".equals(currentTheme)) return Color.WHITE;
-        if ("Snow Veil".equals(currentTheme)) {
-            return ContextCompat.getColor(requireContext(), R.color.snowveil_theme_text_primary);
-        }
-        return resolveThemeColor(R.attr.colorButton);
-    }
-
-    /** {@link #aboutAccent} as {@code #RRGGBB}, for the HTML these screens build. */
-    private String aboutAccentHex(String currentTheme) {
-        return String.format("#%06X", 0xFFFFFF & aboutAccent(currentTheme));
-    }
-
-    private int resolveThemeColor(int attr) {
-        android.util.TypedValue typedValue = new android.util.TypedValue();
-        requireContext().getTheme().resolveAttribute(attr, typedValue, true);
-        return typedValue.data;
-    }
-
-    private com.fadcam.ui.dialogkit.JoyDialogBuilder themedDialogBuilder(Context context) {
-        return com.fadcam.ui.faditor.StudioDialog.builder(context);
-    }
-
-    // New method to handle Snow Veil theme UI adjustments
-    private void applySnowVeilThemeToUI(View rootView) {
-        // Find all icon views and set them to black for better contrast
-        tintAllIcons(rootView, Color.BLACK);
-        
-        // Ensure all text views have proper contrast
-        ensureTextContrast(rootView);
-        
-        // Apply specific adjustments to MaterialCardViews
-        applySnowVeilToCards(rootView);
-    }
-    
-    private void applySnowVeilToCards(View rootView) {
+    @Nullable private PackageInfo me() {
         try {
-            // Find MaterialCardViews in the fragment
-            MaterialCardView fadsecInfoCard = rootView.findViewById(R.id.fadsec_info_card);
-            MaterialCardView privacyInfoCard = rootView.findViewById(R.id.privacy_info_card);
-            
-            // Apply Snow Veil theme styles to cards
-            if (fadsecInfoCard != null) {
-                fadsecInfoCard.setCardBackgroundColor(Color.WHITE);
-                fadsecInfoCard.setStrokeColor(Color.LTGRAY);
-                
-                // Find text views inside the card and set color
-                TextView fadsecInfoText = fadsecInfoCard.findViewById(R.id.fadsec_info_text);
-                if (fadsecInfoText != null) {
-                    fadsecInfoText.setTextColor(Color.BLACK);
-                }
-            }
-            
-            if (privacyInfoCard != null) {
-                privacyInfoCard.setCardBackgroundColor(Color.WHITE);
-                privacyInfoCard.setStrokeColor(Color.LTGRAY);
-                
-                // Find views inside the privacy card
-                TextView privacyTitle = privacyInfoCard.findViewById(R.id.privacy_info_title);
-                TextView privacyContent = privacyInfoCard.findViewById(R.id.privacy_info_content);
-                ImageView expandIcon = privacyInfoCard.findViewById(R.id.expand_icon);
-                
-                if (privacyTitle != null) {
-                    privacyTitle.setTextColor(Color.BLACK);
-                }
-                
-                if (privacyContent != null) {
-                    privacyContent.setTextColor(Color.BLACK);
-                }
-                
-                if (expandIcon != null) {
-                    expandIcon.setColorFilter(Color.BLACK);
-                }
-            }
-            
-            // Apply to other UI elements
-            MaterialButton sourceCodeButton = rootView.findViewById(R.id.source_code_button);
-            MaterialButton checkUpdatesButton = rootView.findViewById(R.id.check_updates_button);
-            
-            if (sourceCodeButton != null) {
-                sourceCodeButton.setTextColor(Color.WHITE);
-                sourceCodeButton.setIconTint(ColorStateList.valueOf(Color.WHITE));
-                sourceCodeButton.setStrokeColor(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.gray)));
-                sourceCodeButton.setBackgroundTintList(ColorStateList.valueOf(ContextCompat.getColor(requireContext(), R.color.gray_button_filled)));
-            }
-            
-            if (checkUpdatesButton != null) {
-                checkUpdatesButton.setTextColor(Color.BLACK);
-                checkUpdatesButton.setIconTint(ColorStateList.valueOf(Color.BLACK));
-                checkUpdatesButton.setStrokeColor(ColorStateList.valueOf(Color.BLACK));
-            }
-            
-            // Find and apply black tint ONLY to the email icon
-            TextView emailText = rootView.findViewById(R.id.email_text);
-            if (emailText != null) {
-                // For the email icon, use direct approach to set the drawable tint
-                Drawable[] emailDrawables = emailText.getCompoundDrawablesRelative();
-                if (emailDrawables[0] != null) { // Start drawable
-                    Drawable emailIcon = emailDrawables[0].mutate(); // Create a mutable copy
-                    emailIcon.setColorFilter(Color.BLACK, android.graphics.PorterDuff.Mode.SRC_IN);
-                    emailText.setCompoundDrawablesRelativeWithIntrinsicBounds(emailIcon, null, null, null);
-                }
-                emailText.setTextColor(Color.BLACK);
-            }
-            
-        } catch (Exception e) {
-            FLog.e("AboutFragment", "Error applying Snow Veil theme to cards: " + e.getMessage());
+            return requireContext().getPackageManager().getPackageInfo(requireContext().getPackageName(), 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return null;
         }
-    }
-    
-    private void setTextRecursive(ViewGroup viewGroup, int color) {
-        for (int i = 0; i < viewGroup.getChildCount(); i++) {
-            View child = viewGroup.getChildAt(i);
-            if (child instanceof TextView) {
-                ((TextView) child).setTextColor(color);
-            } else if (child instanceof ViewGroup) {
-                setTextRecursive((ViewGroup) child, color);
-            }
-        }
-    }
-    
-    // Helper method to tint all icons in the view hierarchy
-    private void tintAllIcons(View view, int color) {
-        if (view instanceof ViewGroup) {
-            ViewGroup viewGroup = (ViewGroup) view;
-            for (int i = 0; i < viewGroup.getChildCount(); i++) {
-                tintAllIcons(viewGroup.getChildAt(i), color);
-            }
-        } else if (view instanceof ImageView) {
-            // Skip applying tint to the app icon
-            if (view.getId() == R.id.app_icon) {
-                return; // Don't apply tint to app logo
-            }
-            
-            ((ImageView) view).setColorFilter(color);
-        } else if (view instanceof MaterialButton) {
-            MaterialButton button = (MaterialButton) view;
-            if (button.getIcon() != null) {
-                button.setIconTint(ColorStateList.valueOf(color));
-            }
-        }
-    }
-    
-    // Helper method to ensure text has proper contrast
-    private void ensureTextContrast(View view) {
-        if (view instanceof ViewGroup) {
-            ViewGroup viewGroup = (ViewGroup) view;
-            for (int i = 0; i < viewGroup.getChildCount(); i++) {
-                ensureTextContrast(viewGroup.getChildAt(i));
-            }
-        } else if (view instanceof TextView) {
-            TextView textView = (TextView) view;
-            // Only override if the text is very light (poor contrast against white)
-            int currentColor = textView.getCurrentTextColor();
-            if (isLightColor(currentColor)) {
-                textView.setTextColor(Color.BLACK);
-            }
-        }
-    }
-    
-    // Helper method to determine if a color is light
-    private boolean isLightColor(int color) {
-        double darkness = 1 - (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color)) / 255;
-        return darkness < 0.5; // If darkness is less than 0.5, it's a light color
     }
 
-    // Helper method to check if Snow Veil theme is active
-    /** Ordinary text on the Joy Creator ground: the ink token, not pure white. */
-    private int ink() {
-        return ContextCompat.getColor(requireContext(), R.color.s_ink);
+    private void open(String page) { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(page))); }
+
+    private static void text(View v, int id, CharSequence words, int colour) {
+        TextView t = v.findViewById(id);
+        t.setText(words);
+        t.setTextColor(colour);
     }
 
-    private boolean isSnowVeilTheme() {
-        String currentTheme = com.fadcam.SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(com.fadcam.Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
-        return "Snow Veil".equals(currentTheme);
+    private MaterialCardView card(View v, int id) {
+        MaterialCardView c = v.findViewById(id);
+        c.setCardBackgroundColor(theme(R.attr.colorDialog));
+        c.setStrokeColor(theme(R.attr.colorButton));
+        return c;
+    }
+
+    private static MaterialButton button(View v, int id, int ink, int edge) {
+        MaterialButton b = v.findViewById(id);
+        b.setTextColor(ink);
+        b.setIconTint(ColorStateList.valueOf(ink));
+        b.setStrokeColor(ColorStateList.valueOf(edge));
+        return b;
+    }
+
+    /** The theme's button colour, but white on Faded Night, whose buttons are nearly black. */
+    private int accent() {
+        String theme = SharedPreferencesManager.getInstance(requireContext()).sharedPreferences.getString(Constants.PREF_APP_THEME, Constants.DEFAULT_APP_THEME);
+        return "Faded Night".equals(theme) ? Color.WHITE : theme(R.attr.colorButton);
+    }
+
+    private static String hex(int colour) { return String.format("#%06X", 0xFFFFFF & colour); }
+
+    private int theme(int attr) {
+        TypedValue v = new TypedValue();
+        requireContext().getTheme().resolveAttribute(attr, v, true);
+        return v.data;
     }
 }

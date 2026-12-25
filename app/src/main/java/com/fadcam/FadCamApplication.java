@@ -18,6 +18,7 @@ public class FadCamApplication extends Application implements LifecycleObserver 
         com.fadcam.ui.AppLanguage.onAppStart(this);              // the language picked in the app, for every screen
         cc.joycreator.crash.CrashCatcher.install(this);           // CRASH-1: keep a crash as a scrubbed report
         cc.joycreator.crash.CrashOffer.install(this);             // ...offered on the next launch: opt-in, every time
+        Log.init(this);                                          // the debug log, if the person switched it on
         com.fadcam.ui.faditor.audio.VoiceCleanService.install(this); // VOX-1g: a voice clean-up keeps the app in the foreground
         com.fadcam.ui.faditor.util.HoverLabels.installEverywhere(this);
         com.fadcam.ui.window.DarkBars.install(this);             // no pale strip at the bottom of the Note 9

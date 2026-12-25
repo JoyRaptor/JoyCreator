@@ -1,0 +1,319 @@
+package cc.joycreator.log;
+
+import android.app.ActivityManager;
+import android.app.Application;
+import android.content.Context;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Process;
+import android.util.Log;
+
+import com.fadcam.BuildConfig;
+import com.fadcam.SharedPreferencesManager;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * The debug log a person can switch on and send: a file, written only while the switch is on, cleaned of what is private
+ * ({@link Scrub}) and never longer than {@link #MOST_LINES} lines.
+ *
+ * <p>No caller ever waits for it: a line is put in a queue, and one thread in the background cleans and writes, and goes away
+ * when there is nothing to do. Whatever goes wrong there (a full phone, a folder that cannot be written) stops the log, not
+ * the app.</p>
+ */
+public final class LogBook {
+
+    static final int MOST_LINES = 5000, MOST_LETTERS = 2_000_000;
+    private static final int SPARE = 1000, WAITING = 5000, UNSURE = 400, SOON_MS = 250;
+    private static final String TAG = "LogBook";
+
+    private enum Now { OFF, UNSURE, ON }
+
+    private static final class Entry {
+        final LogLine.Kind kind;
+        final String tag, message;
+        final Throwable thrown;
+        final long when = System.currentTimeMillis();
+
+        Entry(LogLine.Kind kind, String tag, String message, Throwable thrown) {
+            this.kind = kind;
+            this.tag = tag;
+            this.message = message;
+            this.thrown = thrown;
+        }
+    }
+
+    private static final ArrayDeque<Entry> waiting = new ArrayDeque<>();     // its lock guards the three below
+    private static volatile Now now = Now.OFF;
+    private static boolean coming;
+    private static int dropped;
+
+    static volatile Context app;      // these two also for LogBookTest
+    static volatile boolean started;
+    private static final ScheduledThreadPoolExecutor worker = worker();
+
+    // the worker's own
+    private static Uri place;
+    private static int lines, letters;
+    private static boolean opened, wordsRead;
+
+    private LogBook() { }
+
+    private static ScheduledThreadPoolExecutor worker() {
+        ScheduledThreadPoolExecutor w = new ScheduledThreadPoolExecutor(1, r -> {
+            Thread t = new Thread(() -> {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
+                r.run();
+            }, "JoyLog");
+            t.setDaemon(true);
+            return t;
+        });
+        w.setKeepAliveTime(5, TimeUnit.SECONDS);
+        w.allowCoreThreadTimeOut(true);
+        return w;
+    }
+
+    /** As the app starts, in its main process: whether the log is on is looked up in the background. */
+    public static void start(Context c) {
+        if (started) return;
+        started = true;
+        try {
+            Context a = c.getApplicationContext() == null ? c : c.getApplicationContext();
+            app = a;
+            now = Now.UNSURE;                 // what is said until then is held, and kept or let go
+            run(0, () -> {
+                boolean on = mainProcess(a) && SharedPreferencesManager.getInstance(a).isDebugLoggingEnabled();
+                synchronized (waiting) {
+                    if (now == Now.UNSURE) turn(on);
+                }
+            });
+        } catch (Throwable t) {
+            now = Now.OFF;
+            Log.w(TAG, "the log did not start", t);
+        }
+    }
+
+    /** The person's switch. */
+    public static void on(boolean on) {
+        synchronized (waiting) {
+            turn(on);
+        }
+    }
+
+    private static void turn(boolean on) {
+        if (now == (on ? Now.ON : Now.OFF)) return;
+        if (!on) {
+            boolean was = now == Now.ON;
+            now = Now.OFF;
+            if (was) run(0, LogBook::write);        // what was said while it was on
+            else waiting.clear();
+            return;
+        }
+        now = Now.ON;
+        waiting.addFirst(new Entry(LogLine.Kind.NOTE, "Debug", null, null));
+        soon();
+    }
+
+    /** Something said, to be written soon if the log is on. */
+    public static void add(LogLine.Kind kind, String tag, String message, Throwable thrown) {
+        if (now == Now.OFF) return;
+        synchronized (waiting) {
+            if (now == Now.OFF) return;
+            if (waiting.size() >= (now == Now.ON ? WAITING : UNSURE)) {
+                waiting.pollFirst();
+                dropped++;
+            }
+            waiting.add(new Entry(kind, tag, message, thrown));
+            if (now == Now.ON) soon();
+        }
+    }
+
+    private static void soon() {
+        if (coming) return;
+        coming = true;
+        run(SOON_MS, LogBook::write);
+    }
+
+    private static void run(int delay, Runnable what) {
+        try {
+            worker.schedule(() -> {
+                try {
+                    what.run();
+                } catch (Throwable t) {
+                    stop(t);
+                }
+            }, delay, TimeUnit.MILLISECONDS);
+        } catch (Throwable t) {
+            stop(t);
+        }
+    }
+
+    /** Until the app starts again, or the person turns the switch. */
+    private static void stop(Throwable why) {
+        synchronized (waiting) {
+            now = Now.OFF;
+            waiting.clear();
+            coming = false;
+        }
+        place = null;
+        opened = false;
+        Log.w(TAG, "the log stopped", why);
+    }
+
+    private static void write() {
+        List<Entry> all;
+        int lost;
+        synchronized (waiting) {
+            if (now == Now.UNSURE) return;              // not known yet whether they may be written
+            all = new ArrayList<>(waiting);
+            waiting.clear();
+            coming = false;
+            lost = dropped;
+            dropped = 0;
+        }
+        if (all.isEmpty()) return;
+        readWords();
+        StringBuilder html = new StringBuilder();
+        for (Entry e : all) html.append(html(e));
+        if (lost > 0) html.append(LogLine.of(LogLine.Kind.WARN, System.currentTimeMillis(), "Debug", "Dropped " + lost + " lines: too many at once"));
+        String some = html.toString();
+        try {
+            put(some);
+        } catch (Exception gone) {               // taken away or no longer ours: once more, in a new one
+            place = null;
+            opened = false;
+            try {
+                put(some);
+            } catch (Exception e) {
+                stop(e);
+            }
+        }
+    }
+
+    private static String html(Entry e) {
+        if (e.kind == LogLine.Kind.NOTE && e.message == null) {
+            return LogLine.of(e.kind, e.when, e.tag, "Debug logging enabled. App=" + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE
+                    + "), Device=" + Build.MANUFACTURER + " " + Build.MODEL + ", Android=" + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+        }
+        String words = Scrub.message(e.tag, e.message);
+        if (e.thrown != null) words += "\n" + Scrub.trace(Log.getStackTraceString(e.thrown));
+        return LogLine.of(e.kind, e.when, e.tag, words);
+    }
+
+    private static void put(String html) throws Exception {
+        open(true);
+        LogFile.write(app, place, html, true);
+        lines += LogLine.count(html);
+        letters += html.length();
+        if (lines > MOST_LINES + SPARE || letters > MOST_LETTERS) shorten(LogFile.read(app, place));
+    }
+
+    private static void shorten(String html) throws Exception {
+        String kept = LogLine.CLEAN + "\n" + LogLine.last(html, MOST_LINES, MOST_LETTERS * 3 / 4);
+        LogFile.write(app, place, kept, false);
+        lines = LogLine.count(kept);
+        letters = kept.length();
+    }
+
+    /** Finds the log, or makes it. One an older version of the app wrote has private things in it: it is cleaned first. */
+    private static void open(boolean make) throws Exception {
+        if (opened) return;
+        place = LogFile.find(app);
+        String had = place == null ? "" : LogFile.read(app, place);
+        if (place == null) {
+            if (!make) return;
+            place = LogFile.make(app);
+        }
+        if (!had.startsWith(LogLine.CLEAN)) {
+            readWords();
+            LogFile.write(app, place, LogLine.CLEAN + "\n" + OldLog.cleaned(had), false);
+            had = LogFile.read(app, place);
+        }
+        lines = LogLine.count(had);
+        letters = had.length();
+        opened = true;
+        if (lines > MOST_LINES + SPARE || letters > MOST_LETTERS) shorten(had);
+    }
+
+    private static void readWords() {
+        if (wordsRead) return;
+        wordsRead = true;
+        Set<String> all = new HashSet<>(16384);
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("log/words.txt"), StandardCharsets.UTF_8))) {
+            for (String w; (w = in.readLine()) != null; ) all.add(w);
+        } catch (Exception e) {
+            Log.w(TAG, "no list of the app's own words: the log shows none", e);
+        }
+        Scrub.words(all);
+    }
+
+    // ---- for the page that shows it; these wait for the file, so never on the main thread
+
+    /** All that is in the log, "" when there is none. Makes no file. */
+    public static String read(Context c) {
+        return ask(c, "", () -> {
+            open(false);
+            return place == null ? "" : LogFile.read(app, place);
+        });
+    }
+
+    /** The log's address, or null when there is none. */
+    public static Uri find(Context c) {
+        return ask(c, null, () -> {
+            open(false);
+            return place;
+        });
+    }
+
+    public static boolean delete(Context c) {
+        return ask(c, false, () -> {
+            synchronized (waiting) {
+                waiting.clear();
+            }
+            open(false);
+            boolean gone = place != null && LogFile.delete(app, place);
+            place = null;
+            opened = false;
+            return gone;
+        });
+    }
+
+    private static <T> T ask(Context c, T none, java.util.concurrent.Callable<T> what) {
+        if (app == null) app = c.getApplicationContext();
+        try {
+            return worker.submit(() -> {
+                try {
+                    return what.call();
+                } catch (Exception gone) {
+                    place = null;
+                    opened = false;
+                    return none;
+                }
+            }).get(10, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            Log.w(TAG, "the log did not answer", e);
+            return none;
+        }
+    }
+
+    /** Films are made in a process of their own, and two writers would spoil one file. */
+    private static boolean mainProcess(Context c) {
+        String name = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) name = Application.getProcessName();
+        else {
+            ActivityManager am = (ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+            List<ActivityManager.RunningAppProcessInfo> all = am == null ? null : am.getRunningAppProcesses();
+            if (all != null) for (ActivityManager.RunningAppProcessInfo p : all) if (p.pid == Process.myPid()) name = p.processName;
+        }
+        return name == null || name.equals(c.getPackageName());
+    }
+}

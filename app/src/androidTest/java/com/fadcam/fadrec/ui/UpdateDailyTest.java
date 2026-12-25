@@ -73,6 +73,10 @@ public class UpdateDailyTest extends CameraRoomCase {
 
     @Test public void toldOnceAndOffIsOff() {
         answer = FakeAnswer.noAnswer();
+        prefs.sharedPreferences.edit().remove("auto_update_check_enabled").commit();
+        open(true);
+        assertEquals("nothing leaves the phone unasked", 0, asked.get());
+        clean(true);
         open(true);
         assertEquals(1, asked.get());
         answer = FakeAnswer.version("98.0.0");

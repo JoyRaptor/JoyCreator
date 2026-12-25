@@ -1430,7 +1430,7 @@ Recomendado: 192000 bps, 48000 Hz para la mayoría de usuarios.</string>
     <string name="changelog_label">Novedades</string>
 
     <string name="setting_auto_update_check_title">Verificación automática de actualizaciones</string>
-    <string name="note_auto_update_check">Si está habilitado, Joy Creator buscará actualizaciones cada vez que abras la app. Desactívalo para deshabilitar verificaciones automáticas al iniciar.\n(Predeterminado: Activado)</string>
+    <string name="note_auto_update_check">Si está habilitado, Joy Creator buscará actualizaciones cada vez que abras la app. Desactívalo para deshabilitar verificaciones automáticas al iniciar.</string>
 
     <!-- Storage Location Settings -->
     <string name="storage_location_title">Ubicación de almacenamiento</string>

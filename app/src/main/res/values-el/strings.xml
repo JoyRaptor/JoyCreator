@@ -1367,7 +1367,7 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="changelog_label">Τι Νέο</string>
     <!-- Fix Start: Add auto update check toggle strings -->
     <string name="setting_auto_update_check_title">Αυτόματος Έλεγχος Ενημερώσεων</string>
-    <string name="note_auto_update_check">Αν είναι ενεργό, το Joy Creator θα ελέγχει για ενημερώσεις κάθε φορά που ανοίγεις την εφαρμογή. Απενεργοποίησέ το για να σταματήσουν οι αυτόματοι έλεγχοι στην εκκίνηση.\n(Προεπιλογή: Ενεργό)</string>
+    <string name="note_auto_update_check">Αν είναι ενεργό, το Joy Creator θα ελέγχει για ενημερώσεις κάθε φορά που ανοίγεις την εφαρμογή. Απενεργοποίησέ το για να σταματήσουν οι αυτόματοι έλεγχοι στην εκκίνηση.</string>
     <!-- Fix End: Add auto update check toggle strings -->
 
     <!-- Storage Location Settings -->

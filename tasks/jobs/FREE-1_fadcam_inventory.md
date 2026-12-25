@@ -503,7 +503,7 @@ the old Home alone. Each is now where it is used:
 | Mute in the middle of a screen take | the old screen Home only | Capture, one touch, solid while muted |
 | Asking Android to let a long take run | the old Home only, unasked | "Let long takes run", camera and screen page |
 | The sound drawn on a screen film | the old Home, a hold on a button | "Show the sound" on the screen page, seen on the film; VisLab looks too |
-| "Auto Update Check" | said On, did nothing | looks once a day, tells of a version once, only in the lobby; the Play build never |
+| "Auto Update Check" | said On, did nothing | off until you turn it on (the privacy page promises nothing leaves unasked); then it looks once a day, tells of a version once, only in the lobby; the Play build never |
 | The other camera will not open | a word from the old Home; in Capture nothing | told by the recorder, wherever you are |
 | Which lamp the torch button lights | the old Home, a hold on the torch | Shortcuts page, on phones with two lamps |
 

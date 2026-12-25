@@ -204,7 +204,7 @@ public class LoudnessAnalyzer {
      *
      * <p>Pass 1 measures with {@code loudnorm=print_format=json} ({@code -vn}: audio only,
      * no video decode); pass 2 re-encodes ONLY the audio ({@code -c:v copy} — same
-     * stream-copy pattern as FragmentedMp4Remuxer) applying the measured values in
+     * stream-copy pattern as FlatCopies) applying the measured values in
      * {@code linear=true} gain-only mode. When {@code cleanChain} is set, the Clean-Audio
      * (C8) denoise/dynamics prefix runs ahead of loudnorm.</p>
      *

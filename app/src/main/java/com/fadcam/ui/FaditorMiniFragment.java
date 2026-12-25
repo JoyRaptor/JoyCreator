@@ -928,41 +928,13 @@ public class FaditorMiniFragment extends BaseFragment {
                 return "Cache: 0 KB";
             }
 
-            long totalCacheSize = 0;
-            com.fadcam.playback.FragmentedMp4Remuxer remuxer =
-                    new com.fadcam.playback.FragmentedMp4Remuxer(requireContext());
-
-            // Sum cache for all video clips
+            cc.joycreator.film.FlatCopies copies = new cc.joycreator.film.FlatCopies(requireContext());
+            java.util.Set<android.net.Uri> films = new java.util.HashSet<>();   // cut in two, a film is still one film
             Timeline timeline = project.getTimeline();
-            for (int i = 0; i < timeline.getClipCount(); i++) {
-                Clip clip = timeline.getClip(i);
-                if (clip != null) {
-                    android.net.Uri sourceUri = clip.getSourceUri();
-                    if (sourceUri != null) {
-                        String filename = extractFilenameFromUri(sourceUri.toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0,
-                                    Math.max(filename.lastIndexOf('.'), filename.length()));
-                            totalCacheSize += remuxer.getCacheSizeForPrefix(baseName);
-                        }
-                    }
-                }
-            }
-
-            // Sum cache for all audio clips
-            List<AudioClip> audioClips = timeline.getAudioClips();
-            if (audioClips != null) {
-                for (AudioClip audioClip : audioClips) {
-                    if (audioClip != null && audioClip.getSourceUri() != null) {
-                        String filename = extractFilenameFromUri(audioClip.getSourceUri().toString());
-                        if (filename != null) {
-                            String baseName = filename.substring(0,
-                                    Math.max(filename.lastIndexOf('.'), filename.length()));
-                            totalCacheSize += remuxer.getCacheSizeForPrefix(baseName);
-                        }
-                    }
-                }
-            }
+            for (int i = 0; i < timeline.getClipCount(); i++) films.add(timeline.getClip(i).getSourceUri());
+            for (AudioClip a : timeline.getAudioClips()) films.add(a.getSourceUri());
+            long totalCacheSize = 0;
+            for (android.net.Uri film : films) totalCacheSize += copies.bytes(film);
 
             // Format size as KB or MB
             if (totalCacheSize == 0) {
@@ -977,33 +949,6 @@ public class FaditorMiniFragment extends BaseFragment {
         } catch (Exception e) {
             FLog.w(TAG, "Could not calculate cache size: " + e.getMessage());
             return "Cache: unknown";
-        }
-    }
-
-    /**
-     * Extract filename from a URI (file path or content URI).
-     */
-    @Nullable
-    private String extractFilenameFromUri(@NonNull String uri) {
-        try {
-            if (uri.startsWith("file://")) {
-                uri = uri.substring(7);  // Remove "file://" prefix
-            } else if (uri.startsWith("content://")) {
-                int lastSlash = uri.lastIndexOf('/');
-                if (lastSlash >= 0) {
-                    return uri.substring(lastSlash + 1);
-                }
-                return null;
-            }
-
-            int lastSlash = uri.lastIndexOf('/');
-            if (lastSlash >= 0) {
-                return uri.substring(lastSlash + 1);
-            }
-            return uri;
-        } catch (Exception e) {
-            FLog.w(TAG, "Could not extract filename from URI: " + uri, e);
-            return null;
         }
     }
 

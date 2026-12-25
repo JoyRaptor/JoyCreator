@@ -542,45 +542,16 @@
         <!-- Recording, photo, torch and alarm doors: NOT exported (launch bug hunt 11-15, B2). Exported, any app on the
              phone could start a recording or take a silent photo through them. The app's own buttons, widgets and
              home-screen shortcuts still reach them: Android starts a shortcut on the app's behalf. -->
-        <activity android:name=".RecordingStartActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize" android:windowSoftInputMode="stateAlwaysHidden" android:screenOrientation="portrait" />
-        <activity android:name=".RecordingStopActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:noHistory="true" android:exported="false" android:configChanges="keyboardHidden|orientation|screenSize" android:windowSoftInputMode="stateAlwaysHidden" android:screenOrientation="portrait" />
-        <activity
-            android:name=".PhotoCaptureActivity"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:exported="false"
-            android:configChanges="keyboardHidden|orientation|screenSize"
-            android:windowSoftInputMode="stateAlwaysHidden"
-            android:screenOrientation="portrait"
-            android:documentLaunchMode="never"
-            android:clearTaskOnLaunch="true"
-            android:taskAffinity=""
-            android:allowTaskReparenting="false">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW"/>
-                <category android:name="android.intent.category.DEFAULT"/>
-            </intent-filter>
-        </activity>
+        <activity android:name=".RecordingStartActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity android:name=".RecordingStopActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="stateAlwaysHidden" />
+        <activity android:name=".PhotoCaptureActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="stateAlwaysHidden" />
         <activity
             android:name=".ui.miniapps.QRScannerActivity"
             android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar"
             android:exported="false"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:screenOrientation="portrait" />
-        <activity
-            android:name=".ScreenShotCaptureActivity"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:exported="false"
-            android:configChanges="keyboardHidden|orientation|screenSize"
-            android:windowSoftInputMode="stateAlwaysHidden"
-            android:screenOrientation="portrait"
-            android:documentLaunchMode="never"
-            android:clearTaskOnLaunch="true"
-            android:taskAffinity=""
-            android:allowTaskReparenting="false" />
+        <activity android:name=".ScreenShotCaptureActivity" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" android:exported="false" android:taskAffinity="" android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout|uiMode" android:windowSoftInputMode="stateAlwaysHidden" />
 
         <activity android:name="cc.joycreator.intro.IntroScreen" android:theme="@style/Theme.FadCam.JoyCreator" />
         <activity android:name="cc.joycreator.updates.WhatsNewScreen" android:theme="@style/Theme.FadCam.JoyCreator" />

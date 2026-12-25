@@ -15,11 +15,11 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 RIGHT = {
     "CrashReport.java": 1, "Log.java": 1, "ReplyReport.java": 1, "ExportManager.java": 1,          # logs and reports
     "DetailsFacts.java": 1, "DetailsReader.java": 1,                                               # what a file says of itself
-    "ScreenStamp.java": 1, "MomentPicture.java": 1, "RecordingService.java": 1,    # burnt into the film
+    "ScreenStamp.java": 1, "MomentPicture.java": 1,    # burnt into the film
     "WatermarkSettingsFragment.java": 2,                                                           # how that will look
-    "ShortcutsSettingsFragment.java": 2, "ClockWidgetProvider.java": 2,                            # the widget's own setting
-    "PhotoStorageHelper.java": 1, "WatermarkManager.java": 1, "LegacyFolderMove.java": 2,        # burnt in; a file's own stamp
-    "ProjectSelectionDialogActivity.java": 1, "ForensicsInsightsFragment.java": 2,                 # owed: old FadCam screens
+    "ShortcutsSettingsFragment.java": 2,                            # the widget's own setting
+    "PhotoStorageHelper.java": 1, "Stamp.java": 1, "LegacyFolderMove.java": 2,        # burnt in; a file's own stamp
+    "ForensicsInsightsFragment.java": 2,                 # owed: old FadCam screens
 }
 PATTERN = re.compile(r'SimpleDateFormat\(\s*"([^"]*[hH]:mm[^"]*)"')
 

@@ -58,6 +58,26 @@ class FingerGesturesTest {
 
     private fun tap(n: Int) = lift(land(n), 90)
 
+    /** Two fingers [to] px apart after [ms], from 300 px. */
+    private fun pinchTo(to: Float, ms: Long) {
+        val a = 400f to 600f
+        fun at(d: Float) = listOf(a.first - d / 2 to a.second, a.first + d / 2 to a.second)
+        send(MotionEvent.ACTION_DOWN, at(300f).take(1), 0)
+        send(MotionEvent.ACTION_POINTER_DOWN, at(300f), 10, 1)
+        for (i in 1..6) send(MotionEvent.ACTION_MOVE, at(300f + (to - 300f) * i / 6), 10 + ms * i / 6)
+        lift(at(to), 12 + ms)
+    }
+
+    @Test fun aQuickPinchShowsTheWholePageAndASlowOneOnlyZooms() {
+        pinchTo(120f, 180)
+        assertEquals(listOf("whole page"), log)
+        log.clear(); pinchTo(120f, 700); assertEquals("slow: a zoom", emptyList<String>(), log)
+        pinchTo(500f, 180); assertEquals("quick, but apart", emptyList<String>(), log)
+        pinchTo(260f, 180); assertEquals("quick, but hardly", emptyList<String>(), log)
+        g.settings = FingerSettings(quickPinch = false); pinchTo(120f, 180); assertEquals("switched off", emptyList<String>(), log)
+        g.settings = FingerSettings(zoom = false); pinchTo(120f, 180); assertTrue("a locked page stays", "whole page" !in log)
+    }
+
     private fun drag(n: Int, dx: Float, dy: Float): List<Pair<Float, Float>> {
         val h = land(n)
         for (s in 1..10) send(MotionEvent.ACTION_MOVE, h.map { it.first + dx * s / 10 to it.second + dy * s / 10 }, 100L + 10 * s)

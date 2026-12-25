@@ -53,6 +53,10 @@ enum class JbIcon(val path: String, private val evenOdd: Boolean = false) {
     MERGE_DOWN("M5 3H19V8H5ZM11 9.5H13V13.5H16L12 17.5 8 13.5H11ZM5 19H19V21H5Z"),
     /** JB-5.20e: Adjust colour: a half-filled disc. */
     ADJUST("M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12ZM5.4 12A6.6 6.6 0 1 0 18.6 12A6.6 6.6 0 1 0 5.4 12ZM12 5.4A6.6 6.6 0 0 0 12 18.6Z", evenOdd = true),
+    /** DAY-1: Distort: a box pulled out of square, a grip at each corner. */
+    DISTORT("M3.5 6.5L19.5 3.5 20.5 20.5 6 17.5ZM5.6 8.1L7.7 16 18.6 18.2 17.8 5.9ZM1.3 6.5A2.2 2.2 0 1 1 5.7 6.5A2.2 2.2 0 1 1 1.3 6.5ZM17.3 3.5A2.2 2.2 0 1 1 21.7 3.5A2.2 2.2 0 1 1 17.3 3.5ZM18.3 20.5A2.2 2.2 0 1 1 22.7 20.5A2.2 2.2 0 1 1 18.3 20.5ZM3.8 17.5A2.2 2.2 0 1 1 8.2 17.5A2.2 2.2 0 1 1 3.8 17.5Z"),
+    /** DAY-1: Bend: a sheet with a wave through it. */
+    BEND("M2.5 6.5C8 1.5 14.5 11 21.5 6.5V17.5C14.5 22 8 12.5 2.5 17.5ZM8.2 7.4V13L9.6 13.3V7.7ZM14.4 9.6V16.8L15.8 17V9.8Z"),
     /** JB-5.20e: Rasterize Down: a line becoming pixels. */
     RASTER("M2.5 16.5C4.8 10.8 8.3 9.8 11.3 12.4L9.9 13.9C7.7 12.1 5.6 13 4.6 17.3ZM13 8.5H17V12.5H13ZM17 12.5H21V16.5H17ZM13 15H15.5V17.5H13ZM18.5 9H21V11.5H18.5Z"),
     /** JB-5.20e: Line weight: three bars, thin to thick. */

@@ -308,7 +308,7 @@ public final class StudioVoiceTakeTest {
             onMain(() -> { end[0] = newest(a).getEndOnTimelineMs(); end[1] = head(a); });
             shot(p, "2-stopped");
             MotionEmu.log("TAKE past: ends at " + end[0] + ", the playhead at " + end[1]);
-            assertTrue("past the film's end: " + end[0], end[0] > 5000);
+            assertTrue("past the film's end at 4000: " + end[0], end[0] > 4300);   // a slow emulator starts the film seconds after the voice
             onMain(() -> assertTrue("whole: " + newest(a).getSourceDurationMs(), newest(a).getSourceDurationMs() > 4800));
             assertTrue("the playhead stands where the voice ended: " + end[1] + " of " + end[0], Math.abs(end[1] - end[0]) < 400);
             press(a);

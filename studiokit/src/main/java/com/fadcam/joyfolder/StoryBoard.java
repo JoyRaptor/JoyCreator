@@ -30,6 +30,7 @@ public final class StoryBoard {
     public static final int MAX_CARDS = 500;
     public static final int MAX_TAG = 40;
     public static final int MAX_NOTE = 4000;
+    public static final int MAX_NAME = 80;
 
     public enum Kind { FILE, SNAPSHOT, NOTE }
 
@@ -105,7 +106,25 @@ public final class StoryBoard {
         return cardFor(rel) != null;
     }
 
+    /** No more cards fit. */
+    public boolean isFull() {
+        return cards.size() >= MAX_CARDS;
+    }
+
     // ── changes (each one is one undo step) ─────────────────────────────
+
+    /** False when the name is blank or the one it has. */
+    public boolean rename(String to) {
+        String n = cleanName(to);
+        if (n.isEmpty() || n.equals(name)) return false;
+        name = n;
+        return true;
+    }
+
+    /** A board's name as it is kept: trimmed, and no longer than {@link #MAX_NAME}. */
+    public static String cleanName(String name) {
+        return clip(name == null ? "" : name.trim(), MAX_NAME);
+    }
 
     /** Pin a file at the end of the story. A file already on the board is not pinned twice: its card is returned. */
     public Card pin(String rel, String fingerprint) {
@@ -140,11 +159,13 @@ public final class StoryBoard {
         return c;
     }
 
+    /** The words of a card's note, or none. False when that is what it says already. */
     public boolean setNote(String cardId, String text) {
         Card c = card(cardId);
         if (c == null) return false;
         String t = text == null || text.trim().isEmpty() ? null : clip(text, MAX_NOTE);
         if (c.kind == Kind.NOTE && t == null) t = "";
+        if (java.util.Objects.equals(t, c.note)) return false;   // left as it was: no step for Undo
         c.note = t;
         return true;
     }
@@ -329,9 +350,11 @@ public final class StoryBoard {
         return clip(t, MAX_TAG);
     }
 
-    private static String clip(String s, int max) {
+    /** At most {@code max} characters, never ending in half an emoji (it was saved as a question mark). */
+    static String clip(String s, int max) {
         if (s == null) return "";
-        return s.length() <= max ? s : s.substring(0, max);
+        if (s.length() <= max) return s;
+        return s.substring(0, max > 0 && Character.isHighSurrogate(s.charAt(max - 1)) ? max - 1 : max);
     }
 
     private static String str(JsonObject o, String k) {

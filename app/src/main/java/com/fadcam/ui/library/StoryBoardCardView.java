@@ -86,7 +86,11 @@ final class StoryBoardCardView extends FrameLayout {
 
         number = LibraryViews.line(c, 13f, 0xFF050507, false, Type.BOLD);
         number.setGravity(Gravity.CENTER);
-        LayoutParams nlp = new LayoutParams(dp(26), dp(26), Gravity.TOP | Gravity.END);
+        number.setMinWidth(dp(26));       // a circle that grows: "128", or large text, was cut to "1..."
+        number.setMinHeight(dp(26));
+        number.setPadding(dp(5), 0, dp(5), 0);
+        LayoutParams nlp = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
         nlp.setMargins(0, dp(8), dp(8), 0);
         paper.addView(number, nlp);
 
@@ -192,8 +196,16 @@ final class StoryBoardCardView extends FrameLayout {
                 + (card.note == null ? "" : ", " + c.getString(R.string.storyboard_card_has_note)));
     }
 
-    private void showNoPicture(@NonNull String ligature) {
+    /** Empties a picture for good: one still loading for the card this view showed before must not land on this one. */
+    static void noPicture(@NonNull ImageView picture) {
+        com.bumptech.glide.Glide.with(picture).clear(picture);
+        com.fadcam.vislab.room.LookStripPictures.forget(picture);
+        picture.setTag(null);
         picture.setImageDrawable(null);
+    }
+
+    private void showNoPicture(@NonNull String ligature) {
+        noPicture(picture);
         glyph.setTypeface(com.fadcam.ui.faditor.SheetKit.icons(getContext()));
         glyph.setText(ligature);
         glyph.setVisibility(VISIBLE);

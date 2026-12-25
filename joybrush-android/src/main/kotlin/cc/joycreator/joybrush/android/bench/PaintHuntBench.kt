@@ -24,6 +24,9 @@ import org.json.JSONObject
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
+/** Water and its kin move what is there and lay no colour: over a dried wash a stroke of theirs may leave the picture as it was. */
+private val LAYS_NO_COLOUR = setOf("media:wet:Water", "media:wet:Wet paper", "media:wet:Thirsty", "media:wet:Edge softener")
+
 /**
  * `paintHunt` (2026-12-24): every pencil, watercolour, oil and knife brush, interrupted at the worst moments: undo and redo
  * in the middle of wet paint, another layer picked mid-stroke, the app paused and its window taken away or resized
@@ -80,6 +83,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
                     if (canvas.benchErrors.isNotEmpty()) problems += "$name: canvas errors ${canvas.benchErrors.toList().take(3)}"
                     if (refused.isNotEmpty()) notes.put("${name}Said", JSONArray(refused.distinct().take(4)))
                     notes.put("${name}Ms", SystemClock.elapsedRealtime() - at)
+                    if (b.id in LAYS_NO_COLOUR) problems.removeAll { it.startsWith("$name:") && ("nothing was painted" in it || "painted 0 tiles left of the line and 0 right" in it) }
                     problems.filter { it.startsWith("$name:") }.forEach { Log.w(TAG, "paintHunt PROBLEM ${b.id} $it") }
                 }
                 if (problems.isNotEmpty()) failed++

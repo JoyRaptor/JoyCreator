@@ -288,12 +288,26 @@ export const SHEETS = {
   },
   // JB-2.11c: the paint a held shape's quick line stands in for. ?tool= one brush, ?kind= paste or dry, ?rgb=r,g,b (0..1),
   // ?tilt= degrees: one level line at each press 0.2 0.35 0.5 0.75 1, 10 mm apart. joybrush/tools/standin_measure.js reads it.
-  heldline: {
-    size: [1000, 1200],
+  // MED-e: big pencils. ?tool= ?grow= times its shipped size, ?dryhop= the marks' spacing as a share of their width (0: 2.5 px).
+  bigpencil: {
+    size: [2400, 2000],
     paper: 'drawing_tooth',
     strokes() {
-      const q = new URLSearchParams(location.search), MM = 20, kind = q.get('kind') || 'dry';
-      return [0.2, 0.35, 0.5, 0.75, 1].map((p, i) => ({ ...stroke(q.get('tool') || 'Proto Pencil', 40, line(5 * MM, (54 - i * 10) * MM, 45 * MM, (54 - i * 10) * MM),
+      const q = new URLSearchParams(location.search), MM = 20, tool = q.get('tool') || '2B', k = Number(q.get('grow') || 6), st = SET_STICKS[tool];
+      if (!st.grown) { for (const n of ['tipR', 'tipMax', 'side1', 'side2', 'face']) st[n] *= k; st.grown = true; }
+      const at = { p: Number(q.get('p') || 0.5), tilt: Number(q.get('tilt') || 50), az: -60 };
+      const wave = (y, a) => u => [(15 + 90 * u) * MM, (y + a * Math.sin(u * 14)) * MM];
+      return [stroke(tool, 90, line(15 * MM, 85 * MM, 105 * MM, 85 * MM), { ...at, p: u => 0.1 + 0.9 * u }, 200),
+        stroke(tool, 90, line(15 * MM, 60 * MM, 105 * MM, 60 * MM), at, 200),
+        stroke(tool, 160, wave(25, 12), at, 300)].map(s => ({ ...s, color: (q.get('rgb') || '0,0,0').split(',').map(Number) }));
+    },
+  },
+  heldline: {
+    get size() { return [1000, (Number(new URLSearchParams(location.search).get('gap') || 10) * 5 + 10) * 20]; },
+    paper: 'drawing_tooth',
+    strokes() {
+      const q = new URLSearchParams(location.search), MM = 20, kind = q.get('kind') || 'dry', gap = Number(q.get('gap') || 10);
+      return [0.2, 0.35, 0.5, 0.75, 1].map((p, i) => ({ ...stroke(q.get('tool') || 'Proto Pencil', 40, line(5 * MM, (gap * (5 - i) + 4) * MM, 45 * MM, (gap * (5 - i) + 4) * MM),
         { p, tilt: Number(q.get('tilt') || 0), az: -60 }, 60), ...(kind === 'dry' ? {} : { kind }), color: (q.get('rgb') || '0.69,0.165,0.118').split(',').map(Number) }));
     },
   },

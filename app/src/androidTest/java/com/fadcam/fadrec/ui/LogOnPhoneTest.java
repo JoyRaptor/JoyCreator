@@ -136,11 +136,18 @@ public class LogOnPhoneTest extends CameraRoomCase {
                 room();
                 sheet();
                 String name = "log_not_clean_" + letters.charAt(0);
-                step(() -> until("the page says why", 8000, () -> main(() -> ((TextView) inPage(R.id.picker_helper)).getText().toString().contains(rig.app.getString(R.string.debug_log_not_clean)))));
+                String why = rig.app.getString(R.string.debug_log_not_clean);
+                step(() -> until("the page says why", 8000, () -> saying(why).size() > 0));
                 rig.shot(name + "_top");
+                step(() -> assertEquals("it says so once", 1, saying(why).size()));
+                step(() -> {        // nobody has scrolled yet: all of it with the usual letters, its beginning with the largest
+                    int[] of = lines(saying(why).get(0));
+                    assertTrue("LOST: why Share is off can be seen at once: lines " + of[0] + " to " + of[1] + " of " + of[2],
+                            of[0] == 0 && of[1] >= (letters.equals("1.0") ? of[2] : 1));
+                });
                 step(() -> assertEquals("nothing is offered", 0, rows().size()));
                 step(() -> assertTrue("Share is not offered", Log.getSharableLogUri(rig.app) == null));
-                step(() -> everyWordCanBeRead(name + "_words", R.string.debug_log_older, R.string.debug_log_not_clean));
+                step(() -> everyWordCanBeRead(name + "_words", R.string.debug_log_older));
                 step(this::close);
             }
         } finally {
@@ -189,6 +196,37 @@ public class LogOnPhoneTest extends CameraRoomCase {
         // Large letters can fill more than a screen: the rest is above, in the same scrolling part.
         assertTrue("LOST: the last line can be read: down to " + of[0] + " px, " + of[1] + " high, the words end at " + of[2],
                 of[0] >= of[2] && of[1] >= of[2]);
+    }
+
+    /** The texts on the page that hold these words. */
+    private static List<TextView> saying(String words) {
+        return main(() -> {
+            List<TextView> out = new ArrayList<>();
+            gather(activity().getSupportFragmentManager().findFragmentByTag("log_test").requireView(), words, out);
+            return out;
+        });
+    }
+
+    private static void gather(View v, String words, List<TextView> out) {
+        if (v instanceof TextView && v.isShown() && ((TextView) v).getText().toString().contains(words)) out.add((TextView) v);
+        for (int i = 0; v instanceof ViewGroup && i < ((ViewGroup) v).getChildCount(); i++) gather(((ViewGroup) v).getChildAt(i), words, out);
+    }
+
+    /** Which of a text's lines are whole on the screen now, above the phone's own buttons: the first, one past the last, and all it has. */
+    private static int[] lines(TextView t) {
+        return main(() -> {
+            Rect seen = new Rect();
+            Point at = new Point();
+            int n = t.getLayout().getLineCount(), from = n, to = 0;
+            if (!t.getGlobalVisibleRect(seen, at)) return new int[]{from, to, n};
+            int free = t.getRootView().getHeight() - t.getRootWindowInsets().getSystemWindowInsetBottom(), top = at.y + t.getCompoundPaddingTop();
+            for (int i = 0; i < n; i++) {
+                if (top + t.getLayout().getLineTop(i) < seen.top || top + t.getLayout().getLineBottom(i) > Math.min(seen.bottom, free)) continue;
+                from = Math.min(from, i);
+                to = i + 1;
+            }
+            return new int[]{from, to, n};
+        });
     }
 
     private void scroll(int where) {

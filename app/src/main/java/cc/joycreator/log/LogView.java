@@ -40,6 +40,8 @@ public final class LogView extends LinearLayout {
 
     private final EditText field;
     private final RecyclerView rows;
+    private final HorizontalScrollView wide;
+    private final TextView note;
     private final LinearLayoutManager order;
     private final Lines lines = new Lines();
     private final Handler soon = new Handler(Looper.getMainLooper());
@@ -86,10 +88,18 @@ public final class LogView extends LinearLayout {
         rows.setLayoutManager(order);
         rows.setAdapter(lines);
         rows.setPadding(dp(8), dp(8), dp(8), dp(8));
-        HorizontalScrollView wide = new HorizontalScrollView(c);
+        wide = new HorizontalScrollView(c);
         wide.setHorizontalScrollBarEnabled(true);
         wide.addView(rows, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
         addView(wide, new LayoutParams(LayoutParams.MATCH_PARENT, dp(260)));
+
+        note = new TextView(c);
+        note.setTextColor(Color.WHITE);
+        note.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        note.setPadding(dp(8), dp(12), dp(8), dp(8));
+        note.setMinHeight(dp(260));                 // as high as the rows, and higher for large letters: the page scrolls
+        note.setVisibility(GONE);
+        addView(note, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
     }
 
     /** The rows of a log as {@link LogRows#split} gives them, read into what is shown. For a background thread. */
@@ -102,6 +112,13 @@ public final class LogView extends LinearLayout {
     public void show(List<CharSequence> read) {
         shown = read;
         look(false);
+    }
+
+    /** Why there is no log to look at, in its place. */
+    public void say(int why) {
+        note.setText(why);
+        note.setVisibility(VISIBLE);
+        wide.setVisibility(GONE);
     }
 
     @Override protected void onDetachedFromWindow() {

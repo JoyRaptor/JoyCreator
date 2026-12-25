@@ -327,6 +327,13 @@ public class ProjectStorage {
         }
     }
 
+    /** Told of every write, on whichever thread it was made: a full phone fails them all, and nobody was told. */
+    public interface SaveWatcher { void saved(@NonNull String projectId, boolean ok); }
+
+    private volatile SaveWatcher saveWatcher;
+
+    public void setSaveWatcher(SaveWatcher w) { saveWatcher = w; }
+
     /** A write that is not one of a run of saves (a load-time migration): never dropped as older. */
     private boolean writeProjectJson(@NonNull String projectId, @NonNull String json) {
         return writeProjectJson(projectId, json, SAVE_SEQ.incrementAndGet(), false);
@@ -354,6 +361,8 @@ public class ProjectStorage {
                 if (newest == null || newest < seq) newestWritten.put(projectId, seq);
                 seenOnDisk.put(projectId, DiskStamp.of(new File(projectDir, PROJECT_FILE)));
             }
+            SaveWatcher w = saveWatcher;
+            if (w != null) w.saved(projectId, ok);
             return ok;
         }
     }

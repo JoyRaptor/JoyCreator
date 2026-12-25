@@ -147,4 +147,11 @@
     <string name="stf_song_end_with_film">End it with the film</string>
     <string name="stf_seconds">%1$d s</string>
     <string name="stf_minutes">%1$d min %2$d s</string>
+    <!-- 12-25: a save that failed -->
+    <string name="studio_not_saved">Your last changes are not saved. The phone may be full: free some space and leave Studio open, it keeps trying.</string>
+    <string name="studio_saved_after_all">Saved again: nothing is lost</string>
+    <string name="studio_no_copy_of_this">This cannot be copied yet</string>
+    <string name="studio_undo_copy_look">Copy look to all</string>
+    <string name="studio_undo_flip">Flip</string>
+    <string name="studio_undo_end">What it does at the end</string>
 </resources>

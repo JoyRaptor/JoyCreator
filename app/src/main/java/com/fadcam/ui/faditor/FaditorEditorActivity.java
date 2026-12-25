@@ -868,6 +868,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private boolean editorOnScreen = false;
     private final Runnable autoSaveRunnable = () -> {
         if (loadSkipDialogPending) return; // don't clobber the backup we're offering
+        // A trim writes itself into the clip as it goes: saved now and the app killed, half of it would be kept with no
+        // Undo and nothing after it moved. Once the finger lifts it saves by itself.
+        if (editorTimeline != null && editorTimeline.isHolding()) {
+            autoSaveAgain();
+            return;
+        }
         if (project != null && projectStorage != null) {
             // Goes through saveProjectNow so the undo SIDECAR is written too. This used to call
             // projectStorage.saveAsync(project) directly, which advanced project.json and
@@ -890,6 +896,28 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.d(TAG, "Project auto-saved");
         }
     };
+
+    private void autoSaveAgain() { autoSaveHandler.postDelayed(autoSaveRunnable, 500); }
+
+    /** The last save did not reach the disk (a full phone), and the person was told so. */
+    private boolean notSaved;
+
+    /** Said once, tried again by itself, and said when it worked: until 12-25 a full phone lost an hour's work without a word. */
+    private void saveWent(@NonNull String projectId, boolean ok) {
+        if (project == null || !project.getId().equals(projectId) || isFinishing() || isDestroyed()) return;
+        if (ok) {
+            if (notSaved) JoyToast.done(this, R.string.studio_saved_after_all, Toast.LENGTH_LONG).show();
+            notSaved = false;
+            return;
+        }
+        savedUndoHistoryVersion = -1;   // the history goes with the next save that works
+        if (!notSaved) JoyToast.error(this, R.string.studio_not_saved, Toast.LENGTH_LONG).show();
+        notSaved = true;
+        autoSaveHandler.removeCallbacks(autoSaveRunnable);
+        autoSaveHandler.postDelayed(autoSaveRunnable, NOT_SAVED_AGAIN_MS);
+    }
+
+    private static final long NOT_SAVED_AGAIN_MS = 10_000L;
 
     /** True until we receive ExoPlayer's real duration and correct the project. */
     private boolean durationCorrectionPending = true;
@@ -2827,6 +2855,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         prefsManager = SharedPreferencesManager.getInstance(this);
         remuxer = new FragmentedMp4Remuxer(this);
         projectStorage = new ProjectStorage(this);
+        projectStorage.setSaveWatcher((id, ok) -> autoSaveHandler.post(() -> saveWent(id, ok)));
         undoManager = new UndoManager();
         // Owner 12-13: undo must put every layer back exactly where it was. Cheap per-edit record of
         // layer times, restored after each in-session undo/redo once the ripple pass has run.
@@ -9515,6 +9544,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (project == null) return;
         Timeline tl = project.getTimeline();
         final java.util.List<TextOverlayItem> removed = new java.util.ArrayList<>();
+        final java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> lanes = new java.util.ArrayList<>(tl.getExtraLayerTracks());
         for (TextOverlayItem o : new java.util.ArrayList<>(tl.getTextOverlays())) {
             if (ids.contains(o.getId())) {
                 String lane = o.getLayerId();
@@ -9529,8 +9559,19 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         // invisible because their clip was still gone.
         EditActions.LambdaAction act = new EditActions.LambdaAction(
                 getString(R.string.faditor_orphan_undo),
-                () -> { for (TextOverlayItem o : removed) tl.removeTextOverlay(o); syncTimelineOverlays(); },
-                () -> { for (TextOverlayItem o : removed) tl.addTextOverlay(o); syncTimelineOverlays(); });
+                () -> {
+                    for (TextOverlayItem o : removed) {
+                        tl.removeTextOverlay(o);
+                        if (o.getLayerId() != null) maybeRemoveEmptyLayerTrack(o.getLayerId());
+                    }
+                    syncTimelineOverlays();
+                },
+                () -> {
+                    // The lanes that went empty come back as they were, name and all.
+                    for (int i = 0; i < lanes.size(); i++) tl.restoreLayerTrackDefAt(lanes.get(i), i);
+                    for (TextOverlayItem o : removed) tl.addTextOverlay(o);
+                    syncTimelineOverlays();
+                });
         if (!undoManager.amendTopAction(act)) undoManager.recordAction(act);
         syncTimelineOverlays();
         saveProjectNow();
@@ -26893,17 +26934,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     private void doConsolidateRevert() {
         if (project == null) return;
+        saveProjectNow(true);   // it works on the file: what was not in it yet would be gone
         boolean ok = ProjectConsolidator.revert(this, project.getId());
         JoyToast.done(this, ok ? getString(R.string.studio_opt_reverted_to_external_references) : getString(R.string.studio_opt_nothing_to_revert), android.widget.Toast.LENGTH_SHORT).show();
         if (ok) {
             // Through this editor's own storage, so it knows the file it now holds (changedOutside).
             // A reload that fails must not leave the editor holding no project at all.
             FaditorProject reverted = projectStorage.load(project.getId());
-            if (reverted != null) project = reverted;
-            if (editorTimeline != null && project != null) {
-                editorTimeline.setTimeline(project.getTimeline(), selectedClipIndex);
-                editorTimeline.setMissingSegments(computeMissingSegmentIndices());
-            }
+            if (reverted != null) swapInProject(reverted, false);
+            if (editorTimeline != null && project != null) editorTimeline.setMissingSegments(computeMissingSegmentIndices());
         }
     }
 
@@ -27121,12 +27160,18 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             public void onCopyToAll() {
                 com.fadcam.ui.faditor.effects.EffectStack src = clip.getEffectStack();
                 int count = 0;
+                final java.util.Map<Clip, com.fadcam.ui.faditor.effects.EffectStack> was = new java.util.LinkedHashMap<>();
+                final com.fadcam.ui.faditor.effects.EffectStack look = new com.fadcam.ui.faditor.effects.EffectStack(src);
                 for (Clip c : project.getTimeline().getClips()) {
                     if (c != clip) {
+                        was.put(c, new com.fadcam.ui.faditor.effects.EffectStack(c.getEffectStack()));
                         c.getEffectStack().copyFrom(src);
                         count++;
                     }
                 }
+                if (count > 0) undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_undo_copy_look),
+                        () -> { for (Clip c : was.keySet()) c.getEffectStack().copyFrom(look); },
+                        () -> { for (java.util.Map.Entry<Clip, com.fadcam.ui.faditor.effects.EffectStack> e : was.entrySet()) e.getKey().getEffectStack().copyFrom(e.getValue()); }));
                 scheduleAutoSave();
                 JoyToast.done(FaditorEditorActivity.this,
                         "Look applied to " + count + " clip(s)", Toast.LENGTH_SHORT).show();
@@ -32228,17 +32273,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
             @Override
             public void onFlipH(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
-                item.setFlipH(!item.isFlipH());
-                scheduleAutoSave();
-                if (spriteOverlayView != null) spriteOverlayView.invalidate();
+                spriteStep(getString(R.string.studio_undo_flip), () -> item.setFlipH(!item.isFlipH()), () -> item.setFlipH(!item.isFlipH()));
                 p.rebuild();
             }
 
             @Override
             public void onFlipV(@NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
-                item.setFlipV(!item.isFlipV());
-                scheduleAutoSave();
-                if (spriteOverlayView != null) spriteOverlayView.invalidate();
+                spriteStep(getString(R.string.studio_undo_flip), () -> item.setFlipV(!item.isFlipV()), () -> item.setFlipV(!item.isFlipV()));
                 p.rebuild();
             }
 
@@ -32247,9 +32288,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 String next = "hold".equals(item.getEndBehavior()) ? "loop"
                         : "loop".equals(item.getEndBehavior()) ? "pingpong" : "hold";
-                item.setEndBehavior(next);
-                scheduleAutoSave();
-                if (spriteOverlayView != null) spriteOverlayView.invalidate();
+                final String was = item.getEndBehavior();
+                spriteStep(getString(R.string.studio_undo_end), () -> item.setEndBehavior(next), () -> item.setEndBehavior(was));
                 p.rebuild();
             }
 
@@ -32258,11 +32298,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem item) {
                 if (item == perfRecordItem) stopPerformanceRecording();
                 if (item == perfSweepItem && perfSweeper != null) perfSweeper.cancel();
+                final int at = project.getTimeline().getSpriteOverlays().indexOf(item);
                 project.getTimeline().removeSpriteOverlay(item);
                 syncTimelineOverlays();
                 undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_delete_sprite),
                         () -> { project.getTimeline().removeSpriteOverlay(item); syncTimelineOverlays(); },
-                        () -> { project.getTimeline().addSpriteOverlay(item); syncTimelineOverlays(); }));
+                        () -> { project.getTimeline().addSpriteOverlayAt(item, at); syncTimelineOverlays(); }));
                 scheduleAutoSave();
                 p.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController
                         .visibleSpriteItemsAboveVideo(project.getTimeline()));
@@ -36792,6 +36833,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         attachSpriteTimeScrub(spriteSheet, s);
     }
 
+    /** One change to a sprite, its Undo step, and the picture after either. */
+    private void spriteStep(@NonNull String label, @NonNull Runnable change, @NonNull Runnable back) {
+        change.run();
+        refreshSpritePreviewData();
+        undoManager.recordAction(new EditActions.LambdaAction(label,
+                () -> { change.run(); refreshSpritePreviewData(); },
+                () -> { back.run(); refreshSpritePreviewData(); }));
+        scheduleAutoSave();
+    }
+
     /**
      * Sprite delete confirmation — one undo step. Was the drawer trash's inline
      * dialog; now fired from the timeline selection badge (the single delete
@@ -36800,6 +36851,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     private void deleteSpriteWithConfirmation(
             @NonNull com.fadcam.ui.faditor.sprite.SpriteOverlayItem s) {
         if (project == null) return;
+        final int at = project.getTimeline().getSpriteOverlays().indexOf(s);
         if (askAboutFollowers(s.getId(), linkName(s), () -> {
             project.getTimeline().removeSpriteOverlay(s);
             syncTimelineOverlays();
@@ -36807,7 +36859,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_delete_sprite),
                     () -> { project.getTimeline().removeSpriteOverlay(s);
                             syncTimelineOverlays(); refreshSpritePreviewData(); },
-                    () -> { project.getTimeline().addSpriteOverlay(s);
+                    () -> { project.getTimeline().addSpriteOverlayAt(s, at);
                             syncTimelineOverlays(); refreshSpritePreviewData(); }));
             scheduleAutoSave();
         })) return;
@@ -36821,7 +36873,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.studio_label_delete_sprite),
                             () -> { project.getTimeline().removeSpriteOverlay(s);
                                     syncTimelineOverlays(); refreshSpritePreviewData(); },
-                            () -> { project.getTimeline().addSpriteOverlay(s);
+                            () -> { project.getTimeline().addSpriteOverlayAt(s, at);
                                     syncTimelineOverlays(); refreshSpritePreviewData(); }));
                     scheduleAutoSave();
                 })
@@ -60884,6 +60936,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         final java.util.List<com.fadcam.ui.faditor.layers.LayerTrackDef> lanesBefore =
                 new java.util.ArrayList<>(timeline.getExtraLayerTracks());
         int made = 0, lockedCount = 0, skipped = 0;
+        final java.util.List<com.fadcam.ui.faditor.model.LinkFollower> copies = new java.util.ArrayList<>();
+        final java.util.Map<String, String> copyOf = new java.util.HashMap<>();
         for (com.fadcam.ui.faditor.layers.LayerRowRenderer.ItemHit h : sel) {
             com.fadcam.ui.faditor.layers.TimedItem it = h.item;
             // Locked objects are SKIPPED here rather than offered an unlock, unlike delete.
@@ -60897,6 +60951,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.TEXT, "Text"));
                 timeline.addTextOverlay(copy);
+                copies.add(copy);
+                copyOf.put(it.getId(), copy.getId());
                 adds.add(() -> timeline.addTextOverlay(copy));
                 undos.add(() -> timeline.removeTextOverlay(copy));
                 made++;
@@ -60906,6 +60962,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 copy.setLayerId(nearbyLaneOr(it.getId(), copy.getStartMs(), copy.getEndMs(),
                         com.fadcam.ui.faditor.layers.TrackKind.SPRITE, "Sprite"));
                 timeline.addSpriteOverlay(copy);
+                copies.add(copy);
+                copyOf.put(it.getId(), copy.getId());
                 adds.add(() -> timeline.addSpriteOverlay(copy));
                 undos.add(() -> timeline.removeSpriteOverlay(copy));
                 made++;
@@ -60925,6 +60983,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                         copy.getOverlayStartMs() + Math.max(0, copy.getTrimmedDurationMs()),
                         com.fadcam.ui.faditor.layers.TrackKind.LAYER, "Layer"));
                 timeline.addOverlayClip(copy);
+                copyOf.put(it.getId(), copy.getId());
                 adds.add(() -> timeline.addOverlayClip(copy));
                 undos.add(() -> { timeline.removeOverlayClip(copy); syncTimelineOverlays(); });
                 made++;
@@ -60940,6 +60999,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     Toast.LENGTH_SHORT).show();
             return true;
         }
+        com.fadcam.ui.faditor.pick.Copies.followEachOther(copies, copyOf);
         syncTimelineOverlays();
         final int madeFinal = made;
         final Runnable lanesBack = newLanesOf(timeline, lanesBefore, true), lanesGone = newLanesOf(timeline, lanesBefore, false);
@@ -61147,7 +61207,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             });
             return true;
         }
-        return false;
+        // A sound or a visualizer was not looked for, and the film clip under the playhead was copied instead.
+        for (AudioClip a : timeline.getAudioClips()) {
+            if (!a.getId().equals(selectedId)) continue;
+            confirmLockedThen(a.isLocked(), () -> a.setLocked(false), () -> {
+                AudioClip copy = com.fadcam.ui.faditor.pick.Copies.soundAfter(timeline, a);
+                finishDuplicate(lanesBefore,
+                        () -> { timeline.addAudioClip(copy, false); resyncAudioPlayerAfterBatch(); },
+                        () -> { timeline.removeAudioClip(copy); resyncAudioPlayerAfterBatch(); });
+                resyncAudioPlayerAfterBatch();
+            });
+            return true;
+        }
+        JoyToast.warn(this, R.string.studio_no_copy_of_this, Toast.LENGTH_SHORT).show();
+        return true;
     }
 
     /** Puts back, or takes away, the lanes made since {@code before}: a copy's own new lane goes and comes with it. */
@@ -61175,8 +61248,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 () -> { remove.run(); lanesGone.run(); refreshAfterMarqueeBatchDelete(); scheduleAutoSave(); }));
         refreshAfterMarqueeBatchDelete();
         saveProjectNow();
-        JoyToast.done(this, R.string.studio_duplicate_new_lane_toast,
-                Toast.LENGTH_SHORT).show();
+        JoyToast.done(this, timeline.getExtraLayerTracks().size() > lanesBefore.size() ? R.string.studio_duplicate_new_lane_toast
+                : R.string.faditor_segment_duplicated, Toast.LENGTH_SHORT).show();
     }
 
     private void duplicateSelectedSegment() {
@@ -61193,9 +61266,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // Owner 12-13: layers over later clips move with them when the copy pushes them along.
             java.util.Map<String, Long> anchorsBefore = beginStructuralEdit();
             int newIndex = timeline.duplicateClip(selectedClipIndex);
+            if (newIndex >= 0) timeline.shiftTransitionsAfterInsert(newIndex);   // where the clips after it start depends on it
             endStructuralEdit(anchorsBefore, "insert");
             if (newIndex < 0) return;
-            timeline.shiftTransitionsAfterInsert(newIndex);
 
             // Record undo action for the duplication
             Clip duplicated = timeline.getClip(newIndex);
@@ -61207,6 +61280,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             editorTimeline.setTransitions(timeline.getTransitions());
             syncTimelineOverlays();
             editorTimeline.invalidate();
+            showAddedClip(duplicated);   // the player's list of clips has it too
             saveProjectNow();
             JoyToast.done(this, R.string.faditor_segment_duplicated, Toast.LENGTH_SHORT).show();
         } catch (Exception e) {

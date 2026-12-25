@@ -8863,6 +8863,9 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** This touch came down on an end, of a clip, a layer, a sound, a transition or a slide's rest. */
     private boolean endHeld;
 
+    /** A finger is changing something on the timeline this moment, and has not let go of it. */
+    public boolean isHolding() { return gestureActive && holdsSomething(); }
+
     /** An end, a knob, a thing on a lane or a carried clip is under the finger. */
     private boolean holdsSomething() { return activeDrag != Drag.NONE || m7ItemGestureActive || carryActive; }
 

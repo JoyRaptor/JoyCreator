@@ -20,6 +20,9 @@ RUN_ALL = "tools/jvm-harness/run-studio-all.sh"
 RUN_TESTS = "tools/cloud/run-tests.sh"
 # A script's path, or "suite <name>" for all that a suite of run-tests.sh starts -> why it does not run by itself.
 EXCEPTIONS = {
+    "tools/jvm-harness/run-frame-parity-matrix.sh":
+        "a drawing board, not a test of the app: it draws both pictures itself, and its half for a phone was never built. "
+        "What it does prove, that the comparison can fail, run-frame-parity.sh on the Studio list proves too",
 }
 CALL = re.compile(r"(?:\$here/|\$\(dirname \"\$0\"\)/|tools/)[\w./-]*run[\w-]*\.sh")
 

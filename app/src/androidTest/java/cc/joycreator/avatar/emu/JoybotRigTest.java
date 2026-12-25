@@ -64,6 +64,16 @@ public class JoybotRigTest extends ImpatientChecks {
         });
     }
 
+    /** The labels of the dots on the picture now. */
+    private String shown() throws Exception {
+        return ui(() -> {
+            Object marks = get(get(a, "stage"), "marks");
+            List<String> out = new ArrayList<>();
+            if (marks != null) for (Object d : (List<?>) call(marks, "dots")) out.add(String.valueOf(get(d, "label")));
+            return String.join(", ", out);
+        });
+    }
+
     private static double apart(Bitmap a, Bitmap b) {
         int n = 0, all = 0;
         for (int y = a.getHeight() / 10; y < a.getHeight() / 2; y += 2) for (int x = 0; x < a.getWidth(); x += 2, all++) if (a.getPixel(x, y) != b.getPixel(x, y)) n++;
@@ -107,6 +117,7 @@ public class JoybotRigTest extends ImpatientChecks {
         r = say("and the other", "avatar_pin_add", "part", "torso", "at", "opposite 1");
         check(wired().equals("1:, 2:") && r.contains("Pin 2 is on") && r.contains("top left"), "and one opposite (" + r + ")");
         shot("1-two-pins");
+        check(shown().equals("1, 2"), "and both show on the picture with their numbers (" + shown() + ")");
 
         // the owner's sentence: two calls in one breath, the second for pins that are not there
         ai.ask(app, "pins 1 and 2 follow my shoulders, 4 and 5 sway", "Done, but there's no 4 and 5.",
@@ -128,6 +139,7 @@ public class JoybotRigTest extends ImpatientChecks {
         check(wired().equals("1: shrugL, 2: shrugR, Holds still:, Left hem: rock, Right hem: rock"), "4 and 5 sway (" + wired() + ")");
         check(!r.contains("To tell the person"), "and nothing is missing any more (" + r + ")");
         shot("2-wired");
+        check(shown().equals("1, 2, Holds still, Left hem, Right hem"), "all five show with their names (" + shown() + ")");
         String all = now();
 
         r = say("what do his pins do?", "avatar_pins", "part", "torso");
@@ -152,6 +164,7 @@ public class JoybotRigTest extends ImpatientChecks {
         check(now().equals(one), "then the second pin");
         say("undo that", "avatar_undo");
         check(now().equals(start), "and Topps is as he came");
+        check(!shown().startsWith("1"), "with no pin left on the picture (" + shown() + ")");
         for (int i = 0; i < 8; i++) say("redo", "avatar_undo", "redo", true);
         check(now().equals(all), "redo brings all of it back (" + wired() + ")");
     }

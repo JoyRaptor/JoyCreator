@@ -643,6 +643,7 @@ Perform by talking, turning the head on the pad, tapping buttons and walking the
     <string name="avatar_hint_layers_lit"><![CDATA[<b>%1$s.</b> Lit on the stage.]]></string>
     <string name="avatar_layers_line">Every layer of the file. Tap one to work on just that layer; the eye hides it.</string>
     <string name="avatar_hint_setup_none"><![CDATA[<b>Set up.</b> Tap a part on the picture or the map to work on it.]]></string>
+    <string name="avatar_hint_talk_pins"><![CDATA[<b>Pins.</b> Tell Joybot by number or name what each should follow. Drag one to bend the drawing there.]]></string>
     <string name="avatar_hint_head_set"><![CDATA[<b>Head.</b> Drag in the pad to turn it. Tap a dot to work on that drawing.]]></string>
     <string name="avatar_hint_head_one"><![CDATA[<b>Head.</b> One drawing. Drag the <b>Neck</b> pin to where it tilts from.]]></string>
     <string name="avatar_hint_eyes"><![CDATA[<b>Eyes.</b> Set how far the pupils travel, and how often they blink.]]></string>

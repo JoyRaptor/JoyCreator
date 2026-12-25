@@ -321,6 +321,21 @@ public final class PinTalk {
         return all.length() - keep.length();
     }
 
+    /**
+     * A new pin that holds still: the drawing does not move as it lands, and what other pins were told here to follow does not carry it
+     * along (it would hold nothing). A shape made by hand keeps its pose, so there it rides along.
+     */
+    public static JSONObject add(JSONObject part, double x, double y, Reshape.Warp warp) throws JSONException {
+        Reshape.on(part, null);
+        JSONObject q = Reshape.dropPin(part, null, x, y, warp);
+        JSONArray all = part.optJSONArray("shapes");
+        for (int i = 0; all != null && i < all.length(); i++) {
+            JSONObject sh = all.optJSONObject(i), d = sh == null ? null : sh.optJSONObject("d");
+            if (d != null && (sh.optString("id").startsWith("say:") || sh.optString("sig").startsWith("pt."))) d.remove(q.optString("id"));
+        }
+        return q;
+    }
+
     /** Everything this pin was told to follow, off; and out of the shapes made by hand that something moves. The standing shape stays. */
     private static int clear(JSONObject doc, JSONObject part, String pinId) throws JSONException {
         int had = follows(doc, part, pinId).size();

@@ -43,6 +43,11 @@ public final class ReshapeLayer implements StageView.LandmarkLayer {
         /** A new pin on the part at (x, y) in the part's own space: one named undo step. */
         void drop(String nodeId, double x, double y);
 
+        /** Does a tap put a new pin there? (Not while the pins only show, being talked about on Set up.) */
+        default boolean dropsPins() {
+            return true;
+        }
+
         /** "Tap on the part itself to drop a pin." */
         void say(int string);
     }
@@ -126,7 +131,7 @@ public final class ReshapeLayer implements StageView.LandmarkLayer {
     @Override
     public void tap(float x, float y) {
         CharacterDoc.Node n = node();
-        if (n == null) return;
+        if (n == null || !host.dropsPins()) return;
         PoseRenderer r = host.renderer();
         CharacterDoc.Node hit = r == null ? null : r.hit(x, y);
         if (hit == null || !within(n, hit)) {

@@ -149,7 +149,7 @@ final class AvatarActions {
                 .help("Adds one pin; the drawing does not move. It holds still until it follows something. One undo step. For a pin that"
                         + " turned out to be missing, ask the person first.")
                 .wing("APP", FAMILY).effect(Effect.EDIT)
-                .where("Avatar Studio > Set up > Reshape")
+                .where("Avatar Studio > Arrange > Reshape")
                 .text("at", true, "left shoulder, right shoulder, top left, top, right, middle, bottom ..., or opposite 1")
                 .text("name", false, "Its name")
                 .text("part", false, "The part's name; leave out for the one in hand")

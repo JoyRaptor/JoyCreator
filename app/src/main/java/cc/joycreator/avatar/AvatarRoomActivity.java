@@ -1281,7 +1281,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             return;
         }
         stage.setLandmarks(whole ? (facePinsOpen ? facePinsLayer : pins)
-                : on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
+                : on && stageIndex == 0 ? (facePinsOpen ? facePinsLayer : posingShape() != null || talkingPins() ? reshapeLayer : pins) : on && stageIndex == 1 ? (reshaping ? reshapeLayer : box) : null);
     }
 
     // ── The limb card (PARITY rows 7, 8, 10, 11, 12, 26) ─────────────────────────────────────────
@@ -1744,6 +1744,29 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         CharacterDoc.Node n = (reshaping || posingShape() != null) && inHand != null && character != null ? character.find(inHand) : null;
         if (n != null) m.put(n.id, cc.joycreator.avatar.file.Reshape.weights(n.json, poseId()));
         glStage.setShapes(m);
+    }
+
+    /** The part whose pins Joybot was just told about: on Set up they show with their numbers and names until another part or stage is picked. */
+    private String talkPins;
+
+    private boolean talkingPins() {
+        if (talkPins == null || stageIndex != 0 || !talkPins.equals(inHand) || character == null || posingShape() != null || poseJson() != null) return false;
+        CharacterDoc.Node n = character.find(talkPins);
+        return n != null && cc.joycreator.avatar.file.ShapeOps.hasPins(n.json) && cc.joycreator.avatar.file.Reshape.fixShape(n.json, null) != null;
+    }
+
+    private void showPins(String id) {
+        if (stageIndex != 0 || (landmarks != null && landmarks.isOpen())) return;
+        if (posingShape != null) poseShape(null);
+        if (!id.equals(inHand)) inHand(id);
+        talkPins = id;
+        refreshPins();
+        paintHint();
+    }
+
+    @Override
+    public boolean dropsPins() {
+        return !talkingPins();
     }
 
     /** Set up's Shapes (PARITY row 16): the named shape of the part in hand whose pins are on the picture, or null. */
@@ -2794,6 +2817,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             if (art > 1 && getResources().getIdentifier("avatar_hint_" + key + "_many", "string", getPackageName()) != 0) key = key + "_many";
         }
         if (showLayers && sk == null) key = whole ? "layers" : "layers_lit";   // AVA-q: Layers says its own line, as the pilot's (al-cards layers)
+        if (sk == null && !showLayers && talkingPins()) key = "talk_pins";
         String sig = key + "|" + name + "|" + (stageIndex >= 2);
         if (sig.equals(hintSig)) return;
         hintSig = sig;
@@ -2935,6 +2959,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         if (idx < 2 && inputs.micOn()) micOff();                     // the microphone listens only in Motion and Perform
         if (idx < 2 && inputs.faceOn()) faceOff();                   // and so does the camera
         stageIndex = idx;
+        talkPins = null;
         paintStageAids();
         stage.setSelectionShown(idx < 2);                            // Motion and Perform show only the character (lane F, checklist 29: no Set up box in Motion)
         paintHint();
@@ -3061,6 +3086,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
             pushShapes();
             refreshPins();
         }
+        if (talkPins != null) refreshPins();
         parts.show(d, inHand, stageIndex);
         paintUndo();
         if (landmarks != null) landmarks.refresh(d);
@@ -4333,6 +4359,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
 
     @Override
     public void inHand(String id) {
+        talkPins = null;
         stopReshape();
         inHand = id.equals(inHand) ? null : id;
         stage.setSelected(inHand);
@@ -4640,6 +4667,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
     String joybotPins(String part) {
         CharacterDoc.Node n = pinPart(part, false);
         String others = withPins();
+        showPins(n.id);
         return pinList(n) + lacks(n) + (others.equals(called(n)) ? "" : " Parts with pins: " + others + ".") + " A pin can follow " + cc.joycreator.avatar.file.PinTalk.CAN + ".";
     }
 
@@ -4667,6 +4695,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
                 d -> told[0] = cc.joycreator.avatar.file.PinTalk.follow(d.json, d.find(n.id).json, w.at, what, percent, toward, bouncy, box, arms, k)));
         if (!ok[0]) throw new AvatarRoom.No("That could not be kept; nothing was changed.");
         afterLimbEdit();
+        showPins(n.id);
         String said = what.toLowerCase(java.util.Locale.ROOT);
         String see = said.contains("shoulder") || said.contains("shrug") || said.matches(".*\\b(my|face)\\b.*") ? " It shows in Perform with the camera on." : " It shows in Motion and Perform.";
         return String.join(" ", told[0].did) + see + (gone.isEmpty() ? "" : " " + gone + " Ask what they meant, or offer to add it with avatar_pin_add.") + lacks(n);
@@ -4681,6 +4710,7 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         edit.asJoybot(() -> edit.apply(s.isEmpty() ? getString(R.string.avatar_step_joybot_pin_unname, no) : getString(R.string.avatar_step_joybot_pin_name, no, s),
                 d -> cc.joycreator.avatar.file.PinName.set(d.find(n.id).json, id, s)));
         afterLimbEdit();
+        showPins(n.id);
         return s.isEmpty() ? "Pin " + no + " goes by its number again." : "Pin " + no + " of " + called(n) + " is called " + s + " now, on the picture too.";
     }
 
@@ -4694,13 +4724,13 @@ public final class AvatarRoomActivity extends Activity implements RoomMenu.Host,
         final boolean[] ok = {false};
         edit.asJoybot(() -> ok[0] = edit.apply(getString(R.string.avatar_step_joybot_pin_add, at.trim()), d -> {
             org.json.JSONObject j = d.find(n.id).json;
-            cc.joycreator.avatar.file.Reshape.on(j, null);
-            org.json.JSONObject q = cc.joycreator.avatar.file.Reshape.dropPin(j, null, p[0], p[1], (nid, px, py, w) -> glStage == null ? new double[]{px, py} : glStage.warpAt(nid, px, py, w));
+            org.json.JSONObject q = cc.joycreator.avatar.file.PinTalk.add(j, p[0], p[1], (nid, px, py, w) -> glStage == null ? new double[]{px, py} : glStage.warpAt(nid, px, py, w));
             no[0] = j.getJSONObject("mesh").getJSONArray("pins").length();
             if (!s.isEmpty()) cc.joycreator.avatar.file.PinName.set(j, q.getString("id"), s);
         }));
         if (!ok[0]) throw new AvatarRoom.No("The pin could not be put there; nothing was changed.");
         afterLimbEdit();
+        showPins(n.id);
         CharacterDoc.Node now = character.find(n.id);
         return "Pin " + no[0] + (s.isEmpty() ? "" : " (" + s + ")") + " is on " + called(n) + ", " + cc.joycreator.avatar.file.PinTalk.where(p[0], p[1], box)
                 + " as you see the picture. It holds still until it follows something (avatar_pin_follow). " + pinList(now);

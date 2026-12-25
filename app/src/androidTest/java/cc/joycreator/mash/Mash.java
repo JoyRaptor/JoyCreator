@@ -135,6 +135,8 @@ final class Mash {
         } finally {
             ins().removeMonitor(wall);
             write(n, doors[0]);
+            shell("wm size reset");         // puts back what was there before (ScreenSize)
+            shell("wm density reset");
         }
         Log.i(TAG, "mash " + room + ": " + n + " steps, " + found.size() + " findings, " + doors[0] + " doors, " + slow + " slow");
         return null;
@@ -168,6 +170,11 @@ final class Mash {
     }
 
     private static String shell(String cmd) {
+        cmd = cc.joycreator.ScreenSize.filter(cmd, cc.joycreator.ScreenSize.emulator(), Mash::raw);
+        return cmd == null ? "" : raw(cmd);
+    }
+
+    private static String raw(String cmd) {
         StringBuilder b = new StringBuilder();
         try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(ins().getUiAutomation().executeShellCommand(cmd))) {
             for (int c; (c = in.read()) >= 0; ) b.append((char) c);

@@ -292,6 +292,11 @@ final class Emu {
 
     /** Runs a shell command as the shell user (as adb does) and waits for it; returns what it printed. */
     static String shell(String cmd) {
+        cmd = cc.joycreator.ScreenSize.filter(cmd, cc.joycreator.ScreenSize.emulator(), Emu::raw);
+        return cmd == null ? "" : raw(cmd);
+    }
+
+    private static String raw(String cmd) {
         android.os.ParcelFileDescriptor pfd = ins().getUiAutomation().executeShellCommand(cmd);
         StringBuilder sb = new StringBuilder();
         try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd)) {

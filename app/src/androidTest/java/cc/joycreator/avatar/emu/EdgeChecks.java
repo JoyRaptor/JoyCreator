@@ -83,6 +83,11 @@ abstract class EdgeChecks {
     }
 
     private static String shell(String cmd) {
+        cmd = cc.joycreator.ScreenSize.filter(cmd, cc.joycreator.ScreenSize.emulator(), EdgeChecks::raw);
+        return cmd == null ? "" : raw(cmd);
+    }
+
+    private static String raw(String cmd) {
         StringBuilder b = new StringBuilder();
         try (java.io.InputStream in = new android.os.ParcelFileDescriptor.AutoCloseInputStream(Emu.ins().getUiAutomation().executeShellCommand(cmd))) {
             for (int c; (c = in.read()) >= 0; ) b.append((char) c);

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P121, "My online library": styles, pictures and fonts for cards from one web folder of the person's own. -->
+<resources>
+    <string name="online_library">My online library</string>
+    <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.</string>
+    <string name="online_library_only_down">Joy Creator only downloads from it. Nothing of yours is sent there.</string>
+    <string name="online_library_address">Web address</string>
+    <string name="online_library_address_hint" translatable="false">https://example.com/my-art/</string>
+    <string name="online_library_open">Open</string>
+    <!-- joy-library.txt and the file names are typed as they stand, in every language. -->
+    <string name="online_library_how_title">How to set it up</string>
+    <string name="online_library_how">1. Put your files in one folder on your website: styles (.css), pictures (.png .jpg .webp .gif .svg) and fonts (.ttf .otf .woff .woff2).\n\n2. In the same folder, put a text file named joy-library.txt with one file name on each line. You can add a nicer name after an equals sign:\n\nwarm-paper.css = Warm paper\npictures/cat.png = Sleepy cat\nBrush.ttf\n\n3. Type the folder\'s web address above and tap Open.\n\nIf a name has letters like é or 猫, save the text file as UTF-8.</string>
+    <!-- %1$s is a website: example.com -->
+    <string name="online_library_opening">Opening %1$s…</string>
+    <string name="online_library_from">From %1$s. What you pick is copied into this project.</string>
+    <string name="online_library_getting">Getting %1$s…</string>
+    <string name="online_library_styles">Styles</string>
+    <string name="online_library_pictures">Pictures</string>
+    <string name="online_library_fonts">Fonts</string>
+    <string name="online_library_none_here">Nothing of this kind in your list.</string>
+    <string name="online_library_change">Change address</string>
+    <string name="online_library_forget">Forget address</string>
+    <string name="online_library_forgotten">Address forgotten. Your projects keep what you picked.</string>
+    <string name="online_library_not_kept">The address couldn\'t be remembered. Is the phone full?</string>
+    <string name="online_library_try_again">Try again</string>
+    <plurals name="online_library_left_out">
+        <item quantity="one">%1$d line in your list was left out: it isn\'t a style, picture or font in that folder.</item>
+        <item quantity="other">%1$d lines in your list were left out: they aren\'t styles, pictures or fonts in that folder.</item>
+    </plurals>
+    <plurals name="online_library_unreadable">
+        <item quantity="one">%1$d name has letters that couldn\'t be read. Save joy-library.txt as UTF-8 to see it.</item>
+        <item quantity="other">%1$d names have letters that couldn\'t be read. Save joy-library.txt as UTF-8 to see them.</item>
+    </plurals>
+    <!-- %1$d is how many are shown, %2$d how many more there are. -->
+    <string name="online_library_too_many">The first %1$d are shown. %2$d more didn\'t fit.</string>
+    <plurals name="online_library_style_went_without">
+        <item quantity="one">Style added. %1$d thing in it was left out, because it loads from elsewhere or isn\'t known here.</item>
+        <item quantity="other">Style added. %1$d things in it were left out, because they load from elsewhere or aren\'t known here.</item>
+    </plurals>
+
+    <string name="online_library_bad_address">That doesn\'t look like a web address. Try one like https://example.com/my-art/</string>
+    <string name="online_library_has_password">This address has a name and password in it. Use one without them.</string>
+    <string name="online_library_home">This address is on your home network or on this phone. Only websites on the internet work for now.</string>
+    <string name="online_library_no_https">This website doesn\'t answer over https. Joy Creator doesn\'t use plain http, because others could read or change what comes through.</string>
+    <string name="online_library_no_list">There is no joy-library.txt in that folder. See how to set it up.</string>
+    <string name="online_library_empty_list">joy-library.txt doesn\'t name any styles, pictures or fonts yet.</string>
+    <string name="online_library_unreadable_list">The names in joy-library.txt couldn\'t be read. Save it as UTF-8 and try again.</string>
+    <string name="online_library_no_internet">No internet right now. What you already picked still works.</string>
+    <string name="online_library_refused">The website didn\'t allow this download.</string>
+    <string name="online_library_not_there">That file isn\'t on the website any more.</string>
+    <string name="online_library_list_too_big">joy-library.txt is too big. It can be up to 256 KB.</string>
+    <string name="online_library_style_too_big">That style is too big. A style can be up to 512 KB.</string>
+    <string name="online_library_picture_too_big">That picture is too big. A picture can be up to 16 MB and 40 megapixels, an .svg up to 2 MB.</string>
+    <string name="online_library_font_too_big">That font is too big. A font can be up to 10 MB.</string>
+    <string name="online_library_too_slow">The website took too long to answer.</string>
+    <string name="online_library_site_error">The website couldn\'t be reached or has a problem right now. Check the address, or try again later.</string>
+    <string name="online_library_sent_elsewhere">The website passed this on to another address, so it was stopped. Use the address where the files really are, often the same one with or without www.</string>
+    <string name="online_library_broken_style">That file isn\'t a style that can be read. Your card stays as it was.</string>
+    <string name="online_library_broken_picture">That file isn\'t a picture that can be shown. Your card stays as it was.</string>
+    <string name="online_library_broken_font">That file isn\'t a font that works. Your card stays as it was.</string>
+    <string name="online_library_not_saved">The copy couldn\'t be saved. Is the phone full?</string>
+</resources>

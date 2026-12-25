@@ -43,6 +43,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
     @Nullable private EditText codeBox;
     @Nullable private Runnable saveWebCopies;
     @Nullable private Runnable refreshWebCopies;
+    @Nullable private java.io.File cardsFolder;
     private boolean pastedWhole;
 
     public static SlideCodeBottomSheet newInstance() {
@@ -61,6 +62,11 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
     /** Shows "Save a copy": something this project's cards use from the web has no copy in it yet. */
     public void setSaveWebCopies(@Nullable Runnable save) {
         this.saveWebCopies = save;
+    }
+
+    /** Shows "My online library": what is picked there is copied into {@code cards}, the folder this project's cards are in. */
+    public void setOnlineLibrary(@Nullable java.io.File cards) {
+        this.cardsFolder = cards;
     }
 
     public void setInitialHtml(@Nullable String html) {
@@ -213,6 +219,17 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
                 }));
             }
             root.addView(web);
+        }
+        if (cardsFolder != null) {
+            LinearLayout library = new LinearLayout(requireContext());
+            library.setGravity(Gravity.END);
+            library.setPadding(0, 0, 0, (int) (8 * dp));
+            library.addView(makeButton(getString(R.string.online_library), false, dp, () ->
+                    cc.joycreator.library.OnlineLibrarySheet.over(codeBox.getText().toString(), cardsFolder, html -> {
+                        if (callback != null) callback.onApply(html, pastedWhole);
+                        dismissAllowingStateLoss();
+                    }).show(getParentFragmentManager(), "onlineLibrary")));
+            root.addView(library);
         }
         root.addView(buttons);
 

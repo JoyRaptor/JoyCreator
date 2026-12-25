@@ -219,6 +219,13 @@ not saved), the auto-lock timer, the alarm's sound files.
   paused after a cut, or after an undo. Not looked into; not known on a phone. And "out of reach after leaving" looks after
   4 s, sometimes too soon (strangers were still refused).
 
+## 12-25 Adding a phone: both phones confirm the number
+- Both owners are asked whether the number is the same; the camera is added once both said yes, in either order, within a minute
+  (`FleetJoin`, tests `run-fleet.sh`). Earlier versions can still join.
+- **Known limit:** if the filming phone's owner leaves in the very instant after both yeses, or the camera's name changes within that
+  minute, the camera may list a phone that did not add it. That entry lets nobody in. It goes with **Forget the phones I let in**, or
+  when that phone is added again. If the same two phones had joined before, that older joining stops and the camera must be added again.
+
 ## Owed: checks only the owner can do (steps, 12-23)
 These need Wi-Fi, and for the second and third a second phone. Where a step goes differently, that is the finding: say which step.
 

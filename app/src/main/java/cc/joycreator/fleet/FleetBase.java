@@ -177,8 +177,11 @@ public final class FleetBase implements FleetFinder.Listener {
         return out;
     }
 
-    public boolean full() {
-        return phones.size() >= MOST - 1;
+    /** Whether this phone could be one of the cameras. From the store, so any thread may ask. */
+    private boolean room(String id) {
+        List<String> kept = new ArrayList<>();
+        for (FleetStore.Cam c : store.cams()) kept.add(c.id);
+        return FleetJoin.room(kept, id, MOST - 1);
     }
 
     // ---- joining ----
@@ -216,7 +219,17 @@ public final class FleetBase implements FleetFinder.Listener {
                 SystemClock.sleep(ms);
             }
         }, talk, main::post, FleetBase::nameIn,
-                (id, name, secret, h, p) -> add(new FleetStore.Cam(id, name, secret, h, p)), told);
+                new FleetJoin.Keep() {
+                    @Override
+                    public boolean room(String id) {
+                        return FleetBase.this.room(id);
+                    }
+
+                    @Override
+                    public boolean keep(String id, String name, String secret, String h, int p) {
+                        return add(new FleetStore.Cam(id, name, secret, h, p));
+                    }
+                }, told);
         joining.start();
     }
 
@@ -236,7 +249,7 @@ public final class FleetBase implements FleetFinder.Listener {
 
     private boolean add(FleetStore.Cam c) {
         Phone old = phone(c.id);
-        if (old == null && full()) return false;
+        if (!room(c.id)) return false;
         Phone fresh = new Phone(c, store.myId());
         if (old != null) phones.set(phones.indexOf(old), fresh); else phones.add(fresh);
         savePhones();

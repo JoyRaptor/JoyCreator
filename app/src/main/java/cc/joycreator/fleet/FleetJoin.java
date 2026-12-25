@@ -1,6 +1,7 @@
 package cc.joycreator.fleet;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
 
@@ -27,8 +28,12 @@ public final class FleetJoin {
         void onNot(String why);
     }
 
-    /** Where a joined camera is kept. False when there is no room for one more. */
+    /** Where a joined camera is kept. */
     public interface Keep {
+        /** Whether this phone could be kept now. Asked on the worker's thread too. */
+        boolean room(String id);
+
+        /** The last word. False when there is no room for one more. */
         boolean keep(String id, String name, String secret, String host, int port);
     }
 
@@ -36,6 +41,11 @@ public final class FleetJoin {
         long now();
 
         void sleep(long ms);
+    }
+
+    /** Room for a phone beside those kept: one that is among them takes its own place again. */
+    public static boolean room(Collection<String> kept, String id, int most) {
+        return kept.contains(id) || kept.size() < most;
     }
 
     static final long ASK_MS = 60_000L, LOOK_MS = 700L;
@@ -94,6 +104,11 @@ public final class FleetJoin {
             FleetLine.Meeting m = line.meet(myName);
             screen.execute(() -> {
                 if (over) return;
+                if (!keep.room(m.id)) {                            // before anybody compares numbers for nothing
+                    over = true;
+                    told.onNot("full");
+                    return;
+                }
                 met = m;
                 told.onNumber(this);
             });
@@ -111,6 +126,11 @@ public final class FleetJoin {
                 if (yes && line.answered()) break;
             }
             if (over) {
+                line.refuse();
+                return;
+            }
+            if (!keep.room(m.id)) {                                // the other phone keeps this one from its next answer on
+                not("full");
                 line.refuse();
                 return;
             }

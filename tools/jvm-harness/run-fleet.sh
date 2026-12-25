@@ -62,6 +62,9 @@ fault "another phone pushes in after the yes" FleetGuard.java 's/if (letIn != nu
 fault "leaving keeps the camera's yes" FleetGuard.java 's/ask = letIn = null;/ask = null;/'
 fault "an old No ends the new try" FleetGuard.java 's/ \&\& ask.commit.equals(commit)//'
 fault "an old No undoes the new yes" FleetGuard.java 's/ \&\& letIn.commit.equals(commit)//'
+fault "a fifth phone is asked about" FleetJoin.java '/if (over) return;/,/met = m;/s/if (!keep.room(m.id)) {.*/if (false) {/'
+fault "a fifth phone reaches the camera's list" FleetJoin.java '/line.answered()) break;/,/The first request/s/if (!keep.room(m.id)) {.*/if (false) {/'
+fault "one of the four has no room" FleetJoin.java 's/kept.contains(id) || //'
 # The phone's own name is often a person's: nothing in the fleet may read it (12-23).
 if grep -rnE "device_name|DEVICE_NAME|bluetooth_name" $S; then echo "FAIL the phone's own name is read"; bad=1; fi
 exit $(( REAL != 0 || bad != 0 ))

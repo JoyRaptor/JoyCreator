@@ -157,10 +157,6 @@ public final class AddPhoneSheet implements FleetJoin.Told {
     }
 
     private void ask(String host, int port) {
-        if (base.full()) {
-            onNot("full");
-            return;
-        }
         busy = true;
         android.view.inputmethod.InputMethodManager keys = c.getSystemService(android.view.inputmethod.InputMethodManager.class);
         if (keys != null) keys.hideSoftInputFromWindow(looking.getWindowToken(), 0);

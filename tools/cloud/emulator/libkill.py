@@ -66,7 +66,7 @@ def after(what, new):
     wrong = {v for v in now.values() if v != new}
     check(len(now) == LOOKS and not wrong, "%s: at the next start all %d looks find the picture (%d do; others at %s)" % (
         what, LOOKS, sum(1 for v in now.values() if v == new), sorted(wrong)))
-    e = sorted(x for x in h.files(F, True) if "Pic" in x and "Versions" not in x)
+    e = sorted(x for x in h.files(F, True) if ("Pic" in x or "Fox" in x) and "Versions" not in x)
     check(e == sorted([new, "Other/Pic twin.jpg"]), "%s: the picture is there once, its twin untouched (%s)" % (what, e))
     bad = [x for x in h.files(F, True) if x.endswith((".joytmp", ".joyold"))]
     check(not bad, "%s: no half file is left (%s)" % (what, bad))
@@ -96,6 +96,28 @@ def walk_rename():
         say("INFO", "folder: %s; says %s" % (sorted(x for x in h.files(F) if "ook" not in x), h.words()[:300]))
         return
     after("rename", "Clips/Fox.jpg")
+
+
+def walk_field():
+    """Rename opened eight times: the name has to be seen while it is typed, however the keyboard and the sheet race each other."""
+    m.start("the name field")
+    m.make()
+    h.photo("/tmp/field/Clips/Pic.jpg", 1)
+    j.adb("push", "/tmp/field/.", F + "/", timeout=60)
+    hidden = []
+    for i in range(8):
+        m.shut()
+        m.door("Pic", sheet=True)
+        m.row("Rename")
+        time.sleep(1 + i % 3)
+        sh("input text Fox")
+        time.sleep(1.5)
+        n = find("Rename", None, True)
+        if not n or n.b[3] >= 1575:
+            hidden.append((i + 1, n.b if n else None))
+            shot("hidden %d" % (i + 1))
+    shot("the last one")
+    check(not hidden, "field: seen above the keyboard all eight times (hidden: %s)" % hidden)
 
 
 def walk_move():

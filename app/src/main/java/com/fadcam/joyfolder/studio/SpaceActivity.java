@@ -221,7 +221,7 @@ public class SpaceActivity extends AppCompatActivity {
         inside.addView(text("Inside the app · " + size(r.working + r.caches + r.otherInside), 15, TEXT, true));
         inside.addView(row("Working copies of projects and drawings", size(r.working)));
         inside.addView(row("Older recordings and app files", size(r.otherInside)));
-        paintTakes(inside, r.takes);
+        new MoveTakes(this, this::load).fill(inside, r.takes);
         inside.addView(row("Made again when needed (previews, waveforms, playback copies)", size(r.caches)));
         inside.addView(line("Clearing that part is safe: it's made again when needed, which takes a little longer the first time."));
         if (r.caches > 0) {
@@ -274,83 +274,6 @@ public class SpaceActivity extends AppCompatActivity {
             }
             col.addView(big);
         }
-    }
-
-    /** FR2-d: the recordings an uninstall would delete, and moving them to the folder. */
-    private void paintTakes(LinearLayout in, RecordingsMoveRun.Status t) {
-        if (RecordingsMoveRun.now() != null) {
-            TextView going = line("");
-            in.addView(going);
-            LinearLayout b = buttons();
-            b.addView(pill(getString(com.fadcam.R.string.space_move_stop), false, v -> RecordingsMoveRun.stop(this)));
-            in.addView(b);
-            going.post(new Runnable() {
-                @Override public void run() {
-                    if (isFinishing() || !going.isAttachedToWindow()) return;
-                    String now = RecordingsMoveRun.now();
-                    if (now == null) {
-                        load();
-                        return;
-                    }
-                    going.setText(now.isEmpty() ? getString(com.fadcam.R.string.space_move_begins) : now);
-                    going.postDelayed(this, 500);
-                }
-            });
-            return;
-        }
-        if (t.inside > 0) {
-            boolean can = t.plan != null && t.plan.takes.size() == t.inside;
-            TextView only = line(getResources().getQuantityString(can ? com.fadcam.R.plurals.space_only_inside_move
-                    : com.fadcam.R.plurals.space_only_inside, t.inside, t.inside, size(t.insideBytes)));
-            only.setTextColor(CAREFUL);
-            in.addView(only);
-        }
-        if (t.plan != null) {
-            in.addView(line(getString(com.fadcam.R.string.space_move_room, size(t.plan.bytes), size(t.plan.free))));
-            if (t.plan.goes > 1) in.addView(line(getString(com.fadcam.R.string.space_move_goes, t.plan.goes)));
-            if ((t.plan.goes > 1 || !t.plan.tooBig.isEmpty()) && t.trashBytes > 0) {
-                in.addView(line(getString(com.fadcam.R.string.space_move_trash, size(t.trashBytes))));
-            }
-            for (File f : t.plan.tooBig) in.addView(line(getString(com.fadcam.R.string.space_move_too_big, f.getName(), size(f.length()))));
-            if (t.plan.goes > 0) {
-                LinearLayout b = buttons();
-                int n = t.plan.takes.size() - t.plan.tooBig.size();
-                b.addView(pill(getResources().getQuantityString(com.fadcam.R.plurals.space_move_go, n, n), true, v -> moveTakes(false)));
-                in.addView(b);
-            }
-        }
-        for (String why : t.kept) in.addView(line(getString(com.fadcam.R.string.space_move_kept, why)));
-        if (t.waiting > 0) {
-            in.addView(line(getResources().getQuantityString(com.fadcam.R.plurals.space_move_waiting, t.waiting, t.waiting,
-                    android.text.format.DateUtils.formatDateTime(this, t.nextAt, android.text.format.DateUtils.FORMAT_SHOW_TIME
-                            | android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY))));
-        }
-        if (t.undoable > 0) {
-            LinearLayout b = buttons();
-            b.addView(pill(getString(com.fadcam.R.string.space_move_back), false, v -> moveTakes(true)));
-            in.addView(b);
-        }
-    }
-
-    private void moveTakes(boolean back) {
-        if (ShareInbox.openProjectId() != null) {
-            JoyToast.selectFirst(this, com.fadcam.R.string.space_move_close_project, Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (com.fadcam.ui.faditor.export.ExportService.isRunning(this)) {
-            JoyToast.warn(this, com.fadcam.R.string.space_move_export_running, Toast.LENGTH_LONG).show();
-            return;
-        }
-        if (RecordingsMoveRun.recording(this)) {
-            JoyToast.warn(this, com.fadcam.R.string.space_move_recording, Toast.LENGTH_LONG).show();
-            return;
-        }
-        Runnable done = () -> {
-            if (!isFinishing()) load();
-        };
-        if (back) RecordingsMoveRun.putBack(this, done);
-        else RecordingsMoveRun.move(this, done);
-        load();
     }
 
     // ── Doing ────────────────────────────────────────────────────────────

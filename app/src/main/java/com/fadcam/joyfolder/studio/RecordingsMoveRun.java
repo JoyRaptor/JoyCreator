@@ -100,7 +100,10 @@ public final class RecordingsMoveRun {
     }
 
     /** How it stands. */
-    static final class Status {
+    public static final class Status {
+        /** Something can be moved, moves, waits for its day or can be put back: worth showing. */
+        public boolean live() { return plan != null || waiting > 0 || undoable > 0 || now != null; }
+
         /** Takes kept only inside the app. */
         int inside;
         long insideBytes;
@@ -118,7 +121,8 @@ public final class RecordingsMoveRun {
     }
 
     @WorkerThread
-    static Status status(Context c) {
+    @NonNull
+    public static Status status(@NonNull Context c) {
         Status s = new Status();
         List<File> all = InsideTakes.list(RecordingStoragePaths.getInternalBaseDirs(c));
         Set<String> copied = hidden(c);

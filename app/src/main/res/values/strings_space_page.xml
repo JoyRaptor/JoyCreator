@@ -9,6 +9,7 @@
     <item name="space_page_folder" type="id" />
     <item name="space_page_change" type="id" />
     <item name="space_page_elsewhere" type="id" />
+    <item name="space_page_bring" type="id" />
     <item name="space_page_empty" type="id" />
     <item name="space_page_empty_now" type="id" />
     <item name="space_page_look" type="id" />
@@ -57,6 +58,7 @@
     <string name="space_page_free_up">Free some up</string>
     <string name="space_page_nothing">Nothing</string>
     <string name="space_page_failed">That did not work. Nothing was lost.</string>
+    <string name="space_page_bring">Bring films into your folder</string>
     <string name="space_page_empty">Empty the Trash</string>
     <string name="space_page_look">Look inside</string>
     <string name="space_page_trash_empty">The Trash is empty.</string>

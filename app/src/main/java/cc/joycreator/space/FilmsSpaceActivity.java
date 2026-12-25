@@ -24,6 +24,7 @@ import com.fadcam.joyfolder.SpaceParts;
 import com.fadcam.joyfolder.SpaceParts.Part;
 import com.fadcam.joyfolder.android.JoyFolderHome;
 import com.fadcam.joyfolder.studio.JoyFolderSetupActivity;
+import com.fadcam.joyfolder.studio.MoveTakes;
 import com.fadcam.joyfolder.studio.SpaceActivity;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.capture.CaptureRule;
@@ -158,6 +159,13 @@ public final class FilmsSpaceActivity extends AppCompatActivity implements Overl
         String where = builtFor.isEmpty() ? getString(R.string.space_page_in_app) : JoyFolderHome.describe(Uri.parse(builtFor));
         String name = where.substring(where.lastIndexOf('/') + 1).trim();
         page.row(new Choice("folder", name, () -> getString(R.string.space_page_change), b -> folder(b, where)).id(R.id.space_page_folder));
+        MoveTakes move = new MoveTakes(this, this::measure);
+        page.row(new Choice("move_to_inbox", getString(R.string.space_page_bring), () -> facts == null ? "…" : move.inShort(facts.move), b -> {
+            LinearLayout in = new LinearLayout(this);
+            in.setOrientation(LinearLayout.VERTICAL);
+            if (facts != null) move.fill(in, facts.move);
+            b.put(in);
+        }).id(R.id.space_page_bring).shown(() -> facts != null && facts.move.live()));
         page.section(getString(R.string.space_page_free_up));
         page.row(new Choice("delete", getString(R.string.space_page_empty), () -> amount(facts == null ? -1 : facts.parts.of(Part.TRASH),
                 facts != null && facts.inTrash > 0), this::trash).id(R.id.space_page_empty)

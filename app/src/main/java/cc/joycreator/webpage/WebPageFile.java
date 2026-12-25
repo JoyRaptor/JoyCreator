@@ -24,7 +24,7 @@ import java.util.zip.CRC32;
  *
  * <pre>  "JOYPAGE" version | strip ... strip | head | head length, head checksum, "JOYPAGE" version </pre>
  */
-public final class WebPageFile implements Closeable {
+public final class WebPageFile {
 
     public static final String ENDING = ".joypage";
     /** The picture's width, and one strip's height, in px. */
@@ -118,26 +118,22 @@ public final class WebPageFile implements Closeable {
     public final String link;
     public final List<WebPageText.Passage> passages;
 
-    private final RandomAccessFile in;
+    private final File file;
     private final long[] at;
     private final int[] bytes, sums;
 
-    /** Opens and checks everything but the strips' own bytes; those are checked as each is read. */
+    private final List<int[]> order = new ArrayList<>();
+
+    /** Reads and checks everything but the strips' own bytes; those are checked as each is read. Keeps nothing open. */
     public WebPageFile(File f) throws Unreadable {
-        RandomAccessFile open;
-        try {
-            open = new RandomAccessFile(f, "r");
-        } catch (IOException e) {
-            throw new Unreadable(Why.GONE);
-        }
+        if (!f.isFile()) throw new Unreadable(Why.GONE);
         Head h;
-        try {
-            h = head(open);
+        try (RandomAccessFile in = new RandomAccessFile(f, "r")) {
+            h = head(in);
         } catch (IOException | RuntimeException e) {                         // cut short, or numbers that make no sense
-            shut(open);
             throw e instanceof Unreadable ? (Unreadable) e : new Unreadable(Why.DAMAGED);
         }
-        in = open;
+        file = f;
         height = h.height;
         cut = h.cut;
         savedAt = h.savedAt;
@@ -147,7 +143,19 @@ public final class WebPageFile implements Closeable {
         at = h.at;
         bytes = h.bytes;
         sums = h.sums;
+        for (int p = 0; p < passages.size(); p++) for (int s = 0; s < passages.get(p).sentences.size(); s++) order.add(new int[]{p, s});
     }
+
+    /** How many sentences the page has, counted from the top. */
+    public int sentences() { return order.size(); }
+
+    /** The passage sentence {@code n} is in, or null when the page has no such sentence. */
+    public WebPageText.Passage passage(int n) { return n < 0 || n >= order.size() ? null : passages.get(order.get(n)[0]); }
+
+    public WebPageText.Sentence sentence(int n) { return n < 0 || n >= order.size() ? null : passage(n).sentences.get(order.get(n)[1]); }
+
+    /** What sentence {@code n} says. */
+    public String words(int n) { return passage(n).words(sentence(n)); }
 
     private static final class Head {
         int height;
@@ -228,9 +236,9 @@ public final class WebPageFile implements Closeable {
     public int stripHeight(int i) { return Math.min(STRIP, height - i * STRIP); }
 
     /** Strip {@code i} as it was packed. Any thread. Whoever unpacks it must first ask the picture for its size. */
-    public synchronized byte[] strip(int i) throws Unreadable {
+    public byte[] strip(int i) throws Unreadable {
         byte[] b = new byte[bytes[i]];
-        try {
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
             in.seek(at[i]);
             in.readFully(b);
         } catch (IOException e) {
@@ -251,8 +259,6 @@ public final class WebPageFile implements Closeable {
             return "";
         }
     }
-
-    @Override public synchronized void close() { shut(in); }
 
     @Override public String toString() { return "WebPageFile " + strips() + " strips"; }
 
@@ -301,9 +307,5 @@ public final class WebPageFile implements Closeable {
         CRC32 c = new CRC32();
         c.update(b, 0, b.length);
         return (int) c.getValue();
-    }
-
-    private static void shut(Closeable c) {
-        try { c.close(); } catch (IOException ignored) { }
     }
 }

@@ -66,7 +66,12 @@ public class FaditorProject {
      * after a transition late by the blends before it, and autosave it that way. Stamped only when the flag is on.
      */
     public static final int OVERLAP_SCHEMA_VERSION = 16;
-    public static final int SCHEMA_VERSION = OVERLAP_SCHEMA_VERSION;
+    /**
+     * v17: a web page saved into the project (P120, {@code DocObject.web}). An older build would find no document of that
+     * name, and autosave the object without its marker and what it is. Stamped only while a project holds one.
+     */
+    public static final int WEB_PAGE_SCHEMA_VERSION = 17;
+    public static final int SCHEMA_VERSION = WEB_PAGE_SCHEMA_VERSION;
 
     /**
      * URI scheme used in saved project JSON for assets that live inside the project

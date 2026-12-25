@@ -2943,6 +2943,10 @@ public class ProjectStorage {
                     break;
                 }
             }
+            // A saved web page (P120): see FaditorProject.WEB_PAGE_SCHEMA_VERSION
+            for (com.fadcam.ui.faditor.model.TextOverlayItem o : src.getTimeline().getTextOverlays()) {
+                if (o.getDocObject() != null && o.getDocObject().web) stampedVersion = Math.max(stampedVersion, FaditorProject.WEB_PAGE_SCHEMA_VERSION);
+            }
             com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.Pool transcriptPool =
                     poolingWouldPay(src)
                             ? new com.fadcam.ui.faditor.transcript.TranscriptPoolCodec.Pool()
@@ -4520,6 +4524,7 @@ public class ProjectStorage {
                         }
                         if (oObj.has("doc") && oObj.get("doc").isJsonObject()) {
                             o.setDocObject(com.fadcam.ui.faditor.model.DocObject.fromJson(oObj.getAsJsonObject("doc")));
+                            if (o.getDocObject() != null) o.getDocObject().in(projectDir);
                         }
                         // §4.5 per-object eye/lock (tolerant: absent = false).
                         if (hasValue(oObj, "objHidden")) o.setHidden(oObj.get("objHidden").getAsBoolean());

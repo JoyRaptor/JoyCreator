@@ -1,6 +1,9 @@
 package com.fadcam.doc;
 
+import android.graphics.Bitmap;
+
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.fadcam.markdoc.Block;
 import com.fadcam.markdoc.DocLayout;
@@ -28,6 +31,14 @@ public final class DocPage {
     final Map<Integer, Integer> headingLevel = new HashMap<>();
     /** The document's pictures, already read (none when the host gave none). */
     @NonNull public final DocPictures pictures;
+    /** The page's own pictures when it is one already ({@link DocLayout#ofStrips}), else null. */
+    @Nullable public final Strips strips;
+
+    /** Strip {@code i} of a page that is a picture, its size the line's; null when it cannot be read. Any thread. */
+    public interface Strips {
+        @Nullable Bitmap strip(int i);
+    }
+
     /** Callout boxes, top to bottom: {top, bottom, left, right} and their type. */
     final List<float[]> callouts = new ArrayList<>();
     final List<String> calloutTypes = new ArrayList<>();
@@ -35,7 +46,8 @@ public final class DocPage {
     final List<float[]> codeBoxes = new ArrayList<>();
 
     private DocPage(@NonNull DocLayout layout, @NonNull DocLook look, @NonNull DocStyle style, @NonNull AndroidTextMeasurer m,
-                    @NonNull DocPictures pictures) {
+                    @NonNull DocPictures pictures, @Nullable Strips strips) {
+        this.strips = strips;
         this.pictures = pictures;
         this.layout = layout;
         this.look = look;
@@ -88,8 +100,14 @@ public final class DocPage {
                              @NonNull AndroidTextMeasurer m, @NonNull DocPictures pictures) {
         DocStyle st = look.style(styleWidthPx);
         synchronized (m) {                                             // a page being left may still have strips painted with it
-            return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m), pictures), look, st, m, pictures);
+            return new DocPage(DocLayout.of(blocks, widthPx, st, look.measurer(m), pictures), look, st, m, pictures, null);
         }
+    }
+
+    /** A page that is a picture already: {@code layout} from {@link DocLayout#ofStrips}, on {@code look}'s background. */
+    @NonNull
+    public static DocPage ofStrips(@NonNull DocLayout layout, @NonNull Strips strips, @NonNull DocLook look, @NonNull AndroidTextMeasurer m) {
+        return new DocPage(layout, look, look.style(layout.width), m, DocPictures.NONE, strips);
     }
 
     /** Parse and lay out Markdown or plain text with its pictures. */

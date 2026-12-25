@@ -100,7 +100,7 @@ public final class DocBoxView extends android.view.View {
         // DOC-1m: a VisLab look behind the words: its newest picture, and a request for this moment (redraws when it is in)
         android.graphics.Bitmap back = d.visLook == null ? null
                 : DocVisBack.preview(getContext(), itemId, d, timeline, timelineMs, w, h, this::invalidate);
-        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null, back, under);
+        DocItemDraw.draw(c, p, DocWindow.at(p.layout, d, h, localMs), drawer, null, back, under, d, localMs);
     }
 
     @Override

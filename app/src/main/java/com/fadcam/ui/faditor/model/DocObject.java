@@ -33,6 +33,8 @@ public final class DocObject {
     public static final String PROGRESS = "doc_progress";
     public static final String ZOOM = "doc_zoom";
     public static final String ASPECT = "doc_aspect";
+    /** A saved web page's marker: a key's value is the sentence it marks from there on ({@code WebPageFile#sentence}). */
+    public static final String MARK = "doc_mark";
     /** Every keyable value, in drawer order. */
     public static final String[] VALUES = {PROGRESS, ZOOM, ASPECT};
 
@@ -62,6 +64,28 @@ public final class DocObject {
      */
     @Nullable public String visLook;
 
+    /** P120: a web page saved into the project; {@link #rel} is then its file there ("project://assets/web-1.joypage"). */
+    public boolean web;
+    /** That file on this phone; null when {@link #rel} names none. Not saved: {@link #in} finds it. */
+    @Nullable private java.io.File webFile;
+
+    /** A saved web page named {@code name} in {@code projectDir}'s assets. */
+    @NonNull
+    public static DocObject webPage(@NonNull java.io.File projectDir, @NonNull String name) {
+        DocObject d = new DocObject("project://assets/" + name);
+        d.web = true;
+        d.in(projectDir);
+        return d;
+    }
+
+    /** The project it is in was read from {@code projectDir}. Only a plain name in its assets is taken. */
+    public void in(@NonNull java.io.File projectDir) {
+        webFile = web && rel.matches("project://assets/[A-Za-z0-9_-]+\\.joypage") ? new java.io.File(projectDir, rel.substring("project://".length())) : null;
+    }
+
+    @Nullable
+    public java.io.File webFile() { return webFile; }
+
     /** The page its Scroll was set on (null: never set, or set before this was kept): Scroll follows its headings. */
     @Nullable private DocPlaces places;
 
@@ -83,7 +107,7 @@ public final class DocObject {
 
     public static float minOf(@NonNull String key) {
         switch (key) {
-            case PROGRESS: return 0f;
+            case PROGRESS: case MARK: return 0f;
             case ASPECT: return 0.25f;
             default: return 1f;
         }
@@ -92,6 +116,7 @@ public final class DocObject {
     public static float maxOf(@NonNull String key) {
         switch (key) {
             case PROGRESS: return 1f;
+            case MARK: return 1e7f;
             case ASPECT: return 4f;
             default: return 4f;
         }
@@ -196,7 +221,7 @@ public final class DocObject {
             KeyframeTrack tr = keys.get(k);
             if (tr != null && tr.isAnimated()) return true;
         }
-        return false;
+        return hasKeys(MARK);
     }
 
     @NonNull
@@ -230,6 +255,8 @@ public final class DocObject {
 
     public void copyFrom(@NonNull DocObject o) {
         rel = o.rel;
+        web = o.web;
+        webFile = o.webFile;
         lookKey = o.lookKey;
         background = o.background;
         textSize = o.textSize;
@@ -262,6 +289,7 @@ public final class DocObject {
     public JsonObject toJson() {
         JsonObject j = new JsonObject();
         j.addProperty("rel", rel);
+        if (web) j.addProperty("web", true);
         if (!DEFAULT_LOOK.equals(lookKey)) j.addProperty("look", lookKey);
         if (!background) j.addProperty("bg", false);
         if (textSize != 1f) j.addProperty("text", textSize);
@@ -299,6 +327,7 @@ public final class DocObject {
         // each part on its own: one unreadable value never loses the ones after it
         try { if (j.has("look") && j.get("look").isJsonPrimitive()) d.lookKey = j.get("look").getAsString(); } catch (RuntimeException ignored) { }
         try { if (j.has("bg") && j.get("bg").isJsonPrimitive()) d.background = j.get("bg").getAsBoolean(); } catch (RuntimeException ignored) { }
+        try { if (j.has("web") && j.get("web").isJsonPrimitive()) d.web = j.get("web").getAsBoolean(); } catch (RuntimeException ignored) { }
         try { if (j.has("text") && j.get("text").isJsonPrimitive()) d.setTextSize(j.get("text").getAsFloat()); } catch (RuntimeException ignored) { }
         try { if (j.has("vis") && j.get("vis").isJsonPrimitive()) d.visLook = j.get("vis").getAsString(); } catch (RuntimeException ignored) { }
         try { if (j.has("head")) d.headingLook = cc.joycreator.textlab.TitleLook.fromJson(j.get("head")); } catch (RuntimeException ignored) { }
@@ -327,6 +356,6 @@ public final class DocObject {
 
     private static boolean isValue(@NonNull String prop) {
         for (String v : VALUES) if (v.equals(prop)) return true;
-        return false;
+        return MARK.equals(prop);
     }
 }

@@ -22,6 +22,8 @@ public final class DrawerOwner {
     public static final String IMAGE = "image";
     public static final String DOCUMENT = "document";
     public static final String PROXY = "proxy";
+    /** A card that lies on top of the video. */
+    public static final String CARD = "card";
     public static final String SPRITE = "sprite";
     public static final String ADJUSTMENT = "adjustment";
     public static final String VISUALISER = "visualiser";

@@ -181,12 +181,15 @@ class SelectionStateTest {
     }
 
     @Test
-    fun allLayersCannotApplyToPaint() {
+    fun allLayersOnALoopWithNoLinesIsThePaintOfEveryLayer() {
         val s = SelectionState()
         s.loop(square(-10.0, 100.0, 50.0, 200.0), lines, lines, SelectionState.Reading(), adding = false)
-        val before = s.current
-        assertEquals(SelectionState.PAINT_ONE_LAYER, s.reread(SelectionState.Reading(allLayers = true), lines, lines))
-        assertEquals(before, s.current, "refused in words, nothing changed")
+        assertEquals(false, s.paintOnEveryLayer)
+        assertNull(s.reread(SelectionState.Reading(take = SelectionState.Take.LINES, allLayers = true), lines, lines))
+        assertEquals(true, s.current is SelectionState.Pixels && s.paintOnEveryLayer)
+        s.paintOnOneLayer()
+        assertEquals(true, s.current is SelectionState.Pixels && !s.paintOnEveryLayer)
+        assertEquals(SelectionState.NO_LINES, s.reread(SelectionState.Reading(take = SelectionState.Take.LINES), lines, lines))
     }
 
     @Test

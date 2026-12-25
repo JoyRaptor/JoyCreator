@@ -868,6 +868,220 @@ public final class StudioSoundDeskTest {
         }
     }
 
+    /** Edges 12-25: an MP3 whose bitrate changes comes in whole, and its gap is found where it is; an unreadable file is not added. */
+    @Test public void anMp3ComesInExactly() throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("p014-mp3");
+        p.getTimeline().addAudioClip(voice(), false);
+        File mp3 = asset("talk-vbr.mp3");      // 40 s; quiet at 28-32
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        r.setDataSource(mp3.getPath());
+        MotionEmu.log("P014 edges: the phone says the MP3 is " + r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION) + " ms; it is 40000");
+        r.release();
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            onMain(() -> invoke(a, "onAudioFilePicked", new Class<?>[]{Uri.class}, Uri.fromFile(mp3)));
+            for (int i = 0; i < 60 && sounds(a) < 2; i++) Thread.sleep(250);
+            assertEquals("it is added", 2, sounds(a));
+            AudioClip c = timeline(a).getAudioClips().get(1);
+            MotionEmu.log("P014 edges: in the project it is " + c.getSourceDurationMs() + " ms, " + c.getSourceUri().getLastPathSegment());
+            assertEquals("its whole length", 40_000, c.getTrimmedDurationMs(), 120);
+            assertTrue("a file of the project's own", c.getSourceUri().getPath().contains("/assets/") && c.getSourceUri().getPath().endsWith(".m4a"));
+            java.util.List<long[]> keep = heard(app, c.getSourceUri(), c.getSourceDurationMs());
+            assertEquals("one gap: " + told(keep), 2, keep.size());
+            assertEquals("where it is: " + told(keep), 28_000, keep.get(0)[1], 250);
+            assertEquals("where it is: " + told(keep), 32_000, keep.get(1)[0], 250);
+            Thread.sleep(3000);
+            shot(p, "1-in");
+            // plays from the middle
+            seek(a, 20_000);
+            onMain(() -> a.findViewById(R.id.btn_play_pause).performClick());
+            Thread.sleep(2500);
+            onMain(() -> a.findViewById(R.id.btn_play_pause).performClick());
+            File junk = new File(app.getCacheDir(), "TEST_p014_junk.mp3");
+            java.nio.file.Files.write(junk.toPath(), new byte[5000]);
+            int files = count(new File(new com.fadcam.ui.faditor.project.ProjectStorage(app).projectDir(p.getId()), "assets"));
+            onMain(() -> invoke(a, "onAudioFilePicked", new Class<?>[]{Uri.class}, Uri.fromFile(junk)));
+            Thread.sleep(1500);
+            shot(p, "2-unreadable");
+            onMain(() -> invoke(a, "insertAssetAtPlayhead", new Class<?>[]{com.fadcam.ui.faditor.assetbrowser.AssetItem.class},
+                    new com.fadcam.ui.faditor.assetbrowser.AssetItem(Uri.fromFile(junk), "junk.mp3", com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO, "audio/mpeg")));
+            Thread.sleep(1500);
+            assertEquals("no five seconds of nothing", 2, sounds(a));
+            assertEquals("and no copy of it stays", files, count(new File(new com.fadcam.ui.faditor.project.ProjectStorage(app).projectDir(p.getId()), "assets")));
+        }
+    }
+
+    /** Edges 12-25: a click of a sound can be cut, and is said to be; one Undo. */
+    @Test public void aVeryShortSound() throws Exception {
+        FaditorProject p = new FaditorProject("p014-click");
+        p.getTimeline().addAudioClip(sound("click", "v", 0, 40, true), false);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "click");
+            Thread.sleep(2000);
+            shot(p, "1-click");
+            onMain(() -> desk(a).focus().pick(0, 40));
+            Thread.sleep(500);
+            pressBar(a, "Cut");
+            for (int i = 0; i < 40 && sounds(a) > 0; i++) Thread.sleep(200);
+            shot(p, "2-cut");
+            assertEquals("gone", 0, sounds(a));
+            onMain(() -> assertTrue("it says how much", find(a.getWindow().getDecorView(), "Cut 0.04 s") != null));
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(800);
+            assertEquals("0:0-40", placed(a, "click"));
+        }
+    }
+
+    /** Edges 12-25: leaving while a cut still listens: Back calls it off, Home does it, an edit or closing calls it off; always said. */
+    @Test public void leavingInTheMiddleOfACut() throws Exception {
+        android.content.Context app = MotionEmu.ins().getTargetContext();
+        FaditorProject p = new FaditorProject("p014-leaving");
+        p.getTimeline().addAudioClip(voice(), false);
+        p.getTimeline().addAudioClip(sound("other", "o", 0, 10_000, false), false);
+        String whole = "0:0-10000", off = "Nothing was cut";
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            FaditorEditorActivity a = activity(sc);
+            Thread.sleep(4000);
+            choose(a, "voice");
+            seek(a, 4500);
+            Thread.sleep(3000);
+            // the other sound takes as long to listen to as the test likes
+            java.util.List<com.fadcam.ui.faditor.util.SilenceDetector.Callback> held = new java.util.concurrent.CopyOnWriteArrayList<>();
+            put(a, "silenceDetector", new com.fadcam.ui.faditor.util.SilenceDetector(app) {
+                @Override public void detect(Uri uri, long in, long out, float s, Callback then) { held.add(then); }
+            });
+            java.util.List<long[]> talk = java.util.Arrays.asList(new long[]{0, 2000}, new long[]{3000, 6000}, new long[]{8000, 10_000});
+
+            onMain(() -> desk(a).focus().pick(3500, 4400));
+            pressBar(a, "Cut");
+            Thread.sleep(500);
+            assertEquals("it waits", 1, held.size());
+            assertEquals(whole, placed(a, "voice"));
+            onMain(a::onBackPressed);
+            Thread.sleep(600);
+            shot(p, "1-back");
+            onMain(() -> assertTrue("Back calls it off and says so", find(a.getWindow().getDecorView(), off) != null && !a.isFinishing()));
+            onMain(() -> held.remove(0).onError(new java.io.IOException("TEST")));   // not read, so the next press listens again
+            Thread.sleep(500);
+            assertEquals("nothing is cut later", whole, placed(a, "voice"));
+
+            Thread.sleep(4000);
+            onMain(() -> desk(a).focus().pick(3500, 4400));
+            pressBar(a, "Cut");
+            Thread.sleep(500);
+            onMain(() -> {
+                clip(a, "other").setOffsetMs(500);     // moved while it listens
+                invoke(a, "syncTimelineOverlays", new Class<?>[0]);
+                desk(a).look();
+            });
+            onMain(() -> held.remove(0).onError(new java.io.IOException("TEST")));
+            Thread.sleep(600);
+            shot(p, "2-changed");
+            onMain(() -> assertTrue("a change calls it off and says so", find(a.getWindow().getDecorView(), off) != null));
+            assertEquals(whole, placed(a, "voice"));
+            onMain(() -> { clip(a, "other").setOffsetMs(0); desk(a).look(); });
+
+            // a finger is sweeping when the phone rings: what is picked stays, nothing is cut
+            CloseUpView w = closeUp(a);
+            long t = SystemClock.uptimeMillis();
+            finger(a, w, t, MotionEvent.ACTION_DOWN, xAt(w, a, 3520));
+            Thread.sleep(700);
+            finger(a, w, t, MotionEvent.ACTION_MOVE, xAt(w, a, 4350));
+            Thread.sleep(200);
+            sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+            Thread.sleep(500);
+            sc.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+            Thread.sleep(1500);
+            shot(p, "3-rang");
+            onMain(() -> assertTrue("still picked", desk(a).focus().picked()));
+            assertEquals(whole, placed(a, "voice"));
+
+            onMain(() -> desk(a).focus().pick(3500, 4400));
+            pressBar(a, "Cut");
+            Thread.sleep(500);
+            sc.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);      // Home, or a call that is taken
+            onMain(() -> held.remove(0).onResult(talk, 2, 3000));
+            Thread.sleep(1500);
+            String cut = "0:0-3500 3500:4400-10000";
+            assertEquals("Home: the cut is made", cut, placed(a, "voice"));
+            assertEquals("in both", cut, placed(a, "other"));
+            assertEquals("and saved, though nobody looks", cut, saved(app, p));
+            sc.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+            Thread.sleep(1000);
+            shot(p, "4-home");
+            onMain(() -> invoke(a, "performUndo", new Class<?>[0]));
+            Thread.sleep(800);
+            assertEquals("one Undo", whole, placed(a, "voice"));
+        }
+        assertEquals("closed: as it was left", whole, saved(app, p));
+    }
+
+    private static String saved(android.content.Context app, FaditorProject p) {
+        com.fadcam.ui.faditor.project.ProjectStorage s = new com.fadcam.ui.faditor.project.ProjectStorage(app);
+        StringBuilder b = new StringBuilder();
+        for (AudioClip c : s.load(p.getId()).getTimeline().getAudioClips()) {
+            if ("voice".equals(c.getLabel())) b.append(b.length() > 0 ? " " : "").append(c.getOffsetMs()).append(':').append(c.getInPointMs()).append('-').append(c.getOutPointMs());
+        }
+        return b.toString();
+    }
+
+    private static String placed(FaditorEditorActivity a, String label) {
+        String[] s = new String[1];
+        onMain(() -> s[0] = places(a, label));
+        return s[0];
+    }
+
+    private static int sounds(FaditorEditorActivity a) {
+        int[] n = new int[1];
+        onMain(() -> n[0] = timeline(a).getAudioClips().size());
+        return n[0];
+    }
+
+    /** A finger on the screen, through the editor's own door. */
+    private static void finger(FaditorEditorActivity a, View v, long down, int act, float x) {
+        onMain(() -> {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            MotionEvent e = MotionEvent.obtain(down, SystemClock.uptimeMillis(), act, at[0] + x, at[1] + v.getHeight() * 0.3f, 0);
+            a.dispatchTouchEvent(e);
+            e.recycle();
+        });
+    }
+
+    private static void put(Object o, String name, Object v) {
+        onMain(() -> {
+            try {
+                java.lang.reflect.Field f = FaditorEditorActivity.class.getDeclaredField(name);
+                f.setAccessible(true);
+                f.set(o, v);
+            } catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+        });
+    }
+
+    private static java.util.List<long[]> heard(android.content.Context app, Uri u, long ms) throws Exception {
+        java.util.concurrent.ArrayBlockingQueue<Object> got = new java.util.concurrent.ArrayBlockingQueue<>(1);
+        com.fadcam.ui.faditor.util.SilenceDetector d = new com.fadcam.ui.faditor.util.SilenceDetector(app);
+        d.detect(u, 0, ms, 0.35f, new com.fadcam.ui.faditor.util.SilenceDetector.Callback() {
+            @Override public void onResult(java.util.List<long[]> keep, int gaps, long saved) { got.add(keep); }
+            @Override public void onError(Exception e) { got.add(e); }
+        });
+        Object o = got.poll(60, java.util.concurrent.TimeUnit.SECONDS);
+        d.shutdown();
+        if (!(o instanceof java.util.List)) throw new AssertionError("not listened to: " + o);
+        @SuppressWarnings("unchecked") java.util.List<long[]> keep = (java.util.List<long[]>) o;
+        return keep;
+    }
+
+    private static String told(java.util.List<long[]> keep) {
+        StringBuilder b = new StringBuilder();
+        for (long[] k : keep) b.append(k[0]).append('-').append(k[1]).append(' ');
+        return b.toString();
+    }
+
     private static File asset(String name) throws Exception {
         File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_p014_" + name);
         try (java.io.InputStream in = MotionEmu.ins().getContext().getAssets().open("clip/" + name)) {

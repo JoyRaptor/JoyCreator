@@ -403,6 +403,10 @@ public final class StudioSoundOnlyTest {
     /** Presses the button with this text in the window on top, as a finger would. */
     static void tap(String text) {
         android.view.accessibility.AccessibilityNodeInfo root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
+        for (int i = 0; i < 50 && root == null; i++) {   // the first one asked for in a run may take a while
+            android.os.SystemClock.sleep(200);
+            root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
+        }
         assertNotNull("a window is up", root);
         for (android.view.accessibility.AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByText(text)) {
             if (n.getText() == null || !text.contentEquals(n.getText()) && !n.getText().toString().startsWith(text + ",")) continue;

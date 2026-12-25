@@ -29,6 +29,7 @@
     <string name="sound_back_done">%1$s s put back.</string>
     <string name="sound_back_step">Put a cut back</string>
     <string name="sound_cut_nothing">There is no sound there to cut.</string>
+    <string name="sound_cut_off">Nothing was cut: it was still listening.</string>
     <string name="sound_locked">That sound is locked.</string>
 
     <string name="sound_closeup">Close-up</string>

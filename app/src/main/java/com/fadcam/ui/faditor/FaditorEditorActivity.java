@@ -3963,6 +3963,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (studioVoiceJob != null) studioVoiceJob.cancel();
         if (handoffArrival != null) { handoffArrival.drop(); handoffArrival = null; }
         super.onDestroy();
+        if (soundDesk != null) soundDesk.leaving();
         if (markerPopup != null) markerPopup.dismiss();
         if (project != null) com.fadcam.joyfolder.studio.ShareInbox.clearOpenProject(project.getId());
         playheadHandler.removeCallbacks(playheadUpdater);
@@ -57131,17 +57132,21 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     audioUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
         } catch (SecurityException ignored) { }
 
-        long durationMs = 0;
-        try {
-            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-            r.setDataSource(this, audioUri);
-            String d = r.extractMetadata(
-                    android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-            r.release();
-            if (d != null) durationMs = Long.parseLong(d);
-        } catch (Exception e) {
-            FLog.w(TAG, "Audio duration probe failed", e);
-        }
+        final FaditorProject of = project;
+        if (of == null) return;
+        // where it was asked for, however long an hour of MP3 takes to look through
+        final long at = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0;
+        final File assets = new File(projectStorage.projectDir(of.getId()), "assets");
+        assetImportExecutor.execute(() -> {
+            Uri exact = com.fadcam.ui.faditor.util.SoundIn.exact(this, audioUri, assets), uri = exact != null ? exact : audioUri;
+            long durationMs = getAudioDuration(uri);
+            runOnUiThread(() -> {
+                if (!isDestroyed() && project == of) addPickedAudio(uri, shownFileName(audioUri), durationMs, at);
+            });
+        });
+    }
+
+    private void addPickedAudio(@NonNull Uri audioUri, @Nullable String name, long durationMs, long playheadMs) {
         if (durationMs <= 0) {
             JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
             return;
@@ -57151,9 +57156,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 new com.fadcam.ui.faditor.model.AudioClip(audioUri, durationMs);
         // Called by its file, so several sounds are told apart; "Audio" when the file name says nothing.
         ac.setLabel(com.fadcam.ui.faditor.model.ItemLabel.audioFileName(
-                shownFileName(audioUri), getString(R.string.faditor_add_asset_audio)));
+                name, getString(R.string.faditor_add_asset_audio)));
         // Place at current playhead position, not beginning
-        long playheadMs = editorTimeline != null ? editorTimeline.getPlayheadPositionMs() : 0;
         ac.setOffsetMs(playheadMs);
         com.fadcam.ui.faditor.audio.StepBack.onMusic(ac);
         project.getTimeline().addAudioClip(ac);
@@ -57637,11 +57641,15 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             boolean isImage = type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.IMAGE;
             long size = queryAssetSize(src);
             boolean shouldCopy = isImage || (size >= 0 && size <= ASSET_COPY_MAX_BYTES);
+            File assetsDir = new File(projectStorage.projectDir(project.getId()), "assets");
+            if (type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
+                Uri exact = com.fadcam.ui.faditor.util.SoundIn.exact(this, src, assetsDir);
+                if (exact != null) return exact;
+            }
             if (!shouldCopy) {
                 noteLargeLinked(src, size);
                 return src;
             }
-            File assetsDir = new File(projectStorage.projectDir(project.getId()), "assets");
             if (!assetsDir.exists() && !assetsDir.mkdirs()) return src;
             File dest = new File(assetsDir,
                     java.util.UUID.randomUUID() + assetExtension(src, displayName, type));
@@ -57752,6 +57760,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             } else if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
                 // Audio files are added as audio clips, not video clips
                 long dur = getAudioDuration(uri);
+                if (dur <= 0) {
+                    dropUnreadCopy(uri, item.uri);
+                    JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
                 com.fadcam.ui.faditor.audio.StepBack.onMusic(ac);
@@ -57887,6 +57900,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 newClip.setAudioMuted(true);
             } else if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
                 long dur = getAudioDuration(uri);
+                if (dur <= 0) {
+                    dropUnreadCopy(uri, item.uri);
+                    JoyToast.error(this, R.string.faditor_audio_import_error, Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 AudioClip ac = new AudioClip(uri, dur);
                 ac.setLabel(item.displayName);
                 com.fadcam.ui.faditor.audio.StepBack.onMusic(ac);
@@ -58152,18 +58170,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         saveProjectNow();
     }
 
-    /** Get audio file duration via MediaMetadataRetriever. */
+    /** 0 when it cannot be read; say so, never guess. */
     private long getAudioDuration(@NonNull Uri uri) {
-        try {
-            android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
-            r.setDataSource(this, uri);
-            String d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-            r.release();
-            if (d != null) return Long.parseLong(d);
-        } catch (Exception e) {
-            FLog.w(TAG, "Failed to get audio duration", e);
-        }
-        return 5000;
+        return com.fadcam.ui.faditor.util.SoundIn.lengthMs(this, uri);
+    }
+
+    /** A sound that could not be read is not added, so its copy in the project goes. */
+    private static void dropUnreadCopy(@NonNull Uri stored, @NonNull Uri original) {
+        if (stored.equals(original) || !"file".equals(stored.getScheme()) || stored.getPath() == null) return;
+        //noinspection ResultOfMethodCallIgnored
+        new File(stored.getPath()).delete();
     }
 
     /**
@@ -58838,7 +58854,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     dur = IMAGE_CLIP_DURATION_MS;
                 } else if (item.type == com.fadcam.ui.faditor.assetbrowser.AssetItem.Type.AUDIO) {
                     dur = getAudioDuration(stored);
-                    if (dur <= 0) continue;
+                    if (dur <= 0) {
+                        dropUnreadCopy(stored, item.uri);
+                        continue;
+                    }
                 }
                 storedUris.add(stored);
                 durs.add(dur);

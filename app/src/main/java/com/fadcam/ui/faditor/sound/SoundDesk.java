@@ -429,6 +429,7 @@ public final class SoundDesk {
 
     /** Back closes the newest thing first. */
     public boolean back() {
+        if (waiting != null) { notCut(); return true; }   // it listens for a cut: Back means never mind
         if (sending.getParent() != null) { closeSend(); return true; }
         if (voices.isOpen()) { closeVoices(); return true; }
         if (tidying) { closeTidy(); return true; }
@@ -538,8 +539,11 @@ public final class SoundDesk {
         String was = signature;
         tryAgain(ask);
         if (!allHeard(ask)) JoyToast.makeText(a, R.string.sound_find_listening, Toast.LENGTH_SHORT).show();
+        Object me = waiting = new Object();   // a second press while it listens takes the place of the first
         listen(ask, () -> {
-            if (host.timeline() != tl || !was.equals(signature)) return;   // changed while listening
+            if (waiting != me) return;
+            waiting = null;
+            if (host.timeline() != tl || !was.equals(signature)) { notCut(); return; }   // changed while listening
             List<AudioClip> with = across.isEmpty() ? across : StretchCut.together(all, v, spans, heardIn(ask));
             for (AudioClip c : lane) if (c.isLocked() && hit(c, spans)) { locked(); return; }
             for (AudioClip c : with) if (c.isLocked()) { locked(); return; }
@@ -553,6 +557,18 @@ public final class SoundDesk {
             took(c, v, step, say.apply(c), spans.get(0)[0]);
         });
     }
+
+    /** The cut that waits until the other sounds are listened to; null when none does. */
+    @Nullable private Object waiting;
+
+    /** A cut that was asked for and does not come is never dropped without a word. */
+    private void notCut() {
+        waiting = null;
+        JoyToast.warn(a, R.string.sound_cut_off, Toast.LENGTH_LONG).show();
+    }
+
+    /** The editor goes: what still waits will not be done. */
+    public void leaving() { if (waiting != null) notCut(); }
 
     private static boolean hit(@NonNull AudioClip c, @NonNull List<long[]> spans) {
         for (long[] s : spans) if (c.getOffsetMs() < s[1] && c.getEndOnTimelineMs() > s[0]) return true;
@@ -591,7 +607,9 @@ public final class SoundDesk {
     }
 
     @NonNull
-    private static String seconds(long ms) { return String.format(Locale.getDefault(), "%.1f", Math.abs(ms) / 1000f); }
+    private static String seconds(long ms) {   // never "0.0": a click is gone too
+        return String.format(Locale.getDefault(), Math.abs(ms) < 100 ? "%.2f" : "%.1f", Math.abs(ms) / 1000f);
+    }
 
     private void addCard(@NonNull String kind) {
         if (cards == null || !focus.picked()) return;
@@ -773,7 +791,9 @@ public final class SoundDesk {
         host.pause();
         host.clean(Seams.whole(tl.getAudioClips(), voice), did -> {
             look();
-            if (!spans.isEmpty() && host.timeline() == tl && was.equals(signature)) cutTidy(spans, did);
+            if (spans.isEmpty()) return;
+            if (host.timeline() == tl && was.equals(signature)) cutTidy(spans, did);
+            else notCut();
         });
     }
 

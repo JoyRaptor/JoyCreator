@@ -218,6 +218,7 @@ public final class RoomSend {
             int k;
             while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
         }
+        if (!midi && !mod) com.fadcam.ui.faditor.util.SoundIn.makeExact(dest);
         long ms;
         MediaMetadataRetriever r = new MediaMetadataRetriever();
         try {

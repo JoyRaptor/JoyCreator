@@ -184,6 +184,13 @@ public final class FxLivePreviewController {
         default void onGlOwnedSprites(@NonNull java.util.Set<String> ids) { }
 
         /**
+         * Whether this chain has the main video on screen, so the player's own picture must not show under it. That
+         * picture stays on its last frame, and showed wherever the chain is see-through: around a cropped or placed clip,
+         * and through a faded one (12-25). The film has black there.
+         */
+        default void onGlOwnsVideo(boolean owns) { }
+
+        /**
          * The sprite's real pixels for the composite to sample — see
          * {@code SpriteOverlayView.rasterFor}. Null when its sheet is not loaded yet, which omits
          * the sprite for that frame rather than drawing a placeholder.
@@ -637,6 +644,7 @@ public final class FxLivePreviewController {
         }
 
         if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);
+        inUse = true;
         view.setGrade(g);
 
         // THE CLIP CROP, from the PLAYHEAD clip — never the selection (getSelectedClip()
@@ -699,7 +707,8 @@ public final class FxLivePreviewController {
         if (ovFrame != null) ovFrame.setCompositeFrameSize(size[0], size[1]);
         syncDissolve(timeline, size);
         int stored = still != null ? 0 : rotationDegrees();
-        int rotation = (stored + (turned ? playheadClip.getRotationDegrees() : 0)) % 360;
+        // The clip's turn is clockwise (ClipPicture); the stage turns a decoder's frame the other way round.
+        int rotation = (stored + (turned ? 360 - playheadClip.getRotationDegrees() : 0)) % 360;
         view.setVideoRotation(rotation);
         // Mirrored before the clip's turn and after the camera's: on a frame stored lying down the axes change places.
         boolean lying = stored % 180 != 0;
@@ -2205,6 +2214,8 @@ public final class FxLivePreviewController {
                 timeline, TimeMap.of(timeline), capIndex, playheadMs);
         java.util.List<FxPreviewTextureView.Pip> out = new java.util.ArrayList<>();
         java.util.Set<String> seen = new java.util.HashSet<>();
+        ExoPlayer runs = host.activeVideoPlayer();
+        boolean paused = runs == null || !runs.getPlayWhenReady();
         for (int i = 0; i < bindings.size() && i < Clip.MAX_CAPTION_BINDINGS; i++) {
             Clip.CaptionBinding b = bindings.get(i);
             if (!b.enabled) continue;
@@ -2220,7 +2231,7 @@ public final class FxLivePreviewController {
                     effective.styleId = kfStyle;
                 }
             }
-            android.graphics.Bitmap tex = captionTextureCache.getOrCreate(clip, i, effective, sourceMs, videoW, videoH);
+            android.graphics.Bitmap tex = captionTextureCache.getOrCreate(clip, i, effective, sourceMs, videoW, videoH, paused);
             if (tex == null || tex.isRecycled()) continue;
             // Quad geometry: tight bitmap -> halfW/H in NDC, placed at binding center
             float halfW = (tex.getWidth() / CaptionTextureCache.SUPERSAMPLE / videoW) / 2f;
@@ -2460,11 +2471,15 @@ public final class FxLivePreviewController {
      */
     private void handOver() {
         boolean on = inputSurface != null && view.isPresented();
+        host.onGlOwnsVideo(on && inUse);
         java.util.Set<String> none = java.util.Collections.emptySet();
         host.onGlOwnedSprites(on ? plannedGlSprites : none);
         host.onGlOwnedImages(on ? plannedGlImages : none);
         host.onCaptionGlOwned(on ? plannedGlCaptions : none);
     }
+
+    /** Between the first {@link #sync} that needs this chain and {@link #stop}. */
+    private boolean inUse;
 
     /** Attach the decoder to the GL view, if it is not already there. */
     private void route() {
@@ -2621,6 +2636,7 @@ public final class FxLivePreviewController {
         plannedGlImages = java.util.Collections.emptySet();
         plannedGlSprites = java.util.Collections.emptySet();
         plannedGlCaptions = java.util.Collections.emptySet();
+        inUse = false;
         handOver();
         orderedPreviewActive = false;
         OverlayVideoPreviewView ov = host.overlayVideoLayer();

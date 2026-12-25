@@ -180,6 +180,8 @@ SpriteLab: grid, names, animations, sequences.
   - **Align** moved the sound the wrong way: one sum for the button and for Joybot (`waveform/LineUp`), a lane of its own when
     the two overlap, one Undo; a start before the film is refused in words.
   - **The cross-fade pill** is heard, in the preview and in the film, from one curve that also draws the shading (`SoundHandOver`).
+    It moves with the edit (12-25, `FadesAlong`): a cut, a seam's +, a trimmed film clip, and Undo and Redo of them, take the
+    pill along like any layer. Over film it goes with a cut only when both its sounds were cut; else it stays, and the line offers the other answer.
   - **Beat marks** are saved with the project; older projects open as before. Find beats and Clear beats are one Undo each.
   - **Keys of a sound effect on a film clip** are set on the clip's own clock (`SoundClock`). Keys saved at the wrong time by
     an earlier version are not moved: they can't be told from a trimmed clip's.

@@ -86,6 +86,7 @@ public final class SoundCutRipple {
                                       @NonNull java.util.Map<AudioClip, Long> voice) {
         RippleAnswer.Times start = RippleAnswer.capture(tl);
         for (java.util.Map.Entry<AudioClip, Long> e : voice.entrySet()) e.getKey().setOffsetMs(e.getValue());
+        how.moveFades(tl, inPlace);
         RippleAnswer.Times stay = RippleAnswer.capture(tl);
         RippleAnswer.restore(tl, start);
         how.move(tl, inPlace);
@@ -152,15 +153,28 @@ public final class SoundCutRipple {
     @NonNull
     public static RippleAnswer.Outcome close(@NonNull Timeline tl, @NonNull AudioClip original,
                                              @NonNull List<AudioClip> pieces, @NonNull List<AudioClip> inPlace) {
+        SoundCutRipple how = of(original, pieces);
+        RippleAnswer.Times start = RippleAnswer.capture(tl);
+        how.moveFades(tl, inPlace);
         RippleAnswer.Times stay = RippleAnswer.capture(tl);
-        of(original, pieces).move(tl, inPlace);
+        RippleAnswer.restore(tl, start);
+        how.move(tl, inPlace);
         RippleAnswer.Times go = RippleAnswer.capture(tl);
         boolean moved = layersFollow(tl);
         if (!moved) RippleAnswer.restore(tl, stay);
         return new RippleAnswer.Outcome(new Timeline.AnchorShiftResult(), moved ? go : stay, moved ? stay : go, moved);
     }
 
+    /** Cross-fades between two sounds that were both cut go with them whatever the layers do; {@code between} null: all of them. */
+    private void moveFades(@NonNull Timeline tl, @androidx.annotation.Nullable List<AudioClip> between) {
+        for (AudioCrossfade x : tl.getAudioCrossfades()) {
+            if (between != null && !FadesAlong.betweenPieces(tl, x, between)) continue;
+            x.setTimeRange(map(x.getStartMs()), opens ? map(x.getEndMs() - 1) + 1 : map(x.getEndMs()));
+        }
+    }
+
     void move(@NonNull Timeline tl, @NonNull List<AudioClip> pieces) {
+        moveFades(tl, null);
         for (TextOverlayItem o : tl.getTextOverlays()) {
             long s = map(o.getStartMs()), e = mapEnd(o.getStartMs(), s, o.getEndMs());
             if (s == o.getStartMs() && e == o.getEndMs()) continue;

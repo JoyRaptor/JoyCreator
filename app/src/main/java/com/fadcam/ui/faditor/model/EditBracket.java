@@ -85,6 +85,9 @@ public final class EditBracket {
                 // An attached visualiser re-derives its window from its clip; it is not rippled, so not judged here.
                 if (w.getAttachedClipId() == null) t.layerStarts.put("w:" + w.getId(), w.getStartMs());
             }
+            for (AudioCrossfade x : tl.getAudioCrossfades()) {
+                if (!FadesAlong.freeOfFilm(tl, x)) t.layerStarts.put("x:" + x.getId(), x.getStartMs());
+            }
             t.trackMs = tl.getVideoTrackDurationMs();
             t.ripple = !"gap".equals(tl.getRippleMode());
             return t;

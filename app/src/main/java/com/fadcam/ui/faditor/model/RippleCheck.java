@@ -68,6 +68,7 @@ public final class RippleCheck {
         for (Clip c : timeline.getOverlayClips()) if (c.getOverlayStartMs() >= atMs) n++;
         for (AdjustmentLayer l : timeline.getAdjustmentLayers()) if (l.getStartMs() >= atMs) n++;
         for (WaveformOverlayInstance w : timeline.getWaveformOverlays()) if (w.getStartMs() >= atMs) n++;
+        for (AudioCrossfade x : timeline.getAudioCrossfades()) if (x.getStartMs() >= atMs) n++;
         return new Summary(atMs, timeline.getVideoTrackDurationMs() - trackBeforeMs, n);
     }
 

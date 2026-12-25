@@ -25,7 +25,8 @@ import java.util.UUID;
  * you will hear, so "everything after is darkened" is deliberately NOT what this draws.</p>
  *
  * <p><b>Times are ABSOLUTE timeline ms</b>, not clip-local. A cross-fade outlives any particular
- * clip under it: trimming or replacing either side must not silently move the fade, and the user
+ * clip under it: trimming or replacing either side must not silently move the fade (an edit that moves
+ * everything after it takes it along like any layer, {@link FadesAlong}), and the user
  * positions it against the timeline they can see. This is the same choice a PiP's
  * {@code overlayTransform} keyframes make and for the same reason.</p>
  *
@@ -107,6 +108,12 @@ public class AudioCrossfade {
         long dur = getDurationMs();
         this.startMs = Math.max(0, newStartMs);
         this.endMs = this.startMs + dur;
+    }
+
+    /** Both ends at once: where an edit, an Undo or a Redo puts it. */
+    public void setTimeRange(long startMs, long endMs) {
+        this.startMs = Math.max(0, startMs);
+        this.endMs = Math.max(this.startMs + MIN_DURATION_MS, endMs);
     }
 
     /**

@@ -2843,6 +2843,13 @@ public class Timeline {
                     AnchorMath.shiftEnd(w.getEndMs(), d));
             res.movedObjectIds.add(w.getId());
         }
+        for (AudioCrossfade x : audioCrossfades) {
+            if (FadesAlong.freeOfFilm(this, x)) continue;
+            long d = unanchoredDeltaAt(x.getStartMs(), beforeStarts, after);
+            if (d == 0) continue;
+            x.setTimeRange(AnchorMath.shiftStart(x.getStartMs(), d), AnchorMath.shiftEnd(x.getEndMs(), d));
+            res.movedObjectIds.add(x.getId());
+        }
     }
 
     /**

@@ -60,6 +60,7 @@ public final class RiderPositions {
             if (w.getAttachedClipId() != null) continue;
             p.times.put(w.getId(), new long[]{w.getStartMs(), w.getEndMs(), 0L});
         }
+        for (AudioCrossfade x : tl.getAudioCrossfades()) p.times.put(x.getId(), new long[]{x.getStartMs(), x.getEndMs(), 0L});
         return p;
     }
 
@@ -112,6 +113,11 @@ public final class RiderPositions {
             long[] v = times.get(w.getId());
             if (v == null) continue;
             if (w.getStartMs() != v[0] || w.getEndMs() != v[1]) { w.moveTimeRange(v[0], v[1]); moved++; }
+        }
+        for (AudioCrossfade x : tl.getAudioCrossfades()) {
+            long[] v = times.get(x.getId());
+            if (v == null) continue;
+            if (x.getStartMs() != v[0] || x.getEndMs() != v[1]) { x.setTimeRange(v[0], v[1]); moved++; }
         }
         if (moved > 0) tl.rebaselineLinkOffsets();
         restoreLanes(tl);

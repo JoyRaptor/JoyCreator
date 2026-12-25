@@ -198,7 +198,6 @@ android {
 
 dependencies {
     implementation(libs.activity)
-    implementation(libs.appintro.v631)
     implementation(libs.appcompat)
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.core)
@@ -221,7 +220,6 @@ dependencies {
     implementation(libs.media)
     implementation(libs.glide)
     implementation(libs.gson)
-    implementation(libs.lottie)
     implementation(libs.material)
     implementation(libs.navigation.fragment.ktx)
     implementation(libs.navigation.ui.ktx)

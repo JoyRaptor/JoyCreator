@@ -463,7 +463,7 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
             // Check if onboarding was actually completed (user went through it)
             if (!completedOnboarding) {
                 // User has NOT completed onboarding yet - show full onboarding first
-                Intent intent = new Intent(this, com.fadcam.ui.OnboardingActivity.class);
+                Intent intent = new Intent(this, cc.joycreator.intro.IntroScreen.class);
                 startActivity(intent);
             } else {
                 // User HAS completed onboarding - show What's New screen instead

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings backup: the choices made in the app, as one file. -->
+<resources>
+    <item name="settings_file_sheet" type="id" />
+    <item name="settings_file_save" type="id" />
+    <item name="settings_file_open" type="id" />
+    <item name="settings_file_fresh" type="id" />
+    <item name="settings_file_back" type="id" />
+    <item name="settings_file_use" type="id" />
+    <string name="settings_file_title">Settings backup</string>
+    <string name="settings_file_save">Save my settings</string>
+    <string name="settings_file_save_about">One small file, wherever you like</string>
+    <string name="settings_file_open">Use a settings file</string>
+    <string name="settings_file_open_about">You see what changes first</string>
+    <string name="settings_file_fresh">Start fresh</string>
+    <string name="settings_file_fresh_about">Every setting as it came</string>
+    <string name="settings_file_back">Put my old settings back</string>
+    <string name="settings_file_back_about">As they were on %1$s</string>
+    <string name="settings_file_not_in_it">Your films, projects and brushes are not touched. The lock, the remote\'s code and where films are kept stay as they are on this phone, and are never in the file.</string>
+    <string name="settings_file_made">Saved on %1$s</string>
+    <string name="settings_file_same">Everything is already set like this.</string>
+    <plurals name="settings_file_changes">
+        <item quantity="one">%1$d setting will change.</item>
+        <item quantity="other">%1$d settings will change.</item>
+    </plurals>
+    <string name="settings_file_change_line">%1$s: %2$d</string>
+    <string name="settings_file_way_back">You can put your old ones back here afterwards.</string>
+    <string name="settings_file_use">Change them</string>
+    <string name="settings_file_room_app">Recording, player and the app</string>
+    <string name="settings_file_room_capture">Prompter, gadgets and voice</string>
+    <string name="settings_file_room_hover">Hover button and webcam</string>
+    <string name="settings_file_room_studio">Studio and Library</string>
+    <string name="settings_file_room_joybot">Joybot</string>
+    <string name="settings_file_room_home">Home screen clock</string>
+    <string name="settings_file_no_picker">This phone has no app to choose a file with.</string>
+    <string name="settings_file_saved">Settings saved</string>
+    <string name="settings_file_not_saved">Your settings could not be saved there. Try another place.</string>
+    <string name="settings_file_not_one">That is not a Joy Creator settings file. Nothing changed.</string>
+    <string name="settings_file_take">A take is running. Stop it first.</string>
+    <string name="settings_file_used">Settings changed</string>
+    <string name="settings_file_not_used">There is no room to keep your old settings, so nothing changed.</string>
+</resources>

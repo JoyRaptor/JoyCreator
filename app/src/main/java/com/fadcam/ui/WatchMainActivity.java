@@ -90,9 +90,9 @@ public class WatchMainActivity extends AppCompatActivity {
 
         if (showOnboarding) {
             // User has NOT completed onboarding yet - show full onboarding first
-            Intent intent = new Intent(this, OnboardingActivity.class);
+            Intent intent = new Intent(this, cc.joycreator.intro.IntroScreen.class);
             startActivity(intent);
-            // Don't finish - let OnboardingActivity return here when completed
+            // Don't finish - let the intro return here when completed
             return;
         }
 

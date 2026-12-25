@@ -9,6 +9,7 @@ import com.fadcam.joyfolder.PackManager;
 import com.fadcam.joyfolder.SpaceErrors;
 import com.fadcam.joyfolder.TrashBatch;
 import com.fadcam.joyfolder.FolderRoles;
+import com.fadcam.joyfolder.HalfRename;
 import com.fadcam.joyfolder.JoyFolder;
 import com.fadcam.joyfolder.JoyFs;
 import com.fadcam.joyfolder.Placement;
@@ -67,6 +68,9 @@ public final class JoyFolderTests {
         run("trash: a put back that stops half way leaves it in Trash under its own entry (LIB-HUNT)", JoyFolderTests::restoreHalfWay);
         run("trash: 300 files out of 2,000 and back, without listing the folder for each (LIB-HUNT)", JoyFolderTests::trashManyLooks);
         run("trash: many at once, some gone, one refused, folder lost half way: every file is in one place (LIB-HUNT)", JoyFolderTests::trashManyTrouble);
+        run("kill: a rename or move cut short is found by its contents, never mistaken for a twin (LIB-KILL)", JoyFolderTests::killedRename);
+        run("kill: a change of capitals cut short goes back to its own name (LIB-KILL)", JoyFolderTests::killedCapitals);
+        run("kill: a half copy in a folder not in the index yet is cleared, whole files stay (LIB-KILL)", JoyFolderTests::killedShare);
         run("names: illegal characters, dots, length", JoyFolderTests::namesSanitize);
         run("names: code-like detection", JoyFolderTests::namesCodeLike);
         run("names: share-in and recordings", JoyFolderTests::namesShareIn);
@@ -721,6 +725,64 @@ public final class JoyFolderTests {
         write(fs, "Clips/" + odd[2], "newer");
         moved = jf.moveFile("Other/" + odd[2], "Clips");
         check(Placement.nameOf(moved).length() <= 130 && read(fs, moved).equals(odd[2]) && read(fs, "Clips/" + odd[2]).equals("newer"), "a long taken one still fits: " + moved);
+    }
+
+    static void killedRename() throws IOException {
+        for (String to : new String[]{"Clips/Fox.mp4", "Trip/Day 1/Dino.mp4", "Clips/Dino 2.mp4"}) {
+            FileJoyFs fs = tempFs();
+            JoyFolder jf = JoyFolder.open(fs);
+            write(fs, "Clips/Dino.mp4", "roar");
+            write(fs, "Other/twin.mp4", "roar");    // the very same film, there before
+            write(fs, "Other/size.mp4", "rawr");
+            jf.index.scan(fs);
+            String note = HalfRename.note(jf, "Clips/Dino.mp4");
+            eq(null, HalfRename.after(jf, note));   // killed before the file moved
+            fs.mkdirs(Placement.parentOf(to));
+            check(new File(fs.root(), "Clips/Dino.mp4").renameTo(new File(fs.root(), to)), "moved");
+            JoyFolder next = JoyFolder.open(fs);    // the app starts again
+            eq(to, HalfRename.after(next, note));
+            eq(to, HalfRename.after(next, note));   // killed once more while finishing
+            eq("roar", read(fs, to));
+        }
+        // gone altogether, only the twin left: never called the twin
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        write(fs, "a.mp4", "roar");
+        write(fs, "twin.mp4", "roar");
+        jf.index.scan(fs);
+        String note = HalfRename.note(jf, "a.mp4");
+        fs.delete("a.mp4");
+        eq(null, HalfRename.after(JoyFolder.open(fs), note));
+        eq(null, HalfRename.after(jf, "not a note"));
+    }
+
+    static void killedCapitals() throws IOException {
+        FileJoyFs fs = tempFs();
+        write(fs, "Clips/Lecture.mp4", "words");
+        JoyFolder jf = JoyFolder.open(fs);
+        jf.index.scan(fs);
+        String note = HalfRename.note(jf, "Clips/Lecture.mp4");
+        check(fs.rename("Clips/Lecture.mp4", "lecture renaming.mp4"), "the first of its two steps");
+        eq(null, HalfRename.after(JoyFolder.open(fs), note));
+        eq("words", read(fs, "Clips/Lecture.mp4"));
+        check(fs.stat("Clips/lecture renaming.mp4") == null, "the in-between name is gone");
+    }
+
+    static void killedShare() throws IOException {
+        FileJoyFs fs = tempFs();
+        JoyFolder jf = JoyFolder.open(fs);
+        String dir = jf.prepareDir(ShareInRoute.placementOf(ShareInRoute.Home.LOOK), null, null, ShareInRoute.kindOf(ShareInRoute.Home.LOOK));
+        check(!dir.isEmpty(), "a folder of its own: " + dir);
+        write(fs, Placement.join(dir, "whole.vis.json"), "whole");
+        write(fs, Placement.join(dir, "half.vis.json.joytmp"), "ha");   // killed here: the index was never saved
+        long began = System.currentTimeMillis() + 5000;             // the next run of the app
+        write(fs, Placement.join(dir, "now.vis.json.joytmp"), "being copied by that run");
+        check(new File(fs.root(), Placement.join(dir, "now.vis.json.joytmp")).setLastModified(began + 1000), "newer");
+        eq(1, JoyFolder.open(fs).clearHalfCopies(dir, began));
+        eq(null, fs.stat(Placement.join(dir, "half.vis.json.joytmp")));
+        check(fs.stat(Placement.join(dir, "now.vis.json.joytmp")) != null, "one being made is left alone");
+        eq(0, JoyFolder.open(fs).clearHalfCopies("No such folder", began));
+        eq("whole", read(fs, Placement.join(dir, "whole.vis.json")));
     }
 
     static void namesOfSigns() throws IOException {

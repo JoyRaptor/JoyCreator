@@ -77,9 +77,15 @@ public final class JoyFolder {
      * plus ".joytmp" for good: the top and the hidden folder were the only places ever checked, so the
      * project was missing from the folder until its next save (work-loss audit 2026-11-10).
      * A folder that can't be listed is skipped: this must never stop the folder from opening.
+     * The folders with a job of their own (Clips, Exports...) are looked in as well: files shared into a new one are not in the
+     * index until the last is in, and the half copy of an app closed before that stayed there for good (LIB-KILL, 12-24).
      */
     private void recoverInSubfolders() {
         Set<String> dirs = new java.util.LinkedHashSet<>();
+        for (FolderRoles.Role r : FolderRoles.Role.values()) {
+            String dir = roles.get(r);
+            if (dir != null && !dir.isEmpty()) dirs.add(dir);
+        }
         for (FolderIndex.Item it : index.items()) {
             String dir = Placement.parentOf(it.path);
             if (dir.isEmpty() || dir.startsWith(HIDDEN)) continue;
@@ -92,6 +98,21 @@ public final class JoyFolder {
             } catch (IOException | RuntimeException ignored) {
             }
         }
+    }
+
+    /**
+     * The half copies an app that was closed left in one folder (LIB-KILL, 12-24). Only what was last written before this
+     * run of the app began: a copy being made right now is not touched. Whole files never are.
+     */
+    public int clearHalfCopies(String dir, long runBegan) throws IOException {
+        if (!dir.isEmpty() && fs.stat(dir) == null) return 0;
+        int n = 0;
+        for (JoyFs.Entry e : fs.list(dir)) {
+            if (e.dir || !e.name.endsWith(TMP_SUFFIX) || e.modified >= runBegan) continue;
+            if (fs.stat(Placement.join(dir, e.name.substring(0, e.name.length() - TMP_SUFFIX.length()) + OLD_SUFFIX)) != null) continue;   // a save's own pair: open() mends it
+            if (fs.delete(Placement.join(dir, e.name))) n++;
+        }
+        return n;
     }
 
     // ── Atomic writes ────────────────────────────────────────────────────
@@ -430,7 +451,7 @@ public final class JoyFolder {
         if (capitalsOnly) {
             // Phone storage takes "Lecture" and "lecture" for one name: asked straight, Android gave "Lecture (1)" and the
             // app said it failed (edge hunt 12-22). By way of a name of its own it is a plain rename.
-            String via = freeName(dir, base + " renaming" + ext);
+            String via = freeName(dir, base + HalfRename.VIA + ext);
             if (!fs.rename(rel, via)) return null;
             if (!fs.rename(Placement.join(dir, via), want)) {
                 fs.rename(Placement.join(dir, via), name);   // back to how it was

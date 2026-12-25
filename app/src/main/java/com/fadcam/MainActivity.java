@@ -1617,6 +1617,8 @@ public class MainActivity extends AppCompatActivity implements com.fadcam.ui.fad
         cc.joycreator.updates.UpdateDaily.opened(this, () -> currentFragmentPosition == TAB_LOBBY);
         // Folder copies that were still owed when the app last closed (once per run; see StudioMirror).
         com.fadcam.joyfolder.studio.StudioMirror.catchUpOwed(this);
+        // A rename or a share-in the app was closed in the middle of: finished, and said (once per run; LIB-KILL).
+        com.fadcam.joyfolder.studio.HalfDone.lookBack(this);
         // FadCam's old shared folders moved to their Joy Creator names, side-load build only (once per run; SHELL-44).
         com.fadcam.joyfolder.studio.FadCamFolderMove.runOnce(this);
         // Fonts, grades and caption styles from Joy packs, copied where Studio draws from (once per run).

@@ -18,7 +18,11 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
+<<<<<<< HEAD
 **Total open: 329 points**
+=======
+**Total open: 320 points**
+>>>>>>> a4ff93cc9f (FR1-studio is done: row closed, scoreboard, what changed for the better)
 
 | Wing | Points |
 |---|---|
@@ -29,13 +33,17 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Avatar/puppets/SpriteLab | 15 |
 | Joybot | 26 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 73 |
+| FadCam freedom | 70 |
 | Library/files/safety | 20 |
 | App-wide UI | 21 |
 | Play build | 3 |
 | Store and legal | 29 |
 | Wave 1 | 12 |
+<<<<<<< HEAD
 | **Total** | **329** |
+=======
+| **Total** | **320** |
+>>>>>>> a4ff93cc9f (FR1-studio is done: row closed, scoreboard, what changed for the better)
 
 **Owner (needs the owner): 171 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 156.
@@ -219,7 +227,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (73)
+## FadCam freedom (70)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -238,7 +246,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR1-pages | Settings pages. All three things left to build are built and landed 12-29 (8563e5023a): the Location row opens our Camera page, the two-camera "More" is ours, and our pages open our own choice and number sheets. Left: twelve old pages (8,600 lines; list with proof on the card) go **after the owner's yes** | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-tools | Small tools: what is left is the tool grid. The stamp on films and photos (sensors, place, noise, weather), the torch and the QR scanner are ours since 12-25; owed on a real phone: read one code with the camera, light the torch, scan while filming | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-watch | The watch app (2,300 lines) | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
-| FR1-studio | What is left of the fork's first editor in Studio (6,900 lines, 21 files): each held against Studio as it is, no change a person can see | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | FR1-bits | The rest under everything: About, the log and its sheet, drawn numbers and chips, the photo saver, small camera helpers, `Constants` (8,500 lines). About 2,000 of them (list caches, rings, moving digits) only serve the classic lists and the old camera Home and go with those | 3 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | worker |
 | REC-rest | Safe takes, what is left: the battery cost of Stay ready, measured on a phone (needs hours off the charger) | 1 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | FR1-g | Licence position: letter to the FadCam author, trademark search | 2 | [ROADMAP top 25](ROADMAP.md#from-the-plans-ledger-the-top-25-given-homes-10-28) | owner |
@@ -1336,4 +1343,8 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-29 Landed from the parked branches: the 12-25 edge hunt and Joybot's hunt (the lines dated 12-25 just above came with them). Found at landing and fixed: a character deleted or undone while its save was still being written came back on a slow phone; Joybot said MusicScape had not answered when it was only slow: 0
 - 2026-12-29 New row BOT-cover +1 (found by the stop-and-carry-on test)
 - 2026-12-30 UI-crashfinds: the four finds mended, 2 to 1 (other unguarded launches left). Total 323
+<<<<<<< HEAD
 - 2026-12-30 new rows: JB-sendback +3, EMU-red +3. Total 329
+=======
+- 2026-12-30 FR1-studio -3 (built 12-25, landed 12-30): what was left of the first editor in Studio is ours, and nothing a person sees moved. On the way: one drag of Speed is one Undo step, a visit to Crop that changes nothing leaves nothing behind, a copy or a sound that stops half-way leaves no cut-off file. Old and new compared on 2,400 projects. Not on a real phone. Landed 12-30. Total 320
+>>>>>>> a4ff93cc9f (FR1-studio is done: row closed, scoreboard, what changed for the better)

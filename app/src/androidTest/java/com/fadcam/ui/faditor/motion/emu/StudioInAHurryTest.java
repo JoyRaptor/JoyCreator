@@ -73,6 +73,41 @@ public final class StudioInAHurryTest {
     @Test public void sprite() throws Exception { walk("sprite", () -> invoke(a, "showSpriteDrawer", new Class<?>[]{SpriteOverlayItem.class, boolean.class}, timeline(a).getSpriteOverlays().get(0), false)); }
     @Test public void visualizer() throws Exception { walk("visualizer", () -> invoke(a, "showVisualizerObjectDrawer", new Class<?>[]{WaveformOverlayInstance.class}, timeline(a).getWaveformOverlays().get(0))); }
     @Test public void captions() throws Exception { walk("captions", () -> { film(1); invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true); }); }
+    @Test public void picture() throws Exception { walk("picture", () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, picture())); }
+    @Test public void document() throws Exception { walk("document", () -> invoke(a, "showDocumentDrawer", new Class<?>[]{TextOverlayItem.class}, one(o -> o.getDocObject() != null))); }
+    @Test public void standIn() throws Exception { walk("stand-in", () -> invoke(a, "showProxyDrawer", new Class<?>[]{TextOverlayItem.class}, one(TextOverlayItem::isProxy))); }
+    @Test public void transition() throws Exception {
+        start("transition");
+        p.getTimeline().setClipsOverlapAtTransitions(true);
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            here(sc);
+            all(sc, "transition", () -> { t.setSelectedTransitionIndex(1); invoke(a, "openTransitionCard", new Class<?>[]{int.class}, 1); }, () -> (View) get("transitionPanel"));
+            aNewLength();
+        }
+        end();
+    }
+    /** A length from the card's list: later clips and what lies over them move, all of it saved at once, one Undo. */
+    private void aNewLength() throws Exception {
+        onMain(() -> { t.setSelectedTransitionIndex(1); invoke(a, "openTransitionCard", new Class<?>[]{int.class}, 1); });
+        Thread.sleep(800);
+        Map<String, String> was = StudioMessyFilmTest.state(a);
+        int steps = undos();
+        onMain(() -> a.findViewById(com.fadcam.R.id.transition_inspector_duration).performClick());
+        Thread.sleep(1200);
+        shot("lengths");
+        android.view.accessibility.AccessibilityNodeInfo list = MotionEmu.ins().getUiAutomation().getRootInActiveWindow(), row = null;
+        String one = a.getString(com.fadcam.R.string.transition_length, "1");
+        if (list != null) for (android.view.accessibility.AccessibilityNodeInfo n : list.findAccessibilityNodeInfosByText(one)) {
+            if (one.contentEquals(String.valueOf(n.getText()))) row = n;
+        }
+        while (row != null && !row.isClickable()) row = row.getParent();
+        check("a length to pick", -1, row != null && row.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK), "no row " + one);
+        Thread.sleep(1500);    // before the save that comes 3 s after any edit
+        List<String> off = StudioMessyFilmTest.differ(StudioMessyFilmTest.state(a), StudioMessyFilmTest.saved(p.getId()));
+        check("the new length is saved whole", -1, off.isEmpty(), StudioMessyFilmTest.few(off));
+        check("and it is a change", -1, timeline(a).getTransitions().get(1).durationMs == 1000, timeline(a).getTransitions().get(1).durationMs + " ms");
+        judge("a new length", -1, was, steps);
+    }
     @Test public void smallDrawers() throws Exception {
         start("small");
         try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
@@ -215,6 +250,19 @@ public final class StudioInAHurryTest {
         for (int i = 0; i < 12; i++) words.words.add(new com.fadcam.ui.faditor.transcript.TranscriptWord("word" + i, 500 + i * 330L, 780 + i * 330L));
         String id = said.addTranscript(new com.fadcam.ui.faditor.transcript.NamedTranscript("words", "vosk", words)).id;
         said.addCaptionBinding(new Clip.CaptionBinding(id, "pop", true, 0.5f, 0.82f, 0.06f, "Captions"));
+        TextOverlayItem still = TextOverlayItem.createImage(p.getTimeline().getClip(0).getSourceUri().toString(), 0.6f, 0.6f, 0.3f);
+        still.setTimeRange(2500, 6000);
+        still.setLayerId(p.getTimeline().createLayerTrack(TrackKind.LAYER, "Layer"));
+        p.getTimeline().addTextOverlay(still);
+        TextOverlayItem page = new TextOverlayItem("", 0xFFFFFFFF, 0.5f, 0.5f, 0.8f, 0f), dummy = new TextOverlayItem("Stand-in", 0xFFFFFFFF, 0.4f, 0.4f, 0.1f, 0f);
+        page.setDocObject(new com.fadcam.ui.faditor.model.DocObject("TEST words.md"));
+        page.setName("TEST words");
+        dummy.setProxy(true);
+        for (TextOverlayItem o : new TextOverlayItem[]{page, dummy}) {
+            o.setTimeRange(2500, 6000);
+            o.setLayerId(p.getTimeline().createLayerTrack(TrackKind.TEXT, "Text"));
+            p.getTimeline().addTextOverlay(o);
+        }
         WaveformOverlayInstance bars = new WaveformOverlayInstance("filled_wave");
         p.getTimeline().addWaveformOverlay(bars);
     }
@@ -448,6 +496,13 @@ public final class StudioInAHurryTest {
     // ── the hand ────────────────────────────────────────────────────────────
 
     private TextOverlayItem words() { return timeline(a).getTextOverlays().get(1); }
+
+    private TextOverlayItem picture() { return one(TextOverlayItem::isImage); }
+
+    private TextOverlayItem one(java.util.function.Predicate<TextOverlayItem> is) {
+        for (TextOverlayItem o : timeline(a).getTextOverlays()) if (is.test(o)) return o;
+        throw new AssertionError("it is not there");
+    }
 
     private void film(int i) {
         t.selectLayerItemById(null);

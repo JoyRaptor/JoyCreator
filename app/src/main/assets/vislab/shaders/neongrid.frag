@@ -34,7 +34,7 @@ void main() {
     float lineX = gd.x / max(fw.x, 1e-4);
     float lineZ = gd.y / max(fw.y, 1e-4);
     float core = lookLine(min(lineX, lineZ));
-    float glow = exp(-min(lineX, lineZ) * uPx / LOOK_PX * (0.6 / max(LINEGLOW, 0.05)));
+    float glow = exp(-min(lineX, lineZ) * uPx / uLookPx * (0.6 / max(LINEGLOW, 0.05)));
     float fade = exp(-z * 0.08) * smoothstep(0.0, 0.03, depth);
     float flash = 1.0 + KICK * FLASHK * 2.0;
     vec3 col = C(0.35) * (core + glow * 0.5) * fade * flash;

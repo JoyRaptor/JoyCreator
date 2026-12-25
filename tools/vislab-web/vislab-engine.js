@@ -171,6 +171,7 @@
       if ((l = this._u(p, 'uP')) !== null) gl.uniform4fv(l, opts.params || this.paramBuf);
       if ((l = this._u(p, 'uPal[0]')) !== null) gl.uniform3fv(l, opts.pal || this.palBuf);
       if ((l = this._u(p, 'uPx')) !== null) gl.uniform1f(l, opts.px);
+      if ((l = this._u(p, 'uLookPx')) !== null) gl.uniform1f(l, opts.px * this.lookScale);   // what uPx would be at 720 lines
       // Where a layer sits (moved / sized / turned); everything else as drawn.
       if ((l = this._u(p, 'uView')) !== null) gl.uniform4fv(l, opts.view || [0, 0, 0, 0]);
       if ((l = this._u(p, 'uSeed')) !== null) gl.uniform1f(l, opts.seed || 0);
@@ -389,6 +390,7 @@
 
       this._uploadAudio(f, dt, f.punch);
       const pxScene = 2 / Math.min(w, h);
+      this.lookScale = Math.min(w, h) / 720;
 
       // 3 + 4. echo and layers
       const echoOn = scene.echo && scene.echo.on !== false;

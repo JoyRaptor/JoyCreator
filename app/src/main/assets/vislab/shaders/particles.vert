@@ -104,7 +104,7 @@ void main() {
     if (LOOK > 5.5 && LOOK < 6.5) a *= 0.65 + 0.35 * sin(TIME * (17.0 + h * 9.0) + h * 50.0);
     // Never smaller than ~1.5 px: shrink the energy instead, so tiny sparks don't shimmer. Look pixels first, so
     // they are as large in any picture; where those are finer than the picture's own, wider and as much fainter.
-    float minS = LOOK_PX * 1.5;
+    float minS = uLookPx * 1.5;
     if (size < minS) { a *= (size * size) / (minS * minS); size = minS; }
     float lookS = size;
     size = max(size, uPx * 1.5);

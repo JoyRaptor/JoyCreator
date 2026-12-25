@@ -30,9 +30,9 @@ vec3 starLayer(vec2 p, float d) {
     float m = pow(hash12(cell + 9.7), 4.0);         // magnitude: most faint, a few bright
     float rad = (0.35 + 1.4 * m) * SIZEK;           // core radius in look pixels
     float dist = length(f) / scale;                 // scene units
-    float px = max(uPx, 1e-5), k = LOOK_PX / px;    // smaller than a pixel: fainter, as much light in all
+    float px = max(uPx, 1e-5), k = uLookPx / px;    // smaller than a pixel: fainter, as much light in all
     float core = clamp(rad * k - dist / px + 0.5, 0.0, 1.0) * min(1.0, k * k);
-    float glow = GLOWK * m * exp(-dist / (LOOK_PX * (2.0 + 6.0 * m))) * smoothstep(0.24, 0.1, length(f));
+    float glow = GLOWK * m * exp(-dist / (uLookPx * (2.0 + 6.0 * m))) * smoothstep(0.24, 0.1, length(f));
     float tw = 1.0;
     int mode = int(TWMODE + 0.5);
     float ph = h * 61.0;
@@ -57,7 +57,7 @@ vec3 meteor(vec2 p, float k) {
     float d = sdSegment(p, tail, head);
     float along = clamp(dot(p - tail, dir) / len, 0.0, 1.0);
     float fade = smoothstep(0.8, 0.5, tin) * smoothstep(0.0, 0.08, tin);
-    float line = clamp(1.0 - d / max(uPx * 1.2, 1e-5), 0.0, 1.0) + exp(-d / (LOOK_PX * 4.0)) * 0.4;
+    float line = clamp(1.0 - d / max(uPx * 1.2, 1e-5), 0.0, 1.0) + exp(-d / (uLookPx * 4.0)) * 0.4;
     return vec3(0.95, 0.97, 1.0) * line * along * along * fade * 1.6;
 }
 

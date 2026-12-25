@@ -154,7 +154,7 @@ void main() {
     }
     if (SCANLINES > 0.0) {
         // Four look pixels each; in a picture too small to show them, their even shade.
-        float line = 0.5 + 0.5 * sin((vPos.y + EXT.y) / LOOK_PX * PI * 0.5) * smoothstep(2.0, 3.5, 4.0 * LOOK_PX / uPx);
+        float line = 0.5 + 0.5 * sin((vPos.y + EXT.y) / uLookPx * PI * 0.5) * smoothstep(2.0, 3.5, 4.0 * uLookPx / uPx);
         col *= 1.0 - SCANLINES * 0.45 * line;
     }
     if (GRAIN > 0.0) {

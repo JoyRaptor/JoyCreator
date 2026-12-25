@@ -108,7 +108,6 @@
     <string name="library_action_save_gallery">Simpan ke galeri</string>
     <string name="library_action_open_studio">Buka di Studio</string>
     <string name="library_action_details">Detail</string>
-    <string name="library_save_gallery_queued">Menyimpan salinan ke galerimu. Kemajuannya tampil di Rekaman dan notifikasi.</string>
     <string name="library_save_gallery_failed">Yang ini tidak bisa disimpan ke galeri</string>
     <string name="library_action_trash">Pindahkan ke Sampah</string>
     <string name="library_action_trash_confirm">Ketuk lagi untuk memindahkan ke Sampah</string>
@@ -152,9 +151,6 @@
     </plurals>
     <string name="library_batch_trash">Sampah</string>
     <string name="library_batch_trash_again">Ketuk lagi</string>
-    <plurals name="library_batch_save_queued">
-        <item quantity="other">Menyimpan %d video ke galerimu. Kemajuannya tampil di Rekaman dan notifikasi.</item>
-    </plurals>
     <plurals name="library_batch_trashed">
         <item quantity="other">%d item dipindahkan ke Sampah. Kamu bisa mengembalikannya dari Sampah.</item>
     </plurals>

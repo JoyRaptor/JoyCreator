@@ -10,7 +10,6 @@ import cc.joycreator.joybrush.core.doc.DocOps
 import cc.joycreator.joybrush.core.doc.RectPx
 import cc.joycreator.joybrush.core.doc.hasPixels
 import cc.joycreator.joybrush.core.render.RegionRenderer
-import cc.joycreator.joybrush.core.render.TileSource
 import com.fadcam.joyfolder.FileKind
 import com.fadcam.joyfolder.JoyFolder
 import com.fadcam.joyfolder.Placement
@@ -1066,15 +1065,8 @@ object DrawingLibrary {
         val th = max(1, (r.h * scale).roundToInt())
         val paper = full.paper.color.takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) } ?: "#FFFFFF"
         val look = paperLookOf(full.paper)
-        // The rows go down the picture, so the tiles one band of rows needs are kept while it is drawn: a tile still in its
-        // file (thumbnailOfFile) is read once, not once a row.
-        val recent = object : LinkedHashMap<Triple<String, String, String>, ByteArray?>(64, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Triple<String, String, String>, ByteArray?>) = size > 48
-        }
-        val source = TileSource { layer, cel, tx, ty ->
-            val key = Triple(layer, cel, DocOps.key(tx, ty))
-            if (recent.containsKey(key)) recent[key] else contents.tiles[key].also { recent[key] = it }
-        }
+        // The rows go down the picture: a tile still in its file (thumbnailOfFile) is read once, not once a row.
+        val source = RowTiles(contents.tiles)
         val out = IntArray(tw * th)
         if (ss == 1) {
             for (oy in 0 until th) {
@@ -1170,12 +1162,7 @@ object DrawingLibrary {
 
     /** The share of [r]'s pixels that hold paint (drawn without paper), from [INK_ROWS] rows across it, every 4th pixel. */
     private fun inkShare(doc: cc.joycreator.joybrush.core.doc.JbDocument, contents: JbContents, r: RectPx): Float {
-        // A tile still in its file is read once here, not once a sampled row.
-        val read = HashMap<Triple<String, String, String>, ByteArray?>()
-        val source = TileSource { layer, cel, tx, ty ->
-            val key = Triple(layer, cel, DocOps.key(tx, ty))
-            if (read.containsKey(key)) read[key] else contents.tiles[key].also { if (read.size < 64) read[key] = it }
-        }
+        val source = RowTiles(contents.tiles)   // read once here too, not once a sampled row
         val rows = min(INK_ROWS, r.h)
         var seen = 0
         var inked = 0

@@ -6,9 +6,11 @@
 # every try keeps what the last one already downloaded). A compile error or a failing test is never retried.
 # A library file "not found" is asked for again once, past Gradle's memory: a restored cache can remember a "not found"
 # from a bad moment, and then every build fails in seconds (12-23, kotlin-gradle-plugin-model).
-# Gradle's saved plan of the build (its configuration cache) sometimes cannot be read back: "Could not load the value of
-# field `__buildFusService__`" (Kotlin's usage counter). No task has run then, so the same build is asked for once more
-# without the saved plan. Whatever is really wrong with the code comes out of that second build, unchanged.
+# Gradle's saved plan of the build (its configuration cache) sometimes cannot be read back: "Error while reading task
+# graph ... Could not load the value of field `__buildFusService__`" (Kotlin's usage counter). It comes when a Joy
+# Brush-only build (-p joybrush) was the first one in the same job (run-tests.sh, jb-android). No task has run then, so
+# the same build is asked for once more without the saved plan. Whatever is really wrong with the code comes out of that
+# second build, unchanged.
 # Tested by tools/jvm-harness/run-gradlewretry.sh.
 # Output goes through unchanged, so a caller's `> log 2>&1` still captures everything.
 

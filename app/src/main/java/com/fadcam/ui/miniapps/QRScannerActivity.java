@@ -1,6 +1,7 @@
 package com.fadcam.ui.miniapps;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -16,10 +17,14 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PersistableBundle;
+import android.provider.Settings;
 import android.util.Size;
 import android.view.HapticFeedbackConstants;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.TextView;
 
@@ -36,8 +41,10 @@ import androidx.camera.core.CameraState;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
+import androidx.camera.core.ZoomState;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -61,6 +68,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import cc.joycreator.filming.Filming;
+import cc.joycreator.scan.CodeDoes;
+import cc.joycreator.scan.CodeKind;
 import cc.joycreator.scan.CodeReader;
 import cc.joycreator.scan.CodeWords;
 import cc.joycreator.scan.ScanFrame;
@@ -94,6 +103,8 @@ public class QRScannerActivity extends AppCompatActivity {
     /** In front; a recorder has the camera; the camera is being asked for; somebody else had it a moment ago. */
     private boolean up, taken, opening, resting;
     private int tries, ticks, hint;
+    /** Pictures of the camera; counted on the reader's own thread. */
+    private long nth;
     private boolean torch;
     private ScanFrame frame;
     private View tools, card;
@@ -105,7 +116,10 @@ public class QRScannerActivity extends AppCompatActivity {
         permission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::answered);
         filming = Filming.of(this);
         setContentView(R.layout.activity_scan);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         frame = findViewById(R.id.qr_frame);
+        pinch();
+        findViewById(R.id.qr_hint_text).setOnClickListener(v -> askAgain());
         tools = findViewById(R.id.qr_tools);
         card = findViewById(R.id.qr_result_container);
         card.setBackground(SheetKit.sheetBackground(this));
@@ -124,8 +138,34 @@ public class QRScannerActivity extends AppCompatActivity {
             look();
             return;
         }
-        JoyToast.warn(this, R.string.qr_scanner_camera_permission_required, JoyToast.LENGTH_SHORT).show();
-        finish();
+        shows();
+    }
+
+    /** A tap on the words that say why there is no camera. */
+    private void askAgain() {
+        if (camera != null || taken) return;
+        if (allowed()) {
+            tries = 0;
+            look();
+        } else if (ActivityCompat.shouldShowRequestPermissionRationale(this, Manifest.permission.CAMERA)) {
+            permission.launch(Manifest.permission.CAMERA);
+        } else {                                    // Android does not ask a third time
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+        }
+    }
+
+    /** Two fingers bring a far code closer. */
+    @SuppressLint("ClickableViewAccessibility")
+    private void pinch() {
+        ScaleGestureDetector fingers = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            @Override public boolean onScale(@NonNull ScaleGestureDetector d) {
+                ZoomState now = camera == null ? null : camera.getCameraInfo().getZoomState().getValue();
+                if (now == null) return false;
+                camera.getCameraControl().setZoomRatio(Math.max(now.getMinZoomRatio(), Math.min(now.getMaxZoomRatio(), now.getZoomRatio() * d.getScaleFactor())));
+                return true;
+            }
+        });
+        frame.setOnTouchListener((v, e) -> fingers.onTouchEvent(e));
     }
 
     private TextView button(int id, int label, Runnable what) {
@@ -197,11 +237,11 @@ public class QRScannerActivity extends AppCompatActivity {
 
     /** What stands on the screen: the camera with its frame, or why there is none. */
     private void shows() {
-        boolean sees = !taken && tries < TRIES;
+        boolean may = allowed(), sees = !taken && may && tries < TRIES;
         findViewById(R.id.qr_preview).setVisibility(sees ? View.VISIBLE : View.INVISIBLE);
         frame.setVisibility(sees ? View.VISIBLE : View.INVISIBLE);
         frame.look(looking.get());
-        int words = taken ? R.string.scan_camera_filming : sees ? R.string.qr_scanner_hint : R.string.scan_no_camera;
+        int words = taken ? R.string.scan_camera_filming : !may ? R.string.scan_needs_camera : sees ? R.string.qr_scanner_hint : R.string.scan_no_camera;
         if (words != hint) ((TextView) findViewById(R.id.qr_hint_text)).setText(hint = words);      // said once, not twice a second
         boolean light = camera != null ? camera.getCameraInfo().hasFlashUnit()
                 : sees && getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH);
@@ -221,7 +261,8 @@ public class QRScannerActivity extends AppCompatActivity {
                 eyes = new ImageAnalysis.Builder().setTargetResolution(FINE)
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
                 eyes.setAnalyzer(work, this::read);
-                camera = cameras.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, see, eyes);
+                CameraSelector back = CameraSelector.DEFAULT_BACK_CAMERA;      // some tablets have only the other one
+                camera = cameras.bindToLifecycle(this, cameras.hasCamera(back) ? back : CameraSelector.DEFAULT_FRONT_CAMERA, see, eyes);
                 camera.getCameraInfo().getCameraState().observe(this, this::changed);
             } catch (Exception e) {                                     // the gallery still works
                 FLog.e(TAG, "the camera would not open", e);
@@ -237,6 +278,7 @@ public class QRScannerActivity extends AppCompatActivity {
      */
     private void changed(CameraState s) {
         CameraState.StateError e = s.getError();
+        if (s.getType() == CameraState.Type.CLOSED || s.getType() == CameraState.Type.CLOSING) return;      // the last time's
         if (e == null || e.getCode() != CameraState.ERROR_CAMERA_IN_USE && e.getCode() != CameraState.ERROR_MAX_CAMERAS_IN_USE) return;
         main.post(() -> {
             if (camera == null) return;
@@ -258,6 +300,7 @@ public class QRScannerActivity extends AppCompatActivity {
         cameras.unbind(see, eyes);
         camera = null;
     }
+
     @WorkerThread
     private void read(@NonNull ImageProxy image) {
         try (ImageProxy i = image) {
@@ -265,7 +308,7 @@ public class QRScannerActivity extends AppCompatActivity {
             int turn = i.getImageInfo().getRotationDegrees(), w = i.getWidth(), h = i.getHeight();
             ImageProxy.PlaneProxy light = i.getPlanes()[0];
             byte[] up = CodeReader.upright(light.getBuffer(), light.getRowStride(), w, h, turn);
-            Result r = turn % 180 == 0 ? CodeReader.frame(up, w, h) : CodeReader.frame(up, h, w);
+            Result r = turn % 180 == 0 ? CodeReader.frame(up, w, h, nth++) : CodeReader.frame(up, h, w, nth++);
             if (r == null || !looking.compareAndSet(true, false)) return;
             Bitmap seen = null;
             try {
@@ -331,9 +374,7 @@ public class QRScannerActivity extends AppCompatActivity {
     }
 
     private void trouble(int words) {
-        runOnUiThread(() -> {
-            if (!isDestroyed()) JoyToast.warn(this, words, JoyToast.LENGTH_SHORT).show();
-        });
+        JoyToast.warn(getApplicationContext(), words, JoyToast.LENGTH_SHORT).show();      // on whatever screen is there by now
     }
 
     // ---- what it says
@@ -360,10 +401,22 @@ public class QRScannerActivity extends AppCompatActivity {
         ChipGroup row = findViewById(R.id.qr_result_buttons);
         row.setChipSpacing(SheetKit.dp(this, 8));
         row.removeAllViews();
-        String link = CodeWords.link(words);
-        if (link != null) add(row, R.id.qr_btn_open, R.string.scan_open_link, true, () -> open(link));
-        add(row, R.id.qr_btn_copy, R.string.button_copy, link == null, () -> {
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(getString(R.string.qr_result_scanned_label), words));
+        CodeKind is = CodeKind.of(words, format);
+        int name = CodeDoes.name(is), does = CodeDoes.words(is);
+        TextView kind = findViewById(R.id.qr_result_kind), big = findViewById(R.id.qr_result_big), all = findViewById(R.id.qr_result_text);
+        kind.setVisibility(name == 0 ? View.GONE : View.VISIBLE);
+        if (name != 0) kind.setText(name);
+        big.setVisibility(is.big == null ? View.GONE : View.VISIBLE);
+        big.setText(is.big);
+        all.setTextSize(is.big == null ? 17 : 13);              // the whole of it, smaller under what matters
+        all.setTextColor(is.big == null ? Studio.INK : Studio.INK_DIM);
+        if (does != 0) add(row, R.id.qr_btn_open, does, true, () -> open(is, words));
+        if (is.password() != null) add(row, R.id.qr_btn_password, R.string.scan_copy_password, false, () -> {
+            copy(is.password(), true);
+            JoyToast.done(this, R.string.qr_scanner_copied, JoyToast.LENGTH_SHORT).show();
+        });
+        add(row, R.id.qr_btn_copy, R.string.button_copy, does == 0, () -> {
+            copy(words, is.password() != null);
             JoyToast.done(this, R.string.qr_scanner_copied, JoyToast.LENGTH_SHORT).show();
         });
         add(row, R.id.qr_btn_share, R.string.button_share, false, () -> startActivity(Intent.createChooser(
@@ -392,12 +445,27 @@ public class QRScannerActivity extends AppCompatActivity {
         row.addView(b, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    private void open(String link) {
+    private void open(CodeKind is, String words) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(link)));
-        } catch (ActivityNotFoundException e) {
-            JoyToast.warn(this, R.string.scan_no_browser, JoyToast.LENGTH_SHORT).show();
+            startActivity(CodeDoes.page(is, words));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            JoyToast.warn(this, is.kind == CodeKind.Kind.LINK ? R.string.scan_no_browser : R.string.scan_no_app, JoyToast.LENGTH_SHORT).show();
+            return;
         }
+        if (!CodeDoes.byHand(is) || is.password() == null) return;
+        copy(is.password(), true);
+        JoyToast.done(getApplicationContext(), getString(R.string.scan_wifi_pick, is.big), JoyToast.LENGTH_LONG).show();
+    }
+
+    /** {@code secret}: Android does not show a password on the screen as it is copied. */
+    private void copy(String words, boolean secret) {
+        ClipData c = ClipData.newPlainText(getString(R.string.qr_result_scanned_label), words);
+        if (secret) {
+            PersistableBundle b = new PersistableBundle();
+            b.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            c.getDescription().setExtras(b);
+        }
+        getSystemService(ClipboardManager.class).setPrimaryClip(c);
     }
 
     private void again() {

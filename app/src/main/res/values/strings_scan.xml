@@ -2,6 +2,7 @@
 <!-- The QR and barcode scanner (FREE-1). -->
 <resources>
     <item name="qr_btn_open" type="id" />
+    <item name="qr_btn_password" type="id" />
     <item name="qr_btn_copy" type="id" />
     <item name="qr_btn_share" type="id" />
     <item name="qr_btn_scan_again" type="id" />
@@ -10,4 +11,27 @@
     <string name="scan_no_browser">No app here can open this link</string>
     <string name="scan_camera_filming">The camera is filming. Scan from a picture, or after the take.</string>
     <string name="scan_not_kept">This scan could not be kept in the Library</string>
+    <string name="scan_kind_link">Link</string>
+    <string name="scan_kind_wifi">Wi-Fi network</string>
+    <string name="scan_kind_phone">Phone number</string>
+    <string name="scan_kind_message">Text message</string>
+    <string name="scan_kind_email">Email</string>
+    <string name="scan_kind_place">Place</string>
+    <string name="scan_kind_person">Contact</string>
+    <string name="scan_kind_event">Event</string>
+    <string name="scan_kind_product">Product</string>
+    <string name="scan_kind_book">Book</string>
+    <string name="scan_do_join">Join network</string>
+    <string name="scan_do_wifi_page">Open Wi-Fi</string>
+    <string name="scan_do_call">Call</string>
+    <string name="scan_do_message">Write message</string>
+    <string name="scan_do_email">Write email</string>
+    <string name="scan_do_map">Show on map</string>
+    <string name="scan_do_person">Add contact</string>
+    <string name="scan_do_event">Add to calendar</string>
+    <string name="scan_do_look">Look it up</string>
+    <string name="scan_copy_password">Copy password</string>
+    <string name="scan_wifi_pick">Password copied. Pick \"%1$s\" and paste it.</string>
+    <string name="scan_no_app">No app on this phone can do that</string>
+    <string name="scan_needs_camera">The scanner needs the camera. Tap here to allow it, or scan a picture.</string>
 </resources>

@@ -1,3 +1,4 @@
+import cc.joycreator.scan.CodeKind;
 import cc.joycreator.scan.CodeReader;
 import cc.joycreator.scan.CodeWords;
 
@@ -43,6 +44,12 @@ public final class ScanReadTest {
         return r != null && words.equals(r.getText()) && r.getBarcodeFormat() == kind;
     }
 
+    private static CodeKind kind(String words, String format, CodeKind.Kind want, String big) {
+        CodeKind k = CodeKind.of(words, format);
+        check(want + ": " + words.replace('\n', ' ') + " -> " + k.kind + ", " + k.big, k.kind == want && java.util.Objects.equals(big, k.big));
+        return k;
+    }
+
     public static void main(String[] a) throws Exception {
         Object[][] all = {{BarcodeFormat.QR_CODE, "https://example.com/a", 300, 300}, {BarcodeFormat.EAN_8, "96385074", 300, 120},
                 {BarcodeFormat.EAN_13, "4006381333931", 400, 160}, {BarcodeFormat.UPC_A, "036000291452", 400, 160},
@@ -72,6 +79,44 @@ public final class ScanReadTest {
         BitMatrix q = pen.encode("at night", BarcodeFormat.QR_CODE, 300, 300);
         for (int i = 0; i < night.length; i++) night[i] = q.get(i % 300, i / 300) ? 0xFFFFFFFF : 0xFF101010;
         check("white on black", is(CodeReader.picture(night, 300, 300), "at night", BarcodeFormat.QR_CODE));
+        boolean nightSeen = false, sideSeen = false;
+        byte[] dark = new byte[300 * 300], side = new byte[360 * 480];
+        for (int i = 0; i < dark.length; i++) dark[i] = (byte) night[i];
+        for (int i = 0; i < side.length; i++) side[i] = (byte) dots[i];
+        for (int nth = 0; nth < 2; nth++) {
+            nightSeen |= is(CodeReader.frame(dark, 300, 300, nth), "at night", BarcodeFormat.QR_CODE);
+            sideSeen |= is(CodeReader.frame(side, 360, 480, nth), "4006381333931", BarcodeFormat.EAN_13);
+        }
+        check("the camera reads white on black within two pictures", nightSeen);
+        check("and a barcode on its side", sideSeen);
+        java.util.Random grain = new java.util.Random(7);
+        BitMatrix big = pen.encode("a large dim photo", BarcodeFormat.QR_CODE, 1200, 1200);
+        int[] rough = new int[1200 * 1200];
+        for (int i = 0; i < rough.length; i++) {
+            int v = Math.max(0, Math.min(255, (big.get(i % 1200, i / 1200) ? 60 : 170) + (int) (grain.nextGaussian() * 30)));
+            rough[i] = 0xFF000000 | v * 0x010101;
+        }
+        check("a large picture full of grain", is(CodeReader.picture(rough, 1200, 1200), "a large dim photo", BarcodeFormat.QR_CODE));
+
+        kind("https://example.com/a?b=1", "QR_CODE", CodeKind.Kind.LINK, "example.com");
+        kind("https://bank.example@evil.example/x", "QR_CODE", CodeKind.Kind.LINK, "evil.example");
+        CodeKind wifi = kind("WIFI:T:WPA;S:Studio Net;P:joy\\;123;;", "QR_CODE", CodeKind.Kind.WIFI, "Studio Net");
+        check("its password", "joy;123".equals(wifi.password()) && "WPA".equals(wifi.security()));
+        check("an open network has none", CodeKind.of("WIFI:T:nopass;S:Cafe;;", "QR_CODE").password() == null);
+        kind("tel:+15550100", "QR_CODE", CodeKind.Kind.PHONE, "+15550100");
+        kind("smsto:+15550100:hello", "QR_CODE", CodeKind.Kind.MESSAGE, "+15550100");
+        kind("mailto:joy@example.com?subject=Hi", "QR_CODE", CodeKind.Kind.EMAIL, "joy@example.com");
+        kind("geo:48.8584,2.2945", "QR_CODE", CodeKind.Kind.PLACE, "48.858400,2.294500");
+        kind("BEGIN:VCARD\nVERSION:3.0\nN:Bot;Joy\nFN:Joy Bot\nTEL:+15550100\nEND:VCARD", "QR_CODE", CodeKind.Kind.PERSON, "Joy Bot");
+        kind("BEGIN:VEVENT\nSUMMARY:Premiere\nDTSTART:20270101T200000Z\nEND:VEVENT", "QR_CODE", CodeKind.Kind.EVENT, "Premiere");
+        kind("4006381333931", "EAN_13", CodeKind.Kind.PRODUCT, null);
+        kind("9783161484100", "EAN_13", CodeKind.Kind.BOOK, null);
+        kind("4006381333931", "CODE_128", CodeKind.Kind.WORDS, null);
+        for (String s : new String[]{"hello", "javascript:alert(1)", "intent://x#Intent;end", "file:///sdcard/a", "market://details?id=x", "BEGIN:VEVENT\nSUMMARY:half"}) {
+            check("only words: " + s.replace('\n', ' '), CodeKind.of(s, "QR_CODE").kind == CodeKind.Kind.WORDS && CodeKind.of(s, "QR_CODE").big == null);
+        }
+        check("a kind of code nobody knows", CodeKind.of("hello", "ODD").kind == CodeKind.Kind.WORDS);
+
         check("nothing in an empty picture", CodeReader.picture(new int[10000], 100, 100) == null && CodeReader.frame(new byte[10000], 100, 100) == null);
 
         check("the badge", "EAN 13".equals(CodeWords.badge("EAN_13")) && "QR CODE".equals(CodeWords.badge("QR_CODE")));

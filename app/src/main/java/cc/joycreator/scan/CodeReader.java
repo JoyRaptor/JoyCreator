@@ -27,6 +27,9 @@ public final class CodeReader {
             BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E,
             BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.CODE_93));
 
+    /** A picture is not looked at smaller than this. */
+    private static final int LEAST = 150;
+
     private CodeReader() { }
 
     /** One upright picture of the camera, by its brightness. */
@@ -34,8 +37,39 @@ public final class CodeReader {
         return look(new PlanarYUVLuminanceSource(luma, w, h, 0, 0, w, h, false));
     }
 
-    /** A picture, which has time: as it is, on its side, and white on black. */
+    /** The same for one of many: each is looked at as it is, and in turn also white on black or lying on its side. */
+    public static Result frame(byte[] luma, int w, int h, long nth) {
+        Result r = frame(luma, w, h);
+        if (r != null) return r;
+        if (nth % 2 == 0) return look(new PlanarYUVLuminanceSource(luma, w, h, 0, 0, w, h, false).invert());
+        return frame(upright(ByteBuffer.wrap(luma), w, w, h, 90), h, w);
+    }
+
+    /** A picture, which has time: as it is, white on black and on its side; then smaller and smaller, which takes out the grain. */
     public static Result picture(int[] dots, int w, int h) {
+        while (true) {
+            Result r = once(dots, w, h);
+            if (r != null || Math.max(w, h) < 2 * LEAST) return r;
+            dots = half(dots, w, h);
+            w /= 2;
+            h /= 2;
+            if (w == 0 || h == 0) return null;
+        }
+    }
+
+    /** Each dot the middle of four. */
+    private static int[] half(int[] dots, int w, int h) {
+        int to = w / 2, high = h / 2;
+        int[] out = new int[to * high];
+        for (int y = 0; y < high; y++) for (int x = 0; x < to; x++) {
+            int at = 2 * y * w + 2 * x, sum = 0;
+            for (int d : new int[]{dots[at], dots[at + 1], dots[at + w], dots[at + w + 1]}) sum += (d >> 16 & 255) + 2 * (d >> 8 & 255) + (d & 255);
+            out[y * to + x] = 0xFF000000 | sum / 16 * 0x010101;
+        }
+        return out;
+    }
+
+    private static Result once(int[] dots, int w, int h) {
         LuminanceSource up = new RGBLuminanceSource(w, h, dots);
         Result r = look(up);
         if (r == null) r = look(up.invert());

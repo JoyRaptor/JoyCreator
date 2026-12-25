@@ -79,7 +79,42 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
         fun brushPickEnded(take: Boolean) {}
     }
 
-    private val column = LinearLayout(context).apply {
+    /** The strip's column; in a window shorter than it, the rest goes on in a second column beside it (first one at the edge). */
+    private class FoldingColumn(context: android.content.Context) : LinearLayout(context) {
+        var room = 0
+        var fromRight = false
+        private var folded = false
+        private val spots = HashMap<View, android.graphics.Point>()
+
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+            val shown = (0 until childCount).map { getChildAt(it) }.filter { it.visibility != GONE }
+            folded = room > 0 && paddingTop + paddingBottom + shown.sumOf { it.measuredHeight } > room
+            if (!folded) return
+            val wide = shown.maxOf { it.measuredWidth }
+            var col = 0; var y = paddingTop; var tallest = 0
+            spots.clear()
+            for (child in shown) {
+                if (y > paddingTop && y + child.measuredHeight + paddingBottom > room) { col++; y = paddingTop }
+                spots[child] = android.graphics.Point(col, y)
+                y += child.measuredHeight
+                tallest = maxOf(tallest, y + paddingBottom)
+            }
+            setMeasuredDimension(paddingLeft + paddingRight + (col + 1) * wide, tallest)
+        }
+
+        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+            if (!folded) { super.onLayout(changed, l, t, r, b); return }
+            val wide = spots.keys.maxOf { it.measuredWidth }
+            for ((child, at) in spots) {
+                val inset = paddingLeft + at.x * wide
+                val x = (if (fromRight) r - l - inset - wide else inset) + (wide - child.measuredWidth) / 2
+                child.layout(x, at.y, x + child.measuredWidth, at.y + child.measuredHeight)
+            }
+        }
+    }
+
+    private val column = FoldingColumn(context).apply {
         orientation = VERTICAL
         gravity = Gravity.CENTER_HORIZONTAL
         setPadding(kit.dpi(2f), kit.dpi(2f), kit.dpi(2f), kit.dpi(6f))
@@ -87,6 +122,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     val recentBar = RecentColorsBar(context).apply { setOrientation(true) }
     /** The height the strip may take, in px; 0 = as tall as it likes. */
     var room = 0
+        set(value) { if (field != value) { field = value; column.room = value; column.requestLayout() } }
 
     private val grip = Item(Kind.GRIP)
     private val tools = mapOf(
@@ -183,6 +219,7 @@ class ToolStripView(private val kit: ChromeKit, private val host: Host) : Linear
     private fun arrange() {
         removeAllViews()
         val left = edge == StripPlacement.Edge.LEFT
+        column.fromRight = !left
         val r = kit.dp(23f)
         val radii = if (left) floatArrayOf(0f, 0f, r, r, r, r, 0f, 0f) else floatArrayOf(r, r, 0f, 0f, 0f, 0f, r, r)
         kit.chromeSurface(column, radii)

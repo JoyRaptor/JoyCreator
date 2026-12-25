@@ -1723,6 +1723,7 @@ open class JoyBrushActivity : Activity() {
     /** Puts the strip where [placement] says: hugging its edge, at its fraction of the free height. */
     private fun placeStrip() {
         if (!::strip.isInitialized || strip.height == 0) return
+        strip.room = freeHeight().toInt().coerceAtLeast(0)          // short windows fold it into two columns
         val lp = strip.layoutParams as FrameLayout.LayoutParams
         val g = Gravity.TOP or (if (placement.edge == StripPlacement.Edge.LEFT) Gravity.START else Gravity.END)
         var top = (kit.dp(TOP_RESERVE_DP) + placement.topPx(freeHeight(), strip.height.toFloat())).toInt()

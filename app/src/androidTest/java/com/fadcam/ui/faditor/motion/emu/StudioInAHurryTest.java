@@ -73,7 +73,7 @@ public final class StudioInAHurryTest {
     @Test public void sprite() throws Exception { walk("sprite", () -> invoke(a, "showSpriteDrawer", new Class<?>[]{SpriteOverlayItem.class, boolean.class}, timeline(a).getSpriteOverlays().get(0), false)); }
     @Test public void visualizer() throws Exception { walk("visualizer", () -> invoke(a, "showVisualizerObjectDrawer", new Class<?>[]{WaveformOverlayInstance.class}, timeline(a).getWaveformOverlays().get(0))); }
     @Test public void captions() throws Exception { walk("captions", () -> { film(1); invoke(a, "showCaptionDrawer", new Class<?>[]{boolean.class}, true); }); }
-    @Test public void picture() throws Exception { walk("picture", () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, picture())); }
+    @Test public void picture() throws Exception { walk("picture", () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, aPicture())); }
     @Test public void document() throws Exception { walk("document", () -> invoke(a, "showDocumentDrawer", new Class<?>[]{TextOverlayItem.class}, one(o -> o.getDocObject() != null))); }
     @Test public void standIn() throws Exception { walk("stand-in", () -> invoke(a, "showProxyDrawer", new Class<?>[]{TextOverlayItem.class}, one(TextOverlayItem::isProxy))); }
     @Test public void transition() throws Exception {
@@ -103,7 +103,7 @@ public final class StudioInAHurryTest {
             here(sc);
             Runnable[] opens = {
                     () -> invoke(a, "showPipDrawerForObject", new Class<?>[]{Clip.class}, timeline(a).getOverlayClips().get(0)),
-                    () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, picture()),
+                    () -> invoke(a, "showImageOverlayDrawer", new Class<?>[]{TextOverlayItem.class}, aPicture()),
                     () -> invoke(a, "showAdjustmentDrawer", new Class<?>[]{AdjustmentLayer.class}, timeline(a).getAdjustmentLayers().get(0))};
             String[] of = {"layer", "picture", "effect"};
             String tab = a.getString(com.fadcam.R.string.faditor_blend_title);
@@ -547,7 +547,7 @@ public final class StudioInAHurryTest {
 
     private TextOverlayItem words() { return timeline(a).getTextOverlays().get(1); }
 
-    private TextOverlayItem picture() { return one(TextOverlayItem::isImage); }
+    private TextOverlayItem aPicture() { return one(TextOverlayItem::isImage); }
 
     private TextOverlayItem one(java.util.function.Predicate<TextOverlayItem> is) {
         for (TextOverlayItem o : timeline(a).getTextOverlays()) if (is.test(o)) return o;

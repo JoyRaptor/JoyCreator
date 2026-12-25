@@ -588,6 +588,7 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (b == null) { say(getString(R.string.storyboard_not_saved)); return; }
+                if (trouble != null) { load(b.id); return; }   // the folder is back, and the other boards with it
                 if (find(b.id) == null) boards.add(b);
                 showBoard(b);
                 say(getString(R.string.storyboard_board_made, b.name));

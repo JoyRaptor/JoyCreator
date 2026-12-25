@@ -12,6 +12,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
@@ -26,6 +27,7 @@ import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.fadcam.MainActivity;
 import com.fadcam.R;
 import com.fadcam.gadgets.GadgetPrefs;
 import com.fadcam.gadgets.GadgetSample;
@@ -142,9 +144,22 @@ public class OverPictureTest extends CameraRoomCase {
         rig.shot("over_6_in_a_take");
         assertTrue("still filming", prefs.isRecordingInProgress());
         row(R.id.over_page_level);
-        tap(byId(R.id.livepage_back));
+        // Away to the home screen and back with the page open: the room under it gets a new place to draw in.
+        shell("input keyevent KEYCODE_HOME");
+        sleep(3000);
+        rig.app.startActivity(new Intent(rig.app, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        until("the app is back", 15_000, () -> byId(R.id.nav_container) != null && byId(R.id.nav_container).hasWindowFocus());
+        sleep(2500);
+        rig.shot("over_6b_back_in_a_take");
+        assertTrue("still filming", prefs.isRecordingInProgress());
+        if (shown(byId(R.id.over_page))) tap(byId(R.id.livepage_back));
         until("the room", 6000, () -> !shown(byId(R.id.over_page)));
-        sleep(7000);
+        sleep(3000);
+        long drawn = lastDrawn();
+        sleep(4000);
+        rig.shot("over_6c_the_room_again");
+        assertTrue("the take's picture moves in the room", lastDrawn() > drawn);
         assertTrue("still filming", prefs.isRecordingInProgress());
         tap(byId(R.id.capture_record));
         until("stopped", 25_000, () -> !prefs.isRecordingInProgress());
@@ -342,6 +357,14 @@ public class OverPictureTest extends CameraRoomCase {
         Field f = GadgetSample.class.getDeclaredField("lackingForTest");
         f.setAccessible(true);
         f.set(null, gadget);
+    }
+
+    /** When the camera last drew into Capture's picture. */
+    private static long lastDrawn() {
+        return main(() -> {
+            android.graphics.SurfaceTexture t = ((TextureView) byId(R.id.capture_texture)).getSurfaceTexture();
+            return t == null ? 0L : t.getTimestamp();
+        });
     }
 
     private static int marks() {

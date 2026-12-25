@@ -210,9 +210,9 @@ public final class ReturningUserLooksTest {
                 && Look.firstIn((View) v.getParent(), w -> w instanceof TextView
                         && ((TextView) w).getText().toString().toUpperCase(java.util.Locale.ROOT).startsWith("PROJECT")) == null,
                 20_000);
-        look.tap(card);
+        look.hold(card, 900, null);       // a tap plays it; the long press offers what can be done with it
         Look.sleep(2500);
-        look.shot("library-card-opened");
+        look.shot("library-card-actions");
         look.tap(look.want("Open in Studio", 8000));
         studio();
         look.shot("studio-from-library");

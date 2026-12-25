@@ -186,6 +186,8 @@ public class WikiCardTest extends WorkLossStorageTest {
                 + "== See also ==\nThis sentence is about the article and never belongs on a card.\n\n== Works ==\nNor does anything that stands after it, whatever it says.");
         check(s.size() == 2 && s.get(0).endsWith("painter of the sea.") && s.get(1).startsWith("Second one"),
                 "points: a stop in a name, a number or brackets ends nothing; the back matter is left out: " + s);
+        s = cc.joycreator.wiki.MainPoints.of("The house (built in 1900. Nobody knows by whom) stands on the hill. It is empty.");
+        check(s.get(0).endsWith("on the hill."), "points: a whole sentence inside brackets does not end the one around it: " + s);
         StringBuilder endless = new StringBuilder("It");
         for (int i = 0; i < 200; i++) endless.append(" goes on");
         s = cc.joycreator.wiki.MainPoints.of(endless + ".");
@@ -494,5 +496,13 @@ public class WikiCardTest extends WorkLossStorageTest {
 
     static String uri(File f) { return "file://" + f.getAbsolutePath().replace('\\', '/'); }
 
-    static boolean same(WikiSource a, WikiSource b) { return b != null && a.toJson().equals(b.toJson()); }
+    /** Field by field: comparing what toJson writes would not notice a field it forgets. */
+    static boolean same(WikiSource a, WikiSource b) { return b != null && all(a).equals(all(b)); }
+
+    static List<Object> all(WikiSource s) {
+        List<Object> l = new ArrayList<>(Arrays.<Object>asList(s.card, s.role, s.article.lang, s.article.title, s.article.revision, s.article.licence, s.article.licenceUrl));
+        WikiSource.Picture p = s.picture;
+        if (p != null) l.addAll(Arrays.asList(p.name, p.author, p.licence, p.licenceUrl, p.link, p.file));
+        return l;
+    }
 }

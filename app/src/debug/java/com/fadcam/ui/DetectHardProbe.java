@@ -37,7 +37,7 @@ import java.util.concurrent.ExecutorService;
  * DEBUG BUILDS ONLY, throwaway emulator only (it fills Detect with made-up moments). Detect as someone really uses it: a night
  * of small movements, a take in two files, two films alike, a full phone, the app killed. The real recorder and index are given
  * what the camera's detector would give them. {@code tools/cloud/emulator/scripts/detect_hard.sh} walks it.
- * {@code -e room detect-hard --es do night|split|twins|feed|kept|many|back}; answers under tag DetectHard.
+ * {@code -e room detect-hard --es do night|split|cut|twins|feed|kept|many|back}; answers under tag DetectHard.
  */
 final class DetectHardProbe {
     private static final String TAG = "DetectHard";
@@ -64,6 +64,7 @@ final class DetectHardProbe {
                 switch (step == null ? "" : step) {
                     case "night": d.night(); break;
                     case "split": d.split(); break;
+                    case "cut": d.cut(); break;
                     case "twins": d.twins(); break;
                     case "feed": d.feed(i.getIntExtra("frames", 100000)); break;
                     case "kept": d.kept(); break;
@@ -194,6 +195,65 @@ final class DetectHardProbe {
         wait(r);
         at = count("SELECT MIN(e.start_ms)" + EVENTS, three);
         check("a new take is not taken for the next file", at == 65_000, "from " + at + " ms");
+    }
+
+    /**
+     * The second file has its name only 1.5 s after the cut. What is seen in between arrives with the first file's name, and
+     * belongs to the second: somebody all through, a dog only then, and a cat well before.
+     */
+    private void cut() throws Exception {
+        String one = link(filmFile("TEST cut 1.mp4")), two = link(filmFile("TEST cut 2.mp4"));
+        DigitalForensicsEventRecorder r = new DigitalForensicsEventRecorder(c);
+        for (long t = 40_000; t < 44_000; t += 500) give(r, one, t, just(seen("PET", "cat", 0.2f, 0.7f, 0.2f, 0.2f)));
+        int had = 0;
+        for (long t = 54_000; t < 66_000; t += 500) {
+            if (t == 61_500) {
+                wait(r);
+                had = pictures(one) + pictures(two);
+                r.onNextFile(two, 60_000);
+                give(r, one, 61_400, just(someone()));      // a look that was under way when the name came
+                wait(r);
+                check("no picture is lost at the cut", pictures(one) + pictures(two) >= had, had + ", then " + (pictures(one) + pictures(two)));
+            }
+            List<DetectionResult> what = new ArrayList<>();
+            what.add(someone());
+            if (t >= 60_000 && t <= 61_000) what.add(seen("PET", "dog", 0.85f, 0.8f, 0.2f, 0.2f));
+            give(r, t < 61_500 ? one : two, t, what);
+        }
+        r.flush(66_000);
+        wait(r);
+        int end = count("SELECT MAX(e.end_ms)" + EVENTS, one), last = count("SELECT MAX(s.timeline_ms)" + PICTURES, one);
+        check("nothing lies past the first file's end", end <= 60_000 && last < 60_000, "last moment ends " + end + " ms, last picture " + last + " ms, of 60000");
+        int dog = count("SELECT MIN(e.start_ms)" + EVENTS + " AND e.class_name='dog'", two);
+        check("seen before the file had its name: it is in that file", moments(two, "dog") == 1 && moments(one, "dog") == 0 && dog >= 0 && dog <= 100,
+                moments(two, "dog") + " there, " + moments(one, "dog") + " in the first, from " + dog + " ms");
+        int from = count("SELECT MIN(e.start_ms)" + EVENTS + " AND e.class_name='person'", two);
+        check("somebody across the cut is one moment in each file", moments(one, "person") == 1 && moments(two, "person") == 1 && from >= 0 && from <= 100,
+                moments(one, "person") + " and " + moments(two, "person") + ", the second from " + from + " ms");
+        check("what was long over stays", moments(one, "cat") == 1 && moments(two, "cat") == 0, moments(one, "cat") + " and " + moments(two, "cat"));
+        int out = count("SELECT COUNT(*) FROM ai_event_snapshot s JOIN ai_event e ON e.event_uid=s.event_uid"
+                + " JOIN media_asset m ON m.media_uid=e.media_uid WHERE m.current_uri IN (?,?)"
+                + " AND (s.media_uid<>e.media_uid OR s.timeline_ms<e.start_ms OR s.timeline_ms>e.end_ms)", one, two);
+        check("every picture lies in its own moment", out == 0, out + " do not");
+
+        // Trash gives a picture back with only its name to go by: the name has to say the new place.
+        String places = places(one, two);
+        db.getOpenHelper().getWritableDatabase().execSQL("DELETE FROM ai_event_snapshot WHERE media_uid IN (SELECT media_uid FROM media_asset WHERE current_uri IN (?,?))", new Object[]{one, two});
+        com.fadcam.forensics.service.MomentRepair.run(c);
+        check("put back from Trash they have the same places", !places.isEmpty() && places.equals(places(one, two)), places.split(" ").length + " pictures");
+    }
+
+    private int pictures(String film) { return count("SELECT COUNT(*)" + PICTURES, film); }
+
+    private String places(String... films) {
+        StringBuilder b = new StringBuilder();
+        for (String film : films) {
+            try (Cursor q = db.getOpenHelper().getReadableDatabase().query("SELECT s.snapshot_uid||':'||s.event_uid||':'||s.timeline_ms" + PICTURES + " ORDER BY 1", new Object[]{film})) {
+                while (q.moveToNext()) b.append(q.getString(0)).append(' ');
+            }
+            b.append("/ ");
+        }
+        return b.toString();
     }
 
     /** Two films of one size and length: each keeps its own moments; a renamed film keeps them too. */

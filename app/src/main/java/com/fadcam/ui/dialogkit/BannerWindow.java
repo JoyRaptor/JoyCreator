@@ -98,6 +98,7 @@ final class BannerWindow {
         if (JoyDialog.activity(root.getContext()) != a) return false;
         ViewGroup.LayoutParams lp = root.getLayoutParams();
         if (!(lp instanceof WindowManager.LayoutParams)) return false;
+        if (lp.width == 0 || lp.height == 0) return false;                       // one that only measures the keyboard (KeyboardLift)
         switch (((WindowManager.LayoutParams) lp).type) {
             case WindowManager.LayoutParams.TYPE_APPLICATION:                    // a sheet, a dialog
             case WindowManager.LayoutParams.TYPE_APPLICATION_PANEL:              // a pop-up

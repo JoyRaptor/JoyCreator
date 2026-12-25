@@ -285,7 +285,11 @@ jobs:
             speedframe) CLASSES=com.fadcam.ui.faditor.motion.emu.SpeedFrameTimingTest ;;
             firstsound) CLASSES=com.fadcam.ui.faditor.export.FirstSoundReaderTest ;;
             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
-            every-*) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#${TESTS#every-} ;;   # one method: every-effectsOnAClip
+            every-*)   # one method, or several joined by dots: every-masksAndKeys.blendsOfLayers
+              CLASSES=""
+              for m in $(echo "${TESTS#every-}" | tr '.' ' '); do
+                CLASSES="$CLASSES${CLASSES:+,}com.fadcam.ui.faditor.motion.emu.StudioEveryEffectTest#$m"
+              done ;;
             orderpip) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#twoPipsDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aMaskedAndABlendedPipDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aStillLoopDrawsTrueOrderInItsRepeat ;;
             captionfade) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#anOutgoingClipsCaptionsFadeAcrossAnOverlap ;;
             snapfail) CLASSES=com.fadcam.ui.faditor.motion.emu.ExportSnapshotFailTest ;;

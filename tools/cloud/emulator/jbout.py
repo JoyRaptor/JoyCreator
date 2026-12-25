@@ -1193,18 +1193,35 @@ def walk_boards():
         tap("Tools", None, False, 2)
         return menu_tap(row)
 
+    def boards_menu():
+        return tools("Boards…")
+
     def names():
-        """The boards' names, read from the Boards list."""
-        if not tools("Boards"):
+        """The boards' names, read from the Boards list (scrolled to its end)."""
+        if not boards_menu():
             return None
         time.sleep(1)
-        seen = [n.text for n in ui() if n.text]
+        seen = []
+        for _ in range(3):
+            for n in ui():
+                if n.text and n.text not in seen:
+                    seen.append(n.text)
+            swipe(w // 2, int(h * .72), w // 2, int(h * .35), 500)
+            time.sleep(1)
         key("KEYCODE_BACK")
         time.sleep(1.5)
         if "Page (clear selection)" not in seen:
-            return []
+            say("INFO", "the Boards list did not show: %s" % seen[:30])
+            return None
         rest = seen[seen.index("Page (clear selection)") + 1:]
         return [t for t in rest if not t.startswith(("Play all", "Stop all", "Export Play"))]
+
+    def put_down():
+        """No board selected and no tile repeating, so the tabs of all boards show."""
+        if boards_menu():
+            time.sleep(1)
+            menu_tap("Page (clear selection)")
+        time.sleep(1.5)
 
     def make(row, box):
         if not check(tools(row), "Tools offers: " + row):
@@ -1229,13 +1246,14 @@ def walk_boards():
     make("Image board", (.20, .20, .60, .42))
     make("Animation board", (.35, .30, .80, .55))
     make("Sprite board", (.20, .50, .60, .70))
-    make("Tile board", (.55, .55, .90, .75))
     make("Animation board", (.45, .40, .52, .43))         # tiny
     make("Image board", (.14, .10, .98, .90))             # huge, over all of them
+    make("Tile board", (.55, .55, .90, .75))
     time.sleep(2)
-    first = names()
+    first = names() or []
     say("INFO", "boards: %s" % first)
-    check(first is not None and len(first) >= 6, "six boards stand on one page")
+    check(len(first) >= 6, "six boards stand on one page")
+    put_down()
     step("six boards", look=True)
 
     t = tabs()
@@ -1249,7 +1267,7 @@ def walk_boards():
                 pass
             time.sleep(2)
             more = names()
-            check(len(more) == len(first) + 1, "one more board (%d)" % len(more))
+            check(len(more or []) == len(first) + 1, "one more board (%d)" % len(more or []))
             tap("Undo (or tap", None, False, 2.5)
             check(names() == first, "one Undo takes the copy away")
     t = tabs()
@@ -1260,15 +1278,11 @@ def walk_boards():
             tap("Remove", None, True, 2)
             time.sleep(1.5)
             less = names()
-            check(len(less) == len(first) - 1, "one board fewer (%d)" % len(less))
+            check(len(less or []) == len(first) - 1, "one board fewer (%d)" % len(less or []))
             tap("Undo (or tap", None, False, 2.5)
-            check(sorted(names()) == sorted(first), "one Undo brings it back")
+            check(sorted(names() or []) == sorted(first), "one Undo brings it back")
 
-    tap("Tools", None, False, 2)
-    menu_tap("Boards")
-    time.sleep(1)
-    menu_tap("Page (clear selection)")
-    time.sleep(2)
+    put_down()
     upright = pixels()
     try:
         for size, say_it in (("2160x1080", "turned wide"), ("1080x1100", "cut short as in split screen")):
@@ -1289,6 +1303,7 @@ def walk_boards():
     check(names() == first, "all boards are there after reopening")
 
     # Android ends the app while a board's edge is being dragged
+    put_down()
     t = tabs()
     if check(bool(t), "a tab to select"):
         tap_xy(t[0].cx, t[0].cy)

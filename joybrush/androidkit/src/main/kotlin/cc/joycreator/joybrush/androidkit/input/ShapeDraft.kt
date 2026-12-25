@@ -148,7 +148,7 @@ object ShapeDraft {
                 val across = abs(s.bladeDirX * dy - s.bladeDirY * dx) / d
                 val along = abs(s.bladeDirX * dx + s.bladeDirY * dy) / d
                 across * (s.bladeLen ?: brush.bladeLenMm) + along * 2 * (s.bladeHalf ?: brush.bladeHalfMm)
-            } else 2 * s.halfW
+            } else 2 * s.halfW * (if (brush.hairDepth >= .8) .87 else 1.0)   // a fan's outer hairs hardly show
             out[i] = (mm * DOC_PX_PER_MM).toFloat().coerceAtLeast(1f)
         }
         // The points between, and those before the first step.

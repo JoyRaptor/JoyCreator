@@ -16,9 +16,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -64,7 +62,7 @@ public final class LogBook {
     // the worker's own
     private static Uri place;
     private static int lines, letters;
-    private static boolean opened, wordsRead;
+    private static boolean opened, listRead;
 
     private LogBook() { }
 
@@ -181,7 +179,7 @@ public final class LogBook {
             dropped = 0;
         }
         if (all.isEmpty()) return;
-        readWords();
+        readList();
         StringBuilder html = new StringBuilder();
         for (Entry e : all) html.append(html(e));
         if (lost > 0) html.append(LogLine.of(LogLine.Kind.WARN, System.currentTimeMillis(), "Debug", "Dropped " + lost + " lines: too many at once"));
@@ -234,7 +232,7 @@ public final class LogBook {
             place = LogFile.make(app);
         }
         if (!had.startsWith(LogLine.CLEAN)) {
-            readWords();
+            readList();
             LogFile.write(app, place, LogLine.CLEAN + "\n" + OldLog.cleaned(had), false);
             had = LogFile.read(app, place);
         }
@@ -244,16 +242,16 @@ public final class LogBook {
         if (lines > MOST_LINES + SPARE || letters > MOST_LETTERS) shorten(had);
     }
 
-    private static void readWords() {
-        if (wordsRead) return;
-        wordsRead = true;
-        Set<String> all = new HashSet<>(16384);
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("log/words.txt"), StandardCharsets.UTF_8))) {
+    private static void readList() {
+        if (listRead) return;
+        listRead = true;
+        List<String> all = new ArrayList<>(16384);
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(app.getAssets().open("log/lines.txt"), StandardCharsets.UTF_8))) {
             for (String w; (w = in.readLine()) != null; ) all.add(w);
         } catch (Exception e) {
-            Log.w(TAG, "no list of the app's own words: the log shows none", e);
+            Log.w(TAG, "no list of the lines the app can write: the log shows no words", e);
         }
-        Scrub.words(all);
+        Scrub.lines(all);
     }
 
     // ---- for the page that shows it; these wait for the file, so never on the main thread

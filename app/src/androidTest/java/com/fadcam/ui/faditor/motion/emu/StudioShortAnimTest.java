@@ -1,0 +1,136 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.sprite.SpriteFrameResolver;
+import com.fadcam.ui.faditor.sprite.SpriteOverlayItem;
+import com.fadcam.ui.faditor.sprite.SpriteSheet;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * STU-shortanim: a four-frame JoyBrush animation (a third of a second) sent to Studio as a new project, through JoyBrush's
+ * own door, must arrive as a film one can see play, and that can be made longer.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioShortAnimTest {
+    private static final int[] COLOURS = {Color.RED, Color.GREEN, Color.BLUE, Color.YELLOW};
+
+    @Test public void aLoopPlaysOnForAWhile() throws Exception {
+        arrives("loop", new int[]{0, 1, 2, 3, 0, 1, 2, 3});
+    }
+
+    @Test public void aPingPongGoesThereAndBack() throws Exception {
+        arrives("pingpong", new int[]{0, 1, 2, 3, 2, 1, 0, 1});
+    }
+
+    @Test public void aOnceHoldsItsLastDrawing() throws Exception {
+        arrives("once", new int[]{0, 1, 2, 3, 3, 3, 3, 3});
+    }
+
+    private void arrives(String type, int[] cells) throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        File stage = new File(app.getCacheDir(), "jb-board-export-" + UUID.randomUUID());
+        assertTrue(stage.mkdirs());
+        Bitmap sheet = Bitmap.createBitmap(4 * 320, 320, Bitmap.Config.ARGB_8888);
+        Paint paint = new Paint();
+        for (int i = 0; i < 4; i++) {
+            paint.setColor(COLOURS[i]);
+            new Canvas(sheet).drawRect(i * 320, 0, (i + 1) * 320, 320, paint);
+        }
+        try (FileOutputStream out = new FileOutputStream(new File(stage, "TEST.png"))) {
+            sheet.compress(Bitmap.CompressFormat.PNG, 100, out);
+        }
+        SpriteSheet side = SpriteSheet.create("TEST short " + type, "");
+        side.setGrid(4, 1);
+        side.setFps(12f);
+        SpriteSheet.Preset clip = new SpriteSheet.Preset("clip", "Animation");
+        clip.type = type;
+        clip.fps = 12f;
+        for (int i = 0; i < 4; i++) clip.frames.add(i);
+        side.getPresets().add(clip);
+        try (FileOutputStream out = new FileOutputStream(new File(stage, "TEST.sprite.json"))) {
+            out.write(side.toJson().toString().getBytes(StandardCharsets.UTF_8));
+        }
+        app.startActivity(new Intent().setClassName(app, "com.fadcam.ui.faditor.sprite.JoyBrushBoardImportActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra("joybrush_board_bundle", stage.getPath()).putExtra("joybrush_board_studio", true));
+        FaditorEditorActivity made = null;
+        for (int i = 0; i < 100 && made == null; i++) {
+            Thread.sleep(300);
+            press("New project");   // asked when the phone has projects already
+            made = editor();
+        }
+        assertNotNull("Studio opens", made);
+        try {
+            Thread.sleep(4000);
+            Field f = FaditorEditorActivity.class.getDeclaredField("project");
+            f.setAccessible(true);
+            FaditorProject p = (FaditorProject) f.get(made);
+            MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(MotionEmu.dir("short-anim"), type + ".png"));
+            long film = p.getTimeline().getTotalDurationMs();
+            SpriteOverlayItem item = p.getTimeline().getSpriteOverlays().get(0);
+            MotionEmu.log("SHORTANIM " + type + ": film " + film + " ms, drawing to " + item.getEndMs() + " ms, " + item.getEndBehavior());
+            assertTrue("long enough to see: " + film + " ms", film >= 3000 && film < 4000);
+            assertEquals("the drawing is there to the end", film, item.getEndMs());
+            for (int i = 0; i < cells.length; i++) {
+                assertEquals("drawing at step " + i, cells[i],
+                        SpriteFrameResolver.resolveCellAt(p.getSpriteSheets().get(0), item, Math.round((i + 0.5) * 1000 / 12)));
+            }
+            Clip under = new Clip(p.getTimeline().getClip(0));
+            under.setOutPointMs(20_000);
+            assertEquals("the film can be made longer", 20_000, under.getOutPointMs());
+        } finally {
+            MotionEmu.ins().runOnMainSync(made::finish);
+            Thread.sleep(1500);
+        }
+    }
+
+    private static void press(String text) {
+        AccessibilityNodeInfo root = MotionEmu.ins().getUiAutomation().getRootInActiveWindow();
+        if (root == null) return;
+        List<AccessibilityNodeInfo> found = root.findAccessibilityNodeInfosByText(text);
+        for (AccessibilityNodeInfo n : found) {
+            if (n.getText() == null || !text.contentEquals(n.getText())) continue;
+            while (n != null && !n.isClickable()) n = n.getParent();
+            if (n != null && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
+        }
+    }
+
+    private static FaditorEditorActivity editor() {
+        AtomicReference<FaditorEditorActivity> r = new AtomicReference<>();
+        MotionEmu.ins().runOnMainSync(() -> {
+            for (Activity a : ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)) {
+                if (a instanceof FaditorEditorActivity) r.set((FaditorEditorActivity) a);
+            }
+        });
+        return r.get();
+    }
+}

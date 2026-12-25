@@ -37,6 +37,8 @@ public final class TextLabAuditTest {
     static void aRoomTakesAwayOnlyItsOwnDraft() throws Exception {
         File f = new File(Files.createTempDirectory("tldraft2").toFile(), "textlab/draft.json");
         String older = TlDraft.keep(f, "{\"mine\":1}", null);
+        // TlDraft moves the new file onto the old one. Android and Linux replace it; Windows' renameTo refuses.
+        if (File.separatorChar == '\\') TlDraft.delete(f);
         TlDraft.keep(f, "{\"other\":2}", null);          // a second room, opened over the first, keeps its own
         TlDraft.drop(f, older);                            // the first room has nothing unsaved any more
         check("a room does not take away another room's unsaved work", f.isFile());

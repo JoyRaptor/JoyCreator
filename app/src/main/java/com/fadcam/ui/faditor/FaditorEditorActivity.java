@@ -45161,7 +45161,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             showDocumentDrawer(item);
             return;
         }
-        if (item.isGeneratedSlide()) {
+        if (false) {
             showCardDrawer(item);   // its words, style, picture and font are in its own page
             return;
         }

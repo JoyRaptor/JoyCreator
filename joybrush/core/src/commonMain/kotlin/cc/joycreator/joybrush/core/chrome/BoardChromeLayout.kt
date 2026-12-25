@@ -225,8 +225,18 @@ object BoardChromeLayout {
         val a=fadeAlpha()
         val folded=i.kind==BoardKind.ANIMATION && (i.penDown || i.penLiftElapsedMs<FADE_BACK_MS)
         val pillH=if(i.kind==BoardKind.ANIMATION)148f else 128f
-        add("pill",rect(b.left-44*d,b.top,34f,pillH),col=Colour.CHROME,a=CHROME_ALPHA*a,radius=17f)
-        val cx=b.left-27*d
+        // BRD-col: the column stands left of the board. Where the tool strip would cover it though the board's edge is in
+        // view, it goes to the board's right, or with no room there just past the strip: reachable without moving the page.
+        var column=b.left-44*d
+        val usual=rect(column,b.top,34f,pillH)
+        val over=i.covers.filter { it.intersects(usual) }
+        val edge=over.maxOfOrNull { it.right }
+        if(edge!=null && b.left+8*d>edge && b.right>edge) {
+            val right=rect(b.right+10*d,b.top,34f,pillH)
+            column=if(right.right<=i.screen.right && i.covers.none { it.intersects(right) }) right.left else edge+2*d
+        }
+        add("pill",rect(column,b.top,34f,pillH),col=Colour.CHROME,a=CHROME_ALPHA*a,radius=17f)
+        val cx=column+17*d
         glyph("kind",centre(cx,b.top+19*d,18f,18f),icon,tabTip,a=a,gradient=i.kind)
         if(i.kind==BoardKind.ANIMATION){
             val r=centre(cx,b.top+59*d,30f,50f); control("wheel",r,BoardChromeLabels.WHEEL)

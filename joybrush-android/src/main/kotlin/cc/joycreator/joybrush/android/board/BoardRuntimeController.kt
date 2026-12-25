@@ -40,6 +40,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         fun selectFrame(boardId: String, frameId: String)
         fun previewClipMove(boardId: String?, rect: RectPx?) {}
         fun preview(frames: Map<String, String>)
+        /** A gesture that began on a board's control is the page's after all; [event] is in the board layer's coordinates. */
+        fun passToPage(event: MotionEvent): Boolean = false
         /**
          * TWEEN-LIVE: the frames plus the boards showing an in-between right now (each on its sample's source frame).
          * Hosts that cannot draw in-betweens keep showing the plain frames.
@@ -652,6 +654,13 @@ class BoardRuntimeController(private val context: Context, private val parent: F
         else RegionChange(BoardDocumentOps.resize(d,id,rect))
     private fun chooseFrame(id: String, index: Int) { val b = board(id) ?: return; b.frames.getOrNull(index)?.let { stopPreview(); host.selectFrame(id, it.id) } }
     private fun adapter(id: String) = object : BoardChromeView.Host {
+        override fun passToPage(event: MotionEvent): Boolean {
+            val view = views[id] ?: return false
+            val at = MotionEvent.obtain(event)          // the board's view is oversized and turns with the page
+            at.transform(view.matrix)
+            at.offsetLocation(view.left.toFloat(), view.top.toFloat())
+            return host.passToPage(at).also { at.recycle() }
+        }
         override fun acceptsPointer(control: String, event: MotionEvent): Boolean {
             if (!active) return false
             val tool=event.getToolType(0)

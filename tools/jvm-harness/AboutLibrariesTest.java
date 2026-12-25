@@ -103,6 +103,30 @@ public class AboutLibrariesTest {
         check("About shows the words and the notice", credits.contains("R.string.aboutjoy_ffmpeg)") && credits.contains("\"licenses/ffmpeg-kit.txt\"")
                 && credits.contains("showNotice(c, FFMPEG_NOTICE, R.string.aboutjoy_ffmpeg_read"));
 
+        // a tap opens the pop-up at once: nothing is read, cut or measured before it stands, and no notice goes another way
+        int from = credits.indexOf("private static void showNotice("), to = credits.indexOf("\n    }\n", from);
+        String show = credits.substring(from, to);
+        String box = read("app/src/main/java/com/fadcam/ui/about/LongNotice.java");
+        check("the tap reads nothing itself", !show.contains("getAssets") && !show.contains("readLine") && show.contains(".show()"));
+        check("every notice goes the same way, the older ones too", !show.contains("ScrollView") && !show.contains("LONG)") && show.contains("new LongNotice("));
+        check("it is read and measured on a thread of its own", box.contains("new Thread(") && box.contains("PrecomputedTextCompat.create("));
+        check("and put in a little at a time", box.contains("notifyItemRangeInserted("));
+        check("not any more once the pop-up is closed", box.contains("onDetachedFromWindow"));
+
+        java.lang.reflect.Method cut = Class.forName("com.fadcam.ui.about.NoticeText").getDeclaredMethod("pieces", String.class);
+        java.lang.reflect.Method load = Class.forName("com.fadcam.ui.about.NoticeText").getDeclaredMethod("read", InputStream.class);
+        cut.setAccessible(true);
+        load.setAccessible(true);
+        for (String n : new String[]{"ffmpeg-kit", "mediapipe-models", "deepfilternet3", "localvqe"}) {
+            Path at = Paths.get("app/src/main/assets/licenses/" + n + ".txt");
+            String text = (String) load.invoke(null, Files.newInputStream(at));
+            @SuppressWarnings("unchecked") List<String> pieces = (List<String>) cut.invoke(null, text);
+            int longest = pieces.stream().mapToInt(String::length).max().getAsInt();
+            check(n + ": " + pieces.size() + " pieces, the longest " + longest + " letters, are the whole text", text.equals(read(at.toString()))
+                    && (String.join("\n", pieces) + "\n").equals(text.endsWith("\n") ? text : text + "\n") && longest < 6000);
+        }
+        check("no text, no pieces", ((List<?>) cut.invoke(null, "")).isEmpty());
+
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

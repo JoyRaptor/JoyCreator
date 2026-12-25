@@ -6,6 +6,7 @@ its fixed words, and lets through of the parts filled in only what cannot be a p
 names below. Run it when log lines have changed: a line that is not in the list yet only loses its words.
 
     python -B tools/make_log_lines.py
+    python -B tools/make_log_lines.py --missing    (changes nothing: how many log calls the list does not know yet)
 
 The file, a line each:  T<tab>tag   the patterns under this tag follow (* any tag, ! what a fault says of itself)
                         P<tab>text  with \\1 for a part filled in, \\2 for a state or a kind, \\3 for a name or an address
@@ -14,6 +15,7 @@ The file, a line each:  T<tab>tag   the patterns under this tag follow (* any ta
 """
 import pathlib
 import re
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = [ROOT / "app/src/main/java", ROOT / "studiokit/src/main/java"]
@@ -166,7 +168,24 @@ def tidy(p):
     return p.strip(" \n")
 
 
+def known_lines():
+    """The lines the file has now, by tag."""
+    out, tag = {}, None
+    for l in OUT.read_text(encoding="utf-8").split("\n") if OUT.exists() else []:
+        if l.startswith("T\t"):
+            tag = l[2:]
+        elif tag is not None and l:
+            out.setdefault(tag, set()).add(l)
+    return out
+
+
+def kept(p):
+    return "O" if p == "O" else "P\t" + p.replace("\\", "\\\\").replace("\n", "\\n")
+
+
 def main():
+    missing = [] if "--missing" in sys.argv else None
+    had = known_lines()
     lines, names = {}, set()
     for f in FAULTS:
         lines.setdefault("!", set()).add(f.replace("{}", ANY))
@@ -201,6 +220,10 @@ def main():
                 if len(args) > 2:
                     some |= set(ways(" + ".join("(" + a + ")" for a in args[1:]), known))
                 some = {tidy(p) for p in some}
+                if missing is not None:
+                    want = {p for p in some if re.search(r"[^\W\d_]{2}", p)} or {"O"}
+                    if any(kept(p) not in had.get(tag, ()) for p in want):
+                        missing.append(f"{path.stem}:{text.count(chr(10), 0, m.start()) + 1}")
                 if any(re.search(r"[^\W\d_]{2}", re.sub("[\1\2\3]", "", p)) for p in some):
                     group.update(p for p in some if re.search(r"[^\W\d_]{2}", p))
                 else:
@@ -211,10 +234,14 @@ def main():
                 for p in ways(first, {}) if '"' in first else []:
                     if len(re.findall(r"[^\W\d_]{2,}", re.sub("[\1\2\3]", " ", p))) >= 3:
                         lines["!"].add(tidy(p))
+    if missing is not None:
+        print(f"{len(missing)} of {calls} log calls are not in {OUT.name} yet (they lose their words in the debug log, nothing leaks)"
+              + (": " + ", ".join(missing[:8]) + (" ..." if len(missing) > 8 else "") if missing else ""))
+        return
     out = ["N\t" + n for n in sorted(names)]
     for tag in sorted(lines):
         out.append("T\t" + tag)
-        out += ["O" if p == "O" else "P\t" + p.replace("\\", "\\\\").replace("\n", "\\n") for p in sorted(lines[tag])]
+        out += [kept(p) for p in sorted(lines[tag])]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
     print(f"{calls} calls, {wordless} without fixed words, {sum(map(len, lines.values()))} patterns, {len(names)} names, "

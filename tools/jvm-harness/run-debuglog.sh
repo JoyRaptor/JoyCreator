@@ -11,4 +11,9 @@ L=app/src/main/java/cc/joycreator/log
 javac -nowarn -encoding UTF-8 -d "$OUT" \
   $L/Scrub.java $L/LogLine.java $L/LogRows.java $L/OldLog.java \
   tools/jvm-harness/DebugLogTest.java || exit 1
+
+# only told, never a failure: a log line that is new or changed loses its words until the list is made again
+PY=$(command -v python3 || command -v python)
+[ -n "$PY" ] && { PYTHONUTF8=1 "$PY" -B tools/make_log_lines.py --missing || true; }
+
 java -Dfile.encoding=UTF-8 -cp "$OUT" cc.joycreator.log.DebugLogTest

@@ -24,7 +24,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
 import com.fadcam.VideoCodec;
-import com.fadcam.media.FragmentedMp4MuxerWrapper;
+import com.fadcam.media.FilmFile;
 import com.fadcam.opengl.WatermarkInfoProvider;
 
 import java.io.FileDescriptor;
@@ -128,7 +128,7 @@ public class ScreenRecordingPipeline {
     private Surface previewSurface;
     private int previewSurfaceWidth = -1;
     private int previewSurfaceHeight = -1;
-    private FragmentedMp4MuxerWrapper mediaMuxer;
+    private FilmFile mediaMuxer;
     private volatile Runnable writeFailureListener;
 
     /**
@@ -138,7 +138,7 @@ public class ScreenRecordingPipeline {
      */
     public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
-        FragmentedMp4MuxerWrapper m = mediaMuxer;
+        FilmFile m = mediaMuxer;
         if (m != null) m.setWriteFailureListener(listener);
     }
     private int videoTrackIndex = -1;
@@ -501,11 +501,11 @@ public class ScreenRecordingPipeline {
     private void initializeMuxer() throws IOException {
         if (segmentNumber > 1) {
             final int next = segmentNumber, turn = finishedTurn;
-            mediaMuxer = new FragmentedMp4MuxerWrapper(files, () -> nextFile(next, turn));
+            mediaMuxer = FilmFile.next(files, () -> nextFile(next, turn));
         } else if (currentOutputFd != null) {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFd).on(files);
+            mediaMuxer = FilmFile.at(currentOutputFd, files);
         } else {
-            mediaMuxer = new FragmentedMp4MuxerWrapper(currentOutputFilePath).on(files);
+            mediaMuxer = FilmFile.at(currentOutputFilePath, files);
         }
         mediaMuxer.leads(recordingClock.zero());
         if (segmentNumber > 1) mediaMuxer.goesOn();

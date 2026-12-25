@@ -11,7 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.Constants;
 import com.fadcam.FLog;
-import com.fadcam.media.FragmentedMp4MuxerWrapper;
+import com.fadcam.media.FilmFile;
 
 import java.io.FileDescriptor;
 import java.io.IOException;
@@ -32,7 +32,7 @@ import java.nio.ByteBuffer;
  *       screen pipeline records, teed in via {@link #queueAudioData} (Decision 4).
  *       There is no {@code AudioRecord} here — the mic is owned by the screen
  *       pipeline.</li>
- *   <li><b>Muxer:</b> {@link FragmentedMp4MuxerWrapper}, same wrapper as every
+ *   <li><b>Muxer:</b> {@link FilmFile}, same wrapper as every
  *       other FadCam recording (keeps Faditor's fMP4 remux behavior consistent).</li>
  * </ul>
  *
@@ -68,14 +68,14 @@ public class WebcamEncoderPipeline {
     private MediaCodec videoEncoder;
     private Surface encoderInputSurface;
     private MediaCodec audioEncoder;
-    private FragmentedMp4MuxerWrapper muxer;
+    private FilmFile muxer;
     private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
     private volatile Runnable writeFailureListener;
 
     /** Ask to be told when the webcam file can no longer be written (work-loss audit F5). */
     public void setWriteFailureListener(Runnable listener) {
         this.writeFailureListener = listener;
-        FragmentedMp4MuxerWrapper m = muxer;
+        FilmFile m = muxer;
         if (m != null) m.setWriteFailureListener(listener);
     }
     private int videoTrackIndex = -1;
@@ -234,7 +234,7 @@ public class WebcamEncoderPipeline {
         closeCurrentOutput = next.close;
         muxerStarted = false;
         try {
-            muxer = new FragmentedMp4MuxerWrapper(files, () -> next.fd != null
+            muxer = FilmFile.next(files, () -> next.fd != null
                     ? new java.io.FileOutputStream(next.fd) : new java.io.FileOutputStream(next.path));
             muxer.goesOn();
             muxer.setWriteFailureListener(writeFailureListener);
@@ -275,8 +275,8 @@ public class WebcamEncoderPipeline {
 
     private void initializeMuxer() throws IOException {
         muxer = outputFd != null
-                ? new FragmentedMp4MuxerWrapper(outputFd).on(files)
-                : new FragmentedMp4MuxerWrapper(outputFilePath).on(files);
+                ? FilmFile.at(outputFd, files)
+                : FilmFile.at(outputFilePath, files);
         muxer.follows(clock.zero());
         muxer.setWriteFailureListener(writeFailureListener);
         if (orientationHint != 0) {

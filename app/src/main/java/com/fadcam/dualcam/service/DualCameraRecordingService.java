@@ -179,6 +179,7 @@ public class DualCameraRecordingService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        com.fadcam.media.OldRecorder.read(this);
         FLog.d(TAG, "onCreate");
 
         prefs = SharedPreferencesManager.getInstance(getApplicationContext());

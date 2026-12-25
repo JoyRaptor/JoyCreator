@@ -30,9 +30,11 @@ import java.util.List;
  * Wrapper around Media3's FragmentedMp4Muxer that provides a MediaMuxer-compatible API.
  * Fragmented MP4 files are crash-safe because they write data incrementally with moov fragments,
  * unlike regular MP4 which writes the moov atom at the end.
+ *
+ * <p>Kept as it was, one tick away ({@link OldRecorder}), until {@link PiecedFilm} has filmed on real phones.</p>
  */
 @OptIn(markerClass = UnstableApi.class)
-public class FragmentedMp4MuxerWrapper {
+public class FragmentedMp4MuxerWrapper implements FilmFile {
 
     private static final String TAG = "FragmentedMp4MuxerWrap";
 
@@ -139,9 +141,6 @@ public class FragmentedMp4MuxerWrapper {
                 .build();
         // FLog.d(TAG, "Created FragmentedMp4Muxer with 1s fragments and live streaming callback for file descriptor");
     }
-
-    /** Opens the file a take goes on in. */
-    public interface Opening { @NonNull FileOutputStream open() throws IOException; }
 
     /** The next file of a take: filming goes on at once, the file is opened in its turn on {@code line}. */
     public FragmentedMp4MuxerWrapper(@NonNull FileLine line, @NonNull Opening opening) {

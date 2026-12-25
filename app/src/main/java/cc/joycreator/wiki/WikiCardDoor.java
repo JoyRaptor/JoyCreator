@@ -4,12 +4,16 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
+import com.fadcam.ui.faditor.SheetKit;
 import com.fadcam.ui.faditor.model.SolidColourFile;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Timeline;
@@ -22,7 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** The way from Studio into the Wikipedia card: {@link #open} for a new one, {@link #creditIsMissing} and {@link #putBack} at export. */
+/** The way from Studio into the Wikipedia card: {@link #open} for a new one, {@link #creditLine} at export. */
 public final class WikiCardDoor {
 
     private static final String TAG = "WikiCard";
@@ -49,11 +53,24 @@ public final class WikiCardDoor {
         new WikiCardSheet(a, studio).show();
     }
 
-    public static boolean creditIsMissing(@NonNull Context c, @NonNull Timeline tl) {
-        return CardCredit.missing(tl, words(c)) != null;
+    /** For the export sheet: a quiet line with "Put it back", or null when every card has its credit. It never stops an export. */
+    @Nullable
+    public static View creditLine(@NonNull Context c, @NonNull Studio s) {
+        if (CardCredit.missing(s.timeline(), words(c)) == null) return null;
+        LinearLayout line = new LinearLayout(c);
+        line.setOrientation(LinearLayout.VERTICAL);
+        line.setPadding(0, SheetKit.dp(c, 8), 0, SheetKit.dp(c, 4));
+        TextView t = SheetKit.subtitle(c, c.getString(R.string.wiki_card_credit_missing));
+        t.setPadding(0, 0, 0, SheetKit.dp(c, 6));
+        line.addView(t);
+        line.addView(SheetKit.pillButton(c, c.getString(R.string.wiki_card_credit_put_back), false, v -> {
+            putBack(c, s);
+            line.setVisibility(View.GONE);
+        }), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return line;
     }
 
-    public static void putBack(@NonNull Context c, @NonNull Studio s) {
+    private static void putBack(@NonNull Context c, @NonNull Studio s) {
         CardPlace p = CardPlace.putBack(s.timeline(), words(c), layout(s), c.getString(R.string.wiki_card_part_credit));
         if (p == null) return;
         List<TextOverlayItem> all = s.timeline().getTextOverlays();

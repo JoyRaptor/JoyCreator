@@ -25,6 +25,8 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /** Water and its kin move what is there and lay no colour: over a dried wash a stroke of theirs may leave the picture as it was. */
+/** Cases run only when named (`jb_hunt_cases`). */
+private val ONLY_ASKED = setOf("erase", "lift")
 private val LAYS_NO_COLOUR = setOf("media:wet:Water", "media:wet:Wet paper", "media:wet:Thirsty", "media:wet:Edge softener")
 
 /**
@@ -73,7 +75,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
                 problems = ArrayList(); notes = JSONObject()
                 val t0 = SystemClock.elapsedRealtime()
                 Log.i(TAG, "paintHunt start ${b.id}")
-                for ((name, case) in cases) if (if (spec.huntCases.isEmpty()) name != "erase" else name in spec.huntCases) {
+                for ((name, case) in cases) if (if (spec.huntCases.isEmpty()) name !in ONLY_ASKED else name in spec.huntCases) {
                     canvas.benchErrors.clear(); refused.clear()
                     val at = SystemClock.elapsedRealtime()
                     try { case(b) } catch (e: Stop) { problems += "$name: ${e.message}" }
@@ -99,7 +101,7 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
 
     private val cases: List<Pair<String, (BrushPreset) -> Unit>> = listOf(
         "history" to ::history, "midUndo" to ::midUndo, "layers" to ::layers, "pause" to ::paused, "resize" to ::resize,
-        "memory" to ::memory, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "erase" to ::erase, "reopen" to ::reopen)
+        "memory" to ::memory, "lift" to ::lift, "mirror" to ::mirror, "tile" to ::tile, "over" to ::over, "erase" to ::erase, "reopen" to ::reopen)
 
     // ── the cases ──
 
@@ -234,6 +236,40 @@ class PaintHuntBench(private val canvas: JbCanvasView, private val spec: BenchRu
         stroke(b, 1)
         painted("memory: the next stroke", before, picture())
         undo(); same("memory: the next stroke undone", before, picture())
+    }
+
+    /**
+     * The same fault in the stroke's LAST piece: the graphics thread is held until the pen is up, so the whole stroke is painted
+     * by its end (a flick on a slow phone). One press of Undo, the picture back, words for the artist, and the next stroke paints.
+     */
+    private fun lift(b: BrushPreset) {
+        fresh(b)
+        val before = picture()
+        for (n in listOf(1, 3)) {
+            val d = depth()
+            canvas.benchErrors.clear(); refused.clear()
+            onUi { canvas.benchFailLayerTile(n) }; fence()
+            val up = CountDownLatch(1)
+            onUi { canvas.queueEvent { up.await(30, TimeUnit.SECONDS) } }
+            ui.post {
+                canvas.preset = b; canvas.colorArgb = COLOURS[0]
+                StrokeReplay.play(canvas, path(0, true), null, onDown = {}, onUp = { up.countDown() })
+            }
+            if (!up.await(60, TimeUnit.SECONDS)) throw Stop("a stroke never ended")
+            fence(); rest(300); fence()
+            onUi { canvas.benchFailLayerTile(-1) }; fence()
+            val errors = canvas.benchErrors.toList()
+            val atLift = errors.any { "media end" in it.toString() || "queued command" in it.toString() }
+            notes.put("lift$n", "${if (atLift) "failed at the lift" else "NOT at the lift"}, depth +${depth() - d}, said ${refused.toList()}, errors ${errors.take(2)}")
+            if (!atLift) { problems += "lift: the fault at tile $n did not come at the lift, so nothing was asked"; continue }
+            if (refused.isEmpty()) problems += "lift: the fault at tile $n was not told to the artist"
+            if (depth() > d) presses("lift", 1, back(d))
+            same("lift: undone after the fault at tile $n", before, picture())
+        }
+        canvas.benchErrors.clear()   // the faults asked for
+        stroke(b, 1)
+        painted("lift: the next stroke", before, picture())
+        presses("lift: the next stroke", 1, back(baseDepth)); same("lift: the next stroke undone", before, picture())
     }
 
     /** A mirror and a ring of six: every copy is there, one undo takes them all. */

@@ -22,7 +22,7 @@ on:
         required: true
         default: joy-creator
       tests:
-        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), twotaps (StudioTwoTapsTest), pausedpicture (StudioPausedPictureTest), markschip (StudioMarksChipTest), captions (StudioCaptionsTest), manylooks (StudioManyLooksTest), transitions (StudioTransitionTapTest), messyexport (StudioMessyExportTest), names (StudioNamesTest, NAME-2), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe, firstsound (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
+        description: "all, trail (MotionTrailGlTest), card (MotionCardScreenshotTest), gallery (MotionGalleryTest), timing, character, footage (MotionFootageTransitionTest), layer (MotionLayerBlurTest), order (MotionOrderParityTest), foottrail (MotionFootageTrailTest) entrance (TextEntranceParityTest, STU-1g), undo (StudioUndoPreviewTest, STU-2), soundspeed (SoundSpeedExportTest, STU-8p), outside (OutsideWorldTest: what cards load from the web, a refused Wi-Fi line is told), webcards (StudioWebCardsTest: the same in the editor), framezoom (StudioFrameZoomTest, STU-8c), editbracket (StudioEditBracketTest, STU-8h), soundonly (StudioSoundOnlyTest, W1-P014), sounddesk (StudioSoundDeskTest, W1-P014), holds (StudioHoldsTogetherTest, UX-GRP with W1-P014), flick (StudioFlickTest, STF-b), twotaps (StudioTwoTapsTest), pausedpicture (StudioPausedPictureTest), markschip (StudioMarksChipTest), captions (StudioCaptionsTest), manylooks (StudioManyLooksTest), looksize (VisLookSizeTest), transitions (StudioTransitionTapTest), messyexport (StudioMessyExportTest), names (StudioNamesTest, NAME-2), relink (StudioRelinkTest, lost media), stillshade (StillHoldShadeTest, STU-8ab), pictureshade (PictureShadeTest + StillHoldShadeTest, STU-8ab), speedframe, firstsound (SpeedFrameTimingTest, STU-8af) or vislook (the order class's visualizer cases, STU-8o)"
         required: false
         default: all
       fault:
@@ -148,7 +148,7 @@ jobs:
 
       - name: Build the debug app and its instrumented tests
         env:
-          X86: ${{ contains(fromJSON('["screenturn","order","captionfade","pushslide","textlabtitle","vislookplay","lyricseek","captions","manylooks","order+swangle","vislookplay+swangle","lyricseek+swangle"]'), inputs.tests) && '1' || '' }}
+          X86: ${{ contains(fromJSON('["screenturn","order","captionfade","pushslide","textlabtitle","vislookplay","lyricseek","captions","manylooks","looksize","order+swangle","vislookplay+swangle","lyricseek+swangle"]'), inputs.tests) && '1' || '' }}
         run: |
           # Android 13's emulator image has no ARM translation: the screen test's run builds x86_64 instead (in the
           # runner's checkout only, as emulator.yml does). So do the order cases (12-23): Android 11's translation died
@@ -173,7 +173,7 @@ jobs:
           GPU=swiftshader
           # vislook always: on SwiftShader GL it died in 5 runs (run 49821235311: core RenderThread sig11); on SwANGLE
           # its 4 cases pass (run 49825979280)
-          case "$TESTS_IN" in *+swangle|vislook|order|lyricseek|vislookplay|manylooks) GPU=swangle_indirect ;; esac
+          case "$TESTS_IN" in *+swangle|vislook|order|lyricseek|vislookplay|manylooks|looksize) GPU=swangle_indirect ;; esac
           echo "emulator gpu: $GPU"
           sudo chmod a+rw /dev/kvm
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-home"
@@ -265,6 +265,7 @@ jobs:
             pausedpicture) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioPausedPictureTest ;;
             captions) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCaptionsTest ;;
             manylooks) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioManyLooksTest ;;
+            looksize) CLASSES=com.fadcam.ui.faditor.motion.emu.VisLookSizeTest ;;
             markschip) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMarksChipTest ;;
             transitions) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioTransitionTapTest ;;
             messyexport) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyExportTest ;;

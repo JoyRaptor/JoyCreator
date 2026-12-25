@@ -18,31 +18,31 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 299 points**
+**Total open: 295 points**
 
 | Wing | Points |
 |---|---|
-| Studio | 30 |
+| Studio | 29 |
 | JoyBrush | 65 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
 | Joybot | 23 |
 | Lobby/first-run | 18 |
-| FadCam freedom | 75 |
+| FadCam freedom | 72 |
 | Library/files/safety | 12 |
 | App-wide UI | 15 |
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **299** |
+| **Total** | **295** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
-hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 131.
+hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 127.
 
 M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 under App-wide UI.
 
-## Studio (30)
+## Studio (29)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -202,7 +202,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | DR4-d | Export a picture-only project and check the file matches the preview shape: **done 12-10** (emulator nofilm_export: preview 1.600, export 1600x1000 from a 1600x1000 first photo) | 0 | [DOOR-4](jobs/DOOR-4_interwoven.md) | worker |
 | HERO | Owner look at the sharp lobby hero clips on the Note 20 | 1 | [HERO-1](jobs/HERO-1_sharp_lobby_hero_clips.md) | owner |
 
-## FadCam freedom (75)
+## FadCam freedom (72)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
@@ -227,8 +227,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | FR2-b | Old-folder move to the Play app (section 4: side-load build saves into the folder, the Play app picks the same folder; Note 9 against a copy). No-folder names proven 12-11 (emulator 48875413561 PASS, planted FadCam_ 48876087736 FAIL) | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
 | FR2-c | Watermark and package-name decisions | 1 | [FREE-2](jobs/FREE-2_names_and_ids.md) | owner |
 | FR2-d | **Step 1 landed 12-11 (5af041acc): read both, new takes in files/Joy Creator; emulator 3/3 (48880896117), fail-first 48879265978; phone check `fr2d-two-folders-any` queued. Left: the phone pass, then step 3 below (the move), then Forensics snapshots.** The app's own recordings folder is still `Android/data/<package>/files/FadCam/` (found 12-11 by capture_fallback_names, emulator 48875413561: `files/FadCam/Camera/Back/Camera 2026-12-11 21.13.mp4`); the card's table wants `files/Joy Creator/`. The owner's Note 20 has real takes there: **no constant flip.** **12-23: the move below is replaced by a reviewed plan, [FR2D_recordings_move_plan](specs/FR2D_recordings_move_plan.md): copy into the person's own folder, not a rename. Being built (remote-freedom); it stops after TEST takes on the Note 9, and no real take moves until the orchestrator has seen the results. The Space page now says what an uninstall would delete.** Older sketch: (1) read both: one helper `RecordingStoragePaths.appRecordingDirs(ctx)` returns [Joy Creator, FadCam] and every reader of `Constants.RECORDING_DIRECTORY` (24 uses in 13 files: Library/Records/Watch, FastFileScanner, Trash + Classic, Forensics, QR, B-roll, VideoSourceBottomSheet, HomeFragment, Utils) lists both, so nothing disappears whether or not a move happens; (2) new takes write to `Joy Creator`; (3) the move, a later step: both folders sit on one volume, so each take is renamed in place (atomic: the file is at the old path or the new, never neither), then `StudioMirror.rememberMoved` + `repointOthers` so projects keep their links; LegacyFolderMove's log and its plan-first start; a clash gets " 2"; a take a project still names that can't be repointed stays put and stays listed by (1); trash sidecars and thumbnail keys follow the file; (4) proof: JVM tests for the helper and the move rules; emulator with an old-path take and a project linking it (Library lists it, the project opens, a new take lands in Joy Creator, the move killed partway loses nothing), then the Note 9; the Note 20 last, after his backup is checked | 3 | [FREE-2](jobs/FREE-2_names_and_ids.md) | worker |
-| FLD-a | Note 9: motion-started take, Detect / loud marks, front and back as two files | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-c | On sound learns the room (built 12-09, 27/27 host checks): Note 9 check that it pauses in a quiet room and starts on talk | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
+| FLD-a | Note 9: Detect moments as timeline marks from a real take (the motion-started take and its sound passed 12-25; loud marks fixed in a host test, not yet seen again on the phone; front and back as two files cannot work on this phone) | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d | Story Board: build to the owner's picks (locked 12-10: L1 A3 B2 C2 D2 E2 F2 G2 H3-inverted I3 J2). **Built 12-10**: board screen (named boards, numbered cards, hold-to-drag, tags, search, note cards, story strip, Send to Studio with notes as marks, Library door; emulator storyboard_screen 19/19) and the Detect pass (Detect's Story Board button opens its own board; Pin to Story Board in Detect's batch sheet, Detect's labels as tags; snapshot cards with picture and name; Send sends each moment's recording with a mark at the moment; emulator storyboard_detect 13/13). **Phone run done 12-11** (tablet, queue 352b-p, portable): the debug door put 3 TEST moments in Detect, pinned them to its board through the batch sheet's own call, Detect's door opened the board with the 3 cards, cleanup PASS; pictures 80_detect_gallery.png / 83_detect_board.png in the result | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-d2 | Story Board top bar: **built 12-10** no ⋮; Search, Send to Studio, Joybot rightmost holding the old menu as buttons plus What is this? (emulator storyboard_screen) | 0 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-e | A remote phone as a second camera, angles in Studio: built and landed 12-23 (67d6c6470), proven with two emulators. Owed: two real phones, and lining up by sound with a real sound. Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 2 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | owner |
@@ -236,7 +235,6 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | REM-overlay | The floating recorder's new look, the Fan (owner's picks, 12-23): built, landed, everything the classic menu does passes on it, on the emulator. Left: the owner's own use on their phone, a real take on a real phone, the small bar in the new look | 2 | [FREE-1](jobs/FREE-1_fadcam_inventory.md) | free1-ui1 |
 | REM-trust | Trust this Wi-Fi: built and landed 12-23 (67d6c6470). Owed: one try on a real phone and a browser on a secured Wi-Fi (an emulator cannot prove that trusting works there, only that it refuses). Steps: [owner checklist](OWNER_TEST_LIST_20261128.md), "Remote with two phones" | 1 | [REB-REMOTE](jobs/REB-REMOTE_remote_rebuild_smaller.md) | owner |
 | FLD-f | Annotation becomes a JoyBrush layer. Design written 12-24, nothing built: [SPEC_FLOATING_DRAWING_JOYBRUSH](SPEC_FLOATING_DRAWING_JOYBRUSH.md) | 5 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
-| FLD-g | Dual-stream webcam file rolls over with the screen file: built 12-04 (9184f2980, run-dualstream 22/22 re-run 12-09); phone check with auto-split on a small size | 1 | [FOLD-1](jobs/FOLD-1_fold_fadcam_features_in.md) | worker |
 | FLD-h | S9: the Camera label and Smart Detection chip colours | 1 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 | DOC-1f | Top ticker under the punch-hole: DONE 12-11, seen on the Note 9 (queue 1043) and the tablet (1042), back to the column at the same word | 0 | [DOC-1](jobs/DOC-1_markdown_document_object.md) | worker |
 
@@ -289,7 +287,7 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
-| SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). Left: a real face and a live person tracked, with someone in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
+| SH1-b | Live person, speech and face tracking in the Play build. **12-22:** a missing face library no longer closes the app (fixed, emulator before/after). The cloud emulator can prove neither speech nor faces: ffmpeg-kit and MediaPipe have no x86_64 build. **Speech proven on the Note 9** in a Play test copy with its own app ID (7 of 7 spoken words, a silent clip gave none; copy removed). **Face tracker proven 12-25** in the shrunk Play build on the Note 9: the drawn face found in 240 of 240 looks and followed, a black clip gave none. Left: a live person in front of the camera | 1 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | SH1-c | Ship-time step: trim papers (S21) + move the extras into a downloadable pack; base under 200 MB (12-09: bundle measured 293.6 MB, papers 210.9 MB; owner ruling: all papers stay in until ship) | 3 | [SHOW-1](jobs/SHOW-1_play_build.md) | worker |
 | S6 | Play developer account and 12 closed testers | 2 | [ROADMAP S table](ROADMAP.md#waiting-on-the-owner) | owner |
 
@@ -1213,3 +1211,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Looks are one picture at any size: glow, scanlines, floor lines, stars and trail blur no longer count target pixels, so a small preview has the film's glow. Outrun 5.19% to 0.03% apart, Phosphor 4.61% to 0.61%; the 720-line pictures of twenty looks are as before. Never a row: 0
 - 2026-12-24 FR1-intro-tap closed: fresh install on 1752cceb40 got past "Start creating" to the lobby (emulator 51717964444): -1
 - 2026-12-24 STU-shortanim found walking a drawing into Studio: +1
+- 2026-12-25 Note 9 field run (queue fld-field-takes-note9): FLD-c closed (0 starts in 40 s of quiet, 2 starts and stops on talk), FLD-g closed (six screen and webcam parts, each pair within 0.2 s), FLD-a 2 to 1 (motion take proven, loud marks marked every sentence: fixed): -3

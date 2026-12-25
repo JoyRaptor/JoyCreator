@@ -185,3 +185,10 @@ gone. The same checks pass on the fixed code.
 - [x] Before: what was seen between a cut and the next file having its name lay past the old file's end (walk `detect_hard`, step `cut`, failed).
 - [x] `CutMoments` moves it to the file it is in; a moment across the cut is one in each; the pictures' names go along, so Trash puts them back in place.
 - [ ] A real take in several files with somebody in front of the camera at the cut (Note 9).
+
+## 12-25 Note 9 field run, silent (queue `fld-field-takes-note9`)
+- [x] Record on sound: quiet room 0 starts in 40 s; talk played into the app 2 starts, 2 stops, sound in the film.
+- [x] Record on motion: waits while nothing moves, 2 starts and 2 stops with the lamp, sound in the film.
+- [x] Webcam as its own file with parts: 6 and 6, each pair within 0.2 s. (The run says FAIL: my check knew only the ending `_webcam`, the parts end in ` webcam`; Studio knows both.)
+- [x] Loud marks: six for one bang, as silence between sentences was the "typical" level. `LoudMoments` now also asks 2.5 times the talk; `LoudMomentsTest` failed first (8 marks), then 1. Not yet seen again on the phone.
+- [ ] Detect's moments as timeline marks from a real take.

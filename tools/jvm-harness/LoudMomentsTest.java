@@ -51,6 +51,14 @@ public class LoudMomentsTest {
         eq("kept the loudest, in time order", true,
                 m.get(0).startMs < m.get(1).startMs && m.get(1).startMs < m.get(2).startMs && m.get(0).startMs >= 14_000);
 
+        // somebody talks, with pauses longer than the talk, and one bang falls into it (Note 9, 12-24: six marks for one bang)
+        float[] talk = quiet(400);
+        for (int i = 0; i < 400; i++) if (i % 100 < 40) talk[i] = 0.10f + 0.04f * (i % 4) + (i % 13 == 0 ? 0.04f : 0f);
+        eq("talking after a pause is not a bang", 0, LoudMoments.find(talk, 100, 0, 10, 2_000).size());
+        talk[215] = 0.89f;
+        m = LoudMoments.find(talk, 100, 0, 10, 2_000);
+        eq("the bang in the talk is the one mark", "1 21500", m.size() + " " + (m.isEmpty() ? "" : m.get(0).startMs));
+
         System.out.println(pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);
     }

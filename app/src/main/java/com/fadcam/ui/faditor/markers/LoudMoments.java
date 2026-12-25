@@ -18,6 +18,8 @@ public final class LoudMoments {
     static final float FLOOR = 0.2f;
     /** A moment must stand this many times above the clip's typical level. */
     static final float TIMES_TYPICAL = 4f;
+    /** ...and this many times above its talk: in a take with pauses the typical level is the silence, and every sentence stood out. */
+    static final float TIMES_TALK = 2.5f;
 
     /**
      * @param amps         peak level per bucket, 0..1
@@ -33,7 +35,8 @@ public final class LoudMoments {
         float[] sorted = amps.clone();
         Arrays.sort(sorted);
         float typical = sorted[sorted.length / 2];
-        final float threshold = Math.max(FLOOR, typical * TIMES_TYPICAL);
+        float talk = sorted[(int) (sorted.length * 0.8f)];           // a fifth of the clip is at least this loud
+        final float threshold = Math.max(FLOOR, Math.max(typical * TIMES_TYPICAL, talk * TIMES_TALK));
 
         List<Integer> peaks = new ArrayList<>();
         for (int i = 0; i < amps.length; i++) {

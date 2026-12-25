@@ -10,7 +10,6 @@ import androidx.documentfile.provider.DocumentFile;
 
 import com.fadcam.FLog;
 import com.fadcam.SharedPreferencesManager;
-import com.fadcam.data.FastFileScanner;
 import com.fadcam.data.entity.VideoIndexEntity;
 import com.fadcam.ui.faditor.export.ExportNames;
 import com.fadcam.utils.RecordingStoragePaths;
@@ -27,6 +26,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import cc.joycreator.takes.TakeFinder;
+
 /** The files of a take: finding the ones just filmed, reading one in pieces, putting one that arrived away. */
 final class TakeFiles {
 
@@ -38,7 +39,7 @@ final class TakeFiles {
     @NonNull
     static List<String> since(@NonNull Context c, long wallMs, @NonNull Collection<String> notThese) {
         List<VideoIndexEntity> found = new ArrayList<>();
-        for (VideoIndexEntity e : new FastFileScanner(c).scanAll(SharedPreferencesManager.getInstance(c))) {
+        for (VideoIndexEntity e : TakeFinder.look(c, SharedPreferencesManager.getInstance(c)).takes) {
             boolean filmed = "CAMERA".equals(e.category) || "STREAM".equals(e.category);
             // A folder's clock may count whole seconds only, so a file can look up to a second older than it is.
             if (filmed && "VIDEO".equals(e.mediaType) && e.fileSize > 0 && e.lastModified >= wallMs - 1000L

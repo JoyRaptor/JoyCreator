@@ -278,12 +278,17 @@ def walk_photo():
     first_of(p, ["Pause", "Stop"], wait=2)
     p.goal("send it to Studio")
     seen("the animation, looking for a way out")
-    if not (p.tap("Studio", wait=6) or first_of(p, ["Export", "Send", "Share"])):
-        p.tap("boards, rulers and guides", wait=3)
+    j.files_menu()                              # a new user's way out: Joybot, Files, Export
+    seen("Joybot, Files")
+    j.menu_row("Export…")
+    time.sleep(2)
     seen("the way out of JoyBrush")
-    if first_of(p, ["Studio", "Animation", "GIF", "video"], wait=8):
-        prompts(p, 3)
+    if j.menu_row("Send to Studio  ›"):
+        p.count("Send to Studio")
         time.sleep(15)
+        prompts(p, 3)
+    else:
+        p.doubt("the Export menu has no Send to Studio")
     seen("after sending it on")
     if s.EDITOR not in front():
         open_app()

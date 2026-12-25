@@ -1139,7 +1139,8 @@ class BoardRuntimeController(private val context: Context, private val parent: F
                 val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; textSize = 16 * dp * resources.configuration.fontScale }
                 val room = width - 48 * dp
                 if (text.measureText(words) > room && room > 0) text.textSize *= room / text.measureText(words)
-                val x = width / 2f; val y = height / 2f; val w = text.measureText(words) / 2 + 16 * dp; val h = text.textSize / 2 + 12 * dp
+                // Under an empty page's own "Draw, or start from a photo", which stands in the middle.
+                val x = width / 2f; val y = height / 2f + 40 * dp; val w = text.measureText(words) / 2 + 16 * dp; val h = text.textSize / 2 + 12 * dp
                 val pill = android.graphics.RectF(x - w, y - h, x + w, y + h)
                 canvas.drawRoundRect(pill, h, h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xE6101014.toInt() })
                 canvas.drawRoundRect(pill, h, h, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xff42c8ed.toInt(); style = Paint.Style.STROKE; strokeWidth = 1.5f * dp })

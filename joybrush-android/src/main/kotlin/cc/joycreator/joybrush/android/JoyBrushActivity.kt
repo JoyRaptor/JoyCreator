@@ -1602,6 +1602,7 @@ open class JoyBrushActivity : Activity() {
 
         override fun selectTapped(anchor: View) {
             val sel = selection ?: return
+            placing.forget()   // asked for by hand, also while a photo is being placed: it stays
             if (selectInHand) { sel.showSettings(anchor); return }   // tapped again: its Settings
             popovers.close()
             leaveFill()

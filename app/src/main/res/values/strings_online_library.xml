@@ -10,7 +10,7 @@
     <string name="card_words">Change its words</string>
     <string name="card_words_tip">Open this card\'s page to change its words, colours and movement</string>
     <string name="card_changed">Card changed</string>
-    <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.\n\nThis is for full-screen cards. A card on top of the video can\'t be changed once it is added.</string>
+    <string name="online_library_about">Give the address of a web folder of your own, then pick styles, pictures and fonts from it for your cards. What you pick is copied into this project, so it works without internet.</string>
     <string name="online_library_only_down">Joy Creator only downloads from it. Nothing of yours is sent there.</string>
     <string name="online_library_address">Web address</string>
     <string name="online_library_address_hint" translatable="false">https://example.com/my-art/</string>

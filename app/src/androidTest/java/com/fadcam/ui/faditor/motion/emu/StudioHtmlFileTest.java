@@ -299,7 +299,7 @@ public final class StudioHtmlFileTest {
         Thread.sleep(500);
         shot(picture);
         AccessibilityNodeInfo root = find(app.getString(words)).getWindow().getRoot();
-        assertFalse("said in the sheet, not behind it", root.findAccessibilityNodeInfosByText(app.getString(R.string.studio_slidecode_title)).isEmpty());
+        assertFalse("said in the sheet itself", root.findAccessibilityNodeInfosByText(app.getString(R.string.studio_slidecode_title)).isEmpty());
         assertEquals("the box is as it was", box, text(a));
     }
 

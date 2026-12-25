@@ -51,7 +51,7 @@ public class SlideCodeBottomSheet extends BottomSheetDialogFragment {
     @Nullable private java.io.File cardsFolder;
     private boolean pastedWhole;
     @Nullable private TextView openFile, undoFile;
-    /** Why a file didn't come in: here, as a banner would lie behind this sheet. */
+    /** Why a file didn't come in: a line in the sheet, as it says what to do next and a banner fades. */
     @Nullable private TextView fileWords;
     /** What the box held before a file came into it, and whether that was a pasted card. */
     @Nullable private String before;

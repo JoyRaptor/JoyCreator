@@ -5258,13 +5258,14 @@ class JbCanvasView(context: Context) : GLSurfaceView(context), UnibrushCanvasPor
     /**
      * Debug bench only (R2-JB-01): the [n]th layer tile made from now on fails as if the phone had no graphics memory; -1
      * switches it off. Queued like any canvas command, so it takes effect between the commands around it. [was] hears the
-     * count it replaced (below zero after a fault was reached).
+     * count it replaced (below zero after a fault was reached). [inARow] of them fail, one after another.
      */
-    fun benchFailLayerTile(n: Int, was: ((Int) -> Unit)? = null) {
+    fun benchFailLayerTile(n: Int, inARow: Int = 1, was: ((Int) -> Unit)? = null) {
         val debug = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         onGl(allowLost = true) {
             val old = engine.benchFailLayerTileIn
             engine.benchFailLayerTileIn = if (debug) n else -1
+            engine.benchFailLayerTiles = inARow
             if (was != null) post { was(old) }
         }
     }

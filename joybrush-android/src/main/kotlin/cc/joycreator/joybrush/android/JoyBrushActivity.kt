@@ -181,6 +181,9 @@ private const val REQUEST_EXPORT_PNG = 4104
 private const val REQUEST_BOARD_EXPORT = 4105
 /** EVD-i: the microphone, asked for before a screen recording (a permission request, not an activity result). */
 private const val REQ_RECORD_SOUND = 4106
+/** DAY-2: a photo taken for this drawing. */
+private const val REQ_CAMERA = 4107
+private const val REQUEST_CAMERA_SHOT = 4134
 /** EVD-a / EVD-e: "Bring in pictures…" (several at once). */
 private const val REQUEST_IMPORT_PICTURES = 4132
 /** Where to put an export the Joy Creator folder would not take. */
@@ -894,6 +897,11 @@ open class JoyBrushActivity : Activity() {
             JbScreenRecorder.start(this, withSound = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
             return
         }
+        if (requestCode == REQ_CAMERA) {
+            if (grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED) takePhoto()
+            else toast("Without the camera a photo can still come from your photos.")
+            return
+        }
         if (chatMade) roomChat?.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
@@ -961,6 +969,7 @@ open class JoyBrushActivity : Activity() {
         super.onCreate(savedInstanceState)
         touched = savedInstanceState?.getBoolean("touched") == true
         stagedToSave = savedInstanceState?.getString("staged_to_save")
+        cameraShot = savedInstanceState?.getString("camera_shot")?.let(::File)
         pendingBoardExport = cc.joycreator.joybrush.android.board.BoardExportCoordinator.restore(savedInstanceState?.getBundle("board_export"))
         savedInstanceState?.getString("png_document")?.let { document ->
             val board = savedInstanceState.getString("png_board")
@@ -1400,6 +1409,7 @@ open class JoyBrushActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("touched", touched)
         outState.putString("staged_to_save", stagedToSave)
+        outState.putString("camera_shot", cameraShot?.path)
         pendingBoardExport?.let { outState.putBundle("board_export",cc.joycreator.joybrush.android.board.BoardExportCoordinator.save(it)) }
         pendingPng?.let { target ->
             outState.putString("png_document", target.documentId)
@@ -3009,6 +3019,8 @@ open class JoyBrushActivity : Activity() {
         override fun addLayer() {
             canvas.addLayer()
         }
+
+        override fun addPicture(anchor: View) = pictureMenu(anchor)
 
         override fun selectLayer(id: String) = canvas.selectLayer(id)
         override fun openLayer(id: String, anchor: View) = layerPanel(id, anchor)
@@ -5364,6 +5376,11 @@ open class JoyBrushActivity : Activity() {
         val boardTarget = if(requestCode == REQUEST_BOARD_EXPORT) pendingBoardExport.also { pendingBoardExport = null } else null
         if (resultCode != Activity.RESULT_OK) return
         if (requestCode == REQUEST_IMPORT_PICTURES) { importPictures(pickedUris(data)); return }
+        if (requestCode == REQUEST_CAMERA_SHOT) {
+            val shot = cameraShot.also { cameraShot = null }
+            if (shot != null && shot.length() > 0) importPictures(listOf(Uri.fromFile(shot))) else toast("The camera gave no photo.")
+            return
+        }
         val uri = data?.data ?: return
         if (requestCode == REQUEST_OPEN) openFrom(uri)
         if (requestCode == REQUEST_SAVE_COPY) saveCopyTo(uri)
@@ -5382,11 +5399,37 @@ open class JoyBrushActivity : Activity() {
 
     private fun askForPictures() {
         popovers.close()
-        launch(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "image/*"
-            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-        }, REQUEST_IMPORT_PICTURES)
+        val ways = cc.joycreator.joybrush.android.picture.PictureSources.photos(cc.joycreator.joybrush.android.picture.PictureImport.MOST)
+        for (way in ways.dropLast(1)) try { startActivityForResult(way, REQUEST_IMPORT_PICTURES); return }
+            catch (e: ActivityNotFoundException) { } catch (e: SecurityException) { }
+        launch(ways.last(), REQUEST_IMPORT_PICTURES)
+    }
+
+    /** DAY-2: the layer column's + held: the ways a picture comes in, one touch each. */
+    private fun pictureMenu(anchor: View) {
+        if (refuseWhileLocked()) return
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(menuRow("From your photos…", "Your newest photos first; pick several at once, each gets a layer of its own") { askForPictures() })
+        box.addView(menuRow("Take a photo…", "Opens the camera; the photo comes onto a new layer") { popovers.close(); takePhoto() })
+        box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
+        box.addView(menuRow("From files…", "Pictures in your folders, on a card or in a cloud drive") {
+            popovers.close(); launch(cc.joycreator.joybrush.android.picture.PictureSources.files(), REQUEST_IMPORT_PICTURES)
+        })
+        popovers.show(box, anchor, Popovers.Side.BESIDE, widthDp = 220f)
+    }
+
+    /** The file the camera is writing; kept through Android closing this screen behind the camera. */
+    private var cameraShot: File? = null
+
+    private fun takePhoto() {
+        // The app names the camera among its permissions (recording), and then Android wants it allowed even to ask the camera app.
+        val camera = android.Manifest.permission.CAMERA
+        if (checkSelfPermission(camera) != android.content.pm.PackageManager.PERMISSION_GRANTED) { requestPermissions(arrayOf(camera), REQ_CAMERA); return }
+        val into = cc.joycreator.joybrush.android.picture.PictureSources.freshShot(cacheDir, System.currentTimeMillis())
+        try {
+            cameraShot = into
+            startActivityForResult(cc.joycreator.joybrush.android.picture.PictureSources.camera(this, into), REQUEST_CAMERA_SHOT)
+        } catch (e: ActivityNotFoundException) { cameraShot = null; toast("There is no camera app on this device.") }
     }
 
     /** The picker's pictures: several come as clip data, one as plain data. */

@@ -84,6 +84,7 @@ public class VisLookSizeTest {
 
     /** Every look of the twenty-look film, at the size and the moment that film draws it, against 720 lines. */
     @Test public void noLookGoesDarkInASmallPicture() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
         File tone = new File(app.getCacheDir(), "look-size-long.wav");
         MotionOrderParityTest.tone(tone, 25);
         Uri uri = Uri.fromFile(tone);

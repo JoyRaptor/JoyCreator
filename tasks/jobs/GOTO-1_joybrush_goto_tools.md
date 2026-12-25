@@ -33,3 +33,5 @@ make a collage from several pictures, label lecture scribbles. On 12-17 he picke
 ## Files and traps
 - Shared with jb-lines (Select: `SelectController`, `SelectTool`, `PaintLift`), jb-paint (`GlPaintEngine` strokes), jb-tools (activity). Check `tasks/BOARD.md` before each item.
 - `MaskPaint` is shared by the fill pen, tap fill and selection Fill: keep the solid path byte-identical (its golden tests).
+
+- **Next (jb-checks, 12-25):** run jb-core, jb-android, jb-androidkit on `claude/jb-checks-203373` (77b504a44b, data-loss, photo, crop and layer fixes, not landed), check Note 9 runs 1575/1576, then land.

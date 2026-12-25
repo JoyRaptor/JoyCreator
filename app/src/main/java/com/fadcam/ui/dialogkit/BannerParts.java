@@ -18,7 +18,7 @@ final class BannerParts {
 
     /** The message: as many lines as there is room for, and "\u2026" only when it still does not fit. */
     static final class Words extends TextView {
-        /** The tallest it may be, px, when something under it needs room too. */
+        /** The tallest it may be, px: a message has only its share of the screen, and what is under it needs room too. */
         int most = Integer.MAX_VALUE;
 
         Words(@NonNull Context c) {
@@ -52,6 +52,8 @@ final class BannerParts {
         @Nullable private Words words;
         @Nullable private View foot;
         private int round;
+        /** The tallest the words and the buttons may be together, px. */
+        int limit = Integer.MAX_VALUE;
 
         Column(@NonNull Context c) {
             super(c);
@@ -70,12 +72,9 @@ final class BannerParts {
         @Override
         protected void onMeasure(int w, int h) {
             if (words != null && foot != null) {
-                if (MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED) {
-                    words.most = Integer.MAX_VALUE;
-                } else {
-                    measureChild(foot, w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-                    words.most = Math.max(0, MeasureSpec.getSize(h) - foot.getMeasuredHeight() - round);
-                }
+                measureChild(foot, w, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                int all = MeasureSpec.getMode(h) == MeasureSpec.UNSPECIFIED ? limit : Math.min(limit, MeasureSpec.getSize(h));
+                words.most = Math.max(0, all - foot.getMeasuredHeight() - round);
                 words.forceLayout();
             }
             super.onMeasure(w, h);

@@ -60,6 +60,34 @@ public class BannerLettersTest extends EdgeChecks {
         Assert.assertEquals(log.toString(), 0, fails);
     }
 
+    /** Right to left, with Arabic words, on the screen as it is: whole, its button at the left. */
+    @Test public void rightToLeftIsWholeToo() throws Exception {
+        Emu.turn();
+        out = Emu.dir("banner-letters");
+        was = String.valueOf(Emu.shell("settings get system font_scale")).trim();
+        // "Three pictures of this film are on the card that is not in the phone now", Undo, Watch, Show in the library
+        String s = "توجد ثلاث صور من هذا الفيلم على البطاقة غير الموجودة في الهاتف الآن";
+        for (String size : new String[] {"1.0", "2.0"}) step("Arabic " + size, () -> {
+            Emu.shell("settings put system font_scale " + size);
+            Emu.sleep(3000);
+            a = open(DialogBenchActivity.class, new Intent().putExtra("kind", "sheet_studio"));
+            until(8000, () -> !front());
+            Emu.sleep(800);
+            for (int i = 0; i < 3 && !front(); i++) { back(); Emu.sleep(900); }
+            ui(() -> { a.getWindow().getDecorView().setLayoutDirection(View.LAYOUT_DIRECTION_RTL); return null; });
+            Emu.sleep(500);
+            String at = size + " arabic";
+            fits(at, "undo", 1, true, () -> JoyToast.done(a, s, JoyToast.LENGTH_LONG).action("تراجع", () -> { }).show());
+            check(ui(() -> JoyBanner.showing().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL), at + ": it is laid out right to left");
+            Rect b = rect(buttons().get(0)), w = rect(message());
+            check(b.exactCenterX() < w.exactCenterX(), at + ": its button is at the left (button " + b + ", words " + w + ")");
+            fits(at, "two", 2, true, () -> JoyToast.done(a, s, JoyToast.LENGTH_LONG).action("مشاهدة", () -> { }).action2("إظهار في المكتبة", () -> { }).show());
+            ui(() -> { JoyBanner.cancelShowing(); a.finish(); return null; });
+            Emu.sleep(800);
+        });
+        Assert.assertEquals(log.toString(), 0, fails);
+    }
+
     /** Spoken once, with the button's word, on the screen itself and over a sheet. */
     @Test public void itSaysItsButtonAloudOnce() throws Exception {
         Emu.turn();
@@ -100,7 +128,9 @@ public class BannerLettersTest extends EdgeChecks {
         StringBuilder far = new StringBuilder();
         for (int i = 0; i < 12; i++) far.append(s);
         fits(at, "long-undo", 1, !sideways || size.equals("1.0"), () -> JoyToast.warn(a, s.trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
-        fits(at, "endless-undo", 1, null, () -> JoyToast.warn(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
+        // the longest the app has, as the recorder says it: whole or not, it is written down
+        fits(at, "longest-real", 0, null, () -> JoyToast.warn(a, words(com.fadcam.R.string.record_folder_unreachable_kept_inside), JoyToast.LENGTH_LONG).show());
+        fits(at, "endless-undo", 1, null,() -> JoyToast.warn(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Undo", () -> { }).show());
         fits(at, "endless-two", 2, null, () -> JoyToast.done(a, far.toString().trim(), JoyToast.LENGTH_LONG).action("Watch it now", () -> { }).action2("Show in Library", () -> { }).show());
         whole(at.replace(' ', '-'), "two", 2, () -> JoyToast.done(a, "Your film is ready", JoyToast.LENGTH_LONG).action("Watch", () -> { }).action2("Show in Library", () -> { }).show());
         fits(at, "endless-three", 3, null, () -> JoyToast.done(a, far.toString().trim(), JoyToast.LENGTH_LONG).first("Share", () -> { })
@@ -113,7 +143,7 @@ public class BannerLettersTest extends EdgeChecks {
     private void fits(String at, String name, int many, Boolean all, Runnable say) throws Exception {
         whole(at.replace(' ', '-'), name, many, say);
         String what = at + ", " + name + ": ";
-        TextView t = ui(() -> (TextView) find(JoyBanner.showing(), v -> v instanceof TextView && !(v instanceof Button)));
+        TextView t = message();
         boolean[] cut = new boolean[2];
         int[] lines = {0};
         ui(() -> {
@@ -125,7 +155,21 @@ public class BannerLettersTest extends EdgeChecks {
             return null;
         });
         if (Boolean.TRUE.equals(all)) check(!cut[0], what + "every word is there (" + lines[0] + " lines)");
-        check(cut[0] == cut[1], what + "a message that is cut ends in an ellipsis (" + lines[0] + " lines)");
+        check(cut[0] == cut[1], what + "a message that is cut ends in an ellipsis (" + lines[0] + " lines, " + (cut[0] ? "CUT" : "whole") + ")");
+        boolean line = ui(() -> {
+            Rect r = new Rect();
+            return lines[0] >= 1 && t.getLocalVisibleRect(r) && r.top <= t.getLayout().getLineTop(0) && r.bottom >= t.getLayout().getLineBottom(0);
+        });
+        check(line, what + "at least its first line is there to read");
+        int[] tall = ui(() -> {
+            ViewGroup card = (ViewGroup) JoyBanner.showing().getChildAt(0);
+            return new int[] {card.getHeight() - card.getPaddingTop() - card.getPaddingBottom(), a.getResources().getDisplayMetrics().heightPixels};
+        });
+        check(tall[0] <= tall[1] / 2 + 2 || lines[0] == 1, what + "it takes " + 100 * tall[0] / tall[1] + "% of the screen's height, half at most");
+    }
+
+    private static TextView message() throws Exception {
+        return ui(() -> (TextView) find(JoyBanner.showing(), v -> v instanceof TextView && !(v instanceof Button)));
     }
 
     private void letters(String size, boolean narrow) throws Exception {

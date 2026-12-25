@@ -115,4 +115,17 @@ class TileAllocationErrorTest {
         val made = e.writableMediaTiles(layer, listOf(3L), listOf("p0")).getValue("p0").getValue(3L)
         assertTrue(GLES30.hasStorage(made))
     }
+
+    /** A drawing being opened: storage promised, and found missing when the pixels arrive. Unread, the tile opened as a hole. */
+    @Test fun anOpenedTileWhosePixelsFoundNoMemoryIsRefusedAndGoesOnTheSecondTime() {
+        val e = engine()
+        val rgba = ByteArray(256 * 256 * 4) { 7 }
+        e.writeTile(layer, 1L, rgba)
+        GLES30.outOfMemoryAtUpload = 1
+        assertFailsWith<GraphicsMemoryException> { e.writeTile(layer, 2L, rgba) }
+        e.freeSpareTextures()
+        e.writeTile(layer, 2L, rgba)
+        assertEquals(2, e.tileCount(layer))
+        assertNothingFailedKept(e)
+    }
 }

@@ -228,10 +228,9 @@ def walk_studio():
     to_lobby(p)
     s.new_film(p, ["beach"])
     s.coach(p)
-    row = tools_row(p)
-    s.title(p, "My first film")
-    captions(p, row)
+    s.title(p, "My first film")               # before anything sweeps the tool row to its far end
     voiceover(p)
+    captions(p, tools_row(p))
     if s.export(p):
         s.share(p)
     p.done()

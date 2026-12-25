@@ -220,6 +220,24 @@ dump; set -- $(at "=Undo"); UX=${1:-0}; UY=${2:-0}; echo "INFO Undo is at $UX,$U
 dump; tap_text "1. " >/dev/null 2>&1; settle 3; dump; set -- $(at "Take off the board")
 adb shell "input tap $1 $2; sleep 0.7; am start -a android.settings.SETTINGS >/dev/null; sleep 1.5; input keyevent 4; sleep 2.5; input tap $UX $UY"; settle 3; dump; shot undo_after_away
 verdict "taken off, away and back, Undo: the card has its picture" "$(has "1. Red" && hasnt "1. Red, MISSING" && echo yes)"
+# the same with something pinned from elsewhere before Undo: it stays, on the screen and in the file; and Redo after it
+only five; open_board five
+python3 -c '
+import json
+b = json.load(open("/tmp/sbh/boards/five.board.json", encoding="utf-8"))
+b["cards"] = b["cards"][1:] + [dict(id="c6", kind="note", note="Pinned elsewhere")]; b["next"] = 7
+json.dump(b, open("/tmp/pinned.json", "w"))'
+adb push /tmp/pinned.json /data/local/tmp/pinned.json >/dev/null
+dump; tap_text "1. " >/dev/null 2>&1; settle 3; dump; set -- $(at "Take off the board")
+adb shell "input tap $1 $2; sleep 1; am start -a android.settings.SETTINGS >/dev/null; sleep 1.2; cat /data/local/tmp/pinned.json > $B/five.board.json; input keyevent 4; sleep 2.5; input tap $UX $UY"
+settle 1; shot undo_pinned_elsewhere; dump
+verdict "Undo with something pinned elsewhere since: the card is back and the pinned one stays" "$(has "1. Red" && has "6. Note: Pinned elsewhere" && echo yes)"
+if tap_text "=Redo" >/dev/null 2>&1; then
+    settle 3; dump; shot redo_pinned_elsewhere
+    verdict "Redo after it: the card is off again and the pinned one stays" "$(hasnt ". Red" && has "5. Note: Pinned elsewhere" && echo yes)"
+else echo "INFO Redo was gone before it could be pressed"; fi
+J=$(card_json five); verdict "and it is in the file" "$(echo "$J" | grep -q "Pinned elsewhere" && echo yes)"
+stands "Undo with something pinned elsewhere"
 
 # ── 10. a change made while the boards are being read (the phone's file service held still for it) ──────────────────────
 echo "--- 10 a change during a read"

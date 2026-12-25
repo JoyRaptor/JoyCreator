@@ -10385,11 +10385,16 @@ class GlPaintEngine(
 
     /** Debug bench only (DuplicateFailureBench, R2-JB-01): the layer tile that cannot be made, counted down from here; -1 in the app. */
     internal var benchFailLayerTileIn = -1
+    /** Debug bench only: how many tiles in a row fail from that one on. */
+    internal var benchFailLayerTiles = 1
     /** Debug bench only (L6): the next stroke commit's first new layer tile fails as if the driver were short; once. */
     internal var benchFailCommitTile = false
 
     private fun newLayerTile(): Int {
-        if (benchFailLayerTileIn >= 0 && benchFailLayerTileIn-- == 0) throw GraphicsMemoryException("bench: no graphics memory for a layer tile")
+        if (benchFailLayerTileIn >= 0 && benchFailLayerTileIn-- == 0) {
+            if (--benchFailLayerTiles > 0) benchFailLayerTileIn = 0
+            throw GraphicsMemoryException("bench: no graphics memory for a layer tile")
+        }
         return freeLayerTex.removeLastOrNull() ?: newTexture(size, GLES30.GL_RGBA8, GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE)
     }
 

@@ -82,6 +82,13 @@ PY
 fi
 key 4; settle 2
 
+# A picture opened, and what is known of it (FR1-d5).
+tap_text "text_gallery_title"; settle 4
+tap_text "imageViewerMore"; settle 3
+shot detect_info; dump detect_info
+tap_text "Copy all this" && { settle 2; shot detect_info_copied; }
+key 4; settle 2; key 4; settle 2
+
 # Smart Detection's settings (motion and sound), found through Settings' own search.
 find_setting() {
     adb shell am force-stop "$PKG"; launch_app; settle 8

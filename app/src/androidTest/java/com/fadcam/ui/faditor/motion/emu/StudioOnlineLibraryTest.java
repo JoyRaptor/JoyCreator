@@ -359,7 +359,17 @@ public final class StudioOnlineLibraryTest {
             try { f.set(a, none); } catch (IllegalAccessException e) { throw new AssertionError(e); }
             invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, card(), "test", false);
         });
-        Thread.sleep(5000);
+        Thread.sleep(2000);
+        // A card put before the selected first clip takes its number, so the editor thinks nothing new was selected and keeps
+        // showing the old picture (run 51765267328; older than the library). Selecting the other clip, then the card, shows it.
+        for (int i : new int[]{1, 0}) {
+            onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, i));
+            Thread.sleep(1500);
+        }
+        AtomicReference<GeneratedSlideView> shown = new AtomicReference<>();
+        onMain(() -> look(a.getWindow().getDecorView(), shown));
+        assertTrue("the card is in the preview", shown.get() != null);
+        Thread.sleep(2000);
     }
 
     private static Clip fullCard(FaditorEditorActivity a) {

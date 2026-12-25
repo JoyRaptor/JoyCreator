@@ -121,6 +121,7 @@ STUDIO_SUITES="$STUDIO_SUITES pickmove" # UX-GRP: the picked set and the push ta
 STUDIO_SUITES="$STUDIO_SUITES heldcopy" # 12-22: nothing on the screen waits for a copy into the folder; the folder's own tests (own line)
 STUDIO_SUITES="$STUDIO_SUITES clipkeys layersplit keyride keymoments" # keyframes stay on their footage through split, trim, speed and heal, and ride with what moves (own line)
 STUDIO_SUITES="$STUDIO_SUITES safefetch" # P120: the one web fetcher: never home, limits, redirects, one try (SafeFetchTest; own line)
+STUDIO_SUITES="$STUDIO_SUITES onlinelibrary" # P121: My online library, from the address to the card, and what it asks of a website (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

@@ -4643,6 +4643,7 @@ class GlPaintEngine(
         }
         lift = Lift(ids, originals, rest, lifted)
         liftMatrix = null
+        keepPlace.lifted()
     }
 
     /** The lifted lines' document -> document homography (row-major 3x3), null = identity. GL thread. */
@@ -4655,6 +4656,7 @@ class GlPaintEngine(
     internal fun setLiftTransform(rowMajor: DoubleArray?) {
         liftMatrix = rowMajor?.let { m -> floatArrayOf(m[0].toFloat(), m[3].toFloat(), m[6].toFloat(), m[1].toFloat(), m[4].toFloat(),
             m[7].toFloat(), m[2].toFloat(), m[5].toFloat(), m[8].toFloat()) }
+        keepPlace.moved(liftMatrix)
     }
 
     /** Re-render the lifted lines from [records] (a live recolour or re-weight), with no history. GL thread. */
@@ -4703,6 +4705,7 @@ class GlPaintEngine(
         val l = lift ?: return
         lift = null
         liftMatrix = null
+        keepPlace.letGo()
         liftMesh = null
         liftHsb = null
         val touched = HashSet<Layer>()
@@ -4895,6 +4898,7 @@ class GlPaintEngine(
         lift = if (beside == null) Lift(emptySet(), originals, rest, lifted)
             else Lift(emptySet(), beside.originals + originals, beside.rest + rest, beside.lifted + lifted)
         liftMatrix = null
+        keepPlace.lifted()
     }
 
     /** Debug proof only: the layer's tile as the screen shows it NOW, a lift included (unlike [readTile]). GL thread. */
@@ -7397,7 +7401,8 @@ class GlPaintEngine(
 
     /** The paint selection the dim leaves alone (document space), or null (lines, or no selection). GL thread. */
     var dimKeep: cc.joycreator.joybrush.core.select.SelectionMask? = null
-        set(value) { if (value !== field) { field = value; dropDimKeepTex() } }
+        set(value) { if (value !== field) { field = value; dropDimKeepTex(); keepPlace.regionTold() } }
+    private val keepPlace = KeepPlace()
 
     private var dimProg: GlProgram? = null
     private var dimKeepTex = 0
@@ -7458,8 +7463,8 @@ class GlPaintEngine(
         val tx0 = Math.floorDiv(kotlin.math.floor(docRect[0]).toInt(), size); val tx1 = Math.floorDiv(kotlin.math.ceil(docRect[2]).toInt(), size)
         val ty0 = Math.floorDiv(kotlin.math.floor(docRect[1]).toInt(), size); val ty1 = Math.floorDiv(kotlin.math.ceil(docRect[3]).toInt(), size)
         if ((tx1 - tx0 + 1).toLong() * (ty1 - ty0 + 1) > DimMath.MAX_TILES) return
-        // document -> keep uv, through the inverse of the live drag (the paint and its region move together)
-        val docToKeep = dimKeepRect?.let { r -> DimMath.docToKeep(r.x, r.y, r.w, r.h, liftMatrix) }
+        // document -> keep uv, through the inverse of what the paint moved since its region was told (they move together)
+        val docToKeep = dimKeepRect?.let { r -> DimMath.docToKeep(r.x, r.y, r.w, r.h, keepPlace.since()) }
         val prog = dimProg ?: GlProgram(shaders.source("jb_tile.vert"), shaders.source("jb_dim.frag"), "dim the rest").also { dimProg = it }
         GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, targetFbo)
         GLES30.glViewport(0, 0, w, h)

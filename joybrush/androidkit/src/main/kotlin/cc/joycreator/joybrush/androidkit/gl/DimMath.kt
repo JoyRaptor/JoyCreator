@@ -73,3 +73,40 @@ internal object DimMath {
         return mul3(toUv, back)
     }
 }
+
+/**
+ * How far the lifted paint has come since its region was told. The lift keeps the paint as it was picked up and the whole way
+ * from there, so a second move is as sharp as the first; the region is told anew where the paint lies after every move. Moved
+ * by the whole way again it would be bright twice as far off (12-25). Matrices as in [DimMath]; null = no move.
+ */
+internal class KeepPlace {
+    private var at: FloatArray = DimMath.IDENTITY
+    private var now: FloatArray? = null
+    private var up = false
+    private var waits = true
+    private var letGoAt: FloatArray? = null
+
+    /** The region is told for the paint as it lies now; with nothing lifted yet, for where the next lift begins. */
+    fun regionTold() {
+        waits = !up || now == null
+        now?.let { if (up) at = it }
+    }
+
+    fun lifted() { up = true; now = null }
+
+    fun moved(m: FloatArray?) {
+        val to = m ?: DimMath.IDENTITY
+        // The first word after a lift is where it rests. The same place as the last one was let go at: it goes on.
+        if (up && now == null && (waits || letGoAt?.contentEquals(to) != true)) { at = to; waits = false }
+        now = to
+    }
+
+    fun letGo() { letGoAt = now; up = false; now = null }
+
+    /** What the region is moved by to lie on the paint, or null when it already does. */
+    fun since(): FloatArray? {
+        val to = now ?: return null
+        if (to.contentEquals(at)) return null
+        return DimMath.mul3(to, DimMath.invert3(at) ?: return null)
+    }
+}

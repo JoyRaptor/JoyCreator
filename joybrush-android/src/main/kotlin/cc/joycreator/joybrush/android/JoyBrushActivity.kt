@@ -1262,6 +1262,10 @@ open class JoyBrushActivity : Activity() {
         // and a clear are history events, NOT this: they must not be able to pay — or cancel — a
         // debt a stroke owes.
         canvas.onStrokeEnded = {
+            if (afterStroke.isNotEmpty()) {
+                val held = ArrayList(afterStroke); afterStroke.clear()
+                ui.post { if (!destroyed) held.forEach { it() } }   // after the stroke's own undo step
+            }
             saves.strokeFinished()
             requestOverdueStrokeSave()
             // D.02c Decision 3: a colour joins the history when a stroke is FINISHED with it (not on every live change in the
@@ -5657,7 +5661,11 @@ open class JoyBrushActivity : Activity() {
         layDownPictures(bitmaps.mapIndexed { i, b -> cc.joycreator.joybrush.android.picture.PictureImport.fromBitmap(b, "bench ${i + 1}", cells[i]) }, bitmaps.size)
     }
 
+    private val afterStroke = ArrayList<() -> Unit>()
+
     private fun layDownPictures(made: List<cc.joycreator.joybrush.android.picture.PictureImport.Prepared>, asked: Int) {
+        // A layer cannot be added under the pen: it goes down when the stroke ends.
+        if (canvas.strokeInProgress) { afterStroke += { layDownPictures(made, asked) }; return }
         val s = selection
         val good = made.filter { it.clip != null }
         val tag = "JoyBrushImport"

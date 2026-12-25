@@ -17,9 +17,19 @@ package com.fadcam.ui.faditor.compositor;
 public final class PreviewMuteGate {
     private PreviewMuteGate() {}
 
+    private static volatile boolean hushed;
+
+    /**
+     * The microphone is open beside the loudspeaker: nothing of the film may sound, whichever player it comes from. Every
+     * volume the editor sets goes through here, so a cut, a volume curve or a small picture cannot bring the sound back.
+     */
+    public static void hush(boolean on) { hushed = on; }
+
+    public static boolean hushed() { return hushed; }
+
     /** The player gain: 0 (shut) or 1 (open; the processors set the level). */
     public static float playerGain(boolean clipMuted, float left, float right) {
-        if (clipMuted) return 0f;
+        if (clipMuted || hushed) return 0f;
         if (!(left > 0f) && !(right > 0f)) return 0f;   // NaN counts as shut
         return 1f;
     }

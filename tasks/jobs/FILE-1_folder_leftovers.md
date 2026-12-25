@@ -386,3 +386,13 @@ Emulator walk: `share_awkward` (debug-only `AwkwardFilesProvider` is the badly b
 | A file that vanishes while the list is open | already right: opening, sharing, renaming, moving or trashing it says it has gone and its card leaves | the same |
 
 FILE-b and LIB-HUNT-a were closed on 12-24 and stay at 0: Joybot's row does not jump back, the walk had slid too few times.
+
+## 12-25 A film's length on its card (LIB-LEN, front door + files)
+Seen by the Surface (emulator 51788837623): a film still being filmed was measured 8.9 s after its last write. The 30 quiet seconds
+were counted from the date in the list, and the list is not renewed while filming.
+- The film's own size and date decide now, looked at before and after measuring (`VideoLengthRule.measure`).
+- A length is kept with the size and date it was measured of. One of an earlier state is not shown and is measured again. Before, it
+  could stay for good: when the film ended while it was being measured, or lay in a picked folder nobody looked through again.
+- Lengths saved until now carry no such note: they stay on their cards and each film is measured once more, after those with none.
+**Proof:** `LibraryTests` (failed first with the old rule: 12,000 ms for a film still growing), `FilmIndexTest`.
+**Limits:** a wrong length was never seen on a card. The emulator cannot run FFprobe, so a real take is for the Note 9.

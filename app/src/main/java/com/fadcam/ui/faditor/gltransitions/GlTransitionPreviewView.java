@@ -78,6 +78,33 @@ public class GlTransitionPreviewView extends GLSurfaceView {
         renderer.setLiveGeometry(fromGeometry, toGeometry);
     }
 
+    /**
+     * The looks of the two clips, when either has one of its own ({@link com.fadcam.ui.faditor.export.ClipPicture}): the
+     * pictures given to {@link #render} are then the clips' raw frames. Null, null: finished pictures, as always.
+     */
+    public void setLooks(@Nullable com.fadcam.ui.faditor.export.ClipPicture from,
+                         @Nullable com.fadcam.ui.faditor.export.ClipPicture to) {
+        if (from == null || to == null) {
+            if (haveLooks) renderer.nextLooks.set(new com.fadcam.ui.faditor.export.ClipPictureStage[0]);
+            haveLooks = false;
+            return;
+        }
+        haveLooks = true;
+        renderer.nextLooks.set(new com.fadcam.ui.faditor.export.ClipPictureStage[]{
+                new com.fadcam.ui.faditor.export.ClipPictureStage(from),
+                new com.fadcam.ui.faditor.export.ClipPictureStage(to)});
+    }
+
+    private boolean haveLooks;
+
+    /** The editor's time of the picture about to be drawn: what the clips' keys and fades are read at. */
+    public void setLookTime(long editorMs) { renderer.lookTimeUs = editorMs * 1000L; }
+
+    /** The sizes the two players decode to, as {@code {fromW, fromH, toW, toH}}: a clip's look runs on its whole frame. */
+    public void setLiveSizes(int fromW, int fromH, int toW, int toH) {
+        renderer.liveSizes = new int[]{fromW, fromH, toW, toH};
+    }
+
     /** Whether live frames are actually being composited (both producers delivered). */
     public boolean isLiveShowing() {
         return renderer.isLiveShowing();
@@ -180,6 +207,12 @@ public class GlTransitionPreviewView extends GLSurfaceView {
         private volatile float[] liveFromGeometry;
         private volatile float[] liveToGeometry;
         private final Handler mainHandler = new Handler(Looper.getMainLooper());
+        /** Handed over by the main thread, taken up (and the old ones let go) at the next frame; empty: none. */
+        final java.util.concurrent.atomic.AtomicReference<com.fadcam.ui.faditor.export.ClipPictureStage[]> nextLooks =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        private com.fadcam.ui.faditor.export.ClipPictureStage[] looks = {};
+        volatile long lookTimeUs;
+        volatile int[] liveSizes = {0, 0, 0, 0};
 
         PreviewRenderer(Context context) {
             this.context = context.getApplicationContext();
@@ -205,10 +238,7 @@ public class GlTransitionPreviewView extends GLSurfaceView {
             this.transition = transition;
             this.progress = Math.max(0f, Math.min(1f, progress));
             String id = TransitionParams.shaderId(transition);   // the shader the export draws (12-09)
-            if (!id.equals(transitionId)) {
-                transitionId = id;
-                reloadProgram();
-            }
+            transitionId = id;   // its program is built by the next frame, on the thread that can (onDrawFrame)
         }
 
         void clear() {
@@ -269,6 +299,7 @@ public class GlTransitionPreviewView extends GLSurfaceView {
             toTex = -1;
             lastFromUploaded = null;
             lastToUploaded = null;
+            for (com.fadcam.ui.faditor.export.ClipPictureStage l : looks) l.forget();
             reloadProgram();
             // A live session's SurfaceTextures were attached to the DEAD context — the
             // producers now hold surfaces that can't reach us. Drop the pipeline; drawing
@@ -314,16 +345,40 @@ public class GlTransitionPreviewView extends GLSurfaceView {
             }
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             if (transition == null) return;
+            com.fadcam.ui.faditor.export.ClipPictureStage[] fresh = nextLooks.getAndSet(null);
+            if (fresh != null) {
+                dropLooks();
+                looks = fresh;
+            }
+            if (program <= 0 || !transitionId.equals(programId)) reloadProgram();
             // Live draw once BOTH legs delivered a frame; static endpoint bitmaps until then
             // (and forever, if live never attaches — the freeze-frame tier is the floor).
             if (liveFromSeen && liveToSeen && drawLiveFrame()) {
                 return;
             }
             if (program <= 0 || fromBitmap == null || toBitmap == null) return;
+            if (looks.length == 2) {
+                try {
+                    drawPair(looks[0].draw(fromBitmap, lookTimeUs), looks[1].draw(toBitmap, lookTimeUs));
+                } catch (Exception e) {
+                    com.fadcam.FLog.w("GlTransitionPreview", "a clip's look did not draw", e);
+                }
+                return;
+            }
+            bindTexture(GLES20.GL_TEXTURE0, fromBitmap, true);
+            bindTexture(GLES20.GL_TEXTURE1, toBitmap, false);
+            drawPair(fromTex, toTex);
+        }
+
+        /** The transition over two 2D pictures laid as uploaded bitmaps are. */
+        private void drawPair(int from, int to) {
             try {
                 GLES20.glUseProgram(program);
-                bindTexture(GLES20.GL_TEXTURE0, fromBitmap, true);
-                bindTexture(GLES20.GL_TEXTURE1, toBitmap, false);
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE1);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, to);
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, from);
+                GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, 0);
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uFromTex"), 0);
                 GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uToTex"), 1);
                 GLES20.glUniform1f(GLES20.glGetUniformLocation(program, "progress"), progress);
@@ -400,6 +455,18 @@ public class GlTransitionPreviewView extends GLSurfaceView {
                 reloadLiveProgram();
             }
             if (liveProgram <= 0) return false;
+            if (looks.length == 2) {
+                int[] z = liveSizes;
+                if (z[0] <= 0 || z[1] <= 0 || z[2] <= 0 || z[3] <= 0 || program <= 0) return false;
+                try {
+                    drawPair(looks[0].draw(liveFromTex, liveFromMatrix, z[0], z[1], lookTimeUs),
+                            looks[1].draw(liveToTex, liveToMatrix, z[2], z[3], lookTimeUs));
+                    return true;
+                } catch (Exception e) {
+                    com.fadcam.FLog.w("GlTransitionPreview", "a clip's look did not draw", e);
+                    return false;
+                }
+            }
             try {
                 GLES20.glUseProgram(liveProgram);
                 GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
@@ -455,6 +522,14 @@ public class GlTransitionPreviewView extends GLSurfaceView {
             GLES20.glUniform4f(GLES20.glGetUniformLocation(program, cropName), cropOffX, cropOffY, cropW, cropH);
         }
 
+        private void dropLooks() {
+            for (com.fadcam.ui.faditor.export.ClipPictureStage l : looks) l.release();
+            looks = new com.fadcam.ui.faditor.export.ClipPictureStage[0];
+        }
+
+        /** The transition {@link #program} was built for. */
+        private String programId;
+
         private void reloadProgram() {
             if (program > 0) GLES20.glDeleteProgram(program);
             String id = transitionId == null ? "CrossZoom" : transitionId;
@@ -465,6 +540,7 @@ public class GlTransitionPreviewView extends GLSurfaceView {
                 shader = GlTransitionShaderLoader.fallbackShader(true);
             }
             program = createProgram(vertexShader(), shader);
+            programId = transitionId;
         }
 
         // Last bitmap uploaded to each texture unit — with static endpoint frames the

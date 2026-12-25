@@ -160,8 +160,8 @@ def on_picture(fx, fy):
     return b[0] + (b[2] - b[0]) * fx, b[1] + (b[3] - b[1]) * fy
 
 
-def film_y():
-    """A place in the middle of the red clip on the timeline, or None."""
+def film_y(sound=False):
+    """A place in the middle of the red clip on the timeline, or on the sound's blue strip; None when it is not there."""
     from PIL import Image
     p = "/tmp/film.png"
     open(p, "wb").write(adb("exec-out", "screencap", "-p", raw=True))
@@ -173,6 +173,9 @@ def film_y():
     def red(q):
         return q[0] > 110 and q[1] < 110 and q[2] < 110 and q[0] > q[1] + 50
     x = int((t[0] + t[2]) / 2 + 30 * j.DENSITY)
+    if sound:       # by its own colour: on a small phone the little picture (red too) lies over the lanes and was tapped instead
+        ys = [y for y in range(t[1], min(t[3], im.height), 2) if (lambda q: q[2] > 200 and 130 < q[1] < 210 and q[0] < 160)(im.getpixel((x, y)))]
+        return (x, ys[len(ys) // 2]) if len(ys) > 5 else None
     ys = [y for y in range(t[1], min(t[3], im.height), 2) if red(im.getpixel((x, y)))]
     return (x, ys[len(ys) // 2]) if len(ys) > 5 else None
 
@@ -305,9 +308,7 @@ def drawers(side):
         if name in on:
             at = on_picture(.5, on[name])
         else:
-            at = film_y()
-            if at and name == "sound":
-                at = (at[0], at[1] + (60 if at[0] < 200 * j.DENSITY else 80) * j.DENSITY)   # a small phone's lanes are lower
+            at = film_y(name == "sound")
         if not at:
             say("FAIL", "%s: not found on the timeline" % name)
             shot(name + "_missing")

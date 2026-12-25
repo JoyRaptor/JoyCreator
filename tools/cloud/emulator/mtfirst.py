@@ -112,6 +112,10 @@ def song(p):
             shot("the picker's drawer")
             say("INFO", "the drawer says: " + " / ".join(x.text for x in n if x.text))
             p.tap("Downloads", n, wait=5) or p.tap("sdk", n, wait=5) or back()
+            if not find(SONG, [x for x in j.ui() if not x.desc.startswith("Preview")]):   # a small phone: the third file is below the edge
+                swipe(j.size()[0] // 2, int(j.size()[1] * .8), j.size()[0] // 2, int(j.size()[1] * .45), 400)
+                p.count("swipe")
+                time.sleep(2)
     check(music(), "%s: back in MusicScape after the song (front: %s)" % (p.who, front()))
     n = look_at("my song is on")
     say("INFO", "moving with my song: %.2f %%" % sp.shows_moving())

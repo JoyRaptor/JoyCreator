@@ -66,6 +66,13 @@ public final class StudioCropAndTakeSoundTest {
             shut();
             assertEquals("none", preset());
             assertEquals("nothing drawn is no step", before, steps());
+            open();
+            chip("1:1");
+            tap(R.id.crop_btn_cancel);
+            shut();
+            assertEquals("Cancel leaves a whole picture whole", "none", preset());
+            assertCrop("all of it", 0, 0, 1, 1);
+            assertEquals(before, steps());
 
             // A square of a wide film.
             open();

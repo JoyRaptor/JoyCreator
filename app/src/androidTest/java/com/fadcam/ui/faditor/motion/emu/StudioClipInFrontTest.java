@@ -1,0 +1,233 @@
+package com.fadcam.ui.faditor.motion.emu;
+
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.activity;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.field;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.invoke;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.onMain;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.open;
+import static com.fadcam.ui.faditor.motion.emu.StudioSoundOnlyTest.timeline;
+import static org.junit.Assert.assertTrue;
+
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.net.Uri;
+import android.view.View;
+
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.layers.TrackKind;
+import com.fadcam.ui.faditor.model.Clip;
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.fadcam.ui.faditor.model.Transition;
+import com.fadcam.ui.faditor.timeline.EditorTimelineView;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Another clip takes the place of the selected one: put in front of it, moved there, or left there by a delete. The
+ * preview shows the one that is there now, and the playhead stays. The same clip picked again loads nothing.
+ */
+@RunWith(AndroidJUnit4.class)
+public final class StudioClipInFrontTest {
+    private static final String RED = "red", GREEN = "green", BLUE = "blue", GREY = "grey";
+    private static final long HEAD = 300;
+
+    private FaditorProject p;
+    private FaditorEditorActivity a;
+    private EditorTimelineView t;
+    private String name;
+    private final List<String> wrong = new ArrayList<>();
+
+    private interface Walk { void go() throws Exception; }
+
+    @Test public void aCardBeforeAVideo() throws Exception { on("card-video", new String[]{GREY}, () -> inFront(GREY, GREEN, this::card)); }
+    @Test public void aCardBeforeAPicture() throws Exception { on("card-picture", new String[]{RED}, () -> inFront(RED, GREEN, this::card)); }
+    @Test public void aPictureBeforeAVideo() throws Exception { on("picture-video", new String[]{GREY, RED}, () -> inFront(GREY, BLUE, this::picture)); }
+    @Test public void aPictureBeforeAPicture() throws Exception { on("picture-picture", new String[]{RED}, () -> inFront(RED, BLUE, this::picture)); }
+    @Test public void aVideoLayerIntoTheFilm() throws Exception {
+        on("layer-in", new String[]{RED, BLUE}, () -> inFront(RED, GREY, () -> {
+            t.selectLayerItemById(timeline(a).getOverlayClips().get(0).getId());
+            invoke(a, "moveSelectedItemToMainTrack", new Class<?>[]{int.class}, 0);
+        }));
+    }
+    @Test public void theFirstOneDeleted() throws Exception {
+        on("delete", new String[]{RED, BLUE, GREY}, () -> inFront(RED, BLUE, () -> invoke(a, "deleteSelectedSegment", new Class<?>[0])));
+    }
+    @Test public void aVideoLeftInItsPlace() throws Exception {
+        on("delete-video", new String[]{RED, GREY, BLUE}, () -> inFront(RED, GREY, () -> invoke(a, "deleteSelectedSegment", new Class<?>[0])));
+    }
+    @Test public void anotherDraggedThere() throws Exception {
+        on("reorder", new String[]{RED, GREY, BLUE}, () -> inFront(RED, BLUE,
+                () -> ((EditorTimelineView.OnSegmentActionListener) field(t, "listener")).onSegmentReordered(2, 0)));
+    }
+
+    /** The same clip picked again, and a cut: the first half is the clip that is shown already. */
+    @Test public void theSameOneAgain() throws Exception {
+        on("again", new String[]{GREY, BLUE}, () -> {
+            for (long at : new long[]{1200, 2100}) {
+                seek(at);
+                onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
+                Thread.sleep(700);
+                stays("picked again at " + at, at, GREY);
+            }
+            seek(1500);
+            onMain(() -> invoke(a, "splitAtPlayhead", new Class<?>[0]));
+            Thread.sleep(1500);
+            check("it is cut", timeline(a).getClipCount() == 3, timeline(a).getClipCount() + " clips");
+            stays("cut", 1500, GREY);
+            undo("performUndo");
+            check("Undo joins it", timeline(a).getClipCount() == 2, timeline(a).getClipCount() + " clips");
+            stays("joined again", 1500, GREY);
+            onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
+            Thread.sleep(700);
+            stays("picked after Undo", 1500, GREY);
+        });
+    }
+
+    // ── what is asked of each ────────────────────────────────────────────────
+
+    private void inFront(String before, String after, Runnable edit) throws Exception {
+        seek(HEAD);
+        onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
+        Thread.sleep(700);
+        stays("before", HEAD, before);
+        onMain(edit);
+        Thread.sleep(2500);
+        stays("at once", HEAD, after);
+        shot("at-once");
+        Thread.sleep(9000);           // a card's own film is made meanwhile
+        stays("a while later", HEAD, after);
+        undo("performUndo");
+        stays("Undo", HEAD, before);
+        undo("performRedo");
+        stays("Redo", HEAD, after);
+        shot("redone");
+        onMain(() -> invoke(a, "selectSegment", new Class<?>[]{int.class}, 0));
+        Thread.sleep(900);
+        stays("picked again", HEAD, after);
+    }
+
+    private void undo(String which) throws Exception {
+        onMain(() -> invoke(a, which, new Class<?>[0]));
+        Thread.sleep(2500);
+    }
+
+    private void stays(String when, long head, String colour) throws Exception {
+        long[] at = {0};
+        onMain(() -> at[0] = t.getPlayheadPositionMs());
+        check(when + ": the playhead stays", Math.abs(at[0] - head) <= 40, at[0] + " ms, not " + head);
+        String seen = seen();
+        check(when + ": the preview is " + colour, seen.startsWith(colour), seen);
+    }
+
+    /** The colour around the middle of the preview, as it is on the screen. */
+    private String seen() throws Exception {
+        int[] m = new int[2];
+        onMain(() -> {
+            View v = (View) field(a, "playerView");
+            v.getLocationOnScreen(m);
+            m[0] += v.getWidth() / 2;
+            m[1] += v.getHeight() / 2;
+        });
+        Bitmap b = MotionEmu.ins().getUiAutomation().takeScreenshot();
+        if (b == null) return "no picture";
+        Bitmap soft = b.copy(Bitmap.Config.ARGB_8888, false);
+        long r = 0, g = 0, bl = 0, n = 0;
+        for (int y = -60; y <= 60; y += 4) for (int x = -60; x <= 60; x += 4) {
+            int c = soft.getPixel(Math.max(0, Math.min(soft.getWidth() - 1, m[0] + x)), Math.max(0, Math.min(soft.getHeight() - 1, m[1] + y)));
+            r += Color.red(c); g += Color.green(c); bl += Color.blue(c); n++;
+        }
+        int R = (int) (r / n), G = (int) (g / n), B = (int) (bl / n);
+        int most = Math.max(R, Math.max(G, B)), least = Math.min(R, Math.min(G, B));
+        String c = most < 24 ? "black" : most - least < 45 ? GREY : most == R ? RED : most == G ? GREEN : BLUE;
+        return c + " (" + R + " " + G + " " + B + ")";
+    }
+
+    // ── the pieces ───────────────────────────────────────────────────────────
+
+    private void on(String called, String[] film, Walk walk) throws Exception {
+        name = called;
+        p = new FaditorProject("TEST-front-" + called);
+        Timeline tl = p.getTimeline();
+        for (String c : film) tl.addClip(clip(c));
+        if (film.length > 2) tl.addTransition(new Transition(Transition.Type.CROSS_DISSOLVE, 400, 1));   // the player that takes one clip at a time
+        if (called.equals("layer-in")) {
+            Clip over = clip(GREY);
+            over.setLayerId(tl.createLayerTrack(TrackKind.LAYER, "Layer"));
+            over.setOverlayStartMs(3500);
+            tl.addOverlayClip(over);
+        }
+        try (ActivityScenario<FaditorEditorActivity> sc = open(p)) {
+            a = activity(sc);
+            t = (EditorTimelineView) field(a, "editorTimeline");
+            Thread.sleep(6000);
+            walk.go();
+        }
+        MotionEmu.log("INFO  " + name + ": " + wrong.size() + " wrong");
+        assertTrue(name + ": " + wrong, wrong.isEmpty());
+    }
+
+    private static Clip clip(String colour) throws Exception {
+        File dir = MotionEmu.ins().getTargetContext().getCacheDir();
+        if (colour.equals(GREY)) {
+            File shot = new File(dir, "TEST_front.mp4");
+            if (!shot.isFile()) MotionFootageTransitionTest.film(shot, 640, 360, 90, true);
+            Clip c = new Clip(Uri.fromFile(shot), 3000);
+            c.setOutPointMs(3000);
+            return c;
+        }
+        Clip c = new Clip(still(colour), 3_600_000);
+        c.setImageClip(true);
+        c.setOutPointMs(3000);
+        return c;
+    }
+
+    private static Uri still(String colour) throws Exception {
+        File f = new File(MotionEmu.ins().getTargetContext().getCacheDir(), "TEST_front_" + colour + ".png");
+        Bitmap b = Bitmap.createBitmap(640, 360, Bitmap.Config.ARGB_8888);
+        b.eraseColor(colour.equals(RED) ? 0xFFC81E1E : 0xFF1E1EC8);
+        try (FileOutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        return Uri.fromFile(f);
+    }
+
+    private void picture() {
+        try {
+            invoke(a, "insertStillClipAfterSelected", new Class<?>[]{Uri.class, String.class, long.class, String.class, String.class},
+                    still(BLUE), "blue", 2000L, "insert", "Add blue");
+        } catch (Exception e) { throw new AssertionError(e); }
+    }
+
+    private void card() {
+        String html = "<!doctype html><!-- faditor-slide-contract v1 --><html><head><meta charset=\"utf-8\"><style>html,body{margin:0;background:#1ec81e;color:#fff}"
+                + "#stage{width:1920px;height:1080px;position:relative;overflow:hidden;background:#1ec81e}#label{font-size:60px}</style></head><body><div id=\"stage\">"
+                + "<div id=\"label\">HELLO</div></div><script src=\"gsap.min.js\"></script><script src=\"faditor_runtime.js\"></script><script>"
+                + "const tl = gsap.timeline({ paused: true });tl.to('#label', { x: 40, duration: 1 });Faditor.register(tl, 1000);</script></body></html>";
+        invoke(a, "importSlideHtml", new Class<?>[]{String.class, String.class, boolean.class}, html, "test", false);
+    }
+
+    private void seek(long ms) throws Exception {
+        onMain(() -> invoke(a, "seekMarkerPosition", new Class<?>[]{long.class}, ms));
+        Thread.sleep(900);
+    }
+
+    private void check(String what, boolean ok, String got) {
+        MotionEmu.log((ok ? "PASS  " : "FAIL  ") + name + ": " + what + (ok ? "" : " [" + got + "]"));
+        if (!ok) { wrong.add(what + " [" + got + "]"); shot("wrong-" + wrong.size()); }
+    }
+
+    private void shot(String called) {
+        try {
+            Bitmap b = MotionEmu.ins().getUiAutomation().takeScreenshot();
+            if (b != null) MotionEmu.save(b, new File(MotionEmu.dir(p.getName()), called + ".png"));
+        } catch (Exception e) { MotionEmu.log("INFO  no picture: " + e); }
+    }
+}

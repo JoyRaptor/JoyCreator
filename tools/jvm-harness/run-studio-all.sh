@@ -78,6 +78,7 @@ STUDIO_SUITES="$STUDIO_SUITES taketimes" # AUD-rec: a take's clock and its pause
 STUDIO_SUITES="$STUDIO_SUITES joinlist" # AUD-late: the parts of a long film are joined in their places (own line)
 STUDIO_SUITES="$STUDIO_SUITES livelanes" # AUD-live: the preview lanes, one mixed sound, stay with the film on a made-up phone (own line)
 STUDIO_SUITES="$STUDIO_SUITES soundlayer" # GEN-1: adjustment layers for sound; key marks (own line)
+STUDIO_SUITES="$STUDIO_SUITES oldreports" # usage reports an older version left on the phone are cleared once (own line)
 STUDIO_SUITES="$STUDIO_SUITES tonecard" # GEN-1: the Tone card: pitch, keys to the sample, cover, card order (own line)
 STUDIO_SUITES="$STUDIO_SUITES stretchcard" # W1-P014 E1: Quiet, Bleep and Clean on only a stretch (own line)
 STUDIO_SUITES="$STUDIO_SUITES voiceturns" # W1-P014 F3: two voices, the quiet one brought up, names that stay on their words (own line)

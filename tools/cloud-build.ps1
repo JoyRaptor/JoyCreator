@@ -108,10 +108,18 @@ $script:api = $null
 function Api([string] $method, [string] $path, $body = $null) {
     # 12-23: a line that drops for a minute ended the wait while the run went on: a read is asked again for up to ten minutes.
     # (A dispatch is not: it may have arrived, and would start a second run.)
-    if ($method -ne "GET") { return (Api-Once $method $path $body) }
     for ($n = 1; ; $n++) {
-        try { return (Api-Once $method $path) }
+        try { return (Api-Once $method $path $body) }
         catch {
+            # 12-25: all sessions share one allowance an hour. When it is used up nothing was done, a dispatch neither: go on when it is back.
+            if ("$_" -match "rate limit exceeded") {
+                $s = [Math]::Max(60, [Math]::Min(3700, $script:rateReset - [DateTimeOffset]::UtcNow.ToUnixTimeSeconds())) + (Get-Random -Maximum 120)
+                Write-Host "$(Get-Date -Format 'HH:mm:ss') this hour's questions to GitHub are used up, asking again in $([Math]::Ceiling($s / 60)) minutes"
+                Start-Sleep -Seconds $s
+                $n = 0
+                continue
+            }
+            if ($method -ne "GET") { throw }
             if ("$_" -match "GitHub answered 4" -or $n -ge 20) { throw }
             if ($n -eq 1) { Write-Host "no answer from GitHub, asking again" }
             Start-Sleep -Seconds 30
@@ -129,6 +137,8 @@ function Api-Once([string] $method, [string] $path, $body = $null) {
     if ([int]$res.StatusCode -ge 300 -and [int]$res.StatusCode -lt 400) { return $res }   # caller follows it
     $text = $res.Content.ReadAsStringAsync().GetAwaiter().GetResult()
     if (-not $res.IsSuccessStatusCode) {
+        $back = $null
+        if ($res.Headers.TryGetValues("X-RateLimit-Reset", [ref] $back)) { $script:rateReset = [long](@($back)[0]) } else { $script:rateReset = 0 }
         $short = if ($text.Length -gt 300) { $text.Substring(0, 300) } else { $text }
         throw "GitHub answered $([int]$res.StatusCode) to $method $path : $short"
     }
@@ -257,7 +267,7 @@ function Wait-Build([string] $id) {
             }
             return $true
         }
-        Start-Sleep -Seconds 30
+        Start-Sleep -Seconds $(if ($r.status -eq "queued") { 90 } else { 45 })
     }
 }
 

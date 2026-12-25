@@ -104,6 +104,8 @@ final class TextLabMoreActions {
             return s.go();
         } catch (ActionError e) {
             throw e;
+        } catch (cc.joycreator.textlab.TextLabRoom.Refused e) {
+            throw new ActionError(e.getMessage());
         } catch (Exception e) {
             com.fadcam.FLog.w("TextLabMore", "not done", e);
             throw new ActionError(PlainTrouble.why(e, "TitleScreen couldn't do that."));

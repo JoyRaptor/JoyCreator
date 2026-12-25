@@ -129,7 +129,7 @@ final class LibraryActions {
             try {
                 com.fadcam.joyfolder.JoyFolder jf = JoyFolderHome.open(app);
                 String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, null, toDir);
-                if (to != null) now = followed(jf, it, to);
+                if (to != null) now = followed(jf, it.key, to);
             } catch (Exception e) {
                 FLog.w("LibraryActions", "move failed: " + it.folderPath, e);
             }
@@ -153,7 +153,7 @@ final class LibraryActions {
             try {
                 com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
                 String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, name, null);
-                if (to != null) now = followed(jf, it, to);
+                if (to != null) now = followed(jf, it.key, to);
             } catch (Exception e) {
                 FLog.w("LibraryActions", "rename failed: " + it.folderPath, e);
             }
@@ -260,6 +260,7 @@ final class LibraryActions {
                             String r = following(app, jf, at, () -> jf.renameBack(at, name));   // letter for letter, however odd it was
                             back = r != null ? r : back;
                         }
+                        if (back != null) followed(jf, "folder:" + now, back);   // else the Library shows it in both places
                         FLog.i("LibraryActions", "undo: " + now + " back to " + back);
                     }
                 } catch (Exception e) {
@@ -276,11 +277,11 @@ final class LibraryActions {
 
     /** The card a renamed or moved file has now; the shelf swaps it in so the list shows it at once. Folder thread. */
     @Nullable
-    private static LibraryItem followed(@NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull LibraryItem was,
+    private static LibraryItem followed(@NonNull com.fadcam.joyfolder.JoyFolder jf, @NonNull String oldKey,
                                         @NonNull String to) {
         LibraryItem now = FolderReader.placedItem(jf, to);
-        FLog.i("LibraryActions", "file now at " + to + " (was " + was.folderPath + ")");
-        LibraryShelf.get().replaced(was.key, now, System.currentTimeMillis());
+        FLog.i("LibraryActions", "file now at " + to + " (was " + oldKey + ")");
+        LibraryShelf.get().replaced(oldKey, now, System.currentTimeMillis());
         return now;
     }
 
@@ -575,7 +576,7 @@ final class LibraryActions {
                     String name = LibraryMoves.cleanName(newName);
                     com.fadcam.joyfolder.JoyFolder jf = name == null ? null : JoyFolderHome.open(app);
                     String to = jf == null ? null : renameFollowing(app, jf, it.folderPath, name, null);
-                    if (to != null) { followed(jf, it, to); undo = backTo(it.folderPath, to); as = saidRenamed(app, name, to); }
+                    if (to != null) { followed(jf, it.key, to); undo = backTo(it.folderPath, to); as = saidRenamed(app, name, to); }
                     ok = to != null;
                 } else {
                     ok = cc.joycreator.joybrush.android.library.DrawingLibrary.rename(app, it.drawingFile, newName);

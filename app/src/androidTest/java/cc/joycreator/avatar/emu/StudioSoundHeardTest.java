@@ -11,16 +11,25 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
 
 import androidx.media3.common.audio.BaseAudioProcessor;
+import androidx.media3.transformer.Composition;
+import androidx.media3.transformer.EditedMediaItem;
+import androidx.media3.transformer.EditedMediaItemSequence;
+import androidx.media3.transformer.ExportException;
 import androidx.media3.transformer.ExportResult;
+import androidx.media3.transformer.Transformer;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.ui.faditor.FaditorEditorActivity;
+import com.fadcam.ui.faditor.audio.fx.AudioFxCard;
+import com.fadcam.ui.faditor.audio.live.LaneMixer;
 import com.fadcam.ui.faditor.audio.live.LiveLanesSetting;
 import com.fadcam.ui.faditor.compositor.AudioClipPreviewPlayer;
+import com.fadcam.ui.faditor.compositor.MasterPlaybackEngine;
 import com.fadcam.ui.faditor.compositor.PreviewStreamClock;
 import com.fadcam.ui.faditor.export.ExportManager;
 import com.fadcam.ui.faditor.model.AudioClip;
@@ -51,7 +60,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Studio's sound, heard. A cross-fade pill between two lanes with a tone each: how loud each tone is, second by second, in
- * what the editor's lanes play and in the exported film. Then Align by clap and Find beats by their own buttons, their one
+ * what the editor's lanes play (a player each, and all in one mix) and in the exported film. An effect whose keys are set on a
+ * film clip that starts late, heard at the moments they were set. Then Align by clap and Find beats by their own buttons, their one
  * Undo each, and the beats still there when the project is opened again. TEST projects and sounds made here only.
  */
 @RunWith(AndroidJUnit4.class)
@@ -75,9 +85,12 @@ public class StudioSoundHeardTest extends EdgeChecks {
             step("a cross-fade", this::crossfade);
             step("align by clap", this::align);
             step("beat marks", this::beats);
+            step("effect keys on a clip that starts late", this::keys);
         } finally {
             LiveLanesSetting.setMode(app, was);
             AudioClipPreviewPlayer.debugTail = null;
+            LaneMixer.debugTap = null;
+            MasterPlaybackEngine.debugTail = null;
             for (String id : made) st.delete(id);
             for (File f : files) f.delete();
         }
@@ -124,6 +137,171 @@ public class StudioSoundHeardTest extends EdgeChecks {
             check(near(pl, wantLow[i]) && near(ph, wantHigh[i]), String.format(Locale.US, "preview at %.1f s: above %.2f, below %.2f (wanted %.2f, %.2f)", at[i], pl, ph, wantLow[i], wantHigh[i]));
         }
         ui(() -> { a.finish(); return null; });
+
+        // the same film with all sounds in one mix, as a project with many sounds plays
+        LiveLanesSetting.setMode(app, "on");
+        double[] mix = new double[LaneMixer.RATE * 9];
+        boolean[] there = new boolean[mix.length];
+        LaneMixer.debugTap = (from, stereo, frames) -> {
+            for (int i = 0; i < frames; i++) if (from + i >= 0 && from + i < mix.length) {
+                mix[(int) from + i] = stereo[i * 2];
+                there[(int) from + i] = true;
+            }
+        };
+        FaditorEditorActivity b = editor(id);
+        ui(() -> b.findViewById(R.id.btn_play_pause).performClick());
+        until(60_000, () -> there[LaneMixer.RATE * 7]);
+        ui(() -> b.findViewById(R.id.btn_play_pause).performClick());
+        LaneMixer.debugTap = null;
+        for (int i = 0; i < at.length; i++) {
+            double l = tone(mix, LaneMixer.RATE, at[i], LOW) / 0.4, h = tone(mix, LaneMixer.RATE, at[i], HIGH) / 0.4;
+            check(near(l, wantLow[i]) && near(h, wantHigh[i]), String.format(Locale.US, "one mix at %.1f s: above %.2f, below %.2f (wanted %.2f, %.2f)", at[i], l, h, wantLow[i], wantHigh[i]));
+        }
+        ui(() -> { b.finish(); return null; });
+        LiveLanesSetting.setMode(app, "auto");
+    }
+
+    // ---- the keys ----------------------------------------------------------------------------------
+
+    /**
+     * A clip with a tone of its own starts at 4 s; a Tone card on it gets "level" 0 with the playhead at 5 s and 1 at 7 s, on the
+     * clock the editor's own Effects tab gives. Both ways it has to be heard rising between 5 and 7 s of the film.
+     */
+    private void keys() throws Exception {
+        File film = film(6, s -> s < 0.5 ? 0 : 0.3 * Math.sin(2 * Math.PI * LOW * s));
+        FaditorProject p = project("keys", 4);
+        Clip late = new Clip(Uri.fromFile(film), 6000);
+        p.getTimeline().addClip(late);
+        String id = keep(p);
+        List<Loop> loops = new java.util.concurrent.CopyOnWriteArrayList<>();
+        MasterPlaybackEngine.debugTail = () -> {
+            Loop l = new Loop();
+            loops.add(l);
+            return l;
+        };
+        FaditorEditorActivity a = editor(id);
+        Timeline t = timeline(a);
+        Clip clip = t.getClip(1);
+        check(t.getClipStartMs(1) == 4000, "the clip starts late: " + t.getClipStartMs(1));
+        long[] keys = new long[2];
+        for (int i = 0; i < 2; i++) {
+            final int n = i;
+            ui(() -> { call(get(a, "editorTimeline"), "seekToTimelineMs", 5000L + 2000 * n); return null; });
+            Emu.sleep(1500);
+            keys[n] = ui(() -> {
+                Class<?> c = Class.forName(FaditorEditorActivity.class.getName() + "$ClipSound");
+                java.lang.reflect.Constructor<?> make = c.getDeclaredConstructors()[0];
+                make.setAccessible(true);
+                Object host = get(make.newInstance(a, clip), "host");
+                Class<?> tab = Class.forName("com.fadcam.ui.faditor.tools.sound.SoundEffectsTab");
+                Object clock = null;
+                for (java.lang.reflect.Method m : tab.getDeclaredMethods()) if (m.getName().equals("clock")) {
+                    m.setAccessible(true);
+                    clock = m.invoke(null, clip, host, new ArrayList<Runnable>());
+                }
+                long now = (Long) call(clock, "now");
+                AudioFxCard card = n == 0 ? clip.getOrCreateAudioFx().add("tone") : clip.getOrCreateAudioFx().get(0);
+                card.set("hz", (float) HIGH);
+                if (n == 0) card.addKey(now);   // the diamond
+                card.setAt("level", n, now);
+                call(host, "refreshCards");
+                call(host, "onChanged");
+                return now;
+            });
+        }
+        check(Math.abs(keys[0] - 1000) <= 60 && Math.abs(keys[1] - 3000) <= 60, "keys set at 5 and 7 s of the film are 1 and 3 s into the clip: " + keys[0] + ", " + keys[1]);
+        ui(() -> call(a, "saveProjectNow"));
+        check(until(30_000, () -> {
+            com.fadcam.ui.faditor.audio.fx.AudioFxStack s = st.load(id).getTimeline().getClip(1).getAudioFx();
+            return s != null && s.size() == 1 && s.get(0).keyTimes().size() == 2;
+        }), "and saved");
+        shot("keys");
+        ui(() -> { call(get(a, "editorTimeline"), "seekToTimelineMs", 0L); return null; });
+        Emu.sleep(2500);
+        ui(() -> a.findViewById(R.id.btn_play_pause).performClick());
+        until(60_000, () -> loops.stream().anyMatch(l -> l.seconds() > 5));
+        ui(() -> a.findViewById(R.id.btn_play_pause).performClick());
+        MasterPlaybackEngine.debugTail = null;
+        Loop played = null;
+        for (Loop l : loops) if (played == null || l.seconds() > played.seconds()) played = l;
+        ui(() -> { a.finish(); return null; });
+
+        double[][] f = listen(export(st.load(id)));
+        rises("film", f[0], (int) f[1][0]);
+        if (played == null || played.seconds() < 5) check(false, "the clip plays in the preview: " + (played == null ? "no sound" : played.seconds() + " s"));
+        else rises("preview", played.best(), played.rate);
+    }
+
+    /** The clip's own tone begins half a second into it, at 4.5 s of the film: every time is measured from there. */
+    private void rises(String where, double[] x, int rate) {
+        int from = -1;
+        for (int i = 0; i < x.length && from < 0; i++) if (Math.abs(x[i]) > 0.05) from = i;
+        if (from < 0) { check(false, where + ": the clip is not heard"); return; }
+        double begin = from / (double) rate - 4.5, full = tone(x, rate, begin + 8, HIGH);
+        check(full > 0.05, String.format(Locale.US, "%s: the effect is heard after its last key (%.3f)", where, full));
+        double[] at = {4.8, 5.5, 6, 6.5, 7.5}, want = {0, 0.25, 0.5, 0.75, 1};
+        for (int i = 0; i < at.length; i++) {
+            double got = tone(x, rate, begin + at[i], HIGH) / full;
+            check(near(got, want[i]), String.format(Locale.US, "%s at %.1f s: the effect is at %.2f (wanted %.2f)", where, at[i], got, want[i]));
+        }
+    }
+
+    /** What the film's own player put out, from its last new start on; the longest stretch counts. */
+    private static final class Loop extends BaseAudioProcessor {
+        private ByteArrayOutputStream pcm = new ByteArrayOutputStream(), best = pcm;
+        private volatile int rate, channels = 1;
+
+        @Override protected AudioFormat onConfigure(AudioFormat in) {
+            if (in.encoding != C.ENCODING_PCM_16BIT) return AudioFormat.NOT_SET;
+            rate = in.sampleRate;
+            channels = in.channelCount;
+            return in;
+        }
+
+        @Override public void queueInput(ByteBuffer in) {
+            int n = in.remaining();
+            if (n == 0) return;
+            byte[] x = new byte[n];
+            in.get(x);
+            replaceOutputBuffer(n).put(x).flip();
+            synchronized (this) {
+                pcm.write(x, 0, n);
+                if (pcm.size() > best.size()) best = pcm;
+            }
+        }
+
+        @Override protected void onFlush() { synchronized (this) { pcm = new ByteArrayOutputStream(); } }
+
+        synchronized double seconds() { return rate == 0 ? 0 : best.size() / 2.0 / channels / rate; }
+
+        synchronized double[] best() {
+            ByteBuffer b = ByteBuffer.wrap(best.toByteArray()).order(ByteOrder.nativeOrder());
+            double[] x = new double[best.size() / 2 / channels];
+            for (int i = 0; i < x.length; i++) x[i] = b.getShort(i * 2 * channels) / 32768.0;
+            return x;
+        }
+    }
+
+    /** A real film file: one colour, and this sound. */
+    private File film(int seconds, Wave w) throws Exception {
+        File wav = wave("film", seconds, w), to = new File(app.getFilesDir(), "TEST-heard-film.mp4");
+        files.add(to);
+        to.delete();
+        EditedMediaItem picture = new EditedMediaItem.Builder(new MediaItem.Builder().setUri(SolidColourFile.ensure(app, 0xFFDF6F2F, 0f))
+                .setImageDurationMs(seconds * 1000L).build()).setFrameRate(30).setDurationUs(seconds * 1_000_000L).build();
+        EditedMediaItem sound = new EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(wav))).build();
+        CountDownLatch done = new CountDownLatch(1);
+        Exception[] bad = new Exception[1];
+        ui(() -> {
+            new Transformer.Builder(app).addListener(new Transformer.Listener() {
+                @Override public void onCompleted(@NonNull Composition c, @NonNull ExportResult r) { done.countDown(); }
+                @Override public void onError(@NonNull Composition c, @NonNull ExportResult r, @NonNull ExportException e) { bad[0] = e; done.countDown(); }
+            }).build().start(new Composition.Builder(new EditedMediaItemSequence.Builder(picture).build(), new EditedMediaItemSequence.Builder(sound).build()).build(), to.getAbsolutePath());
+            return null;
+        });
+        if (!done.await(180, TimeUnit.SECONDS)) throw new Exception("the test's film was never finished");
+        if (bad[0] != null) throw bad[0];
+        return to;
     }
 
     private static boolean near(double got, double want) { return Math.abs(got - want) < 0.07; }
@@ -286,7 +464,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
         return p.getId();
     }
 
-    private AudioClip sound(FaditorProject p, String name, int seconds, long at, String lane, Wave w) throws Exception {
+    private File wave(String name, int seconds, Wave w) throws Exception {
         File f = new File(app.getFilesDir(), "TEST-heard-" + name + ".wav");
         files.add(f);
         int n = seconds * RATE;
@@ -295,7 +473,11 @@ public class StudioSoundHeardTest extends EdgeChecks {
                 .putInt(RATE).putInt(RATE * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
         for (int i = 0; i < n; i++) o.putShort((short) (Math.max(-1, Math.min(1, w.at(i / (double) RATE))) * 32000));
         try (FileOutputStream d = new FileOutputStream(f)) { d.write(o.array()); }
-        AudioClip c = new AudioClip(Uri.fromFile(f), seconds * 1000L);
+        return f;
+    }
+
+    private AudioClip sound(FaditorProject p, String name, int seconds, long at, String lane, Wave w) throws Exception {
+        AudioClip c = new AudioClip(Uri.fromFile(wave(name, seconds, w)), seconds * 1000L);
         c.setLabel("TEST " + name);
         c.setOffsetMs(at);
         c.setLayerId(lane);

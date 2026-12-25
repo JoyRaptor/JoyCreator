@@ -196,4 +196,49 @@ public class ScanPageTest {
         pick(code("TEST at night", BarcodeFormat.QR_CODE, 500, 500, Color.WHITE, Color.BLACK));
         until("its words", 8000, () -> "TEST at night".equals(said("qr_result_text")));
     }
+
+    @Test public void b4_aWiFiCode() throws Exception {
+        pick(code("WIFI:T:WPA;S:Studio Net;P:joyjoy123;;", BarcodeFormat.QR_CODE, 500, 500, Color.BLACK, Color.WHITE));
+        until("the network's name", 8000, () -> "Studio Net".equals(said("qr_result_big")));
+        sleep(900);
+        rig.shot("scan_wifi");
+        tap(part("qr_btn_password"));
+        sleep(500);
+        assertEquals("joyjoy123", main(() -> String.valueOf(rig.app.getSystemService(ClipboardManager.class).getPrimaryClip().getItemAt(0).getText())));
+        assertTrue("a button to join it", shown(part("qr_btn_open")));
+    }
+
+    @Test public void b5_aPhoneNumberCanBeCalled() throws Exception {
+        pick(code("tel:+15550100", BarcodeFormat.QR_CODE, 500, 500, Color.BLACK, Color.WHITE));
+        until("the number", 8000, () -> "tel:+15550100".equals(said("qr_result_text")));
+        sleep(900);
+        rig.shot("scan_phone");
+        IntentFilter f = new IntentFilter(Intent.ACTION_DIAL);
+        f.addDataScheme("tel");
+        Instrumentation.ActivityMonitor dial = ins().addMonitor(f, new Instrumentation.ActivityResult(Activity.RESULT_OK, null), true);
+        tap(part("qr_btn_open"));
+        until("the phone's own dial page", 5000, () -> dial.getHits() > 0);
+        ins().removeMonitor(dial);
+    }
+
+    @Test public void b6_theScreenStaysOn() {
+        assertTrue((open.getWindow().getAttributes().flags & android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0
+                || main(() -> part("qr_preview").getKeepScreenOn()));
+    }
+
+    /** "No" to the camera: a picture can still be read, and a tap on the words asks again. */
+    @Test public void b7_withoutTheCamera() throws Exception {
+        main(() -> { open.finish(); return null; });
+        QRScannerActivity.refuses = true;
+        try {
+            open = ins().startActivitySync(new Intent(rig.app, QRScannerActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            sleep(2500);
+            assertFalse("it stays open", open.isFinishing());
+            rig.shot("scan_refused");
+            pick(code("TEST no camera", BarcodeFormat.QR_CODE, 500, 500, Color.BLACK, Color.WHITE));
+            until("its words", 8000, () -> "TEST no camera".equals(said("qr_result_text")));
+        } finally {
+            QRScannerActivity.refuses = false;
+        }
+    }
 }

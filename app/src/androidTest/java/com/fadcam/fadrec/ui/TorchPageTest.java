@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.fadcam.Constants;
 import com.fadcam.R;
 import com.fadcam.TorchToggleActivity;
+import com.fadcam.services.RecordingService;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.livepage.LockPageFragment;
 import com.fadcam.ui.miniapps.TorchToolFragment;
@@ -46,12 +47,13 @@ import cc.joycreator.torch.TorchBeat;
 public class TorchPageTest extends CameraRoomCase {
 
     private volatile boolean burns, refuses;
-    private final AtomicInteger flashes = new AtomicInteger();
+    private final AtomicInteger flashes = new AtomicInteger(), outs = new AtomicInteger();
 
     @Before public void lamp() {
         Lamp.pretend = on -> {
             if (on && refuses) return false;
             if (on && !burns) flashes.incrementAndGet();
+            if (!on) outs.incrementAndGet();
             burns = on;
             return true;
         };
@@ -185,6 +187,65 @@ public class TorchPageTest extends CameraRoomCase {
         sleep(1500);
         rig.app.startActivity(i);
         until("it is out", 6000, () -> !burns);
+    }
+
+    /** Android ended the app in a take: "a recording is on" stays saved, and the recorder that has nothing to do is no recorder to ask. */
+    @Test public void t9_anEndedAppDoesNotLockIt() {
+        page();
+        rig.app.startService(new Intent(rig.app, RecordingService.class));
+        prefs.setRecordingInProgress(true);
+        sleep(1000);
+        tap(byId(R.id.torch_page_look));
+        until("it burns", 5000, () -> burns);
+        prefs.setRecordingInProgress(false);
+    }
+
+    /** With the screen off the phone sleeps: nothing would blink, and nothing would put the lamp out. */
+    @Test public void ta_itBlinksWithTheScreenOff() {
+        page();
+        light();
+        assertFalse("a steady lamp needs nobody awake", awake_());
+        chip(rig.app.getString(R.string.torch_pattern_strobe));
+        until("the phone is kept awake", 3000, TorchPageTest::awake_);
+        chip(rig.app.getString(R.string.torch_pattern_steady));
+        until("and let go", 3000, () -> !awake_());
+        Lamp.of(rig.app).offAfter(60_000);
+        until("a time to go out needs it too", 3000, TorchPageTest::awake_);
+        tap(byId(R.id.torch_page_look));
+        until("out: let go", 3000, () -> !awake_());
+    }
+
+    private static boolean awake_() { return HoverRig.shell("dumpsys power").contains("JoyCreator:torch"); }
+
+    /** Android's own switch lit it: the page shows it, and its button puts it out. */
+    @Test public void tb_litBySomebodyElse() {
+        page();
+        View look = byId(R.id.torch_page_look);
+        Lamp.of(rig.app).heard("0", true);
+        until("the page shows it", 3000, () -> main(look::isSelected));
+        int before = outs.get();
+        tap(look);
+        until("the button puts it out", 3000, () -> outs.get() > before);
+        assertEquals("and does not light it", 0, flashes.get());
+        Lamp.of(rig.app).heard("0", false);
+        until("the page shows that", 3000, () -> !main(look::isSelected));
+    }
+
+    @Test public void tc_theNotificationCountsDown() {
+        page();
+        light();
+        until("a notification", 4000, this::noted);
+        assertFalse(countsDown());
+        Lamp.of(rig.app).offAfter(60_000);
+        until("it counts down", 4000, this::countsDown);
+        Lamp.of(rig.app).offAfter(0);
+        until("and stops", 4000, () -> noted() && !countsDown());
+    }
+
+    private boolean countsDown() {
+        for (StatusBarNotification n : rig.app.getSystemService(NotificationManager.class).getActiveNotifications())
+            if (n.getNotification().extras.getBoolean("android.chronometerCountDown")) return true;
+        return false;
     }
 
     /** One of our best pages, to look at beside it. */

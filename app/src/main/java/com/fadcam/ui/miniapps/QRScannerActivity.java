@@ -25,6 +25,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.annotation.WorkerThread;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.Camera;
@@ -69,6 +70,9 @@ public class QRScannerActivity extends AppCompatActivity {
     /** A picture is read no larger than this: small codes stay sharp, and any phone has the memory. */
     private static final int MOST_DOTS = 3000;
 
+    /** Answers "no" for the person: a test cannot take a permission away without ending the app. */
+    @VisibleForTesting public static volatile boolean refuses;
+
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     /** False from the moment a code is found until "Scan again". */
     private final AtomicBoolean looking = new AtomicBoolean(true);
@@ -82,14 +86,7 @@ public class QRScannerActivity extends AppCompatActivity {
     @Override protected void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
         gallery = registerForActivityResult(new ActivityResultContracts.GetContent(), this::picked);
-        permission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), yes -> {
-            if (yes) {
-                start();
-                return;
-            }
-            JoyToast.warn(this, R.string.qr_scanner_camera_permission_required, JoyToast.LENGTH_SHORT).show();
-            finish();
-        });
+        permission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::answered);
         setContentView(R.layout.activity_scan);
         frame = findViewById(R.id.qr_frame);
         tools = findViewById(R.id.qr_tools);
@@ -102,8 +99,18 @@ public class QRScannerActivity extends AppCompatActivity {
         button(R.id.qr_close, R.string.button_close, this::finish);
         edges();
         frame.look(true);
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) start();
+        if (refuses) answered(false);
+        else if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) start();
         else if (state == null) permission.launch(Manifest.permission.CAMERA);
+    }
+
+    private void answered(boolean yes) {
+        if (yes) {
+            start();
+            return;
+        }
+        JoyToast.warn(this, R.string.qr_scanner_camera_permission_required, JoyToast.LENGTH_SHORT).show();
+        finish();
     }
 
     private TextView button(int id, int label, Runnable what) {

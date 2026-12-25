@@ -89,6 +89,7 @@ public final class FilmsSpaceActivity extends AppCompatActivity implements Overl
         setContentView(root, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         look = new SpaceLook(this);
         page.stage.addView(look);
+        page.straightOnPrint();
         choices();
         getSupportFragmentManager().addOnBackStackChangedListener(() -> {
             if (getSupportFragmentManager().getBackStackEntryCount() == 0) measure();       // something may be back from the Trash

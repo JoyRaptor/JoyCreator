@@ -34,7 +34,7 @@ import cc.joycreator.textlab.TextLabHands;
  * finger on the button that names it in his chat, and everything must be as before. No AI is asked.
  */
 @RunWith(AndroidJUnit4.class)
-@FixMethodOrder(MethodSorters.NAME_DESCENDING)     // the light room first: an emulator that chokes on MusicScape has done the other one
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)     // the light room first: an emulator that chokes on MusicScape has done the other one
 public class JoybotTitleMusicTest extends JoybotRoomChecks {
     private final Set<String> before = new HashSet<>();
     private ProjectStorage storage;
@@ -89,7 +89,7 @@ public class JoybotTitleMusicTest extends JoybotRoomChecks {
     private static String look() throws Exception { return String.valueOf(TextLabHands.onScreen()[0]); }
 
     @Test
-    public void titleScreen() throws Exception {
+    public void aTitleScreen() throws Exception {
         start("joybot-title");
         try (OnScreen<TextLabActivity> room = OnScreen.open(TextLabActivity.class, new Intent(app, TextLabActivity.class))) {
             Emu.sleep(6000);
@@ -150,14 +150,8 @@ public class JoybotTitleMusicTest extends JoybotRoomChecks {
     }
 
     @Test
-    public void musicScape() throws Exception {
+    public void bMusicScape() throws Exception {
         start("joybot-music");
-        boolean emulator = android.os.Build.HARDWARE.contains("ranchu") || android.os.Build.HARDWARE.contains("goldfish");
-        if (emulator) {                                          // it draws without a graphics chip: a quarter of the dots, or the room starves the chat
-            Emu.shell("wm size 540x1140");
-            Emu.shell("wm density 220");
-            Emu.sleep(3000);
-        }
         try (OnScreen<VisLabActivity> room = OnScreen.open(VisLabActivity.class, new Intent(app, VisLabActivity.class).putExtra("vislab_still", true))) {
             Emu.sleep(6000);
             step("what plays", () -> {

@@ -10,7 +10,7 @@ new copy beside the original. Owner 12-17: "Let's get all the lowest hanging fru
 - **Superseded 12-18 by the recipe model (PTK-r, orchestrator for the owner):** an edit is a step of the file's
   recipe, played from ONE cached render per source; real files (named by what was done, `<name> - B&W - trimmed.mp4`)
   only on Save as new, Share, Shrink to send, GIF. The original is never overwritten. (Was: a new copy per edit.)
-- Reuse Studio's engines: FFmpeg (`ffmpeg-kit-full-6.0`, LGPL: no x264, no vid.stab; H.264 through
+- Reuse Studio's engines: FFmpeg (`ffmpeg-kit-full-6.0`, GPL 3 or later: no x264, no vid.stab; H.264 through
   `h264_mediacodec`, then `mpeg4`; no OpenH264 in the build either, checked 12-17; `deshake` is there), Clean-up `Do it all` (VOX-1/2), face tracking, looks.
 - Each tool is a button in the player (the edit strip, plus the two 🏁 flags) and a Joybot action. Joybot holds ⋮.
 - A tool with a value shows a slider in the chat; while it is dragged the chat goes see-through except the slider,

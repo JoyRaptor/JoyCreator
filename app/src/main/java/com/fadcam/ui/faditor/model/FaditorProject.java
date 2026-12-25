@@ -7,13 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Top-level project wrapper for the Faditor editor.
- * Contains a {@link Timeline} and metadata.
- *
- * <p>For Phase 1 (MVP) a project is created on-the-fly from a video pick.
- * Phase 4 adds persistence via JSON serialization.</p>
- */
+/** A Studio project as it is open: its {@link Timeline}, what belongs to the whole of it, and how it stands to its file. */
 public class FaditorProject {
 
     /**
@@ -78,21 +72,12 @@ public class FaditorProject {
      */
     public static final String PROJECT_URI_SCHEME = "project";
 
-    @NonNull
-    private final String id;
-
-    @NonNull
-    private String name;
-
+    @NonNull private final String id;
+    @NonNull private String name;
     private final long createdAt;
-
     private long lastModified;
-
-    @NonNull
-    private final Timeline timeline;
-
-    @NonNull
-    private final ExportSettings exportSettings;
+    @NonNull private final Timeline timeline = new Timeline();
+    @NonNull private final ExportSettings exportSettings = new ExportSettings();
 
     private boolean motionBlurEnabled;
 
@@ -150,9 +135,8 @@ public class FaditorProject {
      */
     private transient long diskLastModifiedAtLastSync = -1L;
 
-    /** Canvas aspect ratio preset (project-level). "original" = no change. */
-    @NonNull
-    private String canvasPreset = "original";
+    /** The shape of the whole film ({@link CanvasShape}). */
+    @NonNull private String canvasPreset = CanvasShape.ORIGINAL;
 
     /**
      * Pinned asset directory tree URI (SAF content:// URI as string).
@@ -184,72 +168,29 @@ public class FaditorProject {
     @NonNull
     private final List<Long> bookmarksMs = new ArrayList<>();
 
-    /**
-     * Create a new empty project.
-     *
-     * @param name display name for the project
-     */
+    /** A new, empty one. */
     public FaditorProject(@NonNull String name) {
-        this.id = UUID.randomUUID().toString();
-        this.name = name;
-        this.createdAt = System.currentTimeMillis();
-        this.lastModified = this.createdAt;
-        this.timeline = new Timeline();
-        // STU-5 choice A: a new project starts on the clock where clips overlap at a transition (once enabled).
-        this.timeline.setClipsOverlapAtTransitions(OverlapMigration.ENABLED);
-        this.exportSettings = new ExportSettings();
+        this(UUID.randomUUID().toString(), name, System.currentTimeMillis());
     }
 
-    /**
-     * Restore a project from persisted data.
-     * Used by {@code ProjectStorage} deserialization.
-     *
-     * @param id           the original project ID
-     * @param name         display name
-     * @param createdAt    original creation timestamp
-     * @param lastModified last modification timestamp
-     */
-    public FaditorProject(@NonNull String id, @NonNull String name,
-                          long createdAt, long lastModified) {
+    private FaditorProject(@NonNull String id, @NonNull String name, long now) { this(id, name, now, now); }
+
+    /** One read from its file. */
+    public FaditorProject(@NonNull String id, @NonNull String name, long createdAt, long lastModified) {
         this.id = id;
         this.name = name;
         this.createdAt = createdAt;
         this.lastModified = lastModified;
-        this.timeline = new Timeline();
-        // STU-5 choice A: a new project starts on the clock where clips overlap at a transition (once enabled).
-        this.timeline.setClipsOverlapAtTransitions(OverlapMigration.ENABLED);
-        this.exportSettings = new ExportSettings();
+        // STU-5 choice A: a project starts on the clock where clips overlap at a transition (once enabled).
+        timeline.setClipsOverlapAtTransitions(OverlapMigration.ENABLED);
     }
 
-    // ── Getters ──────────────────────────────────────────────────────
-
-    @NonNull
-    public String getId() {
-        return id;
-    }
-
-    @NonNull
-    public String getName() {
-        return name;
-    }
-
-    public long getCreatedAt() {
-        return createdAt;
-    }
-
-    public long getLastModified() {
-        return lastModified;
-    }
-
-    @NonNull
-    public Timeline getTimeline() {
-        return timeline;
-    }
-
-    @NonNull
-    public ExportSettings getExportSettings() {
-        return exportSettings;
-    }
+    @NonNull public String getId() { return id; }
+    @NonNull public String getName() { return name; }
+    public long getCreatedAt() { return createdAt; }
+    public long getLastModified() { return lastModified; }
+    @NonNull public Timeline getTimeline() { return timeline; }
+    @NonNull public ExportSettings getExportSettings() { return exportSettings; }
 
     /** Sprite-sheet definitions (schema v9) — live list, mutate directly. */
     @NonNull
@@ -283,10 +224,7 @@ public class FaditorProject {
         return null;
     }
 
-    @NonNull
-    public String getCanvasPreset() {
-        return canvasPreset;
-    }
+    @NonNull public String getCanvasPreset() { return canvasPreset; }
 
     @Nullable
     public String getPinnedAssetDir() {
@@ -415,10 +353,10 @@ public class FaditorProject {
         this.diskLastModifiedAtLastSync = diskLastModified;
     }
 
-    // ── Setters ──────────────────────────────────────────────────────
+    // ── changing it; each counts as an edit ──
 
-    public void setCanvasPreset(@NonNull String canvasPreset) {
-        this.canvasPreset = canvasPreset;
+    public void setCanvasPreset(@NonNull String shape) {
+        canvasPreset = shape;
         touch();
     }
 
@@ -458,12 +396,8 @@ public class FaditorProject {
         touch();
     }
 
-    /**
-     * Update the lastModified timestamp. Call after any edit operation.
-     */
-    public void touch() {
-        this.lastModified = System.currentTimeMillis();
-    }
+    /** It was changed just now. */
+    public void touch() { lastModified = System.currentTimeMillis(); }
 
     /** Puts back the save time read from the file (the loader's own setters stamp "now" while restoring). */
     public void restoreLastModified(long lastModified) {
@@ -473,9 +407,6 @@ public class FaditorProject {
     @NonNull
     @Override
     public String toString() {
-        return "FaditorProject{id=" + id
-                + ", name=" + name
-                + ", clips=" + timeline.getClipCount()
-                + "}";
+        return "Project " + id + " \"" + name + "\", " + timeline.getClipCount() + " clips";
     }
 }

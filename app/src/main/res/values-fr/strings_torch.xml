@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Allumer la lampe</string>
+    <string name="torch_press_off">Éteindre la lampe</string>
+    <string name="torch_refused">La lampe ne s\'allume pas. Une caméra l\'utilise peut-être.</string>
+</resources>

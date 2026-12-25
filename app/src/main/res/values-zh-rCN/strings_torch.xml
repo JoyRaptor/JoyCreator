@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">打开手电筒</string>
+    <string name="torch_press_off">关闭手电筒</string>
+    <string name="torch_refused">手电筒无法点亮，可能正被相机使用。</string>
+</resources>

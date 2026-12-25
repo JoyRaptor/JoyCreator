@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Feneri aç</string>
+    <string name="torch_press_off">Feneri kapat</string>
+    <string name="torch_refused">Fener yanmıyor. Bir kamera kullanıyor olabilir.</string>
+</resources>

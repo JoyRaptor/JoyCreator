@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <item name="torch_page" type="id" />
+    <item name="torch_page_look" type="id" />
+    <item name="torch_page_beat" type="id" />
+    <item name="torch_page_time" type="id" />
+    <item name="torch_page_screen" type="id" />
+    <item name="torch_screen_light" type="id" />
+    <item name="torch_screen_bright" type="id" />
+    <string name="torch_press_on">Turn the torch on</string>
+    <string name="torch_press_off">Turn the torch off</string>
+    <string name="torch_refused">The torch won\'t light. A camera may be using it.</string>
+</resources>

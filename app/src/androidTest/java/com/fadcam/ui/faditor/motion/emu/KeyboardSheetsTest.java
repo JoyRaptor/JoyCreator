@@ -95,10 +95,10 @@ public final class KeyboardSheetsTest {
         TorchToolFragment torch = TorchToolFragment.newInstance();
         MotionEmu.ins().runOnMainSync(() -> OverlayNavUtil.show(main, torch, "torch_tool"));
         SystemClock.sleep(2500);
-        Method ask = TorchToolFragment.class.getDeclaredMethod("showCustomTimerValueInput", String.class);
+        Method ask = TorchToolFragment.class.getDeclaredMethod("typeTime", int.class);
         ask.setAccessible(true);
         MotionEmu.ins().runOnMainSync(() -> {
-            try { ask.invoke(torch, "seconds"); } catch (Exception e) { throw new IllegalStateException(e); }
+            try { ask.invoke(torch, 0); } catch (Exception e) { throw new IllegalStateException(e); }
         });
         clear("torch-time", app.getString(R.string.torch_timer_custom_title));
         assertEquals(said.toString(), 0, fails);

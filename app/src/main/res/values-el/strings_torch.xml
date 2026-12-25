@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The torch (FREE-1). -->
+<resources>
+    <string name="torch_press_on">Άναμμα φακού</string>
+    <string name="torch_press_off">Σβήσιμο φακού</string>
+    <string name="torch_refused">Ο φακός δεν ανάβει. Ίσως τον χρησιμοποιεί μια κάμερα.</string>
+</resources>

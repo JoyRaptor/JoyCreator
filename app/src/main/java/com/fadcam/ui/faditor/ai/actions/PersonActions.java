@@ -83,14 +83,16 @@ final class PersonActions {
         String said = "Cut out " + (one ? "the person" : everyone ? "all " + people.size() + " people"
                 : "person " + (pick + 1) + " from the left, of " + people.size()) + ". Kept as " + saved.where()
                 + "; the photo is unchanged.";
-        if (hearts || stars) said += " " + round(ctx, found, who, w, h, hearts, stars, a.color("color"), name);
+        if (hearts || stars) said += " " + round(ctx, found, who, everyone ? Collections.emptyList() : people, w, h,
+                hearts, stars, a.color("color"), name);
         return ActionResult.changed(said + " " + w + "×" + h + " px, the photo's own shape.", new ArrayList<>());
     }
 
     @NonNull
-    private static String round(@NonNull AppCtx ctx, @NonNull PictureActions.Found found, @NonNull PersonCut.Person who, int w, int h,
+    private static String round(@NonNull AppCtx ctx, @NonNull PictureActions.Found found, @NonNull PersonCut.Person who,
+                                @NonNull List<PersonCut.Person> people, int w, int h,
                                 boolean hearts, boolean stars, @Nullable Integer colour, @NonNull String name) throws ActionError {
-        List<AroundPerson.Mark> marks = AroundPerson.place(who, w, h, hearts, stars, colour);
+        List<AroundPerson.Mark> marks = AroundPerson.place(who, people, w, h, hearts, stars, colour);
         if (marks.isEmpty()) return "There is no room round them for anything else: they fill the photo.";
         Bitmap drawn;
         try {

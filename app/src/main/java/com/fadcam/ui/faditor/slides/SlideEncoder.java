@@ -48,7 +48,9 @@ public class SlideEncoder {
         if (outMp4.getParentFile() != null) outMp4.getParentFile().mkdirs();
 
         String input = quote(new File(frameDir, "frame%04d.png").getAbsolutePath());
-        String out = quote(outMp4.getAbsolutePath());
+        // Under another name until it is whole: a player may be waiting for the file.
+        File half = new File(outMp4.getParentFile(), "half_" + outMp4.getName());
+        String out = quote(half.getAbsolutePath());
         String pad = quote("pad=ceil(iw/2)*2:ceil(ih/2)*2");
         // A silent audio track so the slide is a normal A/V clip — Media3 rejects a
         // video-only item that precedes items WITH audio in a sequence. Generated
@@ -64,10 +66,14 @@ public class SlideEncoder {
                 + " -c:v mpeg4 -q:v 3 -pix_fmt yuv420p -c:a aac -b:a 128k -shortest"
                 + " -vf " + pad + " -r " + fps + " -movflags +faststart " + out;
 
-        if (runEncode(openh264, outMp4, "libopenh264")) return true;
-        if (runEncode(mpeg4, outMp4, "mpeg4")) return true;
+        if (runEncode(openh264, half, "libopenh264") || runEncode(mpeg4, half, "mpeg4")) {
+            if (outMp4.exists()) outMp4.delete();
+            if (half.renameTo(outMp4)) return true;
+            FLog.e(TAG, "Slide MP4 could not take its name: " + outMp4);
+        }
         // Don't leave a partial file behind — the content-addressed cache check
         // treats any non-empty file as a valid hit.
+        if (half.exists()) half.delete();
         if (outMp4.exists()) outMp4.delete();
         return false;
     }

@@ -651,6 +651,48 @@ class SelectTool(
         host.invalidate()
     }
 
+    /** The last smoothing: the lines before it, as it left them, and how much. The slider goes back as well as on. */
+    private var smoothed: Triple<List<AddressedStroke>, List<AddressedStroke>, Float>? = null
+
+    /** How much the selected lines were smoothed by the last [smooth], if nothing has changed them since. */
+    val smoothing: Float get() = smoothed?.takeIf { it.second == selectedRecords() }?.third ?: 0f
+
+    /**
+     * The selected lines calmer by [amount], 0 to 1 = straight ([cc.joycreator.joybrush.core.vector.LineSmooth]): live while
+     * it is dragged, ONE step when [done]. Always from the lines as they were drawn, so dragging back gives them back.
+     */
+    fun smooth(amount: Float, done: Boolean): Boolean {
+        if (state.current !is SelectionState.Lines) return false
+        val now = selectedRecords()
+        if (now.isEmpty()) return false
+        val last = smoothed?.takeIf { it.second == now }
+        val drawn = last?.first ?: now
+        val after = drawn.map { it.copy(record = cc.joycreator.joybrush.core.vector.LineSmooth.apply(it.record, amount)) }
+        weightRecords = now
+        if (!done) { liftedLines?.preview(after); host.invalidate(); return true }
+        if (after == now) { cancelWeight(); return true }
+        weightRecords = null
+        val ok = commitLines(after)
+        if (ok) smoothed = Triple(drawn, selectedRecords(), amount) else { liftedLines?.preview(now); host.invalidate() }
+        refitBox()
+        listener?.selectionChanged()
+        return ok
+    }
+
+    /** The layers the selected lines can move to, top first: id and name. */
+    fun layersForSelection(): List<Pair<String, String>> {
+        val s = state.current as? SelectionState.Lines ?: return emptyList()
+        return host.layersForLines().filter { (id, _) -> s.ids.any { it.layerId != id } }
+    }
+
+    /** The selected lines onto another layer, on top there and in the order they had, ONE step; they stay selected. */
+    fun moveToLayer(layerId: String): Boolean {
+        val s = state.current as? SelectionState.Lines ?: return false
+        cancelWeight()
+        val there = host.moveLines(s.ids, layerId) ?: return false
+        return selectAddresses(there)
+    }
+
     fun deleteSelection(): Boolean {
         cancelWeight()
         val deleted = state.current as? SelectionState.Lines

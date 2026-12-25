@@ -60,7 +60,9 @@ class HurriedEditingTest {
         private fun made(edit: LineEdit, plane: LinePlane, list: List<StrokeRecord>): List<StrokeRecord> = when (edit) {
             is LineEdit.Replace -> {
                 val after = edit.after.filter { it.address.on(plane) }.associateBy { it.record.id }
-                list.map { r -> after[r.id]?.record?.copy(seq = r.seq) ?: r }
+                var top = list.maxOfOrNull { it.seq } ?: 0L
+                list.filter { plane.address(it.id) !in edit.left }.map { r -> after[r.id]?.record?.copy(seq = r.seq) ?: r } +
+                    edit.arrived.filter { it.address.on(plane) }.map { it.record.copy(seq = ++top) }
             }
             is LineEdit.Add -> {
                 var top = list.maxOfOrNull { it.seq } ?: 0L
@@ -176,6 +178,44 @@ class HurriedEditingTest {
         d.select("a", "b")
         assertTrue(d.scale(50f)); assertTrue(d.scale(0.02f))
         for (id in listOf("a", "b")) same(before.getValue(planeP).single { it.id == id }, d.line(id), 0.05f, "x50 then x0.02")
+    }
+
+    @Test fun smoothedLinesComeBackByDraggingBackAndByUndo() {
+        val page = page().mapValues { (_, l) -> l.map { r -> r.copy(samples = r.samples.mapIndexed { i, s -> s.copy(y = s.y + if (i % 2 == 0) 2f else -2f) }) } }
+        val d = Drawing(page)
+        d.select("a", "b")
+        assertTrue(d.tool.smooth(0.3f, false)); assertTrue(d.tool.smooth(1f, false)); assertTrue(d.tool.smooth(1f, true)); d.settle()
+        val y = d.line("a").samples
+        for (s in y) assertEquals(y[0].y + (y.last().y - y[0].y) * (s.x - y[0].x) / (y.last().x - y[0].x), s.y, 0.02f)
+        assertEquals("one step", 1, d.undo.size)
+        assertEquals("the slider opens where it was left", 1f, d.tool.smoothing, 0f)
+        assertTrue(d.tool.smooth(0.1f, true)); d.settle()
+        assertTrue("less than before is less, not more", d.line("a").samples.zipWithNext().any { (p, q) -> abs(p.y - q.y) > 0.21f })
+        assertTrue(d.tool.smooth(0f, true)); d.settle()
+        assertEquals("all the way back is as drawn", page, d.planes)
+        d.undo(); d.undo(); d.undo()
+        assertEquals(page, d.planes)
+        assertEquals("another line begins at nothing", 0f, d.tool.smoothing, 0f)
+    }
+
+    @Test fun linesMoveToAnotherLayerInOrderAndUndoBringsThemHome() {
+        val d = Drawing(mapOf(planeP to listOf(lineRecord("a", 1, y = 40f), lineRecord("b", 2, y = 80f), lineRecord("c", 3, y = 120f)),
+            other to listOf(lineRecord("b", 1, y = 200f))))
+        val before = d.planes
+        assertTrue("no other layer can take them", d.tool.let { d.select("a"); it.layersForSelection().isEmpty() })
+        d.rig.canvas.layersForLines = listOf("other", "L")
+        d.tool.selectAddresses(listOf("a", "b").map { planeP.address(it) })
+        assertEquals(listOf("other" to "Layer other"), d.tool.layersForSelection())
+        assertTrue(d.tool.moveToLayer("other")); d.settle()
+        assertEquals(listOf("c"), d.planes.getValue(planeP).map { it.id })
+        val there = d.planes.getValue(other)
+        assertEquals("on top, in the order they had", listOf(200f, 40f, 80f), there.map { it.samples[0].y })
+        assertEquals("every name is its own", 3, there.map { it.id }.toSet().size)
+        assertEquals("still in the hand", there.drop(1).map { other.address(it.id) }.toSet(), d.selected())
+        assertEquals("one step", 1, d.undo.size)
+        d.undo()
+        assertEquals(before, d.planes)
+        assertEquals("and in the hand at home", setOf("a", "b").map { planeP.address(it) }.toSet(), d.selected())
     }
 
     @Test fun joinedLinesAreOneLineOneUndoAndStaySelected() {

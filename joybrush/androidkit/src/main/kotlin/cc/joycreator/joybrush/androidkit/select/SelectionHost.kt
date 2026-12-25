@@ -84,6 +84,12 @@ interface SelectionHost {
      */
     fun addLinesReplacingPaint(records: List<AddressedStroke>, erase: cc.joycreator.joybrush.core.select.SelectionMask): Boolean = false
 
+    /** The layers lines can be moved to, top first: id and name. */
+    fun layersForLines(): List<Pair<String, String>> = emptyList()
+
+    /** [ids] onto [layerId], on top there, ONE step, and that layer in the hand; where they are now, or null = refused. */
+    fun moveLines(ids: Set<LineAddress>, layerId: String): Set<LineAddress>? = null
+
     /** Deletes at each exact layer/cel/record address, ONE step. */
     fun deleteLines(ids: Set<LineAddress>): Boolean
 

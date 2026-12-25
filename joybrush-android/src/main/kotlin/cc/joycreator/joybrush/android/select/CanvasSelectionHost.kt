@@ -66,6 +66,8 @@ interface HostCanvas {
     fun activeLinesRefusal(): String? = null
     /** EVD-m: a layer's name as the Layers column shows it (null: no such layer). */
     fun layerName(id: String): String? = null
+    /** The layers a line can be put on by name (shown, unlocked, not words), top first. */
+    fun lineLayers(): List<String> = emptyList()
     /** EVD-m: [id] into the hand (the screen ends a selection then, as any layer switch does). */
     fun selectLayer(id: String) {}
     /** EVD-c: the active layer's painted tiles as one rectangle (document px), on the UI thread; null = no paint. */
@@ -129,6 +131,7 @@ class JbHostCanvas(private val canvas: JbCanvasView) : HostCanvas {
     override fun liftPaint(mask: SelectionMask, keepSource: Boolean, picked: ((from: String, to: String) -> Unit)?,
                            refused: (String) -> Unit) = canvas.liftPaint(mask, keepSource, picked, refused)
     override fun layerName(id: String): String? = canvas.layers[id]?.name
+    override fun lineLayers(): List<String> = canvas.layers.let { s -> s.layers.filter { it.text == null && !it.locked && s.shows(it.id) }.map { it.id }.reversed() }
     override fun selectLayer(id: String) = canvas.selectLayer(id)
     override fun activePaintBounds(done: (cc.joycreator.joybrush.core.doc.RectPx?) -> Unit) = canvas.activePaintBounds(done)
     override fun pastePaint(clip: cc.joycreator.joybrush.androidkit.select.PaintClip, h: Homography, refused: (String) -> Unit) =
@@ -548,6 +551,38 @@ class CanvasSelectionHost(
         if (cuts.any { it.pieces.size < 2 || it.pieces[0].id != it.address.recordId }) return refuse("Those lines can't be changed together.")
         checkDrawable(shortened + cuts.flatMap { c -> c.pieces.map { AddressedStroke(c.address.copy(recordId = it.id), it) } })?.let { return refuse(it) }
         return submit(LineEdit.Split(shortened, removed.toSet(), cuts))
+    }
+
+    /** One cel that shows everywhere: an animation's layer would need to be told which frame. */
+    private fun wholePlane(layerId: String): LinePlane? =
+        if (canvas.paintPlans()[layerId]?.frames.orEmpty().isNotEmpty()) null
+        else canvas.visibleLinePlanes().filter { it.layerId == layerId }.singleOrNull()
+
+    override fun layersForLines(): List<Pair<String, String>> =
+        canvas.lineLayers().filter { wholePlane(it) != null }.map { it to (canvas.layerName(it) ?: it) }
+
+    override fun moveLines(ids: Set<LineAddress>, layerId: String): Set<LineAddress>? {
+        val plane = wholePlane(layerId)?.takeIf { layerId in canvas.lineLayers() } ?: run { refuse("That layer can't take lines right now."); return null }
+        // Drawing order over all the layers they come from, bottom to top.
+        val from = visibleLines().filter { it.address in ids && it.layerId != layerId }
+        if (from.isEmpty()) return null
+        if (ids.any { a -> a.layerId != layerId && from.none { it.address == a } }) { refuse(GONE); return null }
+        if (from.any { it.locked }) { refuse("Unlock the lines first."); return null }
+        val taken = effective(plane).mapTo(HashSet()) { it.id }
+        val moved = LinkedHashMap<LineAddress, List<LineAddress>>()
+        val arrived = from.map { l ->
+            var id = l.id
+            while (!taken.add(id)) id = newLineId()
+            val to = plane.address(id)
+            moved[l.address] = listOf(to)
+            AddressedStroke(to, l.record.copy(id = id))
+        }
+        checkDrawable(arrived)?.let { refuse(it); return null }
+        val records = arrived.map { it.record }
+        if (!submit(LineEdit.Replace(emptyList(), brushesFor(records), assetsFor(records), moved.keys.toSet(), arrived))) return null
+        remember(moved)
+        canvas.selectLayer(layerId)
+        return ids.filterTo(LinkedHashSet()) { it.layerId == layerId } + arrived.map { it.address }
     }
 
     override fun deleteLines(ids: Set<LineAddress>): Boolean {

@@ -109,6 +109,8 @@ internal class FakeCanvas : HostCanvas {
             val from = activePaintLayer; activePaintLayer = to; picked?.invoke(from, to)
         }, refused)
     override fun layerName(id: String): String? = "Layer $id"
+    var layersForLines: List<String> = emptyList()
+    override fun lineLayers() = layersForLines
     /** Why the layer in the hand gives no lines (locked, hidden); null = it does. */
     var linesRefusal: String? = null
     override fun activeLinesRefusal() = linesRefusal

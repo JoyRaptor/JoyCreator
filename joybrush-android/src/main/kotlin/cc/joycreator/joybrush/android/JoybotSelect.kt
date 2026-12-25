@@ -97,6 +97,21 @@ object JoybotSelect {
             "lock" -> { need(tool, "lock them"); if (!tool.lockSelection(true)) refused("lock them"); return "Locked them." }
             "unlock" -> { need(tool, "unlock them"); if (!tool.lockSelection(false)) refused("unlock them"); return "Unlocked them." }
             "group" -> { need(tool, "group them"); if (!tool.groupSelection(newId())) refused("group them"); return "Grouped them." }
+            "smooth", "straighten" -> {
+                need(tool, "smooth them")
+                val by = n.firstOrNull() ?: if (verb == "straighten") 100f else 50f
+                if (by !in 0f..100f) throw HandsException("Smooth is a percent: 0 as drawn, 50 bumps out, 100 straight.")
+                if (!tool.smooth(by / 100f, done = true)) refused("smooth them")
+                return if (by >= 100f) "Made them straight." else "Smoothed them ${fmt(by)}%."
+            }
+            "layer" -> {
+                need(tool, "move them to another layer")
+                val to = tool.layersForSelection()
+                val id = to.firstOrNull { it.second.equals(rest, ignoreCase = true) }?.first
+                    ?: throw HandsException("Say it as: layer <name>. They can go to: ${to.joinToString { it.second }.ifEmpty { "no other layer now" }}.")
+                if (!tool.moveToLayer(id)) refused("move them there")
+                return "Moved them to $rest."
+            }
             "join" -> { need(tool, "join them"); if (!tool.joinSelection()) refused("join them"); return "Joined them into one line." }
             "ungroup" -> { need(tool, "ungroup them"); if (!tool.groupSelection(null)) refused("ungroup them"); return "Ungrouped them." }
             "thicker", "thinner", "weight" -> {
@@ -130,7 +145,7 @@ object JoybotSelect {
                 return "Turned ${fmt(deg)}° about their middle."
             }
             else -> throw HandsException("Select lines I know: all, none, invert, same colour|brush, last <n>, inside x,y w,h, recolour #RRGGBB,"
-                + " brush <name>, flip [vertical], duplicate, delete, lock, unlock, group, ungroup, join, thicker|thinner [factor],"
+                + " brush <name>, flip [vertical], duplicate, delete, lock, unlock, group, ungroup, join, smooth <percent>, straighten, layer <name>, thicker|thinner [factor],"
                 + " move dx,dy, scale f[,f], rotate deg. Not “$line”.")
         }
     }

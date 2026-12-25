@@ -611,6 +611,8 @@ class SelectController(
             item(JbIcon.LOCK, if (locked) "Unlock" else "Lock", if (locked) "Let these lines be selected and edited" else "Keep these lines from being selected") {
                 tool.lockSelection(!locked); refresh()
             }
+            item(JbIcon.WEIGHT, "Smooth", "Take the bumps out of these lines, or make them straight") { showSmooth(anchor) }
+            if (tool.layersForSelection().isNotEmpty()) item(null, "Move to layer", "Put these lines on another layer") { showLayers(anchor) }
             if (selected.size > 1) item(null, "Join", "Make these lines one line, from nearest end to nearest end") { tool.joinSelection(); refresh() }
             val oneGroup = selected.map { cc.joycreator.joybrush.core.select.LineGroups.outer(it.record.groupId) }.distinct().singleOrNull() != null
             item(null, if (oneGroup) "Ungroup" else "Group", if (oneGroup) "Let these lines move separately" else "Move and select these lines together") {
@@ -627,6 +629,37 @@ class SelectController(
         }
         if (list.childCount == 0) return
         showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
+    }
+
+    /** Bumps out a little to a straight line (a loop: to an oval). It opens where it was left, so it goes back too. */
+    private fun showSmooth(anchor: View) {
+        val seek = SeekBar(kit.context).apply { max = 100; progress = Math.round(tool.smoothing * 100) }
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(s: SeekBar, p: Int, fromUser: Boolean) { if (fromUser) tool.smooth(p / 100f, done = false) }
+            override fun onStartTrackingTouch(s: SeekBar) {}
+            override fun onStopTrackingTouch(s: SeekBar) { tool.smooth(s.progress / 100f, done = true) }
+        })
+        kit.label(seek, "Smooth: a little takes the bumps out, all the way is a straight line")
+        fun end(text: String) = TextView(kit.context).apply { this.text = text; textSize = 12f; setTextColor(kit.p.drawerInk) }
+        val row = LinearLayout(kit.context).apply {
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(kit.dpi(10f), kit.dpi(6f), kit.dpi(10f), kit.dpi(6f))
+            addView(end("As drawn"))
+            addView(seek, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(end("Straight"))
+        }
+        popovers.show(row, anchor, Popovers.Side.BELOW, widthDp = 280f)
+    }
+
+    private fun showLayers(anchor: View) {
+        val list = LinearLayout(kit.context).apply { orientation = LinearLayout.VERTICAL }
+        for ((id, name) in tool.layersForSelection()) list.addView(TextView(kit.context).apply {
+            text = name; textSize = 14f; setTextColor(kit.p.drawerInk); maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(kit.dpi(10f), 0, kit.dpi(10f), 0); gravity = android.view.Gravity.CENTER_VERTICAL; minHeight = kit.dpi(40f)
+            setOnClickListener { popovers.close(); tool.moveToLayer(id); refresh() }
+            kit.label(this, "Put these lines on $name")
+        })
+        if (list.childCount > 0) showScrollableMenu(list, anchor, Popovers.Side.BELOW, widthDp = 220f)
     }
 
     private val inkLook = cc.joycreator.joybrush.android.text.InkLook(kit.context) { host.toast(it) }

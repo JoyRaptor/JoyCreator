@@ -769,3 +769,31 @@ So "all are ours but films and space" was not quite true: Location is not, nor t
 
 FR2-d's day-after check on the Note 9 passed 12-25 (`1459-fr2d4-dayafter-r2-note9`): 32 of 32 films whole in the folder with their dates, no wrong link in any
 project. The PC copy stays until told otherwise. Left of FR1-pages: the two-camera "More".
+
+## 12-25 What was left of the fork's first editor in Studio is ours (FR1-studio)
+Small sheets, crop, undo, the clip, the timeline, the project and its file, export and its copies, taking the sound out of a film, the timeline
+view with its ruler, little pictures and Reorder window. No look, place or number of touches changed; what is listed here is what was wrong before.
+
+### Scoreboard
+| What | FadCam | Ours |
+|---|---|---|
+| One drag of Speed | an Undo step for every tick of the slider | one step for the whole visit |
+| "Maintain pitch" and Reset of Flip | no step; two steps | one step each |
+| 1.25x | read "1.3x" | reads "1.25x" |
+| Crop's handles | could be caught 40 screen dots away, a few millimetres on a sharp screen | the same on every phone |
+| Crop on an uncropped film, then Done or Cancel | the film counted as cropped from then on, with an empty Undo step after Done | nothing changes, no step |
+| A crop shape on reopening | stayed locked though the row said "Free" | free, as it says |
+| Crop with nothing chosen; Cancel after choosing another clip | the app closed; the old crop went into the wrong clip | does nothing; the right clip |
+| Moving a clip's film to another place | found silences and moving layers were lost | nothing is lost |
+| A copy of an export that stops half-way | a cut-off film stayed in the chosen folder | none is left |
+| An export of sound alone | listed as a film | listed as sound |
+| Taking the sound out, stopped half-way | a cut-off sound file, used again later | none is left |
+| 24-bit and HE-AAC sound | its line in the timeline was wrong | right |
+| Deleting a project | its working copies stayed on the phone for ever | they go too |
+
+### Proof
+Old and new side by side on this computer: 2,400 random and damaged projects come out byte for byte the same, 1,800,000 undo steps without a
+difference. In the real editor on the emulator by its own buttons: `StudioSheetUndoTest`, `StudioSheetsTest`, `StudioCropAndTakeSoundTest`, with the
+older `ClipLastFrames`, `CutShort`, `EditBracket`, `FrameZoom`, `Relink`, `SoundOnly`, `Speed` and `FilmstripStepsAside`. Not seen on a real phone.
+
+Left as they were, because changing them would be seen: with a locked crop shape the lower edge cannot be dragged and the far corner drifts.

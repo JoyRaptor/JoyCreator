@@ -370,6 +370,16 @@ fun stickSqueeze(x: Double, y: Double, c: StickContact, zones: Zones = Zones(), 
     return c.d * (pointShare * point + side)
 }
 
+/**
+ * A pencil's marks lie at most 2.5 px apart, or this share of a wide mark's width: 100 px and narrower stay as they were. At
+ * 2.5 px whatever the size, a pencil twice as large painted four times the pixels for the same line (MED-e, 2026-12-25).
+ */
+object DryHop {
+    const val SHARE = 0.025
+    /** Bench only (`jb_dry_hop`, 0: 2.5 px at every size, as until 2026-12-25). */
+    var share = SHARE
+}
+
 /** One stroke of a dry stick: samples in, instanced dabs out (20 floats each, see jb_dry_dab.vert). */
 class DryStroke(
     private val stick: Stick,
@@ -405,7 +415,8 @@ class DryStroke(
         }
         if (prev.c == null && cur.c == null) return
         fun width(c: StickContact?) = if (c != null) max(0.05, min(c.xMax - c.xMin, 2 * c.yMax)) else 0.05
-        val spacingPx = min(2.5, max(0.35, 0.18 * min(width(prev.c), width(cur.c)) * pxPerMm))
+        val wide = min(width(prev.c), width(cur.c)) * pxPerMm
+        val spacingPx = min(max(2.5, DryHop.share * wide), max(0.35, 0.18 * wide))
         val dwellMm = max(0.0, cur.s.t - prev.s.t) * 0.00012   // a held pencil still leaves a trace
         var pos = spacingPx - carry
         if (len < 1e-6) {

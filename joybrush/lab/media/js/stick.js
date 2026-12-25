@@ -359,6 +359,9 @@ function lutAt(arr, maxMm, c) {
 }
 
 // One stroke of a dry stick. Samples in → instanced dabs out (20 floats each, see jb_dry_dab.vert).
+/** Marks lie at most 2.5 px apart, or this share of a wide mark's width: a pencil twice the size paints four times the pixels. */
+export const DRY_HOP = { share: Number(globalThis.location ? new URLSearchParams(location.search).get('dryhop') ?? 0.025 : 0.025) };
+
 export class DryStroke {
   constructor(stick, paper, pxPerMm, press = PRESS) {
     this.stick = stick;
@@ -395,7 +398,8 @@ export class DryStroke {
     if (!prev.c && !cur.c) return;
     // Spacing: a fraction of the narrowest contact so the slide integral is smooth.
     const width = c => (c ? Math.max(0.05, Math.min(c.xMax - c.xMin, 2 * c.yMax)) : 0.05);
-    const spacingPx = Math.min(2.5, Math.max(0.35, 0.18 * Math.min(width(prev.c), width(cur.c)) * this.pxPerMm));
+    const wide = Math.min(width(prev.c), width(cur.c)) * this.pxPerMm;
+    const spacingPx = Math.min(Math.max(2.5, DRY_HOP.share * wide), Math.max(0.35, 0.18 * wide));
     const dwellMm = Math.max(0, (cur.s.t - prev.s.t)) * 0.00012;   // a held pencil still leaves a trace
     let pos = spacingPx - this.carry;
     if (len < 1e-6) {

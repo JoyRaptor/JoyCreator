@@ -4689,6 +4689,14 @@ open class JoyBrushActivity : Activity() {
      */
     private fun fitBigPage() {
         val w = canvas.width; val h = canvas.height
+        val at = cc.joycreator.joybrush.android.library.ScreenDrawingImport.EXTRA_LOOK_AT
+        intent?.getIntArrayExtra(at)?.takeIf { it.size == 4 }?.let { p ->
+            intent.removeExtra(at)
+            cc.joycreator.joybrush.android.picture.PageFit.goTo(canvas.view, p[0], p[1], p[2], p[3], w, h)
+            canvas.requestRender()
+            canvas.onViewMoved?.invoke()
+            return
+        }
         val pw = canvas.pageWidth; val ph = canvas.pageHeight
         if (!cc.joycreator.joybrush.android.picture.PageFit.wanted(pw, ph, w, h)) return
         val v = canvas.view

@@ -55,6 +55,9 @@ object ScreenDrawingImport {
     /** What opened, and what to say about it (null: nothing to say). */
     class Opened(@JvmField val intent: Intent, @JvmField val note: String?)
 
+    /** Where the view goes once the copy is open: x, y, width, height in drawing pixels. */
+    const val EXTRA_LOOK_AT = "cc.joycreator.joybrush.extra.LOOK_AT"
+
     const val EMPTY = "There is nothing drawn in that screen drawing yet"
     const val DAMAGED = "That screen drawing is damaged and can't be opened. It was left as it is."
     const val TOO_BIG = "That page has more on it than this phone can open in JoyBrush. The screen drawing is as it was."
@@ -247,6 +250,9 @@ object ScreenDrawingImport {
             val called = ScreenDrawings.plainName(name ?: read.name ?: "")
             val made = contents(read, called, w, h, roomOn(context, w, h))
             val intent = SizedDrawing.save(context, made.contents, called) ?: throw Refused(NOT_MADE)
+            // Its pages lie beside each other: it opens on the one it was left on, the one its picture in the list shows.
+            made.contents.doc.let { d -> d.boards.firstOrNull { it.id == d.activeBoardId }?.rect }?.let {
+                intent.putExtra(EXTRA_LOOK_AT, intArrayOf(it.x, it.y, it.w, it.h)) }
             return Opened(intent, note(read, made))
         } catch (e: OutOfMemoryError) {
             android.util.Log.w("JoyBrushScreen", "screen drawing too big for the memory there is", e)

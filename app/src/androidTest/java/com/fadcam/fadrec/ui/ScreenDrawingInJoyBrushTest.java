@@ -270,7 +270,9 @@ public class ScreenDrawingInJoyBrushTest {
         save(HoverRig.screen(), "menu_2_list");
         press(NAME);
         sleep(15_000);
-        save(HoverRig.screen(), "menu_3_opened");
+        Bitmap opened = HoverRig.screen();
+        save(opened, "menu_3_opened");
+        assertEquals("it opens on the page it was left on, the blackboard its picture showed", Color.BLACK, opened.getPixel(w / 2, h * 9 / 10));
         assertEquals("it is on the Library's list under its name", NAME, DrawingLibrary.list(app).get(0).name);
         assertArrayEquals("the recorder's file", before, Files.readAllBytes(file.toPath()));
         shell("input keyevent 3");

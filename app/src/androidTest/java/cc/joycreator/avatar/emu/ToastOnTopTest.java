@@ -155,12 +155,26 @@ public class ToastOnTopTest extends EdgeChecks {
     private void threeDeep() throws Exception {
         Dialog one = sheet("The first sheet", false), two = sheet("The second sheet", false);
         say("Over all three");
-        Emu.sleep(300);
-        Dialog three = ui(() -> StudioDialog.builder(a).setTitle("A question on top").setMessage("Both sheets are under it.").setPositiveButton("Fine", null).show());
-        check(until(2000, () -> onTop("Over all three")), "(6) the message is above two sheets and a question" + order());
-        Emu.sleep(400);
+        check(until(2000, () -> onTop("Over all three")), "(6) (the message is up over two sheets)" + order());
+        Order seen = new Order();
+        Dialog three = ui(() -> { seen.start(); Dialog q = question("A question on top"); seen.over = q.getWindow().getDecorView(); return q; });
+        String opened = order();
+        boolean top = until(2000, () -> onTop("Over all three"));
+        String judged = order();
+        until(2000, () -> still(three));                                     // the question has popped up
         shot("6-three-deep");
+        ui(() -> { seen.stop(); return null; });
+        check(top, "(6) the message is above two sheets and a question; as it opened" + opened + ", as judged" + judged);
+        check(seen.under <= 2, "(6) and lay under it for no more than a blink: " + seen);
         close(three);
+        // one that is closed before Android has put it up: nothing waits for it, and the next one still goes under
+        say("Over both again");
+        check(until(2000, () -> onTop("Over both again")), "(6) (the next message is up over two sheets)" + order());
+        ui(() -> { Dialog q = question("Closed at once"); q.dismiss(); return null; });
+        check(onTop("Over both again"), "(6) a question closed at once leaves it where it was" + order());
+        Dialog next = ui(() -> question("The next question"));
+        check(until(2000, () -> onTop("Over both again")), "(6) and it goes above the next one" + order());
+        close(next);
         close(two);
         close(one);
         gone("(6)");
@@ -365,6 +379,52 @@ public class ToastOnTopTest extends EdgeChecks {
         });
         Emu.sleep(900);
         return d;
+    }
+
+    private Dialog question(String title) {
+        return StudioDialog.builder(a).setTitle(title).setMessage("Both sheets are under it.").setPositiveButton("Fine", null).show();
+    }
+
+    /** Nothing in it is still growing or fading in. */
+    private static boolean still(Dialog d) {
+        try {
+            return ui(() -> find(d.getWindow().getDecorView(), v -> v.getVisibility() == View.VISIBLE && v.getScaleX() < 1f) == null);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * How the windows lie, looked at by the app's own thread about every frame: each change with its time, and at how many looks
+     * the message lay under {@code over} once that was up. Counted in looks, so a slow emulator is not mistaken for a slow app.
+     */
+    private static final class Order implements Runnable {
+        private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        private final StringBuilder all = new StringBuilder();
+        private String last = "";
+        private long from;
+        private boolean on;
+        View over;
+        int under, looks;
+
+        void start() { from = android.os.SystemClock.uptimeMillis(); on = true; run(); }
+        void stop() { if (on) run(); on = false; main.removeCallbacks(this); all.append(" end +").append(android.os.SystemClock.uptimeMillis() - from).append(" ms"); }
+
+        @Override public void run() {
+            if (!on) return;
+            main.removeCallbacks(this);
+            looks++;
+            List<View> l = windows();
+            int message = -1;
+            for (int i = 0; i < l.size(); i++) if (banner(l.get(i)) != null) message = i;
+            if (over != null && over.isAttachedToWindow() && message >= 0 && message < l.indexOf(over)) under++;
+            String now = order();
+            if (!now.equals(last)) all.append(" +").append(android.os.SystemClock.uptimeMillis() - from).append(" ms").append(now);
+            last = now;
+            main.postDelayed(this, 16);
+        }
+
+        @Override public String toString() { return under + " of " + looks + " looks;" + all; }
     }
 
     private static void close(Dialog d) throws Exception {

@@ -14,6 +14,8 @@ import android.graphics.Matrix;
 import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Size;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -30,6 +32,7 @@ import androidx.annotation.WorkerThread;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.camera.core.Camera;
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.CameraState;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
@@ -57,6 +60,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import cc.joycreator.filming.Filming;
 import cc.joycreator.scan.CodeReader;
 import cc.joycreator.scan.CodeWords;
 import cc.joycreator.scan.ScanFrame;
@@ -69,6 +73,8 @@ public class QRScannerActivity extends AppCompatActivity {
     private static final Size FINE = new Size(1280, 720);
     /** A picture is read no larger than this: small codes stay sharp, and any phone has the memory. */
     private static final int MOST_DOTS = 3000;
+    private static final long LOOK_MS = 500, REST_MS = 1500;
+    private static final int TRIES = 3;
 
     /** Answers "no" for the person: a test cannot take a permission away without ending the app. */
     @VisibleForTesting public static volatile boolean refuses;
@@ -77,7 +83,17 @@ public class QRScannerActivity extends AppCompatActivity {
     /** False from the moment a code is found until "Scan again". */
     private final AtomicBoolean looking = new AtomicBoolean(true);
     private ActivityResultLauncher<String> gallery, permission;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable look = this::look, tick = this::tick;
+    private Filming filming;
+    /** Null while it is not ours, with what we asked of it. */
     @Nullable private Camera camera;
+    private ProcessCameraProvider cameras;
+    private Preview see;
+    private ImageAnalysis eyes;
+    /** In front; a recorder has the camera; the camera is being asked for; somebody else had it a moment ago. */
+    private boolean up, taken, opening, resting;
+    private int tries, ticks, hint;
     private boolean torch;
     private ScanFrame frame;
     private View tools, card;
@@ -87,6 +103,7 @@ public class QRScannerActivity extends AppCompatActivity {
         super.onCreate(state);
         gallery = registerForActivityResult(new ActivityResultContracts.GetContent(), this::picked);
         permission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), this::answered);
+        filming = Filming.of(this);
         setContentView(R.layout.activity_scan);
         frame = findViewById(R.id.qr_frame);
         tools = findViewById(R.id.qr_tools);
@@ -98,15 +115,13 @@ public class QRScannerActivity extends AppCompatActivity {
                 .setBackground(SheetKit.pillBackground(this, Studio.RAISED));
         button(R.id.qr_close, R.string.button_close, this::finish);
         edges();
-        frame.look(true);
         if (refuses) answered(false);
-        else if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) start();
-        else if (state == null) permission.launch(Manifest.permission.CAMERA);
+        else if (!allowed() && state == null) permission.launch(Manifest.permission.CAMERA);
     }
 
     private void answered(boolean yes) {
         if (yes) {
-            start();
+            look();
             return;
         }
         JoyToast.warn(this, R.string.qr_scanner_camera_permission_required, JoyToast.LENGTH_SHORT).show();
@@ -141,27 +156,108 @@ public class QRScannerActivity extends AppCompatActivity {
 
     // ---- the camera
 
+    /** One of our recorders has it, or it is free: looked at often, since a take can begin from outside the app. */
+    private void tick() {
+        if (ticks++ % 4 == 0) filming.ask();
+        look();
+        main.postDelayed(tick, LOOK_MS);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        up = true;
+        resting = false;
+        tries = ticks = 0;
+        filming.listen(look);
+        tick();
+    }
+
+    /** Whatever covers the scanner may want the camera: a take started from the home screen does. */
+    @Override protected void onPause() {
+        up = false;
+        filming.leave(look);
+        main.removeCallbacksAndMessages(null);
+        letGo();
+        super.onPause();
+    }
+
+    private boolean allowed() {
+        return !refuses && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void look() {
+        if (!up) return;
+        boolean was = taken;
+        taken = filming.taken();
+        if (was && !taken) tries = 0;
+        if (taken) letGo();
+        else if (camera == null && !opening && !resting && tries < TRIES && allowed()) start();
+        shows();
+    }
+
+    /** What stands on the screen: the camera with its frame, or why there is none. */
+    private void shows() {
+        boolean sees = !taken && tries < TRIES;
+        findViewById(R.id.qr_preview).setVisibility(sees ? View.VISIBLE : View.INVISIBLE);
+        frame.setVisibility(sees ? View.VISIBLE : View.INVISIBLE);
+        frame.look(looking.get());
+        int words = taken ? R.string.scan_camera_filming : sees ? R.string.qr_scanner_hint : R.string.scan_no_camera;
+        if (words != hint) ((TextView) findViewById(R.id.qr_hint_text)).setText(hint = words);      // said once, not twice a second
+        boolean light = camera != null ? camera.getCameraInfo().hasFlashUnit()
+                : sees && getPackageManager().hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH);
+        lamp.setVisibility(light ? View.VISIBLE : View.GONE);
+    }
+
     private void start() {
+        opening = true;
         ListenableFuture<ProcessCameraProvider> soon = ProcessCameraProvider.getInstance(this);
         soon.addListener(() -> {
-            if (isDestroyed()) return;
+            opening = false;
+            if (!up || filming.taken()) return;             // a take began meanwhile
             try {
-                ProcessCameraProvider all = soon.get();
-                Preview see = new Preview.Builder().setTargetResolution(FINE).build();
+                cameras = soon.get();
+                see = new Preview.Builder().setTargetResolution(FINE).build();
                 see.setSurfaceProvider(((PreviewView) findViewById(R.id.qr_preview)).getSurfaceProvider());
-                ImageAnalysis read = new ImageAnalysis.Builder().setTargetResolution(FINE)
+                eyes = new ImageAnalysis.Builder().setTargetResolution(FINE)
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build();
-                read.setAnalyzer(work, this::read);
-                all.unbindAll();
-                camera = all.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, see, read);
+                eyes.setAnalyzer(work, this::read);
+                camera = cameras.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, see, eyes);
+                camera.getCameraInfo().getCameraState().observe(this, this::changed);
             } catch (Exception e) {                                     // the gallery still works
                 FLog.e(TAG, "the camera would not open", e);
-                ((TextView) findViewById(R.id.qr_hint_text)).setText(R.string.scan_no_camera);
-                frame.look(false);
+                tries = TRIES;
             }
+            shows();
         }, ContextCompat.getMainExecutor(this));
     }
 
+    /**
+     * Somebody else has the camera. CameraX would go on taking it back; that somebody may be a take, so it is let go of, and
+     * tried again a few times after a rest: the room we came from may only be closing it.
+     */
+    private void changed(CameraState s) {
+        CameraState.StateError e = s.getError();
+        if (e == null || e.getCode() != CameraState.ERROR_CAMERA_IN_USE && e.getCode() != CameraState.ERROR_MAX_CAMERAS_IN_USE) return;
+        main.post(() -> {
+            if (camera == null) return;
+            FLog.i(TAG, "somebody else has the camera");
+            letGo();
+            tries++;
+            resting = true;
+            filming.ask();
+            shows();
+            main.postDelayed(() -> resting = false, REST_MS);
+        });
+    }
+
+    /** Only what is ours: a face-tracked puppet over another app may have its own camera open in this process. */
+    private void letGo() {
+        if (camera == null) return;
+        if (torch) torch(false);
+        camera.getCameraInfo().getCameraState().removeObservers(this);
+        cameras.unbind(see, eyes);
+        camera = null;
+    }
     @WorkerThread
     private void read(@NonNull ImageProxy image) {
         try (ImageProxy i = image) {
@@ -184,10 +280,7 @@ public class QRScannerActivity extends AppCompatActivity {
     }
 
     private void torch(boolean on) {
-        if (camera == null || !camera.getCameraInfo().hasFlashUnit()) {
-            if (on) JoyToast.warn(this, R.string.torch_unavailable, JoyToast.LENGTH_SHORT).show();
-            return;
-        }
+        if (camera == null) return;
         torch = on;
         camera.getCameraControl().enableTorch(on);
         lamp.setText(on ? "flashlight_on" : "flashlight_off");
@@ -304,8 +397,8 @@ public class QRScannerActivity extends AppCompatActivity {
         card.animate().alpha(0f).setDuration(160).withEndAction(() -> {
             card.setVisibility(View.GONE);
             tools.setVisibility(View.VISIBLE);
-            frame.look(camera != null);
             looking.set(true);
+            shows();
         }).start();
     }
 

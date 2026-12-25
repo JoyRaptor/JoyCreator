@@ -14,6 +14,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
 
+import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -22,7 +23,6 @@ import androidx.core.content.ContextCompat;
 import com.fadcam.Constants;
 import com.fadcam.FLog;
 import com.fadcam.R;
-import com.fadcam.SharedPreferencesManager;
 import com.fadcam.dualcam.service.DualCameraRecordingService;
 import com.fadcam.services.RecordingService;
 import com.fadcam.services.TorchService;
@@ -33,6 +33,8 @@ import com.fadcam.utils.ServiceUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+
+import cc.joycreator.filming.Filming;
 
 /**
  * The phone's lamp, one for the whole app: the torch page, the home-screen button, the remote and the notification all
@@ -50,6 +52,7 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     @VisibleForTesting @Nullable public static volatile TorchRun.Lamps pretend;
 
     private final Context app;
+    private final Filming filming;
     @Nullable private final CameraManager cameras;
     private final Handler hand, main = new Handler(Looper.getMainLooper());
     private final TorchRun run = new TorchRun(this, this, this);
@@ -66,6 +69,7 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
 
     private Lamp(Context app) {
         this.app = app;
+        filming = Filming.of(app);
         cameras = (CameraManager) app.getSystemService(Context.CAMERA_SERVICE);
         HandlerThread t = new HandlerThread("lamp");
         t.start();
@@ -89,8 +93,7 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     // ---- what the rooms ask
 
     public boolean on() {
-        return run.on() || filming()
-                && PreferenceManager.getDefaultSharedPreferences(app).getBoolean(Constants.PREF_TORCH_STATE, false);
+        return run.on() || PreferenceManager.getDefaultSharedPreferences(app).getBoolean(Constants.PREF_TORCH_STATE, false) && filming();
     }
 
     /** The torch itself, not the recorder's light. */
@@ -107,11 +110,17 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
     /** The time that was picked for it; 0 for none. */
     public long burn() { return run.burn(); }
 
-    public void toggle() {
-        if (filming()) {
-            app.startService(new Intent(app, dual() ? DualCameraRecordingService.class : RecordingService.class)
-                    .setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
-        } else hand.post(() -> run.turn(!run.on()));
+    @MainThread public void toggle() { toggle(() -> { }); }
+
+    /** Told at the end whether it was the recorder's to do. */
+    @MainThread public void toggle(@NonNull Runnable then) {
+        filming.sure(() -> {
+            if (filming()) {
+                app.startService(new Intent(app, filming.two() ? DualCameraRecordingService.class : RecordingService.class)
+                        .setAction(Constants.INTENT_ACTION_TOGGLE_RECORDING_TORCH));
+            } else hand.post(() -> run.turn(!run.on()));
+            then.run();
+        });
     }
 
     /** Our own light out (the recorder's is the recorder's). */
@@ -134,11 +143,8 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
 
     /** A camera is making a film, so the lamp is the recorder's. */
     public boolean filming() {
-        return SharedPreferencesManager.getInstance(app).isRecordingInProgress()
-                || RemoteStreamManager.getInstance().isStreamingEnabled() && (dual() || ServiceUtils.isServiceRunning(app, RecordingService.class));
+        return filming.hasLamp() || RemoteStreamManager.getInstance().isStreamingEnabled() && ServiceUtils.isServiceRunning(app, RecordingService.class);
     }
-
-    private boolean dual() { return ServiceUtils.isServiceRunning(app, DualCameraRecordingService.class); }
 
     /** Told on the main thread of every change. */
     public void listen(@NonNull Runnable r) { listeners.add(r); }

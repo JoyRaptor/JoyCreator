@@ -120,6 +120,7 @@ STUDIO_SUITES="$STUDIO_SUITES clipkeys layersplit keyride keymoments" # keyframe
 STUDIO_SUITES="$STUDIO_SUITES picturelook" # FREE-1: our picture viewer: whole, 1 to 5 times about the fingers, never past an edge, pull down to put away, its words (own line)
 STUDIO_SUITES="$STUDIO_SUITES torchbeat" # FREE-1: our torch: its patterns, the time it goes out, a lamp that refuses (own line)
 STUDIO_SUITES="$STUDIO_SUITES scanread" # FREE-1: our scanner: every kind of code, turned every way, links, what is kept (own line)
+STUDIO_SUITES="$STUDIO_SUITES filmrule" # FREE-1: whether a recorder has the camera, asked by the scanner and the torch (own line)
 SUITES="${*:-$STUDIO_SUITES}"
 LOCK="${TEMP:-$HOME/AppData/Local/Temp}/jb-gradle.lock"
 [ -d "$HOME/AppData/Local/Temp" ] && LOCK="$HOME/AppData/Local/Temp/jb-gradle.lock"

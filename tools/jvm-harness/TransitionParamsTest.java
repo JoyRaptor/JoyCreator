@@ -75,15 +75,28 @@ public class TransitionParamsTest {
             check(!glsl.contains("main("), dip + ".glsl has no main() (the loader wraps it; a main() fails at runtime)");
         }
 
+        // STU-8 (12-25): the editor draws every type with the film's own shader; only the plain dissolve is a mix of its
+        // own. Radial, Mirror wipe, Glitch, TV channel and the fades were painted by the editor and looked nothing like
+        // the film (a circle against a sweep, a box against a cross, a red and blue ghost against bands).
+        for (Transition.Type type : Transition.Type.values()) {
+            check(t(type).drawsWithShader() == (type != Transition.Type.CROSS_DISSOLVE),
+                    type + ": the editor draws it with the film's shader");
+        }
+        // And that shader is what the name and the tile show.
+        check("RadialReveal".equals(TransitionParams.shaderId(t(Transition.Type.RADIAL))), "Radial is a growing circle");
+        check("MirrorWipe".equals(TransitionParams.shaderId(t(Transition.Type.LINEAR_MIRROR_WIPE))),
+                "Mirror wipe opens from the centre line (was Split Viewer)");
+        check("TvChannel".equals(TransitionParams.shaderId(t(Transition.Type.TV_CHANNEL))),
+                "TV channel is a channel change (was Film Burn)");
         // Built-in types get their shader's catalog settings, not 0.
-        Map<String, Float> radial = TransitionParams.values(t(Transition.Type.RADIAL));
-        check(radial.containsKey("smoothness") && radial.get("smoothness") == catalogDefault("Radial", "smoothness"),
-                "Radial gets its smoothness default " + radial);
-        Map<String, Float> tv = TransitionParams.values(t(Transition.Type.TV_CHANNEL));
-        check(tv.containsKey("Seed") && tv.get("Seed") == catalogDefault("FilmBurn", "Seed"), "TV Channel gets its seed " + tv);
-        Map<String, Float> mirror = TransitionParams.values(t(Transition.Type.LINEAR_MIRROR_WIPE));
-        check(!mirror.isEmpty() && mirror.size() == GLTransitionCatalog.find("StereoViewer").params.size(),
-                "Mirror gets every Split Viewer setting " + mirror);
+        for (Transition.Type type : Transition.Type.values()) {
+            GLTransitionCatalog.Entry e = GLTransitionCatalog.find(TransitionParams.shaderId(t(type)));
+            check(e == null || TransitionParams.values(t(type)).size() == e.params.size(), type + " gets every setting");
+        }
+        for (String own : new String[]{"RadialReveal", "MirrorWipe", "TvChannel"}) {
+            check(Files.exists(Paths.get(assets + own + ".glsl")) && !code(read(assets + own + ".glsl")).contains("main("),
+                    own + ".glsl is there, a gl-transitions body without main()");
+        }
         check(TransitionParams.values(t(Transition.Type.CROSS_DISSOLVE)).isEmpty(), "Crossfade has no settings");
 
         // A More effects pick: its override wins, kept inside the range.

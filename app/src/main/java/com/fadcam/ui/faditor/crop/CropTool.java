@@ -67,8 +67,8 @@ public final class CropTool {
         }
 
         void into(@NonNull Clip c) {
-            c.setCropPreset(preset);
             c.setCustomCropBounds(left, top, right, bottom);
+            c.setCropPreset(preset);   // last: setting the sides calls any crop "custom"
         }
 
         boolean same(@NonNull Crop o) {
@@ -171,8 +171,8 @@ public final class CropTool {
 
         if (keep) {
             if (new Crop(clip).whole()) {
-                clip.setCropPreset("none");
                 clip.setCustomCropBounds(0f, 0f, 1f, 1f);
+                clip.setCropPreset("none");
             }
             if (!was.same(new Crop(clip))) editor.changed(clip, was);
             JoyToast.done(on, R.string.faditor_crop_applied, Toast.LENGTH_SHORT).show();

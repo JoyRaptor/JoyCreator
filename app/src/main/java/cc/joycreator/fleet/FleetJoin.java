@@ -5,19 +5,25 @@ import java.util.concurrent.Executor;
 import java.util.function.Function;
 
 /**
- * One try at adding a phone as a camera (REM-fleet), from asking it to keeping it. Plain Java for the JVM harness:
- * {@link FleetBase} gives it the phone's clock, threads and store.
+ * One try at adding a phone as a camera (REM-fleet). Both phones show a number and both owners are asked whether it is the
+ * same one; the camera is kept once both have said Yes, in either order.
+ *
+ * <p>Until this phone's owner has said Yes nothing at all is sent, and nothing made with the secret until the other owner
+ * seems to have answered too. What is kept is what was on the screen: the phone has to prove, with the secret behind that
+ * number, that it still goes by the name shown, at the same address, within the minute. Anything else ends the try. No,
+ * leaving and time running out keep nothing and send the refusal. Plain Java for the JVM harness: {@link FleetBase}
+ * gives it the phone's clock, threads and store.
  */
 public final class FleetJoin {
 
     /** What the screen hears, on the screen's own thread. */
     public interface Told {
-        /** Both phones show {@link FleetJoin#number} now. */
+        /** Both phones show {@link FleetJoin#number} now: ask this phone's owner, then {@link FleetJoin#yes} or {@link FleetJoin#stop}. */
         void onNumber(FleetJoin join);
 
         void onJoined(String name);
 
-        /** @param why closed, no, busy, late, full or away */
+        /** @param why closed, no, busy, slow (no Yes here), late (no answer there), changed, full or away */
         void onNot(String why);
     }
 
@@ -40,8 +46,10 @@ public final class FleetJoin {
     private final Executor worker, screen;
     private final Keep keep;
     private final Told told;
-    private volatile boolean over;
-    private FleetLine.Meeting met;
+    private final Function<byte[], String> nameIn;
+    private volatile boolean over, yes;
+    private volatile FleetLine.Meeting met;
+    private volatile long until;
 
     /** @param nameIn the phone's name in what it says about itself (/fleet/about), or null */
     public FleetJoin(FleetLine line, String myName, Clock clock, Executor worker, Executor screen,
@@ -51,6 +59,7 @@ public final class FleetJoin {
         this.clock = clock;
         this.worker = worker;
         this.screen = screen;
+        this.nameIn = nameIn;
         this.keep = keep;
         this.told = told;
     }
@@ -67,9 +76,11 @@ public final class FleetJoin {
         worker.execute(this::run);
     }
 
-    /** This phone's owner says the numbers are the same. */
+    /** This phone's owner says the numbers are the same. Counts once, for this try, while it lasts; else false. */
     public boolean yes() {
-        return false;
+        if (over || yes || met == null || clock.now() >= until) return false;
+        yes = true;
+        return true;
     }
 
     /** This phone's owner said No, or left. */
@@ -79,27 +90,42 @@ public final class FleetJoin {
 
     private void run() {
         try {
+            until = clock.now() + ASK_MS;                          // from before the ask, so the other phone's minute ends later
             FleetLine.Meeting m = line.meet(myName);
             screen.execute(() -> {
+                if (over) return;
                 met = m;
-                if (!over) told.onNumber(this);
+                told.onNumber(this);
             });
-            long until = clock.now() + ASK_MS;
-            while (!over && clock.now() < until) {
+            while (true) {
                 clock.sleep(LOOK_MS);
-                try {
-                    line.get("/fleet/about");
-                    screen.execute(() -> {
-                        if (over) return;
-                        if (keep.keep(m.id, m.name, m.secret, line.host, line.port)) told.onJoined(m.name);
-                        else told.onNot("full");
-                    });
+                if (over) {
+                    line.refuse();
                     return;
-                } catch (FleetLine.Refused r) {
-                    if (!r.waiting()) throw r;
                 }
+                if (clock.now() >= until) {
+                    not(yes ? "late" : "slow");
+                    line.refuse();
+                    return;
+                }
+                if (yes && line.answered()) break;
             }
-            not("late");
+            if (over) {
+                line.refuse();
+                return;
+            }
+            // The first request with the secret. Only the phone behind the number can answer it.
+            String now = nameIn.apply(line.get("/fleet/about"));
+            if (now == null || !m.name.equals(FleetGuard.cleanName(now))) {
+                not("changed");
+                return;
+            }
+            screen.execute(() -> {
+                if (over) return;
+                over = true;
+                if (keep.keep(m.id, m.name, m.secret, line.host, line.port)) told.onJoined(m.name);
+                else told.onNot("full");
+            });
         } catch (FleetLine.Refused r) {
             not(r.code == 409 ? "busy" : r.stranger() ? "no" : "closed");
         } catch (IOException e) {
@@ -109,7 +135,9 @@ public final class FleetJoin {
 
     private void not(String why) {
         screen.execute(() -> {
-            if (!over) told.onNot(why);
+            if (over) return;
+            over = true;
+            told.onNot(why);
         });
     }
 }

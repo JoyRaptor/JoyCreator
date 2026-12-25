@@ -63,6 +63,7 @@ public final class FleetHost {
      */
     public Reply answer(boolean post, String what, String uri, Map<String, String> query, String pass, long nowMs) {
         if (!guard.isOpen()) return plain(404, "closed");
+        guard.tidy(nowMs);
         if (post && "/fleet/ask".equals(uri)) {
             try {
                 FleetGuard.Answer a = guard.ask(query.get("id"), query.get("name"), query.get("commit"), nowMs);
@@ -73,6 +74,10 @@ public final class FleetHost {
         }
         if (post && "/fleet/show".equals(uri)) {
             FleetGuard.Answer a = guard.show(query.get("id"), query.get("half"), query.get("nonce"));
+            return a == FleetGuard.Answer.OK ? plain(200, "ok") : refuse(a, null);
+        }
+        if (post && "/fleet/no".equals(uri)) {
+            FleetGuard.Answer a = guard.refuse(query.get("id"), query.get("commit"));
             return a == FleetGuard.Answer.OK ? plain(200, "ok") : refuse(a, null);
         }
         String[] p = pass == null ? new String[0] : pass.split(" ");

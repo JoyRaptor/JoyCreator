@@ -1055,9 +1055,10 @@ public final class HelpBook {
                     + "|another phone as a camera|second phone|phone as a camera|join as a camera|add a phone|multicam|multi camera"
                     + "|cut between angles|camera angles",
                     "Film with up to four phones on the same Wi-Fi. On the other phone open Remote and tap Join as a "
-                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Let it "
-                            + "in on the other phone. Tick who films and press record. After you stop, each phone sends its "
-                            + "recording here, locked so only your two phones can read it. Then tap Cut the angles in Studio. "
+                            + "camera; here, open Remote and tap Add a phone. Both show a number: if it is the same, tap Yes "
+                            + "here and Let it in on the other phone, within a minute. Tick who films and press record. After you "
+                            + "stop, each phone sends its recording here, locked so only your two phones can read it. Then tap Cut "
+                            + "the angles in Studio. "
                             + "Keep Join as a camera open: leaving it stops the take.",
                     "remote", null),
             new Topic("earlier_versions", "yesterday+version|yesterdays version|earlier saves|earlier save+drawing|roll back|rollback|was better before|go back+version|"

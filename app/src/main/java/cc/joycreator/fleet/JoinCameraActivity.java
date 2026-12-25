@@ -61,7 +61,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
     private FleetFinder finder;
     @Nullable private FleetServer server;
     @Nullable private AlertDialog question;
-    @Nullable private FleetGuard.Ask asked;
+    @Nullable private FleetGuard.Ask asked, answered;
 
     private TextureView picture;
     private TextView state, where, allow, forget;
@@ -165,6 +165,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
     protected void onStop() {
         showing = false;
         guard.setOpen(false);                                     // first of all: nobody can ask for anything now
+        keepNew();
         finder.hush();
         if (server != null) server.stop();
         server = null;
@@ -202,7 +203,14 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
 
     // ---- what the owner sees ----
 
+    /** A phone is stored once both owners have said Yes: when it has come back with the secret. */
+    private void keepNew() {
+        if (guard.takeFresh()) store.saveBases(guard.known());
+    }
+
     private void paint() {
+        guard.tidy(System.currentTimeMillis());
+        keepNew();
         List<FleetGuard.Known> known = guard.known();
         boolean ok = camera.allowed();
         allow.setVisibility(ok ? View.GONE : View.VISIBLE);
@@ -224,7 +232,7 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
             state.setText(R.string.fleet_finishing);
             where.setText("");
         } else {
-            state.setText(known.isEmpty() ? getString(R.string.fleet_waiting)
+            state.setText(known.isEmpty() || guard.waitsForOther() ? getString(R.string.fleet_waiting)
                     : getString(R.string.fleet_ready, known.get(known.size() - 1).name));
             int port = server.getListeningPort();
             where.setText(getString(R.string.fleet_where, store.myName(),
@@ -235,6 +243,8 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
 
         FleetGuard.Ask a = guard.pending();
         if (a != asked) {
+            // It went away unanswered: its owner said No there, or left.
+            if (a == null && asked != answered) JoyToast.makeText(this, R.string.fleet_ask_late, JoyToast.LENGTH_LONG).show();
             asked = a;
             if (question != null) question.dismiss();
             question = null;
@@ -259,9 +269,8 @@ public class JoinCameraActivity extends AppCompatActivity implements PhoneCamera
     }
 
     private void answer(FleetGuard.Ask a, boolean yes) {
-        if (guard.answer(a, yes, System.currentTimeMillis()) != null) {
-            store.saveBases(guard.known());
-        } else if (yes) {
+        answered = a;
+        if (guard.answer(a, yes, System.currentTimeMillis()) == null && yes) {
             JoyToast.warn(this, R.string.fleet_ask_late, JoyToast.LENGTH_LONG).show();
         }
         paint();

@@ -150,6 +150,7 @@ final class FleetJoinTest {
         differentNumbers();
         changedMeanwhile();
         sameAnswerAgain();
+        oldNo();
         endedWithoutYes();
         cameraForgets();
         earlierVersions();
@@ -259,6 +260,23 @@ final class FleetJoinTest {
             check(!me.join.yes(), "a yes after No is not taken");
             me.looks(3);
             check(me.nothing() && cam.guard.known().isEmpty(), "and keeps nothing");
+        }
+    }
+
+    /** A No that arrives late, or again, is about its own try and no other. */
+    static void oldNo() throws Exception {
+        try (Cam cam = new Cam("Kitchen phone")) {
+            Asker first = new Asker(cam.port()).begin();
+            Asker second = new Asker(cam.port()).begin();
+            first.join.stop();
+            first.looks(3);
+            check(cam.refusals == 1 && cam.guard.pending() != null, "a No to the try before leaves the new question up");
+            cam.answer(true);
+            Asker third = new Asker(cam.port());
+            check(cam.guard.refuse(BASE, "0".repeat(64)) != FleetGuard.Answer.OK && cam.guard.waitsForOther(), "nor does it undo a yes to the new one");
+            second.join.yes();
+            second.look();
+            check(second.kept.size() == 1 && third.nothing(), "which goes on to join");
         }
     }
 

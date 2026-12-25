@@ -202,7 +202,7 @@ public final class FleetBase implements FleetFinder.Listener {
         return new FleetLine(host, port, store.myId(), p.saved.secret);
     }
 
-    /** Ask the phone at this number to join; its owner sees the same four figures and decides. */
+    /** Ask the phone at this number to join; both owners see four figures and are asked whether they are the same. */
     public void join(@NonNull String host, int port, @NonNull FleetJoin.Told told) {
         stopJoining();
         joining = new FleetJoin(new FleetLine(host, port, store.myId(), null), store.myName(), new FleetJoin.Clock() {

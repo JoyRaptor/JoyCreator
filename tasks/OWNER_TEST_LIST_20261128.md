@@ -80,7 +80,9 @@ finding: tell me which one. REM-trust, REM-fleet and FLD-e close on these.
 
 **B. Two phones filming together**
 - [ ] Second phone: **Remote** > **Join as a camera**, and leave that screen open. First phone: **Remote** > **Add a phone**; the
-  second one appears by name; tap **Let it join**. Both show the same number; tap **Let it in**. Its live picture appears.
+  second one appears by name; tap **Let it join**. Both show the same number, and both ask:
+  tap **Yes** on the first and **Let it in** on the second, in either order. Its live picture appears.
+- [ ] Do it once more with a phone that has not joined, and tap **No** on the first: the question on the second goes away and nothing joins.
 - [ ] Tick both phones and tap the one record button. Film a minute and **clap once, loudly, near the start**, where both can see
   and hear it. Stop. The second phone's recording comes over by itself.
 

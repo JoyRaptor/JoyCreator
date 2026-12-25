@@ -853,6 +853,7 @@ remote_trust	Trust this Wi-Fi	app/src/main/res/values/strings_remote_card.xml	<s
 remote_phones	Join as a camera	app/src/main/res/values/strings_fleet.xml	<string name="fleet_join">Join as a camera<
 remote_phones	Add a phone	app/src/main/res/values/strings_fleet.xml	<string name="fleet_add">Add a phone<
 remote_phones	Let it in	app/src/main/res/values/strings_fleet.xml	<string name="fleet_ask_yes">Let it in<
+remote_phones	Yes	app/src/main/res/values/strings_fleet.xml	<string name="fleet_same_yes">Yes<
 remote_phones	Cut the angles in Studio	app/src/main/res/values/strings_fleet.xml	<string name="fleet_studio">Cut the angles in Studio<
 earlier_versions	Earlier versions…	joybrush-android/src/main/kotlin/cc/joycreator/joybrush/android/JoyBrushActivity.kt	menuRow("Earlier versions…"
 earlier_versions	Earlier versions	app/src/main/res/values/strings_versions.xml	<string name="versions_row">Earlier versions<

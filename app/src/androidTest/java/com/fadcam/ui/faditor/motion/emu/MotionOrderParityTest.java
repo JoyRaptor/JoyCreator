@@ -701,7 +701,9 @@ public final class MotionOrderParityTest {
             FaditorProject p = loopProject(film, green, magenta, true, mode);
             Bitmap export = small(MotionFootageTransitionTest.render(app, p, at));
             Bitmap old = small(MotionFootageTransitionTest.render(app, loopProject(film, green, magenta, false, mode), at));
+            DIAG_LATE = export;
             Bitmap preview = pausedPreview(app, p, at);
+            DIAG_LATE = null;
             MotionEmu.save(export, new File(dir, "export-true-repeat.png"));
             MotionEmu.save(old, new File(dir, "export-legacy-repeat.png"));
             MotionEmu.save(preview, new File(dir, "preview-repeat.png"));
@@ -911,6 +913,8 @@ public final class MotionOrderParityTest {
     }
 
     /** Saves {@code p}, opens it in the real editor paused at {@code ms}; the preview once it holds still. */
+    private static Bitmap DIAG_LATE;
+
     static Bitmap pausedPreview(Context app, FaditorProject p, long ms) throws Exception {
         assertTrue("the project saves", new ProjectStorage(app).save(p));
         Intent it = new Intent(app, FaditorEditorActivity.class)
@@ -935,6 +939,15 @@ public final class MotionOrderParityTest {
                 last = now;
             }
             if (preview == null) preview = last;
+            if (DIAG_LATE != null) {
+                for (int i = 0; i < 12; i++) {
+                    double off = MotionFootageTransitionTest.differs(preview, DIAG_LATE);
+                    MotionEmu.log("DIAGST late " + i + ": off " + pct(off) + "%");
+                    if (off < 0.03) break;
+                    Thread.sleep(5000);
+                    preview = small(previewOnScreen(ed.get()));
+                }
+            }
         }
         return preview;
     }

@@ -1,177 +1,270 @@
 package cc.joycreator.log;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * What may not be in the debug log, taken out before a line is written: people send this file to strangers. Out go web and
- * folder addresses, file and project names, keys and passwords, where the phone is, and a person's own words. Rather too much
- * than too little: a line is cut where such a thing may begin, and of what is left only words that the app itself writes are
- * kept ({@code assets/log/words.txt}, made by {@code tools/make_log_words.py}); any other shows as "…". Plain Java, tested by
- * {@code tools/jvm-harness/run-debuglog.sh}.
+ * What may not be in the debug log, taken out before a line is written: people send this file to strangers. The app knows every line
+ * it can write ({@code assets/log/lines.txt}, made by {@code tools/make_log_lines.py}): a message keeps the fixed words of the line it
+ * was made from, and of what was filled in only what cannot be a person's: numbers, true and false, names of the app's own code,
+ * kinds of fault. Anything else shows as "…", also when every word of it is one the app uses. Of a message that is no known line
+ * no word is kept. Plain Java, tested by {@code tools/jvm-harness/run-debuglog.sh}.
  */
 public final class Scrub {
 
     private Scrub() { }
 
-    static final String WORDS = "<words>", FILE = "<file>", LINK = "<link>", SECRET = "<secret>", PLACE = "<place>", HELD = "(not kept: may hold your words)";
+    static final String MARK = "…", LINK = "<link>", SECRET = "<secret>", PLACE = "<place>";
     static final int LONGEST = 600;
+    private static final char ANY = 1, KIND = 2, NAME = 3;
 
-    /** These speak of nothing but a person's words: chats, scripts, notes, scanned codes. Only that they spoke is kept. */
-    private static final Set<String> SILENT = new HashSet<>(Arrays.asList(ScrubTags.SILENT));
-    /** These name files, projects, layers or places: their line is kept up to where the name would come. */
-    private static final Set<String> NAMING = new HashSet<>(Arrays.asList(ScrubTags.NAMING));
     /** These speak of where the phone is: none of their numbers is kept. */
-    private static final Set<String> PLACES = new HashSet<>(Arrays.asList(ScrubTags.PLACES));
+    private static final Set<String> PLACES = new HashSet<>(Arrays.asList("GeotagHelper", "LocationHelper", "LocationGeocoder", "SensorDataProvider"));
 
-    private static volatile Set<String> known = new HashSet<>();
+    /** One line the app can write: its fixed words, and what stands between each two of them. */
+    private static final class Line {
+        final String[] fixed;
+        final char[] parts;
+        final int letters, words;
 
-    /** The words the app itself writes in its log lines. Until they are here, no word is known and none is kept. */
-    static void words(Set<String> all) { known = all; }
+        Line(String text) {
+            List<String> f = new ArrayList<>();
+            StringBuilder p = new StringBuilder();
+            int from = 0, n = 0, w = 0;
+            boolean in = false;
+            for (int i = 0; i < text.length(); i++) {
+                char c = text.charAt(i);
+                if (c == ANY || c == KIND || c == NAME) {
+                    f.add(text.substring(from, i));
+                    p.append(c);
+                    from = i + 1;
+                }
+                boolean letter = Character.isLetter(c);
+                if (letter) n++;
+                if (letter && !in) w++;
+                in = letter;
+            }
+            f.add(text.substring(from));
+            fixed = f.toArray(new String[0]);
+            parts = p.toString().toCharArray();
+            letters = n;
+            words = w;
+        }
 
-    private static final Pattern NAME_COMES = Pattern.compile(
-            "(?i)[:=~'\"\\[({<\\p{Nd}→]|->|\\b(?:for|of|to|from|on|in|at|as|with|into|over|item|media|folder|file|beside|made|preview|layer|page|project|microphone|share)\\b");
-    private static final Pattern KEY = Pattern.compile("(?i)(token|api[ _-]?key|access[ _-]?key|secret|passw\\w*|passcode|\\bpass|\\bpin|auth\\w*|"
-            + "cookie|credentials?|signature)([\"']?\\s*[:=]\\s*).*");
-    private static final Pattern BEARER = Pattern.compile("(?i)\\b(bearer|basic)\\s+\\S+");
-    private static final Pattern KEY_SHAPE = Pattern.compile("\\b(?:sk|pk|ghp|gho|xox[a-z]|AIza)[-_A-Za-z0-9]{8,}");
-    private static final Pattern WEB = Pattern.compile("(?i)\\b[a-z][a-z0-9+.-]*:/{1,3}\\S.*|\\bwww\\.\\S+");
-    private static final Pattern IP = Pattern.compile("\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b|\\b(?:[0-9A-Fa-f]{1,4}:){3,}[0-9A-Fa-f:]+");
-    private static final Pattern FOLDER = Pattern.compile(
-            "(?<![\\w.])/(?:storage|sdcard|mnt|data|tmp|cache|system/media|tree|document)\\b.*?(?=: (?:open|rename|write|read|stat) failed: E[A-Z]+|$)");
-    private static final Pattern PAIR = Pattern.compile("[-~+]*\\p{Nd}{1,3}[.,٫]\\p{Nd}+(?:\\s*[,;/ ]\\s*[-~+]*|[-+])\\p{Nd}{1,3}[.,٫]\\p{Nd}+");
-    private static final Pattern SPOT = Pattern.compile("(?i)\\b(lat|latitude|lon|lng|longitude)\\b[^\\p{Nd}]{0,4}\\p{Nd}+(?:[.,٫]\\p{Nd}+)?");
-    private static final Pattern QUOTED = Pattern.compile("(?<![\\p{L}\\p{N}])['\"“«‘`].*");
-    private static final Pattern FILE_NAME = Pattern.compile("[^\\s/]+\\.(?i:mp4|mov|mkv|webm|3gp|m4a|mp3|wav|ogg|aac|flac|png|jpe?g|webp|gif|heic|bmp|"
-            + "psd|kra|ora|svg|md|txt|pdf|json|zip|html?|ttf|otf|fadrec|joy\\w*|tmp)(?![\\w(])");
-    private static final Pattern BEFORE_NAME = Pattern.compile("\\b(?:for|of|to|from|on|in|at|as|with|into|item|media|file)\\b|[:=]");
-    private static final Pattern PARSED = Pattern.compile("(?i)\\{.*|\\bvalue .* (?:of type|at) .*|\\b(?:no value for|unterminated|for input string|unparseable date|expected) .*");
-    private static final Pattern OWN = Pattern.compile("(?i)name|title|text|label|caption|word|quer(?:y|ies)|prompt|project|page|layer|folder|file|dir|address|"
-            + "location|coordinates|place|note|said|asked|answer|reply|ur[il]|path|json|content|body|doc|song|artist|contact|mail|user|owner|ssid|host|"
-            + "template|theme|heading|script|data|description|geocoded|detected|recording:|segment:|trash|output|input");
-    private static final Pattern PLAIN = Pattern.compile("^\\s*(?:-?\\d[\\d.,]*\\s?(?:ms|us|s|px|dp|MB|KB|kB|GB|fps|Hz|%|x\\d+|bytes)?|true|false|null|none|yes|no"
-            + "|0x[0-9a-fA-F]+)(?=[\\s,;|)\\]]|$)");
+        /** Where each filled-in part begins and ends, or null when the message is not this line. */
+        int[] fit(String s) {
+            int last = fixed.length - 1;
+            if (last == 0) return s.equals(fixed[0]) ? new int[0] : null;
+            if (!s.startsWith(fixed[0]) || !s.endsWith(fixed[last])) return null;
+            int end = s.length() - fixed[last].length(), at = fixed[0].length();
+            if (at > end) return null;
+            int[] out = new int[last * 2];
+            for (int i = 1; i <= last; i++) {
+                int next = i == last ? end : s.indexOf(fixed[i], at);
+                if (next < 0 || next + (i == last ? 0 : fixed[i].length()) > end) return null;
+                out[i * 2 - 2] = at;
+                out[i * 2 - 1] = next;
+                at = next + fixed[i].length();
+            }
+            return out;
+        }
+    }
 
-    private static final Pattern EMAIL = Pattern.compile("[\\w.%+-]+@[\\w.-]+\\.\\p{L}{2,}");
-    private static final Pattern LONG_CODE = Pattern.compile("(?<![\\w.$])(?=[\\w-]*\\d)(?=[\\w-]*[A-Za-z])[\\w-]{24,}(?![\\w.$(])");
+    private static final class Known {
+        final Map<String, List<Line>> lines = new HashMap<>();
+        final Set<String> wordless = new HashSet<>(), names = new HashSet<>();
 
+        List<Line> of(String tag) {
+            List<Line> l = lines.get(tag);
+            return l == null ? Collections.emptyList() : l;
+        }
+    }
+
+    private static volatile Known known = new Known();
+
+    /** The lines of the list. Until they are here no message is known, and no word of any is kept. */
+    static void lines(Iterable<String> all) {
+        Known k = new Known();
+        String tag = "*";
+        for (String l : all) {
+            if (l.startsWith("T\t")) tag = l.substring(2);
+            else if (l.startsWith("N\t")) k.names.add(l.substring(2));
+            else if (l.equals("O")) k.wordless.add(tag);
+            else if (l.startsWith("P\t")) k.lines.computeIfAbsent(tag, t -> new ArrayList<>()).add(new Line(open(l.substring(2))));
+        }
+        known = k;
+    }
+
+    private static String open(String s) {
+        if (s.indexOf('\\') < 0) return s;
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == '\\' && ++i < s.length()) c = s.charAt(i) == 'n' ? '\n' : s.charAt(i);
+            out.append(c);
+        }
+        return out.toString();
+    }
+
+    private static final Pattern KEY = Pattern.compile("(?i)(token|api[ _-]?key|access[ _-]?key|secret|passw\\w*|passcode|credentials?)([\"']?\\s*[:=]\\s*)(?!…)\\S.*");
+    private static final Pattern PAIR = Pattern.compile("[-~+]*\\p{Nd}{1,3}[.,٫]\\p{Nd}{2,}(?:\\s*[,;/ ]\\s*[-~+]*|[-+])\\p{Nd}{1,3}[.,٫]\\p{Nd}{2,}");
+    private static final Pattern SPOT = Pattern.compile("(?i)\\b(lat|latitude|lon|lng|longitude)\\b([^\\p{L}\\p{Nd}]{0,4})\\p{Nd}+(?:[.,٫]\\p{Nd}+)?");
     private static final Pattern NUMBER = Pattern.compile("[-~+]*\\p{Nd}[\\p{Nd}.,٫]*");
-    private static final Pattern WORD = Pattern.compile("(?:[a-z]\\w*\\.){2,}[A-Z][\\w$]*|<\\w+>|[\\p{L}\\p{M}\\p{N}_$'’]+");
-    private static final Pattern FIGURE = Pattern.compile("[0-9]+(?:[a-zA-Zµ]{1,3}|[x×][0-9]+[a-z]{0,3})?|0x[0-9a-fA-F]+|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+|[A-Z]\\w*(?:Exception|Error)");
-    private static final Pattern GAPS = Pattern.compile("…(?:[ ,.'-]*…)+");
+    private static final Pattern IP = Pattern.compile("\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b");
 
+    private static final Pattern TOKEN = Pattern.compile("[\\p{L}\\p{M}\\p{N}_$]+(?:\\.[\\p{L}\\p{M}\\p{N}_$]+)*");
+    private static final Pattern FIGURE = Pattern.compile("[0-9]+(?:\\.[0-9]+)?(?:E-?[0-9]+)?(?:ms|us|µs|ns|s|sec|min|h|px|dp|sp|fps|Hz|kHz|MHz|b|B|kB|KB|MB|GB|kbps|Mbps|bps|"
+            + "dB|bytes|x[0-9]+(?:px|fps)?|f|L|p|K|EV|x)?|0x[0-9a-fA-F]{1,8}|true|false|null|NaN|Infinity");
+    private static final Set<String> UNITS = new HashSet<>(Arrays.asList("ms", "us", "ns", "s", "sec", "min", "px", "dp", "fps", "Hz", "kHz", "KB", "MB", "GB", "kbps", "bytes", "dB"));
+    private static final Pattern FAULT = Pattern.compile("(?:[a-z]\\w*\\.)+(?:\\w+\\$)?[A-Z]\\w*(?:Exception|Error|Fault)");
+    private static final Set<String> CODES = new HashSet<>(Arrays.asList("ENOENT", "EACCES", "EPERM", "ENOSPC", "EIO", "EROFS", "EPIPE", "EBUSY", "EINVAL", "EMFILE", "ENOMEM",
+            "ECONNREFUSED", "ECONNRESET", "ECONNABORTED", "ETIMEDOUT", "EEXIST", "ENOTDIR", "EFBIG", "ENODEV", "EBADF"));
+    private static final Pattern ODD = Pattern.compile("[^\\s,;:()\\[\\]{}=+*/%.<>#|@&!?×→~-]");
+    private static final Pattern GAPS = Pattern.compile("…(?:[^\\p{L}\\p{N}\\n…]*…)+");
     private static final Pattern FRAME = Pattern.compile("^\\s*(?:at [\\w.$/<>@-]+\\((?:[\\w$.-]+(?::\\d+)?|Native Method|Unknown Source[:\\d]*)\\)|\\.\\.\\. \\d+ (?:more|common frames omitted))\\s*$");
-    private static final Pattern THROWN = Pattern.compile("^(\\s*(?:Caused by: |Suppressed: )?)([\\w$]+(?:\\.[\\w$]+)+)(?:: (.*))?$");
+    private static final Pattern THROWN = Pattern.compile("^(\\s*(?:Caused by: |Suppressed: )?)((?:[a-z][\\w$]*\\.)+[A-Z][\\w$]*)(?:: (.*))?$");
 
     /** The message as it may be kept. */
     public static String message(String tag, String message) {
         if (message == null || message.isEmpty()) return "";
-        if (tag != null && SILENT.contains(tag)) return HELD;
-        String[] all = message.split("\r?\n", -1);
-        // a second line is a list, a file or a trace put into the message by hand
-        String first = line(tag != null && NAMING.contains(tag) ? upToTheName(all[0]) : all[0]);
-        for (String s : ScrubTags.THEN_A_NAME) if (all[0].contains(s)) first = line(all[0].substring(0, all[0].indexOf(s) + s.length())) + " " + WORDS;
-        for (String s : ScrubTags.AFTER_A_NAME) if (all[0].contains(s)) first = WORDS + s;
-        if (tag != null && PLACES.contains(tag)) first = NUMBER.matcher(first).replaceAll(PLACE);
-        if (all.length == 1) return first;
-        StringBuilder out = new StringBuilder(first);
-        for (int i = 1; i < all.length; i++) {
-            String kept = traceLine(all[i]);
-            if (kept != null) out.append('\n').append(kept);
+        String s = message.length() > 8 * LONGEST ? message.substring(0, 8 * LONGEST) : message;
+        while (!s.isEmpty() && (s.charAt(0) == ' ' || s.charAt(0) == '\n')) s = s.substring(1);
+        while (!s.isEmpty() && (s.charAt(s.length() - 1) == ' ' || s.charAt(s.length() - 1) == '\n')) s = s.substring(0, s.length() - 1);
+        String t = tag == null ? "*" : tag;
+        Known k = known;
+        List<Line> own = k.of(t), any = k.of("*");
+        // a filled-in name must not lend a line its words: with two that fit, the one that says less is taken, and a line of
+        // a single word is not believed where messages without any fixed words are written too
+        int least = k.wordless.contains(t) || k.wordless.contains("*") && own.isEmpty() ? 2 : 1;
+        String out = made(k, s, best(own, any, s, least), PLACES.contains(t));
+        if (out == null) out = pieces(k, s);
+        if (PLACES.contains(t)) out = NUMBER.matcher(out).replaceAll(PLACE);
+        return guard(out);
+    }
+
+    private static Line best(List<Line> own, List<Line> any, String s, int least) {
+        Line found = null;
+        for (int i = 0; i < 2; i++) {
+            for (Line l : i == 0 ? own : any) if (l.words >= least && (found == null || l.letters < found.letters) && l.fit(s) != null) found = l;
+        }
+        return found;
+    }
+
+    private static String made(Known k, String s, Line l, boolean place) {
+        if (l == null) return null;
+        int[] at = l.fit(s);
+        StringBuilder out = new StringBuilder(l.fixed[0]);
+        for (int i = 0; i < l.parts.length; i++) out.append(part(k, s.substring(at[2 * i], at[2 * i + 1]), l.parts[i])).append(l.fixed[i + 1]);
+        return out.toString();
+    }
+
+    /** What was filled in: whole when all of it is harmless, else a mark, with the kind of fault it speaks of. */
+    private static String part(Known k, String s, char kind) {
+        if (s.trim().isEmpty() || s.equals("null")) return s;
+        if (kind == NAME) return MARK;
+        if (s.indexOf('\n') >= 0) return trace(s);
+        boolean all = !ODD.matcher(TOKEN.matcher(s).replaceAll("")).find();
+        StringBuilder faults = new StringBuilder();
+        boolean figure = false;                          // "5 ms": a unit is one only after a number
+        for (Matcher m = TOKEN.matcher(s); m.find(); ) {
+            String t = m.group();
+            if (CODES.contains(t) || FAULT.matcher(t).matches()) faults.append(' ').append(t);
+            else if (!harmless(k, t, kind == KIND) && !(figure && UNITS.contains(t))) all = false;
+            figure = Character.isDigit(t.charAt(t.length() - 1));
+        }
+        if (all) return s;
+        Matcher m = THROWN.matcher(s);
+        if (m.matches()) return traceLine(k, s);
+        String said = said(k, s);
+        return said != null ? said : faults.length() == 0 ? MARK : MARK + " (" + faults.substring(1) + ")";
+    }
+
+    /** One word alone, like CAMERA or Export, may be a name a person gave: only where a state or a kind is filled in is it the app's. */
+    private static boolean harmless(Known k, String t, boolean kind) {
+        if (FIGURE.matcher(t).matches() || CODES.contains(t)) return true;
+        int dot = t.lastIndexOf('.');
+        if (dot > 0) return FAULT.matcher(t).matches() || (t.startsWith("com.fadcam.") || t.startsWith("cc.joycreator.")) && k.names.contains(t.substring(dot + 1));
+        return k.names.contains(t) && (kind || t.indexOf('_') > 0 || t.endsWith("Exception"));
+    }
+
+    /** What a fault says of itself, when it is one of the sentences we know; else null. */
+    private static String said(Known k, String s) {
+        Line l = best(k.of("!"), Collections.emptyList(), s, 2);
+        if (l == null) return null;
+        int[] at = l.fit(s);
+        StringBuilder out = new StringBuilder(l.fixed[0]);
+        for (int i = 0; i < l.parts.length; i++) {
+            String p = s.substring(at[2 * i], at[2 * i + 1]);
+            boolean all = !ODD.matcher(TOKEN.matcher(p).replaceAll("")).find();
+            for (Matcher m = TOKEN.matcher(p); m.find(); ) all &= harmless(k, m.group(), false);
+            out.append(all ? p : MARK).append(l.fixed[i + 1]);
         }
         return out.toString();
     }
 
-    /** A stack trace: every line of code, and of what was thrown its kind and as much of its words as may be kept. */
+    /** A message that is no line of ours: its numbers and the names of code in it, no words. */
+    private static String pieces(Known k, String s) {
+        StringBuilder out = new StringBuilder();
+        for (String l : s.split("\n")) {
+            if (out.length() > 0) out.append('\n');
+            if (FRAME.matcher(l).matches() || THROWN.matcher(l).matches()) {
+                out.append(traceLine(k, l));
+                continue;
+            }
+            int from = 0;
+            boolean place = PAIR.matcher(l).find() || SPOT.matcher(l).find();
+            for (Matcher m = TOKEN.matcher(l); m.find(); from = m.end()) {
+                out.append(ODD.matcher(l.substring(from, m.start())).replaceAll("")).append(!place && harmless(k, m.group(), false) || FAULT.matcher(m.group()).matches() ? m.group() : MARK);
+            }
+            out.append(ODD.matcher(l.substring(from)).replaceAll(""));
+        }
+        return GAPS.matcher(out).replaceAll(MARK);
+    }
+
+    /** Whatever the lines let through, these never go: keys, addresses in numbers, places on the map. */
+    private static String guard(String s) {
+        if (s.indexOf(':') >= 0 || s.indexOf('=') >= 0) s = KEY.matcher(s).replaceAll("$1$2" + SECRET);
+        if (figures(s)) {
+            s = IP.matcher(s).replaceAll(LINK);
+            s = PAIR.matcher(s).replaceAll(PLACE);
+            s = SPOT.matcher(s).replaceAll("$1$2" + PLACE);
+        }
+        return s.length() > LONGEST && s.indexOf('\n') < 0 ? s.substring(0, LONGEST) + MARK : s;
+    }
+
+    private static boolean figures(String s) {
+        for (int i = 0; i < s.length(); i++) if (Character.isDigit(s.charAt(i))) return true;
+        return false;
+    }
+
+    /** A stack trace: every line of code, and of what was thrown its kind and, if it is a sentence we know, what it says. */
     public static String trace(String trace) {
         StringBuilder out = new StringBuilder();
+        Known k = known;
         for (String l : trace.split("\r?\n")) {
-            String kept = traceLine(l);
-            if (kept != null) out.append(out.length() == 0 ? "" : "\n").append(kept);
+            String kept = traceLine(k, l);
+            if (kept != null) out.append(out.length() == 0 ? "" : "\n").append(guard(kept));
         }
-        return out.toString();
+        return out.length() == 0 ? MARK : out.toString();
     }
 
     /** Null for a line that is neither code nor the kind of a fault: the words of a fault run on over lines like that. */
-    private static String traceLine(String l) {
+    private static String traceLine(Known k, String l) {
         if (FRAME.matcher(l).matches()) return l;
         Matcher m = THROWN.matcher(l);
         if (!m.matches()) return null;
-        String said = m.group(3), kind = m.group(2);
-        if (said == null || said.isEmpty()) return m.group(1) + kind;
-        boolean parser = kind.contains("JSON") || kind.contains("Json") || kind.contains("Parse") || kind.contains("NumberFormat") || kind.contains("DateTime");
-        return m.group(1) + kind + ": " + (parser ? WORDS : line(said));
-    }
-
-    private static String knownWords(String s) {
-        Matcher m = WORD.matcher(s);
-        StringBuffer out = new StringBuffer();
-        while (m.find()) {
-            String w = m.group();
-            boolean ours = w.charAt(0) == '<' || w.indexOf('.') > 0 || known.contains(w) || FIGURE.matcher(w).matches();
-            m.appendReplacement(out, ours ? Matcher.quoteReplacement(w) : "…");
-        }
-        m.appendTail(out);
-        return GAPS.matcher(out).replaceAll("…");
-    }
-
-    private static String upToTheName(String s) {
-        Matcher m = NAME_COMES.matcher(s);
-        if (!m.find()) return HELD;                      // it may be nothing but a name
-        String head = s.substring(0, m.end()).trim();
-        return m.end() >= s.trim().length() ? head : head + " " + WORDS;
-    }
-
-    private static String line(String s) {
-        if (s.length() > 4 * LONGEST) s = s.substring(0, 4 * LONGEST);
-        s = KEY.matcher(s).replaceAll("$1$2" + SECRET);
-        s = BEARER.matcher(s).replaceAll("$1 " + SECRET);
-        s = KEY_SHAPE.matcher(s).replaceAll(SECRET);
-        s = WEB.matcher(s).replaceAll(LINK);
-        s = IP.matcher(s).replaceAll(LINK);
-        s = FOLDER.matcher(s).replaceAll(FILE);
-        s = PAIR.matcher(s).replaceAll(PLACE);
-        s = SPOT.matcher(s).replaceAll("$1 " + PLACE);
-        s = PARSED.matcher(s).replaceAll(WORDS);
-        s = ownWords(s);
-        s = fileNames(s);
-        s = QUOTED.matcher(s).replaceAll(WORDS);
-        s = EMAIL.matcher(s).replaceAll(WORDS);
-        s = LONG_CODE.matcher(s).replaceAll(SECRET);
-        s = knownWords(s);
-        return s.length() > LONGEST ? s.substring(0, LONGEST) + "…" : s;
-    }
-
-    /** "Project name: Our holiday, 3 layers": from a label that speaks of something a person named, only a plain number is kept. */
-    private static String ownWords(String s) {
-        int from = 0;
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == ',' || c == ';' || c == '|') from = i + 1;
-            if (c != ':' && c != '=') continue;
-            String label = s.substring(Math.max(from, i - 60), i + 1).replaceAll("<\\w+>", ""), value = s.substring(i + 1);
-            if (value.trim().isEmpty() || value.trim().startsWith("<") && value.trim().endsWith(">") && value.indexOf(' ', 1) < 0) return s;
-            if (OWN.matcher(label).find() && !PLAIN.matcher(value).find()) return s.substring(0, i + 1) + " " + WORDS;
-        }
-        return s;
-    }
-
-    /** A file's name may have spaces in it: it is taken to begin at the last small word that leads up to one. */
-    private static String fileNames(String s) {
-        Matcher m = FILE_NAME.matcher(s);
-        int last = -1;
-        int start = -1;
-        while (m.find()) {
-            if (start < 0) start = m.start();
-            last = m.end();
-        }
-        if (start < 0) return s;
-        Matcher b = BEFORE_NAME.matcher(s).region(0, start);
-        int cut = 0;
-        if (b.find()) cut = b.end();                    // the first one: "for a day in June.mp4" is a name too
-        return (s.substring(0, cut) + " " + FILE + s.substring(last)).trim();
+        boolean fault = FAULT.matcher(m.group(2)).matches() || k.names.contains(m.group(2).substring(m.group(2).lastIndexOf('.') + 1));
+        String kind = m.group(1) + (fault ? m.group(2) : MARK), words = m.group(3);
+        if (words == null || words.isEmpty()) return kind;
+        String said = said(k, words);
+        return kind + ": " + (said == null ? MARK : said);
     }
 }

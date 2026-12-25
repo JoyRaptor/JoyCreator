@@ -45,10 +45,13 @@ public class LogOnPhoneTest extends CameraRoomCase {
 
     @After public void offAgain() { off(); }
 
+    /** One of the lines the app really has (FragmentNav): of any other no word is kept. */
+    private static final String LINE = "prewarmFragmentIfMissing: Failed for position ";
+
     @Test public void a_offWritesNothingAndMakesNoFile() {
         assertEquals("no file to begin with", 0, files());
         room();
-        FLog.w("LogOnPhoneTest", "Camera opened while off");
+        FLog.w("FragmentNav", LINE + 11);
         FLog.e("LogOnPhoneTest", "Camera failed", new IllegalStateException("closed"));
         Log.setRecordingActive(true);
         sheet();
@@ -63,12 +66,15 @@ public class LogOnPhoneTest extends CameraRoomCase {
         sheet();
         tap(HoverRig.firstOf(JoybotSwitch.class));
         until("the choice is kept", 3000, () -> prefs.isDebugLoggingEnabled());
-        FLog.w("LogOnPhoneTest", "Camera opened for 'Grandma Rosa' https://a.example/x?key=1 token=SECRETabc123");
+        FLog.w("FragmentNav", LINE + 11);
+        FLog.w("FragmentNav", LINE + "of 'our last film' https://a.example/x?key=1 token=SECRETabc123");
+        FLog.w("DocEdit", "could not read our last film");
         FLog.e("LogOnPhoneTest", "Camera failed", new IllegalStateException("closed"));
-        until("what the app says is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("Camera opened"));
+        until("what the app says is written", 8000, () -> Log.readLogAsHtml(rig.app).contains(LINE + 11));
+        until("the start of a line about a film", 8000, () -> Log.readLogAsHtml(rig.app).contains("could not read"));
         until("faults too", 8000, () -> Log.readLogAsHtml(rig.app).contains("IllegalStateException"));
         String log = Log.readLogAsHtml(rig.app);
-        for (String s : new String[]{"Rosa", "a.example", "SECRET"}) assertFalse(s + " is in the log", log.contains(s));
+        for (String s : new String[]{"our last film", "a.example", "SECRET"}) assertFalse(s + " is in the log", log.contains(s));
         assertTrue("which app and phone", log.contains("Debug logging enabled. App="));
         assertEquals("one file", 1, files());
 
@@ -79,9 +85,9 @@ public class LogOnPhoneTest extends CameraRoomCase {
         tap(HoverRig.firstOf(JoybotSwitch.class));
         until("off again", 3000, () -> !prefs.isDebugLoggingEnabled());
         sleep(1500);
-        FLog.w("LogOnPhoneTest", "Microphone opened after the switch");
+        FLog.w("FragmentNav", LINE + 12);
         sleep(1500);
-        assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains("Microphone opened"));
+        assertFalse("nothing more is written", Log.readLogAsHtml(rig.app).contains(LINE + 12));
     }
 
     /** The places of the words were counted in the bare text, but the row shows it with its spaces drawn together. */
@@ -90,13 +96,13 @@ public class LogOnPhoneTest extends CameraRoomCase {
         Log.init(rig.app);
         prefs.sharedPreferences.edit().putBoolean(Constants.PREF_DEBUG_DATA, true).commit();
         Log.setDebugEnabled(true);
-        Log.w("LogOnPhoneTest", "Camera                                        opened");
-        until("the row is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("opened"));
+        Log.w("FragmentNav", LINE + "1                                        222");
+        until("the row is written", 8000, () -> Log.readLogAsHtml(rig.app).contains("222"));
         sheet();
         sleep(1500);
         EditText words = HoverRig.firstOf(EditText.class);
         main(() -> {
-            words.setText("opened");
+            words.setText("222");
             return null;
         });
         sleep(2500);

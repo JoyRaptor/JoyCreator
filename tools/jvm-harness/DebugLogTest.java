@@ -2,8 +2,8 @@ package cc.joycreator.log;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 
 /** What a debug log a person sends may hold, how long it gets, and finding words in it. See run-debuglog.sh. */
@@ -21,16 +21,20 @@ public class DebugLogTest {
         for (String s : secrets) check("no \"" + s + "\" in: " + kept, !kept.contains(s));
     }
 
+    static int times(String s, String word) {
+        return s.split(java.util.regex.Pattern.quote(word), -1).length - 1;
+    }
+
     static void kept(String tag, String line, String... words) {
         String kept = Scrub.message(tag, line);
         for (String w : words) check("\"" + w + "\" stays in: " + kept, kept.contains(w));
     }
 
     public static void main(String[] a) throws Exception {
-        check("before the words are read, none is kept", !Scrub.message("Main", "Camera opened by Rosa").matches(".*[A-Za-z].*"));
-        List<String> list = Files.readAllLines(Paths.get("app/src/main/assets/log/words.txt"));
-        Scrub.words(new HashSet<>(list));
-        check("the app's own words are read", list.size() > 3000 && list.contains("recording"));
+        check("before the lines are read, none is kept", !Scrub.message("Main", "Camera opened by Rosa").matches(".*[A-Za-z].*"));
+        List<String> list = Files.readAllLines(Paths.get("app/src/main/assets/log/lines.txt"));
+        Scrub.lines(list);
+        check("the app's own lines are read", list.size() > 3000 && list.size() > 10000);
 
         // addresses and keys
         out("AiRequest", "asking https://api.example.com/v1/chat?key=abc123SECRETxyz now", "example", "abc123SECRETxyz");
@@ -43,10 +47,12 @@ public class DebugLogTest {
 
         // files, folders and names
         out("SomeTag", "could not open /storage/emulated/0/Rosa (old)/our trip.mp4: open failed: EACCES (Permission denied)", "Rosa", "old", "trip");
-        kept("SomeTag", "could not open /storage/emulated/0/Rosa (old)/our trip.mp4: open failed: EACCES (Permission denied)", "could not open", "EACCES");
+        kept("DocEdit", "could not read /storage/emulated/0/Rosa (old)/our trip.mp4: open failed: EACCES (Permission denied)", "could not read", "EACCES");
+        out("DocEdit", "could not read /storage/emulated/0/Rosa (old)/our trip.mp4: open failed: EACCES (Permission denied)", "Rosa", "old", "trip");
         out("SomeTag", "failed for content://com.android.externalstorage.documents/tree/primary%3ARosa", "Rosa", "primary");
         out("SomeTag", "reading Our last film.mp4 took 12 ms", "last film");
-        kept("SomeTag", "reading of Our last film.mp4 took 12 ms", "12 ms");
+        kept("FrameTimes", "could not read the frames of Our last film.mp4: 12", "could not read the frames of", "12");
+        out("FrameTimes", "could not read the frames of Our last film.mp4: 12", "last film");
         out("SomeTag", "File name: 'Rosa's film' opened", "Rosa", "film");
         out("AnnotationService", "LOADING PROJECT: our last film ==========", "last film");
         out("TrashManagerClassic", "permanentlyDeleteItems: Item our last film not found in current metadata list", "last film");
@@ -76,9 +82,31 @@ public class DebugLogTest {
         out("LocationGeocoder", "Geocoded: Camera Street 12, Amsterdam", "Street", "Amsterdam", "12");
 
         // what must stay, or the log is of no use
-        kept("GLRecordingPipeline", "Hardware encoder failed for 1920x1080: Camera is closed", "Hardware encoder failed for 1920x1080", "Camera is closed");
-        kept("MainActivity", "switchFragment: Hiding fragment at position 3", "switchFragment: Hiding fragment at position 3");
-        kept("RecordingService", "Recording active=true, fps=30, state=RECORDING_PAUSED", "true", "fps=30", "RECORDING_PAUSED");
+        kept("ScreenRecordingService", "Video config: 1080x1920 @30fps, bitrate=8000000 (high), orientation=1, audio=true (source=2)", "Video config: 1080x1920 @30fps, bitrate=8000000", "orientation=1, audio=true");
+        kept("FragmentNav", "prewarmFragmentIfMissing: Failed for position 3", "prewarmFragmentIfMissing: Failed for position 3");
+        kept("HomeFragment", "Service state callback deduplicated (same state=PAUSED, skipping UI reset)", "(same state=PAUSED, skipping UI reset)");
+        kept("FragmentNav", "prewarmFragmentIfMissing: Failed for position 1    222 ms", "position 1    222 ms");
+        out("FragmentNav", "prewarmFragmentIfMissing: Failed for position px", "px");
+        kept("NoSuchTag", "nobody wrote this line=true, fps=30, now RECORDING_PAUSED", "true", "30");
+        out("NoSuchTag", "nobody wrote this line=true, fps=30, now FINAL_CUT", "nobody", "wrote", "FINAL_CUT");
+
+        // a name put in every part of every line: none may show, whatever words it is made of
+        List<String> tried = new ArrayList<>();
+        String tag = "*";
+        for (String l : list) {
+            if (l.startsWith("T\t")) tag = l.substring(2).equals("!") ? "*" : l.substring(2);
+            else if (l.startsWith("P\t") && l.matches(".*[\1\3].*")) tried.add(tag + "\t" + l.substring(2).replace("\\n", "\n").replace("\\\\", "\\"));
+        }
+        for (String name : new String[]{"Grandma Rosa", "our last film", "FINAL_CUT", "OUR FILM", "Export", "CAMERA", "\u0411\u0430\u0431\u0443\u0448\u043a\u0430", "\u304a\u3070\u3042\u3061\u3083\u3093"}) {
+            int shown = 0;
+            for (String l : tried) {
+                int at = l.indexOf('\t');
+                String said = l.substring(at + 1).replace('\2', '7').replace("\1", name).replace("\3", "/storage/emulated/0/" + name + "/" + name + ".mp4");
+                String none = l.substring(at + 1).replace('\2', '7').replace("\1", "").replace("\3", "");
+                if (times(Scrub.message(l.substring(0, at), said), name) > times(none, name) && shown++ < 3) System.out.println("  " + said + " -> " + Scrub.message(l.substring(0, at), said));
+            }
+            check("\"" + name + "\" shows in none of " + tried.size() + " lines: " + shown, shown == 0 && tried.size() > 3000);
+        }
 
         // faults
         String trace = Scrub.trace("java.io.FileNotFoundException: /storage/emulated/0/Rosa/a.mp4: open failed: ENOENT (No such file or directory)\n"

@@ -18,12 +18,12 @@ roadmap row won.
 After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json), shown to the owner as the
 "After-Ship Pick List" page. A picked idea becomes a row here with its points and a +N line, in its wave's section.
 
-**Total open: 302 points**
+**Total open: 306 points**
 
 | Wing | Points |
 |---|---|
 | Studio | 31 |
-| JoyBrush | 61 |
+| JoyBrush | 65 |
 | VisLab | 5 |
 | TextLab | 3 |
 | Avatar/puppets/SpriteLab | 13 |
@@ -35,7 +35,7 @@ After-ship ideas (not counted) live in [POSTSHIP_IDEAS.json](POSTSHIP_IDEAS.json
 | Play build | 6 |
 | Store and legal | 22 |
 | Wave 1 | 12 |
-| **Total** | **302** |
+| **Total** | **306** |
 
 **Owner (needs the owner): 168 points.** These are the rows marked `owner` below (S decisions, sign-offs, his
 hands-on tries, accounts). They are part of the total above, not added to it; workers hold the other 134.
@@ -77,11 +77,13 @@ M0 hygiene (HYG-1, HYG-3, HYG-5) is counted under Library/files/safety; PERF-4 u
 | STU-1tp | Lyric looks in the paused preview: right on the emulator (12-24, two faults fixed). Left: seen once on the Note 9 with a full-size film (queued as 1449d) | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 | STU-1tq | An export still to see on the Note 9: 15 minutes with another app in front (queued as 1492). The full hour is done: 16 min 24 s, whole. A real phone with its screen off is the owner's one try: export something long, press the side button, come back later | 1 | [STU-1](jobs/STU-1_studio_phone_backlog.md) | agent |
 
-## JoyBrush (61)
+## JoyBrush (65)
 
 | ID | Item | Points | Source | Who |
 |---|---|---|---|---|
 | REC-phone | Recovery on a real phone: painted pictures beside Earlier versions, the folder removed (full phone checked on the emulator 12-23) | 1 | [ROADMAP](ROADMAP.md) | worker |
+| JB-sel1 | New drawing on the Note 9: the Brush is highlighted but every pen stroke goes to Select and is refused ("no paint inside that selection"); also blocks REC-phone's phone look (queue 1466c) | 2 | jb-paint |
+| JB-sel2 | After a photo is put down in JoyBrush, Select stays in hand, so the first stroke paints nothing; choosing a board shows nothing until something is dragged | 2 | jb-tools |
 | ATL-a | Owner's long paint session on the Note 9, then the Note 20 (wet sheet, Fast vs Detailed water) | 2 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ATL-e | Water speed step 1 built 12-19 as the owner's ⋯ trial "Running water: Full / Quick (trial)", off by default (tilted frames 6-11 % faster on the Note 9, drips within run-to-run spread): the owner's try owed. Step 3 (step only moving water) not built: different step rates across running and paused water are the 10-17/10-23 crease mechanism; it needs a whole-pool design first. **12-22 step 3 closed, no gain:** built from a whole-pool design ([design](joybrush/specs/WATER_POOL_RATES_20261222.md)) and measured on the Note 9 (queue 1272): no faster, so its menu row is gone and it stays bench-only (`jb_pool_rates`). Step 2 (4x4 running water) moved to W1-MEDa 12-16, the owner's parked trial | 1 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | owner |
 | ~~ATL-g~~ | Wet-sheet small fixes, ledger section C: **closed 12-19**. C3 the ground averages a wide cell's footprint, C4 a wet wash on a blend/mask/clip layer shows as it will print (Note 9: wet and dried now match on a Difference layer; before, blue wet, orange dried), C10 measured and declined (the copy found is the odd-step tail, load-bearing). C5 not built (owner ruling 11-11). Done earlier: C2, C7, C8 measured, C9 | 0 | [ATLAS-SOLID](jobs/ATLAS-SOLID_never_refuse.md) | done |
@@ -1195,3 +1197,4 @@ Waves 2 to 4 come the same way from the owner's later picks.
 - 2026-12-24 Studio captions under hard use: ten ways the preview and the film disagreed, found and fixed the same day, no points moved (the wrong language, a second voice, saved place and motion, a first track switched off, edits shown late, the film's box and last words). A three-hour talk keeps up. Emulator `captions` 6/6, 29 of its 30 editor pictures apart before; Studio suite 445/0
 - 2026-12-24 store banner and icon, small phone (no points: SH2-g's last one is now the owner's choice): three banner and two icon drafts, pictures 2 and 3 and tablet 2 made better. Every room walked at the biggest text and largest display size on a 320 x 569 dp phone: buttons pushed off the edge are back in Capture, the sound recorder, Studio's drawers, MusicScape, TitleScreen, JoyBrush, the lobby, Library, Story Board and Avatar; Start creating on the welcome page, Setup, and rooms other than Studio by swiping could not be reached and can. Found on the way: opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`, fails before); the app icon was cut in half on Android 7 (`AppIconTest`): 0
 - 2026-12-24 jb-checks: BRD-col closed (-1): the side column moves to the board's right, or just past the tool strip, without moving the page. Also fixed, test first: two fingers starting on a board button now move the page, and a palm no longer cancels the pen's drag
+- 2026-12-24 JB-sel1 and JB-sel2 found walking the journeys and the Note 9 looks: +4

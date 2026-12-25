@@ -74,6 +74,10 @@ final class StoryBoardCardView extends FrameLayout {
         Type.body(noteWords, Type.MEDIUM);
         noteWords.setMaxLines(7);
         noteWords.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        noteWords.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {   // whole lines only: larger text was cut through its last one
+            int fit = Math.max(1, Math.min(7, (b - t - v.getPaddingTop() - v.getPaddingBottom()) / Math.max(1, noteWords.getLineHeight())));
+            if (b > t && fit != noteWords.getMaxLines()) v.post(() -> noteWords.setMaxLines(fit));
+        });
         noteWords.setLineSpacing(0, 1.15f);
         noteWords.setPadding(dp(14), dp(40), dp(14), dp(12));
         paper.addView(noteWords, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

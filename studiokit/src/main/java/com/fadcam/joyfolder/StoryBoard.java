@@ -55,7 +55,11 @@ public final class StoryBoard {
         }
 
         Card copy() {
-            Card c = new Card(id, kind);
+            return copyAs(id);
+        }
+
+        Card copyAs(String newId) {
+            Card c = new Card(newId, kind);
             c.rel = rel;
             c.fingerprint = fingerprint;
             c.snapshot = snapshot;
@@ -168,6 +172,27 @@ public final class StoryBoard {
         if (java.util.Objects.equals(t, c.note)) return false;   // left as it was: no step for Undo
         c.note = t;
         return true;
+    }
+
+    /**
+     * Puts on this board, at the end, the cards {@code read} has that are not among {@code known} (the ids both had
+     * before): pinned from somewhere else while this one was being changed. Returns how many.
+     */
+    public int adopt(StoryBoard read, java.util.Set<String> known) {
+        int n = 0;
+        for (Card c : read.cards) {
+            if (known.contains(c.id) || cards.size() >= MAX_CARDS) continue;
+            boolean had = false;
+            for (Card o : cards) {
+                had |= c.kind == Kind.FILE && o.kind == Kind.FILE && c.rel.equals(o.rel);
+                had |= c.kind == Kind.SNAPSHOT && c.snapshot.equals(o.snapshot);
+            }
+            if (had) continue;
+            Card mine = c.copyAs(newId());       // the same id may have gone to a card made here meanwhile
+            cards.add(mine);
+            n++;
+        }
+        return n;
     }
 
     /** Take a card off the board. The file it points at is never touched. */

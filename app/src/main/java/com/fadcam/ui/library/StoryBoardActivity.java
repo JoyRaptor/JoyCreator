@@ -283,11 +283,22 @@ public class StoryBoardActivity extends AppCompatActivity implements RoomChat.Ro
     private void load(@Nullable String wantId, boolean detect) {
         final Context app = getApplicationContext();
         final int at = edits;
+        final Map<String, java.util.Set<String>> known = new HashMap<>();   // the cards each board has now
+        for (StoryBoard b : boards) {
+            java.util.Set<String> ids = new java.util.HashSet<>();
+            for (StoryBoard.Card c : b.cards()) ids.add(c.id);
+            known.put(b.id, ids);
+        }
         JoyFolderHome.io().execute(() -> {
             StoryBoardData.Loaded l = StoryBoardData.load(app, detect);
             main.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 if (edits != at) {   // a change was made while the boards were read: its save is in line before this second reading
+                    for (StoryBoard read : l.boards) {   // and has none of what was pinned from elsewhere before it
+                        StoryBoard mine = find(read.id);
+                        java.util.Set<String> ids = known.get(read.id);
+                        if (mine != null && ids != null && mine.adopt(read, ids) > 0) save(mine);
+                    }
                     load(wantId, detect);
                     return;
                 }

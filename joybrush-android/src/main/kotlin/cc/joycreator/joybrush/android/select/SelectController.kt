@@ -876,11 +876,15 @@ class SelectController(
         var dx = 0f; var dy = 0f
         var plane: cc.joycreator.joybrush.androidkit.lines.LinePlane? = null
         for (step in 0..standing.size) {
-            val move = pasteMove(box, step, LineSelectionClipboard.fromPage)
-            dx = move.m[2].toFloat(); dy = move.m[5].toFloat()
-            canvas.tiledRect?.let { t ->
-                val (rx, ry) = PastePlace.intoTile((x0 + x1) / 2f + dx, (y0 + y1) / 2f + dy, t)
-                dx += rx; dy += ry
+            val tile = canvas.tiledRect
+            if (tile == null) { val move = pasteMove(box, step, LineSelectionClipboard.fromPage); dx = move.m[2].toFloat(); dy = move.m[5].toFloat() }
+            else {
+                // The same place in the pattern, in the tile itself; only when the tile is out of sight, the middle of what shows.
+                val by = nudged(step)
+                val (rx, ry) = PastePlace.intoTile(box.x + box.w / 2f + by.m[2].toFloat(), box.y + box.h / 2f + by.m[5].toFloat(), tile)
+                val into = box.copy(x = box.x + by.m[2].toInt() + rx.toInt(), y = box.y + by.m[5].toInt() + ry.toInt())
+                val move = PastePlace.move(into, nudged(0), canvas.view, canvas.width, canvas.height, tile)
+                dx = into.x - box.x + move.m[2].toFloat(); dy = into.y - box.y + move.m[5].toFloat()
             }
             val p = host.linePlaneAt((x0 + x1) / 2f + dx, (y0 + y1) / 2f + dy)
                 ?: run { host.toast("Choose an editable layer before pasting lines."); return null }

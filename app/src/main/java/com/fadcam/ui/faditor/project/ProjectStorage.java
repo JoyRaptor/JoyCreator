@@ -3296,6 +3296,8 @@ public class ProjectStorage {
                 serializeGeneratedSource(oJson, o.getGeneratedSource());
                 // DOC-1j: a Markdown document names its file and keeps its look and keyed window (absent = not a document).
                 if (o.getDocObject() != null) oJson.add("doc", o.getDocObject().toJson());
+                // P122: the article and picture a Wikipedia card's part came from, for its credit (absent = the person's own).
+                if (o.getWikiSource() != null) oJson.add("wiki", o.getWikiSource().toJson());
                 // §4.5 per-object eye/lock (write-if-true — pre-§4.5 JSON unchanged).
                 if (o.isHidden()) oJson.addProperty("objHidden", true);
                 if (o.isProxy()) oJson.addProperty("proxy", true);
@@ -4520,6 +4522,9 @@ public class ProjectStorage {
                         }
                         if (oObj.has("doc") && oObj.get("doc").isJsonObject()) {
                             o.setDocObject(com.fadcam.ui.faditor.model.DocObject.fromJson(oObj.getAsJsonObject("doc")));
+                        }
+                        if (oObj.has("wiki") && oObj.get("wiki").isJsonObject()) {
+                            o.setWikiSource(cc.joycreator.wiki.WikiSource.fromJson(oObj.getAsJsonObject("wiki")));
                         }
                         // §4.5 per-object eye/lock (tolerant: absent = false).
                         if (hasValue(oObj, "objHidden")) o.setHidden(oObj.get("objHidden").getAsBoolean());

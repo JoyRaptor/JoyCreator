@@ -1,0 +1,211 @@
+package cc.joycreator.wiki;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+
+import java.text.BreakIterator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Lays an article out as ordinary Studio objects, back to front: a dark panel, the picture, the title, the points and the
+ * credit. Wide frames put the picture beside the words (on the left for a right-to-left language), tall ones above them.
+ * The words get smaller until they fit, and points that still do not fit are left out; nothing is laid over anything else.
+ */
+public final class ExplainerCard {
+
+    /** How big a text object is drawn: width and height in pixels of a frame of this height, its own margin included. */
+    public interface Measure {
+        void size(@NonNull TextOverlayItem o, float frameHeight, @NonNull float[] out);
+    }
+
+    /** Baked into the film, so not a colour of the app's own palette. */
+    public static final int PANEL = 0xFF14161B;
+    private static final int WHITE = 0xFFFFFFFF, WORDS = 0xFFE8EAEE, QUIET = 0xFFB4B9C2;
+    /** Studio's smallest text; below it the size slider would jump. */
+    private static final float SMALLEST = 0.02f;
+    /** The transparent margin TextBoxRenderer leaves around words, in letter heights. */
+    private static final float PAD_EM = 0.35f;
+
+    private final float w, h, margin, gap;
+    private final Measure measure;
+
+    /** @param w the frame's size in pixels (any scale: only the shape matters to the layout) */
+    public ExplainerCard(float w, float h, @NonNull Measure measure) {
+        this.w = w;
+        this.h = h;
+        this.measure = measure;
+        this.margin = Math.min(w, h) * 0.06f;
+        this.gap = Math.min(w, h) * 0.03f;
+    }
+
+    /**
+     * @param panelUri   a still of {@link #PANEL} in the frame's shape
+     * @param pictureUri the article's picture as kept in the project, or null; {@code pictureAspect} is its width / height
+     * @return back to front
+     */
+    @NonNull
+    public List<TextOverlayItem> build(@NonNull WikiSource source, @NonNull List<String> points, boolean rightToLeft,
+                                       @NonNull String panelUri, @Nullable String pictureUri, float pictureAspect,
+                                       @NonNull String creditWords) {
+        List<TextOverlayItem> out = new ArrayList<>();
+        TextOverlayItem panel = TextOverlayItem.createImage(panelUri, 0.5f, 0.5f, 1.01f);
+        panel.setImageAspect(w / h);
+        out.add(panel);
+
+        TextOverlayItem credit = credit(source, rightToLeft, creditWords);
+        float bottom = topOf(credit) - gap;
+        float left = margin, right = w - margin, top = margin;
+
+        if (pictureUri != null && pictureAspect > 0f) {
+            boolean wide = w >= h * 1.2f;
+            float roomW = wide ? (right - left) * 0.38f : right - left;
+            float roomH = wide ? bottom - top : (bottom - top) * 0.38f;
+            float ph = Math.min(roomH, roomW / pictureAspect), pw = ph * pictureAspect;
+            float cx = !wide ? w / 2f : rightToLeft ? left + pw / 2f : right - pw / 2f;
+            float cy = wide ? (top + bottom) / 2f : top + ph / 2f;
+            TextOverlayItem picture = TextOverlayItem.createImage(pictureUri, cx / w, cy / h, ph / h);
+            picture.setImageAspect(pictureAspect);
+            picture.setWikiSource(source.as(WikiSource.PICTURE));
+            out.add(picture);
+            if (!wide) top += ph + gap;
+            else if (rightToLeft) left += pw + gap * 1.5f;
+            else right -= pw + gap * 1.5f;
+        }
+
+        Locale locale = Locale.forLanguageTag(source.article.lang);
+        // At most a third of the room for the title, however long it is.
+        TextOverlayItem title = fit(source.article.title, WHITE, true, rightToLeft, locale, right - left, (bottom - top) * 0.34f, 0.075f, 0.036f);
+        if (title == null) {
+            title = fit(WikiRead.shorten(source.article.title, 60), WHITE, true, rightToLeft, locale, right - left, (bottom - top) * 0.34f, 0.05f, 0f);
+        }
+        place(title, left, right, top, rightToLeft);
+        title.setWikiSource(source.as(WikiSource.TITLE));
+        out.add(title);
+        top += height(title) + gap * 0.5f;
+
+        TextOverlayItem body = null;
+        for (int n = points.size(); n > 0 && body == null; n--) {
+            // Fewer points before words too small to read; one point alone may go down to the smallest there is.
+            body = fit(list(points.subList(0, n)), WORDS, false, rightToLeft, locale, right - left, bottom - top, 0.046f, n > 1 ? 0.034f : 0f);
+        }
+        if (body != null) {
+            place(body, left, right, top, rightToLeft);
+            body.setWikiSource(source.as(WikiSource.POINTS));
+            out.add(body);
+        }
+        out.add(credit);
+        return out;
+    }
+
+    /** The credit alone, in its place at the foot of the frame: also how a deleted one is put back. */
+    @NonNull
+    public TextOverlayItem credit(@NonNull WikiSource source, boolean rightToLeft, @NonNull String words) {
+        float room = w - 2 * margin;
+        TextOverlayItem o = fit(words, QUIET, false, rightToLeft, Locale.ROOT, room, h * 0.3f, 0.022f, 0f);
+        if (o == null) throw new IllegalStateException("the smallest size always fits");
+        place(o, margin, w - margin, h - margin * 0.6f - height(o), rightToLeft);
+        o.setWikiSource(source.as(WikiSource.CREDIT));
+        return o;
+    }
+
+    /** Long enough to read it all aloud once, within reason. */
+    public static long readingMs(@NonNull List<String> points) {
+        int n = 0;
+        for (String p : points) n += MainPoints.weight(p);
+        return Math.max(6_000L, Math.min(30_000L, 2_000L + n * 60L));
+    }
+
+    private static String list(List<String> points) {
+        StringBuilder s = new StringBuilder();
+        for (String p : points) s.append(s.length() == 0 ? "" : "\n\n").append("\u2022 ").append(p);
+        return s.toString();
+    }
+
+    /**
+     * A text object no wider or taller than the room, at the largest size from {@code from} down (as parts of the frame's
+     * shorter side); null when it is still too tall at {@code least}. {@code least} 0 = the smallest there is, taken even if too tall.
+     */
+    @Nullable
+    private TextOverlayItem fit(String words, int colour, boolean bold, boolean rightToLeft, Locale locale,
+                                float roomW, float roomH, float from, float least) {
+        float side = Math.min(w, h) / h;   // sizes are kept as parts of the frame's height
+        float floor = Math.max(SMALLEST, least * side);
+        float size = Math.max(floor, from * side);
+        while (true) {
+            TextOverlayItem o = new TextOverlayItem(words, colour, 0.5f, 0.5f, size, 0f);
+            o.setBold(bold);
+            o.setTextAlign(rightToLeft ? TextOverlayItem.ALIGN_RIGHT : TextOverlayItem.ALIGN_LEFT);
+            o.setShadowColorInt(0);   // on its own dark panel a shadow only blurs small words
+            float wrap = roomW / (size * h) - 2 * PAD_EM;
+            o.setText(broken(o, words, wrap, locale));
+            o.setWrapEm(wrap);
+            boolean smallest = size <= floor * 1.0001f;
+            if (height(o) <= roomH || smallest && least == 0f) return o;
+            if (smallest) return null;
+            size = Math.max(floor, size * 0.94f);
+        }
+    }
+
+    /**
+     * Studio wraps words at spaces only. Chinese, Japanese and Thai have none, so a line break is put in where the language
+     * allows one before a stretch without spaces would run out of the box.
+     */
+    private String broken(TextOverlayItem o, String words, float wrapEm, Locale locale) {
+        StringBuilder out = new StringBuilder();
+        float room = wrapEm * o.getSizeFraction() * h;
+        for (String line : words.split("\n", -1)) {
+            if (out.length() > 0 || line.isEmpty()) out.append(out.length() == 0 ? "" : "\n");
+            boolean first = true;
+            for (String word : line.split(" ", -1)) {
+                if (!first) out.append(' ');
+                first = false;
+                if (word.length() < 2 || inkWidth(o, word) <= room) {
+                    out.append(word);
+                    continue;
+                }
+                BreakIterator at = BreakIterator.getLineInstance(locale);
+                at.setText(word);
+                int from = 0, last = 0;
+                // What is before the word on its line: only a bullet is so short that it matters.
+                float used = line.startsWith("\u2022 ") && line.indexOf(' ') + 1 == line.indexOf(word) ? inkWidth(o, "\u2022 ") : 0f;
+                for (int b = at.next(); b != BreakIterator.DONE; b = at.next()) {
+                    if (last > from && used + inkWidth(o, word.substring(from, b)) > room) {
+                        out.append(word, from, last).append('\n');
+                        from = last;
+                        used = 0f;
+                    }
+                    last = b;
+                }
+                out.append(word.substring(from));
+            }
+        }
+        return out.toString();
+    }
+
+    private float inkWidth(TextOverlayItem like, String words) {
+        TextOverlayItem o = new TextOverlayItem(words, 0, 0.5f, 0.5f, like.getSizeFraction(), 0f);
+        o.setBold(like.isBold());
+        float[] wh = new float[2];
+        measure.size(o, h, wh);
+        return wh[0] - 2 * PAD_EM * o.getSizeFraction() * h;
+    }
+
+    private void place(TextOverlayItem o, float left, float right, float top, boolean rightToLeft) {
+        float[] wh = size(o);
+        o.setCenter((rightToLeft ? right - wh[0] / 2f : left + wh[0] / 2f) / w, (top + wh[1] / 2f) / h);
+    }
+
+    private float topOf(TextOverlayItem o) { return o.getCenterY() * h - height(o) / 2f; }
+
+    private float height(TextOverlayItem o) { return size(o)[1]; }
+
+    private float[] size(TextOverlayItem o) {
+        float[] wh = new float[2];
+        measure.size(o, h, wh);
+        return wh;
+    }
+}

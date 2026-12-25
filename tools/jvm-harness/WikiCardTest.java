@@ -1,0 +1,419 @@
+import cc.joycreator.wiki.CardCredit;
+import cc.joycreator.wiki.ExplainerCard;
+import cc.joycreator.wiki.WikiApi;
+import cc.joycreator.wiki.WikiFinder;
+import cc.joycreator.wiki.WikiFinder.NoPicture;
+import cc.joycreator.wiki.WikiFinder.Trouble;
+import cc.joycreator.wiki.WikiNet;
+import cc.joycreator.wiki.WikiSource;
+
+import com.fadcam.ui.faditor.model.FaditorProject;
+import com.fadcam.ui.faditor.model.LayerSplit;
+import com.fadcam.ui.faditor.model.TextOverlayItem;
+import com.fadcam.ui.faditor.model.Timeline;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** P122, off device: a card from a Wikipedia article, from recorded answers. See run-wikicard.sh. */
+public class WikiCardTest extends WorkLossStorageTest {
+
+    static final File FIXTURES = new File("tools/jvm-harness/fixtures/wiki");
+
+    /** Answers by a piece of the address; anything else is a fault of the test. Also keeps what was asked. */
+    static final class Recorded implements WikiNet {
+        final Map<String, Answer> answers = new LinkedHashMap<>();
+        final List<String> asked = new ArrayList<>();
+
+        Recorded with(String piece, String file) throws Exception {
+            answers.put(piece, Answer.ok(Files.readAllBytes(new File(FIXTURES, file).toPath())));
+            return this;
+        }
+
+        Recorded with(String piece, Answer a) { answers.put(piece, a); return this; }
+
+        @Override public Answer get(String address, boolean picture) {
+            asked.add(address);
+            for (Map.Entry<String, Answer> e : answers.entrySet()) if (address.contains(e.getKey())) return e.getValue();
+            throw new AssertionError("asked for something not recorded: " + address);
+        }
+
+        @Override public void stop() { }
+    }
+
+    static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+    static final CardCredit.Words WORDS = new CardCredit.Words() {
+        @Override public String text(String title) { return "Adapted and shortened from \u201c" + title + "\u201d by Wikipedia contributors"; }
+        @Override public String picture(String name, String author) { return "Picture: " + name + " by " + author; }
+        @Override public String pictureChanged() { return "changed"; }
+    };
+
+    /** Letters half as wide as high, Chinese and Japanese ones square; lines break at spaces only, as in TextBoxRenderer. */
+    static final ExplainerCard.Measure RULER = (o, h, out) -> {
+        float em = o.getSizeFraction() * h, wrap = o.getWrapEm() > 0 ? o.getWrapEm() : Float.MAX_VALUE, widest = 0;
+        int lines = 0;
+        for (String line : o.getText().split("\n", -1)) {
+            float x = 0;
+            lines++;
+            for (String word : line.split(" ", -1)) {
+                float w = em(word);
+                if (x > 0 && x + 0.5f + w > wrap + 0.001f) { lines++; x = w; } else x += (x > 0 ? 0.5f : 0) + w;
+                widest = Math.max(widest, x);
+            }
+        }
+        out[0] = (widest + 0.7f) * em;
+        out[1] = (lines * 1.25f + 0.7f) * em;
+    };
+
+    static float em(String s) {
+        float n = 0;
+        for (int i = 0; i < s.length(); i++) n += s.charAt(i) >= 0x2E80 && s.charAt(i) < 0xFF61 ? 1f : 0.5f;
+        return n;
+    }
+
+    static byte[] bytes(String s) { return s.getBytes(StandardCharsets.UTF_8); }
+
+    static Recorded article(String file, String picture) throws Exception {
+        Recorded r = new Recorded().with("prop=extracts", file);
+        if (picture != null) r.with("prop=imageinfo", picture);
+        return r.with("wikimedia.org/wikipedia/commons", WikiNet.Answer.ok(JPEG));
+    }
+
+    static WikiFinder.Article open(String lang, String file, String picture) throws Exception {
+        return new WikiFinder(article(file, picture)).open(lang, "X").article;
+    }
+
+    static WikiSource source(WikiFinder.Article a) {
+        return new WikiSource("card-1", WikiSource.CREDIT, a.source, a.picture == null ? null : a.pictureSource("p1.jpg"));
+    }
+
+    static List<TextOverlayItem> card(WikiFinder.Article a, float w, float h, float aspect) {
+        WikiSource s = source(a);
+        return new ExplainerCard(w, h, RULER).build(s, a.points, a.rightToLeft, "file:///panel.png",
+                a.picture == null ? null : "file:///project/assets/p1.jpg", aspect, CardCredit.of(s, false, WORDS));
+    }
+
+    static TextOverlayItem role(List<TextOverlayItem> all, String role) {
+        for (TextOverlayItem o : all) if (o.getWikiSource() != null && role.equals(o.getWikiSource().role)) return o;
+        return null;
+    }
+
+    public static void main(String[] args) throws Exception {
+        root = Files.createTempDirectory("wiki-card").toFile();
+        searching();
+        reading();
+        points();
+        pictures();
+        troubles();
+        layout();
+        credit();
+        saving();
+        zipping();
+        System.out.println("WikiCardTest: " + passes + " passed, " + fails + " failed");
+        if (fails > 0) System.exit(1);
+    }
+
+    static void searching() throws Exception {
+        Recorded r = new Recorded().with("generator=search", "search_en.json");
+        WikiFinder.Found f = new WikiFinder(r).search("en", " axolotl & co ");
+        check(f.choices.size() == 10 && f.choices.get(0).title.equals("Axolotl") && f.choices.get(1).title.equals("Axolotl (disambiguation)"),
+                "search: in the search's own order, best first");
+        check(f.choices.get(0).about.equals("Species of salamander") && !f.choices.get(0).manyMeanings && f.choices.get(1).manyMeanings,
+                "search: each with its line, a page of several meanings marked");
+        check(r.asked.size() == 1 && r.asked.get(0).startsWith("https://en.wikipedia.org/w/api.php?") && r.asked.get(0).endsWith("gsrsearch=axolotl+%26+co"),
+                "search: one question, the words safely packed: " + r.asked);
+        check(new WikiFinder(new Recorded().with("generator=search", "search_none.json")).search("en", "zzxq").trouble == Trouble.NOTHING_FOUND,
+                "search: nothing found is said so");
+        check(new WikiFinder(new Recorded()).search("en", "  ").trouble == Trouble.NOTHING_FOUND, "search: no words, no question asked");
+        boolean refused = false;
+        try { new WikiFinder(new Recorded()).search("evil.example/", "x"); } catch (IllegalArgumentException e) { refused = true; }
+        check(refused, "search: only a language code gets into the address");
+        check(WikiApi.userAgent("1.2").equals("JoyCreator/1.2 (https://github.com/JoyRaptor/JoyCreator)"), "the app names itself as Wikimedia asks");
+    }
+
+    static void reading() throws Exception {
+        WikiFinder.Article a = open("en", "article_en.json", "picture_axolotl.json");
+        check(a.source.title.equals("Axolotl") && a.source.revision == 1392282753L && a.source.link().equals("en.wikipedia.org/?oldid=1392282753"),
+                "article: its title and the very version read");
+        check(a.source.licence.equals("CC BY-SA 4.0") && a.source.licenceUrl.equals("creativecommons.org/licenses/by-sa/4.0"),
+                "article: the licence is the one the site states");
+        check(a.noPicture == NoPicture.HAS_ONE && a.extension.equals("jpg") && a.picture == JPEG, "article: with its picture");
+        check(open("ar", "article_ar.json", "picture_local.json").rightToLeft && !a.rightToLeft, "article: right to left is known");
+
+        String other = new String(Files.readAllBytes(new File(FIXTURES, "article_en.json").toPath()), StandardCharsets.UTF_8)
+                .replace("licenses/by-sa/4.0", "licenses/by-nc/4.0");
+        check(new WikiFinder(new Recorded().with("prop=extracts", WikiNet.Answer.ok(bytes(other)))).open("en", "X").trouble == Trouble.LICENCE,
+                "article: under a licence the card does not know, there is no card");
+
+        Recorded m = new Recorded().with("generator=links", "meanings_mercury.json").with("prop=extracts", "article_mercury.json");
+        WikiFinder.Found f = new WikiFinder(m).open("en", "Mercury");
+        check(f.article == null && f.choices.size() == 40, "several meanings: a list to choose from, not a card");
+        check(f.choices.get(0).title.equals("Mercury (planet)") && f.choices.get(0).about.equals("the closest planet to the Sun")
+                        && f.choices.get(1).title.equals("Mercury (element)") && f.choices.get(2).title.equals("Mercury (mythology)"),
+                "several meanings: in the page's order, with its words: " + f.choices.get(0).title + " / " + f.choices.get(0).about);
+    }
+
+    static void points() throws Exception {
+        String en = new String(Files.readAllBytes(new File(FIXTURES, "article_en.json").toPath()), StandardCharsets.UTF_8);
+        List<String> p = open("en", "article_en.json", "picture_axolotl.json").points;
+        check(p.size() == 4 && p.get(0).startsWith("The axolotl (from Classical Nahuatl") && p.get(0).endsWith("is a species of mole salamander."),
+                "points: the opening sentence first, whole: " + p.get(0));
+        check(p.get(1).startsWith("The term \"axolotl\" is") && p.get(2).startsWith("A sexually mature adult axolotl"),
+                "points: then the first sentence of each section");
+        String words = JsonParser.parseString(en).getAsJsonObject().getAsJsonObject("query").getAsJsonArray("pages").get(0)
+                .getAsJsonObject().get("extract").getAsString();
+        for (int i = 1; i < p.size(); i++) check(words.contains(p.get(i)), "points: word for word from the article: " + p.get(i));
+
+        List<String> ar = open("ar", "article_ar.json", "picture_local.json").points;
+        check(ar.size() == 4 && ar.get(0).endsWith("\u0627\u0644\u0645\u0637\u062d\u0648\u0646\u0629."), "points: Arabic sentences end where they end: " + ar);
+        List<String> ja = open("ja", "article_ja.json", "picture_fuji.json").points;
+        check(ja.size() >= 3 && ja.get(0).endsWith("\u6d3b\u706b\u5c71\u3067\u3042\u308b\u3002"), "points: Japanese sentences too: " + ja);
+
+        List<String> s = cc.joycreator.wiki.MainPoints.of("Dr. A. B. Smith (b. 3.5 miles from St. Ives) was a painter of the sea. Second one is here for good measure.\n\n"
+                + "== See also ==\nThis sentence is about the article and never belongs on a card.\n\n== Works ==\nNor does anything that stands after it, whatever it says.");
+        check(s.size() == 2 && s.get(0).endsWith("painter of the sea.") && s.get(1).startsWith("Second one"),
+                "points: a stop in a name, a number or brackets ends nothing; the back matter is left out: " + s);
+        StringBuilder endless = new StringBuilder("It");
+        for (int i = 0; i < 200; i++) endless.append(" goes on");
+        s = cc.joycreator.wiki.MainPoints.of(endless + ".");
+        check(s.size() == 1 && s.get(0).length() <= 360 && s.get(0).matches(".* (goes|on)\u2026"), "points: only an endless opening is cut, at a word, with a sign of it");
+        check(cc.joycreator.wiki.MainPoints.of("").isEmpty(), "points: none from nothing");
+    }
+
+    static void pictures() throws Exception {
+        WikiSource.Picture p = open("en", "article_en.json", "picture_axolotl.json").pictureSource("p1.jpg");
+        check(p.name.equals("Axolotl ganz") && p.author.equals("LoKiLeCh") && p.licence.equals("CC BY-SA 3.0")
+                        && p.licenceUrl.equals("creativecommons.org/licenses/by-sa/3.0") && p.link.equals("commons.wikimedia.org/?curid=3513307"),
+                "picture: name, author, licence, its address and the file's page");
+        Recorded r = article("article_en.json", "picture_axolotl.json");
+        new WikiFinder(r).open("en", "Axolotl");
+        check(r.asked.size() == 3 && r.asked.get(2).startsWith("https://thumb.wikimedia.org/") && r.asked.get(2).contains("/1280px-"),
+                "picture: a size Wikimedia keeps ready, asked for last");
+        check(open("en", "article_en.json", "picture_fuji.json").pictureSource("f").licence.equals("CC0"), "picture: CC0 may be used");
+        check(open("en", "article_en.json", "picture_cover.json").pictureSource("f").author.equals("Espen Franck-Nielsen"), "picture: a small original may be used");
+
+        r = article("article_en.json", "picture_local.json");
+        WikiFinder.Article a = new WikiFinder(r).open("en", "X").article;
+        check(a.picture == null && a.noPicture == NoPicture.NOT_REUSABLE && a.pictureSource("f") == null && r.asked.size() == 2,
+                "picture: one under fair use is never loaded, the card is made without it, and it says why");
+        check(open("en", "article_en.json", "picture_logo.json").noPicture == NoPicture.NOT_REUSABLE, "picture: a trademark is not used");
+        String ok = new String(Files.readAllBytes(new File(FIXTURES, "picture_axolotl.json").toPath()), StandardCharsets.UTF_8);
+        String[][] no = {{"cc-by-sa-3.0", "cc-by-nc-3.0", "for non-commercial use only"}, {"cc-by-sa-3.0", "cc-by-nd-3.0", "never to be changed"},
+                {"cc-by-sa-3.0", "gfdl", "a licence that wants its whole text along"}, {"LoKiLeCh", "", "with no author"},
+                {"LoKiLeCh", "Unknown author", "whose author is not known"}, {"http://creativecommons.org/licenses/by-sa/3.0/", "", "whose licence has no address"},
+                {"\"shared\"", "\"local\"", "kept by one wiki alone"}};
+        for (String[] n : no) {
+            Recorded one = new Recorded().with("prop=extracts", "article_en.json").with("prop=imageinfo", WikiNet.Answer.ok(bytes(ok.replace(n[0], n[1]))));
+            check(new WikiFinder(one).open("en", "X").article.noPicture == NoPicture.NOT_REUSABLE, "picture: no to one " + n[2]);
+        }
+        String none = new String(Files.readAllBytes(new File(FIXTURES, "article_en.json").toPath()), StandardCharsets.UTF_8).replace("\"pageimage\"", "\"x\"");
+        check(new WikiFinder(new Recorded().with("prop=extracts", WikiNet.Answer.ok(bytes(none)))).open("en", "X").article.noPicture == NoPicture.NONE_FREE,
+                "picture: an article without one still makes a card");
+    }
+
+    static void troubles() throws Exception {
+        Object[][] all = {{WikiNet.How.NO_INTERNET, Trouble.NO_INTERNET}, {WikiNet.How.TOO_SLOW, Trouble.TOO_SLOW}, {WikiNet.How.BUSY, Trouble.BUSY},
+                {WikiNet.How.STOPPED, Trouble.STOPPED}, {WikiNet.How.SITE_ERROR, Trouble.SITE}, {WikiNet.How.WRONG_KIND, Trouble.SITE}};
+        for (Object[] t : all) {
+            Recorded r = new Recorded().with("api.php", WikiNet.Answer.failed((WikiNet.How) t[0]));
+            check(new WikiFinder(r).search("en", "x").trouble == t[1] && new WikiFinder(r).open("en", "x").trouble == t[1], "trouble: " + t[0]);
+        }
+        check(new WikiFinder(new Recorded().with("prop=extracts", "article_missing.json")).open("en", "x").trouble == Trouble.NOTHING_FOUND,
+                "trouble: no such article");
+        for (String junk : new String[]{"<html>", "[]", "{\"error\":{\"code\":\"x\"}}", ""}) {
+            Recorded r = new Recorded().with("api.php", WikiNet.Answer.ok(bytes(junk)));
+            check(new WikiFinder(r).search("en", "x").trouble == Trouble.SITE && new WikiFinder(r).open("en", "x").trouble == Trouble.SITE,
+                    "trouble: an answer that is none: " + junk);
+        }
+        Recorded r = new Recorded().with("prop=extracts", "article_en.json").with("prop=imageinfo", "picture_axolotl.json")
+                .with("thumb.wikimedia.org", WikiNet.Answer.failed(WikiNet.How.TOO_SLOW));
+        WikiFinder.Article a = new WikiFinder(r).open("en", "x").article;
+        check(a != null && a.noPicture == NoPicture.NOT_LOADED && a.pictureSource("f") == null, "trouble: only the picture fails: a card without it");
+        r.with("thumb.wikimedia.org", WikiNet.Answer.ok(bytes("<html>Not a picture at all</html>")));
+        check(new WikiFinder(r).open("en", "x").article.noPicture == NoPicture.NOT_LOADED, "trouble: a page that calls itself a picture is not one");
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
+        r.with("thumb.wikimedia.org", WikiNet.Answer.ok(png));
+        check(new WikiFinder(r).open("en", "x").article.extension.equals("png"), "picture: named for what its bytes are, not for its address");
+        r.with("thumb.wikimedia.org", WikiNet.Answer.failed(WikiNet.How.STOPPED));
+        check(new WikiFinder(r).open("en", "x").trouble == Trouble.STOPPED, "trouble: stopped while the picture loads is stopped");
+    }
+
+    static void layout() throws Exception {
+        WikiFinder.Article en = open("en", "article_en.json", "picture_axolotl.json");
+        String all = new String(Files.readAllBytes(new File(FIXTURES, "article_en.json").toPath()), StandardCharsets.UTF_8);
+        StringBuilder title = new StringBuilder();
+        for (int i = 0; i < 30; i++) title.append("Extraordinarily long ");
+        WikiFinder.Article longest = new WikiFinder(new Recorded().with("prop=imageinfo", "picture_axolotl.json")
+                .with("thumb.wikimedia.org", WikiNet.Answer.ok(JPEG))
+                .with("prop=extracts", WikiNet.Answer.ok(bytes(all.replace("\"title\": \"Axolotl\"", "\"title\": \"" + title.toString().trim() + "\""))))).open("en", "x").article;
+        check(longest.source.title.length() > 500, "layout: (the long title is long)");
+        Object[][] cards = {{"English", en}, {"no picture", open("en", "article_en.json", "picture_local.json")}, {"Arabic", open("ar", "article_ar.json", "picture_fuji.json")},
+                {"Japanese", open("ja", "article_ja.json", "picture_fuji.json")}, {"long title", longest}};
+        float[][] frames = {{1920, 1080}, {1080, 1920}, {1080, 1080}, {1080, 1350}, {2520, 1080}};
+        for (Object[] c : cards) for (float[] f : frames) for (float aspect : new float[]{1.79f, 0.5f}) {
+            WikiFinder.Article a = (WikiFinder.Article) c[1];
+            List<TextOverlayItem> card = card(a, f[0], f[1], aspect);
+            String what = c[0] + " " + (int) f[0] + "x" + (int) f[1] + " picture " + aspect;
+            check(role(card, WikiSource.TITLE) != null && role(card, WikiSource.POINTS) != null && role(card, WikiSource.CREDIT) != null
+                    && (role(card, WikiSource.PICTURE) != null) == (a.picture != null), "layout: every part is there: " + what);
+            check(card.get(0).getWikiSource() == null && card.get(0).isImage(), "layout: the panel is behind it all: " + what);
+            for (int i = 1; i < card.size(); i++) {
+                float[] r = box(card.get(i), f);
+                check(r[0] >= 0 && r[1] >= 0 && r[2] <= f[0] + 1 && r[3] <= f[1] + 1, "layout: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
+                for (int k = 1; k < i; k++) {
+                    float[] q = box(card.get(k), f);
+                    check(r[0] >= q[2] - 1 || q[0] >= r[2] - 1 || r[1] >= q[3] - 1 || q[1] >= r[3] - 1,
+                            "layout: nothing lies on anything: " + what + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
+                }
+            }
+        }
+        List<TextOverlayItem> ar = card(open("ar", "article_ar.json", "picture_fuji.json"), 1920, 1080, 1.5f), left = card(en, 1920, 1080, 1.5f);
+        check(role(ar, WikiSource.PICTURE).getCenterX() < 0.5f && role(left, WikiSource.PICTURE).getCenterX() > 0.5f, "layout: a right-to-left card is mirrored");
+        check(TextOverlayItem.ALIGN_RIGHT.equals(role(ar, WikiSource.POINTS).getTextAlign()), "layout: and its words stand on the right");
+        List<TextOverlayItem> ja = card(open("ja", "article_ja.json", "picture_fuji.json"), 1080, 1920, 1.5f);
+        check(role(ja, WikiSource.POINTS).getText().replaceAll("\\s", "").contains("\u65e5\u672c\u306e\u6d3b\u706b\u5c71\u3067\u3042\u308b\u3002"),
+                "layout: line breaks change no letter");
+        check(ExplainerCard.readingMs(en.points) >= 6000 && ExplainerCard.readingMs(en.points) <= 30000, "layout: on screen as long as it takes to read");
+    }
+
+    static float[] box(TextOverlayItem o, float[] f) {
+        float[] wh = new float[2];
+        if (o.isImage()) { wh[1] = o.getSizeFraction() * f[1]; wh[0] = wh[1] * o.getImageAspect(); }
+        else RULER.size(o, f[1], wh);
+        float x = o.getCenterX() * f[0], y = o.getCenterY() * f[1];
+        return new float[]{x - wh[0] / 2, y - wh[1] / 2, x + wh[0] / 2, y + wh[1] / 2};
+    }
+
+    static void credit() throws Exception {
+        WikiFinder.Article a = open("en", "article_en.json", "picture_axolotl.json");
+        String words = CardCredit.of(source(a), false, WORDS);
+        check(words.equals("Adapted and shortened from \u201cAxolotl\u201d by Wikipedia contributors\nen.wikipedia.org/?oldid=1392282753\n"
+                        + "CC BY-SA 4.0 \u00b7 creativecommons.org/licenses/by-sa/4.0\nPicture: Axolotl ganz by LoKiLeCh\ncommons.wikimedia.org/?curid=3513307\n"
+                        + "CC BY-SA 3.0 \u00b7 creativecommons.org/licenses/by-sa/3.0"), "credit: names all it must:\n" + words);
+        check(!CardCredit.of(source(open("en", "article_en.json", "picture_local.json")), false, WORDS).contains("Picture"), "credit: no picture, no picture line");
+
+        List<TextOverlayItem> card = card(a, 1920, 1080, 1.5f);
+        TextOverlayItem title = role(card, WikiSource.TITLE), points = role(card, WikiSource.POINTS), pic = role(card, WikiSource.PICTURE), cr = role(card, WikiSource.CREDIT);
+        Timeline tl = video("Credit").getTimeline();
+        check(CardCredit.missing(tl, WORDS) == null, "credit: a film without a card owes none");
+        for (TextOverlayItem o : card) { o.setTimeRange(1000, 9000); tl.addTextOverlay(o); }
+        check(CardCredit.missing(tl, WORDS) == null, "credit: a new card has its credit");
+        points.setText("My own words.");
+        cr.setText(cr.getText().toUpperCase(java.util.Locale.ROOT).replace("\n", "  "));
+        check(CardCredit.missing(tl, WORDS) == null, "credit: other points, letter case and line breaks are the person's to choose");
+        cr.setText("Thanks to Wikipedia");
+        CardCredit.Missing m = CardCredit.missing(tl, WORDS);
+        check(m != null && m.credit == cr && m.startMs == 1000 && m.endMs == 9000, "credit: rewritten without its names: noticed");
+        cr.setText(words);
+        cr.setHidden(true);
+        check(CardCredit.missing(tl, WORDS) != null, "credit: hidden: noticed");
+        cr.setHidden(false);
+        tl.removeTextOverlay(cr);
+        m = CardCredit.missing(tl, WORDS);
+        check(m != null && m.credit == null, "credit: deleted: noticed");
+        check(m != null && CardCredit.of(m.source, m.pictureChanged, WORDS).equals(words), "credit: and any part left can bring all of it back");
+        TextOverlayItem end = new TextOverlayItem("Sources\n" + words, 0xFFFFFFFF, 0.5f, 0.5f, 0.03f, 0f);
+        tl.addTextOverlay(end);
+        check(CardCredit.missing(tl, WORDS) == null, "credit: moved to an end title by hand: it is there");
+        tl.removeTextOverlay(end);
+        tl.removeTextOverlay(pic);
+        m = CardCredit.missing(tl, WORDS);
+        check(m != null && !CardCredit.of(m.source, false, WORDS).contains("LoKiLeCh"), "credit: the picture is gone, so its author is not asked for");
+        tl.removeTextOverlay(title);
+        tl.removeTextOverlay(points);
+        check(CardCredit.missing(tl, WORDS) == null, "credit: the whole card is gone: nothing owed");
+
+        tl.addTextOverlay(pic);
+        tl.addTextOverlay(cr);
+        check(CardCredit.missing(tl, WORDS) == null, "credit: the picture alone, credited");
+        pic.setCenter(0.2f, 0.2f);
+        check(CardCredit.missing(tl, WORDS) == null, "credit: moving the picture does not change it");
+        pic.setImageUri("file:///project/assets/another.jpg");
+        m = CardCredit.missing(tl, WORDS);
+        check(m != null && m.pictureChanged, "credit: another picture put in its place: noticed as a change");
+        cr.setText(CardCredit.of(pic.getWikiSource(), true, WORDS));
+        check(CardCredit.missing(tl, WORDS) == null, "credit: and once the credit says so, it is true again");
+    }
+
+    static void saving() throws Exception {
+        FaditorProject p = video("Card");
+        TextOverlayItem own = new TextOverlayItem("Mine", 0xFFFFFFFF, 0.5f, 0.5f, 0.05f, 0f);
+        p.getTimeline().addTextOverlay(own);
+        String before = storage().toJson(p);
+        check(!before.contains("\"wiki\""), "saving: a project without a card says nothing of one");
+        check(storage().toJson(storage().fromJson(before)).equals(before), "saving: and is saved again byte for byte the same");
+
+        WikiSource s = source(open("en", "article_en.json", "picture_axolotl.json"));
+        own.setWikiSource(s);
+        String with = storage().toJson(p);
+        TextOverlayItem back = storage().fromJson(with).getTimeline().getTextOverlays().get(0);
+        check(same(s, back.getWikiSource()), "saving: the record comes back on reopening (and after an undo from an earlier day, which reads the same file)");
+        check(same(s, own.copyWithNewId("b").getWikiSource()), "saving: a copy, a duplicate and a paste keep it");
+        own.setTimeRange(0, 8000);
+        TextOverlayItem right = LayerSplit.cut(own, 4000, 10_000, "c");
+        check(right != null && same(s, right.getWikiSource()) && same(s, own.getWikiSource()), "saving: both halves of a split keep it");
+
+        JsonObject j = JsonParser.parseString(with).getAsJsonObject();
+        JsonObject o = j.getAsJsonObject("timeline").getAsJsonArray("textOverlays").get(0).getAsJsonObject();
+        if (o.has("wiki")) o.getAsJsonObject("wiki").remove("lang");
+        else check(false, "saving: the record is in the file");
+        TextOverlayItem damaged = storage().fromJson(j.toString()).getTimeline().getTextOverlays().get(0);
+        check(damaged.getText().equals("Mine") && damaged.getWikiSource() == null, "saving: a damaged record costs the record, never the object");
+        o.addProperty("wiki", 7);
+        check(storage().fromJson(j.toString()).getTimeline().getTextOverlays().size() == 1, "saving: nor does one that is no record at all");
+    }
+
+    /** The project as a zip and back: the card's own picture travels in it, and the credit still stands. */
+    static void zipping() throws Exception {
+        final android.content.ContentResolver files = new android.content.ContentResolver() {
+            @Override public java.io.InputStream openInputStream(android.net.Uri uri) {
+                try { return new java.io.FileInputStream(new File(uri.getPath())); } catch (Exception e) { return null; }
+            }
+        };
+        android.content.Context ctx = new android.content.Context() {
+            @Override public File getFilesDir() { return root; }
+            @Override public android.content.ContentResolver getContentResolver() { return files; }
+        };
+        File film = new File(root, "film.mp4"), panel = new File(root, "images/panel.png");
+        panel.getParentFile().mkdirs();
+        Files.write(film.toPath(), bytes("the film"));
+        Files.write(panel.toPath(), bytes("the panel"));
+        FaditorProject p = new FaditorProject("Zip");
+        p.getTimeline().addClip(new com.fadcam.ui.faditor.model.Clip(android.net.Uri.parse(uri(film)), 5_000L));
+        File kept = new File(projectDir(p.getId()), "assets/p1.jpg");
+        kept.getParentFile().mkdirs();
+        Files.write(kept.toPath(), bytes("the picture"));
+        WikiFinder.Article a = open("en", "article_en.json", "picture_axolotl.json");
+        for (TextOverlayItem o : card(a, 1920, 1080, 1.5f)) {
+            if (o.isImage()) o.setImageUri(o.getWikiSource() == null ? uri(panel) : "project://assets/p1.jpg");   // as a phone saves it
+            p.getTimeline().addTextOverlay(o);
+        }
+        com.fadcam.ui.faditor.project.ProjectStorage st = new com.fadcam.ui.faditor.project.ProjectStorage(ctx);
+        check(st.save(p) && com.fadcam.ui.faditor.project.ProjectConsolidator.consolidate(ctx, p, null).ok, "zip: the project gathers its files");
+        File zip = new File(root, "card.zip");
+        check(com.fadcam.ui.faditor.project.ProjectBundle.exportToZip(ctx, p.getId(), zip).ok, "zip: made");
+        com.fadcam.ui.faditor.project.ProjectBundle.ImportResult in = com.fadcam.ui.faditor.project.ProjectBundle.importFromFile(ctx, zip);
+        check(in.ok, "zip: opened as a new project: " + in.error);
+        if (!in.ok) return;
+        Timeline tl = st.load(in.newProjectId).getTimeline();
+        TextOverlayItem pic = role(tl.getTextOverlays(), WikiSource.PICTURE);
+        check(pic != null && same(source(a), new WikiSource("card-1", WikiSource.CREDIT, pic.getWikiSource().article, pic.getWikiSource().picture)),
+                "zip: with the record");
+        check(new File(projectDir(in.newProjectId), "assets/p1.jpg").isFile() && pic.getImageUri().contains(in.newProjectId),
+                "zip: and the picture itself, in the new project's own folder: " + pic.getImageUri());
+        check(CardCredit.missing(tl, WORDS) == null, "zip: the credit stands, and the picture does not pass for a changed one: " + pic.getImageUri());
+    }
+
+    static String uri(File f) { return "file://" + f.getAbsolutePath().replace('\\', '/'); }
+
+    static boolean same(WikiSource a, WikiSource b) { return b != null && a.toJson().equals(b.toJson()); }
+}

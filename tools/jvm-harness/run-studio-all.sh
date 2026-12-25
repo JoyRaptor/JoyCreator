@@ -117,6 +117,7 @@ STUDIO_SUITES="$STUDIO_SUITES extractsound" # 12-22: Extract audio lands where i
 STUDIO_SUITES="$STUDIO_SUITES endgrab" # STF-b: a flick that begins on an end looks along the film, a trim starts at once (own line)
 STUDIO_SUITES="$STUDIO_SUITES linknames" # NAME-2: names on pins, links by name, a pin taken away (own line)
 STUDIO_SUITES="$STUDIO_SUITES pickmove" # UX-GRP: the picked set and the push tab move film clips, layers and sounds together; one Undo; no desync (own line)
+STUDIO_SUITES="$STUDIO_SUITES wikicard" # P122: a card from a Wikipedia article: its words, picture, licence and credit, from recorded answers (own line)
 STUDIO_SUITES="$STUDIO_SUITES heldcopy" # 12-22: nothing on the screen waits for a copy into the folder; the folder's own tests (own line)
 STUDIO_SUITES="$STUDIO_SUITES clipkeys layersplit keyride keymoments" # keyframes stay on their footage through split, trim, speed and heal, and ride with what moves (own line)
 SUITES="${*:-$STUDIO_SUITES}"

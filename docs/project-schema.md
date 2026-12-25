@@ -291,6 +291,7 @@ capture.
 | `endMs` | long | (optional) Timeline end. Default: `Long.MAX_VALUE`. |
 | `layerId` | string | (optional) Layer/track membership id. Omitted for the default track. **(v8, "M10")** |
 | `keyframes` | object | (optional) Animation tracks. See below. |
+| `wiki` | object | (optional) Part of a Wikipedia card: `card`, `role` (title, points, picture, credit), the article's `lang`, `title`, `revision`, `licence`, `licenceUrl`, and `picture` (`name`, `author`, `licence`, `licenceUrl`, `link`, `file`). Read only for the credit check; an app that does not know it drops it, and the credit's own words stay. |
 
 ## Keyframe Object (inside `keyframes`)
 

@@ -1,0 +1,94 @@
+{
+ "batchcomplete": true,
+ "continue": {
+  "gsroffset": 10,
+  "continue": "gsroffset||"
+ },
+ "query": {
+  "pages": [
+   {
+    "pageid": 90195,
+    "ns": 0,
+    "title": "Xolotl",
+    "index": 10,
+    "description": "Aztec god of fire and lightning",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 235589,
+    "ns": 0,
+    "title": "Axolotl",
+    "index": 1,
+    "description": "Species of salamander",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 2357804,
+    "ns": 0,
+    "title": "Lake Xochimilco",
+    "index": 7,
+    "description": "Body of water in Mexico City",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 20035375,
+    "ns": 0,
+    "title": "List of technology in the Dune universe",
+    "index": 6,
+    "description": "Fictional technology",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 49111333,
+    "ns": 0,
+    "title": "Double Ratchet Algorithm",
+    "index": 9,
+    "description": "Cryptographic key management algorithm",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 50607084,
+    "ns": 0,
+    "title": "Signal Protocol",
+    "index": 4,
+    "description": "Non-federated cryptographic protocol",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 51407899,
+    "ns": 0,
+    "title": "Axolotl (disambiguation)",
+    "index": 2,
+    "description": "Topics referred to by the same term",
+    "descriptionsource": "local",
+    "pageprops": {
+     "disambiguation": ""
+    }
+   },
+   {
+    "pageid": 52941303,
+    "ns": 0,
+    "title": "Axolotl Overkill",
+    "index": 5,
+    "description": "2017 German drama film",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 53553926,
+    "ns": 0,
+    "title": "The Old Axolotl",
+    "index": 3,
+    "description": "2015 novel by Jacek Dukaj",
+    "descriptionsource": "local"
+   },
+   {
+    "pageid": 81753234,
+    "ns": 0,
+    "title": "Axolotl (short story)",
+    "index": 8,
+    "description": "1956 short story by Julio Cortázar",
+    "descriptionsource": "local"
+   }
+  ]
+ }
+}

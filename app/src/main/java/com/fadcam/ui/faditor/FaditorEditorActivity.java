@@ -56148,8 +56148,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         return String.format(java.util.Locale.US, "%.2f", ms / 1000.0);
     }
 
-    /** Sounds stand somewhere else now, or are mixed otherwise: draw them there, play them there, keep it. */
-    private void afterSoundsMoved() {
+    /** Sounds stand somewhere else now: draw them there, play them there, keep it. */
+    private void afterSoundsMoved() {   // Align records the undo step
         syncTimelineOverlays();
         if (editorTimeline != null) editorTimeline.invalidate();
         prepareAudioPlayer();

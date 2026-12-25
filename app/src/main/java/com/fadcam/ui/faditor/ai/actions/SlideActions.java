@@ -39,7 +39,7 @@ public final class SlideActions {
     private static final String FAMILY = "slides";
     private static final String SLIDE_HELP = "Which slide: its id, or words that appear on it";
     private static final String WHERE = "Studio › double-tap an in-line slide on the timeline (its code);"
-            + " an on-top slide's code is only reachable through Joybot";
+            + " double-tap a slide on top of the video › Card › Change its words";
 
     /** The longest code get_slide shows. A longer slide is cut, and set_slide must never get a cut file. */
     static final int MAX_CODE_CHARS = 12000;

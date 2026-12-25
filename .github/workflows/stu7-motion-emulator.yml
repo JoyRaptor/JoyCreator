@@ -275,6 +275,7 @@ jobs:
             names) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioNamesTest ;;
             keyframes) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyframesFilmTest ;;
             reader) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioReaderTest ;;
+            cardtop) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioCardOnTopTest ;;
             messy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest ;;
             messy16) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest#messOne,com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest#messSixOverlapping ;;
             speed) CLASSES=com.fadcam.ui.faditor.motion.emu.PreviewSurfaceTest,com.fadcam.ui.faditor.motion.emu.StudioSpeedTest ;;

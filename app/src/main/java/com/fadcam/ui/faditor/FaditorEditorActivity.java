@@ -45411,6 +45411,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             showDocumentDrawer(item);
             return;
         }
+        if (item.isGeneratedSlide()) {
+            showCardDrawer(item);   // its words, style, picture and font are in its own page
+            return;
+        }
         if (item.isImage()) {
             // The top drawer IS the image overlay's type editor — the interim sheet had no
             // per-axis scale, pass-through, blend or compositing to offer.
@@ -46684,6 +46688,84 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         if (transformItemId == null || !transformItemId.equals(item.getId())) {
             enterTextTransformMode(item);
         }
+    }
+
+    /** A card that lies on top of the video (P124): Card (its words; style, picture, font), then the shared tabs. */
+    private void showCardDrawer(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item) {
+        dismissOpenObjectSheets();
+        final com.fadcam.ui.faditor.tools.ObjectDrawer drawer = ensureObjectDrawer();
+        String name = item.getName() == null || item.getName().isEmpty() ? getString(R.string.card_tab) : item.getName();
+        java.util.List<com.fadcam.ui.faditor.tools.ObjectDrawer.Tab> tabs = new java.util.ArrayList<>();
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(name, getString(R.string.card_tab), R.drawable.ic_text_tab_24,
+                ctx -> cc.joycreator.library.CardTab.build(ctx, () -> changeCard(item, false), () -> changeCard(item, true))));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.drawer_tab_transform), R.drawable.ic_transform_24, ctx -> buildTextTransformTab(item)));
+        tabs.add(new com.fadcam.ui.faditor.tools.ObjectDrawer.Tab(
+                name, getString(R.string.drawer_tab_effects), R.drawable.ic_fx_24, ctx -> buildTextFxTab(ctx, item)));
+        tabs.add(moveTab(name, com.fadcam.ui.faditor.layers.TimedItem.ofTextOverlay(item)));
+        drawer.setAccent(com.fadcam.ui.faditor.layers.ObjectPalette.forOverlay(item));
+        drawer.setOnTabChanged(null);
+        textDrawerItemId = null;
+        proxyDrawerItemId = null;
+        drawer.show(tabs, overlayToggles(item), false);
+        ownDrawer(com.fadcam.ui.faditor.tools.DrawerOwner.CARD, item.getId(), item);
+        offerItemRename(drawer, item.getName(), item::setName);
+    }
+
+    /** The card's page in the sheet a full-screen card has, or straight to My online library. */
+    private void changeCard(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item, boolean library) {
+        final com.fadcam.ui.faditor.model.GeneratedSource gs = item.getGeneratedSource();
+        java.io.File file = gs == null ? null : slideHtmlFile(gs.htmlUri);
+        final String html = file == null ? null : com.fadcam.ui.faditor.slides.SlideHtmlReader.read(file);
+        if (html == null) {
+            JoyToast.error(this, R.string.studio_toast_slide_code_not_found, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        java.io.File slides = com.fadcam.ui.faditor.slides.SlideFiles.slidesDir(projectStorage.projectDir(project.getId()));
+        if (library) {
+            cc.joycreator.library.OnlineLibrarySheet.over(html, slides, picked -> applyCardOnTop(item, html, picked, false))
+                    .show(getSupportFragmentManager(), "onlineLibrary");
+            return;
+        }
+        SlideCodeBottomSheet sheet = SlideCodeBottomSheet.newInstance();
+        sheet.setInitialHtml(html);
+        sheet.setCallback((now, pastedWhole) -> applyCardOnTop(item, html, now, pastedWhole));
+        if (slideWeb.hasCopies()) sheet.setRefreshWebCopies(slideWeb::refreshCopies);
+        if (slideWeb.hasSomethingToSave()) sheet.setSaveWebCopies(slideWeb::saveCopies);
+        sheet.setOnlineLibrary(slides);
+        sheet.show(getSupportFragmentManager(), "slideCode");
+    }
+
+    /** One step. The new page is a file of its own, so Undo has the old one; the card keeps its place and length. */
+    private void applyCardOnTop(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item, @NonNull String oldHtml,
+                                @NonNull String rawNewHtml, boolean pastedWhole) {
+        final String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(rawNewHtml);
+        final com.fadcam.ui.faditor.model.GeneratedSource before = item.getGeneratedSource();
+        if (before == null || html.trim().equals(oldHtml.trim()) || !cardCanBe(html)) return;
+        final com.fadcam.ui.faditor.model.GeneratedSource after;
+        try {
+            java.io.File folder = projectStorage.projectDir(project.getId());
+            if (!pastedWhole) com.fadcam.ui.faditor.slides.SlideWeb.personWrote(this, folder.getName(), html, oldHtml);
+            after = com.fadcam.ui.faditor.slides.CardPage.next(folder, project, item.getId(), before, html);
+        } catch (Exception e) {
+            FLog.e(TAG, "Card on top: the change failed", e);
+            JoyToast.error(this, R.string.studio_toast_couldn_t_apply_the_slide_edit, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        undoManager.recordAction(new EditActions.LambdaAction(getString(R.string.card_changed),
+                () -> putCardPage(item, after), () -> putCardPage(item, before)));
+        putCardPage(item, after);
+        JoyToast.done(this, R.string.card_changed, Toast.LENGTH_SHORT).show();
+    }
+
+    private void putCardPage(@NonNull com.fadcam.ui.faditor.model.TextOverlayItem item,
+                             @NonNull com.fadcam.ui.faditor.model.GeneratedSource page) {
+        item.setGeneratedSource(page.copy());
+        if (overlayLayer != null) overlayLayer.rebuild();   // the same item with another page: only new views load it
+        if (overlayLayerBelow != null) overlayLayerBelow.rebuild();
+        syncTimelineOverlays();
+        scheduleAutoSave();
+        renderSlidesInBackground();
     }
 
     /** The proxy whose drawer is up, so a finished handoff can repaint its Follows tab. */
@@ -59634,6 +59716,16 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         sheet.show(getSupportFragmentManager(), "slideCode");
     }
 
+    /** Whether {@code html} is a card this app can show; if not, it says why. */
+    private boolean cardCanBe(@NonNull String html) {
+        String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
+        int version = com.fadcam.ui.faditor.slides.SlideContract.extractContractVersion(html);
+        if (reason == null && version <= com.fadcam.ui.faditor.slides.SlideContract.CONTRACT_VERSION) return true;
+        JoyToast.error(this, reason != null ? getString(R.string.studio_fmt_that_doesn_t_look_like, reason)
+                : getString(R.string.studio_slide_needs_newer_app, version), Toast.LENGTH_LONG).show();
+        return false;
+    }
+
     /**
      * Replace a slide clip's HTML in place: validate, rewrite the authored
      * file, swap in a fresh clip with the same id pointing at the new
@@ -59644,17 +59736,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                                     @NonNull String rawNewHtml, boolean pastedWhole) {
         String html = com.fadcam.ui.faditor.slides.SlideContract.stripFences(rawNewHtml);
         if (html.trim().equals(oldHtml.trim())) return;
-        String reason = com.fadcam.ui.faditor.slides.SlideContract.validate(html);
-        if (reason != null) {
-            JoyToast.error(this, getString(R.string.studio_fmt_that_doesn_t_look_like, reason), Toast.LENGTH_LONG).show();
-            return;
-        }
-        int contractVersion = com.fadcam.ui.faditor.slides.SlideContract
-                .extractContractVersion(html);
-        if (contractVersion > com.fadcam.ui.faditor.slides.SlideContract.CONTRACT_VERSION) {
-            JoyToast.error(this, getString(R.string.studio_slide_needs_newer_app, contractVersion), Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (!cardCanBe(html)) return;
         long durationMs = com.fadcam.ui.faditor.slides.SlideContract
                 .extractAuthoredDurationMs(html, 3000);
         durationMs = Math.max(800, Math.min(20000, durationMs));

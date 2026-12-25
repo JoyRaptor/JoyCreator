@@ -31,6 +31,7 @@ public class StoryBoardTests {
         manyCards();
         halfAnEmoji();
         nothingChanged();
+        pinnedMeanwhile();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }
@@ -465,6 +466,24 @@ public class StoryBoardTests {
         eq("m".repeat(79), StoryBoards.create(folder(), "m".repeat(79) + party, 1L).name);
         b.setNote(c.id, "x".repeat(com.fadcam.joyfolder.StoryBoardSend.MARK_WORDS - 2) + party + " and more");
         eq("x".repeat(com.fadcam.joyfolder.StoryBoardSend.MARK_WORDS - 2) + "\u2026", com.fadcam.joyfolder.StoryBoardSend.plan(b).marks.get(0).text);
+    }
+
+    /** Pinned from the Library while this copy was being changed: both changes stay, once each. */
+    static void pinnedMeanwhile() throws IOException {
+        StoryBoard here = board(folder());
+        here.pin("a.mp4", null);
+        here.pin("b.mp4", null);
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (StoryBoard.Card c : here.cards()) known.add(c.id);
+        StoryBoard there = here.copy();
+        there.pin("c.mp4", null);
+        there.pin("d.mp4", null);
+        here.remove(here.cardFor("a.mp4").id);
+        here.pin("d.mp4", null);                                  // takes the id c.mp4 has on the other copy
+        eq(1, here.adopt(there, known));
+        eq(List.of("b.mp4", "d.mp4", "c.mp4"), here.filesInOrder());
+        eq(3L, here.cards().stream().map(c -> c.id).distinct().count());
+        eq(0, here.adopt(there, known));
     }
 
     /** Done pressed on a note left as it was is no change, so it must not become an Undo that does nothing. */

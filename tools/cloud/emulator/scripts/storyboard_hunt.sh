@@ -114,7 +114,8 @@ adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky|th percentile" | 
 adb shell input text "%s29"; settle 3; dump; shot many_search
 verdict "search among 300 finds its cards" "$(has "29. tile 29" && has "290. tile 290" && hasnt "30. tile 30" && echo yes)"
 key 4; settle 1; dump; tap_text "Search this board" >/dev/null 2>&1; settle 2
-for k in 1 2 3 4 5 6 7 8 9 10 11 12; do swipe 540 1500 540 300 90; done; settle 3
+# from the gap between two columns: a press there is never a tap on a card
+for k in $(seq 1 45); do swipe 362 1600 362 300 160; done; settle 3
 for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do swipe 950 2120 100 2120 90; done; settle 4
 shot many_end; dump many_end
 verdict "the last of 300 is reached" "$(yes_if has "300. tile 300")"
@@ -130,7 +131,7 @@ stands "long and right-to-left names, large text"
 # ── 4. a long note and many tags on one card ────────────────────────────────────────────────────────────────────────────
 echo "--- 4 a busy card"
 only busy; open_board busy; dump; tap_text "1. " >/dev/null 2>&1; settle 3; shot busy_sheet
-for k in 1 2 3 4 5 6; do swipe 540 1700 540 500 250; settle 1; done
+for k in 1 2 3 4 5 6; do swipe 540 1700 540 500 700; settle 1; done
 dump busy; shot busy_sheet_end
 set -- $(at "Take off the board"); Y=${2:-9999}
 verdict "Take off the board can be reached under a long note and 15 tags" "$([ "$Y" -lt 2150 ] && echo yes)" "(at y $Y)"
@@ -178,9 +179,10 @@ adb shell settings put system accelerometer_rotation 0
 only five; open_board five; dump; W0=$(widest)
 tap_text "2. " >/dev/null 2>&1; settle 3
 adb shell settings put system user_rotation 1; settle 5; shot turned_with_sheet; dump
-for k in 1 2 3; do swipe 1100 900 1100 300 250; settle 1; done; dump; set -- $(at "Take off the board")
+for k in 1 2 3; do swipe 1100 900 1100 300 700; settle 1; done; shot turned_sheet_end; dump; set -- $(at "Take off the board")
 verdict "turned with a card's sheet open: its last row can be reached" "$([ "${2:-9999}" -lt 1070 ] && echo yes)" "(at y ${2:-none})"
-key 4; settle 3; dump; shot turned; W1=$(widest)
+has "Take off the board" && { key 4; settle 3; }   # only when the sheet is still there: Back would leave the board
+dump; shot turned; W1=$(widest)
 echo "INFO widest card: $W0 upright, $W1 after turning sideways"
 verdict "turned sideways, the cards keep a card's size" "$([ "$W1" -gt 0 ] && [ "$W1" -lt 520 ] && echo yes)" "($W1 px, upright $W0)"
 open_board five; adb shell settings put system user_rotation 0; settle 5; dump; shot turned_upright; W2=$(widest)
@@ -205,14 +207,17 @@ adb shell settings put global animator_duration_scale 0
 # ── 9. files that go, change or are renamed while the board is away ─────────────────────────────────────────────────────
 echo "--- 9 behind the app's back"
 only five; open_board five
-outside() { adb shell "rm $F/Green.png; mv $F/Blue.png '$F/Sea.png'; cp $F/Yellow.png $F/keep.png; cat $F/Red.png >> $F/Yellow.png"; }
+outside() { adb shell "rm $F/Green.png; mv $F/Blue.png '$F/Sea.png'; cp $F/Yellow.png /sdcard/Download/keep.png; cat $F/Red.png >> $F/Yellow.png"; }
 away_and_back outside; wait_shown; settle 3; dump; shot outside_changes
 verdict "a deleted picture shows as missing" "$(yes_if has "2. Green, MISSING")"
 verdict "a picture that was changed is still there" "$(has "4. Yellow" && hasnt "4. Yellow, MISSING" && echo yes)"
-adb shell "cp $F/keep.png $F/Yellow.png; rm $F/keep.png; mv '$F/Sea.png' $F/Blue.png"; adb push /tmp/sbh/pics/Green.png "$F/" >/dev/null
-only five; open_board five; dump; tap_text "1. " >/dev/null 2>&1; settle 3; tap_text "Take off the board" >/dev/null 2>&1; settle 1
-adb shell am start -a android.settings.SETTINGS >/dev/null; settle 2; key 4; settle 3
-dump; tap_text "=Undo" >/dev/null 2>&1; settle 3; dump; shot undo_after_away
+adb shell "cp /sdcard/Download/keep.png $F/Yellow.png; rm /sdcard/Download/keep.png; mv '$F/Sea.png' $F/Blue.png"; adb push /tmp/sbh/pics/Green.png "$F/" >/dev/null
+only five; open_board five
+# where Undo is, from a change that is taken back; then again, and away and back before Undo's 8 seconds are over
+dump; tap_text "1. " >/dev/null 2>&1; settle 3; tap_text "Take off the board" >/dev/null 2>&1; settle 1
+dump; set -- $(at "=Undo"); UX=${1:-0}; UY=${2:-0}; echo "INFO Undo is at $UX,$UY"; adb shell input tap $UX $UY; settle 9
+dump; tap_text "1. " >/dev/null 2>&1; settle 3; dump; set -- $(at "Take off the board")
+adb shell "input tap $1 $2; sleep 0.7; am start -a android.settings.SETTINGS >/dev/null; sleep 1.5; input keyevent 4; sleep 2.5; input tap $UX $UY"; settle 3; dump; shot undo_after_away
 verdict "taken off, away and back, Undo: the card has its picture" "$(has "1. Red" && hasnt "1. Red, MISSING" && echo yes)"
 
 # ── 10. a change made while the boards are being read (the phone's file service held still for it) ──────────────────────

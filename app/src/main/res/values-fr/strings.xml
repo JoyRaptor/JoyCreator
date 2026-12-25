@@ -2635,7 +2635,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_gallery_sort_event_type">Event type</string>
 
-<string name="forensics_export_title">Export Center</string>
 
 <string name="forensics_gallery_empty">No evidence snapshots for current filters.</string>
 
@@ -2645,29 +2644,19 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="forensics_gallery_empty_subtitle_filtered">No evidence matches this filter</string>
 
-<string name="forensics_export_action">Export evidence package</string>
 
-<string name="forensics_export_subtitle">Creates JSON metadata + snapshots package from saved forensic evidence.</string>
 
-<string name="forensics_export_source_warning">Source video links are included for traceability. If media is moved or deleted from original location, playback links may fail and snapshots remain as primary evidence.</string>
 
-<string name="forensics_export_done">Evidence export saved to: %1$s</string>
 
-<string name="forensics_export_running">Building evidence export…</string>
 
 <string name="forensics_gallery_source_missing">Video missing: snapshot-only evidence is available.</string>
 
 <string name="forensics_gallery_stats">Items: %1$d • Snapshot storage: %2$s</string>
 
-<string name="forensics_export_stats">Ready to export: %1$d snapshots • %2$s</string>
 
-<string name="forensics_export_pick_path">Choose export destination</string>
 
-<string name="forensics_export_pick_path_first">Choose export destination first.</string>
 
-<string name="forensics_export_no_path">No export destination selected yet.</string>
 
-<string name="forensics_export_selected_path">Destination: %1$s</string>
 
 <string name="forensics_open_source_video">Open source video</string>
 
@@ -3738,7 +3727,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
 <string name="mini_apps_planned_shortcuts_desc">Raccourcis d\'écran d\'accueil pour un accès instantané à toute Mini-app sans ouvrir Joy Creator.\n\nSupport d\'automatisation par intention (Tasker, MacroDroid, etc.) pour déclencher les Mini-apps par programme — utilisez le scan QR, la lampe torche, et plus depuis vos workflows automatisés.</string>
 
 
-<string name="export_center">Centre d\'exportation</string>
 
 <string name="remote_server_status">Statut du serveur</string>
 
@@ -4214,13 +4202,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="trash_cannot_access_dir">Impossible d\'accéder au répertoire de la corbeille.</string>
     <string name="trash_error_opening">Erreur lors de l\'ouverture du fichier.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Aucune destination d\'exportation spécifiée</string>
     <string name="generic_delete_failed">Échec de la suppression</string>
     <string name="generic_save_failed">Échec de la sauvegarde</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Échec de l\'exportation</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">L\'aperçu en direct est disponible uniquement pour la caméra avant/arrière</string>

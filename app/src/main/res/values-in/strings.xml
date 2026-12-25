@@ -1592,23 +1592,12 @@ Recommended: 192000 bps, 48000 Hz for most users.</string>
     <string name="forensics_info_line_2">Jika video diubah atau dihapus, snapshot tetap tersedia sebagai bukti mandiri.</string>
     <string name="forensics_info_line_3">Gunakan Pusat Ekspor untuk membundel snapshot dan metadata ke dalam arsip.</string>
     <string name="forensics_gallery_sort_event_type">Jenis peristiwa</string>
-    <string name="forensics_export_title">Pusat Ekspor</string>
     <string name="forensics_gallery_empty">Tidak ada snapshot bukti untuk filter saat ini.</string>
     <string name="forensics_gallery_empty_title">Papan Bukti Kosong</string>
     <string name="forensics_gallery_empty_subtitle_no_data">Frame terdeteksi AI dari rekaman Anda akan muncul di sini</string>
     <string name="forensics_gallery_empty_subtitle_filtered">Tidak ada bukti yang cocok dengan filter ini</string>
-    <string name="forensics_export_action">Ekspor paket bukti</string>
-    <string name="forensics_export_subtitle">Membuat paket metadata JSON + snapshot dari bukti forensik tersimpan.</string>
-    <string name="forensics_export_source_warning">Tautan video sumber disertakan untuk kemampuan lacak. Jika media dipindahkan atau dihapus dari lokasi asli, tautan pemutaran mungkin gagal dan snapshot tetap sebagai bukti utama.</string>
-    <string name="forensics_export_done">Ekspor bukti disimpan ke: %1$s</string>
-    <string name="forensics_export_running">Membangun ekspor bukti…</string>
     <string name="forensics_gallery_source_missing">Video tidak ada: bukti hanya snapshot tersedia.</string>
     <string name="forensics_gallery_stats">Item: %1$d • Penyimpanan snapshot: %2$s</string>
-    <string name="forensics_export_stats">Siap ekspor: %1$d snapshot • %2$s</string>
-    <string name="forensics_export_pick_path">Pilih tujuan ekspor</string>
-    <string name="forensics_export_pick_path_first">Pilih tujuan ekspor terlebih dahulu.</string>
-    <string name="forensics_export_no_path">Belum ada tujuan ekspor yang dipilih.</string>
-    <string name="forensics_export_selected_path">Tujuan: %1$s</string>
     <string name="forensics_open_source_video">Buka video sumber</string>
     <string name="forensics_evidence_details">Detail bukti</string>
     <string name="forensics_detected_label">Terdeteksi: %1$s</string>
@@ -2301,7 +2290,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <!-- Mini Apps Info Sheet -->
     <string name="mini_apps_planned_shortcuts_title">Direncanakan: Pintasan &amp; Otomasi</string>
     <string name="mini_apps_planned_shortcuts_desc">Pintasan layar utama untuk akses instan ke Mini App mana pun tanpa membuka Joy Creator dulu.\n\nDukungan otomatisasi berbasis intent (Tasker, MacroDroid, dll.) untuk memicu Mini App secara terprogram — pakai pemindai QR, senter, dan lainnya dari alur otomatismu.</string>
-    <string name="export_center">Pusat Ekspor</string>
 
     <string name="remote_server_status">Status Server</string>
 
@@ -2786,13 +2774,12 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="trash_cannot_access_dir">Tidak dapat mengakses direktori sampah.</string>
     <string name="trash_error_opening">Kesalahan membuka file.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Tidak ada tujuan ekspor ditentukan</string>
     <string name="generic_delete_failed">Penghapusan gagal</string>
     <string name="generic_save_failed">Penyimpanan gagal</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Ekspor gagal</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Pratinjau langsung hanya tersedia untuk kamera Depan/Belakang</string>

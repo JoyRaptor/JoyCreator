@@ -903,17 +903,6 @@ Tawsiya shwee: 192000 bps, 48000 Hz da aksar karwonko lapara.</string>
     <string name="forensics_events_subtitle">Filter detections and jump to exact moments.</string>
     <string name="forensics_events_title">Peshama Patti</string>
     <string name="forensics_evidence_details">Evidence details</string>
-    <string name="forensics_export_action">Export ka evidence package</string>
-    <string name="forensics_export_done">Evidence export saved to: %1$s</string>
-    <string name="forensics_export_no_path">No export destination selected yet.</string>
-    <string name="forensics_export_pick_path">Intikhab Ka export destination</string>
-    <string name="forensics_export_pick_path_first">Intikhab Ka export destination first.</string>
-    <string name="forensics_export_running">Building evidence export…</string>
-    <string name="forensics_export_selected_path">Destination: %1$s</string>
-    <string name="forensics_export_source_warning">Source video links traceability dapara shamil di. Che media original location na move ya delete shi, playback links fail shi shi aw snapshots ba primary evidence ke pati shi.</string>
-    <string name="forensics_export_stats">Ready to export: %1$d snapshots • %2$s</string>
-    <string name="forensics_export_subtitle">Da save shwi forensic evidence na JSON metadata + snapshots package jor kai.</string>
-    <string name="forensics_export_title">Export Center</string>
     <string name="forensics_filter_all">Tol</string>
     <string name="forensics_filter_all_subtypes">All subtypes</string>
     <string name="forensics_filter_high_conf">High confidence only</string>
@@ -2094,7 +2083,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="zoom_not_available_toast">Zoom mojood nadi</string>
     <string name="zoom_slider_helper">Recording dapara zoom level adjust ka. Ultra-wide lens recordings dapara, 0.5x option istemal ka che ultra-wide field of view sara record kae.</string>
     <string name="zoom_slider_title">Zoom Ratio</string>
-    <string name="export_center">Export Center</string>
 
     <string name="remote_server_status">Server Status</string>
 
@@ -2579,13 +2567,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="trash_cannot_access_dir">Trash directory ta rasai nadi.</string>
     <string name="trash_error_opening">File khololo ke ghalati.</string>
 
-    <!-- ForensicsExportCenterFragment / RecordsDeletionService -->
+    <!-- RecordsDeletionService -->
     <string name="export_destination_none">Kho export mawqey na shwi khabar shwi</string>
     <string name="generic_delete_failed">Delete nakam sho</string>
     <string name="generic_save_failed">Save nakam sho</string>
 
     <!-- Forensics -->
-    <string name="forensics_export_failed">Export nakam sho</string>
 
     <!-- RecordingService error toasts -->
     <string name="toast_preview_only_front_back">Zinda preview sirf Shata/Makhki camera dapara mojood de</string>

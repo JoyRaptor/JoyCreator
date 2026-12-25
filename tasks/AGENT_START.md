@@ -110,6 +110,7 @@ git -C "C:/+Projects/JoyCreator" worktree add C:/Temp/<topic>-<yyyymmdd> -b <har
 - All Studio test suites in one go: `cloud-build.ps1 test <branch> studio`, or locally `bash tools/jvm-harness/run-studio-all.sh`
   (takes the build lock; one PASS/FAIL line per suite; `run-studio-all.sh timemap fx` runs just those). Run it before
   landing Studio model or export changes.
+- One suite alone on Windows: `BASH_ENV=tools/jvm-harness/java-lists.sh bash tools/jvm-harness/run-<name>.sh` (without it, Git 2.56 garbles java's class lists).
 - "Unable to establish loopback connection" from Gradle is a Windows socket problem, not your code
   (see the lessons file).
 

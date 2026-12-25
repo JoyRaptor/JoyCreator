@@ -10,6 +10,8 @@
 # Logs: tools/jvm-harness/out-studio-all/<suite>.log. Exit code = number of failed suites (0 = all pass).
 set -u
 cd "$(dirname "$0")/../.." || exit 1
+# Windows: Git 2.56 garbles the class lists given to java. Every runner below reads this file first; it says how.
+if [ -n "${MSYSTEM:-}" ] && [ -z "${BASH_ENV:-}" ]; then export BASH_ENV="$PWD/tools/jvm-harness/java-lists.sh"; fi
 
 STUDIO_SUITES="audiobuses undoreopen frameclamp wipereveal adjust dialogkit align anchor audio-fx audio-fx2 audioid avatar-draw avatar-edit avatar-format avatar-marks avatar-psd avatar-solve avatar-take avatar-voice avatar-share avatar-lipcal avatar-blink avatar-lids avatar-tone avatar-walk avatar-depth avatar-stick avatar-behaviours avatar-stack avatar-reshape avatar-whole avatar-sheet avatar-cutout avatar-signalmap avatar-ledger avatar-jobs avatar-look avatar-stagefit avatar-puppetblur avatar-stagehint avatar-motion avatar-frost avatar-joytips avatar-icons avatar-cardorder avatar-panelhead avatar-pathtabs avatar-chipicons avatar-cardleads avatar-charcard avatar-limbs avatar-partops avatar-angles avatar-shapes avatar-round avatar-stream avatar-newavatar avatar-scene-leaving avatar-still voiceover-tap solid-colour avatar-studio avatar-autolips captionrich captiontalk batchtrim batchfade bakepop beats caption
 clipwarp consolidate flipped-handles cutjumps textfxpreview ripplecheck rippleanswer spinetail justadded overlapclock spritefx gaplesselig spritekfwrite pipvolume reversebake pingpong mastersound cutspan downmix duck envelope flextime flip frame-parity frame-time drawpacer worksize exportsize fx footagetrail gestureangle pipaudiolanes

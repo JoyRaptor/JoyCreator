@@ -105,7 +105,7 @@ public class ScanTakeTest extends CameraRoomCase {
         return id == 0 ? "(no words for it)" : rig.app.getString(id);
     }
 
-    private boolean live() throws Exception {
+    private boolean looks() throws Exception {
         PreviewView v = (PreviewView) part("qr_preview");
         return shown(v) && main(() -> v.getPreviewStreamState().getValue()) == PreviewView.StreamState.STREAMING;
     }
@@ -215,7 +215,7 @@ public class ScanTakeTest extends CameraRoomCase {
         until("it goes on", 10_000, () -> state() == RecordingState.IN_PROGRESS);
         sleep(3000);
         take(Constants.INTENT_ACTION_STOP_RECORDING);
-        until("the take is over: the scanner looks again", 20_000, this::live);
+        until("the take is over: the scanner looks again", 20_000, this::looks);
         assertEquals(rig.app.getString(R.string.qr_scanner_hint), said("qr_hint_text"));
         long ms = length();
         assertTrue("the whole take is there: " + ms, ms > 9000);
@@ -223,7 +223,7 @@ public class ScanTakeTest extends CameraRoomCase {
 
     @Test public void a2_aTakeThatStartsWhileItLooks() throws Exception {
         scanner();
-        until("it looks", 10_000, this::live);
+        until("it looks", 10_000, this::looks);
         take(Constants.INTENT_ACTION_START_RECORDING);
         until("it lets the camera go: " + said("qr_hint_text"), 3000, this::leavesIt);
         until("the take runs", 15_000, () -> state() == RecordingState.IN_PROGRESS);
@@ -231,7 +231,7 @@ public class ScanTakeTest extends CameraRoomCase {
         assertEquals("and goes on", RecordingState.IN_PROGRESS, state());
         assertTrue(leavesIt());
         take(Constants.INTENT_ACTION_STOP_RECORDING);
-        until("it looks again", 20_000, this::live);
+        until("it looks again", 20_000, this::looks);
         long ms = length();
         assertTrue("the whole take is there: " + ms, ms > 5000);
     }
@@ -244,7 +244,7 @@ public class ScanTakeTest extends CameraRoomCase {
         until("it leaves the cameras", 3000, this::leavesIt);
         sleep(4000);
         rig.app.startService(new Intent(rig.app, DualCameraRecordingService.class).setAction(Constants.INTENT_ACTION_STOP_DUAL_RECORDING));
-        until("it looks again", 25_000, this::live);
+        until("it looks again", 25_000, this::looks);
     }
 
     /** Android ended the app in a take: the saved "a recording is on" stays, and the recorder is started again with nothing to do. */
@@ -253,7 +253,7 @@ public class ScanTakeTest extends CameraRoomCase {
         rig.app.startService(new Intent(rig.app, RecordingService.class));
         sleep(1500);
         scanner();
-        until("it looks", 12_000, this::live);
+        until("it looks", 12_000, this::looks);
     }
 
     @Test public void a5_aScreenRecordingWithoutTheWebcamDoesNotMatter() {
@@ -261,7 +261,7 @@ public class ScanTakeTest extends CameraRoomCase {
         try {
             prefs.setScreenRecordingInProgress(true);
             scanner();
-            until("it looks", 12_000, this::live);
+            until("it looks", 12_000, this::looks);
         } finally {
             prefs.setScreenRecordingInProgress(was);
         }

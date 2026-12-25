@@ -194,3 +194,6 @@ Pictures and numbers: `tasks/screens/spritelab-scrub-20261205/`.
 - [x] Sprites of 1001 x 3 and 1 x 200 made a film no encoder takes: at least 144 pixels a side now, black round the sprite.
 - [ ] Studio's preview of a very big sheet is softer than its film (it shows the small copy, to spare memory).
 - [ ] Seen on a phone.
+
+## Edge hunt, parked 12-25 (nothing landed)
+- [ ] Next step: branch `claude/edge-t11` (rigging by talking, mouth sheets, calls, saved Undo, full phone, renames): read compile run 51806555511, then one emulator run of RoomsKeptTest+MusicScapeKeptTest+OddArtFullPhoneTest+JoybotRigTest+KeptAndSentTest+AvatarCallsTest+JoybotMouthSheetTest+SpriteFromVideoTest; the two Kept room tests must also FAIL on `claude/edge-t10` (old code). If so: land, then run rec8.py and rec9.py (shared notes folder, `edge-hunt-resume`) from the root for STATE, POINTS and ideas.

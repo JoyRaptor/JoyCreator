@@ -2,7 +2,14 @@
 <resources>
     <!-- P059: a sprite sheet from a video clip -->
     <string name="sprite_video_title">Sprite sheet from a video</string>
-    <string name="sprite_video_hint">Frames are taken evenly along the clip and laid out as a sheet that plays back over the clip\'s own length.</string>
+    <string name="sprite_video_hint">Drag the ends to the part you want. The frames are taken evenly along it; tap one to leave it out.</string>
+    <plurals name="sprite_video_taken">
+        <item quantity="one">%1$d frame, from %2$s seconds of video</item>
+        <item quantity="other">%1$d frames, from %2$s seconds of video</item>
+    </plurals>
+    <string name="hover_sprite_video_part">The whole clip. Drag an end to take only a part of it</string>
+    <string name="hover_sprite_video_leave_out">Frame %d is in the sheet. Tap to leave it out</string>
+    <string name="hover_sprite_video_put_in">Frame %d is left out. Tap to take it back in</string>
     <string name="sprite_video_frames_chip">%d</string>
     <string name="hover_sprite_video_frames">Take %d frames from the clip</string>
     <string name="sprite_video_key">Knock out the background colour</string>

@@ -57,6 +57,20 @@ class SelectRowCapabilityTest {
         assertEquals(listOf("more"), actions.calls)
     }
 
+    @Test fun theShortRowFoldsTheFlipsAndSaysHowWideItIs() {
+        val (row, _) = row(canMore = true)
+        fun shown() = (0 until row.childCount).map { row.getChildAt(it) }.filter { it.visibility == View.VISIBLE }
+        fun wide(): Int { row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED); return row.measuredWidth }
+        assertEquals(wide(), row.widthFor(false))
+        row.short = true
+        assertEquals(wide(), row.widthFor(true))
+        assertFalse(shown().any { it.contentDescription?.startsWith("Flip") == true })
+        row.showPixels(0xFF336699.toInt(), canMore = true)
+        assertFalse("a rebuilt row stays short", shown().any { it.contentDescription?.startsWith("Flip") == true })
+        row.short = false
+        assertEquals(2, shown().count { it.contentDescription?.startsWith("Flip") == true })
+    }
+
     @Test fun supportedPixelFillAndEditActionsRemainWired() {
         val (row, actions) = row(canFill = true, canEdit = true, canMore = true)
         val controls = descendants(row)

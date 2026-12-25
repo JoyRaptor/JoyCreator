@@ -1,7 +1,7 @@
 # FLD-d's Note 9 look needs Detect moments on a phone that has none, and a phone's adb cannot write Detect's database.
 # The debug door's detect-seed-test puts three TEST moments in from inside the app; detect-cleanup-test takes them and
 # their cards on Detect's board away again. This checks both, and the pin path a phone-queue entry then walks:
-# hold a card, the batch button, Select all, the batch button, Pin to Story Board, then Detect's Story Board door.
+# hold a card, Select all, Pin to Story Board, then Detect's Story Board door.
 . "$HERE_LIB/lib_app.sh"
 F=/sdcard/Documents/JoyCreatorTest
 adb shell mkdir -p "$F"
@@ -37,11 +37,10 @@ N=$(dump_count "image_gallery_snapshot")
 XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "image_gallery_snapshot")
 if [ -n "$XY" ]; then set -- $XY; adb shell input swipe $1 $2 $1 $2 1300; fi
 settle 2
-tap_text "fab_gallery_batch" >/dev/null 2>&1; settle 3
-if tap_text "Select all" >/dev/null 2>&1; then settle 2; tap_text "fab_gallery_batch" >/dev/null 2>&1; settle 3; fi
+tap_text "button_lab_select_all_container" >/dev/null 2>&1; settle 3
 shot detect_batch_sheet
 adb logcat -c
-tap_text "Pin to Story Board" >/dev/null 2>&1; settle 5
+tap_text "detect_wall_pin" >/dev/null 2>&1; settle 5
 adb logcat -d -s StoryBoard:I | grep -q "detect pinned 3 of 3" && ok "all three pinned through the batch sheet" || bad "pin: $(adb logcat -d -s StoryBoard:I | tail -1)"
 J=$(board_json)
 echo "$J" | grep -q '"snapshot":"jctest-s1"' && ok "Detect's board holds the TEST cards" || bad "Detect's board: $J"

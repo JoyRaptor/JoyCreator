@@ -55,18 +55,16 @@ shot detect_gallery
 dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -40
 if dump_has "Detect's Story Board"; then echo "CHECK Detect has a Story Board door: PASS"; else echo "CHECK Detect has a Story Board door: FAIL"; fi
 
-# choose all three: hold one card (selection mode), then the batch sheet's Select all, then the batch sheet again
+# choose all three: hold one card (selection mode), then Select all in the header, then Board in the bar
 XY=$(python3 "$HERE_LIB/uia.py" tap /tmp/ui.xml "image_gallery_snapshot")
 echo "first card at $XY"
 if [ -n "$XY" ]; then set -- $XY; adb shell input swipe $1 $2 $1 $2 1300; fi
 settle 2; shot detect_selecting
-tap_text "fab_gallery_batch" >/dev/null 2>&1; settle 3
-shot detect_batch_sheet
-if tap_text "Select all" >/dev/null 2>&1; then settle 2; tap_text "fab_gallery_batch" >/dev/null 2>&1; settle 3; fi
+tap_text "button_lab_select_all_container" >/dev/null 2>&1; settle 3
 shot detect_batch_sheet2
 dump; python3 "$HERE_LIB/uia.py" list /tmp/ui.xml | head -20
 adb logcat -c
-tap_text "Pin to Story Board" >/dev/null 2>&1; settle 5
+tap_text "detect_wall_pin" >/dev/null 2>&1; settle 5
 shot detect_pinned
 adb logcat -d -s StoryBoard:I | tail -3
 if adb logcat -d -s StoryBoard:I | grep -q "detect pinned 3 of 3"; then echo "CHECK all three snapshots pinned: PASS"; else echo "CHECK all three snapshots pinned: FAIL"; fi

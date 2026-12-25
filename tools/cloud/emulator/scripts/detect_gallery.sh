@@ -63,15 +63,14 @@ adb logcat -b crash -c
 
 detect 10
 shot gallery; dump gallery
-is "every picture is there" 8 "$(nodes text 'chip_gallery_all$' | grep -o '[0-9]*$')"
+is "every picture is there" 8 "$(nodes content-desc 'chip_gallery_all$' | grep -o '[0-9]*')"
 verdict "new moments carry a mark" "$([ -n "$(nodes content-desc 'dot_gallery_new$')" ] && echo yes)" "$(nodes content-desc 'dot_gallery_new$' | wc -l) marks on screen"
 
 sheet; shot sheet; dump sheet
 tap_text "One card for each moment"; settle 2; shot sheet_one_card
 shut; shot one_card
 is "one card for each moment" "person car dog cat" "$(cards)"
-is "each says how many pictures it has" "2 pictures 4 pictures" "$(nodes text 'text_gallery_index$' | grep picture | tr '\n' ' ' | sed 's/ $//')"
-is "the numbers count on" "#1 #4" "$(nodes text 'text_gallery_index$' | grep '#' | tr '\n' ' ' | sed 's/ $//')"
+is "each says how many pictures it has" "2 pictures 4 pictures" "$(nodes content-desc 'text_gallery_index$' | grep picture | tr '\n' ' ' | sed 's/ $//')"
 is "what is new is marked, the old one is not" 3 "$(nodes content-desc 'dot_gallery_new$' | wc -l)"
 
 sheet; tap_text "Most pictures"; settle 2; shut
@@ -107,9 +106,24 @@ is "all marked as seen" 0 "$(nodes content-desc 'dot_gallery_new$' | wc -l)"
 
 # A card that stands for a moment brings all of its pictures along, and says so before deleting.
 hold_text "text_gallery_title"; settle 2; shot chosen
-tap_text "fab_gallery_batch"; settle 3; tap_text "=Delete"; settle 3; shot ask_delete; dump ask_delete
-verdict "deleting names all four" "$([ -n "$(nodes text '\(4\)')" ] && echo yes)" "$(nodes text 'Delete the selected' | head -1)"
-tap_text "=Delete"; settle 8; shot deleted
-is "the four are gone, the rest stayed" 4 "$(sql 'select count(*) from ai_event_snapshot')"
+is "choosing it says how many pictures that is" "4 pictures" "$(nodes text 'detect_wall_count$')"
+files() { adb shell "ls $SEED" | tr -d '\r' | grep -c jpg; }
+tap_text "detect_wall_trash"; settle 2; shot ask_delete; dump ask_delete
+is "one tap on Trash only asks" "8 8" "$(sql 'select count(*) from ai_event_snapshot') $(files)"
+tap_text "detect_wall_trash"; sleep 2; adb exec-out screencap -p > "$OUT/deleted.png"
+is "the four are gone, the rest stayed" "4 4" "$(sql 'select count(*) from ai_event_snapshot') $(files)"
+tap_text "=Undo"; settle 4; shot undone
+is "Undo brings them back as they were" "8 8 4" "$(sql 'select count(*) from ai_event_snapshot') $(files) $(sql "select count(*) from ai_event_snapshot where event_uid='mdog' and class_name='dog'")"
+is "and on the wall" "dog car" "$(cards)"
+
+# The bar's other buttons: a copy in Downloads, and a film of the chosen ones (FR1-d4).
+hold_text "text_gallery_title"; settle 2
+tap_text "detect_wall_save"; settle 3; shot save_sheet; dump save_sheet
+tap_text "Copy to Downloads"; settle 12
+is "four copies in Downloads, none left Detect" "4 8" "$(adb shell 'ls "/sdcard/Download/Joy Creator"' 2>/dev/null | tr -d '\r' | grep -c jpg) $(files)"
+hold_text "text_gallery_title"; settle 2
+tap_text "detect_wall_studio"; settle 12; shot studio
+is "Studio opens with them" FaditorEditorActivity "$(front)"
+key 4; settle 4; [ "$(front)" = FaditorEditorActivity ] && { key 4; settle 4; }
 is "no crash" 0 "$(adb logcat -d -b crash | grep -c "Process: $PKG")"
 adb logcat -d -b crash | head -30

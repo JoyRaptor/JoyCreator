@@ -54,12 +54,16 @@ dump detect_gallery
 tap_text "button_lab_menu"; settle 2
 shot detect_menu
 dump detect_menu
-if tap_text "Pinboard look"; then
-    settle 2; shot detect_menu_pinboard_on
-    key 4; settle 2; shot detect_gallery_pinboard
-    tap_text "button_lab_menu"; settle 2
-    tap_text "Pinboard look"; settle 1
-fi
+tap_text "Pinboard look"; settle 2; shot detect_menu_pinboard_on
+key 4; settle 2; shot detect_gallery_pinboard
+tap_text "button_lab_menu"; settle 2; tap_text "Only pictures"; tap_text "=3"; settle 2
+key 4; settle 2; shot detect_gallery_pictures
+tap_text "button_lab_menu"; settle 2; tap_text "=Cards"; settle 1
+key 4; settle 2; shot detect_gallery_three
+tap_text "button_lab_menu"; settle 2; tap_text "=2"; settle 1; key 4; settle 2
+hold_text "text_gallery_title"; settle 2; shot detect_gallery_chosen; dump detect_gallery_chosen
+key 4; settle 2
+tap_text "button_lab_menu"; settle 2
 tap_text "Activity Summary"; settle 4
 shot detect_activity
 dump detect_activity
@@ -104,6 +108,7 @@ fi
 key 4; settle 2
 
 # A picture opened, and what is known of it (FR1-d5).
+adb shell am force-stop "$PKG"; settle 1; launch_app; settle 8; open_overlay detect      # with a picker the app asked for its folder
 tap_text "text_gallery_title"; settle 4
 tap_text "imageViewerMore"; settle 3
 shot detect_info; dump detect_info

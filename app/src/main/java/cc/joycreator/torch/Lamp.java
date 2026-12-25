@@ -73,11 +73,9 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
         TorchBeat saved = TorchBeat.saved(own().getInt(BEAT, 0));
         hand.post(() -> run.beat(saved));
         if (cameras != null) cameras.registerTorchCallback(new CameraManager.TorchCallback() {
-            @Override public void onTorchModeChanged(@NonNull String id, boolean lit) {
-                if (lit) dark.remove(id); else wentDark(id);
-            }
+            @Override public void onTorchModeChanged(@NonNull String id, boolean lit) { heard(id, lit); }
 
-            @Override public void onTorchModeUnavailable(@NonNull String id) { wentDark(id); }
+            @Override public void onTorchModeUnavailable(@NonNull String id) { heard(id, false); }
         }, hand);
         ContextCompat.registerReceiver(app, new BroadcastReceiver() {        // the recorder's word on its own light
             @Override public void onReceive(Context c, Intent i) {
@@ -196,6 +194,13 @@ public final class Lamp implements TorchRun.Lamps, TorchRun.Later, TorchRun.Ear 
         List<String> it = new ArrayList<>();
         it.add(picked);
         return it;
+    }
+
+    /** The phone tells how one of its lamps is. */
+    @VisibleForTesting public void heard(@NonNull String id, boolean lit) {
+        hand.post(() -> {
+            if (lit) dark.remove(id); else wentDark(id);
+        });
     }
 
     /** The phone says so; when it still holds a moment later it was not one of our own flashes. */

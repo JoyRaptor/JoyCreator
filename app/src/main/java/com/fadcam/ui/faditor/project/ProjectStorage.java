@@ -61,6 +61,7 @@ public class ProjectStorage {
 
     @NonNull
     private final Gson gson;
+    private final Gson compactGson;
     
     @NonNull
     private final Context context;
@@ -139,6 +140,7 @@ public class ProjectStorage {
             projectsRoot.mkdirs();
         }
         this.gson = createGson();
+        this.compactGson = gsonBuilder().create();
     }
 
     // ── Public API ───────────────────────────────────────────────────
@@ -198,8 +200,10 @@ public class ProjectStorage {
         final String id = project.getId();
         final long syncedLastModified = project.getLastModified();
         final long seq = SAVE_SEQ.incrementAndGet();
-        final String json = jsonForSave(project);   // serialize on caller thread (no CME)
+        // The project is read on the caller's thread (no CME); making the text of what was read is not its business.
+        final JsonObject read = treeForSave(project);
         lastWrite = ioExecutor.submit(() -> {
+            String json = gson.toJson(read);
             // Queued: dropped if a later save from this storage has already been written.
             if (writeProjectJson(id, json, seq, true)) {
                 project.setDiskLastModifiedAtLastSync(syncedLastModified);
@@ -286,10 +290,14 @@ public class ProjectStorage {
     private Long peekDiskLastModified(@NonNull String projectId) {
         File file = new File(getProjectDir(projectId), PROJECT_FILE);
         if (!file.exists()) return null;
-        try (FileReader reader = new FileReader(file)) {
-            JsonObject json = gson.fromJson(reader, JsonObject.class);
-            if (json != null && hasValue(json, "lastModified")) {
-                return json.get("lastModified").getAsLong();
+        // Only as far as the field, which is written before the clips: every save asks this, and a full film is megabytes.
+        try (com.google.gson.stream.JsonReader reader = new com.google.gson.stream.JsonReader(
+                new java.io.BufferedReader(new FileReader(file)))) {
+            reader.beginObject();
+            while (reader.hasNext()) {
+                if ("lastModified".equals(reader.nextName())
+                        && reader.peek() != com.google.gson.stream.JsonToken.NULL) return reader.nextLong();
+                reader.skipValue();
             }
         } catch (Exception e) {
             FLog.w(TAG, "peekDiskLastModified: failed to read " + projectId, e);
@@ -299,10 +307,13 @@ public class ProjectStorage {
 
     /** Only the disk writer can attest that an empty edit was explicitly saved. */
     private String jsonForSave(FaditorProject project) {
-        if (hasAnyContent(project) || project.hasLoadSkips()) return gson.toJson(project);
+        return gson.toJson(treeForSave(project));
+    }
+
+    private JsonObject treeForSave(FaditorProject project) {
         JsonObject json = gson.toJsonTree(project).getAsJsonObject();
-        json.addProperty("savedEmptyTimeline", true);
-        return gson.toJson(json);
+        if (!hasAnyContent(project) && !project.hasLoadSkips()) json.addProperty("savedEmptyTimeline", true);
+        return json;
     }
 
     /** Block (briefly) until queued async writes have flushed — call before the activity dies. */
@@ -1186,6 +1197,12 @@ public class ProjectStorage {
         return gson.toJson(project);
     }
 
+    /** {@link #toJson} without the line breaks: the editor keeps one of these for every Undo step. */
+    @NonNull
+    public String toCompactJson(@NonNull FaditorProject project) {
+        return compactGson.toJson(project);
+    }
+
     /**
      * Deserialize a project from a JSON string.
      * Used by UndoManager's SnapshotRestorer to restore project state.
@@ -1536,12 +1553,14 @@ public class ProjectStorage {
 
     @NonNull
     private Gson createGson() {
+        return gsonBuilder().setPrettyPrinting().create();
+    }
+
+    private GsonBuilder gsonBuilder() {
         return new GsonBuilder()
                 .registerTypeAdapter(Uri.class, new UriAdapter())
                 .registerTypeAdapter(FaditorProject.class, new ProjectSerializer())
-                .registerTypeAdapter(FaditorProject.class, new ProjectDeserializer())
-                .setPrettyPrinting()
-                .create();
+                .registerTypeAdapter(FaditorProject.class, new ProjectDeserializer());
     }
 
     // ── Gson adapters ────────────────────────────────────────────────

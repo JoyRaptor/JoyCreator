@@ -1006,6 +1006,7 @@ public final class LayerRowRenderer {
                         boolean dragActive,
                         @Nullable String selectedItemId) {
         rows.clear();
+        drawnItems = null;
         lastHScrollOffsetPx = hScrollOffsetPx;
         lastWidthPx = widthPx;
         lastTopPx = topPx;
@@ -1804,6 +1805,9 @@ public final class LayerRowRenderer {
         return item.isPayloadHidden();
     }
 
+    /** Badges and knobs stand this far out of a body at most. */
+    private static final float OUT_OF_SIGHT_DP = 48f;
+
     private void drawExpandedItems(@NonNull Canvas canvas, @NonNull RowLayout row,
                                     @NonNull Track t, long totalMs, @NonNull TimeToX timeToX,
                                     @Nullable String selectedItemId) {
@@ -1831,6 +1835,15 @@ public final class LayerRowRenderer {
                 // The moving object left this row; leave only the passive home-ghost gap
                 // marker (drawn above) — do NOT draw a second copy of the item here.
                 continue;
+            }
+            // A film of an hour has a thousand of these and a dozen in sight. The held, trimmed and chosen ones are
+            // always painted: their painting also notes where they are.
+            if (!lifted && !item.getId().equals(selectedItemId) && !item.getId().equals(trimmingItemId)) {
+                float l = timeToX.map(item.getTimelineStartMs());
+                float r = timeToX.map(item.getTimelineStartMs() + item.getDisplayDurationMs(totalMs));
+                float around = OUT_OF_SIGHT_DP * density;
+                if (canvas.quickReject(l - around, top - around, Math.max(l, r) + around, bottom + around,
+                        Canvas.EdgeType.AA)) continue;
             }
             // F-COLOR: per-ITEM colour. This used to hoist baseColorFor(t.getKind()) out of the
             // loop, so every object on a row wore its LANE's colour — the neutral substrate made
@@ -4880,29 +4893,56 @@ public final class LayerRowRenderer {
             Track t = row.track;
             if (t.isCollapsed() || t.isLocked() || t.isHidden()) continue;
             for (TimedItem item : t.getItems()) {
-                if (!itemId.equals(item.getId())) continue;
-                float x0 = timeToX.map(item.getTimelineStartMs());
-                long dur = item.getDisplayDurationMs(totalMs);
-                float x1 = Math.max(x0 + 6f * density,
-                        timeToX.map(item.getTimelineStartMs() + dur));
-                float localTop = row.bodyRect.top + 3f * density;
-                float localBottom = row.itemsBottom() - 3f * density;
-                if (row.floatingBand) {
-                    // Inverse of bandLocalY: local = screen - topPx + scrollOffsetPx. topPx is the
-                    // PARAMETER, not the stored lastTopPx, because that is what bandLocalY uses —
-                    // mirroring it exactly is the point, even though today's single caller passes
-                    // the same value to both.
-                    float top = localTop + topPx - scrollOffsetPx;
-                    float bottom = localBottom + topPx - scrollOffsetPx;
-                    float vTop = topPx;
-                    float vBot = topPx + viewportHeightPx;
-                    if (bottom <= vTop || top >= vBot) return null; // scrolled out of the band
-                    return new RectF(x0, Math.max(top, vTop), x1, Math.min(bottom, vBot));
-                }
-                return new RectF(x0, localTop + lastAudioTopPx, x1, localBottom + lastAudioTopPx);
+                if (itemId.equals(item.getId())) return bodyRect(row, item, topPx, totalMs, timeToX);
             }
         }
         return null;
+    }
+
+    /** Each item and its row as last laid out: only for painting right after the rows. Made when first asked for. */
+    @Nullable private java.util.Map<String, android.util.Pair<RowLayout, TimedItem>> drawnItems;
+
+    /** {@link #itemBodyRect} while painting: asked for every sound of a film, so it does not search the lanes each time. */
+    @Nullable
+    public RectF drawnItemBodyRect(@NonNull String itemId, float topPx, long totalMs, @NonNull TimeToX timeToX) {
+        if (drawnItems == null) {
+            drawnItems = new java.util.HashMap<>();
+            for (RowLayout row : rows) {
+                Track t = row.track;
+                if (t.isCollapsed() || t.isLocked() || t.isHidden()) continue;
+                for (TimedItem item : t.getItems()) {
+                    if (!drawnItems.containsKey(item.getId())) {
+                        drawnItems.put(item.getId(), new android.util.Pair<>(row, item));
+                    }
+                }
+            }
+        }
+        android.util.Pair<RowLayout, TimedItem> at = drawnItems.get(itemId);
+        return at == null ? null : bodyRect(at.first, at.second, topPx, totalMs, timeToX);
+    }
+
+    @Nullable
+    private RectF bodyRect(@NonNull RowLayout row, @NonNull TimedItem item, float topPx, long totalMs,
+                           @NonNull TimeToX timeToX) {
+        float x0 = timeToX.map(item.getTimelineStartMs());
+        long dur = item.getDisplayDurationMs(totalMs);
+        float x1 = Math.max(x0 + 6f * density,
+                timeToX.map(item.getTimelineStartMs() + dur));
+        float localTop = row.bodyRect.top + 3f * density;
+        float localBottom = row.itemsBottom() - 3f * density;
+        if (row.floatingBand) {
+            // Inverse of bandLocalY: local = screen - topPx + scrollOffsetPx. topPx is the
+            // PARAMETER, not the stored lastTopPx, because that is what bandLocalY uses —
+            // mirroring it exactly is the point, even though today's single caller passes
+            // the same value to both.
+            float top = localTop + topPx - scrollOffsetPx;
+            float bottom = localBottom + topPx - scrollOffsetPx;
+            float vTop = topPx;
+            float vBot = topPx + viewportHeightPx;
+            if (bottom <= vTop || top >= vBot) return null; // scrolled out of the band
+            return new RectF(x0, Math.max(top, vTop), x1, Math.min(bottom, vBot));
+        }
+        return new RectF(x0, localTop + lastAudioTopPx, x1, localBottom + lastAudioTopPx);
     }
 
     // ── G8 marquee multi-select ─────────────────────────────────────

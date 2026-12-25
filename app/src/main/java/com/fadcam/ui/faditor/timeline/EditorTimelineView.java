@@ -3651,7 +3651,8 @@ public class EditorTimelineView extends View {
             drawPickedFilm(canvas);
         }
         ties.draw(canvas, picked.ids(), this::barOf);
-        if (liveTimeline != null) stitches.draw(canvas, liveTimeline, this::barOf);
+        if (liveTimeline != null) stitches.draw(canvas, liveTimeline,
+                id -> layerRowRenderer.drawnItemBodyRect(id, getM6RowsTopPx(), drawnSpanMs(), this::timeToX));
         drawMarqueeBox(canvas);
 
         canvas.restore();

@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 
 import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.ClipKeys;
+import com.fadcam.ui.faditor.model.LinkedPairMirror;
 import com.fadcam.ui.faditor.model.RiderPositions;
 import com.fadcam.ui.faditor.model.Timeline;
 
@@ -57,7 +58,7 @@ public final class ClipSpeedEdit {
         clip.setSpeedMultiplier(to);
         keys.follow(clip);
         if (partner == null || partnerKeys == null) return;
-        partner.setSpeedMultiplier(partnerSpeed * clip.getSpeedMultiplier() / speed);
+        partner.setSpeedMultiplier(LinkedPairMirror.speed(partnerSpeed, speed, clip.getSpeedMultiplier()));
         partnerKeys.follow(partner);
     }
 

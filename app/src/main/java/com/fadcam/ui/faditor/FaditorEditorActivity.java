@@ -57994,12 +57994,12 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                     long segEffective = currentClip.getEffectiveDurationMs();
                     long localMs = playheadMs - segStart;
                     // Only split if playhead is strictly inside the clip (not at edges)
-                    if (localMs > 200 && localMs < segEffective - 200) {
-                        long sourceSplitMs = currentClip.getInPointMs()
-                                + PreviewClock.mediaSpan(currentClip.getSpeedMultiplier(), localMs);
+                    long sourceSplitMs = currentClip.getInPointMs()
+                            + PreviewClock.mediaSpan(currentClip.getSpeedMultiplier(), localMs);
+                    // A slow clip has too little of its own film this near its end to be cut: the new clip goes beside it.
+                    if (localMs > 200 && localMs < segEffective - 200 && tl.splitAt(playheadIdx, sourceSplitMs) >= 0) {
                         splitIndex = playheadIdx;
                         splitOriginal = currentClip;
-                        tl.splitAt(playheadIdx, sourceSplitMs);
                         tl.shiftTransitionsAfterSplit(playheadIdx);
                         splitLeft = tl.getClip(playheadIdx);
                         splitRight = tl.getClip(playheadIdx + 1);
@@ -60225,6 +60225,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Split the selected segment at the current playhead position.
      */
     private void splitAtPlayhead() {
+        if (editorTimeline != null) editorTimeline.cutTouchShort();   // an end still held is its own step, finished first
         try {
             // Check if an audio clip is selected — split that
             int audioIdx = editorTimeline.getSelectedAudioIndex();
@@ -60518,6 +60519,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * Delete the currently selected segment (cannot delete the last remaining segment).
      */
     private void deleteSelectedSegment() {
+        if (editorTimeline != null) editorTimeline.cutTouchShort();   // an end still held is its own step, finished first
         try {
             // If a transition is selected (blue), the trash icon removes the TRANSITION, not the clip —
             // users intuitively hit trash to remove a selected transition and must not lose their clip.
@@ -61179,6 +61181,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     }
 
     private void duplicateSelectedSegment() {
+        if (editorTimeline != null) editorTimeline.cutTouchShort();   // an end still held is its own step, finished first
         // An OBJECT selection wins over the master-track segment: if the user has just tapped a
         // text or sprite, "duplicate" can only sensibly mean that one, and duplicating a whole
         // clip underneath them instead would be a startling amount of undo to reach for.

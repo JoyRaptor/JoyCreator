@@ -48,11 +48,21 @@ public final class ProjectTags {
     static final class Entry {
         String id;
         String name;
+        private String nameRead, folded;
         final List<String> tags = new ArrayList<>();
 
         Entry(String id, String name) {
             this.id = id;
             this.name = name == null ? "" : name;
+        }
+
+        /** Its name as names are compared, folded once: a long hand-typed list is asked for every project. */
+        String folded() {
+            if (nameRead != name) {
+                folded = LibraryFilter.fold(name);
+                nameRead = name;
+            }
+            return folded;
         }
     }
 
@@ -161,7 +171,11 @@ public final class ProjectTags {
     public List<String> tagsOf(String id, String name) {
         Entry e = find(id, name);
         if (e == null) return Collections.emptyList();
-        List<String> out = new ArrayList<>(e.tags);
+        return sorted(e.tags);
+    }
+
+    private static List<String> sorted(List<String> tags) {
+        List<String> out = new ArrayList<>(tags);
         out.sort(LibraryFilter::naturalCompare);
         return out;
     }
@@ -173,9 +187,17 @@ public final class ProjectTags {
 
     /** Put each project's tags on its Library card; everything else keeps none. */
     public void applyTo(List<LibraryItem> items) {
+        // The same finding as tagsOf, from two lists made once: thousands of projects ask here in a row.
+        Map<String, Entry> byId = new java.util.HashMap<>(), byName = new java.util.HashMap<>();
+        for (Entry e : entries) {
+            if (e.id != null) byId.putIfAbsent(e.id, e);
+            else if (!e.folded().isEmpty()) byName.putIfAbsent(e.folded(), e);
+        }
         for (LibraryItem it : items) {
             if (it.kind != LibraryKind.PROJECTS || it.projectId == null) continue;
-            List<String> t = tagsOf(it.projectId, nameFor(it));
+            Entry e = byId.get(it.projectId);
+            if (e == null && !byName.isEmpty()) e = byName.get(LibraryFilter.fold(nameFor(it).trim()));
+            List<String> t = e == null ? Collections.<String>emptyList() : sorted(e.tags);
             it.tags = t.isEmpty() ? Collections.<String>emptyList() : Collections.unmodifiableList(t);
         }
     }
@@ -252,7 +274,7 @@ public final class ProjectTags {
         String f = LibraryFilter.fold(name == null ? "" : name.trim());
         if (f.isEmpty()) return null;
         for (Entry e : entries) {
-            if (e.id == null && LibraryFilter.fold(e.name).equals(f)) return e;
+            if (e.id == null && e.folded().equals(f)) return e;
         }
         return null;
     }

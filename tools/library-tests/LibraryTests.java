@@ -312,7 +312,7 @@ public final class LibraryTests {
         int set = 0;
         for (java.lang.reflect.Field f : LibraryItem.class.getDeclaredFields()) {
             int m = f.getModifiers();
-            if (java.lang.reflect.Modifier.isStatic(m) || java.lang.reflect.Modifier.isFinal(m)) continue;
+            if (java.lang.reflect.Modifier.isStatic(m) || java.lang.reflect.Modifier.isFinal(m) || java.lang.reflect.Modifier.isTransient(m)) continue;
             Class<?> t = f.getType();
             if (t == String.class) f.set(a, "v-" + f.getName());
             else if (t == int.class) f.setInt(a, 7);
@@ -332,7 +332,7 @@ public final class LibraryTests {
         eq(77L, a.durationMs);
         eq(252000L, b.durationMs);
         for (java.lang.reflect.Field f : LibraryItem.class.getDeclaredFields()) {
-            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || f.getName().equals("durationMs")) continue;
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || java.lang.reflect.Modifier.isTransient(f.getModifiers()) || f.getName().equals("durationMs")) continue;
             check(java.util.Objects.equals(f.get(a), f.get(b)), "copy keeps " + f.getName());
         }
         check(!a.sameShown(b), "a new running time is a different card");

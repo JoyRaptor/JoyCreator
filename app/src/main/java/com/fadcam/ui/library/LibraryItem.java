@@ -135,6 +135,76 @@ public final class LibraryItem {
         return c;
     }
 
+    /**
+     * What a search compares, folded once and kept: with thousands of things, folding every name again for every letter
+     * typed made the typing wait. Read again when one of the words it was made from has been set since.
+     */
+    static final class Folded {
+        private final String parentRaw, aliasRaw, fileRaw;
+        private final java.util.List<String> tagsRaw;
+        final String name, parent, alias, file, all;
+        final java.util.List<String> tags;
+        private final Find.Words writtenRaw, spokenRaw;
+        private java.util.List<String> nameWords, parentWords;
+        /** One search's answer for this item: that search's number, and its lowest bit when it was found. */
+        private long answer;
+
+        private Folded(LibraryItem it) {
+            parentRaw = it.parentName;
+            aliasRaw = it.searchAlias;
+            fileRaw = it.fileName;
+            tagsRaw = it.tags;
+            writtenRaw = it.written;
+            spokenRaw = it.spoken;
+            name = Find.fold(it.name);
+            parent = Find.fold(parentRaw);
+            alias = Find.fold(aliasRaw);
+            file = Find.fold(fileRaw);
+            StringBuilder b = new StringBuilder(name).append(' ').append(parent).append(' ').append(alias).append(' ').append(file);
+            if (tagsRaw.isEmpty()) {
+                tags = java.util.Collections.emptyList();
+            } else {
+                tags = new java.util.ArrayList<>(tagsRaw.size());
+                for (String t : tagsRaw) tags.add(Find.fold(t));
+                for (String t : tags) b.append(' ').append(t);
+            }
+            all = b.toString();
+        }
+
+        private boolean of(LibraryItem it) {
+            return parentRaw == it.parentName && aliasRaw == it.searchAlias && fileRaw == it.fileName && tagsRaw == it.tags
+                    && writtenRaw == it.written && spokenRaw == it.spoken;
+        }
+
+        /** What search number {@code asked} said of this item: 1 found, 0 not, -1 not looked yet. */
+        int answer(long asked) {
+            long a = answer;
+            return a >> 1 == asked ? (int) (a & 1) : -1;
+        }
+
+        void answer(long asked, boolean found) { answer = asked << 1 | (found ? 1 : 0); }
+
+        java.util.List<String> nameWords() {
+            java.util.List<String> w = nameWords;
+            if (w == null) nameWords = w = Find.words(name);
+            return w;
+        }
+
+        java.util.List<String> parentWords() {
+            java.util.List<String> w = parentWords;
+            if (w == null) parentWords = w = Find.words(parent);
+            return w;
+        }
+    }
+
+    private transient Folded folded;   // made from the fields above, never one of them
+
+    Folded folded() {
+        Folded f = folded;
+        if (f == null || !f.of(this)) folded = f = new Folded(this);
+        return f;
+    }
+
     private LibraryItem copy() {
         LibraryItem c = new LibraryItem(key, kind, name, modified, size, sharedIn);
         c.fileKind = fileKind;
@@ -166,6 +236,7 @@ public final class LibraryItem {
         c.inPack = inPack;
         c.builtIn = builtIn;
         c.pinned = pinned;
+        c.folded = folded;
         return c;
     }
 

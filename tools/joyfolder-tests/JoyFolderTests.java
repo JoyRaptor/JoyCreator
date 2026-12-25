@@ -109,6 +109,7 @@ public final class JoyFolderTests {
         run("crash recovery reaches subfolders", JoyFolderTests::atomicInSubfolder);
         run("trash: a lost log is rebuilt from the Trash folder", JoyFolderTests::trashLogRebuilt);
         run("trash: an item whose log line was never written", JoyFolderTests::trashUnlisted);
+        run("unused films: a damaged project still keeps the films it names", JoyFolderTests::damagedCopyNames);
         System.out.println();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -1556,6 +1557,16 @@ public final class JoyFolderTests {
             failed++;
             System.out.println("FAIL  " + name + "\n      " + t);
         }
+    }
+
+    /** A project's copy cut off half way (a phone that switched off, a sync that stopped) is no reason to offer its films. */
+    static void damagedCopyNames() {
+        List<String> all = Arrays.asList("Clips/beach.mp4", "Recordings/Mum's birthday & cake.mp4", "Clips/other.mp4", "Clips/last.mp4");
+        String whole = "{\"clips\":[],\"joyFolder\":{\"files\":{\"Clips/beach.mp4\":{},\"Recordings/Mum\\u0027s birthday \\u0026 cake.mp4\":{},"
+                + "\"Clips/last.mp4\":{\"size\":12";
+        eq(Arrays.asList("Clips/beach.mp4", "Recordings/Mum's birthday & cake.mp4", "Clips/last.mp4"), UsageMap.namedIn(whole, all));
+        eq(Arrays.asList("Clips/beach.mp4"), UsageMap.namedIn(whole.substring(0, whole.indexOf("Mum")), all));
+        eq(new ArrayList<String>(), UsageMap.namedIn("", all));
     }
 
     static void check(boolean ok, String what) {

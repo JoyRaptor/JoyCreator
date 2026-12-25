@@ -169,11 +169,8 @@ Joy Creator est une application d\'enregistrement vidéo open-source sans public
     <string name="notification_video_recording_paused_description">Enregistrement en pause</string>
     <string name="notification_video_recording_progress_description">Enregistrement en cours</string>
     <string name="torch_options_title">Options de la lampe torche</string>
-    <string name="torch_select_source">Sélectionnez la source :</string>
     <string name="torch_back">Lampe torche arrière</string>
     <string name="torch_front">Lampe torche avant</string>
-    <string name="torch_apply">Appliquer</string>
-    <string name="torch_cancel">Annuler</string>
     <string name="torch_recording_note">Impossible de changer les options de la lampe torche pendant l\'enregistrement</string>
     <string name="torch_both">Les deux lampes torches</string>
     <string name="back">Arrière</string>
@@ -1806,13 +1803,6 @@ Recommandé : 192000 bps, 48000 Hz pour la plupart des utilisateurs.</string>
 
 <string name="widget_customize_action_subtitle">Time, date, theme options</string>
 
-<string-array name="torch_error_messages">
-        <item>Torch is compiling... please don\'t wait 🖥️</item>
-        <item>Camera says: No flash today 🚦</item>
-        <item>Torch.exe not responding 🔦</item>
-        <item>Fix delayed... Developer hit a mental breakpoint lol 🧠</item>
-        <item>Patch coming soon™... Developer is debugging life 🐛</item>
-    </string-array>
 
 <string name="start_recording">Start</string>
 
@@ -3545,27 +3535,18 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="mini_app_torch_desc">Lampe LED avec motifs</string>
 
-<string name="mini_app_torch_feature_led">Utilise la LED de l\'appareil</string>
 
-<string name="mini_app_torch_feature_screen">Luminosité de l\'écran comme source lumineuse</string>
 
-<string name="mini_app_torch_feature_patterns">Motifs SOS et stroboscopiques</string>
 
-<string name="mini_app_torch_led_title">Lampe LED</string>
 
-<string name="mini_app_torch_led_desc">Contrôlez la lampe LED de votre appareil</string>
 
-<string name="mini_app_torch_screen_title">Lumière d\'écran</string>
 
 <string name="mini_app_torch_screen_desc">Utiliser la luminosité maximale de l\'écran comme source lumineuse</string>
 
-<string name="mini_app_torch_patterns_title">Motifs de flash</string>
 
 <string name="torch_brightness">Luminosité</string>
 
-<string name="torch_color">Couleur</string>
 
-<string name="torch_patterns">Motifs</string>
 
 <string name="torch_pattern_steady">Continu</string>
 
@@ -3573,17 +3554,12 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="torch_pattern_sos">SOS</string>
 
-<string name="torch_pattern_morse">Code Morse</string>
 
-<string name="torch_status_on">ALLUMÉ</string>
 
-<string name="torch_status_off">Éteint</string>
 
 <string name="torch_tap_to_enable">Appuyez pour allumer</string>
 
-<string name="torch_screen_light_label">Lumière d\'écran</string>
 
-<string name="torch_screen_light_desc">Superposition blanche plein écran</string>
 
 <string name="mini_app_compass_title">Boussole</string>
 
@@ -3633,23 +3609,14 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="qr_info_banner_text">Les codes scannés sont automatiquement sauvegardés dans l\'onglet Enregistrements</string>
 
-<string name="pattern_steady_desc">Lumière continue pour un usage normal de lampe de poche</string>
 
-<string name="pattern_strobe_desc">Clignotement rapide pour signalement d\'urgence</string>
 
-<string name="pattern_sos_desc">Code Morse SOS : 3 courts + 3 longs + 3 courts éclairs</string>
 
-<string name="pattern_morse_desc">Code Morse pour signalement avancé</string>
 
-<string name="torch_timer_label">Minuterie d\'extinction</string>
 
-<string name="torch_timer_desc">La lampe s\'éteint automatiquement après le délai défini</string>
 
-<string name="torch_timer_off">Désactivé</string>
 
-<string name="torch_timer_picker_helper">La minuterie démarre uniquement quand la lampe est allumée</string>
 
-<string name="torch_timer_cancel">Annuler la minuterie</string>
 
 <string name="torch_timer_30s">30 secondes</string>
 
@@ -3669,24 +3636,13 @@ For the smoothest playback experience, you can use an external player like VLC. 
 
 <string name="torch_timer_custom_title">Définir une minuterie personnalisée</string>
 
-<string name="torch_timer_custom_unit_helper">Choisissez l\'unité de temps</string>
 
-<string name="torch_timer_custom_hint">Entrez la durée</string>
 
-<string name="torch_timer_custom_minutes_example">ex. 5 pour 5 minutes</string>
 
-<string name="torch_timer_custom_hours_example">ex. 2 pour 2 heures</string>
 
 <string name="torch_timer_custom_apply">Appliquer</string>
 
-<string name="torch_timer_custom_error_positive">La durée doit être supérieure à 0</string>
 
-<string name="torch_timer_custom_error_invalid">Nombre invalide</string>
-<string name="torch_timer_custom_duration">Durée personnalisée</string>
-<string name="torch_custom_unit_seconds">Secondes</string>
-<string name="torch_custom_unit_minutes">Minutes</string>
-<string name="torch_custom_unit_hours">Heures</string>
-<string name="torch_notification_channel_name">Lampe torche active</string>
 <string name="torch_notification_channel_desc">Notification lorsque la lampe torche est allumée</string>
 <string name="torch_notification_title">La lampe torche est allumée</string>
 <string name="torch_notification_text">Appuyez pour éteindre</string>
@@ -4127,7 +4083,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_zoom_ratio">Ratio de zoom</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Service de lampe torche</string>
     <string name="channel_security_alarm">Alarme de sécurité</string>
     <string name="channel_remote_streaming">Streaming à distance</string>
     <string name="channel_annotation_service">Service d\'annotation</string>

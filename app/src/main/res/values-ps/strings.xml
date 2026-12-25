@@ -1199,14 +1199,7 @@ Fun fact: 10/Jul/2024 04:47 PM wakht ke Joy Creator v1.0 first shipped.</string>
     <string name="mini_app_speedometer_desc">Real-time car speedometer with GPS speed tracking</string>
     <string name="mini_app_speedometer_title">Speedometer</string>
     <string name="mini_app_torch_desc">LED flashlight with patterns</string>
-    <string name="mini_app_torch_feature_led">Uses device LED torch</string>
-    <string name="mini_app_torch_feature_patterns">SOS and strobe patterns</string>
-    <string name="mini_app_torch_feature_screen">Screen brightness as light source</string>
-    <string name="mini_app_torch_led_desc">Control sta / khpal device\'s LED flashlight</string>
-    <string name="mini_app_torch_led_title">LED Torch</string>
-    <string name="mini_app_torch_patterns_title">Flash Pattern</string>
     <string name="mini_app_torch_screen_desc">Use full screen brightness as a light source</string>
-    <string name="mini_app_torch_screen_title">Screen Light</string>
     <string name="mini_app_torch_title">Torch</string>
     <string name="mini_apps_planned_shortcuts_desc">د کور پردې لنډلارې چې Joy Creator لومړی خلاصولو پرته هر کوچنی اپ ته سمدلاسه لاسرسی ورکوي.\n\nپر هدف ولاړ د اتومات ملاتړ (Tasker، MacroDroid، او نور) د کوچنیو اپونو د پروګرام له لارې پیلولو لپاره — د خپلو اتومات بهیرونو څخه QR سکین، ټارچ، او نور وکاروئ.</string>
     <string name="mini_apps_planned_shortcuts_title">Planned: Shortcuts &amp; Automation</string>
@@ -1295,10 +1288,6 @@ Fun fact: 10/Jul/2024 04:47 PM wakht ke Joy Creator v1.0 first shipped.</string>
     <string name="notification_style_row_title">Da Notification Style</string>
     <string name="number_input_default_helper">Yo numra dakhil ka aw save kolo dapara OK dab ka.</string>
     <string name="number_input_ok_helper">Sa day — OK dab ka to save.</string>
-    <string name="pattern_morse_desc">Morse code pattern for advanced signaling</string>
-    <string name="pattern_sos_desc">SOS Morse code pattern: 3 lag + 3 loong + 3 lag flashes</string>
-    <string name="pattern_steady_desc">Continuous steady light for normal flashlight use</string>
-    <string name="pattern_strobe_desc">Rapid on-off flashing pattern for emergency signaling</string>
     <string name="photo_capture_failed">Tasweer akhestel na shwa</string>
     <string name="photo_capture_preview_unavailable">Preview is not available</string>
     <string name="photo_capture_saved">Tasweer save shwa</string>
@@ -1819,35 +1808,18 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="tips_title">Nasihatuna</string>
     <string name="toast_default_playback_speed_set">Default playback suraat %1$s ta tanzim sho</string>
     <string name="toast_rename_with_copy">%1$s ta rename sho (duplicate num)</string>
-    <string name="torch_apply">Tatbiq Ka</string>
     <string name="torch_back">Shaata Torch</string>
     <string name="torch_both">Torchana dawa</string>
     <string name="torch_brightness">Brightness</string>
-    <string name="torch_cancel">Laghwa Ka</string>
-    <string name="torch_color">Color</string>
-    <string-array name="torch_error_messages">
-        <item>Torch is compiling... please don\'t wait 🖥️</item>
-        <item>Camera says: No flash today 🚦</item>
-        <item>Torch.exe not responding 🔦</item>
-        <item>Fix delayed... Developer hit a mental breakpoint lol 🧠</item>
-        <item>Patch coming soon™... Developer is debugging life 🐛</item>
-    </string-array>
     <string name="torch_front">Makhki Torch</string>
     <string name="torch_options_title">Torch Intikhabuna</string>
-    <string name="torch_pattern_morse">Morse Code</string>
     <string name="torch_pattern_sos">SOS</string>
     <string name="torch_pattern_steady">Sawab</string>
     <string name="torch_pattern_strobe">Strobe</string>
-    <string name="torch_patterns">Patterns</string>
     <string name="torch_recording_note">Pa recording wakht ke torch badlolai na shi</string>
-    <string name="torch_screen_light_desc">Fullscreen white overlay</string>
-    <string name="torch_screen_light_label">Screen Light</string>
-    <string name="torch_select_source">Intikhab Ka Torch Manba:</string>
     <string name="torch_shortcut_disabled">Torch toggle os waqt mojood nadi</string>
     <string name="torch_shortcut_long_label">Toggle Torch</string>
     <string name="torch_shortcut_short_label">Torch</string>
-    <string name="torch_status_off">Band</string>
-    <string name="torch_status_on">Faal</string>
     <string name="torch_tap_to_enable">Tap to turn on</string>
     <string name="torch_timer_10m">10 minutes</string>
     <string name="torch_timer_15m">15 minutes</string>
@@ -1857,14 +1829,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="torch_timer_30m">30 minutes</string>
     <string name="torch_timer_30s">30 seconds</string>
     <string name="torch_timer_5m">5 minutes</string>
-    <string name="torch_timer_cancel">Laghwa Ka Timer</string>
     <string name="torch_timer_custom_apply">Tatbiq Ka</string>
-    <string name="torch_timer_custom_error_invalid">Invalid number</string>
-    <string name="torch_timer_custom_duration">Khas Wakh</string>
-    <string name="torch_custom_unit_seconds">Seconds</string>
-    <string name="torch_custom_unit_minutes">Minutes</string>
-    <string name="torch_custom_unit_hours">Hours</string>
-    <string name="torch_notification_channel_name">Torch Faal De</string>
     <string name="torch_notification_channel_desc">Kala che torch faal wi notification dari kegi</string>
     <string name="torch_notification_title">Torch Faal De</string>
     <string name="torch_notification_text">Band kawalo la para tap ka</string>
@@ -1875,16 +1840,7 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="qr_scanner_could_not_load">Aks load kawalo na shu</string>
     <string name="qr_scanner_no_barcode">Aks ke barcode wa najda shu</string>
     <string name="qr_scanner_failed_process">Aks process kawalo ke na kaamyaab shu</string>
-    <string name="torch_timer_custom_error_positive">Wakh must be greater than 0</string>
-    <string name="torch_timer_custom_hint">Enter duration</string>
-    <string name="torch_timer_custom_hours_example">e.g., 2 for 2 hours</string>
-    <string name="torch_timer_custom_minutes_example">e.g., 5 for 5 minutes</string>
     <string name="torch_timer_custom_title">Set Custom Timer</string>
-    <string name="torch_timer_custom_unit_helper">Intikhab Ka the time unit</string>
-    <string name="torch_timer_desc">Torch turns off automatically after the set time</string>
-    <string name="torch_timer_label">Khpala Band Kawalo Timer</string>
-    <string name="torch_timer_off">Band</string>
-    <string name="torch_timer_picker_helper">Timer only starts when the torch is on</string>
     <string name="torch_unavailable">Torch da de camera lapara mojood nadi</string>
     <string name="trash_auto_delete_info_immediate">Items are deleted immediately.</string>
     <string name="trash_auto_delete_picker_helper">Intikhab ka che Trash ke items pa khpala delete kegi.</string>
@@ -2492,7 +2448,6 @@ For the smoothest playback experience, you can use an external player like VLC. 
     <string name="desc_zoom_ratio">Zoom tanasub</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Torch Khidmat</string>
     <string name="channel_security_alarm">Amniyat Khatar</string>
     <string name="channel_remote_streaming">Liri Streaming</string>
     <string name="channel_annotation_service">Tashrih Khidmat</string>

@@ -717,11 +717,8 @@
     <string name="notification_video_recording_progress_description">Salvestamine on pooleli</string>
     <string name="notification_video_recording_paused_description">Salvestamine on peatatud</string>
     <string name="torch_options_title">Taskulambi valikud</string>
-    <string name="torch_select_source">Vali taskulambi allikas:</string>
     <string name="torch_back">Taga taskulamp</string>
     <string name="torch_front">Esi taskulamp</string>
-    <string name="torch_apply">Rakenda</string>
-    <string name="torch_cancel">Tühista</string>
     <string name="torch_recording_note">Salvestamise ajal ei saa taskulampi muuta</string>
     <string name="torch_both">Mõlemad taskulambid</string>
     <string name="setting_debug_title">Silumislogi</string>
@@ -896,13 +893,6 @@
     <string name="shortcut_purpose_screenshot">See otsetee jäädvustab ekraanipildi ja salvestab selle Joy Creator asukohta (luba juurdepääsetavuse luba seadetes > Privaatsus > Juurdepääsetavus).</string>
     <string name="widget_customize_action_label">Kohanda</string>
     <string name="widget_customize_action_subtitle">Aeg, kuupäev, teema valikud</string>
-    <string-array name="torch_error_messages">
-        <item>Taskulamp kompileerib... palun ära oota 🖥️</item>
-        <item>Kaamera ütleb: Täna välku ei ole 🚦</item>
-        <item>Torch.exe ei vasta 🔦</item>
-        <item>Parandus hiljem... Arendaja tabas vaimse murdepunkti lol 🧠</item>
-        <item>Parandus tulemas™... Arendaja silub elu 🐛</item>
-    </string-array>
     <string name="more_options">Rohkem valikuid</string>
     <string name="records_options_title">Salvestiste valikud</string>
     <string name="setting_theme_title">Rakenduse teema</string>
@@ -1991,26 +1981,12 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="mini_app_coming_soon_desc">See funktsioon on saadaval tulevikus</string>
     <string name="mini_app_torch_title">Taskulamp</string>
     <string name="mini_app_torch_desc">LED-taskulamp mustritega</string>
-    <string name="mini_app_torch_feature_led">Kasutab seadme LED-taskulampi</string>
-    <string name="mini_app_torch_feature_screen">Ekraani heledus valgusallikana</string>
-    <string name="mini_app_torch_feature_patterns">SOS ja strobo mustrid</string>
-    <string name="mini_app_torch_led_title">LED-taskulamp</string>
-    <string name="mini_app_torch_led_desc">Juhi oma seadme LED-taskulampi</string>
-    <string name="mini_app_torch_screen_title">Ekraani valgus</string>
     <string name="mini_app_torch_screen_desc">Kasuta täisekraani heledust valgusallikana</string>
-    <string name="mini_app_torch_patterns_title">Välgumustrid</string>
     <string name="torch_brightness">Heledus</string>
-    <string name="torch_color">Värv</string>
-    <string name="torch_patterns">Mustrid</string>
     <string name="torch_pattern_steady">Püsiv</string>
     <string name="torch_pattern_strobe">Strobo</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Morse kood</string>
-    <string name="torch_status_on">SEES</string>
-    <string name="torch_status_off">Väljas</string>
     <string name="torch_tap_to_enable">Puuduta sisselülitamiseks</string>
-    <string name="torch_screen_light_label">Ekraani valgus</string>
-    <string name="torch_screen_light_desc">Täisekraani valge ülekate</string>
     <string name="mini_app_compass_title">Kompass</string>
     <string name="mini_app_compass_desc">Digitaalne kompass suuna kuvamise ja navigeerimisfunktsioonidega</string>
     <string name="mini_app_compass_feature_bearing">Reaalajas suund (0-360°)</string>
@@ -2035,15 +2011,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="button_share">Jaga</string>
     <string name="qr_result_scanned_label">Skannitud</string>
     <string name="qr_info_banner_text">Skannitud koodid salvestatakse automaatselt Salvestiste vahekaarti</string>
-    <string name="pattern_steady_desc">Pidev püsiv valgus normaalse taskulambi kasutamise jaoks</string>
-    <string name="pattern_strobe_desc">Kiire sisse-välja vilkumise muster hädaolukorra signaalimiseks</string>
-    <string name="pattern_sos_desc">SOS Morse koodi muster: 3 lühikest + 3 pikka + 3 lühikest välku</string>
-    <string name="pattern_morse_desc">Morse koodi muster täpsemaks signaalimiseks</string>
-    <string name="torch_timer_label">Automaatse väljalülituse taimer</string>
-    <string name="torch_timer_desc">Taskulamp lülitub automaatselt välja pärast määratud aega</string>
-    <string name="torch_timer_off">Väljas</string>
-    <string name="torch_timer_picker_helper">Taimer käivitub ainult siis, kui taskulamp on sees</string>
-    <string name="torch_timer_cancel">Tühista taimer</string>
     <string name="torch_timer_30s">30 sekundit</string>
     <string name="torch_timer_1m">1 minut</string>
     <string name="torch_timer_2m">2 minutit</string>
@@ -2053,18 +2020,7 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="torch_timer_30m">30 minutit</string>
     <string name="torch_timer_1h">1 tund</string>
     <string name="torch_timer_custom_title">Määra kohandatud taimer</string>
-    <string name="torch_timer_custom_unit_helper">Vali ajaühik</string>
-    <string name="torch_timer_custom_hint">Sisesta kestus</string>
-    <string name="torch_timer_custom_minutes_example">nt 5, 5 minuti jaoks</string>
-    <string name="torch_timer_custom_hours_example">nt 2, 2 tunni jaoks</string>
     <string name="torch_timer_custom_apply">Rakenda</string>
-    <string name="torch_timer_custom_error_positive">Kestus peab olema suurem kui 0</string>
-    <string name="torch_timer_custom_error_invalid">Vigane number</string>
-    <string name="torch_timer_custom_duration">Kohandatud kestus</string>
-    <string name="torch_custom_unit_seconds">Sekundid</string>
-    <string name="torch_custom_unit_minutes">Minutid</string>
-    <string name="torch_custom_unit_hours">Tunnid</string>
-    <string name="torch_notification_channel_name">Taskulamp aktiivne</string>
     <string name="torch_notification_channel_desc">Teavitus, kui taskulamp põleb</string>
     <string name="torch_notification_title">Taskulamp põleb</string>
     <string name="torch_notification_text">Vajuta väljalülitamiseks</string>
@@ -2495,7 +2451,6 @@ Sujuvama esitamise kogemuse jaoks saad kasutada välist esitajat nagu VLC. Siisk
     <string name="desc_zoom_ratio">Suumi suhe</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Taskulambi teenus</string>
     <string name="channel_security_alarm">Turvahäire</string>
     <string name="channel_remote_streaming">Kaugvoogedastus</string>
     <string name="channel_annotation_service">Annotatsiooni teenus</string>

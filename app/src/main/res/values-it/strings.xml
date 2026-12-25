@@ -718,11 +718,8 @@
     <string name="notification_video_recording_progress_description">Registrazione in corso</string>
     <string name="notification_video_recording_paused_description">Registrazione in pausa</string>
     <string name="torch_options_title">Opzioni torcia</string>
-    <string name="torch_select_source">Seleziona sorgente torcia:</string>
     <string name="torch_back">Torcia posteriore</string>
     <string name="torch_front">Torcia frontale</string>
-    <string name="torch_apply">Applica</string>
-    <string name="torch_cancel">Annulla</string>
     <string name="torch_recording_note">Impossibile cambiare torcia durante la registrazione</string>
     <string name="torch_both">Entrambe le torce</string>
     <string name="setting_debug_title">Logging debug</string>
@@ -895,13 +892,6 @@
     <string name="shortcut_purpose_screenshot">Screenshot</string>
     <string name="widget_customize_action_label">Personalizza widget</string>
     <string name="widget_customize_action_subtitle">Modifica formato e stile del widget orologio</string>
-    <string-array name="torch_error_messages">
-        <item>La torcia sta compilando... per favore non aspettare 🖥️</item>
-        <item>La fotocamera dice: Niente flash oggi 🚦</item>
-        <item>Torcia.exe non risponde 🔦</item>
-        <item>Riparazione ritardata... Lo sviluppatore ha colpito un breakpoint mentale lol 🧠</item>
-        <item>Prossimamente™... Lo sviluppatore sta facendo debug della vita 🐛</item>
-    </string-array>
     <string name="more_options">Altre opzioni</string>
     <string name="records_options_title">Opzioni registrazioni</string>
     <string name="setting_theme_title">Tema</string>
@@ -1937,26 +1927,12 @@
     <string name="mini_app_coming_soon_desc">Disponibile in un aggiornamento future.</string>
     <string name="mini_app_torch_title">Torcia</string>
     <string name="mini_app_torch_desc">Torcia LED e schermo</string>
-    <string name="mini_app_torch_feature_led">LED</string>
-    <string name="mini_app_torch_feature_screen">Schermo</string>
-    <string name="mini_app_torch_feature_patterns">Schemi</string>
-    <string name="mini_app_torch_led_title">LED</string>
-    <string name="mini_app_torch_led_desc">Controlla il LED fotocamera</string>
-    <string name="mini_app_torch_screen_title">Schermo</string>
     <string name="mini_app_torch_screen_desc">Schermo bianco come torcia</string>
-    <string name="mini_app_torch_patterns_title">Schemi</string>
     <string name="torch_brightness">Luminosità</string>
-    <string name="torch_color">Colore</string>
-    <string name="torch_patterns">Schemi</string>
     <string name="torch_pattern_steady">Fisso</string>
     <string name="torch_pattern_strobe">Stroboscopico</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Morse</string>
-    <string name="torch_status_on">Accesa</string>
-    <string name="torch_status_off">Spenta</string>
     <string name="torch_tap_to_enable">Tocca per accendere</string>
-    <string name="torch_screen_light_label">Luce schermo</string>
-    <string name="torch_screen_light_desc">Usa schermo come torcia</string>
     <string name="mini_app_compass_title">Bussola</string>
     <string name="mini_app_compass_desc">Bussola digitale</string>
     <string name="mini_app_compass_feature_bearing">Direzione</string>
@@ -1981,15 +1957,6 @@
     <string name="button_share">Condividi</string>
     <string name="qr_result_scanned_label">Risultato scansione</string>
     <string name="qr_info_banner_text">Inquadra il codice QR</string>
-    <string name="pattern_steady_desc">Luce fissa continua</string>
-    <string name="pattern_strobe_desc">Lampeggio rapido</string>
-    <string name="pattern_sos_desc">Sequenza SOS</string>
-    <string name="pattern_morse_desc">Codice Morse</string>
-    <string name="torch_timer_label">Timer torcia</string>
-    <string name="torch_timer_desc">Spegnimento automatico</string>
-    <string name="torch_timer_off">Disattivato</string>
-    <string name="torch_timer_picker_helper">Scegli durata torcia.</string>
-    <string name="torch_timer_cancel">Annulla</string>
     <string name="torch_timer_30s">30 secondi</string>
     <string name="torch_timer_1m">1 minuto</string>
     <string name="torch_timer_2m">2 minuti</string>
@@ -1999,18 +1966,7 @@
     <string name="torch_timer_30m">30 minuti</string>
     <string name="torch_timer_1h">1 ora</string>
     <string name="torch_timer_custom_title">Timer personalizzato</string>
-    <string name="torch_timer_custom_unit_helper">Minuti o ore</string>
-    <string name="torch_timer_custom_hint">es., 5</string>
-    <string name="torch_timer_custom_minutes_example">5 = 5 minuti</string>
-    <string name="torch_timer_custom_hours_example">1.5 = 1 ora 30 min</string>
     <string name="torch_timer_custom_apply">Applica</string>
-    <string name="torch_timer_custom_error_positive">Inserisci valore positivo</string>
-    <string name="torch_timer_custom_error_invalid">Valore non valido</string>
-    <string name="torch_timer_custom_duration">Durata personalizzata</string>
-    <string name="torch_custom_unit_seconds">Secondi</string>
-    <string name="torch_custom_unit_minutes">Minuti</string>
-    <string name="torch_custom_unit_hours">Ore</string>
-    <string name="torch_notification_channel_name">Torcia attiva</string>
     <string name="torch_notification_channel_desc">Notifica quando la torcia è accesa</string>
     <string name="torch_notification_title">La torcia è accesa</string>
     <string name="torch_notification_text">Tocca per spegnere</string>
@@ -2475,7 +2431,6 @@
     <string name="desc_zoom_ratio">Rapporto zoom</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Servizio torcia</string>
     <string name="channel_security_alarm">Allarme sicurezza</string>
     <string name="channel_remote_streaming">Streaming remoto</string>
     <string name="channel_annotation_service">Servizio annotazione</string>

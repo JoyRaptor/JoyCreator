@@ -712,11 +712,8 @@
     <string name="notification_video_recording_progress_description">Perekaman sedang berlangsung</string>
     <string name="notification_video_recording_paused_description">Perekaman dijeda</string>
     <string name="torch_options_title">Opsi Senter</string>
-    <string name="torch_select_source">Pilih Sumber Senter:</string>
     <string name="torch_back">Senter Belakang</string>
     <string name="torch_front">Senter Depan</string>
-    <string name="torch_apply">Terapkan</string>
-    <string name="torch_cancel">Batal</string>
     <string name="torch_recording_note">Tidak dapat mengubah senter saat merekam</string>
     <string name="torch_both">Kedua Senter</string>
     <string name="setting_debug_title">Pencatatan Debug</string>
@@ -910,13 +907,6 @@
     <string name="widget_customize_action_label">Kustomisasi</string>
     <string name="widget_customize_action_subtitle">Opsi waktu, tanggal, tema</string>
     <!-- Torch Error Messages -->
-    <string-array name="torch_error_messages">
-        <item>Torch is compiling... please don\'t wait 🖥️</item>
-        <item>Camera says: No flash today 🚦</item>
-        <item>Torch.exe not responding 🔦</item>
-        <item>Fix delayed... Developer hit a mental breakpoint lol 🧠</item>
-        <item>Patch coming soon™... Developer is debugging life 🐛</item>
-    </string-array>
     <string name="more_options">Opsi Lainnya</string>
     <string name="records_options_title">Opsi Rekaman</string>
     <string name="setting_theme_title">Tema Aplikasi</string>
@@ -2181,26 +2171,12 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <!-- Torch Tool -->
     <string name="mini_app_torch_title">Senter</string>
     <string name="mini_app_torch_desc">Senter LED dengan pola</string>
-    <string name="mini_app_torch_feature_led">Menggunakan senter LED perangkat</string>
-    <string name="mini_app_torch_feature_screen">Kecerahan layar sebagai sumber cahaya</string>
-    <string name="mini_app_torch_feature_patterns">Pola SOS dan strobo</string>
-    <string name="mini_app_torch_led_title">Senter LED</string>
-    <string name="mini_app_torch_led_desc">Kontrol senter LED perangkat Anda</string>
-    <string name="mini_app_torch_screen_title">Cahaya Layar</string>
     <string name="mini_app_torch_screen_desc">Gunakan kecerahan layar penuh sebagai sumber cahaya</string>
-    <string name="mini_app_torch_patterns_title">Pola Flash</string>
     <string name="torch_brightness">Kecerahan</string>
-    <string name="torch_color">Warna</string>
-    <string name="torch_patterns">Pola</string>
     <string name="torch_pattern_steady">Stabil</string>
     <string name="torch_pattern_strobe">Strobo</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Kode Morse</string>
-    <string name="torch_status_on">AKTIF</string>
-    <string name="torch_status_off">Mati</string>
     <string name="torch_tap_to_enable">Ketuk untuk menyalakan</string>
-    <string name="torch_screen_light_label">Cahaya Layar</string>
-    <string name="torch_screen_light_desc">Overlay putih layar penuh</string>
 
     <!-- Compass Tool -->
     <string name="mini_app_compass_title">Kompas</string>
@@ -2235,17 +2211,8 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="qr_info_banner_text">Kode yang dipindai disimpan ke tab Rekaman secara otomatis</string>
 
     <!-- Pattern Descriptions -->
-    <string name="pattern_steady_desc">Cahaya stabil terus menerus untuk penggunaan senter normal</string>
-    <string name="pattern_strobe_desc">Pola flash on-off cepat untuk sinyal darurat</string>
-    <string name="pattern_sos_desc">Pola kode Morse SOS: 3 pendek + 3 panjang + 3 flash pendek</string>
-    <string name="pattern_morse_desc">Pola kode Morse untuk pensinyalan lanjutan</string>
 
     <!-- Torch Auto-off Timer -->
-    <string name="torch_timer_label">Timer Mati Otomatis</string>
-    <string name="torch_timer_desc">Senter mati otomatis setelah waktu yang ditetapkan</string>
-    <string name="torch_timer_off">Mati</string>
-    <string name="torch_timer_picker_helper">Timer hanya dimulai saat senter menyala</string>
-    <string name="torch_timer_cancel">Batalkan Timer</string>
     <string name="torch_timer_30s">30 detik</string>
     <string name="torch_timer_1m">1 menit</string>
     <string name="torch_timer_2m">2 menit</string>
@@ -2257,18 +2224,7 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
 
     <!-- Torch Custom Timer -->
     <string name="torch_timer_custom_title">Atur Timer Kustom</string>
-    <string name="torch_timer_custom_unit_helper">Pilih unit waktu</string>
-    <string name="torch_timer_custom_hint">Masukkan durasi</string>
-    <string name="torch_timer_custom_minutes_example">mis., 5 untuk 5 menit</string>
-    <string name="torch_timer_custom_hours_example">mis., 2 untuk 2 jam</string>
     <string name="torch_timer_custom_apply">Terapkan</string>
-    <string name="torch_timer_custom_error_positive">Durasi harus lebih dari 0</string>
-    <string name="torch_timer_custom_error_invalid">Angka tidak valid</string>
-    <string name="torch_timer_custom_duration">Durasi Kustom</string>
-    <string name="torch_custom_unit_seconds">Detik</string>
-    <string name="torch_custom_unit_minutes">Menit</string>
-    <string name="torch_custom_unit_hours">Jam</string>
-    <string name="torch_notification_channel_name">Senter Aktif</string>
     <string name="torch_notification_channel_desc">Notifikasi saat senter menyala</string>
     <string name="torch_notification_title">Senter menyala</string>
     <string name="torch_notification_text">Ketuk untuk mematikan</string>
@@ -2699,7 +2655,6 @@ Untuk pengalaman pemutaran paling mulus, Anda dapat menggunakan pemutar eksterna
     <string name="desc_zoom_ratio">Rasio zoom</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Layanan Senter</string>
     <string name="channel_security_alarm">Alarm Keamanan</string>
     <string name="channel_remote_streaming">Streaming Jarak Jauh</string>
     <string name="channel_annotation_service">Layanan Anotasi</string>

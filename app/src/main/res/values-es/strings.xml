@@ -719,11 +719,8 @@
     <string name="notification_video_recording_progress_description">La grabación está en progreso</string>
     <string name="notification_video_recording_paused_description">La grabación está pausada</string>
     <string name="torch_options_title">Opciones de linterna</string>
-    <string name="torch_select_source">Seleccionar fuente de linterna:</string>
     <string name="torch_back">Linterna trasera</string>
     <string name="torch_front">Linterna frontal</string>
-    <string name="torch_apply">Aplicar</string>
-    <string name="torch_cancel">Cancelar</string>
     <string name="torch_recording_note">No se puede cambiar la linterna durante la grabación</string>
     <string name="torch_both">Ambas linternas</string>
     <string name="setting_debug_title">Registro de depuración</string>
@@ -913,13 +910,6 @@
     <string name="widget_customize_action_label">Personalizar</string>
     <string name="widget_customize_action_subtitle">Hora, fecha, opciones de tema</string>
     <!-- Torch Error Messages -->
-    <string-array name="torch_error_messages">
-        <item>La linterna se está compilando... por favor no esperes 🖥️</item>
-        <item>La cámara dice: Sin flash hoy 🚦</item>
-        <item>Torch.exe no responde 🔦</item>
-        <item>Parche retrasado... El desarrollador alcanzó un punto de ruptura mental lol 🧠</item>
-        <item>Parche próximamente™... El desarrollador está depurando la vida 🐛</item>
-    </string-array>
     <string name="more_options">Más opciones</string>
     <string name="records_options_title">Opciones de Registros</string>
     <string name="setting_theme_title">Tema de la app</string>
@@ -2142,26 +2132,12 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <!-- Torch Tool -->
     <string name="mini_app_torch_title">Linterna</string>
     <string name="mini_app_torch_desc">Linterna LED con patrones</string>
-    <string name="mini_app_torch_feature_led">Usa la linterna LED del dispositivo</string>
-    <string name="mini_app_torch_feature_screen">Brillo de pantalla como fuente de luz</string>
-    <string name="mini_app_torch_feature_patterns">Patrones SOS y estroboscópico</string>
-    <string name="mini_app_torch_led_title">Linterna LED</string>
-    <string name="mini_app_torch_led_desc">Controla la linterna LED de tu dispositivo</string>
-    <string name="mini_app_torch_screen_title">Luz de pantalla</string>
     <string name="mini_app_torch_screen_desc">Usa el brillo completo de pantalla como fuente de luz</string>
-    <string name="mini_app_torch_patterns_title">Patrones de flash</string>
     <string name="torch_brightness">Brillo</string>
-    <string name="torch_color">Color</string>
-    <string name="torch_patterns">Patrones</string>
     <string name="torch_pattern_steady">Fijo</string>
     <string name="torch_pattern_strobe">Estroboscópico</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Código Morse</string>
-    <string name="torch_status_on">ENCENDIDO</string>
-    <string name="torch_status_off">Apagado</string>
     <string name="torch_tap_to_enable">Toca para encender</string>
-    <string name="torch_screen_light_label">Luz de pantalla</string>
-    <string name="torch_screen_light_desc">Superposición blanca de pantalla completa</string>
 
     <!-- Compass Tool -->
     <string name="mini_app_compass_title">Brújula</string>
@@ -2196,17 +2172,8 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="qr_info_banner_text">Los códigos escaneados se guardan en la pestaña Registros automáticamente</string>
 
     <!-- Pattern Descriptions -->
-    <string name="pattern_steady_desc">Luz fija continua para uso normal de linterna</string>
-    <string name="pattern_strobe_desc">Patrón de flash rápido de encendido-apagado para señalización de emergencia</string>
-    <string name="pattern_sos_desc">Patrón SOS en código Morse: 3 cortos + 3 largos + 3 cortos flashes</string>
-    <string name="pattern_morse_desc">Patrón de código Morse para señalización avanzada</string>
 
     <!-- Torch Auto-off Timer -->
-    <string name="torch_timer_label">Temporizador de apagado automático</string>
-    <string name="torch_timer_desc">La linterna se apaga automáticamente después del tiempo establecido</string>
-    <string name="torch_timer_off">Desactivado</string>
-    <string name="torch_timer_picker_helper">El temporizador solo inicia cuando la linterna está encendida</string>
-    <string name="torch_timer_cancel">Cancelar temporizador</string>
     <string name="torch_timer_30s">30 segundos</string>
     <string name="torch_timer_1m">1 minuto</string>
     <string name="torch_timer_2m">2 minutos</string>
@@ -2218,18 +2185,7 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
 
     <!-- Torch Custom Timer -->
     <string name="torch_timer_custom_title">Establecer temporizador personalizado</string>
-    <string name="torch_timer_custom_unit_helper">Elige la unidad de tiempo</string>
-    <string name="torch_timer_custom_hint">Ingresa duración</string>
-    <string name="torch_timer_custom_minutes_example">ej., 5 para 5 minutos</string>
-    <string name="torch_timer_custom_hours_example">ej., 2 para 2 horas</string>
     <string name="torch_timer_custom_apply">Aplicar</string>
-    <string name="torch_timer_custom_error_positive">La duración debe ser mayor a 0</string>
-    <string name="torch_timer_custom_error_invalid">Número inválido</string>
-    <string name="torch_timer_custom_duration">Duración personalizada</string>
-    <string name="torch_custom_unit_seconds">Segundos</string>
-    <string name="torch_custom_unit_minutes">Minutos</string>
-    <string name="torch_custom_unit_hours">Horas</string>
-    <string name="torch_notification_channel_name">Linterna activa</string>
     <string name="torch_notification_channel_desc">Notificación cuando la linterna está encendida</string>
     <string name="torch_notification_title">La linterna está encendida</string>
     <string name="torch_notification_text">Toca para apagar</string>
@@ -2599,7 +2555,6 @@ Para la experiencia de reproducción más fluida, puedes usar un reproductor ext
     <string name="desc_zoom_ratio">Relación de zoom</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Servicio de linterna</string>
     <string name="channel_security_alarm">Alarma de seguridad</string>
     <string name="channel_remote_streaming">Transmisión remota</string>
     <string name="channel_annotation_service">Servicio de anotación</string>

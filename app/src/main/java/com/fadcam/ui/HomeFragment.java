@@ -93,7 +93,6 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.Utils;
 import com.fadcam.VideoCodec;
 import com.fadcam.services.RecordingService;
-import com.fadcam.services.TorchService;
 import com.fadcam.dualcam.service.DualCameraRecordingService;
 import com.fadcam.streaming.RemoteStreamManager;
 import com.fadcam.ui.helpers.HomeFragmentHelper;
@@ -9498,7 +9497,7 @@ public class HomeFragment extends BaseFragment implements com.fadcam.ui.size.Con
                 } else if ("front".equals(sel)) {
                     torchIdToSave = fFrontId;   // e.g. "2"
                 } else {
-                    torchIdToSave = null;        // "both" mode — TorchService iterates all
+                    torchIdToSave = null;        // "both" mode — Torch lights them all
                 }
                 editor.putString(Constants.PREF_SELECTED_TORCH_SOURCE, torchIdToSave);
                 editor.apply();

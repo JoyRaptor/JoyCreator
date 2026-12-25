@@ -392,8 +392,7 @@ public class SettingsHomeFragment extends Fragment {
         setupMiniCard(root, R.id.group_mini_torch, R.string.mini_app_torch_title,
                 R.string.mini_app_torch_desc, "flashlight_on", 0, () -> {
             try {
-                com.fadcam.ui.miniapps.TorchToolFragment torchTool = com.fadcam.ui.miniapps.TorchToolFragment.newInstance();
-                OverlayNavUtil.show(requireActivity(), torchTool, "torch_tool");
+                OverlayNavUtil.show(requireActivity(), new com.fadcam.ui.livepage.TorchPageFragment(), "torch_tool");
             } catch (Exception e) {
                 FLog.w("SettingsHome", "Failed to open torch", e);
             }

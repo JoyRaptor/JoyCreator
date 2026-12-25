@@ -494,11 +494,8 @@
     <string name="row_noise_suppression_title">降噪</string>
     <string name="settings_location_watermark_title">位置水印</string>
     <string name="delete_single_video_subtitle">删除此文件</string>
-    <string name="torch_select_source">选择手电筒来源:</string>
     <string name="torch_back">后置手电筒</string>
     <string name="torch_front">前置手电筒</string>
-    <string name="torch_apply">应用</string>
-    <string name="torch_cancel">取消</string>
     <string name="torch_recording_note">录制过程中无法切换手电筒</string>
     <string name="torch_both">前后手电筒同时开启</string>
     <string name="note_debug_detailed">启用后，我们会在您的“Downloads/Joy Creator/”目录中生成调试日志文件 (JoyCreator_debug.html)。当您需要报告问题时，请分享此文件以协助我们排查。关闭本选项将不再记录。\n请注意：开启调试日志可能会在录制时拖慢应用。如非必要，请保持关闭。</string>
@@ -2664,28 +2661,21 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="mini_app_torch_desc">带模式的LED手电筒</string>
 
 <!-- mini_app_torch_feature_led -->
-<string name="mini_app_torch_feature_led">使用设备LED手电筒</string>
 
 <!-- mini_app_torch_feature_patterns -->
-<string name="mini_app_torch_feature_patterns">SOS和频闪模式</string>
 
 <!-- mini_app_torch_feature_screen -->
-<string name="mini_app_torch_feature_screen">屏幕亮度作为光源</string>
 
 <!-- mini_app_torch_led_desc -->
-<string name="mini_app_torch_led_desc">控制您设备的LED手电筒</string>
 
 <!-- mini_app_torch_led_title -->
-<string name="mini_app_torch_led_title">LED手电筒</string>
 
 <!-- mini_app_torch_patterns_title -->
-<string name="mini_app_torch_patterns_title">闪光模式</string>
 
 <!-- mini_app_torch_screen_desc -->
 <string name="mini_app_torch_screen_desc">使用全屏亮度作为光源</string>
 
 <!-- mini_app_torch_screen_title -->
-<string name="mini_app_torch_screen_title">屏幕灯光</string>
 
 <!-- mini_app_torch_title -->
 <string name="mini_app_torch_title">手电筒</string>
@@ -2877,16 +2867,12 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <!-- onboarding_intro_line4 -->
 
 <!-- pattern_morse_desc -->
-<string name="pattern_morse_desc">用于高级信号传输的摩斯电码模式</string>
 
 <!-- pattern_sos_desc -->
-<string name="pattern_sos_desc">SOS摩斯电码模式：3短+3长+3短闪烁</string>
 
 <!-- pattern_steady_desc -->
-<string name="pattern_steady_desc">正常手电筒使用的持续稳定光</string>
 
 <!-- pattern_strobe_desc -->
-<string name="pattern_strobe_desc">用于紧急信号传输的快速开关闪烁模式</string>
 
 <!-- photo_capture_failed -->
 <string name="photo_capture_failed">无法拍摄照片</string>
@@ -3623,18 +3609,9 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="torch_brightness">亮度</string>
 
 <!-- torch_color -->
-<string name="torch_color">颜色</string>
 
 <!-- torch_error_messages -->
-<string-array name="torch_error_messages">
-        <item>手电筒正在编译……请勿等待 🖥️</item>
-        <item>相机说：今天没有闪光灯 🚦</item>
-        <item>手电筒.exe 无响应 🔦</item>
-        <item>修复延迟……开发者遇到了精神断点 lol 🧠</item>
-        <item>补丁即将推出™……开发者正在调试人生 🐛</item>
-    </string-array>
 <!-- torch_pattern_morse -->
-<string name="torch_pattern_morse">摩斯电码</string>
 
 <!-- torch_pattern_sos -->
 <string name="torch_pattern_sos">SOS</string>
@@ -3646,19 +3623,14 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="torch_pattern_strobe">频闪</string>
 
 <!-- torch_patterns -->
-<string name="torch_patterns">模式</string>
 
 <!-- torch_screen_light_desc -->
-<string name="torch_screen_light_desc">全屏白色叠加层</string>
 
 <!-- torch_screen_light_label -->
-<string name="torch_screen_light_label">屏幕灯光</string>
 
 <!-- torch_status_off -->
-<string name="torch_status_off">关</string>
 
 <!-- torch_status_on -->
-<string name="torch_status_on">开</string>
 
 <!-- torch_tap_to_enable -->
 <string name="torch_tap_to_enable">点击开启</string>
@@ -3688,18 +3660,11 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="torch_timer_5m">5分钟</string>
 
 <!-- torch_timer_cancel -->
-<string name="torch_timer_cancel">取消定时器</string>
 
 <!-- torch_timer_custom_apply -->
 <string name="torch_timer_custom_apply">应用</string>
 
 <!-- torch_timer_custom_error_invalid -->
-<string name="torch_timer_custom_error_invalid">无效数字</string>
-<string name="torch_timer_custom_duration">自定义时长</string>
-<string name="torch_custom_unit_seconds">秒</string>
-<string name="torch_custom_unit_minutes">分钟</string>
-<string name="torch_custom_unit_hours">小时</string>
-<string name="torch_notification_channel_name">手电筒已开启</string>
 <string name="torch_notification_channel_desc">手电筒开启时显示的通知</string>
 <string name="torch_notification_title">手电筒已开启</string>
 <string name="torch_notification_text">点击关闭</string>
@@ -3712,34 +3677,25 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
 <string name="qr_scanner_failed_process">处理图片失败</string>
 
 <!-- torch_timer_custom_error_positive -->
-<string name="torch_timer_custom_error_positive">时长必须大于0</string>
 
 <!-- torch_timer_custom_hint -->
-<string name="torch_timer_custom_hint">输入时长</string>
 
 <!-- torch_timer_custom_hours_example -->
-<string name="torch_timer_custom_hours_example">例如 2 表示2小时</string>
 
 <!-- torch_timer_custom_minutes_example -->
-<string name="torch_timer_custom_minutes_example">例如 5 表示5分钟</string>
 
 <!-- torch_timer_custom_title -->
 <string name="torch_timer_custom_title">设置自定义定时器</string>
 
 <!-- torch_timer_custom_unit_helper -->
-<string name="torch_timer_custom_unit_helper">选择时间单位</string>
 
 <!-- torch_timer_desc -->
-<string name="torch_timer_desc">手电筒在设定时间后自动关闭</string>
 
 <!-- torch_timer_label -->
-<string name="torch_timer_label">自动关闭定时器</string>
 
 <!-- torch_timer_off -->
-<string name="torch_timer_off">关</string>
 
 <!-- torch_timer_picker_helper -->
-<string name="torch_timer_picker_helper">定时器仅在手电筒开启时启动</string>
 
 <!-- torch_unavailable -->
 <string name="torch_unavailable">此摄像头不支持手电筒</string>
@@ -4329,7 +4285,6 @@ Joy Creator 为录制使用分段式 MP4 格式。这意味着视频被保存为
     <string name="desc_zoom_ratio">缩放比例</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">手电筒服务</string>
     <string name="channel_security_alarm">安全警报</string>
     <string name="channel_remote_streaming">远程直播</string>
     <string name="channel_annotation_service">标注服务</string>

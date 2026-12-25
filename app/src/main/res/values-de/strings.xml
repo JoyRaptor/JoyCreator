@@ -234,11 +234,8 @@
     <string name="notification_video_recording_progress_description">Aufnahme läuft</string>
     <string name="notification_video_recording_paused_description">Aufnahme ist pausiert</string>
     <string name="torch_options_title">Taschenlampen-Optionen</string>
-    <string name="torch_select_source">Taschenlampen-Quelle auswählen:</string>
     <string name="torch_back">Hintere Taschenlampe</string>
     <string name="torch_front">Vordere Taschenlampe</string>
-    <string name="torch_apply">Anwenden</string>
-    <string name="torch_cancel">Abbrechen</string>
     <string name="torch_recording_note">Taschenlampe kann während der Aufnahme nicht geändert werden</string>
     <string name="torch_both">Beide Taschenlampen</string>
     <string name="setting_debug_title">Debug-Protokollierung</string>
@@ -248,13 +245,6 @@
     <string name="torch_shortcut_long_label">Taschenlampe umschalten</string>
     <string name="torch_shortcut_disabled">Taschenlampen-Umschaltung ist derzeit nicht verfügbar</string>
     <!-- Torch Error Messages -->
-    <string-array name="torch_error_messages">
-        <item>Taschenlampe wird kompiliert... bitte nicht warten 🖥️</item>
-        <item>Kamera sagt: Heute kein Blitz 🚦</item>
-        <item>Torch.exe antwortet nicht 🔦</item>
-        <item>Fehlerbehebung verzögert... Entwickler hat einen mentalen Haltepunkt erreicht, lol 🧠</item>
-        <item>Patch kommt bald™... Entwickler debuggt das Leben 🐛</item>
-    </string-array>
     <string name="more_options">Weitere Optionen</string>
     <string name="records_options_title">Aufnahmeoptionen</string>
     <string name="setting_theme_title">App-Theme</string>
@@ -1661,14 +1651,7 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="mini_app_speedometer_desc">Echtzeit-Auto-Tacho mit GPS-Geschwindigkeit</string>
     <string name="mini_app_speedometer_title">Tacho</string>
     <string name="mini_app_torch_desc">LED-Taschenlampe mit Mustern</string>
-    <string name="mini_app_torch_feature_led">Verwendet die Geräte-LED</string>
-    <string name="mini_app_torch_feature_patterns">SOS- und Stroboskop-Muster</string>
-    <string name="mini_app_torch_feature_screen">Bildschirmhelligkeit als Lichtquelle</string>
-    <string name="mini_app_torch_led_desc">Steuere die LED-Taschenlampe deines Geräts</string>
-    <string name="mini_app_torch_led_title">LED-Taschenlampe</string>
-    <string name="mini_app_torch_patterns_title">Blinkmuster</string>
     <string name="mini_app_torch_screen_desc">Verwende die volle Bildschirmhelligkeit als Lichtquelle</string>
-    <string name="mini_app_torch_screen_title">Bildschirmlicht</string>
     <string name="mini_app_torch_title">Taschenlampe</string>
     <string name="mini_apps_planned_shortcuts_desc">Startbildschirm-Shortcuts für sofortigen Zugriff auf jede Mini-App, ohne Joy Creator zu öffnen.\n\nIntent-basierte Automatisierungsunterstützung (Tasker, MacroDroid usw.) zum programmatischen Auslösen von Mini-Apps – verwende QR-Scanning, Taschenlampe und mehr aus deinen automatisierten Workflows.</string>
     <string name="mini_apps_planned_shortcuts_title">Geplant: Shortcuts &amp; Automatisierung</string>
@@ -1741,10 +1724,6 @@ Empfohlen: 192000 bps, 48000 Hz für die meisten Benutzer.</string>
     <string name="notification_stop_button_row_title">Stopp-Taste</string>
     <string name="notification_stop_button_visible">Sichtbar</string>
     <string name="notification_style_row_title">Benachrichtigungsstil</string>
-    <string name="pattern_morse_desc">Morsecode-Muster für fortgeschrittene Signalgebung</string>
-    <string name="pattern_sos_desc">SOS-Morsecode-Muster: 3 kurze + 3 lange + 3 kurze Blitze</string>
-    <string name="pattern_steady_desc">Dauerhaftes, gleichmäßiges Licht für normalen Taschenlampen-Gebrauch</string>
-    <string name="pattern_strobe_desc">Schnelles Ein-Aus-Blinkmuster für Notsignalisierung</string>
     <string name="player_info_content"><![CDATA[
 <b>Fragmentiertes MP4-Format</b><br/><br/>
 Joy Creator verwendet ein fragmentiertes MP4-Format für Aufnahmen. Das bedeutet, dass Videos in kleinen Segmenten statt einer einzigen Datei gespeichert werden. Der Vorteil ist, dass bei einem Problem während der Aufnahme nur die letzten Sekunden verloren gehen, nicht das gesamte Video.<br/><br/>
@@ -1987,16 +1966,9 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="timer_custom_helper_static">Gib Minuten ein (ganze Zahl). Verwende den Rechner unten, um Stunden/Minuten zu sehen.</string>
     <string name="timer_disabled_hint">Hintergrundwiedergabe ist deaktiviert – aktiviere „Im Hintergrund abspielen", um den Timer zu nutzen.</string>
     <string name="torch_brightness">Helligkeit</string>
-    <string name="torch_color">Farbe</string>
-    <string name="torch_pattern_morse">Morsecode</string>
     <string name="torch_pattern_sos">SOS</string>
     <string name="torch_pattern_steady">Dauerhaft</string>
     <string name="torch_pattern_strobe">Stroboskop</string>
-    <string name="torch_patterns">Muster</string>
-    <string name="torch_screen_light_desc">Vollbild-Weiß-Overlay</string>
-    <string name="torch_screen_light_label">Bildschirmlicht</string>
-    <string name="torch_status_off">Aus</string>
-    <string name="torch_status_on">EIN</string>
     <string name="torch_tap_to_enable">Tippen zum Einschalten</string>
     <string name="torch_timer_10m">10 Minuten</string>
     <string name="torch_timer_15m">15 Minuten</string>
@@ -2006,14 +1978,7 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="torch_timer_30m">30 Minuten</string>
     <string name="torch_timer_30s">30 Sekunden</string>
     <string name="torch_timer_5m">5 Minuten</string>
-    <string name="torch_timer_cancel">Timer abbrechen</string>
     <string name="torch_timer_custom_apply">Anwenden</string>
-    <string name="torch_timer_custom_error_invalid">Ungültige Zahl</string>
-    <string name="torch_timer_custom_duration">Benutzerdefinierte Dauer</string>
-    <string name="torch_custom_unit_seconds">Sekunden</string>
-    <string name="torch_custom_unit_minutes">Minuten</string>
-    <string name="torch_custom_unit_hours">Stunden</string>
-    <string name="torch_notification_channel_name">Taschenlampe aktiv</string>
     <string name="torch_notification_channel_desc">Benachrichtigung bei aktiver Taschenlampe</string>
     <string name="torch_notification_title">Taschenlampe ist an</string>
     <string name="torch_notification_text">Zum Ausschalten tippen</string>
@@ -2024,16 +1989,7 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="qr_scanner_could_not_load">Bild konnte nicht geladen werden</string>
     <string name="qr_scanner_no_barcode">Kein Barcode im Bild gefunden</string>
     <string name="qr_scanner_failed_process">Bildverarbeitung fehlgeschlagen</string>
-    <string name="torch_timer_custom_error_positive">Dauer muss größer als 0 sein</string>
-    <string name="torch_timer_custom_hint">Dauer eingeben</string>
-    <string name="torch_timer_custom_hours_example">z.B. 2 für 2 Stunden</string>
-    <string name="torch_timer_custom_minutes_example">z.B. 5 für 5 Minuten</string>
     <string name="torch_timer_custom_title">Benutzerdefinierten Timer festlegen</string>
-    <string name="torch_timer_custom_unit_helper">Wähle die Zeiteinheit</string>
-    <string name="torch_timer_desc">Taschenlampe schaltet sich nach der eingestellten Zeit automatisch aus</string>
-    <string name="torch_timer_label">Auto-Aus-Timer</string>
-    <string name="torch_timer_off">Aus</string>
-    <string name="torch_timer_picker_helper">Timer startet nur, wenn die Taschenlampe an ist</string>
     <string name="torch_unavailable">Taschenlampe für diese Kamera nicht verfügbar</string>
     <string name="trash_auto_delete_picker_helper">Wähle, wann Elemente im Papierkorb automatisch gelöscht werden sollen.</string>
     <string name="trash_item_thumbnail_desc">Miniaturansicht des gelöschten Elements</string>
@@ -2430,7 +2386,6 @@ Für die flüssigste Wiedergabe kannst du einen externen Player wie VLC verwende
     <string name="desc_zoom_ratio">Zoom-Verhältnis</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Taschenlampen-Dienst</string>
     <string name="channel_security_alarm">Sicherheitsalarm</string>
     <string name="channel_remote_streaming">Fern-Streaming</string>
     <string name="channel_annotation_service">Annotationsdienst</string>

@@ -21,7 +21,6 @@ import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.ui.picker.OptionItem;
 import com.fadcam.ui.picker.PickerBottomSheetFragment;
-import com.fadcam.ui.miniapps.TorchToolFragment;
 import com.fadcam.ui.OverlayNavUtil;
 import com.google.android.material.sidesheet.SideSheetDialog;
 
@@ -258,8 +257,7 @@ public class HomeSidebarFragment extends DialogFragment {
         if (torchRow != null) {
             torchRow.setOnClickListener(v -> {
                 try {
-                    TorchToolFragment torchTool = TorchToolFragment.newInstance();
-                    OverlayNavUtil.show(requireActivity(), torchTool, "torch_tool");
+                    OverlayNavUtil.show(requireActivity(), new com.fadcam.ui.livepage.TorchPageFragment(), "torch_tool");
                     dismiss();
                 } catch (Exception e) {
                     FLog.w("HomeSidebar", "Failed to open torch tool", e);

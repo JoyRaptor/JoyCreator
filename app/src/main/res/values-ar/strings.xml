@@ -1496,15 +1496,12 @@
 
     <string name="switched_rear_camera">تم التبديل إلى الكاميرا الخلفية</string>
 
-    <string name="torch_select_source">اختر مصدر الفلاش:</string>
 
     <string name="torch_back">فلاش خلفي</string>
 
     <string name="torch_front">فلاش أمامي</string>
 
-    <string name="torch_apply">تطبيق</string>
 
-    <string name="torch_cancel">إلغاء</string>
 
     <string name="torch_recording_note">لا يمكن تغيير الفلاش أثناء التسجيل</string>
 
@@ -1848,13 +1845,6 @@
 
     <string name="widget_customize_action_subtitle">خيارات الوقت والتاريخ والسمة</string>
 
-    <string-array name="torch_error_messages">
-        <item>الفلاش قيد التجميع... يرجى عدم الانتظار 🖥️</item>
-        <item>الكاميرا تقول: لا فلاش اليوم 🚦</item>
-        <item>Torch.exe لا يستجيب 🔦</item>
-        <item>تأخير الإصلاح... المطور وصل إلى نقطة توقف عقلية lol 🧠</item>
-        <item>رقعة قادمة قريبًا™... المطور يصحح الحياة 🐛</item>
-    </string-array>
 
     <string name="start_recording">بدء</string>
 
@@ -3613,27 +3603,18 @@
 
     <string name="mini_app_torch_desc">مصباح LED مع أنماط</string>
 
-    <string name="mini_app_torch_feature_led">يستخدم LED الجهاز</string>
 
-    <string name="mini_app_torch_feature_screen">سطوع الشاشة كمصدر ضوء</string>
 
-    <string name="mini_app_torch_feature_patterns">أنماط SOS والومض</string>
 
-    <string name="mini_app_torch_led_title">فلاش LED</string>
 
-    <string name="mini_app_torch_led_desc">تحكم فلاش LED لجهازك</string>
 
-    <string name="mini_app_torch_screen_title">ضوء الشاشة</string>
 
     <string name="mini_app_torch_screen_desc">استخدام سطوع الشاشة الكاملة كمصدر ضوء</string>
 
-    <string name="mini_app_torch_patterns_title">أنماط الومض</string>
 
     <string name="torch_brightness">السطوع</string>
 
-    <string name="torch_color">اللون</string>
 
-    <string name="torch_patterns">الأنماط</string>
 
     <string name="torch_pattern_steady">ثابت</string>
 
@@ -3641,17 +3622,12 @@
 
     <string name="torch_pattern_sos">SOS</string>
 
-    <string name="torch_pattern_morse">شفرة مورس</string>
 
-    <string name="torch_status_on">مفعّل</string>
 
-    <string name="torch_status_off">إيقاف</string>
 
     <string name="torch_tap_to_enable">اضغط للتشغيل</string>
 
-    <string name="torch_screen_light_label">ضوء الشاشة</string>
 
-    <string name="torch_screen_light_desc">تراكب أبيض بملء الشاشة</string>
 
     <string name="mini_app_compass_title">البوصلة</string>
 
@@ -3701,13 +3677,9 @@
 
     <string name="qr_info_banner_text">يتم حفظ الرموز الممسوحة تلقائيًا في تبويب التسجيلات</string>
 
-    <string name="pattern_steady_desc">ضوء ثابت مستمر لاستخدام المصباح العادي</string>
 
-    <string name="pattern_strobe_desc">نمط ومض سريع للإشارة الطارئة</string>
 
-    <string name="pattern_sos_desc">نمط SOS شفرة مورس: 3 قصير + 3 طويل + 3 ومضات قصيرة</string>
 
-    <string name="pattern_morse_desc">نمط شفرة مورس للإشارة المتقدمة</string>
 
     <string name="torchtimer_label">مؤقت الإيقاف التلقائي</string>
 
@@ -3750,11 +3722,6 @@
     <string name="torchtimer_custom_error_positive">يجب أن تكون المدة أكبر من 0</string>
 
     <string name="torchtimer_custom_error_invalid">رقم غير صالح</string>
-    <string name="torch_timer_custom_duration">مدة مخصصة</string>
-    <string name="torch_custom_unit_seconds">ثوانٍ</string>
-    <string name="torch_custom_unit_minutes">دقائق</string>
-    <string name="torch_custom_unit_hours">ساعات</string>
-    <string name="torch_notification_channel_name">المصباح نشط</string>
     <string name="torch_notification_channel_desc">إشعار عند تشغيل المصباح</string>
     <string name="torch_notification_title">المصباح قيد التشغيل</string>
     <string name="torch_notification_text">اضغط لإيقاف التشغيل</string>
@@ -4197,7 +4164,6 @@
     <string name="desc_zoom_ratio">نسبة التكبير</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">خدمة الفلاش</string>
     <string name="channel_security_alarm">إنذار الأمان</string>
     <string name="channel_remote_streaming">البث عن بعد</string>
     <string name="channel_annotation_service">خدمة التعليقات التوضيحية</string>
@@ -4675,11 +4641,6 @@
     <string name="faditor_export_copy_failed_toast">فيديوك جاهز، لكن تعذر نسخه إلى المجلد الذي اخترته (ربما امتلأ الهاتف). هو بأمان داخل Joy Creator: ستجده في المكتبة.</string>
     <string name="battery_optimization_off">تحسين البطارية متوقف</string>
     <string name="stream_notes_cellular">⚠️ Wi-Fi فقط: شبكات الهاتف تحجب الاتصالات الواردة، لذا يجب أن يكون المشاهد وهذا الهاتف على شبكة Wi-Fi نفسها.</string>
-    <string name="torch_timer_label">مؤقت الإطفاء التلقائي</string>
-    <string name="torch_timer_desc">يُطفأ المصباح تلقائيًا بعد المدة المحددة</string>
-    <string name="torch_timer_off">متوقف</string>
-    <string name="torch_timer_picker_helper">يبدأ المؤقت فقط عندما يكون المصباح مضيئًا</string>
-    <string name="torch_timer_cancel">إلغاء المؤقت</string>
     <string name="torch_timer_30s">30 ثانية</string>
     <string name="torch_timer_1m">دقيقة واحدة</string>
     <string name="torch_timer_2m">دقيقتان</string>
@@ -4689,13 +4650,7 @@
     <string name="torch_timer_30m">30 دقيقة</string>
     <string name="torch_timer_1h">ساعة واحدة</string>
     <string name="torch_timer_custom_title">تعيين مؤقت مخصص</string>
-    <string name="torch_timer_custom_unit_helper">اختر وحدة الوقت</string>
-    <string name="torch_timer_custom_hint">أدخل المدة</string>
-    <string name="torch_timer_custom_minutes_example">مثلًا 5 لمدة 5 دقائق</string>
-    <string name="torch_timer_custom_hours_example">مثلًا 2 لمدة ساعتين</string>
     <string name="torch_timer_custom_apply">تطبيق</string>
-    <string name="torch_timer_custom_error_positive">يجب أن تكون المدة أكبر من 0</string>
-    <string name="torch_timer_custom_error_invalid">رقم غير صالح</string>
     <string name="setting_on">مفعّل</string>
     <string name="menu_auto_pause_title">إيقاف مؤقت تلقائي أثناء فتح القائمة</string>
     <string name="button_state_tint_title">لون الزر العائم أثناء التسجيل</string>

@@ -24,7 +24,6 @@
     <string name="hover_sweep_textstylelibrarypanel_button">Use this text style</string>
     <string name="hover_sweep_blendpickerpopover_t">Choose this blend mode</string>
     <string name="hover_sweep_faditortoolsadapter_done">Open this tool</string>
-    <string name="hover_sweep_torchtoolfragment_chip">Use this light pattern</string>
     <string name="hover_sweep_time_box">Type the exact time</string>
     <string name="hover_sweep_word_case">Change the capitals of the words</string>
 </resources>

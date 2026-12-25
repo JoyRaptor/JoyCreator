@@ -11,7 +11,6 @@ import com.fadcam.CameraType;
 import com.fadcam.Constants;
 import com.fadcam.SharedPreferencesManager;
 import com.fadcam.services.RecordingService;
-import com.fadcam.services.TorchService;
 import com.fadcam.streaming.RecordAsk;
 import com.fadcam.streaming.RemoteLensReader;
 import com.fadcam.streaming.RemoteStreamManager;
@@ -63,7 +62,7 @@ final class RemoteControls {
 
     /** The torch's own service hands it to the recorder when a take has the camera. */
     void torch() {
-        c.startForegroundService(new Intent(c, TorchService.class).setAction(Constants.INTENT_ACTION_TOGGLE_TORCH));
+        c.startForegroundService(new Intent(c, cc.joycreator.light.TorchService.class).setAction(Constants.INTENT_ACTION_TOGGLE_TORCH));
     }
 
     /** @return null when it was done, else why not */

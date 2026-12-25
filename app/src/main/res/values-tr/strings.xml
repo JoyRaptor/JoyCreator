@@ -213,24 +213,14 @@
     <string name="notification_video_recording_progress_description">Kayıt devam ediyor</string>
     <string name="notification_video_recording_paused_description">Kayıt duraklatıldı</string>
     <string name="torch_options_title">Fener Seçenekleri</string>
-    <string name="torch_select_source">Fener Kaynağını Seçin:</string>
     <string name="torch_back">Arka Fener</string>
     <string name="torch_front">Ön Fener</string>
-    <string name="torch_apply">Uygula</string>
-    <string name="torch_cancel">İptal</string>
     <string name="torch_recording_note">Kayıt sırasında fener değiştirilemez</string>
     <string name="torch_both">Her İki Fener</string>
     <string name="torch_shortcut_short_label">Fener</string>
     <string name="torch_shortcut_long_label">Feneri Değiştir</string>
     <string name="torch_shortcut_disabled">Fener değiştirme şu anda kullanılamıyor</string>
     <!-- Torch Error Messages -->
-    <string-array name="torch_error_messages">
-        <item>Fener derleniyor... lütfen beklemeyin 🖥️</item>
-        <item>Kamera diyor ki: Bugün flaş yok 🚦</item>
-        <item>Fener.exe yanıt vermiyor 🔦</item>
-        <item>Gecikme düzeltildi... Geliştirici zihinsel bir kesme noktasına çarptı haha 🧠</item>
-        <item>Yama yakında geliyor™... Geliştirici hayatı hata ayıklıyor 🐛</item>
-    </string-array>
     <string name="more_options">Daha Fazla Seçenek</string>
     <string name="records_options_title">Kayıt Seçenekleri</string>
     <string name="setting_theme_title">Uygulama Teması</string>
@@ -930,26 +920,12 @@
     <string name="mini_app_coming_soon_desc">Bu özellik gelecekte kullanıma sunulacak</string>
     <string name="mini_app_torch_title">Fener</string>
     <string name="mini_app_torch_desc">Desenli LED fener</string>
-    <string name="mini_app_torch_feature_led">Cihaz LED fenerini kullanır</string>
-    <string name="mini_app_torch_feature_screen">Işık kaynağı olarak ekran parlaklığı</string>
-    <string name="mini_app_torch_feature_patterns">SOS ve flaş desenleri</string>
-    <string name="mini_app_torch_led_title">LED Fener</string>
-    <string name="mini_app_torch_led_desc">Cihazınızın LED fenerini kontrol edin</string>
-    <string name="mini_app_torch_screen_title">Ekran Işığı</string>
     <string name="mini_app_torch_screen_desc">Tam ekran parlaklığını ışık kaynağı olarak kullan</string>
-    <string name="mini_app_torch_patterns_title">Flaş Desenleri</string>
     <string name="torch_brightness">Parlaklık</string>
-    <string name="torch_color">Renk</string>
-    <string name="torch_patterns">Desenler</string>
     <string name="torch_pattern_steady">Sürekli</string>
     <string name="torch_pattern_strobe">Flaş</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Mors Kodu</string>
-    <string name="torch_status_on">AÇIK</string>
-    <string name="torch_status_off">Kapalı</string>
     <string name="torch_tap_to_enable">Açmak için dokun</string>
-    <string name="torch_screen_light_label">Ekran Işığı</string>
-    <string name="torch_screen_light_desc">Tam ekran beyaz katman</string>
     <string name="mini_app_compass_title">Pusula</string>
     <string name="mini_app_compass_desc">Pusula göstergeli ve navigasyon özellikli dijital pusula</string>
     <string name="mini_app_compass_feature_bearing">Gerçek zamanlı pusula (0-360°)</string>
@@ -973,15 +949,6 @@
     <string name="button_share">Paylaş</string>
     <string name="qr_result_scanned_label">Tarandı</string>
     <string name="qr_info_banner_text">Taranan kodlar otomatik olarak Kayıtlar sekmesine kaydedilir</string>
-    <string name="pattern_steady_desc">Normal fener kullanımı için sürekli sabit ışık</string>
-    <string name="pattern_strobe_desc">Acil durum sinyali için hızlı aç-kapa flaş deseni</string>
-    <string name="pattern_sos_desc">SOS Mors kodu deseni: 3 kısa + 3 uzun + 3 kısa flaş</string>
-    <string name="pattern_morse_desc">Gelişmiş sinyalleme için Mors kodu deseni</string>
-    <string name="torch_timer_label">Otomatik Kapanma Zamanlayıcısı</string>
-    <string name="torch_timer_desc">Fener, belirlenen süre sonunda otomatik olarak kapanır</string>
-    <string name="torch_timer_off">Kapalı</string>
-    <string name="torch_timer_picker_helper">Zamanlayıcı yalnızca fener açıkken başlar</string>
-    <string name="torch_timer_cancel">Zamanlayıcıyı İptal Et</string>
     <string name="torch_timer_30s">30 saniye</string>
     <string name="torch_timer_1m">1 dakika</string>
     <string name="torch_timer_2m">2 dakika</string>
@@ -991,18 +958,7 @@
     <string name="torch_timer_30m">30 dakika</string>
     <string name="torch_timer_1h">1 saat</string>
     <string name="torch_timer_custom_title">Özel Zamanlayıcı Ayarla</string>
-    <string name="torch_timer_custom_unit_helper">Zaman birimini seçin</string>
-    <string name="torch_timer_custom_hint">Süre girin</string>
-    <string name="torch_timer_custom_minutes_example">örn., 5 için 5 dakika</string>
-    <string name="torch_timer_custom_hours_example">örn., 2 için 2 saat</string>
     <string name="torch_timer_custom_apply">Uygula</string>
-    <string name="torch_timer_custom_error_positive">Süre 0\'dan büyük olmalıdır</string>
-    <string name="torch_timer_custom_error_invalid">Geçersiz sayı</string>
-    <string name="torch_timer_custom_duration">Özel Süre</string>
-    <string name="torch_custom_unit_seconds">Saniye</string>
-    <string name="torch_custom_unit_minutes">Dakika</string>
-    <string name="torch_custom_unit_hours">Saat</string>
-    <string name="torch_notification_channel_name">Fener Aktif</string>
     <string name="torch_notification_channel_desc">Fener açıkken gösterilen bildirim</string>
     <string name="torch_notification_title">Fener Açık</string>
     <string name="torch_notification_text">Kapatmak için dokun</string>
@@ -2385,7 +2341,6 @@ En sorunsuz oynatma deneyimi için VLC gibi harici bir oynatıcı kullanabilirsi
     <string name="desc_zoom_ratio">Yakınlaştırma oranı</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Fener Servisi</string>
     <string name="channel_security_alarm">Güvenlik Alarmı</string>
     <string name="channel_remote_streaming">Uzaktan Yayın</string>
     <string name="channel_annotation_service">Not Servisi</string>

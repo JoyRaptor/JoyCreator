@@ -15,7 +15,7 @@ import com.fadcam.R;
 
 import java.util.Arrays;
 
-/** The lamp the torch button lights, on a phone that has one at the back and one at the front ({@code TorchService} reads it). */
+/** The lamp the torch button lights, on a phone that has one at the back and one at the front ({@code Torch} reads it). */
 final class WhichLamp {
 
     private final SharedPreferences p;

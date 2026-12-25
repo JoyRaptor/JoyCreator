@@ -666,11 +666,8 @@
     <string name="notification_video_recording_progress_description">Η εγγραφή είναι σε εξέλιξη</string>
     <string name="notification_video_recording_paused_description">Η εγγραφή είναι σε παύση</string>
     <string name="torch_options_title">Επιλογές Φακού</string>
-    <string name="torch_select_source">Επιλέξτε Πηγή Φακού:</string>
     <string name="torch_back">Πίσω Φακός</string>
     <string name="torch_front">Μπροστινός Φακός</string>
-    <string name="torch_apply">Εφαρμογή</string>
-    <string name="torch_cancel">Ακύρωση</string>
     <string name="torch_recording_note">Δεν είναι δυνατή η αλλαγή φακού κατά την εγγραφή</string>
     <string name="torch_both">Και οι δύο Φακοί</string>
     <string name="setting_debug_title">Αποσφαλμάτωση</string>
@@ -860,13 +857,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="widget_customize_action_label">Προσαρμογή</string>
     <string name="widget_customize_action_subtitle">Επιλογές ώρας, ημερομηνίας, θέματος</string>
     <!-- Torch Error Messages -->
-    <string-array name="torch_error_messages">
-        <item>Torch is compiling... please don\'t wait 🖥️</item>
-        <item>Camera says: No flash today 🚦</item>
-        <item>Torch.exe not responding 🔦</item>
-        <item>Fix delayed... Developer hit a mental breakpoint lol 🧠</item>
-        <item>Patch coming soon™... Developer is debugging life 🐛</item>
-    </string-array>
     <string name="more_options">Περισσότερες Επιλογές</string>
     <string name="records_options_title">Επιλογές Εγγραφών</string>
     <string name="setting_theme_title">Θέμα Εφαρμογής</string>
@@ -2042,26 +2032,12 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <!-- Torch Tool -->
     <string name="mini_app_torch_title">Φακός</string>
     <string name="mini_app_torch_desc">Φακός LED με μοτίβα</string>
-    <string name="mini_app_torch_feature_led">Χρήση φακού LED συσκευής</string>
-    <string name="mini_app_torch_feature_screen">Φωτεινότητα οθόνης ως πηγή φωτός</string>
-    <string name="mini_app_torch_feature_patterns">Μοτίβα SOS και strobe</string>
-    <string name="mini_app_torch_led_title">Φακός LED</string>
-    <string name="mini_app_torch_led_desc">Έλεγχος του φακού LED της συσκευής σας</string>
-    <string name="mini_app_torch_screen_title">Φως Οθόνης</string>
     <string name="mini_app_torch_screen_desc">Χρήση πλήρους φωτεινότητας οθόνης ως πηγή φωτός</string>
-    <string name="mini_app_torch_patterns_title">Μοτίβα Φλας</string>
     <string name="torch_brightness">Φωτεινότητα</string>
-    <string name="torch_color">Χρώμα</string>
-    <string name="torch_patterns">Μοτίβα</string>
     <string name="torch_pattern_steady">Σταθερό</string>
     <string name="torch_pattern_strobe">Strobe</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Κώδικας Morse</string>
-    <string name="torch_status_on">ON</string>
-    <string name="torch_status_off">Απενεργοποιημένο</string>
     <string name="torch_tap_to_enable">Πατήστε για ενεργοποίηση</string>
-    <string name="torch_screen_light_label">Φως Οθόνης</string>
-    <string name="torch_screen_light_desc">Λευκή επικάλυψη πλήρους οθόνης</string>
     <!-- Compass Tool -->
     <string name="mini_app_compass_title">Πυξίδα</string>
     <string name="mini_app_compass_desc">Ψηφιακή πυξίδα με ένδειξη κατεύθυνσης</string>
@@ -2091,16 +2067,7 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="qr_result_scanned_label">Σαρώθηκε</string>
     <string name="qr_info_banner_text">Οι σαρωμένοι κωδικοί αποθηκεύονται αυτόματα στην καρτέλα Εγγραφές</string>
     <!-- Pattern Descriptions -->
-    <string name="pattern_steady_desc">Συνεχές σταθερό φως για κανονική χρήση φακού</string>
-    <string name="pattern_strobe_desc">Γρήγορο αναβοσβήσιμο για σήμανση έκτακτης ανάγκης</string>
-    <string name="pattern_sos_desc">Μοτίβο SOS: 3 σύντομες + 3 μεγάλες + 3 σύντομες αναλαμπές</string>
-    <string name="pattern_morse_desc">Μοτίβο κώδικα Morse για προηγμένη σήμανση</string>
     <!-- Torch Auto-off Timer -->
-    <string name="torch_timer_label">Χρονοδιακόπτης Αυτόματης Απενεργοποίησης</string>
-    <string name="torch_timer_desc">Ο φακός απενεργοποιείται αυτόματα μετά τον ορισμένο χρόνο</string>
-    <string name="torch_timer_off">Απενεργοποιημένο</string>
-    <string name="torch_timer_picker_helper">Ο χρονοδιακόπτης ξεκινά μόνο όταν ο φακός είναι αναμμένος</string>
-    <string name="torch_timer_cancel">Ακύρωση Χρονοδιακόπτη</string>
     <string name="torch_timer_30s">30 δευτερόλεπτα</string>
     <string name="torch_timer_1m">1 λεπτό</string>
     <string name="torch_timer_2m">2 λεπτά</string>
@@ -2111,18 +2078,7 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="torch_timer_1h">1 ώρα</string>
     <!-- Torch Custom Timer -->
     <string name="torch_timer_custom_title">Ορισμός Προσαρμοσμένου Χρονοδιακόπτη</string>
-    <string name="torch_timer_custom_unit_helper">Επιλέξτε τη μονάδα χρόνου</string>
-    <string name="torch_timer_custom_hint">Εισαγάγετε διάρκεια</string>
-    <string name="torch_timer_custom_minutes_example">π.χ. 5 για 5 λεπτά</string>
-    <string name="torch_timer_custom_hours_example">π.χ. 2 για 2 ώρες</string>
     <string name="torch_timer_custom_apply">Εφαρμογή</string>
-    <string name="torch_timer_custom_error_positive">Η διάρκεια πρέπει να είναι μεγαλύτερη από 0</string>
-    <string name="torch_timer_custom_error_invalid">Μη έγκυρος αριθμός</string>
-    <string name="torch_timer_custom_duration">Προσαρμοσμένη διάρκεια</string>
-    <string name="torch_custom_unit_seconds">Δευτερόλεπτα</string>
-    <string name="torch_custom_unit_minutes">Λεπτά</string>
-    <string name="torch_custom_unit_hours">Ώρες</string>
-    <string name="torch_notification_channel_name">Φακός Ενεργός</string>
     <string name="torch_notification_channel_desc">Ειδοποίηση όταν ο φακός είναι αναμμένος</string>
     <string name="torch_notification_title">Ο φακός είναι αναμμένος</string>
     <string name="torch_notification_text">Πατήστε για απενεργοποίηση</string>
@@ -2554,7 +2510,6 @@ Fun fact: 10/Ιουλ/2024 04:47 ΜΜ είναι όταν κυκλοφόρησε
     <string name="desc_zoom_ratio">Λόγος ζουμ</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Υπηρεσία Φακού</string>
     <string name="channel_security_alarm">Συναγερμός Ασφαλείας</string>
     <string name="channel_remote_streaming">Απομακρυσμένη Ροή</string>
     <string name="channel_annotation_service">Υπηρεσία Σχολιασμών</string>

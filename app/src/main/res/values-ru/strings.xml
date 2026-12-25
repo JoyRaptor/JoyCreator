@@ -372,11 +372,8 @@
     <string name="notification_video_recording_progress_description">Запись в процессе</string>
     <string name="notification_video_recording_paused_description">Запись приостановлена</string>
     <string name="torch_options_title">Параметры фонарика</string>
-    <string name="torch_select_source">Выберите источник фонарика:</string>
     <string name="torch_back">Задний фонарик</string>
     <string name="torch_front">Фронтальный фонарик</string>
-    <string name="torch_apply">Применить</string>
-    <string name="torch_cancel">Отмена</string>
     <string name="torch_recording_note">Невозможно изменить фонарик во время записи</string>
     <string name="torch_both">Оба фонарика</string>
     <string name="setting_debug_title">Отладочное логирование</string>
@@ -558,13 +555,6 @@
     <string name="widget_customize_action_label">Настроить</string>
     <string name="widget_customize_action_subtitle">Время, дата, параметры темы</string>
     <!-- Torch Error Messages -->
-    <string-array name="torch_error_messages">
-        <item>Фонарик компилируется... пожалуйста, не ждите 🖥️</item>
-        <item>Камера говорит: Сегодня без вспышки 🚦</item>
-        <item>Torch.exe не отвечает 🔦</item>
-        <item>Исправление задержано... Разработчик дошёл до ментального breakpoint lol 🧠</item>
-        <item>Патч скоро™... Разработчик отлаживает жизнь 🐛</item>
-    </string-array>
     <string name="more_options">Больше параметров</string>
     <string name="records_options_title">Параметры записей</string>
     <string name="setting_theme_title">Тема приложения</string>
@@ -2600,14 +2590,7 @@ Joy Creator использует фрагментированный формат
     <string name="mini_app_coming_soon_desc">Эта функция будет доступна в будущем</string>
     <string name="mini_app_torch_title">Фонарик</string>
     <string name="mini_app_torch_desc">Светодиодный фонарик с режимами</string>
-    <string name="mini_app_torch_feature_led">Использует светодиодный фонарик устройства</string>
-    <string name="mini_app_torch_feature_screen">Яркость экрана как источник света</string>
-    <string name="mini_app_torch_feature_patterns">Режимы SOS и стробоскоп</string>
-    <string name="mini_app_torch_led_title">LED-фонарик</string>
-    <string name="mini_app_torch_led_desc">Управление светодиодным фонариком устройства</string>
-    <string name="mini_app_torch_screen_title">Экранный свет</string>
     <string name="mini_app_torch_screen_desc">Использование полной яркости экрана как источника света</string>
-    <string name="mini_app_torch_patterns_title">Режимы вспышки</string>
     <string name="mini_app_compass_title">Компас</string>
     <string name="mini_app_compass_desc">Цифровой компас с отображением азимута и навигацией</string>
     <string name="mini_app_compass_feature_bearing">Азимут в реальном времени (0–360°)</string>
@@ -2697,10 +2680,6 @@ Joy Creator использует фрагментированный формат
     <!-- Onboarding -->
 
     <!-- Patterns -->
-    <string name="pattern_steady_desc">Постоянный ровный свет для обычного использования фонарика</string>
-    <string name="pattern_strobe_desc">Быстрое включение-выключение для аварийной сигнализации</string>
-    <string name="pattern_sos_desc">SOS: 3 коротких + 3 длинных + 3 коротких вспышки</string>
-    <string name="pattern_morse_desc">Шаблон азбуки Морзе для расширенной сигнализации</string>
 
     <!-- Preview -->
     <string name="preview_dual_not_supported">Предпросмотр работает только с фронтальной/задней камерами</string>
@@ -2754,22 +2733,10 @@ Joy Creator использует фрагментированный формат
 
     <!-- Torch -->
     <string name="torch_brightness">Яркость</string>
-    <string name="torch_color">Цвет</string>
-    <string name="torch_patterns">Режимы</string>
     <string name="torch_pattern_steady">Постоянный</string>
     <string name="torch_pattern_strobe">Стробоскоп</string>
     <string name="torch_pattern_sos">SOS</string>
-    <string name="torch_pattern_morse">Азбука Морзе</string>
-    <string name="torch_status_on">ВКЛ</string>
-    <string name="torch_status_off">Выкл</string>
     <string name="torch_tap_to_enable">Нажмите для включения</string>
-    <string name="torch_screen_light_label">Экранный свет</string>
-    <string name="torch_screen_light_desc">Полноэкранный белый оверлей</string>
-    <string name="torch_timer_label">Таймер автовыключения</string>
-    <string name="torch_timer_desc">Фонарик выключается автоматически через заданное время</string>
-    <string name="torch_timer_off">Выкл</string>
-    <string name="torch_timer_picker_helper">Таймер запускается только когда фонарик включён</string>
-    <string name="torch_timer_cancel">Отменить таймер</string>
     <string name="torch_timer_30s">30 секунд</string>
     <string name="torch_timer_1m">1 минута</string>
     <string name="torch_timer_2m">2 минуты</string>
@@ -2779,18 +2746,7 @@ Joy Creator использует фрагментированный формат
     <string name="torch_timer_30m">30 минут</string>
     <string name="torch_timer_1h">1 час</string>
     <string name="torch_timer_custom_title">Установить пользовательский таймер</string>
-    <string name="torch_timer_custom_unit_helper">Выберите единицу времени</string>
-    <string name="torch_timer_custom_hint">Введите длительность</string>
-    <string name="torch_timer_custom_minutes_example">например, 5 для 5 минут</string>
-    <string name="torch_timer_custom_hours_example">например, 2 для 2 часов</string>
     <string name="torch_timer_custom_apply">Применить</string>
-    <string name="torch_timer_custom_error_positive">Длительность должна быть больше 0</string>
-    <string name="torch_timer_custom_error_invalid">Неверное число</string>
-    <string name="torch_timer_custom_duration">Пользовательская длительность</string>
-    <string name="torch_custom_unit_seconds">Секунды</string>
-    <string name="torch_custom_unit_minutes">Минуты</string>
-    <string name="torch_custom_unit_hours">Часы</string>
-    <string name="torch_notification_channel_name">Фонарик активен</string>
     <string name="torch_notification_channel_desc">Уведомление при включенном фонарике</string>
     <string name="torch_notification_title">Фонарик включен</string>
     <string name="torch_notification_text">Нажмите для выключения</string>
@@ -3176,7 +3132,6 @@ Joy Creator использует фрагментированный формат
     <string name="desc_zoom_ratio">Коэффициент зума</string>
 
     <!-- Notification channel names -->
-    <string name="channel_torch_service">Служба фонарика</string>
     <string name="channel_security_alarm">Охранная сигнализация</string>
     <string name="channel_remote_streaming">Удалённая трансляция</string>
     <string name="channel_annotation_service">Служба аннотаций</string>

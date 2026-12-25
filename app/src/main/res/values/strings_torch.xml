@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Torch page (TorchPageFragment) and its notification. -->
+<resources>
+    <item name="torch_page" type="id" />
+    <item name="torch_page_torch" type="id" />
+    <item name="torch_page_said" type="id" />
+    <item name="torch_page_how" type="id" />
+    <item name="torch_page_after" type="id" />
+    <item name="torch_page_screen" type="id" />
+    <string name="torch_page_how">How it shines</string>
+    <string name="torch_page_after">Goes off after</string>
+    <string name="torch_page_stays">Stays on</string>
+    <string name="torch_page_screen">Light with the screen</string>
+    <string name="torch_page_steady">One steady light.</string>
+    <string name="torch_page_strobe">Five flashes a second. Fast flashing can make some people ill.</string>
+    <string name="torch_page_sos">The call for help in Morse: three short, three long, three short, over and over.</string>
+    <string name="torch_page_after_says">Counts from now, or from when you turn it on, and goes on counting when you leave this page. For this one time.</string>
+    <string name="torch_page_minutes">Other minutes</string>
+    <string name="torch_page_seconds">Other seconds</string>
+    <string name="torch_page_minutes_ask">Off after how many minutes?</string>
+    <string name="torch_page_seconds_ask">Off after how many seconds?</string>
+    <string name="torch_page_none">This phone has no torch</string>
+    <string name="torch_page_on">On. Tap to turn off</string>
+    <!-- %1$s: time left, as 4:32 -->
+    <string name="torch_page_on_until">On. Goes off in %1$s</string>
+    <!-- %1$s: a time of day -->
+    <string name="torch_note_until">Tap to turn off. Goes off by itself at %1$s</string>
+</resources>

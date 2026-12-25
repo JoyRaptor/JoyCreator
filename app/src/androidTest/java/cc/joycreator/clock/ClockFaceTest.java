@@ -12,7 +12,6 @@ import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
-import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -121,7 +120,7 @@ public class ClockFaceTest {
 
     @Test public void asItLooks() throws Exception {
         saved.edit().clear().commit();
-        File dir = new File(app.getExternalFilesDir(Environment.DIRECTORY_PICTURES), "fan");
+        File dir = new File(app.getFilesDir(), "avatar-emu/clock");
         dir.mkdirs();
         for (int[] s : SIZES) {
             Bitmap[] b = new Bitmap[1];

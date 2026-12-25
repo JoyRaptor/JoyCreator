@@ -57,6 +57,8 @@ public final class JoyBanner {
     private static final int LONG_ACTION = 12;
     /** A button's height in the usual letters, dp; it grows with larger ones, so its word is never shaved. */
     private static final float PILL_H = 36f;
+    /** Letters this much larger than usual: a button goes under the message, and the card may be wider. */
+    private static final float LARGE = 1.3f;
     /** Its round-over, dp: a full pill up to 48 tall; a taller one (words on two lines) keeps its letters off the corners. */
     private static final float PILL_ROUND = 24f;
 
@@ -113,12 +115,13 @@ public final class JoyBanner {
         JoyDialogCard card = new JoyDialogCard(a);
         card.setRadius(24f);
         LinearLayout row = card.content();
-        LinearLayout whole = null;
+        final float letters = a.getResources().getConfiguration().fontScale;
+        BannerParts.Column whole = null;
         if (first != null) {
-            whole = row;
-            whole.setOrientation(LinearLayout.VERTICAL);
-            whole.setClipChildren(false);
-            whole.setClipToPadding(false);
+            row.setClipChildren(false);
+            row.setClipToPadding(false);
+            whole = new BannerParts.Column(a);
+            row.addView(whole, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             row = new LinearLayout(a);
             whole.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -139,14 +142,14 @@ public final class JoyBanner {
             row.addView(bot, lp);
             bot.arrive(DialogKind.Arrival.POP, null, new android.graphics.Rect(), null);
         }
-        TextView t = new TextView(a);
+        BannerParts.Words t = new BannerParts.Words(a);
         t.setText(words);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         t.setTextColor(ContextCompat.getColor(a, R.color.s_ink));
         t.setTypeface(KitButtons.body(a, 500));
-        t.setMaxLines(4);
         // a button of several words goes under the message, or it squeezes it into a column of single words
         final boolean under = first != null || action2 != null || (action != null && action.length() > LONG_ACTION);
+        final boolean below = under || (action != null && letters >= LARGE);
         if (whole != null) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             com.google.android.material.chip.ChipGroup pills = new com.google.android.material.chip.ChipGroup(a);   // (wraps)
@@ -157,20 +160,19 @@ public final class JoyBanner {
             if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }), pillSize());
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }), pillSize());
             whole.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else if (!under) {
+            whole.share(t, pills, Math.round(16 * d));
+        } else if (!below) {
             row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             if (action != null) row.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
         } else {
-            LinearLayout col = new LinearLayout(a);
-            col.setOrientation(LinearLayout.VERTICAL);
+            BannerParts.Column col = new BannerParts.Column(a);
             col.addView(t);
-            LinearLayout pills = new LinearLayout(a);
-            pills.setOrientation(LinearLayout.HORIZONTAL);
-            pills.setGravity(Gravity.END);
+            BannerParts.Pills pills = new BannerParts.Pills(a, Math.round(6 * d));
             pills.setPadding(0, Math.round(6 * d), 0, 0);
             if (action != null) pills.addView(undoPill(a, d, action, () -> { dismiss(layer); if (onAction != null) onAction.run(); }));
             if (action2 != null) pills.addView(undoPill(a, d, action2, () -> { dismiss(layer); if (onAction2 != null) onAction2.run(); }));
-            col.addView(pills);
+            col.addView(pills, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            col.share(t, pills, 0);
             if (com.fadcam.BuildConfig.DEBUG) {
                 // Debug: where each pill is on screen, for checks that cannot read a screen with Joybot moving.
                 pills.postDelayed(() -> {
@@ -186,7 +188,7 @@ public final class JoyBanner {
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
 
-        int maxW = Math.round(300 * d) + card.getPaddingLeft() + card.getPaddingRight();
+        int maxW = Math.round(300 * d * (letters >= LARGE ? letters : 1f)) + card.getPaddingLeft() + card.getPaddingRight();
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(Math.min(maxW, screenW - Math.round(28 * d)),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);   // where a toast sits
@@ -196,6 +198,9 @@ public final class JoyBanner {
             if (screenH > screenW) clp.bottomMargin = Math.max(clp.bottomMargin, Math.round(screenH * .45f));
             else clp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         }
+        // A long message in large letters may fill the screen: Joybot's head, over the card, stays on it.
+        final int head = kind.act != null && (clp.gravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.BOTTOM ? Math.round(24 * d) : 0;
+        clp.topMargin = head;
         final int rest = clp.bottomMargin;
         clp.bottomMargin = Math.max(rest, aboveButtons(host, d));     // until the layer hears what it is padded by
         layer.addView(card, clp);
@@ -205,6 +210,7 @@ public final class JoyBanner {
         final int gravity = clp.gravity;
         layer.onScreen = () -> {
             clp.gravity = gravity;
+            clp.topMargin = head;
             clp.bottomMargin = Math.max(rest, aboveButtons(host, d));
             layer.setPadding(0, 0, 0, 0);
             // Above every bar in the room: a header with its own elevation was drawing over Joybot's head and cutting

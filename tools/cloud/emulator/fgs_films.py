@@ -253,6 +253,12 @@ def media_projection():
         gone("mediaProjection")
 
 
+def sounding():
+    """Android has a sound of the app's going."""
+    pids = j.sh("pidof " + j.PKG).split()
+    return any("state:started" in l and any("/%s" % p in l for p in pids) for l in j.sh("dumpsys audio").splitlines() if "AudioPlaybackConfiguration" in l)
+
+
 def media_playback():
     j.sh("am force-stop " + j.PKG)
     j.sh("am start -n %s/com.fadcam.MainActivity --es open_overlay library" % j.PKG)
@@ -261,7 +267,6 @@ def media_playback():
     with Film("mediaPlayback", "Playing a video with the screen off. The person opens their Library.") as f:
         if not f.press("Evening sky", "They open a video, and it plays.", 6, exact=False):
             return
-        f.tap(W // 2, H // 2, None, 1)                       # a tap brings the player's buttons
         j.shot("mediaPlayback_player")
         if f.press("Joybot", "They ask Joybot for what a video can do.", 4, exact=False):
             f.say("They look along his row for: Play with screen off.")
@@ -275,9 +280,11 @@ def media_playback():
             f.press("Play with screen off", "They choose: keep playing with the screen off.", 4, exact=False)
             j.shot("mediaPlayback_chosen")
             j.back()
-        n = j.find("Play", None, True)
-        if n:
-            f.tap(n.cx, n.cy, None, 2)
+        for _ in range(3):                                   # a tap in the middle plays, or first only brings the buttons
+            if sounding():
+                break
+            f.tap(W // 2, H // 2, None, 2.5)
+        j.check(sounding(), "mediaPlayback: the video plays as they leave it")
         f.say("They leave the player, and the sound carries on.")
         home()
         time.sleep(3)
@@ -360,7 +367,7 @@ def special_use():
     time.sleep(10)
     quiet()
     pill = None
-    for _ in range(9):                                 # the lobby's dial, turned to the Capture room
+    for _ in range(20):                                # the lobby's dial, turned to the Capture room
         pill = next((m for m in j.ui() if m.rid.endswith("lobby_hero_overlay")), None)
         if pill:
             break

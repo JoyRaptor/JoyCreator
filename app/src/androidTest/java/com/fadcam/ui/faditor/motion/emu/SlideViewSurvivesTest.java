@@ -109,6 +109,8 @@ public final class SlideViewSurvivesTest {
         assertTrue("the word is seen where it moved to: " + word(before), word(before) > 25);
         assertTrue("it is seen: " + count(before, GREEN) + " " + count(before, RED), count(before, GREEN) > 20_000 && count(before, RED) > 5_000);
 
+        assertTrue("no scroll bar, as in the film", !onMain(() -> page(v).isVerticalScrollBarEnabled() || page(v).isHorizontalScrollBarEnabled()));
+
         WebView old = page(v);
         crash(app, "chrome://crash");
         MotionEmu.log("the app lives after a crash");

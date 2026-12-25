@@ -75,6 +75,8 @@ public class GeneratedSlideView extends FrameLayout {
         final WebView made = new WebView(getContext());
         page = made;
         made.setBackgroundColor(Color.TRANSPARENT);
+        made.setVerticalScrollBarEnabled(false);   // it stood at the card's edge for a moment after each load; the film has none
+        made.setHorizontalScrollBarEnabled(false);
         WebSettings settings = made.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(true);

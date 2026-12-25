@@ -20,7 +20,8 @@ public class LandingSeamTest {
 
         check("one seam helper on the timeline", evt.contains("private void drawLandingSeam("));
         // carry seam + reorder drop + left trim + right trim
-        check("carry, reorder and both trim edges draw it", count(evt, "drawLandingSeam(canvas,") >= 4);
+        check("carry, reorder and a trimmed edge draw it", count(evt, "drawLandingSeam(canvas,") >= 4 && evt.contains("if (left || right) drawLandingSeam(canvas, trimDragX"));
+        check("one Done in the Reorder window is one undo step", evt.contains("if (joins[0]) listener.onNextMoveJoins();"));
         check("reorder's old blue line is gone", !evt.contains("reorderDropIndicatorPaint"));
         check("object trims draw the seam on the moving edge",
                 lrr.contains("drawLandingSeam(canvas, trimmingLeftEdge ? x0 : x1"));

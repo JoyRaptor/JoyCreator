@@ -4,7 +4,6 @@ import com.fadcam.ui.faditor.model.PreviewClock;
 
 import com.fadcam.ui.faditor.Studio;
 
-import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -34,13 +33,9 @@ import com.fadcam.ui.faditor.model.Clip;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.model.Transition;
 import com.fadcam.ui.faditor.model.Timeline;
-import com.fadcam.ui.faditor.keyframe.Keyframe;
-import com.fadcam.ui.faditor.keyframe.KeyframeSet;
-import com.fadcam.ui.faditor.keyframe.KeyframeTrack;
 import com.fadcam.ui.faditor.layers.ObjectPalette;
 
 import java.io.File;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -53,8 +48,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Advanced NLE timeline: fixed center playhead, pinch-zoom, frame thumbnails.
- * Timeline scrolls horizontally while playhead remains centered.
+ * Studio's timeline. The playhead stands in the middle and time moves under it; two fingers zoom, and a second is as wide
+ * anywhere on it as it is anywhere else. The film lies along it as one strip, every other layer in a row of its own.
  */
 public class EditorTimelineView extends View {
 
@@ -71,7 +66,6 @@ public class EditorTimelineView extends View {
      * ruler are all culled to the screen).
      */
     private static final float MAX_ZOOM = 60f;
-    private static final float MIN_SEGMENT_DP = 80f;
     private static final float EDGE_PADDING_DP = 20f;
 
     private static final float RULER_HEIGHT_DP = 22f;
@@ -134,8 +128,6 @@ public class EditorTimelineView extends View {
 
     private static final float HANDLE_WIDTH_DP = 11f; // a touch narrower (JoyRaptor 2026-07-06); hit-zone stays generous (+touchSlop)
     private static final float HANDLE_OVERHANG_DP = 4f;
-    private static final float HANDLE_NOTCH_WIDTH_DP = 3f;
-    private static final float HANDLE_NOTCH_HEIGHT_DP = 18f;
 
     /**
      * The playhead line.
@@ -161,12 +153,9 @@ public class EditorTimelineView extends View {
      * about which frame it is over.
      */
     private static final float PLAYHEAD_WIDTH_DP = 1.5f;
-    private static final float PLAYHEAD_CIRCLE_DP = 6f;
     private static final float BORDER_WIDTH_DP = 2f;
 
     private static final float LABEL_SIZE_DP = 10f;
-    private static final float RULER_TEXT_SIZE_DP = 9f;
-    private static final float RULER_TICK_HEIGHT_DP = 5f;
     private static final float TOUCH_SLOP_DP = 22f;
 
     // ── Audio track layout constants (dp) ─────────────────────────────
@@ -180,7 +169,6 @@ public class EditorTimelineView extends View {
     private static final float LAYER_ROW_GAP_DP    = 4f;
     private static final float LAYER_TOP_GAP_DP    = 6f;
     private static final float BASE_TIMELINE_DP    = 140f;  // preserve existing height
-    private static final float AUDIO_CORNER_DP       = 6f;
     private static final float AUDIO_WAVEFORM_BAR_GAP_DP = 0.5f;
 
     // ── Colors ───────────────────────────────────────────────────────
@@ -249,13 +237,7 @@ public class EditorTimelineView extends View {
     private static final int COLOR_PLAYHEAD       = Studio.LIVE;
     private static final int COLOR_LABEL          = Studio.alpha(Studio.INK, 0xBB);
     private static final int COLOR_DRAG_GHOST     = Studio.alpha(Studio.ARMED, 0x66);
-    private static final int COLOR_AUDIO_BG       = Studio.LINE;
-    private static final int COLOR_AUDIO_BG_SEL   = Studio.LINE; // selected audio fill — cyan family
-    private static final int COLOR_AUDIO_WAVE     = Studio.AUDIO;
     private static final int COLOR_AUDIO_WAVE_MUTED = Studio.INK_OFF;
-    private static final int COLOR_AUDIO_WAVE_DIM = Studio.alpha(Studio.AUDIO, 0x40); // mirror half
-    private static final int COLOR_AUDIO_CENTERLINE = Studio.alpha(Studio.AUDIO, 0x33);
-    private static final int COLOR_AUDIO_LABEL    = Studio.alpha(Studio.INK, 0xBB);
     /**
      * The audio band's ground.
      *
@@ -289,15 +271,14 @@ public class EditorTimelineView extends View {
     private static final float BOOKMARK_HIT_DP      = 12f;
 
     // ── Paints ───────────────────────────────────────────────────────
-    private final Paint rulerBgPaint       = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rulerTextPaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint rulerTickPaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint trackBgPaint       = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint rulerBgPaint = flat(COLOR_RULER_BG), trackBgPaint = flat(COLOR_TRACK_BG), audioTrackBgPaint = flat(COLOR_AUDIO_TRACK_BG);
+    private TimeRuler ruler;
     /** Master-track "filmstrip" frame (rails + sprocket holes) — Slice E delineation. */
     private final Paint filmPaint          = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint segmentPaint       = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint borderPaint        = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint handlePaint        = new Paint(Paint.ANTI_ALIAS_FLAG);
+    /** Any plain surface; its colour is set where it is used. */
+    private final Paint segmentPaint = flat(COLOR_SEGMENT);
+    private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint handlePaint = flat(COLOR_HANDLE), handleNotchPaint = flat(COLOR_HANDLE_NOTCH);
     /** FADE_KNOBS §2.5 spine knob + veil paints. */
     private final Paint spineKnobFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint spineKnobStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -306,10 +287,7 @@ public class EditorTimelineView extends View {
     private final Paint spineStemPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint spineDiagPaintImpl = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint spineDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint handleNotchPaint   = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint playheadPaint      = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint playheadCirclePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint labelPaint         = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint playheadPaint = flat(COLOR_PLAYHEAD), labelPaint = flat(COLOR_LABEL);
     // KineMaster playhead lane paints (JoyRaptor 2026-07-19)
     private final Paint chipBgPaint        = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.Path chipPath = new android.graphics.Path();
@@ -320,9 +298,9 @@ public class EditorTimelineView extends View {
     private final Paint bookmarkPaint        = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path  bookmarkPath         = new Path();
     private final RectF chipRect             = new RectF();
-    private final Paint dragGhostPaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint trimOverlayPaint    = new Paint();
-    private final Paint trimRecoverPaint    = new Paint();
+    private final Paint dragGhostPaint = flat(COLOR_DRAG_GHOST);
+    /** What an edge being pulled takes away, and what it brings back. */
+    private final Paint trimOverlayPaint = flat(Studio.alpha(Studio.GROUND, 0x80)), trimRecoverPaint = flat(Studio.alpha(Studio.GO, 0x40));
     // Slide freeze-zone markers + frozen-zone tint (JoyRaptor 2026-07-16)
     private final Paint freezeMarkerPaint   = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint freezeZonePaint     = new Paint();
@@ -350,14 +328,6 @@ public class EditorTimelineView extends View {
     private final Paint animMarkerOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint motionRangeZonePaint   = new Paint();
 
-    // Audio track paints
-    private final Paint audioTrackBgPaint   = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint audioClipPaint      = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint audioWavePaint      = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint audioWaveMirrorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint audioCenterlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint audioLabelPaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint audioBorderPaint    = new Paint(Paint.ANTI_ALIAS_FLAG);
     // Blue volume-automation envelope (the "rubber-band" line drawn keyframe-to-keyframe)
     private final Paint volEnvLinePaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint volEnvDotPaint      = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -371,13 +341,9 @@ public class EditorTimelineView extends View {
     private final Paint missingBgPaint     = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint missingTextPaint   = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    // ── Pixel dimensions ─────────────────────────────────────────────
-    private float density;
-    private float dpPerSecondPx, minSegmentPx, edgePaddingPx;
-    private float rulerHeightPx, trackHeightPx, segmentGapPx, segmentCornerPx;
-    private float handleWidthPx, handleOverhangPx, handleNotchWidthPx, handleNotchHeightPx;
-    private float playheadWidthPx, playheadCirclePx, borderWidthPx;
-    private float touchSlopPx, rulerTickHeightPx;
+    // ── In pixels, for this screen ──
+    private float density, dpPerSecondPx, edgePaddingPx, touchSlopPx, borderWidthPx, playheadWidthPx;
+    private float rulerHeightPx, trackHeightPx, segmentGapPx, segmentCornerPx, handleWidthPx, handleOverhangPx;
     // KineMaster playhead lane pixel dims (JoyRaptor 2026-07-19)
     private float chipTextPx, chipTextScrubPx, chipPadHPx, chipPadVPx, chipCornerPx;
     private float guideDashPx, bookmarkSizePx, bookmarkHitPx;
@@ -437,7 +403,7 @@ public class EditorTimelineView extends View {
             invalidate();
         }
     };
-    private float audioTrackHeightPx, audioTrackGapPx, audioCornerPx, audioWaveBarGapPx;
+    private float audioTrackHeightPx, audioTrackGapPx, audioWaveBarGapPx;
     private float audioLaneGapPx;
     /** Number of stacked audio lanes (≥1) and the lane each audio clip sits in. */
     private int audioLaneCount = 1;
@@ -457,7 +423,6 @@ public class EditorTimelineView extends View {
     private float minimapDownX;
     private long minimapDotMs = -1L;
     private final Paint minimapBlockPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint minimapViewportPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint minimapViewportBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // Per-source audio waveforms drawn along the bottom of video segments
@@ -1110,10 +1075,12 @@ public class EditorTimelineView extends View {
     /** An item asked to be revealed before its row existed; retried after the next draw. */
     @Nullable private String pendingRevealItemId;
 
-    // ── State ────────────────────────────────────────────────────────
+    // ── What is on it ──
     private final List<SegmentData> segments = new ArrayList<>();
+    /** Where each clip of the film lies, before scrolling. */
     private final List<RectF> segRects = new ArrayList<>();
-    private int selectedIndex = -1;  // UI selection (-1 = none selected)
+    /** The film clip that is selected, or -1. */
+    private int selectedIndex = -1;
     /**
      * SPEC_N §5 — true only while {@link #selectedIndex} was set by a DELIBERATE TAP on that
      * spine segment. JoyRaptor: "Those fade sliders should not even be visible unless I have
@@ -1146,16 +1113,11 @@ public class EditorTimelineView extends View {
     /** SPEC_V §2 — hoisted scratch rect for the collapsed strip's per-clip body (per-frame,
      *  per-clip: allocating here showed up as GC churn on a long project). */
     private final RectF collapsedStripRect = new RectF();
-    private int lastPlaybackIndex = 0;  // Playback tracking (persists when deselected)
-    private long playheadPositionMs = 0; // Absolute playhead position in timeline
-    private long totalEffectiveMs = 0;
-    private float contentWidthPx = 0;
-    
-    // Timeline zoom and scroll state
-    private float zoomLevel = 1f;
-    private float scrollOffsetPx = 0f;
-    
-    // Thumbnails cache (key: content-based cacheKey, value: list of thumbnails)
+    /** The clip that plays, also with none selected. */
+    private int lastPlaybackIndex;
+    private long playheadPositionMs, totalEffectiveMs;
+    private float contentWidthPx, zoomLevel = 1f, scrollOffsetPx;
+
     /**
      * Decoded filmstrips, least recently used first (R3-STU-03). Bounded by {@link #THUMBNAIL_CACHE_MAX_BYTES}: what is
      * scrolled out of use is let go and comes back from the filmstrip disk cache when it is needed again.
@@ -1283,12 +1245,12 @@ public class EditorTimelineView extends View {
     private int trimPreviewRetrieverUriHash = 0;
     private static final long TRIM_PREVIEW_DEBOUNCE_MS = 60;
 
-    // ── Audio track state ─────────────────────────────────────────────
     private final List<AudioClip> audioClips = new ArrayList<>();
     private final List<RectF> audioClipRects = new ArrayList<>();
 
-    // ── Touch ────────────────────────────────────────────────────────
-    private boolean isScaling = false;
+    // ── What a finger is doing ──
+    /** Two fingers are zooming; nothing else hears them. */
+    private boolean isScaling;
     /**
      * True between ACTION_DOWN and ACTION_UP/ACTION_CANCEL on this view — see the top of
      * {@link #onTouchEvent} for why it is maintained there rather than in the individual
@@ -1309,7 +1271,7 @@ public class EditorTimelineView extends View {
     private boolean postPinchPanActive = false;
     /** Previous raw x of the surviving pointer; NaN = not yet re-anchored. */
     private float postPinchLastX = Float.NaN;
-    
+
     private enum Drag {
         NONE,
         LEFT_HANDLE,
@@ -1339,7 +1301,6 @@ public class EditorTimelineView extends View {
     /** The motion window the grabbed item held when the carrot was GRABBED (undo target). */
     private long motionRangeBeforeStartMs, motionRangeBeforeEndMs;
     private float downX, downY;
-    private long downTime;
     private int downSegIndex = -1;
     private boolean longPressTriggered;
 
@@ -1414,11 +1375,9 @@ public class EditorTimelineView extends View {
     /** Vertical travel (px) that turns an armed hold into a dislodge. One finger-width-ish. */
     private float dislodgeThresholdPx = 0f;
     private long dragStartInMs, dragStartOutMs, dragStartEffectiveMs;
-    private float dragStartSegLeft, dragStartSegRight;
-    private float trimDragX;                  // Timeline-space x of handle during trim drag
-    private float trimDragStartFrac;          // Start fraction computed during trim drag
-    private float trimDragEndFrac;            // End fraction computed during trim drag
-    private float lastTrimFingerScreenX;      // Last finger screen X during trim drag (for edge scroll)
+    /** An edge being pulled: the clip's own edges, where the pulled one is now, and which part of the file that leaves (0 to 1). */
+    private float dragStartSegLeft, dragStartSegRight, trimDragX, trimDragStartFrac, trimDragEndFrac;
+    private float lastTrimFingerScreenX;
     // A1 (slice 3): last finger SCREEN position during a picked-up item MOVE, consumed
     // by edgeScrollRunnable's item branch to keep re-mapping the item as the view pans.
     private float lastItemDragScreenX, lastItemDragScreenY;
@@ -1433,52 +1392,17 @@ public class EditorTimelineView extends View {
     private boolean loopReadoutActive;
     private static final long LONG_PRESS_MS = 400;
 
-    // ── Edge auto-scroll during trim drag ─────────────────────────────
-    private static final float EDGE_SCROLL_ZONE_DP = 60f;
-    private static final long EDGE_SCROLL_INTERVAL_MS = 16;  // ~60fps
-    private static final float EDGE_SCROLL_MAX_SPEED_DP = 12f; // max dp per tick
-    private float edgeScrollZonePx;
-    private float edgeScrollMaxSpeedPx;
+    // ── A thing held near the screen's edge moves the timeline along ──
+    private static final int EDGE_SCROLL_INTERVAL_MS = 16;
+    /** How wide the zone is, and the most it moves in one go. */
+    private float edgeScrollZonePx, edgeScrollMaxSpeedPx;
     private final Handler edgeScrollHandler = new Handler(Looper.getMainLooper());
-    private boolean isEdgeScrolling = false;
+    private boolean isEdgeScrolling;
 
-    // ── Reorder mode ────────────────────────────────────────────────
-    private boolean isReorderMode = false;
-    private final List<Integer> reorderOrder = new ArrayList<>();
-    private int reorderDragIdx = -1;           // index within reorderOrder being dragged
-    private float reorderDragCenterX;          // drag center X in view coords
-    private float reorderDragCenterY;          // drag center Y in view coords
-    private float reorderBlockSize;            // computed block side length
-    private float reorderRowStartX;            // X of first block
-    private float reorderRowCenterY;           // Y center of block row
-    private float reorderGapPx;               // gap between blocks
-    // Horizontal scroll for the reorder block row when it overflows the screen
-    // (many clips). Drag a block near an edge to auto-scroll, or drag it over the
-    // reorder minimap to jump straight to that part of the row.
-    private float reorderScrollPx = 0f;
-    private float reorderMaxScrollPx = 0f;
-    private final RectF reorderMinimapRect = new RectF();
-    private boolean reorderMinimapDragging = false;
-    // Scrubbing the minimap WITHOUT holding a clip — pans the block row so the user
-    // can see what's there (and where they'll drop) before grabbing anything.
-    private boolean reorderMinimapPanning = false;
-    private static final float REORDER_BAR_HEIGHT_DP = 36f;
-    private static final float REORDER_BTN_PADDING_DP = 14f;
-    private static final float REORDER_BLOCK_CORNER_DP = 8f;
-    private float reorderBarHeightPx;
-    private float reorderBtnPaddingPx;
-    private float reorderBlockCornerPx;
-    private final RectF reorderCancelRect = new RectF();
-    private final RectF reorderDoneRect = new RectF();
-    private final RectF reorderLinkRect = new RectF();
-    private int reorderSegmentIndex = -1;
-    private final Paint reorderBgPaint2 = new Paint();
-    private final Paint reorderBlockPaint2 = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint reorderBlockDragPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint reorderBlockSelectedPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint reorderNumPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint reorderBtnTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint reorderBarPaint = new Paint();
+    /** Its Reorder window, and the clip card that is carried between film and layers. */
+    private ReorderWindow reorder;
+    private boolean isReorderMode;
+    private float cardCornerPx;
     private final Paint loopPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     // ── External asset drag ─────────────────────────────────────────
@@ -1488,32 +1412,28 @@ public class EditorTimelineView extends View {
     private float assetDragScreenY;
     private int assetDragInsertIndex = -1;
 
-    // ── Long press detection via Handler ─────────────────────────────
+    /** The holds: a clip, the film row, an empty spot, the sound shelf. */
     private final Handler longPressHandler = new Handler(Looper.getMainLooper());
     private int clipAudioShelfLongPressSegIndex = -1;
     private final Runnable clipAudioShelfLongPressRunnable = this::onClipAudioShelfLongPress;
 
-    private final Runnable longPressRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (activeDrag == Drag.NONE && downSegIndex >= 0 && (segments.size() > 1 || holdPicks)
-                    && !isScaling) {
-                // §3A.5b — HOLD ARMS, VERTICAL COMMITS. Holding no longer drops you straight
-                // into reorder: it arms, shows that it armed, and waits. A vertical move then
-                // dislodges the clip; releasing without one opens the reorder dialog as before.
-                //
-                // The old behaviour fired on a plain timer with no stillness or intent test, so
-                // pausing to think — or holding steady for a precision horizontal move — put you
-                // in reorder mode uninvited. That is the exact complaint this closes.
-                longPressTriggered = true;
-                holdTookGesture = true;
-                dislodgeArmed = true;
-                dislodgeArmedSegIndex = downSegIndex;
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                invalidate();   // draw the armed lift so "now move up" is discoverable
-            }
-        }
-    };
+    private final Runnable longPressRunnable = this::onClipHeld;
+
+    private void onClipHeld() {
+        if (activeDrag != Drag.NONE || isScaling || downSegIndex < 0 || segments.size() < 2 && !holdPicks) return;
+        // §3A.5b — HOLD ARMS, VERTICAL COMMITS. Holding no longer drops you straight
+        // into reorder: it arms, shows that it armed, and waits. A vertical move then
+        // dislodges the clip; releasing without one opens the reorder dialog as before.
+        //
+        // The old behaviour fired on a plain timer with no stillness or intent test, so
+        // pausing to think — or holding steady for a precision horizontal move — put you
+        // in reorder mode uninvited. That is the exact complaint this closes.
+        longPressTriggered = holdTookGesture = dislodgeArmed = true;
+        dislodgeArmedSegIndex = downSegIndex;
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+        invalidate();   // the clip lifts, so that "now move up" can be seen
+    }
+
     private void onClipAudioShelfLongPress() {
         if (listener != null && clipAudioShelfLongPressSegIndex >= 0) {
             int seg = clipAudioShelfLongPressSegIndex;
@@ -1649,32 +1569,9 @@ public class EditorTimelineView extends View {
         return -1;
     }
 
-    private final Runnable edgeScrollRunnable = new Runnable() {
-        @Override
-        public void run() {
-        // Reorder mode: auto-scroll the block ROW (not the main timeline) so the
-        // dragged clip can reach off-screen positions.
-        if (isReorderMode) {
-            if (reorderDragIdx < 0 || reorderMaxScrollPx <= 0f) {
-                isEdgeScrolling = false;
-                return;
-            }
-            float fingerX = reorderDragCenterX;
-            int vw = getWidth();
-            float delta = 0f;
-            if (fingerX < edgeScrollZonePx) {
-                delta = -edgeScrollMaxSpeedPx * (1f - fingerX / edgeScrollZonePx);
-            } else if (fingerX > vw - edgeScrollZonePx) {
-                delta = edgeScrollMaxSpeedPx * (1f - (vw - fingerX) / edgeScrollZonePx);
-            } else {
-                isEdgeScrolling = false;
-                return;
-            }
-            reorderScrollPx = Math.max(0f, Math.min(reorderMaxScrollPx, reorderScrollPx + delta));
-            invalidate();
-            edgeScrollHandler.postDelayed(this, EDGE_SCROLL_INTERVAL_MS);
-            return;
-        }
+    private final Runnable edgeScrollRunnable = this::edgeScrollTick;
+
+    private void edgeScrollTick() {
         // A1 (slice 3): picked-up row-item MOVE near a screen edge — pan the timeline
         // continuously and re-map the item through the new offset each tick, so the
         // item travels with the view and the WYSIWYG resolver keeps the preview legal
@@ -1701,13 +1598,7 @@ public class EditorTimelineView extends View {
                     || layerGestureController.isFullSpanBlocked();
             float fx = lastItemDragScreenX;
             float fy = lastItemDragScreenY;
-            int vw = getWidth();
-            float hDelta = 0f;
-            if (!gapHover && !fullSpanPan && fx < edgeScrollZonePx) {
-                hDelta = -edgeScrollMaxSpeedPx * (1f - fx / edgeScrollZonePx);
-            } else if (!gapHover && !fullSpanPan && fx > vw - edgeScrollZonePx) {
-                hDelta = edgeScrollMaxSpeedPx * (1f - (vw - fx) / edgeScrollZonePx);
-            }
+            float hDelta = gapHover || fullSpanPan ? 0f : edgeSpeed(fx);
             // VERTICAL M6 auto-scroll (JoyRaptor 2026-07-07 hand-test): a held item near the top/bottom of
             // the capped row band scrolls the rows so hidden lanes — and the "+ new layer" zone pinned
             // at the band bottom — become reachable during the drag (was horizontal-only before).
@@ -1724,9 +1615,9 @@ public class EditorTimelineView extends View {
                 layerRowRenderer.scrollBy(vDelta);
             }
             layerGestureController.onRowBodyMove(fx + scrollOffsetPx, fy,
-                    getM6RowsTopPx(), totalEffectiveMs, EditorTimelineView.this::xToTime);
+                    getM6RowsTopPx(), totalEffectiveMs, this::xToTime);
             invalidate();
-            edgeScrollHandler.postDelayed(this, EDGE_SCROLL_INTERVAL_MS);
+            edgeScrollHandler.postDelayed(edgeScrollRunnable, EDGE_SCROLL_INTERVAL_MS);
             return;
         }
         if (!(activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE)
@@ -1734,36 +1625,29 @@ public class EditorTimelineView extends View {
             isEdgeScrolling = false;
             return;
         }
-        float screenX = assetDragActive ? assetDragScreenX : lastTrimFingerScreenX;
-        int viewWidth = getWidth();
-        float scrollDelta = 0;
-        if (screenX < edgeScrollZonePx) {
-            float depth = 1f - (screenX / edgeScrollZonePx);
-            scrollDelta = -edgeScrollMaxSpeedPx * depth;
-        } else if (screenX > viewWidth - edgeScrollZonePx) {
-            float depth = 1f - ((viewWidth - screenX) / edgeScrollZonePx);
-            scrollDelta = edgeScrollMaxSpeedPx * depth;
-        } else {
+        float held = assetDragActive ? assetDragScreenX : lastTrimFingerScreenX, by = edgeSpeed(held);
+        if (by == 0f) {
             isEdgeScrolling = false;
             return;
         }
-        scrollOffsetPx += scrollDelta;
+        scrollOffsetPx += by;
         clampScroll();
-        if (assetDragActive) {
-            updateAssetDragFromScreenX(screenX);
-        } else {
-            float scrolledX = screenX + scrollOffsetPx;
-            doTrimDrag(scrolledX);
-        }
-            edgeScrollHandler.postDelayed(this, EDGE_SCROLL_INTERVAL_MS);
-        }
-    };
-    
-    // Gesture detectors for zoom and scroll
+        if (assetDragActive) updateAssetDragFromScreenX(held); else doTrimDrag(held + scrollOffsetPx);
+        edgeScrollHandler.postDelayed(edgeScrollRunnable, EDGE_SCROLL_INTERVAL_MS);
+    }
+
+    /** Pixels a tick for a finger at {@code x}: more the nearer it is to an edge of the screen, 0 away from both. */
+    private float edgeSpeed(float x) {
+        float right = getWidth() - x;
+        return x < edgeScrollZonePx ? edgeScrollMaxSpeedPx * (x / edgeScrollZonePx - 1f)
+                : right < edgeScrollZonePx ? edgeScrollMaxSpeedPx * (1f - right / edgeScrollZonePx) : 0f;
+    }
+
     private ScaleGestureDetector scaleDetector;
     private GestureDetector gestureDetector;
     private OverScroller flingScroller;
-    private boolean flingJustFinished = false;  // Tracks when fling ends so we can reset userDragging
+    /** A throw is under way; the listener is told when it has come to rest. */
+    private boolean flingJustFinished;
     // Throttle guard for computeScroll's fling step: OverScroller.computeScrollOffset() can
     // report the SAME (or sub-pixel-different but same-rounded-px) curX for consecutive frames
     // near the end of a fling — re-running updatePlayheadFromX + postInvalidateOnAnimation in
@@ -1946,20 +1830,18 @@ public class EditorTimelineView extends View {
     /** Indices of segments whose source media is missing/unresolvable. */
     @Nullable private Set<Integer> missingSegments;
 
-    // ── Segment data holder ──────────────────────────────────────────
+    /** One clip of the film as it is laid out. */
     private static class SegmentData {
         final int index;
-        final long sourceDurationMs;
+        /** Its file, how long that is, and the part in use, in the file's own time. */
         final Uri sourceUri;
         final boolean isImageClip;
-        final String cacheKey;
-        /** Source-only key for the filmstrip thumbnail caches (trim-independent). */
+        final long sourceDurationMs, inPointMs, outPointMs, trimmedMs;
+        final float speed;
+        /** How long it is on the timeline: at its speed, and with what it is made to repeat. */
+        final long effectiveMs;
+        /** Names its file's pictures: one set for the whole file, whatever part of it is in use. */
         final String thumbKey;
-        long inPointMs;
-        long outPointMs;
-        long trimmedMs;
-        float speed;
-        long effectiveMs;
         /**
          * Where the clip starts on the timeline: the end of the one before it, or earlier by the blend when clips overlap
          * at a transition (STU-5 choice A). Set by {@link #restampSegmentStarts}; every position on the spine reads it.
@@ -1974,36 +1856,25 @@ public class EditorTimelineView extends View {
         /** Reference to the Clip object for opacity keyframes and other live data. */
         final Clip clip;
 
-        SegmentData(int i, @NonNull Clip clip) {
-            this.index = i;
-            this.clip = clip;
-            this.sourceDurationMs = clip.getSourceDurationMs();
-            this.sourceUri = clip.getSourceUri();
-            this.isImageClip = clip.isImageClip();
-            this.inPointMs = clip.getInPointMs();
-            this.outPointMs = clip.getOutPointMs();
-            this.trimmedMs = outPointMs - inPointMs;
-            this.speed = clip.getSpeedMultiplier();
-            // Use visual (looped) duration when loop/ping-pong is active
-            if (clip.hasLoopExtension()) {
-                this.effectiveMs = Math.max(1, clip.getVisualDurationMs());
-            } else {
-                this.effectiveMs = Math.max(1, PreviewClock.editorSpan(speed, trimmedMs));
-            }
-            this.removedSpans = clip.getRemovedSpans();
-            this.silenceCandidates = clip.getSilenceCandidates();
-            this.clipId = clip.getId();
-            // Content-based key: same media + same trim = same thumbnails
-            this.cacheKey = sourceUri.hashCode() + "_" + inPointMs + "_" + outPointMs;
-            // TRIM-INDEPENDENT thumbnail key (2026-07-16): thumbs extract across the FULL
-            // source once and any trim window maps onto them at draw time — so a cut/trim
-            // keeps its frames instantly instead of blanking the tape and re-decoding the
-            // whole QHD source (which also tanked playback fps mid-edit).
-            this.thumbKey = sourceUri.hashCode() + "_src";
+        SegmentData(int i, @NonNull Clip of) {
+            index = i;
+            clip = of;
+            clipId = of.getId();
+            sourceUri = of.getSourceUri();
+            isImageClip = of.isImageClip();
+            sourceDurationMs = of.getSourceDurationMs();
+            inPointMs = of.getInPointMs();
+            outPointMs = of.getOutPointMs();
+            trimmedMs = outPointMs - inPointMs;
+            speed = of.getSpeedMultiplier();
+            effectiveMs = Math.max(1, of.hasLoopExtension() ? of.getVisualDurationMs() : PreviewClock.editorSpan(speed, trimmedMs));
+            thumbKey = sourceUri.hashCode() + "_src";
+            removedSpans = of.getRemovedSpans();
+            silenceCandidates = of.getSilenceCandidates();
         }
     }
 
-    // ── Listener interface ───────────────────────────────────────────
+    /** What the editor hears. */
     public interface OnSegmentActionListener {
         void onSegmentSelected(int index);
         /** A yellow silence candidate was tapped — convert it to a cut. */
@@ -2070,8 +1941,7 @@ public class EditorTimelineView extends View {
          * next closes both (owner, 2026-09-29).
          */
         default void onMasterAudioShelfToggled(int segmentIndex, boolean open) {}
-        /** Called when playhead is seeked. isDragging=true means user is actively dragging,
-         *  so don't load new clips yet; isDragging=false means this is a discrete seek or drag end. */
+        /** The playhead was put into this clip, at this part of its whole FILE (0 to 1). {@code isDragging}: a finger is still on it, so no other film has to be opened yet. */
         void onPlayheadSeeked(int segmentIndex, float fractionInSegment, boolean isDragging);
         /**
          * STU-4: the playhead was scrubbed in a project with only sounds (no spine clip, so there is no segment for
@@ -2167,15 +2037,24 @@ public class EditorTimelineView extends View {
         default void onCrossfadeSelected(@Nullable com.fadcam.ui.faditor.model.AudioCrossfade crossfade) {}
     }
 
-    // ── Constructors ─────────────────────────────────────────────────
-    public EditorTimelineView(Context c) { super(c); init(); }
-    public EditorTimelineView(Context c, @Nullable AttributeSet a) { super(c, a); init(); }
-    public EditorTimelineView(Context c, @Nullable AttributeSet a, int d) { super(c, a, d); init(); }
+    public EditorTimelineView(Context context) { this(context, null); }
+
+    public EditorTimelineView(Context context, @Nullable AttributeSet attrs) { this(context, attrs, 0); }
+
+    public EditorTimelineView(Context context, @Nullable AttributeSet attrs, int style) {
+        super(context, attrs, style);
+        init();
+    }
+
+    private static Paint flat(int colour) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(colour);
+        return p;
+    }
 
     private void init() {
         density = getResources().getDisplayMetrics().density;
         updateDpPerSecond();
-        minSegmentPx = MIN_SEGMENT_DP * density;
         edgePaddingPx = EDGE_PADDING_DP * density;
         recomputeMinimapHeight();
         trackHeightPx = TRACK_HEIGHT_DP * density;
@@ -2183,13 +2062,9 @@ public class EditorTimelineView extends View {
         segmentCornerPx = SEGMENT_CORNER_DP * density;
         handleWidthPx = HANDLE_WIDTH_DP * density;
         handleOverhangPx = HANDLE_OVERHANG_DP * density;
-        handleNotchWidthPx = HANDLE_NOTCH_WIDTH_DP * density;
-        handleNotchHeightPx = HANDLE_NOTCH_HEIGHT_DP * density;
         playheadWidthPx = PLAYHEAD_WIDTH_DP * density;
-        playheadCirclePx = PLAYHEAD_CIRCLE_DP * density;
         borderWidthPx = BORDER_WIDTH_DP * density;
         touchSlopPx = TOUCH_SLOP_DP * density;
-        rulerTickHeightPx = RULER_TICK_HEIGHT_DP * density;
         chipTextPx = CHIP_TEXT_DP * density;
         chipTextScrubPx = CHIP_TEXT_SCRUB_DP * density;
         chipPadHPx = CHIP_PAD_H_DP * density;
@@ -2201,7 +2076,6 @@ public class EditorTimelineView extends View {
         audioTrackHeightPx = AUDIO_TRACK_HEIGHT_DP * density;
         audioTrackGapPx = AUDIO_TRACK_GAP_DP * density;
         audioLaneGapPx = AUDIO_LANE_GAP_DP * density;
-        audioCornerPx = AUDIO_CORNER_DP * density;
         audioWaveBarGapPx = AUDIO_WAVEFORM_BAR_GAP_DP * density;
         // §3b: hand the renderer the app's Material Symbols font so the lane mute control can
         // be a REAL speaker glyph. Null-tolerant — the renderer keeps its hand-drawn fallback.
@@ -2246,22 +2120,14 @@ public class EditorTimelineView extends View {
         layerGestureController = new com.fadcam.ui.faditor.layers.LayerGestureController(
                 layerRowRenderer, NOOP_GESTURE_CALLBACK);
 
-        rulerBgPaint.setColor(COLOR_RULER_BG);
-        rulerBgPaint.setStyle(Paint.Style.FILL);
-        rulerTextPaint.setColor(COLOR_RULER_TEXT);
-        rulerTextPaint.setTextSize(RULER_TEXT_SIZE_DP * density);
-        rulerTextPaint.setTextAlign(Paint.Align.CENTER);
-        rulerTextPaint.setTypeface(Typeface.MONOSPACE);
-        rulerTickPaint.setColor(COLOR_RULER_TICK);
-        rulerTickPaint.setStrokeWidth(1f * density);
-        trackBgPaint.setColor(COLOR_TRACK_BG);
-        trackBgPaint.setStyle(Paint.Style.FILL);
-        segmentPaint.setStyle(Paint.Style.FILL);
+        ruler = new TimeRuler(density);
+        reorder = new ReorderWindow(this, new ReorderFilm());
+        cardCornerPx = 8f * density;
         borderPaint.setColor(COLOR_BORDER_SEL);
         borderPaint.setStyle(Paint.Style.STROKE);
         borderPaint.setStrokeWidth(borderWidthPx);
-        handlePaint.setColor(COLOR_HANDLE);
-        handlePaint.setStyle(Paint.Style.FILL);
+        labelPaint.setTextSize(LABEL_SIZE_DP * density);
+        labelPaint.setTextAlign(Paint.Align.CENTER);
         // FADE_KNOBS §2.5 spine knob paints (same look as the lane-row knobs)
         spineKnobFillPaint.setColor(Studio.RAISED);
         spineKnobFillPaint.setStyle(Paint.Style.FILL);
@@ -2279,15 +2145,6 @@ public class EditorTimelineView extends View {
         spineDiagPaintImpl.setAlpha(220);
         spineDotPaint.setColor(COLOR_HANDLE);
         spineDotPaint.setStyle(Paint.Style.FILL);
-        handleNotchPaint.setColor(COLOR_HANDLE_NOTCH);
-        handleNotchPaint.setStyle(Paint.Style.FILL);
-        playheadPaint.setColor(COLOR_PLAYHEAD);
-        playheadPaint.setStyle(Paint.Style.FILL);
-        playheadCirclePaint.setColor(COLOR_PLAYHEAD);
-        playheadCirclePaint.setStyle(Paint.Style.FILL);
-        labelPaint.setColor(COLOR_LABEL);
-        labelPaint.setTextSize(LABEL_SIZE_DP * density);
-        labelPaint.setTextAlign(Paint.Align.CENTER);
         // KineMaster playhead lane paints (JoyRaptor 2026-07-19)
         // ── THE TIME CHIP ───────────────────────────────────────────────────────
         // JoyRaptor: "the playhead currently black with stroke around the time and square
@@ -2317,9 +2174,6 @@ public class EditorTimelineView extends View {
                 new float[]{guideDashPx, guideDashPx}, 0f));
         bookmarkPaint.setColor(COLOR_BOOKMARK);
         bookmarkPaint.setStyle(Paint.Style.FILL);
-        dragGhostPaint.setColor(COLOR_DRAG_GHOST);
-        dragGhostPaint.setStyle(Paint.Style.FILL);
-        trimOverlayPaint.setColor(Studio.alpha(Studio.GROUND, 0x80));
         freezeMarkerPaint.setColor(Studio.INK);
         freezeZonePaint.setColor(Studio.alpha(Studio.ARMED, 0x33));
         textAnimMarkerPaint.setColor(Studio.CAREFUL);
@@ -2342,24 +2196,16 @@ public class EditorTimelineView extends View {
         // outlines shows as a halo that misses the corners.
         animMarkerOutlinePaint.setPathEffect(markerCorners);
         motionRangeZonePaint.setColor(Studio.alpha(Studio.GUIDE, 0x33));
-        trimOverlayPaint.setStyle(Paint.Style.FILL);
-        trimRecoverPaint.setColor(Studio.alpha(Studio.GO, 0x40));
-        trimRecoverPaint.setStyle(Paint.Style.FILL);
         transitionHelperPaint.setColor(Studio.alpha(Studio.GO, 0xCC));
         transitionHelperPaint.setStyle(Paint.Style.STROKE);
         transitionHelperPaint.setStrokeWidth(1.5f * density);
         transitionHelperPaint.setPathEffect(new android.graphics.DashPathEffect(
                 new float[]{4f * density, 4f * density}, 0f));
-        edgeScrollZonePx = EDGE_SCROLL_ZONE_DP * density;
-        edgeScrollMaxSpeedPx = EDGE_SCROLL_MAX_SPEED_DP * density;
+        edgeScrollZonePx = 60f * density;
+        edgeScrollMaxSpeedPx = 12f * density;
         excursionDwellResetPx = EXCURSION_DWELL_RESET_DP * density;
         excursionTellDashes = new android.graphics.DashPathEffect(
                 new float[]{6f * density, 5f * density}, 0f);
-
-        // Reorder mode paints
-        reorderBarHeightPx = REORDER_BAR_HEIGHT_DP * density;
-        reorderBtnPaddingPx = REORDER_BTN_PADDING_DP * density;
-        reorderBlockCornerPx = REORDER_BLOCK_CORNER_DP * density;
 
         missingBgPaint.setColor(Studio.alpha(Studio.DANGER, 0xCC));
         missingBgPaint.setStyle(Paint.Style.FILL);
@@ -2367,24 +2213,6 @@ public class EditorTimelineView extends View {
         missingTextPaint.setTextSize(11f * density);
         missingTextPaint.setTextAlign(Paint.Align.CENTER);
         missingTextPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        reorderBgPaint2.setColor(Studio.alpha(Studio.SURFACE, 0xE0));
-        reorderBgPaint2.setStyle(Paint.Style.FILL);
-        reorderBarPaint.setColor(Studio.PANEL);
-        reorderBarPaint.setStyle(Paint.Style.FILL);
-        reorderBlockPaint2.setColor(Studio.LINE);
-        reorderBlockPaint2.setStyle(Paint.Style.FILL);
-        reorderBlockDragPaint.setColor(Studio.OFF);
-        reorderBlockDragPaint.setStyle(Paint.Style.FILL);
-        reorderBlockSelectedPaint.setColor(COLOR_BORDER_SEL);
-        reorderBlockSelectedPaint.setStyle(Paint.Style.STROKE);
-        reorderBlockSelectedPaint.setStrokeWidth(2.5f * density);
-        reorderNumPaint.setColor(Studio.alpha(Studio.INK, 0xDD));
-        reorderNumPaint.setTextSize(14f * density);
-        reorderNumPaint.setTextAlign(Paint.Align.CENTER);
-        reorderNumPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
-        reorderBtnTextPaint.setColor(COLOR_HANDLE);
-        reorderBtnTextPaint.setTextSize(14f * density);
-        reorderBtnTextPaint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         carryCardPaint.setColor(Studio.RAISED);
         carryCardPaint.setShadowLayer(8f * density, 0f, 4f * density, Studio.alpha(Studio.GROUND, 0xAA));
         // The ghost is a WASH over the clip's own pixels rather than a hole: the user must still
@@ -2416,27 +2244,6 @@ public class EditorTimelineView extends View {
         spineDropGlowPaint.setColor(Studio.alpha(Studio.ROOM_AVATAR_DEEP, 0x33));
         spineDropGlowPaint.setStyle(Paint.Style.FILL);
 
-
-        // Audio track paints
-        audioTrackBgPaint.setColor(COLOR_AUDIO_TRACK_BG);
-        audioTrackBgPaint.setStyle(Paint.Style.FILL);
-        audioClipPaint.setColor(COLOR_AUDIO_BG);
-        audioClipPaint.setStyle(Paint.Style.FILL);
-        audioWavePaint.setColor(COLOR_AUDIO_WAVE);
-        audioWavePaint.setStyle(Paint.Style.FILL);
-        audioWavePaint.setStrokeCap(Paint.Cap.ROUND);
-        audioWaveMirrorPaint.setColor(COLOR_AUDIO_WAVE_DIM);
-        audioWaveMirrorPaint.setStyle(Paint.Style.FILL);
-        audioWaveMirrorPaint.setStrokeCap(Paint.Cap.ROUND);
-        audioCenterlinePaint.setColor(COLOR_AUDIO_CENTERLINE);
-        audioCenterlinePaint.setStyle(Paint.Style.STROKE);
-        audioCenterlinePaint.setStrokeWidth(1f * density);
-        audioLabelPaint.setColor(COLOR_AUDIO_LABEL);
-        audioLabelPaint.setTextSize(9f * density);
-        audioLabelPaint.setTextAlign(Paint.Align.LEFT);
-        audioBorderPaint.setColor(COLOR_BORDER_SEL);
-        audioBorderPaint.setStyle(Paint.Style.STROKE);
-        audioBorderPaint.setStrokeWidth(borderWidthPx);
         volEnvLinePaint.setColor(Studio.ARMED); // light blue
         volEnvLinePaint.setStyle(Paint.Style.STROKE);
         volEnvLinePaint.setStrokeWidth(1.6f * density);
@@ -2456,7 +2263,6 @@ public class EditorTimelineView extends View {
         volumeEnvDotPaint.setColor(Studio.ARMED);
         volumeEnvDotPaint.setStyle(Paint.Style.FILL);
 
-        // Initialize gesture detectors
         scaleDetector = new ScaleGestureDetector(getContext(), new ScaleListener());
         gestureDetector = new GestureDetector(getContext(), new GestureListener());
         // STU-8c: the detector's own long-press is OFF. It did nothing here but one thing: once a finger had rested
@@ -2470,23 +2276,17 @@ public class EditorTimelineView extends View {
         minFlingVelocityPx = vc.getScaledMinimumFlingVelocity();
         maxFlingVelocityPx = vc.getScaledMaximumFlingVelocity();
     }
-    
-    private void updateDpPerSecond() {
-        dpPerSecondPx = BASE_DP_PER_SECOND * zoomLevel * density;
-    }
+
+    private void updateDpPerSecond() { dpPerSecondPx = BASE_DP_PER_SECOND * zoomLevel * density; }
 
     /** SPEC_20260829_WORD_SYNC §3.3 — ms per pixel for snap tolerance (consume, not reflect). */
     public double getMsPerPixel() {
         return 1000.0 / Math.max(1f, dpPerSecondPx);
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    //  PUBLIC API
-    // ══════════════════════════════════════════════════════════════════
+    // ── What it is given ──
 
-    public void setOnSegmentActionListener(@Nullable OnSegmentActionListener l) {
-        this.listener = l;
-    }
+    public void setOnSegmentActionListener(@Nullable OnSegmentActionListener l) { listener = l; }
 
     /**
      * B2: the live Timeline, kept so the cross-fade pills can be read at DRAW time.
@@ -2496,51 +2296,34 @@ public class EditorTimelineView extends View {
      */
     @Nullable private Timeline liveTimeline;
 
+    /** The film as it is now, and its selected clip, or -1. */
     public void setTimeline(@NonNull Timeline timeline, int selected) {
-        this.liveTimeline = timeline;
+        liveTimeline = timeline;
         segments.clear();
-        totalEffectiveMs = 0;
-        Set<String> activeKeys = new HashSet<>();
-        for (int i = 0; i < timeline.getClipCount(); i++) {
-            SegmentData sd = new SegmentData(i, timeline.getClip(i));
+        Set<String> files = new HashSet<>();
+        for (Clip clip : timeline.getClips()) {
+            SegmentData sd = new SegmentData(segments.size(), clip);
             segments.add(sd);
-            activeKeys.add(sd.thumbKey);
+            files.add(sd.thumbKey);
         }
         restampSegmentStarts();
-        // Evict cache entries no longer referenced. SPEC_V §3: entries are keyed
-        // source@sizeXcount now (see thumbVariantKey), so "still referenced" is decided on
-        // the SOURCE prefix — otherwise every re-feed would evict every size variant.
-        Set<String> toEvict = new HashSet<>();
-        for (String k : thumbnailsCache.keySet()) {
-            if (!activeKeys.contains(thumbKeyPrefixOf(k))) toEvict.add(k);
-        }
-        for (String key : toEvict) {
-            List<Bitmap> old = thumbnailsCache.remove(key);
-            if (old != null) {
-                for (Bitmap bmp : old) {
-                    if (bmp != null && !bmp.isRecycled()) bmp.recycle();
-                }
-            }
+        // Pictures of a film that is no longer in it go, at every size they are kept in.
+        for (String key : new ArrayList<>(thumbnailsCache.keySet())) {
+            if (files.contains(thumbKeyPrefixOf(key))) continue;
+            FilmPictures.letGo(thumbnailsCache.remove(key));
             thumbnailsLoading.remove(key);
             thumbnailsFailed.remove(key);
         }
-        selectedIndex = selected;  // Allow -1 for no selection
+        selectedIndex = selected;
         // SPEC_N §5: a refeed that lands on a DIFFERENT clip than the one the user tapped
         // disarms the fade knobs; a refeed of the same selection leaves the arming alone.
         noteSpineSelectionChanged(selected);
         // A refresh of the same film keeps a selected transition; a clip selected takes its place.
         if (selected >= 0 || selectedTransitionIndex >= timeline.getTransitions().size()) selectedTransitionIndex = -1;
-        if (selected >= 0) {
-            lastPlaybackIndex = selected;  // Track for playback continuation
-        }
+        if (selected >= 0) lastPlaybackIndex = selected;
         reconcileClipAudioDrawers();
         computeRects();
-        
-        // Center timeline on current playhead position
-        if (getWidth() > 0) {
-            centerPlayhead();
-        }
-
+        if (getWidth() > 0) centerPlayhead();
         requestLayout();
         invalidate();
         // Kick the clip-audio tape analysis for every master clip in the background NOW —
@@ -2657,12 +2440,7 @@ public class EditorTimelineView extends View {
         invalidate();
     }
 
-    /**
-     * Set the audio clips to display on the audio track below the video segments.
-     * Call this whenever the timeline's audio clips change.
-     *
-     * @param clips unmodifiable list from Timeline.getAudioClips()
-     */
+    /** The sounds as they are now. */
     public void setAudioClips(@NonNull List<AudioClip> clips) {
         audioClips.clear();
         audioClips.addAll(clips);
@@ -2778,16 +2556,6 @@ public class EditorTimelineView extends View {
         }
     }
 
-    /**
-     * Returns the currently selected audio clip index, or -1 if none.
-     *
-     * <p>Audio consolidation (2026-07-07): when audio rides the unified renderer rows,
-     * the selection authority is {@link com.fadcam.ui.faditor.layers.LayerGestureController}
-     * — derive the index by mapping its selected item id over {@code audioClips}
-     * ({@code TimedItem.ofAudioClip} reuses the AudioClip's id), so every activity op
-     * anchored on this method (volume sheet, mute, split, captions, delete,
-     * trim-to-selection, …) keeps working unchanged on the new rows.</p>
-     */
     /** True while a layer row item (audio, text, picture, sprite...) holds the selection. */
     private boolean layerItemSelected() {
         return layerGestureController != null
@@ -2804,27 +2572,23 @@ public class EditorTimelineView extends View {
         return i == selectedIndex && !layerItemSelected() && !picked.isPicking();
     }
 
+    /** The sound that is selected, by its place among the sounds, or -1. Its row knows it by its id. */
     public int getSelectedAudioIndex() {
-        String sel = layerGestureController != null
-                ? layerGestureController.getSelectedItemId() : null;
-        if (sel == null) return -1;
-        for (int i = 0; i < audioClips.size(); i++) {
-            if (sel.equals(audioClips.get(i).getId())) return i;
-        }
+        String id = layerGestureController == null ? null : layerGestureController.getSelectedItemId();
+        for (int i = 0; id != null && i < audioClips.size(); i++) if (id.equals(audioClips.get(i).getId())) return i;
         return -1;
     }
 
+    /** Selects a film clip, as the editor does it; a finger's own tap is not told here. */
     public void setSelectedIndex(int index) {
-        if (index != selectedIndex && index >= 0 && index < segments.size()) {
-            selectedIndex = index;
-            // SPEC_N §5: every caller of this is programmatic. It only fires when the index
-            // actually changes, so a playhead that walks onto a different clip lands here and
-            // disarms the knobs — the case JoyRaptor does not want them for.
-            noteSpineSelectionChanged(index);
-            selectedTransitionIndex = -1;
-            lastPlaybackIndex = index;  // Update playback tracking
-            invalidate();
-        }
+        if (index == selectedIndex || index < 0 || index >= segments.size()) return;
+        selectedIndex = lastPlaybackIndex = index;
+        selectedTransitionIndex = -1;
+        // SPEC_N §5: every caller of this is programmatic. It only fires when the index
+        // actually changes, so a playhead that walks onto a different clip lands here and
+        // disarms the knobs — the case JoyRaptor does not want them for.
+        noteSpineSelectionChanged(index);
+        invalidate();
     }
 
     /**
@@ -2842,12 +2606,7 @@ public class EditorTimelineView extends View {
         invalidate();
     }
 
-    /**
-     * Returns the current playhead position in absolute timeline milliseconds.
-     */
-    public long getPlayheadPositionMs() {
-        return playheadPositionMs;
-    }
+    public long getPlayheadPositionMs() { return playheadPositionMs; }
 
     /**
      * True while a finger is down on the timeline, or a playhead fling is still gliding.
@@ -2891,10 +2650,7 @@ public class EditorTimelineView extends View {
         return lastUpState;
     }
 
-    /**
-     * Sets playhead position in absolute timeline ms and redraws.
-     * Used by audio-tail mode when playhead advances past video segments.
-     */
+    /** Puts it there and says nothing to anyone; {@link #seekToTimelineMs} takes the picture along. */
     public void setPlayheadPositionMs(long positionMs) {
         playheadPositionMs = positionMs;
         centerPlayhead();
@@ -2930,47 +2686,24 @@ public class EditorTimelineView extends View {
             }
         }
         SegmentData sd = segments.get(seg);
-        long sourceMs = sd.inPointMs + PreviewClock.mediaSpan(sd.speed, local);
-        float frac = sd.sourceDurationMs > 0
-                ? Math.max(0f, Math.min(1f, sourceMs / (float) sd.sourceDurationMs)) : 0f;
         if (listener != null) {
-            listener.onPlayheadSeeked(seg, frac, false);
+            listener.onPlayheadSeeked(seg, partOfFile(sd, local), false);
             listener.onPlayheadDragFinished();
         }
     }
 
     /**
-     * Returns the segment index that contains the current playhead position.
-     * Scans through segments and returns the index of the segment containing playheadPositionMs.
-     * Returns -1 if no segment contains the playhead (e.g., playhead is past all segments).
+     * The film clip under the playhead; past the film's end the last one, -1 without a film. At a cut it is the later clip,
+     * and inside a blend the one that goes out, as in seeking and in the file.
      */
     public int getSegmentAtPlayhead() {
         for (int i = 0; i < segments.size(); i++) {
             SegmentData sd = segments.get(i);
-            long endMs = sd.startMs + sd.effectiveMs;
-            // inside a blend (clips overlapping) the outgoing clip owns the moment, as in seeking
-            if (playheadPositionMs >= sd.startMs && playheadPositionMs < endMs) {
-                return i;
-            }
-            if (i == segments.size() - 1 && playheadPositionMs == endMs) {
-                return i;
-            }
+            if (playheadPositionMs >= sd.startMs && playheadPositionMs < sd.startMs + sd.effectiveMs) return i;
         }
-        return segments.isEmpty() ? -1 : segments.size() - 1;
+        return segments.size() - 1;
     }
 
-    /**
-     * Returns the start time (in timeline ms) for the given segment index.
-     */
-    public long getSegmentStartTimeMs(int index) {
-        return getSegmentStartTime(index);
-    }
-
-    /**
-     * Accept a source-absolute fraction (0..1 of source duration).
-     * Converts to absolute ms position in timeline.
-     * Works regardless of UI selection state - uses last known playing segment.
-     */
     /**
      * How far past a clip's out-point a playback report may run and still be treated as
      * "the seam is passing" rather than a bad report. Observed overshoot is 9-48ms; half a
@@ -2978,52 +2711,32 @@ public class EditorTimelineView extends View {
      */
     private static final long MAX_BOUNDARY_GLIDE_SOURCE_MS = 500L;
 
+    /** The film plays: it is at this part (0 to 1) of the file of the clip that is selected, or else of the one that played last. */
     public void setPlayheadFraction(float sourceFraction) {
-        // Use last valid index for playback if currently deselected
-        int playbackIndex = selectedIndex >= 0 ? selectedIndex : lastPlaybackIndex;
-        
-        if (VLOG) FLog.d(TAG, "setPlayheadFraction: fraction=" + sourceFraction + " selectedIndex=" + selectedIndex + " playbackIndex=" + playbackIndex);
-        
-        if (playbackIndex >= 0 && playbackIndex < segments.size()) {
-            SegmentData sd = segments.get(playbackIndex);
-            long selectedSegmentStartMs = getSegmentStartTime(playbackIndex);
-            long rawSourceMs = (long)(sourceFraction * sd.sourceDurationMs);
-            // BOUNDARY GLIDE: near a cut the player keeps reporting positions a little PAST
-            // this clip's out-point (measured on the Note 20: 9-48ms over, for 2-6 updates
-            // in a row). Pinning every one of them to the out-point froze the playhead at
-            // each cut for 110-330ms before the next clip's updates took over — a visible
-            // hitch on every edit. Carry the overshoot FORWARD instead, so the playhead
-            // keeps moving through the seam at the rate time is actually passing.
-            // Only a SMALL overshoot glides: a wildly out-of-range fraction is a stale or
-            // wrong-segment report, and flinging the playhead across the timeline on one of
-            // those would be far worse than the freeze this replaces.
-            long overshootMs = 0;
-            if (rawSourceMs > sd.outPointMs) {
-                long overSourceMs = rawSourceMs - sd.outPointMs;
-                if (overSourceMs <= MAX_BOUNDARY_GLIDE_SOURCE_MS) {
-                    overshootMs = PreviewClock.editorSpan(sd.speed, overSourceMs);
-                }
-            }
-            // Convert from source position to trimmed position
-            long localMs = Math.max(sd.inPointMs, Math.min(rawSourceMs, sd.outPointMs))
-                    - sd.inPointMs;
-            // Adjust for speed
-            localMs = PreviewClock.editorSpan(sd.speed, localMs);
-            playheadPositionMs = Math.min(totalEffectiveMs,
-                    selectedSegmentStartMs + localMs + overshootMs);
-
-            // Remember this index for playback continuation
-            lastPlaybackIndex = playbackIndex;
-            
-            if (VLOG) FLog.d(TAG, "setPlayheadFraction: playheadPositionMs=" + playheadPositionMs);
-            
-            // Auto-scroll to keep playhead centered (always, not just when not dragging)
-            centerPlayhead();
-        }
+        int playing = selectedIndex >= 0 ? selectedIndex : lastPlaybackIndex;
+        if (playing < 0 || playing >= segments.size()) return;
+        SegmentData sd = segments.get(playing);
+        long at = (long) (sourceFraction * sd.sourceDurationMs);
+        // BOUNDARY GLIDE: near a cut the player keeps reporting positions a little PAST
+        // this clip's out-point (measured on the Note 20: 9-48ms over, for 2-6 updates
+        // in a row). Pinning every one of them to the out-point froze the playhead at
+        // each cut for 110-330ms before the next clip's updates took over — a visible
+        // hitch on every edit. Carry the overshoot FORWARD instead, so the playhead
+        // keeps moving through the seam at the rate time is actually passing.
+        // Only a SMALL overshoot glides: a wildly out-of-range fraction is a stale or
+        // wrong-segment report, and flinging the playhead across the timeline on one of
+        // those would be far worse than the freeze this replaces.
+        long past = at - sd.outPointMs;
+        long glide = past > 0 && past <= MAX_BOUNDARY_GLIDE_SOURCE_MS ? PreviewClock.editorSpan(sd.speed, past) : 0;
+        long into = Math.max(sd.inPointMs, Math.min(at, sd.outPointMs)) - sd.inPointMs;
+        playheadPositionMs = Math.min(totalEffectiveMs, sd.startMs + PreviewClock.editorSpan(sd.speed, into) + glide);
+        lastPlaybackIndex = playing;
+        centerPlayhead();
         invalidate();
     }
-    
-    private long getSegmentStartTime(int index) {
+
+    /** Where a film clip begins on the timeline. */
+    public long getSegmentStartTimeMs(int index) {
         if (index <= 0 || segments.isEmpty()) return 0L;
         if (index >= segments.size()) return totalEffectiveMs;
         return segments.get(index).startMs;
@@ -3046,7 +2759,7 @@ public class EditorTimelineView extends View {
         }
         totalEffectiveMs = end;
     }
-    
+
     /**
      * Ms to subtract from {@link #playheadPositionMs} for DISPLAY ONLY — the device's audio
      * output latency, so the waveform sitting under the fixed centre line is the moment the
@@ -3081,25 +2794,17 @@ public class EditorTimelineView extends View {
     }
 
     private void centerPlayhead() {
-        float centerX = getWidth() / 2f;
-        float playheadX = timeToX(drawnPlayheadMs());
-        scrollOffsetPx = playheadX - centerX;
-        if (VLOG) FLog.d(TAG, "centerPlayhead: centerX=" + centerX + " playheadX=" + playheadX + " scrollOffset=" + scrollOffsetPx);
+        scrollOffsetPx = timeToX(drawnPlayheadMs()) - getWidth() / 2f;
         clampScroll();
     }
 
-    /**
-     * Returns the effective end of the timeline in ms, accounting for both
-     * video segments and audio clips that may extend beyond video.
-     */
+    /** Where the last thing ends: the film, or a sound that goes on after it. */
     public long getTimelineEndMs() {
         long end = totalEffectiveMs;
-        for (AudioClip ac : audioClips) {
-            end = Math.max(end, ac.getEndOnTimelineMs());
-        }
+        for (AudioClip sound : audioClips) end = Math.max(end, sound.getEndOnTimelineMs());
         return end;
     }
-    
+
     /**
      * What the ruler and rows cover: the spine's length, or where the last sound ends in a sound-only project
      * (STU-4, {@link DrawnSpan}). Equal to {@code totalEffectiveMs} whenever there is a spine clip.
@@ -3108,47 +2813,39 @@ public class EditorTimelineView extends View {
         return DrawnSpan.spanMs(segments.size(), totalEffectiveMs, getTimelineEndMs());
     }
 
+    /** No further than 0 s, or the end, under the playhead. */
     private void clampScroll() {
         if (contentWidthPx <= 0 || getWidth() <= 0) return;
-        
-        float centerX = getWidth() / 2f;
-        long timelineEnd = getTimelineEndMs();
-        
-        // Strict bounds: prevent scrolling past timeline start (0ms) or end
-        // minScroll: scroll offset when 0ms is at center
-        // maxScroll: scroll offset when timelineEnd is at center
-        float minScroll = edgePaddingPx - centerX;  // Allows 0ms to be centered
-        float maxScroll = timeToX(timelineEnd) - centerX;  // Allows end to be centered
-        
-        scrollOffsetPx = Math.max(minScroll, Math.min(scrollOffsetPx, maxScroll));
+        float middle = getWidth() / 2f;
+        scrollOffsetPx = Math.max(edgePaddingPx - middle, Math.min(scrollOffsetPx, timeToX(getTimelineEndMs()) - middle));
     }
 
+    /** The selected clip's part, speed or the like has changed. */
     public void setTrimFromClip(@NonNull Clip clip) {
-        if (selectedIndex >= 0 && selectedIndex < segments.size()) {
-            segments.set(selectedIndex, new SegmentData(selectedIndex, clip));
-            restampSegmentStarts();
-            computeRects();
-            clampScroll();
-            requestLayout();
-            invalidate();
-        }
+        if (selected() == null) return;
+        segments.set(selectedIndex, new SegmentData(selectedIndex, clip));
+        restampSegmentStarts();
+        computeRects();
+        clampScroll();
+        requestLayout();
+        invalidate();
     }
 
+    @Nullable
+    private SegmentData selected() { return selectedIndex >= 0 && selectedIndex < segments.size() ? segments.get(selectedIndex) : null; }
+
+    /** From where to where in its file the selected clip is, 0 to 1. */
     public float getTrimStartFraction() {
-        if (selectedIndex < 0 || selectedIndex >= segments.size()) return 0f;
-        SegmentData sd = segments.get(selectedIndex);
-        return sd.sourceDurationMs > 0 ? (float) sd.inPointMs / sd.sourceDurationMs : 0f;
+        SegmentData sd = selected();
+        return sd == null || sd.sourceDurationMs <= 0 ? 0f : (float) sd.inPointMs / sd.sourceDurationMs;
     }
 
     public float getTrimEndFraction() {
-        if (selectedIndex < 0 || selectedIndex >= segments.size()) return 1f;
-        SegmentData sd = segments.get(selectedIndex);
-        return sd.sourceDurationMs > 0 ? (float) sd.outPointMs / sd.sourceDurationMs : 1f;
+        SegmentData sd = selected();
+        return sd == null || sd.sourceDurationMs <= 0 ? 1f : (float) sd.outPointMs / sd.sourceDurationMs;
     }
 
-    // ══════════════════════════════════════════════════════════════════
-    //  LAYOUT
-    // ══════════════════════════════════════════════════════════════════
+    // ── Where things lie ──
 
     /**
      * Assign each audio clip to a stacked lane so that clips overlapping in time get
@@ -3223,71 +2920,45 @@ public class EditorTimelineView extends View {
 
     private void computeRects() {
         segRects.clear();
+        contentWidthPx = 0;
         if (segments.isEmpty()) {
-            // STU-4 (Note 9, 12-05): a sound-only project has no spine clip but still has its sounds to lay out.
-            // This returned here, so they never got rects or a width and the whole timeline stayed blank.
-            contentWidthPx = 0;
-            segRectsSpineTopPx = Float.NaN;
-            segRectsSpineHeightPx = Float.NaN;
-            computeAudioClipRects();
-            return;
-        }
-        float tTop = masterContentTopPx();
-        // SPEC_V §1/§3 — stamp the spine geometry these rects were built from, so
-        // ensureSegRectsFresh() can tell a stale set from a current one in O(1).
-        segRectsSpineTopPx = tTop;
-        segRectsSpineHeightPx = spineTrackHeightPx();
-        float x = edgePaddingPx;
-        float right = edgePaddingPx;
-
-        for (int i = 0; i < segments.size(); i++) {
-            SegmentData sd = segments.get(i);
-            // STU-5: each block starts at its own start, so clips that overlap at a transition overlap here too.
-            x = edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx;
-            if (filmPushFrom >= 0 && i >= filmPushFrom) x += (filmPushMs / 1000f) * dpPerSecondPx;
+            segRectsSpineTopPx = segRectsSpineHeightPx = Float.NaN;
+        } else {
+            // the band they are laid in, for ensureSegRectsFresh()
+            float top = segRectsSpineTopPx = masterContentTopPx(), bottom = top + (segRectsSpineHeightPx = spineTrackHeightPx());
             // UNIFORM TIME AXIS (user 2026-07-27): width is strictly proportional to duration and
             // clips abut with NO positioning gap, so 1s = the same pixels everywhere and timeToX/
             // xToTime are linear. This removes the old min-width clamp + inter-clip gap that made
             // the scale non-uniform (which warped moving overlays and threw off Start/End-here).
             // Short clips are now genuinely narrow — you zoom in to work with them. Clips are kept
             // visually separated by a DISPLAY-ONLY inset in drawSegment (never in the time mapping).
-            float segW = (sd.effectiveMs / 1000f) * dpPerSecondPx;
-            segRects.add(new RectF(x, tTop, x + segW, tTop + spineTrackHeightPx()));
-            right = Math.max(right, x + segW);
+            for (int i = 0; i < segments.size(); i++) {
+                SegmentData sd = segments.get(i);
+                // STU-5: from its own start, so clips that blend overlap here too
+                float x = edgePaddingPx + (sd.startMs / 1000f) * dpPerSecondPx;
+                if (filmPushFrom >= 0 && i >= filmPushFrom) x += (filmPushMs / 1000f) * dpPerSecondPx;
+                RectF r = new RectF(x, top, x + (sd.effectiveMs / 1000f) * dpPerSecondPx, bottom);
+                segRects.add(r);
+                contentWidthPx = Math.max(contentWidthPx, r.right + edgePaddingPx);
+            }
         }
-        contentWidthPx = right + edgePaddingPx;
-
-        // Thumbnails are loaded lazily for ON-SCREEN segments only (see onDraw).
-        // Eagerly extracting frames for every clip here caused heavy background
-        // MMR work + unbounded bitmap retention (memory pressure → GC stalls →
-        // ANR) once a project had many clips.
-
-        computeAudioClipRects();
+        // Their pictures are read when they are drawn (onDraw), not here: a long film would fill the memory at once.
+        computeAudioClipRects();   // STU-4: with no film too
     }
 
     /** The sound clips' rects (and the width they need), from {@link #computeRects}, with or without a spine. */
     private void computeAudioClipRects() {
-        // Compute audio clip rectangles (stacked into lanes so overlapping clips
-        // — e.g. music under narration — get their own row instead of piling up).
         audioClipRects.clear();
         recomputeAudioLanes();
-        if (!audioClips.isEmpty() && drawnSpanMs() > 0) {
-            float audioTop = audioBandTopPx();
-            for (int i = 0; i < audioClips.size(); i++) {
-                AudioClip ac = audioClips.get(i);
-                float clipStartX = edgePaddingPx
-                        + (ac.getOffsetMs() / 1000f) * dpPerSecondPx;
-                // Uniform axis: audio width is proportional too (no min-width clamp).
-                float clipW = (ac.getTrimmedDurationMs() / 1000f) * dpPerSecondPx;
-                float top = audioTop
-                        + audioClipLanes[i] * (audioTrackHeightPx + audioLaneGapPx);
-                RectF audioRect = new RectF(
-                        clipStartX, top,
-                        clipStartX + clipW, top + audioTrackHeightPx);
-                audioClipRects.add(audioRect);
-                // Extend contentWidthPx if audio extends beyond video
-                contentWidthPx = Math.max(contentWidthPx, audioRect.right + edgePaddingPx);
-            }
+        if (audioClips.isEmpty() || drawnSpanMs() <= 0) return;
+        float band = audioBandTopPx();
+        for (int i = 0; i < audioClips.size(); i++) {
+            AudioClip sound = audioClips.get(i);
+            float x = edgePaddingPx + (sound.getOffsetMs() / 1000f) * dpPerSecondPx;
+            float top = band + audioClipLanes[i] * (audioTrackHeightPx + audioLaneGapPx);   // those that overlap lie under each other
+            RectF r = new RectF(x, top, x + (sound.getTrimmedDurationMs() / 1000f) * dpPerSecondPx, top + audioTrackHeightPx);
+            audioClipRects.add(r);
+            contentWidthPx = Math.max(contentWidthPx, r.right + edgePaddingPx);
         }
     }
 
@@ -3423,11 +3094,7 @@ public class EditorTimelineView extends View {
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         computeRects();
-
-        // Center timeline on current playhead position when view size changes (a sound-only project too, STU-4)
-        if (!segments.isEmpty() || !audioClips.isEmpty()) {
-            centerPlayhead();
-        }
+        if (!segments.isEmpty() || !audioClips.isEmpty()) centerPlayhead();   // STU-4: with only sounds too
     }
 
     // ── G6 resizable timeline (contract §5) ─────────────────────────────
@@ -3460,18 +3127,13 @@ public class EditorTimelineView extends View {
     /** Default band cap (dp) — seed value when nothing is persisted yet. */
     public float getLayerBandDefaultMaxHeightDp() { return layerRowRenderer.getDefaultMaxVisibleRowsDp(); }
 
-    // ══════════════════════════════════════════════════════════════════
-    //  DRAWING
-    // ══════════════════════════════════════════════════════════════════
+    // ── What it looks like ──
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        super.onDraw(canvas);
         cutMarks.clear();
-
-        // Reorder mode draws its own UI over everything
         if (isReorderMode) {
-            drawReorderMode(canvas);
+            reorder.draw(canvas);
             return;
         }
 
@@ -3493,20 +3155,15 @@ public class EditorTimelineView extends View {
         float audioTop = audioBandTopPx();
         float audioBot = audioBandBotPx();
 
-        // Backgrounds
         canvas.drawRect(0, 0, w, rulerHeightPx, rulerBgPaint);
         canvas.drawRect(0, tTop, w, tBot, trackBgPaint);
-        if (!audioClips.isEmpty()) {
-            canvas.drawRect(0, audioTop, w, audioBot, audioTrackBgPaint);
-        }
+        if (!audioClips.isEmpty()) canvas.drawRect(0, audioTop, w, audioBot, audioTrackBgPaint);
 
         // STU-4: a sound-only project (no spine clip) still draws its ruler, sound rows and playhead.
         if (DrawnSpan.drawsNothing(segments.isEmpty() ? 0 : segRects.size(), audioClips.size())) return;
 
-        // Apply scroll offset
         canvas.save();
         canvas.translate(-scrollOffsetPx, 0);
-        
         drawRuler(canvas, w);
 
         // §3A.5b — THE ARMED LIFT. Hold alone changes nothing functionally, so without a visible
@@ -4920,113 +4577,14 @@ public class EditorTimelineView extends View {
     }
 
     private void drawRuler(Canvas canvas, int viewW) {
-        final long spanMs = drawnSpanMs();   // STU-4: a sound-only project has a ruler too
-        if (spanMs <= 0) return;
-        
-        // Dynamic label interval based on zoom (like professional editors)
-        // Calculate minimum pixels between labels to avoid overlap (~60dp)
-        float minLabelGapPx = 60f * density;
-        long labelInterval = calculateDynamicLabelInterval(minLabelGapPx);
-        
-        // Calculate tick hierarchy intervals to avoid conflicts
-        long minorInterval;
-        long mediumInterval;
-        
-        if (labelInterval >= 60000) {
-            // Very wide zoom (1m+ labels): coarse tiers so a 45-min project doesn't
-            // draw thousands of second-ticks per frame.
-            minorInterval = 10000;     // 10s detail ticks
-            mediumInterval = 30000;    // 30s medium ticks
-        } else if (labelInterval >= 30000) {
-            minorInterval = 5000;      // 5s detail ticks
-            mediumInterval = 10000;    // 10s medium ticks
-        } else if (labelInterval >= 5000) {
-            // Three-tier system for large intervals (5s+)
-            minorInterval = 200;       // 0.2s detail ticks
-            mediumInterval = 1000;     // 1s medium ticks
-        } else if (labelInterval >= 1000) {
-            // Two-tier system for medium intervals (1-5s)
-            minorInterval = 200;       // 0.2s detail ticks
-            mediumInterval = labelInterval; // No medium tier, same as label
-        } else {
-            // Single-tier for sub-second intervals (<1s)
-            minorInterval = labelInterval; // No minor ticks, same as label
-            mediumInterval = labelInterval; // No medium ticks, same as label
-        }
-        
-        // VIEWPORT CULL (F2a, PERF_SPEC_LONGFILE_20260718): the tick loops used to span the
-        // whole timeline — on a 45-min project that was 5k-18k canvas ops (plus a label String
-        // each) per frame regardless of scroll/zoom. Only the visible window's ticks draw now;
-        // ±1 interval of margin so a label whose center sits just off-screen still paints its
-        // on-screen half.
-        final long rulerVisStartMs = Math.max(0L, xToTime(scrollOffsetPx));
-        final long rulerVisEndMs = Math.min(spanMs, xToTime(scrollOffsetPx + viewW));
-
-        // Draw minor ticks (finest detail) - skip if too dense
-        if (dpPerSecondPx > 25f * density) {  // Only show when zoomed in enough
-            rulerTickPaint.setStrokeWidth(1f * density);
-            long tStart = Math.max(0L, (rulerVisStartMs / minorInterval - 1) * minorInterval);
-            long tEnd = Math.min(spanMs, rulerVisEndMs + minorInterval);
-            for (long t = tStart; t <= tEnd; t += minorInterval) {
-                if (t % mediumInterval == 0) continue;  // Skip medium/major ticks
-                float x = timeToX(t);
-                canvas.drawLine(x, rulerHeightPx - rulerTickHeightPx * 0.3f, x, rulerHeightPx, rulerTickPaint);
-            }
-        }
-
-        // Draw medium ticks (1s or sub-intervals)
-        if (labelInterval > mediumInterval) {
-            rulerTickPaint.setStrokeWidth(1.5f * density);
-            long tStart = Math.max(0L, (rulerVisStartMs / mediumInterval - 1) * mediumInterval);
-            long tEnd = Math.min(spanMs, rulerVisEndMs + mediumInterval);
-            for (long t = tStart; t <= tEnd; t += mediumInterval) {
-                if (t % labelInterval == 0) continue;  // Skip labeled ticks
-                float x = timeToX(t);
-                canvas.drawLine(x, rulerHeightPx - rulerTickHeightPx * 0.6f, x, rulerHeightPx, rulerTickPaint);
-            }
-        }
-
-        // Draw major ticks with labels (dynamic interval)
-        rulerTickPaint.setStrokeWidth(2f * density);
-        {
-            long tStart = Math.max(0L, (rulerVisStartMs / labelInterval - 1) * labelInterval);
-            long tEnd = Math.min(spanMs, rulerVisEndMs + labelInterval);
-            for (long t = tStart; t <= tEnd; t += labelInterval) {
-                float x = timeToX(t);
-                String text = fmtTime(t);
-                float halfText = rulerTextPaint.measureText(text) / 2f;
-
-                // Tall tick for labeled intervals
-                canvas.drawLine(x, rulerHeightPx - rulerTickHeightPx, x, rulerHeightPx, rulerTickPaint);
-
-                // Label
-                canvas.drawText(text, x - halfText, rulerHeightPx - rulerTickHeightPx - 2f * density, rulerTextPaint);
-            }
-        }
-
-        // KineMaster lane (JoyRaptor 2026-07-19): bookmark diamonds on the ruler, culled to
-        // the same visible window as the ticks.
-        drawBookmarkGlyphs(canvas, rulerVisStartMs, rulerVisEndMs);
+        long end = drawnSpanMs();   // STU-4: a sound-only project has a ruler too
+        if (end <= 0) return;
+        long from = Math.max(0L, xToTime(scrollOffsetPx)), to = Math.min(end, xToTime(scrollOffsetPx + viewW));
+        ruler.draw(canvas, edgePaddingPx, dpPerSecondPx, rulerHeightPx, from, to, end);
+        drawBookmarkGlyphs(canvas, from, to);
     }
 
-    /** Calculate label interval dynamically based on zoom level to prevent overlap */
-    private long calculateDynamicLabelInterval(float minLabelGapPx) {
-        // Available intervals in ascending order
-        long[] intervals = {100, 200, 500, 1000, 2000, 5000, 10000, 30000, 60000,
-                120000, 300000};
-        
-        // Find smallest interval that gives enough pixel spacing
-        for (long interval : intervals) {
-            float pixelGap = (interval / 1000f) * dpPerSecondPx;
-            if (pixelGap >= minLabelGapPx) {
-                return interval;
-            }
-        }
-        
-        return 60000;  // Fallback to 60s for very zoomed out views
-    }
-
-    /** Maps absolute timeline time (ms) to x coordinate in timeline space (NOT screen space). */
+    /** Where a moment lies, before scrolling. */
     private float timeToX(long timeMs) {
         // UNIFORM TIME AXIS: one second is the same width everywhere and the spine starts at the edge padding, so this
         // is a straight line (what the old segment walk worked out too, when clips abutted). Clips that overlap at a
@@ -5035,75 +4593,10 @@ public class EditorTimelineView extends View {
         return edgePaddingPx + (timeMs / 1000f) * dpPerSecondPx;
     }
 
-    /**
-     * Inverse of {@link #timeToX(long)}: convert an X coordinate to timeline milliseconds.
-     * Handles times within video segments, gaps between clips, and audio-only regions.
-     * 
-     * @param x the X coordinate on the timeline
-     * @return the corresponding timeline position in milliseconds
-     */
+    /** The moment that lies there; the other way round of {@link #timeToX}, and never before 0. */
     private long xToTime(float x) {
-        // The inverse of timeToX: a straight line, never before 0.
-        if ((segments.isEmpty() || segRects.isEmpty()) && audioClips.isEmpty()) return 0;
+        if (segRects.isEmpty() && audioClips.isEmpty()) return 0;
         return Math.max(0L, (long) (((x - edgePaddingPx) / dpPerSecondPx) * 1000f));
-    }
-
-    private long getMajorTickInterval(long totalMs) {
-        // Return major tick intervals (5s, 10s, 30s, 60s) based on total duration
-        if (totalMs < 30000) return 5000;   // < 30s: show 5s ticks
-        if (totalMs < 60000) return 10000;  // < 1min: show 10s ticks
-        if (totalMs < 300000) return 30000; // < 5min: show 30s ticks
-        return 60000;  // >= 5min: show 1min ticks
-    }
-
-    private String fmtTime(long ms) {
-        // Special case: show "0s" instead of "0.0s"
-        if (ms == 0) {
-            return "0s";
-        }
-        
-        // Show decimal seconds for sub-second precision (0.1s, 0.2s, etc.)
-        if (ms < 1000) {
-            return String.format(Locale.US, "0.%ds", ms / 100);
-        }
-        
-        long sec = ms / 1000;
-        long m = sec / 60;
-        long s = sec % 60;
-        
-        // Show sub-second precision if not on whole second boundary
-        if (ms % 1000 > 0) {
-            long decimal = (ms % 1000) / 100;
-            if (m > 0) {
-                return String.format(Locale.US, "%d:%02d.%d", m, s, decimal);
-            } else {
-                return String.format(Locale.US, "%d.%ds", s, decimal);
-            }
-        }
-        
-        return m > 0 ? String.format(Locale.US, "%d:%02d", m, s)
-                      : String.format(Locale.US, "%ds", s);
-    }
-
-    /**
-     * Format a duration in ms as a compact label for timeline segments.
-     * e.g. "3s", "1:25", "0.8s"
-     */
-    private String formatDurationCompact(long ms) {
-        if (ms <= 0) return "0s";
-        if (ms < 1000) {
-            return String.format(Locale.US, "0.%ds", ms / 100);
-        }
-        long sec = ms / 1000;
-        long m = sec / 60;
-        long s = sec % 60;
-        if (m > 0) {
-            return String.format(Locale.US, "%d:%02d", m, s);
-        }
-        if (ms % 1000 >= 100) {
-            return String.format(Locale.US, "%d.%ds", s, (ms % 1000) / 100);
-        }
-        return String.format(Locale.US, "%ds", s);
     }
 
     /**
@@ -5156,15 +4649,13 @@ public class EditorTimelineView extends View {
         RectF r = new RectF(full.left + visInset, full.top, full.right - visInset, full.bottom);
         boolean sel = filmShowsSelected(i);
         SegmentData sd = segments.get(i);
-
-        // Draw thumbnails if available, otherwise draw solid color
         List<Bitmap> thumbs = thumbnailsCache.get(thumbVariantKey(sd));
-        if (thumbs != null && !thumbs.isEmpty()) {
-            drawThumbnailsForSegment(canvas, r, thumbs, sel, sd);
-            drawFrameSlices(canvas, r, sd);
-        } else {
+        if (thumbs == null || thumbs.isEmpty()) {   // its pictures are still being read
             segmentPaint.setColor(sel ? COLOR_SEGMENT_SEL : COLOR_SEGMENT);
             canvas.drawRoundRect(r, segmentCornerPx, segmentCornerPx, segmentPaint);
+        } else {
+            drawThumbnailsForSegment(canvas, r, thumbs, sel, sd);
+            drawFrameSlices(canvas, r, sd);
         }
 
         // Loop extension overlay: semi-transparent regions + indicator
@@ -5226,11 +4717,10 @@ public class EditorTimelineView extends View {
             }
         }
 
-        // Selection border
         if (sel) {
-            float ins = borderWidthPx / 2f;
-            RectF br = new RectF(r.left + ins, r.top + ins, r.right - ins, r.bottom - ins);
-            canvas.drawRoundRect(br, segmentCornerPx, segmentCornerPx, borderPaint);
+            RectF line = new RectF(r);
+            line.inset(borderWidthPx / 2f, borderWidthPx / 2f);
+            canvas.drawRoundRect(line, segmentCornerPx, segmentCornerPx, borderPaint);
         }
 
         // MISSING state overlay: red background + "MISSING" label
@@ -5320,26 +4810,12 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
 
         if (r.width() > labelPaint.getTextSize() * 3f) {
-            // Show segment duration at the bottom-right — sticky to visible portion
-            String label = formatDurationCompact(sd.effectiveMs);
-            float ty = r.bottom - 4f * density;
-
-            // Compute visible portion of this segment for sticky positioning
-            float viewLeft = scrollOffsetPx;
-            float viewRight = scrollOffsetPx + getWidth();
-            float visRight = Math.min(r.right, viewRight);
-
-            float labelWidth = labelPaint.measureText(label);
-            float padding = 6f * density;
-            // Position at right edge of visible portion
-            float cx = visRight - padding - labelWidth / 2f;
-            // Clamp within segment bounds
-            cx = Math.max(r.left + labelWidth / 2f + padding, cx);
-            cx = Math.min(r.right - labelWidth / 2f - padding, cx);
-
-            // Shadow for better visibility
+            // how long it is, at its right end or, when that is off the screen, at the screen's
+            String length = TimeRuler.length(sd.effectiveMs);
+            float room = labelPaint.measureText(length) / 2f + 6f * density;
+            float at = Math.min(r.right - room, Math.max(r.left + room, scrollOffsetPx + getWidth() - room));
             labelPaint.setShadowLayer(2f * density, 0, 0, Studio.GROUND);
-            canvas.drawText(label, cx, ty, labelPaint);
+            canvas.drawText(length, at, r.bottom - 4f * density, labelPaint);
             labelPaint.clearShadowLayer();
         }
 
@@ -5373,7 +4849,6 @@ if (sd.clip.hasVolumeKeyframes()) {
                 (wordIndices == null || wordIndices.isEmpty()) ? null : wordIndices;
         invalidate();
     }
-
 
     /**
      * Transcript words along the bottom of each AUDIO clip's tape, exactly as
@@ -5594,7 +5069,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         canvas.restore();
     }
-    
+
     /**
      * Draws the clip's own audio as a slim waveform band across the bottom
      * ~30% of the segment, mapped to the trimmed window, so cuts can be lined
@@ -5933,12 +5408,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         return Long.MIN_VALUE;
     }
 
-    private void drawThumbnailsForSegment(Canvas canvas, RectF rect,
-                                          List<Bitmap> thumbs, boolean selected,
-                                          SegmentData sd) {
-        if (thumbs.isEmpty()) return;
-
-        // Clip canvas to rounded rect so thumbnails don't bleed outside corners
+    private void drawThumbnailsForSegment(Canvas canvas, RectF rect, List<Bitmap> thumbs, boolean selected, SegmentData sd) {
         canvas.save();
         clipPath.reset();
         clipPath.addRoundRect(rect, segmentCornerPx, segmentCornerPx, Path.Direction.CW);
@@ -5951,7 +5421,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         // the whole remaining strip (JoyRaptor counted exactly 30 frames then a smear on the
         // 45-min lecture, 2026-07-16). Proportional mapping keeps every tile representative
         // of its position at any zoom — thumbs repeat at deep zoom instead of vanishing.
-        float tileWidth = rect.height();  // Square tiles matching track height
+        float tileWidth = rect.height();
 
         // VIEWPORT CULL (F2c, PERF_SPEC_LONGFILE_20260718): tiles were laid across the WHOLE
         // segment (~2.3k drawBitmap + a new RectF each per frame at editing zoom on the 45-min
@@ -5959,48 +5429,27 @@ if (sd.clip.hasVolumeKeyframes()) {
         // same content-x regardless of scroll, then stop at the visible right edge.
         final float tVisL = scrollOffsetPx;
         final float tVisR = scrollOffsetPx + getWidth();
-        float x = rect.left;
-        if (tVisL > rect.left) {
-            x = rect.left + (float) Math.floor((tVisL - rect.left) / tileWidth) * tileWidth;
-        }
+        final float first = rect.left + Math.max(0f, (float) Math.floor((tVisL - rect.left) / tileWidth)) * tileWidth;
         final float xStop = Math.min(rect.right, tVisR + tileWidth);
 
         // Thumbs cover the FULL source; map this tile's position through the clip's
         // trim window into source time, then into the full-source thumb list — so any
         // trim/split reuses the same extraction with position-correct frames.
         float srcDur = Math.max(1f, sd.sourceDurationMs);
-        while (x < xStop) {
+        for (float x = first; x < xStop; x += tileWidth) {
             float centerFrac = (x + tileWidth * 0.5f - rect.left) / rect.width();
-            float srcFrac = sd.isImageClip ? centerFrac
-                    : (sd.inPointMs + centerFrac * sd.trimmedMs) / srcDur;
-            int idx = Math.min(thumbs.size() - 1,
-                    Math.max(0, (int) (srcFrac * thumbs.size())));
-            Bitmap thumb = thumbs.get(idx);
-            if (thumb != null && !thumb.isRecycled()) {
-                float drawRight = Math.min(x + tileWidth, rect.right);
-                thumbTileDst.set(x, rect.top, drawRight, rect.bottom);
-                canvas.drawBitmap(thumb, null, thumbTileDst, null);
-            }
-            x += tileWidth;
+            float srcFrac = sd.isImageClip ? centerFrac : (sd.inPointMs + centerFrac * sd.trimmedMs) / srcDur;
+            Bitmap thumb = thumbs.get(Math.max(0, Math.min(thumbs.size() - 1, (int) (srcFrac * thumbs.size()))));
+            if (thumb == null || thumb.isRecycled()) continue;
+            thumbTileDst.set(x, rect.top, Math.min(x + tileWidth, rect.right), rect.bottom);
+            canvas.drawBitmap(thumb, null, thumbTileDst, null);
         }
-
-        // Darken overlay for selected segment (green tint)
-        if (selected) {
-            segmentPaint.setColor(Studio.alpha(Studio.ARMED, 0x33));
-            canvas.drawRect(rect, segmentPaint);
-        } else {
-            // Slight darken for unselected to make labels readable
-            segmentPaint.setColor(Studio.alpha(Studio.GROUND, 0x30));
-            canvas.drawRect(rect, segmentPaint);
-        }
-
+        // a tint for the selected one, a shade on the others so that what is written on them can be read
+        segmentPaint.setColor(selected ? Studio.alpha(Studio.ARMED, 0x33) : Studio.alpha(Studio.GROUND, 0x30));
+        canvas.drawRect(rect, segmentPaint);
         canvas.restore();
     }
-    
-    /**
-     * Loads thumbnails for a segment on a background thread.
-     * Uses MediaMetadataRetriever for video clips and BitmapFactory for image clips.
-     */
+
     /**
      * Recycle all cached filmstrip thumbnails to free memory ahead of a
      * memory-heavy operation (e.g. export). They reload lazily on the next draw
@@ -6100,72 +5549,40 @@ if (sd.clip.hasVolumeKeyframes()) {
         return at < 0 ? variantKey : variantKey.substring(0, at);
     }
 
+    /**
+     * Reads a clip's pictures in the background, from the disk if they were read before. They span its whole FILE, once and
+     * for all: a cut or a trim shows another part of the same set.
+     */
     private void loadThumbnailsForSegment(int index) {
-        if (index < 0 || index >= segments.size()) return;
-        if (index >= segRects.size()) return;
-
+        if (index < 0 || index >= segments.size() || index >= segRects.size()) return;
         SegmentData sd = segments.get(index);
         String key = thumbVariantKey(sd);
-
-        // Already loaded, currently loading, or known-failed
-        if (thumbnailsCache.containsKey(key) && !thumbnailsCache.get(key).isEmpty()) return;
-        if (thumbnailsLoading.contains(key)) return;
-        if (thumbnailsFailed.contains(key)) return;
-
-        thumbnailsLoading.add(key);
-
-        // Trim-independent extraction (2026-07-16): videos always sample the FULL source
-        // with the max budget — one extraction per source file, ever; every trim/split
-        // window maps onto it at draw time. Images keep their single-frame path.
-        int count = spineThumbCount(sd);
-
-        int thumbSize = spineThumbSizePx();
-        Uri uri = sd.sourceUri;
-        boolean isImage = sd.isImageClip;
-        long inMs = 0;
-        long outMs = Math.max(1, sd.sourceDurationMs);
-        int finalCount = count;
-        // thumbSize/count affect what's actually extracted (a re-zoom changes tile density), so
-        // the disk key must include them. Built from the SOURCE prefix + the same suffix it
-        // always used (SPEC_V put the size into the in-memory key too, and spelling it twice
-        // here would invalidate every filmstrip already on disk for no gain).
-        String diskKey = thumbKeyPrefixOf(key) + "_" + thumbSize + "x" + finalCount;
-        File diskDir = filmstripCacheDir(diskKey);
-
+        List<Bitmap> have = thumbnailsCache.get(key);
+        if (have != null && !have.isEmpty() || thumbnailsFailed.contains(key) || !thumbnailsLoading.add(key)) return;
+        int count = spineThumbCount(sd), size = spineThumbSizePx();
+        File kept = filmstripCacheDir(thumbKeyPrefixOf(key) + "_" + size + "x" + count);   // written so since the first ones were kept
         thumbnailExecutor.execute(() -> {
-            List<Bitmap> thumbs = readFilmstripDiskCache(diskDir, finalCount);
-            boolean fromDisk = thumbs != null;
-            if (thumbs == null) {
-                thumbs = new ArrayList<>();
+            List<Bitmap> read = readFilmstripDiskCache(kept, count);
+            if (read == null) {
+                read = new ArrayList<>();
                 try {
-                    if (isImage) {
-                        extractImageThumbnails(uri, thumbs, thumbSize);
-                    } else {
-                        extractVideoThumbnails(uri, inMs, outMs, thumbs, thumbSize, finalCount);
-                    }
+                    if (sd.isImageClip) FilmPictures.ofStill(getContext(), sd.sourceUri, size, read);
+                    else extractVideoThumbnails(sd.sourceUri, 0, Math.max(1, sd.sourceDurationMs), read, size, count);
                 } catch (Exception e) {
-                    FLog.w(TAG, "Failed to extract thumbnails for " + key, e);
+                    FLog.w(TAG, "No pictures for " + key, e);
                 }
-                if (!thumbs.isEmpty()) {
-                    writeFilmstripDiskCache(diskDir, thumbs);
-                }
+                if (!read.isEmpty()) writeFilmstripDiskCache(kept, read);
             }
-            List<Bitmap> finalThumbs = thumbs;
-            boolean finalFromDisk = fromDisk;
+            List<Bitmap> pictures = read;
             mainHandler.post(() -> {
                 thumbnailsLoading.remove(key);
-                if (!finalThumbs.isEmpty()) {
-                    thumbnailsCache.put(key, finalThumbs);
-                    trimThumbnailCache();
-                    invalidate();
-                    if (finalFromDisk) {
-                        FLog.d(TAG, "Filmstrip disk cache hit for " + diskKey);
-                    }
-                } else {
-                    // Hard failure (no decodable frames) — remember so the lazy
-                    // loader doesn't re-enqueue this key on every redraw.
-                    thumbnailsFailed.add(key);
+                if (pictures.isEmpty()) {
+                    thumbnailsFailed.add(key);   // or every frame would ask for them again
+                    return;
                 }
+                thumbnailsCache.put(key, pictures);
+                trimThumbnailCache();
+                invalidate();
             });
         });
     }
@@ -6550,42 +5967,6 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     /**
-     * Extracts a single thumbnail from an image URI, scaled to thumbSize.
-     */
-    private void extractImageThumbnails(@NonNull Uri uri, @NonNull List<Bitmap> out, int thumbSize) {
-        try {
-            // First pass: get dimensions only
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inJustDecodeBounds = true;
-            try (InputStream is = getContext().getContentResolver().openInputStream(uri)) {
-                if (is == null) return;
-                BitmapFactory.decodeStream(is, null, opts);
-            }
-            if (opts.outWidth <= 0 || opts.outHeight <= 0) return;
-
-            // Calculate sample size for efficient decoding
-            int maxDim = Math.max(opts.outWidth, opts.outHeight);
-            opts.inSampleSize = Math.max(1, maxDim / (thumbSize * 2));
-            opts.inJustDecodeBounds = false;
-
-            // Second pass: decode scaled bitmap
-            Bitmap raw;
-            try (InputStream is = getContext().getContentResolver().openInputStream(uri)) {
-                if (is == null) return;
-                raw = BitmapFactory.decodeStream(is, null, opts);
-            }
-            if (raw == null) return;
-
-            // Center-crop to square
-            Bitmap cropped = centerCropSquare(raw, thumbSize);
-            if (cropped != raw) raw.recycle();
-            out.add(cropped);
-        } catch (Exception e) {
-            FLog.w(TAG, "Image thumbnail extraction failed", e);
-        }
-    }
-
-    /**
      * Extracts evenly-spaced video frames for the filmstrip.
      *
      * <p>Road_map T1: the accurate path is ONE sequential {@link FilmstripSweepExtractor} decode
@@ -6621,56 +6002,9 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
 
         // Fallback: original per-thumbnail keyframe-snapped extraction (unchanged behaviour).
-        extractVideoThumbnailsMmr(uri, targetsUs, out, thumbSize);
+        FilmPictures.ofKeyFrames(getContext(), uri, targetsUs, thumbSize, out);
     }
 
-    /**
-     * Legacy per-thumbnail extraction via {@link MediaMetadataRetriever} with
-     * {@code OPTION_CLOSEST_SYNC} (keyframe-snapped). Used only as a fallback when the accurate
-     * sweep fails for a source.
-     */
-    private void extractVideoThumbnailsMmr(@NonNull Uri uri, @NonNull long[] targetsUs,
-                                           @NonNull List<Bitmap> out, int thumbSize) {
-        MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-        try {
-            retriever.setDataSource(getContext(), uri);
-            for (long timeUs : targetsUs) {
-                Bitmap frame = retriever.getFrameAtTime(timeUs,
-                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                if (frame != null) {
-                    Bitmap cropped = centerCropSquare(frame, thumbSize);
-                    if (cropped != frame) frame.recycle();
-                    out.add(cropped);
-                }
-            }
-        } catch (Exception e) {
-            FLog.w(TAG, "Video thumbnail extraction failed", e);
-        } finally {
-            try {
-                retriever.release();
-            } catch (Exception ignored) {}
-        }
-    }
-
-    /**
-     * Center-crops a bitmap to a square and scales to targetSize.
-     */
-    @NonNull
-    static Bitmap centerCropSquare(@NonNull Bitmap src, int targetSize) {
-        int w = src.getWidth();
-        int h = src.getHeight();
-        int side = Math.min(w, h);
-        int x = (w - side) / 2;
-        int y = (h - side) / 2;
-        Bitmap cropped = Bitmap.createBitmap(src, x, y, side, side);
-        if (cropped.getWidth() != targetSize) {
-            Bitmap scaled = Bitmap.createScaledBitmap(cropped, targetSize, targetSize, true);
-            if (scaled != cropped) cropped.recycle();
-            return scaled;
-        }
-        return cropped;
-    }
-    
     /**
      * Slice E delineation (JoyRaptor 2026-07-06): frame the MASTER track as a strip of FILM so it reads as
      * the anchor band the overlays sit above and the audio sits below. Near-black sprocket rails punched
@@ -7651,71 +6985,32 @@ if (sd.clip.hasVolumeKeyframes()) {
         canvas.drawLine(headTip, cy, headBase, cy + headSpan, loopPaint);
     }
 
-    /**
-     * Trim handles at left and right edges of the selected segment.
-     * Fully rounded handles for seamless blend with segment curves.
-     */
+    /** The two ends of the selected clip. One that is pulled follows the finger; the clip itself changes when it is let go. */
     private void drawTrimHandles(Canvas canvas, RectF seg) {
-        float hTop = seg.top - handleOverhangPx;
-        float hBot = seg.bottom + handleOverhangPx;
-        float cornerRadius = segmentCornerPx;
-        Drag activeDrag = endGrab.isTooSoonToShow(android.os.SystemClock.uptimeMillis()) ? Drag.NONE : this.activeDrag;
-
-        if (activeDrag == Drag.LEFT_HANDLE) {
-            if (trimDragX > seg.left) {
-                // Trimming: dim overlay from seg.left to handle
-                canvas.drawRect(seg.left, seg.top, trimDragX, seg.bottom, trimOverlayPaint);
-            } else if (trimDragX < seg.left) {
-                // Recovering: green overlay from handle to seg.left
-                canvas.drawRect(trimDragX, seg.top, seg.left, seg.bottom, trimRecoverPaint);
-            }
-            // Left handle at drag position
-            RectF leftH = new RectF(trimDragX - handleWidthPx / 2f, hTop,
-                    trimDragX + handleWidthPx / 2f, hBot);
-            canvas.drawRoundRect(leftH, cornerRadius, cornerRadius, handlePaint);
-            drawNotch(canvas, leftH);
-            // W1-P022: the edge lands where a carried clip would, in the same purple seam. Over the
-            // handle: the handle is wider and taller than the seam and hid it.
-            drawLandingSeam(canvas, trimDragX, seg.top - handleOverhangPx, seg.bottom + handleOverhangPx);
-            // Right handle at segment edge (unchanged)
-            RectF rightH = new RectF(seg.right - handleWidthPx, hTop, seg.right, hBot);
-            canvas.drawRoundRect(rightH, cornerRadius, cornerRadius, handlePaint);
-            drawNotch(canvas, rightH);
-        } else if (activeDrag == Drag.RIGHT_HANDLE) {
-            // Left handle at segment edge (unchanged)
-            RectF leftH = new RectF(seg.left, hTop, seg.left + handleWidthPx, hBot);
-            canvas.drawRoundRect(leftH, cornerRadius, cornerRadius, handlePaint);
-            drawNotch(canvas, leftH);
-            if (trimDragX < seg.right) {
-                // Trimming: dim overlay from handle to seg.right
-                canvas.drawRect(trimDragX, seg.top, seg.right, seg.bottom, trimOverlayPaint);
-            } else if (trimDragX > seg.right) {
-                // Recovering: green overlay from seg.right to handle
-                canvas.drawRect(seg.right, seg.top, trimDragX, seg.bottom, trimRecoverPaint);
-            }
-            // Right handle at drag position
-            RectF rightH = new RectF(trimDragX - handleWidthPx / 2f, hTop,
-                    trimDragX + handleWidthPx / 2f, hBot);
-            canvas.drawRoundRect(rightH, cornerRadius, cornerRadius, handlePaint);
-            drawNotch(canvas, rightH);
-            drawLandingSeam(canvas, trimDragX, hTop, hBot);
-        } else {
-            // Normal: handles at segment edges
-            RectF leftH = new RectF(seg.left, hTop, seg.left + handleWidthPx, hBot);
-            canvas.drawRoundRect(leftH, cornerRadius, cornerRadius, handlePaint);
-            drawNotch(canvas, leftH);
-            RectF rightH = new RectF(seg.right - handleWidthPx, hTop, seg.right, hBot);
-            canvas.drawRoundRect(rightH, cornerRadius, cornerRadius, handlePaint);
-            drawNotch(canvas, rightH);
+        float top = seg.top - handleOverhangPx, bottom = seg.bottom + handleOverhangPx, half = handleWidthPx / 2f;
+        Drag pulled = endGrab.isTooSoonToShow(android.os.SystemClock.uptimeMillis()) ? Drag.NONE : activeDrag;
+        boolean left = pulled == Drag.LEFT_HANDLE, right = pulled == Drag.RIGHT_HANDLE;
+        if (left || right) {
+            float edge = left ? seg.left : seg.right;
+            canvas.drawRect(Math.min(edge, trimDragX), seg.top, Math.max(edge, trimDragX), seg.bottom,
+                    left == trimDragX > edge ? trimOverlayPaint : trimRecoverPaint);
         }
+        drawHandle(canvas, left ? trimDragX : seg.left + half, top, bottom);
+        drawHandle(canvas, right ? trimDragX : seg.right - half, top, bottom);
+        // W1-P022: the edge lands where a carried clip would, in the same purple seam. Over the
+        // handle: the handle is wider and taller than the seam and hid it.
+        if (left || right) drawLandingSeam(canvas, trimDragX, top, bottom);
     }
 
-    private void drawNotch(Canvas canvas, RectF hr) {
-        float cx = hr.centerX(), cy = hr.centerY();
-        float half = handleNotchHeightPx / 2f;
-        RectF n = new RectF(cx - handleNotchWidthPx / 2f, cy - half,
-                            cx + handleNotchWidthPx / 2f, cy + half);
-        canvas.drawRoundRect(n, handleNotchWidthPx / 2f, handleNotchWidthPx / 2f, handleNotchPaint);
+    private void drawHandle(Canvas canvas, float x, float top, float bottom) {
+        RectF r = new RectF(x - handleWidthPx / 2f, top, x + handleWidthPx / 2f, bottom);
+        canvas.drawRoundRect(r, segmentCornerPx, segmentCornerPx, handlePaint);
+        drawNotch(canvas, r);
+    }
+
+    private void drawNotch(Canvas canvas, RectF handle) {
+        float x = handle.centerX(), y = handle.centerY(), w = 1.5f * density, h = 9f * density;
+        canvas.drawRoundRect(x - w, y - h, x + w, y + h, w, w, handleNotchPaint);
     }
 
     private void drawTransitionTrimHandles(Canvas canvas, RectF rect) {
@@ -8046,275 +7341,43 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
     }
 
-// ══════════════════════════════════════════════════════════════════
-    //  REORDER MODE DRAWING
-    // ══════════════════════════════════════════════════════════════════
+    // ── The Reorder window ({@link ReorderWindow}) ──
 
-    private void drawReorderMode(@NonNull Canvas canvas) {
-        int w = getWidth();
-        if (w <= 0) w = getParent() instanceof View ? ((View) getParent()).getWidth() : 500;
-        int h = getHeight();
-        int n = reorderOrder.size();
-        if (n == 0) return;
+    private final class ReorderFilm implements ReorderWindow.Film {
+        @Override public int clips() { return segments.size(); }
 
-        // Dark overlay background
-        canvas.drawRect(0, 0, w, h, reorderBgPaint2);
+        @Override public long lengthMs(int clip) { return segments.get(clip).effectiveMs; }
 
-        // ── Top bar ──
-        canvas.drawRect(0, 0, w, reorderBarHeightPx, reorderBarPaint);
-
-        // Cancel "✕" on left
-        reorderBtnTextPaint.setTextAlign(Paint.Align.LEFT);
-        float btnY = reorderBarHeightPx / 2f + reorderBtnTextPaint.getTextSize() / 3f;
-        canvas.drawText("✕  Cancel", reorderBtnPaddingPx, btnY, reorderBtnTextPaint);
-        float cancelTextW = reorderBtnTextPaint.measureText("✕  Cancel");
-        reorderCancelRect.set(0, 0, reorderBtnPaddingPx + cancelTextW + reorderBtnPaddingPx, reorderBarHeightPx);
-
-        // "Link" button (between Cancel and the title) for broken clips
-        boolean showLink = false;
-        if (reorderSegmentIndex >= 0 && reorderSegmentIndex < segments.size()) {
-            android.net.Uri uri = segments.get(reorderSegmentIndex).clip.getSourceUri();
-            if (uri != null) {
-                String scheme = uri.getScheme();
-                if ("content".equals(scheme) || "file".equals(scheme)) {
-                    java.io.File f = new java.io.File(uri.getPath() != null ? uri.getPath() : "");
-                    showLink = !f.exists();
-                }
+        /** Of the part in use. Clips that were never on the screen have none yet: ask for them, and it is drawn again when they come. */
+        @Override @Nullable public Bitmap picture(int clip) {
+            SegmentData sd = segments.get(clip);
+            List<Bitmap> thumbs = thumbnailsCache.get(thumbVariantKey(sd));
+            if (thumbs == null || thumbs.isEmpty()) {
+                loadThumbnailsForSegment(clip);
+                return null;
             }
-        }
-        if (showLink) {
-            reorderBtnTextPaint.setTextAlign(Paint.Align.LEFT);
-            float linkX = reorderCancelRect.right + reorderBtnPaddingPx;
-            reorderBtnTextPaint.setColor(Studio.DANGER);
-            canvas.drawText("Link", linkX, btnY, reorderBtnTextPaint);
-            reorderBtnTextPaint.setColor(COLOR_HANDLE);
-            float linkTextW = reorderBtnTextPaint.measureText("Link");
-            reorderLinkRect.set(linkX - reorderBtnPaddingPx / 2f, 0,
-                    linkX + linkTextW + reorderBtnPaddingPx / 2f, reorderBarHeightPx);
-        } else {
-            reorderLinkRect.setEmpty();
+            Bitmap b = thumbs.get(ThumbPick.indexFor(sd.inPointMs, sd.sourceDurationMs, thumbs.size()));
+            return b == null || b.isRecycled() ? null : b;
         }
 
-        // "Done" on right
-        reorderBtnTextPaint.setTextAlign(Paint.Align.RIGHT);
-        canvas.drawText("Done", w - reorderBtnPaddingPx, btnY, reorderBtnTextPaint);
-        float doneTextW = reorderBtnTextPaint.measureText("Done");
-        reorderDoneRect.set(w - reorderBtnPaddingPx - doneTextW - reorderBtnPaddingPx, 0, w, reorderBarHeightPx);
-
-        // Title "Reorder" in center (shifted slightly right if Link is shown)
-        float cx = showLink
-                ? (reorderLinkRect.right + reorderDoneRect.left) / 2f
-                : w / 2f;
-        reorderBtnTextPaint.setTextAlign(Paint.Align.CENTER);
-        reorderBtnTextPaint.setColor(Studio.alpha(Studio.INK, 0xAA));
-        canvas.drawText("Reorder", cx, btnY, reorderBtnTextPaint);
-        reorderBtnTextPaint.setColor(COLOR_HANDLE);  // restore
-
-        // ── Compute block layout ──
-        float availW = w - reorderBtnPaddingPx * 2;
-        float availH = h - reorderBarHeightPx - 16f * density;  // vertical space for blocks
-        reorderGapPx = segmentGapPx * 2;
-        reorderBlockSize = Math.min(availH * 0.8f,
-                (availW - (n - 1) * reorderGapPx) / n);
-        reorderBlockSize = Math.max(reorderBlockSize, 36f * density);  // minimum size
-        float totalRowW = n * reorderBlockSize + (n - 1) * reorderGapPx;
-        // When the row fits, center it (no scroll). When it overflows (many clips),
-        // left-align and allow horizontal scrolling so every clip is reachable.
-        if (totalRowW <= availW) {
-            reorderRowStartX = (w - totalRowW) / 2f;
-            reorderMaxScrollPx = 0f;
-            reorderScrollPx = 0f;
-        } else {
-            reorderRowStartX = reorderBtnPaddingPx;
-            reorderMaxScrollPx = totalRowW - availW;
-            reorderScrollPx = Math.max(0f, Math.min(reorderMaxScrollPx, reorderScrollPx));
-        }
-        reorderRowCenterY = reorderBarHeightPx + (h - reorderBarHeightPx) / 2f;
-
-        // ── Compute drop position if dragging ──
-        int dropTarget = -1;
-        if (reorderDragIdx >= 0) {
-            dropTarget = computeReorderDropTarget(reorderDragCenterX);
+        @Override public boolean lost(int clip) {
+            Uri uri = segments.get(clip).sourceUri;
+            return uri != null && ("content".equals(uri.getScheme()) || "file".equals(uri.getScheme()))
+                    && !new File(uri.getPath() != null ? uri.getPath() : "").exists();
         }
 
-        // ── Draw blocks ──
-        float drawIdx = 0;
-        for (int i = 0; i < n; i++) {
-            if (i == reorderDragIdx) continue; // Skip the dragged block (drawn later)
+        @Override public float stripHeight() { return minimapHeightPx; }
 
-            // If a block is being dragged, shift blocks to show drop gap
-            float visualPos = drawIdx;
-            if (reorderDragIdx >= 0 && dropTarget >= 0) {
-                int adjustedDrop = dropTarget;
-                if (reorderDragIdx < dropTarget) adjustedDrop--;
-                if (drawIdx >= adjustedDrop) visualPos = drawIdx + 1;
-            }
+        @Override public void seam(@NonNull Canvas canvas, float x, float top, float bottom) { drawLandingSeam(canvas, x, top, bottom); }
 
-            float bx = reorderRowStartX + visualPos * (reorderBlockSize + reorderGapPx) - reorderScrollPx;
-            float by = reorderRowCenterY - reorderBlockSize / 2f;
-            // Cull blocks scrolled fully off-screen (cheap, and keeps many-clip rows fast).
-            if (bx + reorderBlockSize < 0 || bx > w) { drawIdx++; continue; }
-            RectF blockRect = new RectF(bx, by, bx + reorderBlockSize, by + reorderBlockSize);
+        @Override public void link(int clip) { if (listener != null) listener.onReorderLinkRequested(clip); }
 
-            canvas.drawRoundRect(blockRect, reorderBlockCornerPx, reorderBlockCornerPx, reorderBlockPaint2);
-
-            // First-frame preview + segment number
-            int segNum = reorderOrder.get(i) + 1;
-            drawReorderBlockThumbnail(canvas, blockRect, reorderOrder.get(i));
-            canvas.drawText(String.valueOf(segNum), blockRect.centerX(),
-                    blockRect.centerY() + reorderNumPaint.getTextSize() / 3f, reorderNumPaint);
-
-            drawIdx++;
-        }
-
-        // ── Draw drop indicator line ──
-        if (reorderDragIdx >= 0 && dropTarget >= 0) {
-            int adjustedDrop = dropTarget;
-            if (reorderDragIdx < dropTarget) adjustedDrop--;
-            float indicatorX = reorderRowStartX + adjustedDrop * (reorderBlockSize + reorderGapPx) - reorderGapPx / 2f - reorderScrollPx;
-            float indicatorTop = reorderRowCenterY - reorderBlockSize / 2f - 4f * density;
-            float indicatorBot = reorderRowCenterY + reorderBlockSize / 2f + 4f * density;
-            // W1-P022: the same landing seam a carried clip shows, not a separate blue line.
-            drawLandingSeam(canvas, indicatorX, indicatorTop, indicatorBot);
-        }
-
-        // ── Draw dragged block last (on top) ──
-        if (reorderDragIdx >= 0 && reorderDragIdx < n) {
-            float bx = reorderDragCenterX - reorderBlockSize / 2f;
-            float by = reorderDragCenterY - reorderBlockSize / 2f;
-            RectF dragRect = new RectF(bx, by, bx + reorderBlockSize, by + reorderBlockSize);
-
-            canvas.drawRoundRect(dragRect, reorderBlockCornerPx, reorderBlockCornerPx, reorderBlockDragPaint);
-            drawReorderBlockThumbnail(canvas, dragRect, reorderOrder.get(reorderDragIdx));
-            canvas.drawRoundRect(dragRect, reorderBlockCornerPx, reorderBlockCornerPx, reorderBlockSelectedPaint);
-
-            int segNum = reorderOrder.get(reorderDragIdx) + 1;
-            canvas.drawText(String.valueOf(segNum), dragRect.centerX(),
-                    dragRect.centerY() + reorderNumPaint.getTextSize() / 3f, reorderNumPaint);
-        }
-
-        // ── Minimap strip (same thin-bar style as the main timeline) so the user
-        //    can see WHERE the dragged clip sits in the whole project. ──
-        drawReorderMinimap(canvas, w);
+        @Override public void close(boolean done) { exitReorderMode(done); }
     }
 
-    /**
-     * Thin overview strip shown during reorder: every clip as a duration-
-     * proportional bar in the current order, with the clip being dragged
-     * highlighted green — so it's obvious which clip a block represents.
-     */
-    private void drawReorderMinimap(@NonNull Canvas canvas, int viewW) {
-        if (totalEffectiveMs <= 0 || reorderOrder.isEmpty()) return;
-        float margin = 8f * density;
-        float bot = getHeight() - 6f * density;
-        float top = bot - Math.max(6f * density, minimapHeightPx - 6f * density);
-        float stripW = viewW - margin * 2;
-        if (stripW <= 0) return;
-
-        // Remember the strip bounds so the touch handler can map a finger position
-        // over the minimap to a scroll position (drag-to-jump).
-        reorderMinimapRect.set(margin, top, margin + stripW, bot);
-
-        long cumul = 0;
-        // While reordering, the blocks are laid end to end (the blends are re-worked after the drop), so the strip is
-        // their plain sum, which can be longer than the spine once clips overlap at a transition (STU-5).
-        long reorderTotal = 0;
-        for (SegmentData each : segments) reorderTotal += each.effectiveMs;
-        reorderTotal = Math.max(1L, reorderTotal);
-        float gap = Math.min(1.5f * density, stripW / (reorderOrder.size() * 8f));
-        for (int i = 0; i < reorderOrder.size(); i++) {
-            int segIdx = reorderOrder.get(i);
-            if (segIdx < 0 || segIdx >= segments.size()) continue;
-            SegmentData sd = segments.get(segIdx);
-            float x0 = margin + (cumul / (float) reorderTotal) * stripW;
-            cumul += sd.effectiveMs;
-            float x1 = margin + (cumul / (float) reorderTotal) * stripW;
-            boolean dragged = (i == reorderDragIdx);
-            minimapBlockPaint.setColor(dragged ? Studio.GO : Studio.INK_OFF);
-            float barTop = dragged ? top - 2f * density : top;
-            canvas.drawRoundRect(x0, barTop, Math.max(x0 + 1, x1 - gap), bot,
-                    2f * density, 2f * density, minimapBlockPaint);
-        }
-
-        // Viewport box: shows which slice of the (overflowing) block row is on
-        // screen, and highlights while the user is dragging over the minimap.
-        if (reorderMaxScrollPx > 0f) {
-            float totalRowW = reorderMaxScrollPx + (viewW - reorderBtnPaddingPx * 2);
-            float fL = reorderScrollPx / totalRowW;
-            float fR = (reorderScrollPx + (viewW - reorderBtnPaddingPx * 2)) / totalRowW;
-            float vL = margin + Math.max(0f, fL) * stripW;
-            float vR = margin + Math.min(1f, fR) * stripW;
-            // Configure explicitly — the normal-mode minimap (which usually sets
-            // these) doesn't run while reordering.
-            boolean active = reorderMinimapDragging || reorderMinimapPanning;
-            // The same window while it is being DRAGGED. It gets a faint fill only in that
-            // moment — you are holding it, so it is worth making solid enough to track — and
-            // goes back to a bare frame the instant you let go.
-            minimapViewportPaint.setStyle(Paint.Style.FILL);
-            minimapViewportPaint.setColor(active ? Studio.alpha(Studio.ARMED, 0x33) : 0x00000000);
-            minimapViewportBorderPaint.setColor(Studio.ARMED);
-            minimapViewportBorderPaint.setStyle(Paint.Style.STROKE);
-            minimapViewportBorderPaint.setStrokeWidth(Math.max(1f, 1f * density));
-            canvas.drawRect(vL, 1.5f * density, vR, minimapHeightPx - 1.5f * density,
-                    minimapViewportPaint);
-            canvas.drawRect(vL, top - 2f * density, vR, bot + 2f * density,
-                    minimapViewportBorderPaint);
-        }
-    }
-
-    /**
-     * Draws the segment's first cached thumbnail (center-cropped) inside a
-     * reorder block so users see WHAT they're rearranging, with a slight
-     * darken so the number badge stays readable.
-     */
-    private void drawReorderBlockThumbnail(@NonNull Canvas canvas, RectF rect, int segIdx) {
-        if (segIdx < 0 || segIdx >= segments.size()) return;
-        // The VARIANT key, as the loader stores them: looking up the bare thumbKey never matched,
-        // so every reorder tile stayed a blank grey box (drawer sweep, Note 9, 2026-09-25).
-        List<Bitmap> thumbs = thumbnailsCache.get(thumbVariantKey(segments.get(segIdx)));
-        if (thumbs == null || thumbs.isEmpty()) {
-            // Thumbnails load lazily (only for clips visible in the main timeline).
-            // Reorder blocks can reference clips that were never on-screen, so
-            // request extraction here too; the block draws without an image until
-            // it arrives, then the load callback invalidates and redraws.
-            loadThumbnailsForSegment(segIdx);
-            return;
-        }
-        // STU-8r: the picture at this piece's own in-point, not source time 0 for every piece.
-        SegmentData pieceSd = segments.get(segIdx);
-        Bitmap thumb = thumbs.get(ThumbPick.indexFor(
-                pieceSd.inPointMs, pieceSd.sourceDurationMs, thumbs.size()));
-        if (thumb == null || thumb.isRecycled()) return;
-
-        canvas.save();
-        clipPath.reset();
-        clipPath.addRoundRect(rect, reorderBlockCornerPx, reorderBlockCornerPx, Path.Direction.CW);
-        canvas.clipPath(clipPath);
-
-        // Center-crop the bitmap into the square block
-        float scale = Math.max(rect.width() / thumb.getWidth(), rect.height() / thumb.getHeight());
-        float dw = thumb.getWidth() * scale;
-        float dh = thumb.getHeight() * scale;
-        RectF dest = new RectF(
-                rect.centerX() - dw / 2f, rect.centerY() - dh / 2f,
-                rect.centerX() + dw / 2f, rect.centerY() + dh / 2f);
-        canvas.drawBitmap(thumb, null, dest, null);
-
-        // Darken for number readability
-        segmentPaint.setColor(Studio.alpha(Studio.GROUND, 0x55));
-        canvas.drawRect(rect, segmentPaint);
-        canvas.restore();
-    }
-
-    private int computeReorderDropTarget(float fingerX) {
-        int n = reorderOrder.size();
-        for (int i = 0; i < n; i++) {
-            float blockCenterX = reorderRowStartX + i * (reorderBlockSize + reorderGapPx)
-                    + reorderBlockSize / 2f - reorderScrollPx;
-            if (fingerX < blockCenterX) return i;
-        }
-        return n; // drop at end
-    }
+    /** Where the window has the clip at this place: the middle of its tile, how far apart tiles are, and the one that is held, or -1. */
+    @androidx.annotation.VisibleForTesting
+    public float[] reorderTile(int place) { return reorder.tileAt(place); }
 
     /**
      * Open the reorder window from a button (owner 12-13: the hold-and-release gesture alone was
@@ -8331,20 +7394,10 @@ if (sd.clip.hasVolumeKeyframes()) {
     /** True while a clip is held up to be put somewhere else. */
     public boolean isReorderMode() { return isReorderMode; }
 
-    public void enterReorderMode() {
+    private void enterReorderMode() {
         isReorderMode = true;
-        reorderOrder.clear();
-        for (int i = 0; i < segments.size(); i++) reorderOrder.add(i);
-        reorderDragIdx = -1;
-        reorderScrollPx = 0f;
-        reorderMaxScrollPx = 0f;
-        reorderMinimapDragging = false;
-        reorderSegmentIndex = downSegIndex;
-        // §3A.5b — remember where the playhead was, so BACKING OUT can put it back. Captured on
-        // entry rather than at the tap, because that is the last moment it is still the user's
-        // chosen position regardless of how reorder was reached (hold-release today, double-tap
-        // later, where the first tap will have seeked).
-        reorderEntryPlayheadMs = playheadPositionMs;
+        reorder.open(downSegIndex);
+        reorderEntryPlayheadMs = playheadPositionMs;   // for backing out, however it was opened
         if (listener != null) listener.onReorderModeChanged(true);
         invalidate();
     }
@@ -8374,189 +7427,41 @@ if (sd.clip.hasVolumeKeyframes()) {
                     // restore this block exists to perform. Worse than the bug it fixed, and
                     // invisible on an untrimmed 1x clip, i.e. invisible in a smoke test.
                     // Same expression as updatePlayheadFromX.
-                    long sourceMs = sd.inPointMs + PreviewClock.mediaSpan(sd.speed, within);
-                    float frac = sd.sourceDurationMs > 0
-                            ? Math.max(0f, Math.min(1f, (float) sourceMs / sd.sourceDurationMs))
-                            : 0f;
-                    listener.onPlayheadSeeked(seg, frac, false);
+                    listener.onPlayheadSeeked(seg, partOfFile(sd, within), false);
                 }
             }
         }
         reorderEntryPlayheadMs = -1L;
         isReorderMode = false;
-        if (commit && listener != null) {
-            // Apply the permutation using a sequence of moveClip operations
-            // Build the desired final order
-            List<Integer> desired = new ArrayList<>(reorderOrder);
-            List<Integer> current = new ArrayList<>();
-            for (int i = 0; i < desired.size(); i++) current.add(i);
-
-            boolean first = true;
-            for (int targetPos = 0; targetPos < desired.size(); targetPos++) {
-                int wantIdx = desired.get(targetPos);
-                int currentPos = current.indexOf(wantIdx);
-                if (currentPos != targetPos) {
-                    if (!first) listener.onNextMoveJoins();
-                    first = false;
-                    listener.onSegmentReordered(currentPos, targetPos);
-                    // Reflect the move in our tracking list
-                    int moved = current.remove(currentPos);
-                    current.add(targetPos, moved);
-                }
-            }
+        if (listener != null) {
+            boolean[] joins = {false};   // one Done, one undo step, however many clips were moved
+            if (commit) reorder.moves((from, to) -> {
+                if (joins[0]) listener.onNextMoveJoins();
+                joins[0] = true;
+                listener.onSegmentReordered(from, to);
+            });
+            listener.onReorderModeChanged(false);
         }
-        reorderOrder.clear();
-        reorderDragIdx = -1;
-        if (listener != null) listener.onReorderModeChanged(false);
+        reorder.shut();
         invalidate();
     }
 
-    private boolean handleReorderTouch(MotionEvent e) {
-        float x = e.getX(), y = e.getY();
-        int n = reorderOrder.size();
+    // ── What a finger does ──
 
-        // Prevent parent (HorizontalScrollView) from intercepting
-        getParent().requestDisallowInterceptTouchEvent(true);
-
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                // Check cancel button
-                if (reorderCancelRect.contains(x, y)) {
-                    exitReorderMode(false);
-                    return true;
-                }
-                // Check link button
-                if (!reorderLinkRect.isEmpty() && reorderLinkRect.contains(x, y)) {
-                    if (listener != null) listener.onReorderLinkRequested(reorderSegmentIndex);
-                    exitReorderMode(false);
-                    return true;
-                }
-                // Check done button
-                if (reorderDoneRect.contains(x, y)) {
-                    exitReorderMode(true);
-                    return true;
-                }
-                // Check if touching a block
-                for (int i = 0; i < n; i++) {
-                    float bx = reorderRowStartX + i * (reorderBlockSize + reorderGapPx) - reorderScrollPx;
-                    float by = reorderRowCenterY - reorderBlockSize / 2f;
-                    if (x >= bx && x <= bx + reorderBlockSize
-                            && y >= by && y <= by + reorderBlockSize) {
-                        reorderDragIdx = i;
-                        reorderDragCenterX = bx + reorderBlockSize / 2f;
-                        reorderDragCenterY = by + reorderBlockSize / 2f;
-                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                        invalidate();
-                        return true;
-                    }
-                }
-                // Not on a block → if the row overflows and the touch is on the
-                // minimap, start scrub-panning: drag along the minimap to bring any
-                // part of the row into view BEFORE grabbing a clip, so you can see
-                // what you're about to grab and where it'll land.
-                if (reorderMaxScrollPx > 0f && !reorderMinimapRect.isEmpty()
-                        && y >= reorderMinimapRect.top - 12f * density) {
-                    reorderMinimapPanning = true;
-                    float frac = (x - reorderMinimapRect.left) / reorderMinimapRect.width();
-                    reorderScrollPx = Math.max(0f, Math.min(1f, frac)) * reorderMaxScrollPx;
-                    invalidate();
-                    return true;
-                }
-                return true;
-
-            case MotionEvent.ACTION_MOVE:
-                if (reorderMinimapPanning) {
-                    float frac = (x - reorderMinimapRect.left) / reorderMinimapRect.width();
-                    reorderScrollPx = Math.max(0f, Math.min(1f, frac)) * reorderMaxScrollPx;
-                    invalidate();
-                    return true;
-                }
-                if (reorderDragIdx >= 0) {
-                    reorderDragCenterX = x;
-                    reorderDragCenterY = y;
-                    // Dragging the block onto the overview minimap jumps the row to
-                    // that part of the project — fast travel without hovering at an
-                    // edge waiting for auto-scroll.
-                    if (reorderMaxScrollPx > 0f && !reorderMinimapRect.isEmpty()
-                            && y >= reorderMinimapRect.top - 8f * density) {
-                        reorderMinimapDragging = true;
-                        stopEdgeScroll();
-                        float frac = (x - reorderMinimapRect.left) / reorderMinimapRect.width();
-                        frac = Math.max(0f, Math.min(1f, frac));
-                        reorderScrollPx = frac * reorderMaxScrollPx;
-                    } else {
-                        reorderMinimapDragging = false;
-                        // Near a screen edge → auto-scroll the row (only meaningful
-                        // when it overflows).
-                        if (reorderMaxScrollPx > 0f) {
-                            startOrStopEdgeScroll(x);
-                        }
-                    }
-                    invalidate();
-                }
-                return true;
-
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                stopEdgeScroll();
-                reorderMinimapDragging = false;
-                reorderMinimapPanning = false;
-                if (reorderDragIdx >= 0) {
-                    int dropTarget = computeReorderDropTarget(reorderDragCenterX);
-                    // Clamp
-                    dropTarget = Math.max(0, Math.min(dropTarget, n));
-                    // Perform the visual reorder
-                    int movedItem = reorderOrder.remove(reorderDragIdx);
-                    int insertAt = dropTarget;
-                    if (reorderDragIdx < dropTarget) insertAt--;
-                    insertAt = Math.max(0, Math.min(insertAt, reorderOrder.size()));
-                    reorderOrder.add(insertAt, movedItem);
-                    reorderDragIdx = -1;
-                    invalidate();
-                }
-                return true;
-        }
-        return true;
-    }
-
-    // ══════════════════════════════════════════════════════════════════
-    //  TOUCH HANDLING
-    // ══════════════════════════════════════════════════════════════════
-
+    /** A throw glides on. */
     @Override
     public void computeScroll() {
-        super.computeScroll();
-        
-        // Handle fling animation
         if (flingScroller.computeScrollOffset()) {
-            float newScrollOffset = flingScroller.getCurrX();
-
-            // Throttle: skip the seek+redraw when the scroller reports the same rounded pixel
-            // offset as last frame (happens repeatedly near the tail of a fling as velocity
-            // decays toward zero). Still keep the animation alive via postInvalidateOnAnimation
-            // so the scroller itself keeps ticking toward isFinished().
-            boolean offsetChanged = Math.round(newScrollOffset) != Math.round(lastFlingScrollOffsetPx);
-            if (offsetChanged) {
-                lastFlingScrollOffsetPx = newScrollOffset;
-
-                // Calculate playhead position from scroll offset
-                float centerX = getWidth() / 2f;
-                float playheadX = centerX + newScrollOffset;
-
-                // Update playhead position (will trigger seek and centerPlayhead)
-                updatePlayheadFromX(playheadX);
+            float at = flingScroller.getCurrX();
+            // it ends slower than a pixel a frame: nothing to seek or draw then, but it has to be asked until it rests
+            if (Math.round(at) != Math.round(lastFlingScrollOffsetPx)) {
+                lastFlingScrollOffsetPx = at;
+                updatePlayheadFromX(at + getWidth() / 2f);
             }
-
-            // Continue animation (scroller needs repeated computeScrollOffset() calls to
-            // finish regardless of whether this particular frame moved the playhead)
             postInvalidateOnAnimation();
         } else if (flingJustFinished) {
-            // Fling completed — notify listener so userDragging gets reset
             flingJustFinished = false;
-            if (listener != null) {
-                FLog.d(TAG, "computeScroll: fling finished, calling onPlayheadDragFinished");
-                listener.onPlayheadDragFinished();
-            }
+            if (listener != null) listener.onPlayheadDragFinished();
         }
     }
 
@@ -8665,20 +7570,13 @@ if (sd.clip.hasVolumeKeyframes()) {
 
         if (handleMarkerTouch(e)) return true;
 
-        // Reorder mode intercepts all touch events
         if (isReorderMode) {
-            return handleReorderTouch(e);
-        }
-
-        // Minimap strip scrubbing
-        if (handleMinimapTouch(e)) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+            reorder.touch(e);
             return true;
         }
-
-        if (VLOG) FLog.d(TAG, "onTouchEvent: action=" + e.getActionMasked() + " x=" + e.getX() + " isScaling=" + isScaling + " activeDrag=" + activeDrag);
-        
-        // Let scale detector process ALL events (it needs to track for pinch detection)
-        scaleDetector.onTouchEvent(e);
+        if (handleMinimapTouch(e)) return true;
+        scaleDetector.onTouchEvent(e);   // hears every finger, or it would miss the second
 
         // A second finger means a pinch, never a reorder/drag long-press — cancel
         // any pending long-press the instant multi-touch begins.
@@ -8688,11 +7586,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             cancelMarqueeTouch();
         }
 
-        // If actually pinch-zooming, block other handlers
-        if (isScaling) {
-            if (VLOG) FLog.d(TAG, "onTouchEvent: consumed by active pinch zoom");
-            return true;
-        }
+        if (isScaling) return true;
 
         // G8 marquee multi-select: while the select-mode toggle is armed, single-finger
         // touches are OWNED by the marquee (drag paints a selection box; tap toggles an
@@ -8799,14 +7693,8 @@ if (sd.clip.hasVolumeKeyframes()) {
             // is included so a body touch's follow-up MOVEs reach the custom onMove (which
             // owns the scrub-vs-pickup-vs-scroll disambiguation) instead of the detector's
             // onScroll racing it — exactly like m6RowPendingAxisDecision for empty space.
-            boolean gestureEvent = gestureDetector.onTouchEvent(e);
-            if (gestureEvent) {
-                if (VLOG) FLog.d(TAG, "onTouchEvent: consumed by gesture detector");
-                return true;
-            }
+            if (gestureDetector.onTouchEvent(e)) return true;
         }
-        
-        // Handle custom touch logic for trim/reorder
         float x = e.getX(), y = e.getY();
         // Row-band scrub fling: capture velocity for every custom-path touch. Consumed
         // only when a scrub-passthrough lifts (see onUp) — harmless otherwise.
@@ -8822,23 +7710,19 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
         if (endGrab.isWaiting() && !answerEndGrab(e)) return true;
         if (maskedAction == MotionEvent.ACTION_UP) takeBackIfThrown(e);
-        switch (e.getAction()) {
-            case MotionEvent.ACTION_DOWN: 
-                if (VLOG) FLog.d(TAG, "onTouchEvent: ACTION_DOWN - calling onDown");
-                endGrab.end();
-                boolean taken = onDown(x, y);
-                if (holdsAnEnd()) {
-                    endGrab.begin(e.getEventTime());
-                    endHeld = true;
-                    postInvalidateDelayed(com.fadcam.ui.faditor.pick.EndGrab.SETTLE_MS + 5);
-                }
-                return taken;
-            case MotionEvent.ACTION_MOVE: 
-                return onMove(x, y);
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL: 
-                if (VLOG) FLog.d(TAG, "onTouchEvent: ACTION_UP/CANCEL - calling onUp");
-                return onUp(x, y, e.getAction() == MotionEvent.ACTION_UP);
+        if (e.getAction() == MotionEvent.ACTION_DOWN) {
+            endGrab.end();
+            boolean taken = onDown(x, y);
+            if (holdsAnEnd()) {
+                endGrab.begin(e.getEventTime());
+                endHeld = true;
+                postInvalidateDelayed(com.fadcam.ui.faditor.pick.EndGrab.SETTLE_MS + 5);
+            }
+            return taken;
+        }
+        if (e.getAction() == MotionEvent.ACTION_MOVE) return onMove(x, y);
+        if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
+            return onUp(x, y, e.getAction() == MotionEvent.ACTION_UP);
         }
         return super.onTouchEvent(e);
     }
@@ -9866,7 +8750,6 @@ if (sd.clip.hasVolumeKeyframes()) {
         resetRowGestureFlags("fresh-DOWN");
         downX = x;
         downY = y;
-        downTime = System.currentTimeMillis();
         downTransition = -1;
         downClipUnderEnd = -1;
         longPressTriggered = false;
@@ -10034,25 +8917,20 @@ if (sd.clip.hasVolumeKeyframes()) {
             }
         }
 
-
-        // Check trim handles first
+        // an end of the selected clip?
         if (selectedIndex >= 0 && selectedIndex < segRects.size()) {
-            Drag h = hitTestHandle(scrolledX, y);
-            if (h != Drag.NONE) {
-                FLog.d(TAG, "onDown: hit handle " + h);
-                activeDrag = h;
+            Drag end = hitTestHandle(scrolledX, y);
+            if (end != Drag.NONE) {
+                activeDrag = end;
                 SegmentData sd = segments.get(selectedIndex);
                 dragStartInMs = sd.inPointMs;
                 dragStartOutMs = sd.outPointMs;
                 dragStartEffectiveMs = sd.effectiveMs;
-                RectF seg = segRects.get(selectedIndex);
-                dragStartSegLeft = seg.left;
-                dragStartSegRight = seg.right;
-                // Init trim drag visual state
-                trimDragStartFrac = sd.sourceDurationMs > 0 ? (float) sd.inPointMs / sd.sourceDurationMs : 0f;
-                trimDragEndFrac = sd.sourceDurationMs > 0 ? (float) sd.outPointMs / sd.sourceDurationMs : 1f;
+                dragStartSegLeft = segRects.get(selectedIndex).left;
+                dragStartSegRight = segRects.get(selectedIndex).right;
+                trimDragStartFrac = getTrimStartFraction();
+                trimDragEndFrac = getTrimEndFraction();
                 trimDragX = scrolledX;
-                // Init loop extension state
                 trimDragStartLoopBefore = sd.clip.getLoopBeforeMs();
                 trimDragStartLoopAfter = sd.clip.getLoopAfterMs();
                 trimDragLoopBefore = trimDragStartLoopBefore;
@@ -10065,12 +8943,6 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
 
         downSegIndex = hitTestSegment(scrolledX, y);
-        if (VLOG) FLog.d(TAG, "onDown: hit segment " + downSegIndex);
-
-
-
-        // (The legacy in-strip audio select/drag arm block was deleted 2026-08-22 —
-        // SPEC_AUDIO_UX_V1 row A1: unreachable since audio consolidation.)
 
         boolean blackTail = holdPicks && downSegIndex >= 0 && liveTimeline != null
                 && downSegIndex >= com.fadcam.ui.faditor.pick.FilmState.realCount(liveTimeline);
@@ -10079,11 +8951,8 @@ if (sd.clip.hasVolumeKeyframes()) {
             cancelMasterHeaderLongPress();
             armEmptyHold();
         } else if (downSegIndex >= 0) {
-            // Schedule long press detection via Handler
             longPressHandler.removeCallbacks(longPressRunnable);
-            if (segments.size() > 1 || holdPicks) {
-                longPressHandler.postDelayed(longPressRunnable, LONG_PRESS_MS);
-            }
+            if (segments.size() > 1 || holdPicks) longPressHandler.postDelayed(longPressRunnable, 400);
             // A clip owns the master-band hold; the G22 menu must not fight its pickup.
             cancelMasterHeaderLongPress();
         } else if (liveTimeline != null && y >= masterTopPx() && y <= masterBotPx()) {
@@ -10094,8 +8963,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             longPressHandler.postDelayed(masterHeaderLongPressRunnable,
                     android.view.ViewConfiguration.getLongPressTimeout());
         }
-        // Always accept touch for scrolling (anywhere on timeline, not just on segments)
-        getParent().requestDisallowInterceptTouchEvent(true);
+        getParent().requestDisallowInterceptTouchEvent(true);   // anywhere on it can start a scrub
         return true;
     }
 
@@ -10337,7 +9205,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             drawW = Math.max(6f * density, Math.min(carryCardW, holeW));
         }
         RectF card = new RectF(left, top, left + drawW, top + carryCardH);
-        canvas.drawRoundRect(card, reorderBlockCornerPx, reorderBlockCornerPx, carryCardPaint);
+        canvas.drawRoundRect(card, cardCornerPx, cardCornerPx, carryCardPaint);
         drawCarryThumb(canvas, card);
         Paint outline;
         if (!carryOverLayerBand) outline = spineDropPaint2();
@@ -10348,7 +9216,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         // a dashed rect primitive does not dash on an HW canvas. Route every outline through a
         // path so the three states are actually distinguishable.
         clipPath.reset();
-        clipPath.addRoundRect(card, reorderBlockCornerPx, reorderBlockCornerPx, Path.Direction.CW);
+        clipPath.addRoundRect(card, cardCornerPx, cardCornerPx, Path.Direction.CW);
         canvas.drawPath(clipPath, outline);
         if (carryOverLayerBand && carryDropState == CARRY_TRIM) {
             drawScissorsGlyph(canvas, card.right, card.centerY());
@@ -10369,7 +9237,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (thumb == null || thumb.isRecycled()) return;
         canvas.save();
         clipPath.reset();
-        clipPath.addRoundRect(rect, reorderBlockCornerPx, reorderBlockCornerPx, Path.Direction.CW);
+        clipPath.addRoundRect(rect, cardCornerPx, cardCornerPx, Path.Direction.CW);
         canvas.clipPath(clipPath);
         float scale = Math.max(rect.width() / thumb.getWidth(), rect.height() / thumb.getHeight());
         float dw = thumb.getWidth() * scale, dh = thumb.getHeight() * scale;
@@ -10919,8 +9787,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             downClipUnderEnd = -1;
         }
 
-        // Cancel long press if finger moved beyond slop
-        if (dx > pickSlopPx) {
+        if (dx > pickSlopPx) {   // it moves: not a hold
             longPressHandler.removeCallbacks(longPressRunnable);
             cancelMasterHeaderLongPress();
         }
@@ -10932,9 +9799,8 @@ if (sd.clip.hasVolumeKeyframes()) {
         }
 
         if (activeDrag == Drag.LEFT_HANDLE || activeDrag == Drag.RIGHT_HANDLE) {
-            lastTrimFingerScreenX = x;  // store screen-space X for edge scroll
+            lastTrimFingerScreenX = x;
             doTrimDrag(scrolledX);
-            // Start/stop edge auto-scroll based on finger proximity to screen edges
             startOrStopEdgeScroll(x);
             return true;
         }
@@ -11216,7 +10082,6 @@ if (sd.clip.hasVolumeKeyframes()) {
         Drag last = activeDrag;
         float scrolledX = x + scrollOffsetPx;
 
-        // Stop edge auto-scroll and cancel long presses
         stopEdgeScroll();
         longPressHandler.removeCallbacks(longPressRunnable);
         cancelMasterHeaderLongPress();
@@ -11382,19 +10247,13 @@ if (sd.clip.hasVolumeKeyframes()) {
             }
         }
 
-        // Reset drag state and notify listener that playhead drag finished (if any)
-        if (listener != null && last == Drag.NONE) {
-            listener.onPlayheadDragFinished();
-        }
-        
+        if (listener != null && last == Drag.NONE) listener.onPlayheadDragFinished();
         activeDrag = Drag.NONE;
         transitionDragIndex = -1;
         downSegIndex = -1;
         getParent().requestDisallowInterceptTouchEvent(false);
         return true;
     }
-
-    // ── Touch helpers ────────────────────────────────────────────────
 
     /** FADE_KNOBS §2.1 spine knobs: same geometry as the lane-row knobs (20dp drawn, 48dp hit).
      *  Offset 22dp — JoyRaptor: the spine knobs sat a touch low, lift them a little further up. */
@@ -11405,24 +10264,16 @@ if (sd.clip.hasVolumeKeyframes()) {
     private long fadeStartInMs, fadeStartOutMs;
     private long fadeLastInMs, fadeLastOutMs;
 
+    /** Which end of the selected clip is under a finger; a little beside it counts too. */
     private Drag hitTestHandle(float x, float y) {
         if (selectedIndex < 0 || selectedIndex >= segRects.size()) return Drag.NONE;
+        Drag knob = hitTestFadeKnobOnly(x, y);
+        if (knob != Drag.NONE) return knob;
         RectF seg = segRects.get(selectedIndex);
-        Drag fk = hitTestFadeKnobOnly(x, y);
-        if (fk != Drag.NONE) return fk;
-        float hTop = seg.top - handleOverhangPx;
-        float hBot = seg.bottom + handleOverhangPx;
-
-        if (y < hTop - touchSlopPx / 2 || y > hBot + touchSlopPx / 2) return Drag.NONE;
-
-        // Left handle zone
-        if (x >= seg.left - touchSlopPx / 2 && x <= seg.left + handleWidthPx + touchSlopPx / 2) {
-            return Drag.LEFT_HANDLE;
-        }
-        // Right handle zone
-        if (x >= seg.right - handleWidthPx - touchSlopPx / 2 && x <= seg.right + touchSlopPx / 2) {
-            return Drag.RIGHT_HANDLE;
-        }
+        float near = touchSlopPx / 2;
+        if (y < seg.top - handleOverhangPx - near || y > seg.bottom + handleOverhangPx + near) return Drag.NONE;
+        if (x >= seg.left - near && x <= seg.left + handleWidthPx + near) return Drag.LEFT_HANDLE;
+        if (x >= seg.right - handleWidthPx - near && x <= seg.right + near) return Drag.RIGHT_HANDLE;
         return Drag.NONE;
     }
 
@@ -11587,7 +10438,7 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     private void drawFreezeMarker(Canvas canvas, float x, RectF seg, boolean pointsRight) {
         float cy = seg.centerY();
-        float h = handleNotchHeightPx * 1.2f;
+        float h = 21.6f * density;
         float w = handleWidthPx * 0.8f;
         android.graphics.Path p = new android.graphics.Path();
         if (pointsRight) {
@@ -11921,7 +10772,7 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     private void drawMotionRangeMarker(Canvas canvas, float x, RectF r, boolean leftEdge) {
         float cy = r.centerY();
-        float h = Math.min(r.height() * 0.7f, handleNotchHeightPx * 1.2f);
+        float h = Math.min(r.height() * 0.7f, 21.6f * density);
         float w = textAnimInsetPx() * 0.8f;
         android.graphics.Path p = new android.graphics.Path();
         if (leftEdge) {
@@ -11990,7 +10841,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         float cy = r.centerY();
         // Sized against the ITEM's body, not the master clip's notch: a layer row is a fraction of
         // the master track's height, and a marker scaled for the big tape would overflow it.
-        float h = Math.min(r.height() * 0.7f, handleNotchHeightPx * 1.2f);
+        float h = Math.min(r.height() * 0.7f, 21.6f * density);
         float w = textAnimInsetPx() * 0.8f;
         android.graphics.Path p = new android.graphics.Path();
         if (pointsRight) {
@@ -12008,108 +10859,45 @@ if (sd.clip.hasVolumeKeyframes()) {
     }
 
     /**
-     * Compute trim fractions from the pixel drag without updating segment data.
-     * Segment rect stays unchanged during drag — visual feedback is via a dim overlay
-     * and the trim handle drawn at the finger position (see drawTrimHandles).
-     * Segment data is applied only on ACTION_UP via onTrimFinished.
+     * An end of the selected clip is pulled to {@code x}: works out which part of the file that leaves and tells the listener,
+     * who shows that picture. The clip itself is changed when the end is let go, but for one that repeats: past its file it
+     * repeats more, and that is seen as it is pulled.
      */
     private void doTrimDrag(float x) {
-        if (selectedIndex < 0 || selectedIndex >= segments.size()) return;
-        SegmentData sd = segments.get(selectedIndex);
-        if (sd.sourceDurationMs <= 0) return;
-
-        boolean isLeft = (activeDrag == Drag.LEFT_HANDLE);
-        boolean hasLoop = sd.clip.hasLoopExtension();
-
-        // px per effective ms at current scale
-        float pxPerEffMs = dpPerSecondPx / 1000f;
-        // Convert to source ms: source ms = effective ms * speed
-        float pxPerSrcMs = pxPerEffMs / sd.speed;
-
-        float minGapFrac = 500f / sd.sourceDurationMs;
-
-        if (isLeft) {
-            float endFrac = (float) dragStartOutMs / sd.sourceDurationMs;
-            float deltaX = x - dragStartSegLeft;
-            float deltaSrcMs = deltaX / pxPerSrcMs;
-            long newInMs = dragStartInMs + (long) deltaSrcMs;
-            // In loop mode allow extending past source start
-            if (hasLoop) {
-                // Clamp so we don't go past outPoint-500, but allow negative (loop before)
-                newInMs = Math.min(dragStartOutMs - 500, newInMs);
-                long loopBeforeDelta = -newInMs; // positive when newInMs < 0
-                if (loopBeforeDelta > 0) {
-                    trimDragLoopBefore = loopBeforeDelta;
-                    newInMs = 0;
-                    loopChangedDuringDrag = true;
-                    loopReadoutActive = true; // L3: live readout bubble
-                } else {
-                    trimDragLoopBefore = 0;
-                }
-            } else {
-                newInMs = Math.max(0, Math.min(dragStartOutMs - 500, newInMs));
-            }
-            trimDragStartFrac = (float) newInMs / sd.sourceDurationMs;
-            trimDragStartFrac = Math.max(0f, Math.min(trimDragStartFrac, endFrac - minGapFrac));
-            trimDragEndFrac = endFrac;
+        SegmentData sd = selected();
+        if (sd == null || sd.sourceDurationMs <= 0) return;
+        boolean left = activeDrag == Drag.LEFT_HANDLE, repeats = sd.clip.hasLoopExtension();
+        float whole = sd.sourceDurationMs, pxPerMs = dpPerSecondPx / 1000f / sd.speed;
+        long by = (long) ((x - (left ? dragStartSegLeft : dragStartSegRight)) / pxPerMs), in = dragStartInMs, out = dragStartOutMs;
+        float least = MIN_CLIP_MS / whole;   // of it always stays
+        trimDragStartFrac = in / whole;
+        trimDragEndFrac = out / whole;
+        if (left) {
+            in = Math.min(out - MIN_CLIP_MS, in + by);
+            if (repeats) trimDragLoopBefore = Math.max(0, -in);
+            trimDragStartFrac = Math.max(0f, Math.min(Math.max(0, in) / whole, trimDragEndFrac - least));
         } else {
-            float startFrac = (float) dragStartInMs / sd.sourceDurationMs;
-            float deltaX = x - dragStartSegRight;
-            float deltaSrcMs = deltaX / pxPerSrcMs;
-            long newOutMs = dragStartOutMs + (long) deltaSrcMs;
-            // In loop mode allow extending past source end
-            if (hasLoop) {
-                newOutMs = Math.max(dragStartInMs + 500, newOutMs);
-                if (newOutMs > sd.sourceDurationMs) {
-                    trimDragLoopAfter = newOutMs - sd.sourceDurationMs;
-                    newOutMs = sd.sourceDurationMs;
-                    loopChangedDuringDrag = true;
-                    loopReadoutActive = true; // L3: live readout bubble
-                } else {
-                    trimDragLoopAfter = 0;
-                }
-            } else {
-                newOutMs = Math.max(dragStartInMs + 500,
-                        Math.min(sd.sourceDurationMs, newOutMs));
-            }
-            trimDragEndFrac = (float) newOutMs / sd.sourceDurationMs;
-            trimDragEndFrac = Math.max(startFrac + minGapFrac, Math.min(1f, trimDragEndFrac));
-            trimDragStartFrac = startFrac;
+            out = Math.max(in + MIN_CLIP_MS, out + by);
+            if (repeats) trimDragLoopAfter = Math.max(0, out - sd.sourceDurationMs);
+            trimDragEndFrac = Math.max(trimDragStartFrac + least, Math.min(1f, out / whole));
         }
+        if (repeats && (left ? trimDragLoopBefore : trimDragLoopAfter) > 0) loopChangedDuringDrag = loopReadoutActive = true;
 
-        // Allow handle to extend beyond segment edges for trim recovery.
-        float pxPerSrcMs2 = (dpPerSecondPx / 1000f) / sd.speed;
-        float minTrimX = dragStartSegLeft - (dragStartInMs * pxPerSrcMs2);
-        float maxTrimX = dragStartSegRight + ((sd.sourceDurationMs - dragStartOutMs) * pxPerSrcMs2);
-        // In loop mode, allow extending further past boundaries
-        if (hasLoop) {
-            minTrimX -= 5000 * pxPerSrcMs2; // allow ~5s of loop extension
-            maxTrimX += 5000 * pxPerSrcMs2;
-        }
-        trimDragX = Math.max(minTrimX, Math.min(x, maxTrimX));
-
-        // Apply loop changes directly to clip for visual feedback (like audio trim)
+        // the end goes as far as there is film, and 5 s more where it repeats
+        float more = repeats ? 5000 * pxPerMs : 0;
+        trimDragX = Math.max(dragStartSegLeft - dragStartInMs * pxPerMs - more,
+                Math.min(x, dragStartSegRight + (sd.sourceDurationMs - dragStartOutMs) * pxPerMs + more));
         if (loopChangedDuringDrag) {
             sd.clip.setLoopBeforeMs(trimDragLoopBefore);
             sd.clip.setLoopAfterMs(trimDragLoopAfter);
-            // Rebuild segment data to reflect new visual duration
             segments.set(selectedIndex, new SegmentData(selectedIndex, sd.clip));
             computeRects();
         }
-
-        // Segment data and rects are NOT updated — visual feedback comes from
-        // the trim overlay drawn in drawTrimHandles. Data is committed in onUp.
         invalidate();
-
-        // The trim edge is now previewed frame-accurately in the MAIN video
-        // (the activity seeks the player from onTrimChanged), so the old floating
-        // thumbnail bubble — which the finger covered — is no longer shown here.
-
-        // Notify listener for time label updates
-        if (listener != null) {
-            listener.onTrimChanged(selectedIndex, trimDragStartFrac, trimDragEndFrac, isLeft);
-        }
+        if (listener != null) listener.onTrimChanged(selectedIndex, trimDragStartFrac, trimDragEndFrac, left);
     }
+
+    private static final long MIN_CLIP_MS = 500;
 
     /**
      * Request (debounced) extraction of the EXACT frame at {@code sourceMs} of the
@@ -12294,7 +11082,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (right) return Drag.TRANSITION_RIGHT_HANDLE;
         return Drag.NONE;
     }
-    
+
     /**
      * Vertical auto-scroll delta (px) for a held-item MOVE whose finger dwells near the top or bottom
      * of the capped M6 row band, so hidden lanes (and the new-layer zone pinned at the band bottom)
@@ -12323,18 +11111,13 @@ if (sd.clip.hasVolumeKeyframes()) {
         return 0f;
     }
 
-    /**
-     * Start or stop edge auto-scrolling based on finger position.
-     * Called on every MOVE event during a trim drag.
-     */
+    /** Asked at every move of a thing that is held. */
     private void startOrStopEdgeScroll(float screenX) {
-        int viewWidth = getWidth();
-        boolean nearEdge = screenX < edgeScrollZonePx || screenX > viewWidth - edgeScrollZonePx;
-        if (nearEdge && !isEdgeScrolling) {
+        if (edgeSpeed(screenX) == 0f) {
+            stopEdgeScroll();
+        } else if (!isEdgeScrolling) {
             isEdgeScrolling = true;
             edgeScrollHandler.post(edgeScrollRunnable);
-        } else if (!nearEdge && isEdgeScrolling) {
-            stopEdgeScroll();
         }
     }
 
@@ -12426,25 +11209,16 @@ if (sd.clip.hasVolumeKeyframes()) {
         if (second) listener.onTransitionDoubleTapped(index); else listener.onTransitionSelected(index);
     }
 
+    /** The film clip there, or -1. */
     private int hitTestSegment(float x, float y) {
-        if (y < masterTopPx() - touchSlopPx / 2 || y > masterBotPx() + touchSlopPx / 2) {
-            return -1;
-        }
+        if (y < masterTopPx() - touchSlopPx / 2 || y > masterBotPx() + touchSlopPx / 2) return -1;
         for (int i = 0; i < segRects.size(); i++) {
-            RectF r = segRects.get(i);
-            if (x >= r.left - segmentGapPx && x <= r.right + segmentGapPx) return i;
+            if (x >= segRects.get(i).left - segmentGapPx && x <= segRects.get(i).right + segmentGapPx) return i;
         }
         return -1;
     }
 
-    /** Maps tap/drag x to playhead position. x should be in timeline coordinates. */
-    /**
-     * Update playhead position from an X coordinate.
-     * Allows free movement across the entire timeline, including gaps between clips.
-     * 
-     * CRITICAL: Only changes segments when X visually crosses into a different clip's rectangle.
-     * This prevents the "snapping" behavior users experience when dragging near split points.
-     */
+    /** The playhead goes to {@code x}, before scrolling, and the editor hears which picture that is. */
     private void updatePlayheadFromX(float x) {
         updatePlayheadFromX(x, Long.MIN_VALUE);
     }
@@ -12485,76 +11259,13 @@ if (sd.clip.hasVolumeKeyframes()) {
 
     /** @param exactMs when not {@link Long#MIN_VALUE}, the playhead lands on exactly this ms. */
     private void updatePlayheadFromX(float x, long exactMs) {
-        float playheadX = x;
-        if (VLOG) FLog.d(TAG, "updatePlayheadFromX: x=" + x);
         if (gestureActive) playheadScrubbing = true;
-
-        long timelineEndMs = getTimelineEndMs();
-        long newPlayheadMs = exactMs != Long.MIN_VALUE ? exactMs : xToTime(playheadX);
-        newPlayheadMs = Math.max(0, Math.min(newPlayheadMs, timelineEndMs));
-        playheadPositionMs = newPlayheadMs;
-        
-        if (VLOG) FLog.d(TAG, "updatePlayheadFromX: playheadPositionMs=" + playheadPositionMs + "ms");
-
-        // STU-4 (Note 9, 12-07): with only sounds there is no segment to seek in, and the editor never heard of the
-        // scrub (the clock stayed 00:00 and the sound did not move). Tell it the moment instead.
-        if (listener != null && segments.isEmpty()) {
-            listener.onSoundOnlyPlayheadScrubbed(playheadPositionMs);
-        }
-
-        if (listener != null && !segments.isEmpty()) {
-            // Find which segment's RECTANGLE this X falls into (visually, not time-based)
-            // This is the key: we use rect-based detection, not time-based
-            int targetSegment = -1;
-            
-            for (int i = 0; i < segRects.size(); i++) {
-                RectF rect = segRects.get(i);
-                if (playheadX >= rect.left && playheadX <= rect.right) {
-                    targetSegment = i;
-                    break;
-                }
-            }
-            
-            // If X is in a gap between rectangles, snap to the nearest rectangle edge
-            // but DON'T trigger a segment change yet
-            if (targetSegment < 0 && !segRects.isEmpty()) {
-                float minDist = Float.MAX_VALUE;
-                for (int i = 0; i < segRects.size(); i++) {
-                    RectF rect = segRects.get(i);
-                    float dist;
-                    if (playheadX < rect.left) {
-                        dist = rect.left - playheadX;
-                    } else {
-                        dist = playheadX - rect.right;
-                    }
-                    if (dist < minDist) {
-                        minDist = dist;
-                        targetSegment = i;
-                    }
-                }
-            }
-            
-            // Bounds check
-            if (targetSegment < 0) targetSegment = 0;
-            if (targetSegment >= segments.size()) targetSegment = segments.size() - 1;
-            
-            // NOW compute position within the target segment using ABSOLUTE time
-            SegmentData sd = segments.get(targetSegment);
-            long cumulMs = sd.startMs;
-            
-            long posInSegmentMs = newPlayheadMs - cumulMs;
-            posInSegmentMs = Math.max(0, Math.min(posInSegmentMs, sd.effectiveMs));
-            
-            long sourceMs = sd.inPointMs + PreviewClock.mediaSpan(sd.speed, posInSegmentMs);
-            float sourceFrac = sd.sourceDurationMs > 0 ? (float)sourceMs / sd.sourceDurationMs : 0f;
-            sourceFrac = Math.max(0f, Math.min(sourceFrac, 1f));
-            
-            if (VLOG) FLog.d(TAG, "updatePlayheadFromX: targetSegment=" + targetSegment
-                    + " posInSegmentMs=" + posInSegmentMs + " sourceFrac=" + sourceFrac);
-            
-            // Pass isDragging=true to prevent loading new clips during active drag
-            // The FaditorEditorActivity will only seek within current clip, then load new one on drag end
-            listener.onPlayheadSeeked(targetSegment, sourceFrac, true);
+        playheadPositionMs = Math.max(0, Math.min(exactMs != Long.MIN_VALUE ? exactMs : xToTime(x), getTimelineEndMs()));
+        if (listener != null) {
+            // STU-4 (Note 9, 12-07): with only sounds there is no segment to seek in, and the editor never heard of the
+            // scrub (the clock stayed 00:00 and the sound did not move). Tell it the moment instead.
+            if (segments.isEmpty()) listener.onSoundOnlyPlayheadScrubbed(playheadPositionMs);
+            else tellPicture(x);
         }
 
         // SCROLL DIRECTLY TO THE X THE FINGER CHOSE — do NOT re-derive it via
@@ -12566,17 +11277,30 @@ if (sd.clip.hasVolumeKeyframes()) {
         // next event starts from exactly the scroll offset this event produced, so
         // finger deltas accumulate with zero error. (Diagnosed from a VLOG trace
         // 2026-08-30: playheadX fell ~10px/event while the finger was stationary.)
-        float scrubCenterX = getWidth() / 2f;
-        scrollOffsetPx = playheadX - scrubCenterX;
+        scrollOffsetPx = x - getWidth() / 2f;
         clampScroll();
         invalidate();
     }
 
-    private int findDrop(float x) {
-        for (int i = 0; i < segRects.size(); i++) {
-            if (x <= segRects.get(i).centerX()) return i;
+    /** The clip is the one that is SEEN at {@code x}, or the nearest: by time alone, a finger near a cut jumped between the two. */
+    private void tellPicture(float x) {
+        int clip = 0;
+        float nearest = Float.MAX_VALUE;
+        for (int i = 0; i < segRects.size() && i < segments.size(); i++) {
+            float away = Math.max(0f, Math.max(segRects.get(i).left - x, x - segRects.get(i).right));
+            if (away >= nearest) continue;
+            nearest = away;
+            clip = i;
         }
-        return segRects.size() - 1;
+        SegmentData sd = segments.get(clip);
+        long into = Math.max(0, Math.min(playheadPositionMs - sd.startMs, sd.effectiveMs));
+        listener.onPlayheadSeeked(clip, partOfFile(sd, into), true);
+    }
+
+    /** What part of its FILE (0 to 1) a clip shows {@code into} ms after its start. */
+    private static float partOfFile(SegmentData sd, long into) {
+        if (sd.sourceDurationMs <= 0) return 0f;
+        return Math.max(0f, Math.min(1f, (sd.inPointMs + PreviewClock.mediaSpan(sd.speed, into)) / (float) sd.sourceDurationMs));
     }
 
     public void startAssetDrag() {
@@ -12733,7 +11457,7 @@ if (sd.clip.hasVolumeKeyframes()) {
         dragGhostPaint.setStyle(Paint.Style.FILL);
         dragGhostPaint.setStrokeWidth(4f * density);
     }
-    
+
     // ── Word Sync V2 — tape word hit-test helpers (public for Activity) ───────
     public float getScrollOffsetPx() { return scrollOffsetPx; }
     public long getTimelineMsForX(float viewX) { return xToTime(viewX + scrollOffsetPx); }
@@ -12838,22 +11562,20 @@ if (sd.clip.hasVolumeKeyframes()) {
         return best;
     }
 
-    // ── Gesture listeners ────────────────────────────────────────────
-    
     private class ScaleListener extends ScaleGestureDetector.SimpleOnScaleGestureListener {
-        private float initialZoom;
-        private float scaleAccumulator = 1f;
-        
+        /** What the fingers ask for; past the ends it goes on counting, so that coming back starts at once where they are. */
+        private float wanted;
+
         @Override
-        public boolean onScaleBegin(ScaleGestureDetector detector) {
+        public boolean onScaleBegin(@NonNull ScaleGestureDetector fingers) {
+            wanted = zoomLevel;
+            isScaling = true;
             // A pinch swallows the terminal UP (isScaling early-returns, then postPinchPan does
             // too), so an armed clip kept its halo and chevron painted through the whole pinch —
             // a lie about gesture state. Cosmetic, but the affordance must never claim to be
             // armed when it is not.
             dislodgeArmed = false;
             dislodgeArmedSegIndex = -1;
-            FLog.d(TAG, "ScaleListener.onScaleBegin: zoom=" + zoomLevel);
-            isScaling = true;  // Set flag to block other touches
             // Cancel any pending reorder long-press — this is a pinch.
             longPressHandler.removeCallbacks(longPressRunnable);
             cancelMasterHeaderLongPress();
@@ -12865,34 +11587,24 @@ if (sd.clip.hasVolumeKeyframes()) {
             // "stick + jump"). Tear the row gesture down cleanly here, the same way we just
             // cancelled the long-presses above.
             resetRowGestureFlags("pinch(onScaleBegin)");
-            initialZoom = zoomLevel;
-            scaleAccumulator = 1f;
             getParent().requestDisallowInterceptTouchEvent(true);
             return true;
         }
-        
+
         @Override
-        public boolean onScale(ScaleGestureDetector detector) {
-            scaleAccumulator *= detector.getScaleFactor();
-            zoomLevel = initialZoom * scaleAccumulator;
-            zoomLevel = Math.max(MIN_ZOOM, Math.min(zoomLevel, MAX_ZOOM));
-            
-            if (VLOG) FLog.d(TAG, "ScaleListener.onScale: scaleFactor=" + detector.getScaleFactor() + " zoomLevel=" + zoomLevel);
-            
+        public boolean onScale(@NonNull ScaleGestureDetector fingers) {
+            wanted *= fingers.getScaleFactor();
+            zoomLevel = Math.max(MIN_ZOOM, Math.min(wanted, MAX_ZOOM));
             updateDpPerSecond();
             computeRects();
-            
-            // Keep playhead centered during zoom
             centerPlayhead();
-            
             invalidate();
             return true;
         }
-        
+
         @Override
-        public void onScaleEnd(ScaleGestureDetector detector) {
-            FLog.d(TAG, "ScaleListener.onScaleEnd");
-            isScaling = false;  // Clear flag to allow other touches
+        public void onScaleEnd(@NonNull ScaleGestureDetector fingers) {
+            isScaling = false;
             // FOLLOW-UP 2 (post-pinch dead zone): the pinch swallowed every event from
             // the gesture detector (the isScaling early-return above it), so its
             // internal state is stale — the surviving finger's MOVEs would be ignored
@@ -12906,51 +11618,34 @@ if (sd.clip.hasVolumeKeyframes()) {
             // Keep the parent-intercept claim — the same finger is still mid-gesture.
         }
     }
-    
+
+    /** One finger along the timeline moves the time under the playhead, and a throw lets it glide. */
     private class GestureListener extends GestureDetector.SimpleOnGestureListener {
         @Override
-        public boolean onDown(MotionEvent e) {
-            if (VLOG) FLog.d(TAG, "GestureListener.onDown");
-            // Cancel any ongoing fling
-            if (!flingScroller.isFinished()) {
-                flingScroller.abortAnimation();
-            }
-            return false; // Let custom onDown handle it
+        public boolean onDown(@NonNull MotionEvent e) {
+            flingScroller.forceFinished(true);
+            return false;   // where it landed is for onDown() above
         }
-        
+
         @Override
-        public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
-            if (VLOG) FLog.d(TAG, "GestureListener.onScroll: distanceX=" + distanceX + " activeDrag=" + activeDrag);
+        public boolean onScroll(MotionEvent from, @NonNull MotionEvent e, float byX, float byY) {
             // A pen that drifts while it is held still holds; the detector itself knows only a finger's slop.
             if (!leftHoldSpot) {
-                if (Math.hypot(e2.getX() - downX, e2.getY() - downY) <= pickSlopPx) return true;
+                if (Math.hypot(e.getX() - downX, e.getY() - downY) <= pickSlopPx) return true;
                 leftHoldSpot = true;
             }
-            // Cancel long press — user is scrolling, not holding
             longPressHandler.removeCallbacks(longPressRunnable);
             cancelMasterHeaderLongPress();
-            // Only handle scroll if not dragging handles
-            if (activeDrag != Drag.NONE) {
-                if (VLOG) FLog.d(TAG, "GestureListener.onScroll: ignoring, activeDrag=" + activeDrag);
-                return false;
-            }
-            if (holdTookGesture) return false;   // STU-8c: a hold owns this touch, as the detector's long-press did
-            
-            // Horizontal drag on timeline = seek playhead (W1-P013: bookmarks catch it)
-            scrubPlayheadBy(distanceX);
-            
+            if (activeDrag != Drag.NONE || holdTookGesture) return false;   // an end is held, or a hold owns this touch (STU-8c)
+            scrubPlayheadBy(byX);
             getParent().requestDisallowInterceptTouchEvent(true);
             return true;
         }
-        
+
         @Override
-        public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
-            FLog.d(TAG, "GestureListener.onFling: velocityX=" + velocityX);
-            // Only fling if not dragging handles or reordering
-            if (activeDrag != Drag.NONE || holdTookGesture) {
-                return false;
-            }
-            startPlayheadFling(velocityX);
+        public boolean onFling(MotionEvent from, @NonNull MotionEvent e, float speedX, float speedY) {
+            if (activeDrag != Drag.NONE || holdTookGesture) return false;
+            startPlayheadFling(speedX);
             return true;
         }
     }
@@ -12985,7 +11680,7 @@ if (sd.clip.hasVolumeKeyframes()) {
 
         postInvalidateOnAnimation();
     }
-    
+
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
@@ -13003,7 +11698,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             excursionAnimator.removeAllUpdateListeners();
             excursionAnimator.cancel();
         }
-        // Shut down thumbnail loader
+        reorder.shut();
         thumbnailExecutor.shutdownNow();
         if (frameTimes != null) { frameTimes.shutdown(); frameTimes = null; }
         if (frameThumbs != null) { frameThumbs.shutdown(); frameThumbs = null; }
@@ -13028,16 +11723,7 @@ if (sd.clip.hasVolumeKeyframes()) {
             try { trimPreviewRetriever.release(); } catch (Exception ignored) {}
             trimPreviewRetriever = null;
         }
-        // Clean up thumbnails
-        for (List<Bitmap> thumbs : thumbnailsCache.values()) {
-            if (thumbs != null) {
-                for (Bitmap bmp : thumbs) {
-                    if (bmp != null && !bmp.isRecycled()) {
-                        bmp.recycle();
-                    }
-                }
-            }
-        }
+        for (List<Bitmap> pictures : thumbnailsCache.values()) FilmPictures.letGo(pictures);
         thumbnailsCache.clear();
     }
 }

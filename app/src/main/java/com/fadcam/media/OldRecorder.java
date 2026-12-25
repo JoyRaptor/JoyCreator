@@ -14,16 +14,19 @@ public final class OldRecorder {
 
     public static final String KEY = "recorder_use_old";
 
-    private static volatile boolean files;
+    private static volatile boolean old;
 
     private OldRecorder() { }
 
     /** The film file is written by the old code: {@link FilmFile}. */
-    static boolean files() { return files; }
+    static boolean files() { return old; }
+
+    /** A take is drawn by the old code: {@link com.fadcam.opengl.FilmPainter}. */
+    public static boolean painter() { return old; }
 
     /** A recorder wakes up. */
     public static void read(@NonNull Context c) {
-        files = on(c);
+        old = on(c);
     }
 
     public static boolean on(@NonNull Context c) {
@@ -32,6 +35,6 @@ public final class OldRecorder {
 
     public static void set(@NonNull Context c, boolean on) {
         SharedPreferencesManager.getInstance(c).sharedPreferences.edit().putBoolean(KEY, on).apply();
-        files = on;
+        old = on;
     }
 }

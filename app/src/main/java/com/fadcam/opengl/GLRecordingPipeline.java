@@ -54,7 +54,7 @@ public class GLRecordingPipeline {
 
     private final Context context;
     private final WatermarkInfoProvider watermarkInfoProvider;
-    private GLWatermarkRenderer glRenderer;
+    private FilmPainter glRenderer;
     private MediaCodec videoEncoder;
     private FilmFile mediaMuxer;
     private final com.fadcam.media.FileLine files = new com.fadcam.media.FileLine();
@@ -85,11 +85,8 @@ public class GLRecordingPipeline {
     private final int sensorOrientation;
 
     // Surface dimensions for aspect ratio calculations
-    private int mSurfaceWidth;
-    private int mSurfaceHeight;
 
     // Target aspect ratio (width/height) for maintaining consistent dimensions
-    private float targetAspectRatio;
 
     // Callback interface for segment rollover
     public interface SegmentCallback {
@@ -148,7 +145,6 @@ public class GLRecordingPipeline {
 
     private int encoderWidth;
     private int encoderHeight;
-    private int deviceOrientation = android.view.Surface.ROTATION_0;
     /** How the phone is held: the film is level by it. Asleep once the pipeline is stopped. */
     private PhoneHold hold;
     private volatile boolean frontVideoMirrorEnabled;
@@ -213,7 +209,7 @@ public class GLRecordingPipeline {
     @Nullable
     private DualCameraConfig dualCameraConfig;
 
-    /** Secondary camera input surface, lazily obtained from GLWatermarkRenderer after PiP init. */
+    /** Secondary camera input surface, lazily obtained from FilmPainter after PiP init. */
     private Surface secondaryCameraInputSurface;
 
     // Location metadata fields
@@ -284,36 +280,13 @@ public class GLRecordingPipeline {
         rendererActions.offer(() -> {
             android.graphics.Bitmap bitmap = null;
             try {
-                // Capture raw camera frame from GL path (without GL watermark),
-                // then let PhotoStorageHelper apply the exact normal FadShot watermark style.
-                glRenderer.setSuppressWatermarkForSnapshot(true);
-                // Render and discard enough frames to flush any previously-watermarked
-                // frames from the encoder pipeline. 6 frames ensures the encoder's
-                // input-to-output latency is fully drained.
-                for (int i = 0; i < 6; i++) {
-                    glRenderer.renderToEncoderAllowStaleFrame();
-                    bitmap = glRenderer.captureEncoderFrameBitmap();
-                    if (!isClearlyBlankFrame(bitmap) && i >= 2) {
-                        break;
-                    }
-                    if (bitmap != null) {
-                        bitmap.recycle();
-                        bitmap = null;
-                    }
-                }
+                bitmap = glRenderer.photo();
                 if (isClearlyBlankFrame(bitmap)) {
-                    if (bitmap != null) {
-                        bitmap.recycle();
-                    }
+                    if (bitmap != null) bitmap.recycle();
                     bitmap = null;
                 }
             } catch (Exception e) {
                 FLog.w(TAG, "capturePhotoFrame failed", e);
-            } finally {
-                try {
-                    glRenderer.setSuppressWatermarkForSnapshot(false);
-                } catch (Exception ignored) {
-                }
             }
             if (callback != null) {
                 callback.onCaptured(bitmap);
@@ -322,7 +295,7 @@ public class GLRecordingPipeline {
         handler.post(renderRunnable);
     }
 
-    private boolean isClearlyBlankFrame(@Nullable android.graphics.Bitmap bitmap) {
+    static boolean isClearlyBlankFrame(@Nullable android.graphics.Bitmap bitmap) {
         if (bitmap == null || bitmap.isRecycled()) {
             return true;
         }
@@ -431,10 +404,7 @@ public class GLRecordingPipeline {
                 .isFrontVideoMirrorEnabled();
         this.videoBitrate = getEffectiveVideoBitrate(context);
         // Initialize surface dimensions with video dimensions as default
-        this.mSurfaceWidth = videoWidth;
-        this.mSurfaceHeight = videoHeight;
         // Calculate target aspect ratio based on the fixed dimensions
-        this.targetAspectRatio = (float) videoWidth / videoHeight;
         initAudioSettings();
     }
 
@@ -465,10 +435,7 @@ public class GLRecordingPipeline {
                 .isFrontVideoMirrorEnabled();
         this.videoBitrate = getEffectiveVideoBitrate(context);
         // Initialize surface dimensions with video dimensions as default
-        this.mSurfaceWidth = videoWidth;
-        this.mSurfaceHeight = videoHeight;
         // Calculate target aspect ratio based on the fixed dimensions
-        this.targetAspectRatio = (float) videoWidth / videoHeight;
         initAudioSettings();
     }
 
@@ -603,13 +570,15 @@ public class GLRecordingPipeline {
             }
 
             if (glRenderer == null) {
-                // FLog.d(TAG, "Creating GLWatermarkRenderer with dimensions " + videoWidth + "x" + videoHeight);
-                glRenderer = new GLWatermarkRenderer(context, encoderInputSurface, orientation, sensorOrientation,
+                // FLog.d(TAG, "Creating FilmPainter with dimensions " + videoWidth + "x" + videoHeight);
+                glRenderer = FilmPainter.make(context, encoderInputSurface, orientation, sensorOrientation,
                         videoWidth, videoHeight, false);
                 if (hold == null) hold = new PhoneHold(context);
                 glRenderer.setHold(hold);
-                glRenderer.setUserOrientationSetting(orientation);
-                glRenderer.setRecordingPipeline(this); // Set reference for timestamp synchronization
+                glRenderer.setStamps(ns -> {
+                    long us = getSynchronizedVideoTimestamp(ns);
+                    return us < 0 ? -1 : us * 1000L;
+                });
                 glRenderer.setFrontVideoMirrorEnabled(frontVideoMirrorEnabled);
                 if (gadgets == null) gadgets = new com.fadcam.gadgets.CaptureGadgets(context);
                 glRenderer.setGadgetSource(gadgets);
@@ -628,7 +597,7 @@ public class GLRecordingPipeline {
                 }
                 final java.util.concurrent.CountDownLatch initLatch = new java.util.concurrent.CountDownLatch(1);
                 final Throwable[] initError = new Throwable[1];
-                final GLWatermarkRenderer glRenderer = this.glRenderer;   // the engine this start asked for
+                final FilmPainter glRenderer = this.glRenderer;   // the engine this start asked for
                 // Whoever gets here first decides: ready in time, or given up on (then the engine cleans up after itself).
                 final java.util.concurrent.atomic.AtomicBoolean decided = new java.util.concurrent.atomic.AtomicBoolean();
                 handler.post(() -> {
@@ -651,32 +620,6 @@ public class GLRecordingPipeline {
                         if (previewSurface != null && previewSurface.isValid()) {
                             // FLog.d(TAG, "Setting preview surface during prepareSurfaces (GL thread)");
                             glRenderer.setPreviewSurface(previewSurface);
-                        } else {
-                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                                try {
-                                    android.util.DisplayMetrics metrics = context.getResources().getDisplayMetrics();
-                                    int w = Math.min(metrics.widthPixels, 320);
-                                    int h = Math.min(metrics.heightPixels, 240);
-                                    android.media.ImageReader ir = android.media.ImageReader.newInstance(
-                                            w, h, android.graphics.PixelFormat.RGBA_8888, 1);
-                                    Surface dummy = ir.getSurface();
-                                    try {
-                                        glRenderer.initializePreviewSurfaceOnly(dummy);
-                                    } finally {
-                                        try {
-                                            if (dummy != null)
-                                                dummy.release();
-                                        } catch (Exception ignore) {
-                                        }
-                                        try {
-                                            ir.close();
-                                        } catch (Exception ignore) {
-                                        }
-                                    }
-                                } catch (Exception warmEx) {
-                                    FLog.w(TAG, "Preview warm-up failed; continuing without", warmEx);
-                                }
-                            }
                         }
                     } catch (Throwable t) {
                         FLog.e(TAG, "[GL_INIT] Exception during EGL initialization on GL thread", t);
@@ -717,7 +660,7 @@ public class GLRecordingPipeline {
                     throw new RuntimeException("Camera input surface invalid");
                 }
                 // Set up the frame listener to trigger rendering when new frames arrive
-                glRenderer.setOnFrameAvailableListener(new GLWatermarkRenderer.OnFrameAvailableListener() {
+                glRenderer.setOnFrameAvailableListener(new FilmPainter.OnFrameAvailableListener() {
                     @Override
                     public void onFrameAvailable() {
                         if ((isRecording || previewOnlyRendering) && handler != null
@@ -735,7 +678,7 @@ public class GLRecordingPipeline {
                     FLog.w(TAG, "Failed to apply initial watermark", e);
                 }
 
-                // FLog.d(TAG, "GLWatermarkRenderer setup complete");
+                // FLog.d(TAG, "FilmPainter setup complete");
             }
         } catch (Exception e) {
             FLog.e(TAG, "Error preparing surfaces", e);
@@ -2198,7 +2141,7 @@ public class GLRecordingPipeline {
 
     /** Tells the drawing thread to let go of the context and end. It is given a moment here, the rest in {@link #renderThreadGone}. */
     private void endRenderThread() {
-        final GLWatermarkRenderer r = glRenderer;
+        final FilmPainter r = glRenderer;
         if (r != null) {
             new Handler(renderThread.getLooper()).post(() -> {
                 try {
@@ -2308,7 +2251,7 @@ public class GLRecordingPipeline {
         if (handler != null) {
             handler.post(() -> {
                 try {
-                    glRenderer.updateWatermarkTextOnGlThread(text != null ? text : "");
+                    glRenderer.setWatermarkText(text != null ? text : "");
                 } catch (Exception e) {
                     FLog.w(TAG, "updateWatermark: GL thread update failed", e);
                 }
@@ -2484,19 +2427,6 @@ public class GLRecordingPipeline {
     }
 
     /**
-     * Updates the device orientation for the renderer to adjust the preview.
-     * 
-     * @param deviceOrientation The current orientation of the device (e.g.,
-     *                          Surface.ROTATION_0).
-     */
-    public void setDeviceOrientation(int deviceOrientation) {
-        this.deviceOrientation = deviceOrientation;
-        if (glRenderer != null) {
-            glRenderer.setDeviceOrientation(deviceOrientation);
-        }
-    }
-
-    /**
      * Sets the exposure compensation for the GL shader.
      * This applies exposure changes in the OpenGL pipeline, affecting both preview
      * and recording.
@@ -2659,74 +2589,12 @@ public class GLRecordingPipeline {
         watermarkUpdateHandler.removeCallbacks(updateWatermarkRunnable);
     }
 
-    /**
-     * Updates the surface dimensions and informs the renderer.
-     * This should be called whenever the preview surface size changes.
-     *
-     * @param width  The width of the surface
-     * @param height The height of the surface
-     */
-    public void updateSurfaceDimensions(int width, int height) {
-        if (width > 0 && height > 0 && (mSurfaceWidth != width || mSurfaceHeight != height)) {
-            FLog.d(TAG, "Surface dimensions changed: " + width + "x" + height);
-            mSurfaceWidth = width;
-            mSurfaceHeight = height;
-
-            if (glRenderer != null) {
-                glRenderer.setSurfaceDimensions(width, height);
-            }
-        }
-    }
-
     public String getOrientation() {
         return orientation;
     }
 
     public int getSensorOrientation() {
         return sensorOrientation;
-    }
-
-    /**
-     * Forces a consistent aspect ratio and dimensions by setting the
-     * camera's default buffer size to match our target dimensions.
-     */
-    private void forceFixedDimensions() {
-        if (glRenderer != null) {
-            // Update the camera screen nail size to match our fixed dimensions
-            glRenderer.setSurfaceDimensions(videoWidth, videoHeight);
-
-            // Debug aspect ratio information
-            float recordingAspectRatio = (float) videoWidth / videoHeight;
-            FLog.d("DEBUG_ASPECT", "Recording dimensions: " + videoWidth + "x" + videoHeight);
-            FLog.d("DEBUG_ASPECT", "Recording aspect ratio: " + recordingAspectRatio);
-            FLog.d("DEBUG_ASPECT", "Forcing fixed dimensions: " + videoWidth + "x" + videoHeight +
-                    " with aspect ratio " + targetAspectRatio);
-
-            // Compare with the target aspect ratio
-            if (Math.abs(recordingAspectRatio - targetAspectRatio) > 0.01f) {
-                FLog.w("DEBUG_ASPECT", "Recording aspect ratio doesn't match target aspect ratio!");
-            }
-        }
-    }
-
-    /**
-     * Debug method to compare preview and recording dimensions and aspect ratios.
-     */
-    private void debugPreviewVsRecording() {
-        FLog.d("DEBUG_COMPARISON", "Preview surface: " + mSurfaceWidth + "x" + mSurfaceHeight);
-        FLog.d("DEBUG_COMPARISON", "Recording surface: " + videoWidth + "x" + videoHeight);
-
-        float previewAspectRatio = (float) mSurfaceWidth / mSurfaceHeight;
-        float recordingAspectRatio = (float) videoWidth / videoHeight;
-
-        FLog.d("DEBUG_COMPARISON", "Preview aspect ratio: " + previewAspectRatio);
-        FLog.d("DEBUG_COMPARISON", "Recording aspect ratio: " + recordingAspectRatio);
-
-        if (Math.abs(previewAspectRatio - recordingAspectRatio) > 0.01f) {
-            FLog.w("DEBUG_COMPARISON", "Preview and recording aspect ratios don't match!");
-        } else {
-            FLog.d("DEBUG_COMPARISON", "Preview and recording aspect ratios match.");
-        }
     }
 
     /**
@@ -3134,9 +3002,6 @@ public class GLRecordingPipeline {
             rendererActions.offer(() -> {
                 try {
                     glRenderer.setPreviewSurface(s);
-                    if (mSurfaceWidth > 0 && mSurfaceHeight > 0) {
-                        glRenderer.setSurfaceDimensions(mSurfaceWidth, mSurfaceHeight);
-                    }
                     FLog.d(TAG, "Preview surface updated successfully");
                 } catch (Exception e) {
                     FLog.e(TAG, "Failed to update preview surface", e);
@@ -3146,7 +3011,7 @@ public class GLRecordingPipeline {
     }
 
     private void blackFrame() {
-        GLWatermarkRenderer r = glRenderer;
+        FilmPainter r = glRenderer;
         Surface into = encoderInputSurface;
         if (!isRecording || released || r == null || into == null || !into.isValid()) return;
         try {

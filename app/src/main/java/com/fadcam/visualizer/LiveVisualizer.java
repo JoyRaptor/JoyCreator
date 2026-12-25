@@ -6,7 +6,7 @@ import android.graphics.Bitmap;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.opengl.GLWatermarkRenderer;
+import com.fadcam.opengl.FilmPainter;
 import com.fadcam.ui.faditor.model.VizLayer;
 import com.fadcam.ui.faditor.model.WaveformData;
 import com.fadcam.ui.faditor.model.WaveformStyle;
@@ -23,11 +23,11 @@ import java.util.List;
  * renderer live PCM during recording instead of building a parallel renderer.
  *
  * <p>Owns a {@link LiveAmplitudeSampler} (fed the recording's PCM via {@link #onPcm}) and a single
- * {@link WaveformStyleRenderer}. Implements {@link GLWatermarkRenderer.OverlayFrameSource} so the
+ * {@link WaveformStyleRenderer}. Implements {@link FilmPainter.OverlayFrameSource} so the
  * live GL compositor can pull one visualizer frame per rendered frame with no per-frame bitmap
  * allocation (the renderer's {@code renderReusable} reuses its own bitmap).</p>
  */
-public final class LiveVisualizer implements GLWatermarkRenderer.OverlayFrameSource {
+public final class LiveVisualizer implements FilmPainter.OverlayFrameSource {
 
     private final LiveAmplitudeSampler sampler;
     private final WaveformStyleRenderer renderer = new WaveformStyleRenderer();
@@ -40,7 +40,7 @@ public final class LiveVisualizer implements GLWatermarkRenderer.OverlayFrameSou
      * Live-path software-render downscale factor. The visualizer strip is full output width × 18%
      * height, so the Canvas fill (WaveformStyleRenderer.renderReusable + glow BlurMaskFilter at full
      * width) dominates the compositing budget: measured 6.07ms/frame on a Note 9 at 1080p+ with the
-     * Fire Mirror style (budget ~4ms, see GLWatermarkRenderer's hot-draw self-check). We render the
+     * Fire Mirror style (budget ~4ms, see FilmPainter's hot-draw self-check). We render the
      * strip bitmap at 1/2 in each axis and let the GL quad stretch it to the full strip rect — a 2x
      * upscale of a soft glowing visualizer is visually free. Fill cost scales with pixel count, so
      * 1/2 × 1/2 quarters it (~6.07ms → ~1.5ms). Density is scaled by the same factor so stroke and
@@ -59,7 +59,7 @@ public final class LiveVisualizer implements GLWatermarkRenderer.OverlayFrameSou
         sampler.onPcm(pcm, size);
     }
 
-    // GLWatermarkRenderer.OverlayFrameSource — called on the GL/compositing thread.
+    // FilmPainter.OverlayFrameSource — called on the GL/compositing thread.
     @Override
     @Nullable
     public Bitmap renderFrame(int w, int h, float density) {
@@ -67,7 +67,7 @@ public final class LiveVisualizer implements GLWatermarkRenderer.OverlayFrameSou
         WaveformData data = sampler.snapshot();
         long atMs = sampler.snapshotAtMs();
         // Render at 1/LIVE_RENDER_SCALE per axis; the GL quad stretches the smaller bitmap to the
-        // full strip rect (fixed NDC rect + normalized [0,1] texcoords in GLWatermarkRenderer are
+        // full strip rect (fixed NDC rect + normalized [0,1] texcoords in FilmPainter are
         // dimension-agnostic). Density is scaled to match so stroke/glow keep apparent size after
         // the upscale. See LIVE_RENDER_SCALE for the measured cost this addresses.
         int rw = Math.max(1, w / LIVE_RENDER_SCALE);

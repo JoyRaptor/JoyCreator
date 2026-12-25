@@ -5,7 +5,7 @@ import com.fadcam.dualcam.DualCameraConfig.PipSize;
 
 /**
  * Two cameras at once: where the small camera's picture lies on the screen, and where a finger puts it. The same sums as
- * the recorder's own drawing (GLWatermarkRenderer.computePipGeometry), so the box is where the film has it. Plain Java.
+ * the recorder's own drawing (TakePainter), so the box is where the film has it. Plain Java.
  */
 public final class BothRule {
     private BothRule() {}

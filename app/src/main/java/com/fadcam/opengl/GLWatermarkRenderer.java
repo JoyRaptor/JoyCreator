@@ -33,7 +33,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
-public class GLWatermarkRenderer {
+public class GLWatermarkRenderer implements FilmPainter {
     private static final String TAG = "GLWatermarkRenderer";
     private static final int WATERMARK_BITMAP_WIDTH = 2400;
     private static final int WATERMARK_BITMAP_HEIGHT = 160;
@@ -69,12 +69,6 @@ public class GLWatermarkRenderer {
     // via the EXISTING WaveformStyleRenderer; we upload it as a GL_TEXTURE_2D and draw it over a
     // bottom-strip quad, reusing watermarkProgram. No per-frame bitmap flip (the texcoord buffer
     // inverts T instead — see setupWatermarkTexture()).
-    /** Source of the live visualizer bitmap, implemented in the visualizer package. */
-    public interface OverlayFrameSource {
-        /** @return a bitmap of exactly {@code w×h}, or {@code null} to skip this frame. */
-        @androidx.annotation.Nullable
-        Bitmap renderFrame(int w, int h, float density);
-    }
     /** Bottom-strip height as a fraction of the frame height (v1 hardcode). TODO(prefs). */
     private static final float VISUALIZER_STRIP_FRACTION = 0.18f;
     private volatile boolean visualizerEnabled = false;
@@ -156,7 +150,7 @@ public class GLWatermarkRenderer {
     /** False while the second camera is saved to its own file: the preview shows it, the recording does not. */
     private volatile boolean pipInRecording = true;
 
-    void setPipInRecording(boolean in) {
+    public void setPipInRecording(boolean in) {
         pipInRecording = in;
     }
     /** Whether cameras are swapped — when true, textures are drawn in reverse roles. */
@@ -261,30 +255,11 @@ public class GLWatermarkRenderer {
     private int encoderWidth;
     private int encoderHeight;
 
-    public interface OnFrameAvailableListener {
-        void onFrameAvailable();
-    }
-
     private OnFrameAvailableListener externalFrameListener;
     private android.os.Handler glThreadHandler; // Handler for GL thread callbacks
 
     // Add this field to track the FullFrameRect instance
     private com.fadcam.opengl.grafika.FullFrameRect mFullFrameBlit = null;
-
-    // Add a field for user orientation setting
-    private String userOrientationSetting = "portrait";
-
-    // Add a setter for user orientation
-    public void setUserOrientationSetting(String orientation) {
-        this.userOrientationSetting = orientation;
-    }
-
-    /**
-     * Sets the recording pipeline reference for timestamp synchronization.
-     */
-    public void setRecordingPipeline(GLRecordingPipeline pipeline) {
-        this.recordingPipeline = pipeline;
-    }
 
     private float[] computeWatermarkRectVertices(float ndcWidth, float ndcHeight) {
         // For screen recording (FadRec), position watermark with padding below the statusbar.
@@ -320,9 +295,7 @@ public class GLWatermarkRenderer {
 
     private boolean released = false;
 
-    // Reference to recording pipeline for timestamp synchronization
-    private GLRecordingPipeline recordingPipeline;
-    /** Without a pipeline: the time a picture gets in the encoder, from the one it came with; below 0 = it is not encoded. */
+    /** The time a picture gets in the encoder, from the one it came with; below 0 = it is not encoded. */
     @androidx.annotation.Nullable private volatile java.util.function.LongUnaryOperator stamps;
 
     public void setStamps(@androidx.annotation.Nullable java.util.function.LongUnaryOperator s) { stamps = s; }
@@ -662,17 +635,7 @@ public class GLWatermarkRenderer {
                 long presentationTimeNanos;
 
                 // Get synchronized timestamp from recording pipeline if available
-                if (recordingPipeline != null) {
-                    // Convert synchronized timestamp (microseconds) to nanoseconds
-                    long ptsUs = recordingPipeline.getSynchronizedVideoTimestamp(cameraTimestamp);
-                    
-                    // If -1, skip this frame (frame rate limiting)
-                    if (ptsUs < 0) {
-                        return; // Skip this frame
-                    }
-                    
-                    presentationTimeNanos = ptsUs * 1000L;
-                } else if (stamps != null) {
+                if (stamps != null) {
                     presentationTimeNanos = stamps.applyAsLong(cameraTimestamp);
                     if (presentationTimeNanos < 0) return;      // no part of the film
                 } else {
@@ -1167,7 +1130,7 @@ public class GLWatermarkRenderer {
     }
 
     public void setWatermarkText(String text) {
-        applyWatermarkAndOverlayPayload(text);
+        updateWatermarkTextOnGlThread(text);
     }
 
     // method(updateWatermarkTextOnGlThread)-----------
@@ -2649,6 +2612,27 @@ public class GLWatermarkRenderer {
     private int previewReadPixelsH = -1;
 
     @Nullable
+    @Override
+    public Bitmap photo() {
+        Bitmap bitmap = null;
+        setSuppressWatermarkForSnapshot(true);
+        try {
+            for (int i = 0; i < 6; i++) {
+                renderToEncoderAllowStaleFrame();
+                bitmap = captureEncoderFrameBitmap();
+                if (!GLRecordingPipeline.isClearlyBlankFrame(bitmap) && i >= 2) break;
+                if (bitmap != null) {
+                    bitmap.recycle();
+                    bitmap = null;
+                }
+            }
+        } finally {
+            setSuppressWatermarkForSnapshot(false);
+        }
+        return bitmap;
+    }
+
+    @Nullable
     public Bitmap captureEncoderFrameBitmap() {
         synchronized (renderLock) {
             if (!initialized || eglDisplay == EGL14.EGL_NO_DISPLAY || eglSurface == EGL14.EGL_NO_SURFACE) {
@@ -2991,7 +2975,7 @@ public class GLWatermarkRenderer {
     private volatile PhoneHold hold;
     private final TurnedSheet turnedSheet = new TurnedSheet();
 
-    void setHold(@androidx.annotation.Nullable PhoneHold hold) {
+    public void setHold(@androidx.annotation.Nullable PhoneHold hold) {
         this.hold = hold;
     }
 
@@ -3026,7 +3010,7 @@ public class GLWatermarkRenderer {
     /** A page shows all the camera sees, the film in the middle of it. Only a picture before a take is asked for this way. */
     private volatile boolean showAll;
 
-    void setShowAll(boolean all) {
+    public void setShowAll(boolean all) {
         showAll = all;
     }
 
@@ -3126,10 +3110,10 @@ public class GLWatermarkRenderer {
                             encoderHeight > 0 ? encoderHeight : videoHeight);
                     GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
-                    if (recordingPipeline != null) {
-                        long atUs = recordingPipeline.getSynchronizedVideoTimestamp(System.nanoTime());
-                        if (atUs < 0) return;
-                        EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, atUs * 1000L);
+                    if (stamps != null) {
+                        long at = stamps.applyAsLong(System.nanoTime());
+                        if (at < 0) return;
+                        EGLExt.eglPresentationTimeANDROID(eglDisplay, eglSurface, at);
                     }
                     EGL14.eglSwapBuffers(eglDisplay, eglSurface);
                     return;
@@ -3152,7 +3136,7 @@ public class GLWatermarkRenderer {
      * The drawing thread's last act: it lets go of the context, so whoever destroys it next is the only one doing so.
      * A thread that ended with the context still its own freed it a second time and took the app with it.
      */
-    void letGoOfThread() {
+    public void letGoOfThread() {
         synchronized (renderLock) {
             if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
                 EGL14.eglMakeCurrent(eglDisplay, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);

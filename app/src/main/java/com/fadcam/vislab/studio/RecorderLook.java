@@ -8,7 +8,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.fadcam.opengl.GLWatermarkRenderer;
+import com.fadcam.opengl.FilmPainter;
 import com.fadcam.vislab.VisLab;
 import com.fadcam.vislab.audio.Features;
 import com.fadcam.vislab.audio.LiveAnalyzer;
@@ -34,7 +34,7 @@ import java.nio.ShortBuffer;
  * <p>Nobody tells a frame source that the recording ended, so it lets go of its GL thread by itself
  * once no frame has been asked for a few seconds.</p>
  */
-public final class RecorderLook implements GLWatermarkRenderer.OverlayFrameSource {
+public final class RecorderLook implements FilmPainter.OverlayFrameSource {
 
     private static final String TAG = "RecorderLook";
     /** Pref value prefix that picks a VisLab look instead of a classic style. */

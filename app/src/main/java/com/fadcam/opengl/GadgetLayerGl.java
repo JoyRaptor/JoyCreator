@@ -14,7 +14,7 @@ import java.nio.FloatBuffer;
 
 /**
  * The capture gadgets' layer (P090): one more textured quad in the watermark pass, a band near
- * the top of the frame. {@link GLWatermarkRenderer} draws it in the encoder pass and the preview
+ * the top of the frame. {@link FilmPainter} draws it in the encoder pass and the preview
  * pass alike, so the gadgets are burned into the recording exactly as they are seen.
  *
  * <p>Kept out of the renderer's own (very long) file; it borrows the renderer's watermark shader.
@@ -29,14 +29,14 @@ final class GadgetLayerGl {
     /** Band height, as a fraction of the frame height. */
     static final float HEIGHT = 0.15f;
 
-    @Nullable private volatile GLWatermarkRenderer.OverlayFrameSource source;
+    @Nullable private volatile FilmPainter.OverlayFrameSource source;
     private int textureId;
     private int texW = -1, texH = -1;
     @Nullable private Bitmap uploaded;
     private int uploadedGen;
     private FloatBuffer rect, uv;
 
-    void setSource(@Nullable GLWatermarkRenderer.OverlayFrameSource s) {
+    void setSource(@Nullable FilmPainter.OverlayFrameSource s) {
         source = s;
     }
 
@@ -63,7 +63,7 @@ final class GadgetLayerGl {
 
     /** GL thread, after the frame and the watermark; current viewport = the frame. */
     void draw(int program, int positionHandle, int texCoordHandle, int samplerHandle) {
-        GLWatermarkRenderer.OverlayFrameSource s = source;
+        FilmPainter.OverlayFrameSource s = source;
         if (s == null || textureId == 0 || program == 0) return;
         try {
             int[] vp = new int[4];

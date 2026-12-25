@@ -4411,12 +4411,6 @@ public class RecordingService extends Service {
             } else if (isFullscreenTransition) {
                 FLog.d(TAG, "Surface null due to fullscreen transition - skipping dummy surface creation");
             }
-            int width = intent.getIntExtra("SURFACE_WIDTH", -1);
-            int height = intent.getIntExtra("SURFACE_HEIGHT", -1);
-            // Update the GL pipeline with the new dimensions if available
-            if (glRecordingPipeline != null && validNewSurface && width > 0 && height > 0) {
-                glRecordingPipeline.updateSurfaceDimensions(width, height);
-            }
         }
     }
 

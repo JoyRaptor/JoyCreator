@@ -87,7 +87,7 @@ final class ScreenLookView extends View {
         invalidate();
     }
 
-    /** The sound's own picture along the film's foot, as high as the recorder draws it (GLWatermarkRenderer). */
+    /** The sound's own picture along the film's foot, as high as the recorder draws it (TakePainter). */
     void wave(@Nullable Bitmap b) {
         if (wave == b) return;
         wave = b;
@@ -195,7 +195,7 @@ final class ScreenLookView extends View {
         }
     }
 
-    /** As the recorder writes it (GLWatermarkRenderer.updateWatermarkTexture), in the film's own pixels. */
+    /** As the recorder writes it (StampDrawing), in the film's own pixels. */
     private void stamp(Canvas c) {
         if (stamp.isEmpty()) return;
         float size = Math.max(16f, Math.min(48f, filmW * 0.020f)), pad = Math.max(14f, filmW * 0.012f);

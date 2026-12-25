@@ -188,6 +188,8 @@ public class AvatarCallsTest extends ImpatientChecks {
     }
 
     private void passOverFile() throws Exception {
+        ui(() -> ((cc.joycreator.avatar.ui.RoomEdit) get(a, "edit")).apply("TEST no take", d -> d.json.remove("take")));      // (the voice step 2 left on it was loud too)
+        check(in().recorder.take() == null && !doc().has("take"), "4: nothing recorded yet");
         Uri u = file("pass", 30);
         ui(() -> call(a, "startVoice", u));
         check(until(60_000, this::fileTalks), "4: the voice file talks");
@@ -198,6 +200,7 @@ public class AvatarCallsTest extends ImpatientChecks {
         double l = loudest();
         check(l > 0.3, "4: the pass keeps the file's sound as the take's voice (loudest " + l + "; 0 is silence)");
         ui(() -> call(a, "stopVoice"));
+        ui(() -> call(get(a, "edit"), "undo"));
         ui(() -> call(get(a, "edit"), "undo"));
     }
 

@@ -102,3 +102,23 @@ Text at 2.0 and the largest display size together: 320 x 569 dp. Every room's ma
 - **Words that broke or ran together:** Avatar's first cards, tabs, menu and name; Story Board's title; Settings' row names.
 - **How:** `WordFit` (`bigWhileKeeping`, `wholeWords`, `capAt`), `LobbyTight`. With the usual text nothing changes.
 - **Found on the way:** opening a project closed the app when the phone refused the effects engine (`EffectsEngineRefusedTest`).
+
+## Another language (12-25)
+
+Every room, Studio's tools and drawers and JoyBrush in Android's two made-up languages: longer words, and right to left
+(`lang_long_*`, `lang_rtl_*`; they need a build with `isPseudoLocalesEnabled`, which is never landed).
+
+- **The language picked in the app** reached only the lobby's own screens; Studio and the rest stayed in the phone's. Now
+  it is the whole app's (`AppLanguage`), on Android 10 and 13. Proof: `lang_picked.sh`, failed before on both.
+- **Right to left:** a title in Studio stood in the wrong place beside its own box, sliders filled the opposite way to
+  their knob and the slow drag ran backwards, the chosen tab was half out of sight, names ran into their numbers. The
+  picture, the play row, the timeline and Studio's sliders are left to right in every language. Proof:
+  `rtl_picture.py`, failed before.
+- **Number boxes** take 0,5 as they take 0.5: a German phone offers only the comma, and a fade of 0,5 s became 0
+  (`TypedNumberTest`). **Times of day** follow the phone's 12 or 24 hour clock (`check_clock_times.py`).
+- **Longer words:** nothing cut that a person needs.
+- **Not done:** most of JoyBrush's words, and some of Studio's, are not in the word files, so they stay English in every
+  language.
+- **The rooms drawn by the graphics chip stop on the emulator** (TitleScreen, MusicScape; once JoyBrush): each time the
+  app stood waiting for the emulator's pretend chip (`freezes.txt`). A look's little picture takes that chip 54 s and the
+  Note 9 about 1 s, so this is the emulator, not a freeze a person meets.

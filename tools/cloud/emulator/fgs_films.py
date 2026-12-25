@@ -263,7 +263,14 @@ def media_playback():
         f.tap(W // 2, H // 2, None, 1)                       # a tap brings the player's buttons
         j.shot("mediaPlayback_player")
         if f.press("Joybot", "They ask Joybot for what a video can do.", 4, exact=False):
-            f.press("screen off", "They choose: keep playing with the screen off.", 4, exact=False)
+            f.say("They look along his row for: Play with screen off.")
+            for _ in range(8):                               # his row of buttons is longer than the screen
+                n = j.find("Play with screen off")
+                if n and 40 < n.cx < W - 40:
+                    break
+                j.swipe(950, 2010, 330, 2010, 500)
+                time.sleep(1.5)
+            f.press("Play with screen off", "They choose: keep playing with the screen off.", 4, exact=False)
             j.shot("mediaPlayback_chosen")
             j.back()
         n = j.find("Play", None, True)
@@ -316,7 +323,7 @@ def data_sync():
         time.sleep(1.5)
         f.notification("dataSync", "The notification shows how far it is.")
         f.say("When the film is finished, the service ends by itself.")
-    gone("dataSync", 240)                                    # not filmed: Android's recorder stops at three minutes
+    gone("dataSync", 420)                                    # not filmed: Android's recorder stops at three minutes
     with Film("dataSync-remote", "The film is ready, and the service has ended.") as f:
         j.sh("cmd statusbar expand-notifications")
         time.sleep(4)

@@ -288,6 +288,7 @@ def update():
     if not j.check(ok, "the older version installs fresh: " + said):
         return
     was = version()
+    j.sh("pm grant %s android.permission.READ_MEDIA_VIDEO" % j.PKG)     # a real Share lends the file; this script's cannot
     first_run()
     # work in the older version: a Studio project and a drawing
     lobby()

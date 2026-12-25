@@ -2467,6 +2467,7 @@ open class JoyBrushActivity : Activity() {
             // EVD-a / EVD-b / EVD-e / EVD-d: pictures in, and a new drawing at a chosen size or a photo's.
             box.addView(menuRow("Bring in pictures…", "Pictures from your phone onto this drawing, each on a layer of its own; pick several at once") { askForPictures() })
             box.addView(menuRow("Paste a picture", "A picture you copied in another app, onto a new layer") { pastePictureFromClipboard() })
+            box.addView(menuRow("Crop or resize the page…", "Drag the page's edges, or type its size; what is cut stays with the drawing, hidden") { cropPage() })
             // EVD-q: a plain New is the screen's size at once; the sizes are one row away.
             box.addView(menuRow("New drawing", "Start a new drawing the size of this screen; this one is kept as it is") {
                 popovers.close(); startActivity(cc.joycreator.joybrush.android.picture.NewDrawingActivity.intent(this))
@@ -4740,9 +4741,23 @@ open class JoyBrushActivity : Activity() {
         return true
     }
 
+    /** DAY-4: the page a little smaller than the screen with its edges to drag. Nothing is cut away: pulled out again, it is there. */
+    private fun cropPage() {
+        popovers.close()
+        if (refuseWhileLocked()) return
+        val boards = boardController ?: return
+        boards.cropPage(canvas.pageBoardId) { free ->
+            val p = canvas.pageRect; val mx = p.w * 0.18f; val my = p.h * 0.18f
+            canvas.view.fit(p.x - mx, p.y - my, p.x + p.w + mx, p.y + p.h + my, canvas.width, canvas.height)
+            canvas.requestRender(); canvas.onViewMoved?.invoke()
+            if (!free) selectUi.say("The page is locked. Tap its lock to crop it.")
+            else selectUi.say("Drag an edge to crop, or tap the numbers. What is cut stays, hidden.", "Done") { boards.select(null); showWholePage() }
+        }
+    }
+
     private fun fitPage(w: Int, h: Int) {
         val v = canvas.view
-        v.fit(0f, 0f, canvas.pageWidth.toFloat(), canvas.pageHeight.toFloat(), w, h)
+        canvas.pageRect.let { p -> v.fit(p.x.toFloat(), p.y.toFloat(), (p.x + p.w).toFloat(), (p.y + p.h).toFloat(), w, h) }
         fittedView = cc.joycreator.joybrush.android.picture.PageFit.Held(v.zoom, v.panX, v.panY)
         canvas.requestRender()
         canvas.onViewMoved?.invoke()
@@ -5486,7 +5501,7 @@ open class JoyBrushActivity : Activity() {
     private fun pictureArea(): cc.joycreator.joybrush.core.doc.RectPx {
         val w = canvas.width.toFloat(); val h = canvas.height.toFloat()
         return cc.joycreator.joybrush.android.picture.PicturePlacement.visibleArea(
-            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, canvas.pageWidth, canvas.pageHeight)
+            listOf(0f to 0f, w to 0f, w to h, 0f to h).map { (x, y) -> canvas.view.screenToDoc(x, y) }, canvas.pageRect)
     }
 
     /** SelectPaintBench (EVD-m/n/o): [bitmaps] brought in as a picker's photos are, without the picker (main thread). */

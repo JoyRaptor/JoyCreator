@@ -304,7 +304,7 @@ Read from the phone with nothing changed (`1454-filec-list4`). Every file and na
 | JoyCreatorPlayTest, Movies/sync | 108 MB | Left on purpose: test films by their names |
 | Test clips in Download | 52 MB | Stay: Download is the owner's |
 
-- [x] Listed. - [ ] The queued passes run (running since the Note 9 was unlocked, 12-24 09:34). - [x] The rest is left on purpose (orchestrator, 12-24): the phone is not short of room.
+- [x] Listed. - [x] The queued passes ran (12-24, 23:36): all 494 names are in the app's Trash, 955 projects are now 465, and all 429 watched projects are still there. The passes moved more projects than names because some names were used several times. Passes f, g and h say FAIL only because nothing was left to move. - [x] The rest is left on purpose (orchestrator, 12-24): the phone is not short of room.
 
 ## After the restart, 2026-12-24 11:11 (front door + files)
 - **Done and landed on joy-creator:** FIRST10-a, FILE-b, HYG3-a, HYG5-b, DR2-d; disk-care stores long logs compressed (live in `C:\Temp\phone-queue\disk-care.ps1`, today's old one beside it as `disk-care.before-20261224.ps1`).
@@ -328,5 +328,26 @@ Seven cases walked on the cloud emulator (Android 10) with the old app (51655073
 
 - [x] Also fixed: a file named only with signs keeps its kind ("Untitled.mp4", was "mp4"); Restore blames the folder only for the folder's own things.
 - [x] Older walks on the new app: `trash_gone`, `share_in_files`, `sharein_too_much`, `folder_trash` (51666635746), and the rename and Undo parts of `lib_keep_rename`.
-- [ ] LIB-HUNT-a: `lib_keep_rename` is 9 of 10 (51679714654). The walk slides Joybot's buttons over the player eight times and never reaches "Save this frame"; the row is still at "Rename". Either the walk's swipes or a row that jumps back to its start (`ChatPane.showChips` scrolls to 0 each time it is filled). Not settled. So saving a frame from there was not seen on this app.
+- [x] LIB-HUNT-a: the walk was at fault, it slid too few times. `lib_keep_rename` is 11 of 11 (51690010282) and saves the frame under the right name. No app change.
+- Not seen on a real phone.
+
+## 12-24 LIB-KILL: the app closed in the middle (front door + files)
+150 saved looks use one picture; the app is killed the moment the picture's name or place changes. Old app: 51691576189, 51698435101.
+
+| Case | The old app | Now | Walk, new app |
+|---|---|---|---|
+| Rename | 150 of 150 looks still ask for the old name at the next start | all 150 find it | `libkill_rename` 8/8 (51707744192) |
+| Move | the same | all 150 find it | `libkill_move` 8/8 (51698431386) |
+| Share of 30 files | the next start says nothing | "6 of 30" is said once, no half file, sharing again gives all 30 once | `libkill_share` 8/8 (51698431386) |
+
+- How: the rename is written down before it starts (`HalfRename`, in the folder) and finished at the next start; a share writes down where it puts files (`HalfDone`), and only its own older half copies are cleared.
+- Seen once and not explained: a first run (51694852438) counted 31 files instead of 30 after a second share. It did not come back; the walk prints the names if it does.
+
+## 12-24 LIB-SMALL: tiny screen, sideways, biggest text (front door + files)
+Walks: `libsmall_tiny` 31/31, `libsmall_tinyside` 31/31, `libsmall_side` 31/31 (51719398652; the tiny sideways one 51727175243, same app, after the walk was one swipe short). 1080x1920 at text 2.0, the same on its side, and a normal phone on its side.
+- [x] Could not be reached or was cut before, fixed: Restore in the Trash, "Start a project" and "Done" on a share, the Library's search, the Trash's last row behind its own bar, and the lobby's Library on a tiny phone on its side (the whole lobby scrolls there now, `LobbyTight`).
+- [x] Scrolling up or down on the lobby's picture counted as a tap and opened "Start new project". Look unchanged.
+- [x] The first page broke the name as "Joy C / reator"; each word stays whole now.
+- [x] Rename: the name box sat behind the keyboard in the pictures of three old-app runs (51691576189, 51691579675, 51694852438). `KitSheet` now opens the sheet only once it is laid out at its new height. **No test shows the fault on demand:** `libkill_field` passes on the old app too (51703623969, 51707216716), and on the new one 2/2 (51707744192). If the owner sees a hidden name box, it is this.
+- The first run was rebuilt by another session the same day (`cc/joycreator/intro`); it keeps clear of the phone's own buttons by itself.
 - Not seen on a real phone.

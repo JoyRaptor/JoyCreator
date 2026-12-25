@@ -9,6 +9,7 @@ import androidx.documentfile.provider.DocumentFile;
 
 import cc.joycreator.files.SaveFiles;
 
+import com.fadcam.R;
 import com.fadcam.FLog;
 import com.fadcam.forensics.data.local.model.ForensicsSnapshotWithMedia;
 import com.fadcam.ui.faditor.FaditorEditorActivity;

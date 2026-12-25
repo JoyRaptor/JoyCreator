@@ -281,6 +281,7 @@ jobs:
             speedframe) CLASSES=com.fadcam.ui.faditor.motion.emu.SpeedFrameTimingTest ;;
             firstsound) CLASSES=com.fadcam.ui.faditor.export.FirstSoundReaderTest ;;
             # STU-8o: the order class's visualizer cases only (two clips, under a PiP, Lyric Flight after a seek and after play)
+            diagstill) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#zDiagStillLoop; adb -e shell setprop log.tag.PlayerEvents DEBUG ;;
             orderpip) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#twoPipsDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aMaskedAndABlendedPipDrawInTrueOrder,com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#aStillLoopDrawsTrueOrderInItsRepeat ;;
             captionfade) CLASSES=com.fadcam.ui.faditor.motion.emu.MotionOrderParityTest#anOutgoingClipsCaptionsFadeAcrossAnOverlap ;;
             snapfail) CLASSES=com.fadcam.ui.faditor.motion.emu.ExportSnapshotFailTest ;;

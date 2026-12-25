@@ -1023,6 +1023,34 @@ public final class MotionOrderParityTest {
         return Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), CW, CH, true);
     }
 
+    @Test public void zDiagStillLoop() throws Exception {
+        Context app = MotionEmu.ins().getTargetContext();
+        parity("order-parity", 1f, MS, false);
+        File film = new File(app.getCacheDir(), "motion-emu-order-slide.mp4");
+        File green = new File(app.getCacheDir(), "motion-emu-order-green.png");
+        File magenta = new File(app.getCacheDir(), "motion-emu-order-magenta.png");
+        File dir = MotionEmu.dir("diag-still");
+        for (int mode : new int[] {Clip.LOOP_MODE_STILL, Clip.LOOP_MODE_OFF}) {
+            FaditorProject p = loopProject(film, green, magenta, true, mode);
+            assertTrue(new ProjectStorage(app).save(p));
+            try (ActivityScenario<FaditorEditorActivity> sc = ActivityScenario.launch(new Intent(app, FaditorEditorActivity.class)
+                    .putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, p.getId()))) {
+                AtomicReference<FaditorEditorActivity> ed = new AtomicReference<>();
+                sc.onActivity(ed::set);
+                Thread.sleep(9000);
+                for (long ms : new long[] {0, 500, 1500, 1700, 1800, 1840, 1860, 1880, 1899, 2100, 2900, 1000, 2900}) {
+                    if (mode == Clip.LOOP_MODE_OFF && ms > 1899) continue;
+                    if (ms > 0) MotionEmu.ins().runOnMainSync(() -> seek(ed.get(), ms));
+                    Thread.sleep(6000);
+                    Bitmap b = small(previewOnScreen(ed.get()));
+                    MotionEmu.save(b, new File(dir, mode + "-" + ms + ".png"));
+                    MotionEmu.log("DIAG mode " + mode + " at " + ms + ": left " + Integer.toHexString(b.getPixel(6, 90))
+                            + " bottom " + Integer.toHexString(b.getPixel(160, 162)) + " green " + Integer.toHexString(b.getPixel(80, 90)));
+                }
+            }
+        }
+    }
+
     private static double pct(double share) { return Math.round(share * 10000) / 100.0; }
 
     /**

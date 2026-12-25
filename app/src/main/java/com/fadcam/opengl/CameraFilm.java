@@ -172,6 +172,9 @@ public interface CameraFilm {
 
     void setSecondaryInRecording(boolean in);
 
+    /** One of two cameras is gone for good: no still picture of it stays in the corner. */
+    default void onlyOneLeft() { setSecondaryInRecording(false); }
+
     void updateConfig(@NonNull DualCameraConfig config);
 
     int getVideoWidth();

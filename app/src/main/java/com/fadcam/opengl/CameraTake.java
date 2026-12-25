@@ -443,6 +443,8 @@ public final class CameraTake implements CameraFilm {
 
     @Override public void setSecondaryInRecording(boolean in) { now(p -> p.setPipInRecording(in)); }
 
+    @Override public void onlyOneLeft() { now(FilmPainter::setOnlyOne); }
+
     @Override public void setFrontVideoMirrorEnabled(boolean on) {
         mirrored = on;
         withPainter(p -> p.setFrontVideoMirrorEnabled(on));

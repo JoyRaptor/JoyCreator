@@ -69,7 +69,7 @@ final class TakePainter implements FilmPainter {
     private volatile CameraInlet first, second;
     @Nullable private volatile OnFrameAvailableListener listener;
     @Nullable private volatile PhoneHold hold;
-    private volatile boolean mirror, wantSwapped, secondInFilm = true;
+    private volatile boolean mirror, wantSwapped, secondInFilm = true, onlyOne;
     private volatile float light = 1f;
     private boolean swapped, firstIsFront;
     private volatile DualCameraConfig both;
@@ -439,7 +439,7 @@ final class TakePainter implements FilmPainter {
     private void drawSmall() {
         DualCameraConfig k = both;
         CameraInlet of = swapped ? first : second;
-        if (second == null || k == null || !of.hasPicture()) return;
+        if (second == null || onlyOne || k == null || !of.hasPicture()) return;
         int fw = filmW, fh = filmH;
         float[] at = BothRule.seat(fw, fh, fw, fh, k.getPipPosition(), k.getPipSize(), k.getPipMarginDp() * density);
         float l = at[0] / fw * 2f - 1f, t = 1f - at[1] / fh * 2f, r = at[2] / fw * 2f - 1f, b = 1f - at[3] / fh * 2f;
@@ -575,6 +575,10 @@ final class TakePainter implements FilmPainter {
 
     @Override public void setPipInRecording(boolean in) {
         secondInFilm = in;
+    }
+
+    @Override public void setOnlyOne() {
+        onlyOne = true;
     }
 
     @Override public void updatePipConfig(@NonNull DualCameraConfig config) {

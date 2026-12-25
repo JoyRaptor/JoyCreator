@@ -125,7 +125,7 @@ public final class PersonCutTest {
 
         // The hearts and stars.
         Person mom = people.get(1);
-        List<AroundPerson.Mark> marks = AroundPerson.place(mom, W, H, true, true, null);
+        List<AroundPerson.Mark> marks = AroundPerson.place(mom, people, W, H, true, true, null);
         int hearts = 0, onHer = 0, out = 0, touching = 0;
         for (int i = 0; i < marks.size(); i++) {
             AroundPerson.Mark m = marks.get(i);
@@ -137,20 +137,35 @@ public final class PersonCutTest {
         }
         check("plenty of them, of both kinds", marks.size() >= 18 && hearts >= 8 && marks.size() - hearts >= 8, marks.size() + ", hearts " + hearts);
         check("none on her, none over the edge, none touching", onHer == 0 && out == 0 && touching == 0, onHer + " " + out + " " + touching);
+        int onOthers = 0;
+        for (AroundPerson.Mark m : marks) for (int k = 0; k < 72; k++) {
+            double x = m.x * H + m.r * H * Math.cos(k * Math.PI / 36), y = m.y * H + m.r * H * Math.sin(k * Math.PI / 36);
+            if (on(0, x, y) || on(2, x, y)) { onOthers++; break; }
+        }
+        check("none on the two beside her", onOthers == 0, onOthers + "");
+        // A crowd: she stands between two who leave no room; the marks may lie on their clothes, never on their faces.
+        float[] tight = new float[MW * MH], her = new float[MW * MH];
+        for (int y = MH / 5; y < MH; y++) for (int x = 0; x < MW; x++) (x > MW * 2 / 5 && x < MW * 3 / 5 ? her : tight)[y * MW + x] = 1f;
+        Person crowd = new Person(tight, MW, MH), she = new Person(her, MW, MH);
+        List<AroundPerson.Mark> squeezed = AroundPerson.place(she, Arrays.asList(crowd, she), W, H, true, true, null);
+        int faces = 0;
+        for (AroundPerson.Mark m : squeezed) if (m.y + m.r > 0.2 && m.y - m.r < 0.2 + 0.8 * 0.22 && (m.x * H < W * 0.4 || m.x * H > W * 0.6)) faces++;
+        check("in a crowd still drawn, off the faces", squeezed.size() >= 14 && faces == 0, squeezed.size() + " marks, on faces " + faces);
         boolean left = false, right = false, above = false;
         for (AroundPerson.Mark m : marks) { left |= m.x * H < 250; right |= m.x * H > 390; above |= m.y * H < 70; }
         check("on both sides and above", left && right && above, left + " " + right + " " + above);
         String svg = AroundPerson.svg(marks, W, H);
         check("one path each", svg.split("<path").length - 1 == marks.size() && svg.contains("viewBox=\"0 0 640 480\"") && !svg.contains("NaN"), svg.substring(0, 80));
-        check("the same photo, the same drawing", svg.equals(AroundPerson.svg(AroundPerson.place(mom, W, H, true, true, null), W, H)), "");
-        List<AroundPerson.Mark> blue = AroundPerson.place(mom, W, H, true, false, 0x3366FF);
+        check("the same photo, the same drawing", svg.equals(AroundPerson.svg(AroundPerson.place(mom, people, W, H, true, true, null), W, H)), "");
+        List<AroundPerson.Mark> blue = AroundPerson.place(mom, people, W, H, true, false, 0x3366FF);
         boolean only = !blue.isEmpty();
         for (AroundPerson.Mark m : blue) only &= m.heart && m.colour == 0x3366FF;
         check("only hearts, in the asked colour", only, "");
         float[] whole = new float[MW * MH];
         Arrays.fill(whole, 1f);
-        check("no room, no marks", AroundPerson.place(new Person(whole, MW, MH), W, H, true, true, null).isEmpty(), "");
+        check("no room, no marks", AroundPerson.place(new Person(whole, MW, MH), new ArrayList<>(), W, H, true, true, null).isEmpty(), "");
 
+        if (a.length > 1) try (java.io.PrintWriter o = new java.io.PrintWriter(a[1])) { o.print(svg); } catch (java.io.IOException e) { throw new java.io.UncheckedIOException(e); }
         if (a.length > 0) save(a[0], src, PersonCut.cut(src, W, H, mom, people));
         System.out.println("PersonCutTest: " + pass + " passed, " + fail + " failed");
         if (fail > 0) System.exit(1);

@@ -605,3 +605,28 @@ torch button; close; every find is kept in the Library. Faults: the camera goes 
 3. **QR scanner:** `ui/miniapps/QRScannerActivity` (anew), new `cc/joycreator/scan/`, new `strings_scan.xml` in each language; out: `ScanOverlayView`,
    `ScanParticleView`, `activity_qr_scanner.xml` and the drawables only it used. Tests: `run-scanread.sh`, `ScanReadTest.java`, `androidTest/.../ScanPageTest.java`.
 4. `tools/jvm-harness/run-studio-all.sh` (one line for each suite), this card, `tasks/STATE.md`.
+
+### What was built (12-25)
+| Job | FadCam's | Ours |
+|---|---|---|
+| Picture viewer | Detect's empty lines for an ordinary photo; "Couldn't take the photo" when one will not open | Looks and moves like our player: close, name, film, share, details; a double tap goes close and back, a whole picture is pulled down to put it away; a photo's own details; plain words when it will not open; the moment you picked stays when the phone turns; a picture too large for the memory is read smaller |
+| Torch | "On" written down when the lamp refused; the page ignored the chosen lamp; no time and no notification once the page was closed | One lamp for the page, the home-screen button, the remote and the notification (`cc.joycreator.torch.Lamp`); our page (`LivePage`); any time you like; it blinks and goes out by itself with the screen off; a light lit elsewhere is shown and can be put out; the notification counts down |
+| QR scanner | Went on scanning after a find; a link could not be opened; closed itself without the camera | Says what a code is and opens the right page of the phone, filled in (link, Wi-Fi, number, message, mail, place, contact, event, product); white on black, on its side, grainy; two fingers zoom; without the camera it still reads pictures |
+
+**Two faults found in review and fixed** (the rules behind them failed first and pass on the PC; the emulator tests of them had not run when this was written)
+1. **The scanner took the camera from a take** (FadCam's did too). It now leaves the camera to a take that runs or stands paused, says so, and reads pictures;
+   lets go when a take begins; looks again when it ends. `cc.joycreator.filming.Filming` answers "does a recorder have the camera?" for the scanner and the torch.
+2. **A scan could be lost without a word**: the second in one second, no folder, a full phone. Each has a folder of its own (`_2`, `_3`), nothing half is left, the person is told.
+
+**What "a recording is on" (`PREF_IS_RECORDING_IN_PROGRESS`) is worth, for the next one who needs it**
+- One camera: true from before the camera opens, **false in a pause**, false at the end. Front and back: true only once both cameras run, so late; true in a pause.
+- **After Android ended the app in a take it stays true** until the next take ends: nothing sets it back at the start, and the recorder is started again with nothing to do. Never lock anything by it alone.
+- The one-camera recorder answers `BROADCAST_ON_RECORDING_STATE_REQUEST`; that is the truth. The front-and-back and the screen recorder cannot be asked: "in the foreground" is the best sign. `Filming` does all this.
+- A screen recording uses a camera only while the webcam bubble stands (`FloatingWebcamService.isRunning`); its own saved word can be old in the same way.
+- Not closed: the phone may refuse the front camera to a front-and-back take begun from outside in the very moment the scanner lets the back one go.
+
+Share: 133,994 of 710,251 lines (18.9%) before, 131,264 of 709,958 (18.5%) after.
+Proof on the PC: `run-picturelook` 28/0, `run-torchbeat` 25/0, `run-scanread` 46/0 and 11/0, `run-filmrule` 22/0.
+Emulator: viewer 10/10 (51732648240; the old one failed 5), scanner 6/6 and torch 7/8 at f71f351f8 (the eighth expected Back to put the lamp out, which it never did).
+Everything after f71f351f8 is owed on the emulator: run 51749001960 (all five classes) and 51748959947 (the new tests on the old code, where they are to fail).
+Never tried: a real camera, a real lamp, the webcam bubble, zoom, a real network joined.

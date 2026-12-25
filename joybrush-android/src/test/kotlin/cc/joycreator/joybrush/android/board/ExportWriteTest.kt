@@ -15,6 +15,58 @@ class ExportWriteTest {
 
     private val picture = ByteArray(1000) { it.toByte() }
 
+    /** A place that holds bytes and has room for only [room] of them, as a phone filling up. */
+    private class Place(var bytes: ByteArray?, var room: Int) {
+        fun open(): OutputStream {
+            bytes = ByteArray(0)
+            return object : OutputStream() {
+                override fun write(b: Int) {
+                    if (bytes!!.size >= room) throw IOException("No space left on device")
+                    bytes = bytes!! + b.toByte()
+                }
+            }
+        }
+        fun remove(): Boolean { bytes = null; return true }
+        fun before() = ExportWrite.Before({ bytes?.inputStream() }, java.io.File.createTempFile("spare", ".bin"))
+    }
+
+    @Test
+    fun savingOverAFileOnAPhoneThatFillsUpLeavesTheOldFileAsItWas() {
+        val old = ByteArray(300) { 7 }
+        val place = Place(old, room = 400)
+        try {
+            ExportWrite.write(picture, place::open, { place.bytes?.size?.toLong() }, place::remove, place.before())
+            fail("a write that died must not report success")
+        } catch (e: JbArchiveException) {
+            assertTrue(e.message!!, e.message!!.contains("still as it was"))
+        }
+        assertArrayEquals(old, place.bytes)
+    }
+
+    @Test
+    fun savingOverAFileThatWorksReplacesItAndKeepsNoSpare() {
+        val place = Place(ByteArray(300) { 7 }, room = 5000)
+        val before = place.before()
+        ExportWrite.write(picture, place::open, { place.bytes?.size?.toLong() }, place::remove, before)
+        assertArrayEquals(picture, place.bytes)
+        assertTrue(!before.spare.exists())
+    }
+
+    @Test
+    fun whenTheOldFileCannotBeKeptAsideItIsNotTouched() {
+        val old = ByteArray(300) { 7 }
+        val place = Place(old, room = 5000)
+        val nowhere = java.io.File(java.io.File.createTempFile("not-a-folder", ""), "spare")
+        try {
+            ExportWrite.write(picture, place::open, { place.bytes?.size?.toLong() }, place::remove,
+                ExportWrite.Before({ place.bytes?.inputStream() }, nowhere))
+            fail("nothing may be written over a file that could not be kept")
+        } catch (e: JbArchiveException) {
+            assertTrue(e.message!!, e.message!!.contains("has not been touched"))
+        }
+        assertArrayEquals(old, place.bytes)
+    }
+
     @Test
     fun aWholeWriteIsLeftAlone() {
         val place = ByteArrayOutputStream()

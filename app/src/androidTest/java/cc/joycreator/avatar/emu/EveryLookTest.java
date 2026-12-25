@@ -1,17 +1,13 @@
 package cc.joycreator.avatar.emu;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.fadcam.ui.faditor.model.FaditorProject;
-import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.transcript.Transcript;
 import com.fadcam.ui.faditor.transcript.TranscriptWord;
-import com.fadcam.vislab.room.VisLabActivity;
 import com.fadcam.vislab.room.VisLabSession;
 import com.fadcam.vislab.studio.StudioVis;
 import com.fadcam.vislab.studio.StudioWords;
@@ -39,7 +35,7 @@ import cc.joycreator.textlab.TlTitleEdit;
 /**
  * Every look there is, from Studio and back (edge hunt 12-24): each TitleScreen look on a long title, on Hebrew and Arabic, and
  * with a font that is not there, as a film draws it, then opened in its room from the title and handed back; each MusicScape look
- * as a film draws it with long and right-to-left words, then opened in its room from Studio.
+ * as a film draws it with long and right-to-left words (its room: {@link EveryMusicRoomTest}).
  */
 @RunWith(AndroidJUnit4.class)
 public class EveryLookTest extends ImpatientChecks {
@@ -175,41 +171,6 @@ public class EveryLookTest extends ImpatientChecks {
                 if (b != null) Emu.save(b, new File(out, id + "-" + kind + ".png"));
                 check(d > 0.005, id + ": a film draws it, " + kind + " (" + Math.round(d * 1000) / 10.0 + "%)");
             }
-        });
-        Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
-    }
-
-    /** What the room answers, however busy the emulator is drawing (its answer is given up after two seconds). */
-    private static String patient(java.util.concurrent.Callable<String> c) throws Exception {
-        for (int i = 0; ; i++) try {
-            return c.call();
-        } catch (IllegalStateException e) {
-            if (i == 20) throw e;
-            Emu.sleep(1000);
-        }
-    }
-
-    @Test
-    public void musicRooms() throws Exception {
-        out = Emu.dir("every-music-room");
-        AvatarSendToStudioTest.chooseFolder(app, out, log);
-        Emu.shell("wm size 270x570");        // (drawn in software: a word look at half size starves the whole emulator)
-        Emu.shell("wm density 110");
-        Emu.sleep(3000);
-        CountDownLatch read = new CountDownLatch(1);
-        VisLabSession s = VisLabSession.get(app);
-        s.whenLoaded(read::countDown);
-        Assert.assertTrue(read.await(300, TimeUnit.SECONDS));
-        List<String> ids = s.lookIds();
-        for (String id : ids) step(id + " in its room", () -> {
-            String was = patient(() -> s.lookJson(id));
-            VisLabActivity a = open(VisLabActivity.class, new Intent().putExtra(VisLabActivity.EXTRA_LOOK, id).putExtra("vislab_still", true));
-            Emu.sleep(1200);
-            check(id.equals(new JSONObject(patient(s::currentLookJson)).getString("id")), id + ": Studio's way in opens the look asked for");
-            shot(id + "-room");
-            ui(() -> { a.finish(); return null; });
-            until(60_000, a::isDestroyed);
-            check(was.equals(patient(() -> s.lookJson(id))), id + ": looked at and left, it is as it was");
         });
         Assert.assertFalse(log.toString(), log.toString().contains("FAIL"));
     }

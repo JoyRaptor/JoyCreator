@@ -275,6 +275,7 @@ jobs:
             keyframes) CLASSES=com.fadcam.ui.faditor.motion.emu.KeyframesFilmTest ;;
             reader) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioReaderTest ;;
             messy) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest ;;
+            messy16) CLASSES=com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest#messOne,com.fadcam.ui.faditor.motion.emu.StudioMessyFilmTest#messSixOverlapping ;;
             speed) CLASSES=com.fadcam.ui.faditor.motion.emu.PreviewSurfaceTest,com.fadcam.ui.faditor.motion.emu.StudioSpeedTest ;;
             speedexport) CLASSES=$(for t in frozenEndFast frozenEndSlow ownSoundVerySlow ownSoundFast ownSoundFastAgain ownSoundFastOnceMore ownSoundThreeTimes soundAfterTenTimes pictureAtEverySpeed pictureAtEverySpeedOverlapping pictureInTwoBlendsOfAFastClip; do printf 'com.fadcam.ui.faditor.motion.emu.StudioMessyExportTest#%s,' $t; done | sed 's/,$//'),androidx.media3.transformer.MuxerKeepsGoingTest ;;
             muxer) CLASSES=androidx.media3.transformer.MuxerKeepsGoingTest ;;

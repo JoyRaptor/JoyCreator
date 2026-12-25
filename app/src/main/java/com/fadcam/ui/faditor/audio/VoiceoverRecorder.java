@@ -18,7 +18,6 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.io.RandomAccessFile;
 
 /**
  * B5.E — punch-in voiceover capture against playback.
@@ -54,16 +53,34 @@ public class VoiceoverRecorder {
     private static final int SAMPLE_RATE = 44100;
     private static final int CHANNEL_CONFIG = AudioFormat.CHANNEL_IN_MONO;
     private static final int AUDIO_FORMAT = AudioFormat.ENCODING_PCM_16BIT;
-    private static final int CHANNEL_COUNT = 1;
-    private static final int BITS_PER_SAMPLE = 16;
+
+    /** Why a take ended by itself. */
+    public enum End {
+        /** The phone is full: ended while there was still room to save the project. */
+        FULL,
+        /** Another app or a call has the microphone: only silence came. */
+        TAKEN,
+        /** The microphone stopped giving sound. */
+        GONE
+    }
+
+    /** Hears, on the recorder's own thread, that a take ended by itself. {@link #stop} still gives the file. */
+    public interface EndListener { void onEnded(@NonNull End why); }
+
+    /** Below that much room a take that is listened to ends by itself. */
+    private static final long LEAST_ROOM = 12L << 20;
+    private static final long LOOK_EVERY_MS = 500, SILENCED_MS = 1500;
 
     private AudioRecord audioRecord;
     private Thread recordingThread;
     private volatile boolean isRecording = false;
     private File outputFile;
     private FileOutputStream outputStream;
-    private long totalSamples = 0; // mono samples written
-    private long startPlayheadMs = 0;
+    private volatile long totalSamples = 0; // mono samples written
+    private volatile long startPlayheadMs = 0;
+    @Nullable private volatile EndListener endListener;
+    /** When the first sample was heard (System.nanoTime), as near as can be told; 0: nothing yet. */
+    private volatile long beganNs;
     @Nullable private volatile PcmBlocks.PcmListener pcmListener;
     @Nullable private volatile PcmBlocks pump;
 
@@ -76,6 +93,18 @@ public class VoiceoverRecorder {
         pcmListener = listener;
         PcmBlocks p = pump;
         if (p != null) p.setListener(listener);
+    }
+
+    /** With a listener the recorder also looks at the room on the phone and at who has the microphone. Set before {@link #start}. */
+    public void setEndListener(@Nullable EndListener listener) { endListener = listener; }
+
+    /** The file being written, or null. */
+    @Nullable public synchronized File getFile() { return outputFile; }
+
+    /** How much has been said until this very moment; {@link #getDurationMs} is what has reached the file. */
+    public long getHeardMs() {
+        long b = beganNs;
+        return b == 0 ? 0 : Math.max(0, (System.nanoTime() - b) / 1_000_000);
     }
 
     /** X4: the loudness of the last block heard, 0 to 1 (0 when not recording). */
@@ -124,42 +153,66 @@ public class VoiceoverRecorder {
                 return false;
             }
             outputStream = new FileOutputStream(outputFile);
-            // placeholder header (44 bytes, to be patched on stop)
-            writeWavHeaderPlaceholder(outputStream);
-            audioRecord.startRecording();
-            isRecording = true;
+            // a head that can be played as it is; the true length is put in on stop
+            outputStream.write(VoiceWav.head(-1, SAMPLE_RATE));
             totalSamples = 0;
+            beganNs = 0;
+            audioRecord.startRecording();
+            if (audioRecord.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                FLog.e(TAG, "The microphone did not start");
+                release();
+                return false;
+            }
+            isRecording = true;
             final int localBufferSize = bufferSize;
             final AudioRecord rec = audioRecord;
             // X4 (Avatar build): the block handling lives in PcmBlocks so a listener (lip sync) and a level can
             // ride the same stream; the bytes still reach the file first, exactly as before.
-            final PcmBlocks blocks = new PcmBlocks(rec::read, new OutputStream() {
+            // once stopped, what the microphone still holds is read out without waiting for more: the last word is in it
+            final PcmBlocks blocks = new PcmBlocks((b, off, len) -> rec.read(b, off, len,
+                    isRecording ? AudioRecord.READ_BLOCKING : AudioRecord.READ_NON_BLOCKING), new OutputStream() {
                 @Override public void write(int b) throws IOException {
                     if (outputStream != null) outputStream.write(b);
                 }
                 @Override public void write(@NonNull byte[] b, int off, int len) throws IOException {
                     if (outputStream != null) outputStream.write(b, off, len);
                 }
-            }, VoiceoverRecorder.this, SAMPLE_RATE, localBufferSize / 2);
+            }, new Object(), SAMPLE_RATE, localBufferSize / 2);
             blocks.setListener(pcmListener);
             pump = blocks;
+            final File file = outputFile;
             recordingThread = new Thread(() -> {
-                while (isRecording) {
+                End end = null;
+                long looked = 0, silencedAt = 0;
+                while (end == null) {
+                    boolean last = !isRecording;
                     int read;
                     try {
                         read = blocks.step();
                     } catch (IOException e) {
                         FLog.e(TAG, "Write failed", e);
+                        end = End.FULL;
                         break;
                     }
                     if (read > 0) {
                         totalSamples += read;
-                    } else if (read == AudioRecord.ERROR_INVALID_OPERATION
-                            || read == AudioRecord.ERROR_BAD_VALUE) {
+                        began(rec);
+                    } else if (read < 0) {
                         FLog.e(TAG, "AudioRecord read error: " + read);
+                        end = End.GONE;
                         break;
                     }
+                    if (last && read <= 0) return;   // stopped, and nothing left in the microphone
+                    long now = System.nanoTime() / 1_000_000;
+                    if (last || endListener == null || now - looked < LOOK_EVERY_MS) continue;
+                    looked = now;
+                    if (file.getUsableSpace() < LEAST_ROOM) end = End.FULL;
+                    if (!silenced(rec)) silencedAt = 0;
+                    else if (silencedAt == 0) silencedAt = now;
+                    else if (now - silencedAt >= SILENCED_MS) end = End.TAKEN;
                 }
+                EndListener l = endListener;
+                if (isRecording && l != null) l.onEnded(end);
             }, "VoiceoverRecorderThread");
             recordingThread.start();
             FLog.d(TAG, "Voiceover started at playhead " + playheadMs + "ms -> " + outputFile.getName()
@@ -168,6 +221,31 @@ public class VoiceoverRecorder {
         } catch (Exception e) {
             FLog.e(TAG, "Error starting VoiceoverRecorder", e);
             release();
+            return false;
+        }
+    }
+
+    /** The first sample's moment: by the microphone's own clock where it tells one, else by the block that came soonest. */
+    private void began(AudioRecord rec) {
+        long now = System.nanoTime(), least = now - totalSamples * 1_000_000_000L / SAMPLE_RATE;
+        android.media.AudioTimestamp t = new android.media.AudioTimestamp();
+        if (rec.getTimestamp(t, android.media.AudioTimestamp.TIMEBASE_MONOTONIC) == AudioRecord.SUCCESS && t.framePosition > 0) {
+            long b = t.nanoTime - t.framePosition * 1_000_000_000L / SAMPLE_RATE;
+            if (Math.abs(b - least) < 400_000_000L) {   // some phones tell nonsense
+                beganNs = b;
+                return;
+            }
+        }
+        beganNs = beganNs == 0 ? least : Math.min(beganNs, least);
+    }
+
+    /** Whether the phone gives us silence because someone else has the microphone (Android 10 and later can say so). */
+    private static boolean silenced(AudioRecord rec) {
+        if (android.os.Build.VERSION.SDK_INT < 29) return false;
+        try {
+            android.media.AudioRecordingConfiguration c = rec.getActiveRecordingConfiguration();
+            return c != null && c.isClientSilenced();
+        } catch (RuntimeException e) {
             return false;
         }
     }
@@ -227,12 +305,9 @@ public class VoiceoverRecorder {
             return null;
         }
         try {
-            patchWavHeader(outputFile, totalSamples);
+            VoiceWav.mend(outputFile, SAMPLE_RATE);
         } catch (IOException e) {
-            FLog.e(TAG, "Failed to patch WAV header", e);
-            outputFile.delete();
-            outputFile = null;
-            return null;
+            FLog.e(TAG, "The head keeps no length", e);   // it plays to the end of the file all the same: never thrown away
         }
         File result = outputFile;
         outputFile = null;
@@ -240,15 +315,15 @@ public class VoiceoverRecorder {
         return result;
     }
 
-    public synchronized boolean isRecording() {
+    public boolean isRecording() {
         return isRecording;
     }
 
-    public synchronized long getStartPlayheadMs() {
+    public long getStartPlayheadMs() {
         return startPlayheadMs;
     }
 
-    public synchronized long getDurationMs() {
+    public long getDurationMs() {
         return (totalSamples * 1000) / SAMPLE_RATE;
     }
 
@@ -279,47 +354,5 @@ public class VoiceoverRecorder {
         if (outputFile != null && outputFile.exists() && totalSamples == 0) {
             outputFile.delete();
         }
-    }
-
-    private static void writeWavHeaderPlaceholder(@NonNull FileOutputStream out) throws IOException {
-        // 44-byte placeholder, patched later
-        out.write(new byte[44]);
-    }
-
-    private static void patchWavHeader(@NonNull File wavFile, long totalSamples) throws IOException {
-        long byteRate = SAMPLE_RATE * CHANNEL_COUNT * BITS_PER_SAMPLE / 8;
-        long dataSize = totalSamples * CHANNEL_COUNT * BITS_PER_SAMPLE / 8;
-        long chunkSize = 36 + dataSize;
-        RandomAccessFile raf = new RandomAccessFile(wavFile, "rw");
-        try {
-            raf.seek(0);
-            raf.writeBytes("RIFF");
-            writeLeInt(raf, (int) chunkSize);
-            raf.writeBytes("WAVE");
-            raf.writeBytes("fmt ");
-            writeLeInt(raf, 16); // subchunk1 size
-            writeLeShort(raf, (short) 1); // PCM
-            writeLeShort(raf, (short) CHANNEL_COUNT);
-            writeLeInt(raf, SAMPLE_RATE);
-            writeLeInt(raf, (int) byteRate);
-            writeLeShort(raf, (short) (CHANNEL_COUNT * BITS_PER_SAMPLE / 8)); // block align
-            writeLeShort(raf, (short) BITS_PER_SAMPLE);
-            raf.writeBytes("data");
-            writeLeInt(raf, (int) dataSize);
-        } finally {
-            raf.close();
-        }
-    }
-
-    private static void writeLeInt(@NonNull RandomAccessFile raf, int v) throws IOException {
-        raf.write(v & 0xFF);
-        raf.write((v >> 8) & 0xFF);
-        raf.write((v >> 16) & 0xFF);
-        raf.write((v >> 24) & 0xFF);
-    }
-
-    private static void writeLeShort(@NonNull RandomAccessFile raf, short v) throws IOException {
-        raf.write(v & 0xFF);
-        raf.write((v >> 8) & 0xFF);
     }
 }

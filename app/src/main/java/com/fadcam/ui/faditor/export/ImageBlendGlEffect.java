@@ -218,45 +218,9 @@ final class ImageBlendGlEffect implements GlEffect {
          */
         @NonNull
         private static String fragmentFor(@NonNull TextOverlayItem item) {
-            com.fadcam.ui.faditor.fx.FxStack stack = item.getFx();
-            if (stack == null || stack.active().isEmpty()) return FRAGMENT_SHADER;
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan =
-                    com.fadcam.ui.faditor.fx.FxCompiler.plan(stack);
-            com.fadcam.ui.faditor.fx.FxCompiler.Pass fused = null;
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass p : plan.passes) {
-                if (!p.sampler) { fused = p; break; }
-            }
-            if (fused == null) return FRAGMENT_SHADER;
-
-            String emitted = com.fadcam.ui.faditor.fx.FxCompiler.emitGlsl(fused, 8);
-            int mainAt = emitted.indexOf("void main()");
-            if (mainAt < 0) return FRAGMENT_SHADER;
-            // Everything the compiler declared BEFORE its entry point; its own main() is dropped
-            // because this shader has one and the subject here is one object's colour.
-            String decls = emitted.substring(0, mainAt)
-                    // Already declared below; declaring either twice fails to compile.
-                    .replace("uniform sampler2D uTexSampler;\n", "")
-                    .replace("varying vec2 vFxUv;\n", "")
-                    .replace("precision mediump float;\n", "")
-                    .replace("precision highp float;\n", "");
-
-            StringBuilder fold = new StringBuilder();
-            for (com.fadcam.ui.faditor.fx.FxInstance card : fused.cards) {
-                fold.append("  fxc = fxBlendOver(fxc, fx").append(card.slot)
-                        .append("(ovc, fxc), ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldOpacityName(card))
-                        .append(", ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldBlendName(card))
-                        .append(");\n");
-            }
-            // Applied to the UNPREMULTIPLIED colour and BEFORE the blend, so an effect grades the
-            // picture and the blend mode then composites the graded picture — the order the drawer
-            // shows the two tabs in, and the order the preview will have to match.
-            String apply = "  vec4 fxc = vec4(sc, 1.0);\n" + fold + "  sc = fxc.rgb;\n";
-            return FRAGMENT_SHADER
-                    .replace("varying vec2 vTexSamplingCoord;\n",
-                            "varying vec2 vTexSamplingCoord;\n" + decls)
-                    .replace("  vec3 outc = mix(", apply + "  vec3 outc = mix(");
+            // Applied to the UNPREMULTIPLIED colour and BEFORE the blend, so an effect grades the picture
+            // and the blend mode then composites the graded picture, as the preview does.
+            return ObjectFx.splice(FRAGMENT_SHADER, item.getFx(), "  vec3 outc = mix(");
         }
 
         /**
@@ -268,38 +232,8 @@ final class ImageBlendGlEffect implements GlEffect {
          */
         @NonNull
         private static String fragmentForMesh(@NonNull TextOverlayItem item, int maskShapes) {
-            String base = withMeshMaskShapes(FRAGMENT_MESH_BASE, maskShapes);
-            com.fadcam.ui.faditor.fx.FxStack stack = item.getFx();
-            if (stack == null || stack.active().isEmpty()) return base;
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan =
-                    com.fadcam.ui.faditor.fx.FxCompiler.plan(stack);
-            com.fadcam.ui.faditor.fx.FxCompiler.Pass fused = null;
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass p : plan.passes) {
-                if (!p.sampler) { fused = p; break; }
-            }
-            if (fused == null) return base;
-            String emitted = com.fadcam.ui.faditor.fx.FxCompiler.emitGlsl(fused, 8);
-            int mainAt = emitted.indexOf("void main()");
-            if (mainAt < 0) return base;
-            String decls = emitted.substring(0, mainAt)
-                    .replace("uniform sampler2D uTexSampler;\n", "")
-                    .replace("varying vec2 vFxUv;\n", "")
-                    .replace("precision mediump float;\n", "")
-                    .replace("precision highp float;\n", "");
-            StringBuilder fold = new StringBuilder();
-            for (com.fadcam.ui.faditor.fx.FxInstance card : fused.cards) {
-                fold.append("  fxc = fxBlendOver(fxc, fx").append(card.slot)
-                        .append("(ovc, fxc), ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldOpacityName(card))
-                        .append(", ")
-                        .append(com.fadcam.ui.faditor.fx.FxCompiler.foldBlendName(card))
-                        .append(");\n");
-            }
-            String apply = "  vec4 fxc = vec4(sc, 1.0);\n" + fold + "  sc = fxc.rgb;\n";
-            return base
-                    .replace("varying vec2 vTexSamplingCoord;\n",
-                            "varying vec2 vTexSamplingCoord;\n" + decls)
-                    .replace("  vec3 outc = mix(", apply + "  vec3 outc = mix(");
+            return ObjectFx.splice(withMeshMaskShapes(FRAGMENT_MESH_BASE, maskShapes), item.getFx(),
+                    "  vec3 outc = mix(");
         }
 
         private final GlProgram glProgram;
@@ -731,27 +665,10 @@ final class ImageBlendGlEffect implements GlEffect {
 
         /** Same upload onto an explicit program (mesh composite vs flat fallback share it). */
         private void setFxUniformsOn(@NonNull GlProgram target, long presentationTimeUs) {
-            com.fadcam.ui.faditor.fx.FxStack stack = fxItem.getFx();
-            if (stack == null || stack.active().isEmpty()) return;
-            // The editor's clock, as the placement reads it (R2-FX-04).
-            com.fadcam.ui.faditor.fx.FxStack resolved = stack.resolveAt(
-                    com.fadcam.ui.faditor.model.TimeMap.chunkToEditorMs(
-                            presentationTimeUs, meshEditorTimeOffsetMs));
-            com.fadcam.ui.faditor.fx.FxCompiler.Plan plan =
-                    com.fadcam.ui.faditor.fx.FxCompiler.plan(resolved);
-            for (com.fadcam.ui.faditor.fx.FxCompiler.Pass p : plan.passes) {
-                if (p.sampler) continue;   // not compiled into this shader — see fragmentFor
-                for (com.fadcam.ui.faditor.fx.FxUniforms.Value v
-                        : com.fadcam.ui.faditor.fx.FxUniforms.forPass(p)) {
-                    try {
-                        if (v.components() == 1) target.setFloatUniform(v.name, v.data[0]);
-                        else target.setFloatsUniform(v.name, v.data);
-                    } catch (RuntimeException ignored) {
-                        // Stripped by the driver; harmless.
-                    }
-                }
-                break;   // only the first fused pass is in this shader
-            }
+            // The editor's clock, as the placement reads it (R2-FX-04). Over the whole frame: only a bent picture or a
+            // blended title is drawn here, and the preview lays the effects of both over the frame too.
+            ObjectFx.uniforms(target, fxItem.getFx(), com.fadcam.ui.faditor.model.TimeMap.chunkToEditorMs(
+                    presentationTimeUs, meshEditorTimeOffsetMs), meshFrameW, meshFrameH, null);
         }
 
         @Override

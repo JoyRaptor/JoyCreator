@@ -18,10 +18,6 @@ import androidx.media3.effect.GlEffect;
 import cc.joycreator.textlab.ExportTitleTexture;
 
 import com.fadcam.FLog;
-import com.fadcam.ui.faditor.fx.FxCompiler;
-import com.fadcam.ui.faditor.fx.FxInstance;
-import com.fadcam.ui.faditor.fx.FxStack;
-import com.fadcam.ui.faditor.fx.FxUniforms;
 import com.fadcam.ui.faditor.model.TextOverlayItem;
 import com.fadcam.ui.faditor.overlay.TextOverlayRenderer;
 
@@ -188,35 +184,7 @@ public final class TextFxGlEffect implements GlEffect {
          */
         @NonNull
         private static String fragmentFor(@NonNull TextOverlayItem item) {
-            FxStack stack = item.getFx();
-            if (stack == null || stack.active().isEmpty()) return BASE_FRAGMENT;
-            FxCompiler.Plan plan = FxCompiler.plan(stack);
-            FxCompiler.Pass fused = null;
-            for (FxCompiler.Pass p : plan.passes) {
-                if (!p.sampler) { fused = p; break; }
-            }
-            if (fused == null) return BASE_FRAGMENT;
-            String emitted = FxCompiler.emitGlsl(fused, 8);
-            int mainAt = emitted.indexOf("void main()");
-            if (mainAt < 0) return BASE_FRAGMENT;
-            String decls = emitted.substring(0, mainAt)
-                    .replace("uniform sampler2D uTexSampler;\n", "")
-                    .replace("varying vec2 vFxUv;\n", "")
-                    .replace("precision mediump float;\n", "")
-                    .replace("precision highp float;\n", "");
-            StringBuilder fold = new StringBuilder();
-            for (FxInstance card : fused.cards) {
-                fold.append("  fxc = fxBlendOver(fxc, fx").append(card.slot)
-                        .append("(ovc, fxc), ")
-                        .append(FxCompiler.foldOpacityName(card)).append(", ")
-                        .append(FxCompiler.foldBlendName(card)).append(");\n");
-            }
-            return BASE_FRAGMENT
-                    .replace("varying vec2 vTexSamplingCoord;\n",
-                            "varying vec2 vTexSamplingCoord;\n" + decls)
-                    .replace("  gl_FragColor = vec4(mix(base.rgb",
-                            "  vec4 fxc = vec4(sc, 1.0);\n" + fold + "  sc = fxc.rgb;\n"
-                                    + "  gl_FragColor = vec4(mix(base.rgb");
+            return ObjectFx.splice(BASE_FRAGMENT, item.getFx(), "  gl_FragColor = vec4(mix(base.rgb");
         }
 
         private static final String TEXTURE_SAMPLE =
@@ -319,24 +287,7 @@ public final class TextFxGlEffect implements GlEffect {
                 p.use();
                 p.setSamplerTexIdUniform("uVideoTexSampler0", inputTexId, 0);
                 p.setSamplerTexIdUniform("uTextTexSampler0", texture, 1);
-                FxStack resolved = item.getFx() == null
-                        ? null : item.getFx().resolveAt(timelineMs);
-                if (resolved != null) {
-                    FxCompiler.Plan plan = FxCompiler.plan(resolved);
-                    for (FxCompiler.Pass pass : plan.passes) {
-                        if (pass.sampler) continue;
-                        for (FxUniforms.Value v : FxUniforms.forPass(pass)) {
-                            try {
-                                if (v.components() == 1) p.setFloatUniform(v.name, v.data[0]);
-                                else p.setFloatsUniform(v.name, v.data);
-                            } catch (RuntimeException ignored) {
-                                // Stripped by the driver — guarded from the start here, because
-                                // this exact thing cost an export cycle on the adjustment layer.
-                            }
-                        }
-                        break;
-                    }
-                }
+                ObjectFx.uniforms(p, item.getFx(), timelineMs, width, height, null);
                 p.bindAttributesAndUniforms();
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
                 if (gpuTitle != null) gpuTitle.sampled();

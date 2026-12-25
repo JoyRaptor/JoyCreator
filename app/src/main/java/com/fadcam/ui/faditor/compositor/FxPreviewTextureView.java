@@ -780,6 +780,35 @@ public class FxPreviewTextureView extends TextureView
                     maskOpCodes, null, null, null, true);
         }
 
+        /**
+         * The map from a place in the frame (0..1, bottom up) to the place in this object that its effects read there,
+         * as nine numbers row by row (divide by the third row): the {@code uv} the composite shader works out itself
+         * from {@code uPipCentre}, {@code uPipHalf}, the turn and the pin. For the export's own object shaders.
+         */
+        @NonNull
+        public float[] frameToObject(float frameAspect) {
+            double turn = Math.toRadians(rotationDeg);
+            float c = (float) Math.cos(turn), s = (float) Math.sin(turn);
+            float xx = 0.5f * c / halfW, xy = 0.5f * s / (frameAspect * halfW);
+            float yx = -0.5f * s * frameAspect / halfH, yy = 0.5f * c / halfH;
+            float[] box = {xx, xy, 0.5f - xx * cx - xy * cy, yx, yy, 0.5f - yx * cx - yy * cy, 0f, 0f, 1f};
+            if (pinInv == null || pinPad == null) return box;
+            for (int i = 0; i < 3; i++) {   // the pinned box is grown by the corners' travel
+                box[i] *= pinPad[2];
+                box[3 + i] *= pinPad[3];
+            }
+            box[2] += pinPad[0];
+            box[5] += pinPad[1];
+            float[] out = new float[9];
+            for (int row = 0; row < 3; row++) {
+                for (int col = 0; col < 3; col++) {
+                    out[row * 3 + col] = pinInv[row] * box[col] + pinInv[3 + row] * box[3 + col]
+                            + pinInv[6 + row] * box[6 + col];
+                }
+            }
+            return out;
+        }
+
         /** Copy this Pip with a still-frame matte peer (budget-safe fallback). */
         @NonNull
         public Pip withMatte(@NonNull Pip mattePeer) {
@@ -3619,7 +3648,12 @@ public class FxPreviewTextureView extends TextureView
                         .append(FxCompiler.foldOpacityName(card)).append(", ")
                         .append(FxCompiler.foldBlendName(card)).append(");\n");
             }
-            apply = "    vec4 fxc = src;\n" + fold + "    src = fxc;\n";
+            // On the STRAIGHT colour, as the export: a title's soft edge is premultiplied, and an effect that sets a
+            // colour (Invert, a pattern) left a light rim there once it was divided by its alpha.
+            apply = "    vec4 fxc = vec4(uPipPremul > 0.5 ? src.rgb / max(src.a, 0.001) : src.rgb, src.a);\n" + fold
+                    + "    src = vec4(uPipPremul > 0.5 ? fxc.rgb * fxc.a : fxc.rgb, fxc.a);\n";
+            // The patterns hash with large numbers, which half precision cannot hold; the export is highp too.
+            base = base.replace("precision mediump float;\n", "precision highp float;\n");
         }
         // SPLICED IMMEDIATELY BEFORE main(), not up among the uniforms. The emitted decls
         // include fxBlendOver, which CALLS blendPix, and GLSL ES 1.00 requires a declaration

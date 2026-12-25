@@ -4922,8 +4922,11 @@ open class JoyBrushActivity : Activity() {
         val part = File(target.parentFile, target.name + ".part")
         try {
             (contentResolver.openInputStream(uri) ?: throw JbArchiveException("the file could not be read")).use { input ->
-                part.outputStream().use { input.copyTo(it) }
+                part.outputStream().use { input.copyTo(it); it.fd.sync() }
             }
+            // A half-copied file has its document near the front and no end: refused here, not listed as a broken drawing.
+            if (!cc.joycreator.joybrush.androidkit.io.DrawingVersions.isWhole(part))
+                throw JbArchiveException("that file is not all there; copy it again")
             if (!part.renameTo(target)) throw JbArchiveException("the drawing could not be put in place")
         } catch (e: Exception) {
             part.delete()

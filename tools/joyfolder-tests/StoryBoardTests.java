@@ -24,6 +24,13 @@ public class StoryBoardTests {
         links();
         lines();
         steps();
+        killedMidSave();
+        fullPhone();
+        editedFile();
+        goneSinceTheLastRead();
+        manyCards();
+        halfAnEmoji();
+        nothingChanged();
         System.out.println("StoryBoardTests: " + pass + " pass, " + fail + " fail");
         if (fail > 0) System.exit(1);
     }
@@ -266,6 +273,202 @@ public class StoryBoardTests {
         eq("Art/clip.mp4", StoryBoards.relFromLink("/storage/1A2B-3C4D/Pics/Joy Creator/Art/clip.mp4", "1A2B-3C4D:Pics/Joy Creator"));   // SD card
         eq("clip.mp4", StoryBoards.relFromLink("/storage/emulated/0/clip.mp4", "primary:"));             // folder at the storage top
         check(StoryBoards.relFromLink("/sdcard/Joy Creator/a.mp4", null) == null, "no folder chosen");
+    }
+
+    // ── the hunt of 12-25: a real person's board, and a phone that stops half way ─────────────────────────
+
+    /** The app being killed: not an exception anything tidies up after. */
+    static class Killed extends Error { }
+
+    /** A folder on a phone that is killed at the {@code dieAt}-th change it makes, or has no room for more than {@code room} bytes. */
+    static class Phone extends FileJoyFs {
+        int changes, dieAt = Integer.MAX_VALUE, lists, reads;
+        long room = Long.MAX_VALUE;
+
+        Phone(File root) { super(root); }
+
+        private void change() { if (++changes >= dieAt) throw new Killed(); }
+
+        @Override public List<Entry> list(String rel) { lists++; return super.list(rel); }
+        @Override public Entry stat(String rel) { lists++; return super.stat(rel); }   // on a phone a question about one file lists its folder
+        @Override public java.io.InputStream open(String rel) throws IOException { reads++; return super.open(rel); }
+        @Override public boolean rename(String rel, String name) { change(); return super.rename(rel, name); }
+        @Override public boolean delete(String rel) { change(); return super.delete(rel); }
+
+        @Override public OutputStream create(String rel) throws IOException {
+            change();
+            OutputStream to = super.create(rel);
+            return new java.io.FilterOutputStream(to) {
+                @Override public void write(byte[] b, int off, int len) throws IOException {
+                    if (++changes >= dieAt) { to.write(b, off, len / 2); to.close(); throw new Killed(); }   // half of it
+                    if (len > room) throw new IOException("No space left on device");
+                    to.write(b, off, len);
+                }
+            };
+        }
+    }
+
+    static File dir() throws IOException {
+        File d = Files.createTempDirectory("boards").toFile();
+        d.deleteOnExit();
+        return d;
+    }
+
+    /** Killed at every step of a save: after the next start the board is there, as it was or as it was saved. */
+    static void killedMidSave() throws IOException {
+        int lost = 0, steps = 0;
+        for (int at = 1; at < 40; at++) {
+            File d = dir();
+            StoryBoard b = board(JoyFolder.open(new FileJoyFs(d)));
+            Phone phone = new Phone(d);
+            JoyFolder jf = JoyFolder.open(phone);
+            StoryBoard open = StoryBoards.load(jf).get(0);
+            open.addNote("the change", 0);
+            phone.changes = 0;
+            phone.dieAt = at;
+            boolean died = false;
+            try { StoryBoards.save(jf, open); } catch (Killed k) { died = true; }
+            if (!died) break;
+            steps++;
+            StoryBoard back = StoryBoards.find(StoryBoards.load(JoyFolder.open(new FileJoyFs(d))), b.id);
+            if (back == null || !(words(back).equals(words(b)) || words(back).equals(words(open)))) {
+                lost++;
+                System.out.println("  killed at step " + at + " of a save: the board " + (back == null ? "is not there" : "is neither the old nor the new"));
+            }
+        }
+        check(steps >= 4, "the save was cut off in " + steps + " places");
+        eq(0, lost);
+
+        for (int at = 1; at < 40; at++) {              // Detect's own board, killed while it is made: never a second one next time
+            File d = dir();
+            Phone phone = new Phone(d);
+            JoyFolder jf = JoyFolder.open(phone);
+            phone.changes = 0;
+            phone.dieAt = at;
+            try {
+                StoryBoards.detectBoard(jf, StoryBoards.load(jf), "Detect", 5000L);
+                break;
+            } catch (Killed k) { }
+            jf = JoyFolder.open(new FileJoyFs(d));
+            StoryBoards.detectBoard(jf, StoryBoards.load(jf), "Detect", 6000L);
+            eq(1, StoryBoards.load(jf).size());
+        }
+    }
+
+    /** No room left: the boards still open, a save that fails says so, and the board on the phone stays whole. */
+    static void fullPhone() throws IOException {
+        File d = dir();
+        Phone phone = new Phone(d);
+        JoyFolder jf = JoyFolder.open(phone);
+        write(phone, "a.mp4", "aaaa");
+        write(phone, "b.mp4", "bbbbbbbb");
+        StoryBoard b = board(jf);
+        StoryBoards.pin(jf, b, "a.mp4");
+        StoryBoards.pin(jf, b, "b.mp4");
+        String kept = words(b);
+        phone.room = 0;
+        b.addNote("no room for this", 0);
+        boolean said = false;
+        try { StoryBoards.save(jf, b); } catch (IOException noRoom) { said = true; }
+        check(said, "a save with no room says so");
+        eq(kept, words(StoryBoards.load(jf).get(0)));
+        phone.delete("b.mp4");
+        jf.index.scan(phone);
+        List<StoryBoard> read = StoryBoards.load(jf);
+        try {
+            for (StoryBoard x : read) StoryBoards.relink(jf, x);
+            check(read.get(0).cards().get(1).missing, "and a file that has gone shows as missing");
+        } catch (IOException e) {
+            check(false, "a full phone still opens its boards: " + e.getMessage());
+        }
+    }
+
+    /** A pinned drawing that is painted on again is still that drawing, and is found again when it is renamed after that. */
+    static void editedFile() throws IOException {
+        JoyFolder jf = folder();
+        write(jf.fs, "Art/fox.png", "a fox");
+        jf.index.scan(jf.fs);
+        StoryBoard b = board(jf);
+        StoryBoards.pin(jf, b, "Art/fox.png");
+        write(jf.fs, "Art/fox.png", "a fox with a hat");
+        jf.index.scan(jf.fs);
+        StoryBoards.relink(jf, b);
+        check(!b.cards().get(0).missing, "a pinned file that was changed is not missing");
+        eq(List.of("Art/fox.png"), b.filesInOrder());
+        jf.fs.rename("Art/fox.png", "fox in a hat.png");
+        jf.index.scan(jf.fs);
+        StoryBoards.relink(jf, b);
+        eq("Art/fox in a hat.png", b.cards().get(0).rel);
+
+        // renamed, and another file put in its place: the card stays with the file it was made for
+        write(jf.fs, "Art/fox in a hat 2.png", "somebody else");
+        jf.fs.rename("Art/fox in a hat.png", "best fox.png");
+        jf.fs.rename("Art/fox in a hat 2.png", "fox in a hat.png");
+        jf.index.scan(jf.fs);
+        StoryBoards.relink(jf, b);
+        eq("Art/best fox.png", b.cards().get(0).rel);
+    }
+
+    /** Deleted in a file manager after the app last read the folder: the board looks for itself, it does not trust that reading. */
+    static void goneSinceTheLastRead() throws IOException {
+        JoyFolder jf = folder();
+        write(jf.fs, "a.mp4", "aaaa");
+        write(jf.fs, "b.mp4", "bb");
+        jf.index.scan(jf.fs);
+        StoryBoard b = board(jf);
+        StoryBoards.pin(jf, b, "a.mp4");
+        StoryBoards.pin(jf, b, "b.mp4");
+        jf.fs.delete("a.mp4");
+        StoryBoards.relink(jf, b);
+        check(b.cards().get(0).missing && !b.cards().get(1).missing, "a film deleted behind the app's back shows as missing");
+        eq(List.of("b.mp4"), b.filesInOrder());
+        write(jf.fs, "a.mp4", "aaaa");
+        StoryBoards.relink(jf, b);
+        check(!b.cards().get(0).missing, "and is back when it is put back");
+    }
+
+    /** 400 cards from three folders, in an app that has not read the folder yet: each folder is asked about once or twice, not once a card. */
+    static void manyCards() throws IOException {
+        File d = dir();
+        JoyFolder made = JoyFolder.open(new FileJoyFs(d));
+        StoryBoard b = board(made);
+        for (int i = 0; i < 400; i++) {
+            String rel = "F" + (i % 3) + "/clip " + i + ".mp4";
+            write(made.fs, rel, "clip " + i);
+            b.pin(rel, com.fadcam.joyfolder.Fingerprint.of(made.fs, rel));
+        }
+        StoryBoards.save(made, b);
+        Phone phone = new Phone(d);
+        JoyFolder jf = JoyFolder.open(phone);
+        StoryBoard read = StoryBoards.load(jf).get(0);
+        phone.lists = 0;
+        StoryBoards.relink(jf, read);
+        check(phone.lists <= 12, "400 cards asked the phone " + phone.lists + " times for a listing");
+        check(read.cards().stream().noneMatch(c -> c.missing), "all 400 are found");
+    }
+
+    /** Words cut at their longest never end in half an emoji: it was saved as a question mark. */
+    static void halfAnEmoji() throws IOException {
+        StoryBoard b = board(folder());
+        StoryBoard.Card c = b.pin("a.mp4", null);
+        String party = "\uD83C\uDF89";
+        b.tag(c.id, "t".repeat(StoryBoard.MAX_TAG - 1) + party);
+        b.setNote(c.id, "n".repeat(StoryBoard.MAX_NOTE - 1) + party);
+        StoryBoard read = StoryBoard.parse(b.toBytes());
+        eq("t".repeat(StoryBoard.MAX_TAG - 1), read.cards().get(0).tags.get(0));
+        check("n".repeat(StoryBoard.MAX_NOTE - 1).equals(read.cards().get(0).note), "a long note is cut before the emoji");
+        eq("m".repeat(79), StoryBoards.create(folder(), "m".repeat(79) + party, 1L).name);
+        b.setNote(c.id, "x".repeat(com.fadcam.joyfolder.StoryBoardSend.MARK_WORDS - 2) + party + " and more");
+        eq("x".repeat(com.fadcam.joyfolder.StoryBoardSend.MARK_WORDS - 2) + "\u2026", com.fadcam.joyfolder.StoryBoardSend.plan(b).marks.get(0).text);
+    }
+
+    /** Done pressed on a note left as it was is no change, so it must not become an Undo that does nothing. */
+    static void nothingChanged() throws IOException {
+        StoryBoard b = board(folder());
+        StoryBoard.Card c = b.pin("a.mp4", null), n = b.addNote("Music", 0);
+        check(!b.setNote(c.id, " "), "no note, and still none: nothing changed");
+        check(b.setNote(c.id, "the good take") && !b.setNote(c.id, "the good take"), "the same words again: nothing changed");
+        check(!b.setNote(n.id, "Music") && b.setNote(n.id, "") && !b.setNote(n.id, ""), "nor on a note card");
     }
 
     static void write(JoyFs fs, String rel, String s) throws IOException {

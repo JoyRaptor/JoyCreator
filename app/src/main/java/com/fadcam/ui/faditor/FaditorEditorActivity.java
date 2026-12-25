@@ -3304,10 +3304,20 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         editorTimeline.setPlayheadPositionMs(head);
         if (playerManager != null && playerManager.isGapless()) {
             resyncGaplessAfterStructuralEdit(home.getId(), local, playOn);
-        } else {
+        } else if (!backToOnePlayer(home.getId(), local, playOn)) {
             loadClipForPlayback(home, local);
             if (playOn && playerManager != null) playerManager.play();
         }
+    }
+
+    /** A film that was down to one clip has more again (Redo, a delete undone): one player for all of it, where it can. */
+    private boolean backToOnePlayer(@NonNull String homeClipId, long local, boolean playOn) {
+        if (playerManager == null || playerManager.isGapless()) return false;
+        rebuildGeneration++;
+        playerManager.rebuildGaplessResumingAt(homeClipId, local, playOn);
+        if (!playerManager.isGapless()) return false;
+        updatePreviewTransforms();
+        return true;
     }
 
     /**
@@ -9598,7 +9608,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             // dead preview until the user happens to reselect a segment. Hand the selected clip to
             // the legacy single-clip path explicitly.
             Clip sel = getSelectedClip();
-            if (sel != null) loadClipForPlayback(sel);
+            if (sel != null) loadClipForPlayback(sel, sel.getId().equals(homeClipId) ? clipLocalMs : 0L);
             // The crop-zoom transform (scale/translate/clipBounds on the PlayerView) was computed
             // against the ENGINE's render geometry; recompute for the legacy player NOW instead of
             // waiting on its first onVideoSizeChanged — the stale transform is exactly the
@@ -20130,6 +20140,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
     /** Set by the undo/redo entry points around the actual undo call. */
     private boolean clipMembershipChanged;
 
+    /** This Undo or Redo has just put the clip under the playhead in the player: the preview need not load it again. */
+    private boolean seatedByHistory;
+
     /**
      * What the audio players were built from, taken just before an undo/redo. After the step the
      * players are rebuilt only if this no longer matches (R4: every undo, even of a text colour,
@@ -20200,8 +20213,10 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
                 selectedClipIndex = at;   // no film to seat: the refresh at the end shows the picture or the slide
                 editorTimeline.setTimeline(film, at);
                 editorTimeline.setPlayheadPositionMs(head);
+                backToOnePlayer(under.getId(), PreviewClock.mediaSpan(under.getSpeedMultiplier(), Math.max(0, head - film.getClipStartMs(at))), false);
             } else {
                 seatFilmAt(film, head, false);
+                seatedByHistory = true;
             }
         }
 
@@ -20381,6 +20396,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * left alone. Position comes from lastPlayheadAbsoluteMs, not the view, for the same reason.</p>
      */
     private void refreshPreviewSurfaceAfterUndoRedo() {
+        boolean seated = seatedByHistory;
+        seatedByHistory = false;
         Timeline tl = project.getTimeline();
         long abs = Math.max(0L, lastPlayheadAbsoluteMs);
         // The selected clip, seated a moment ago, when it holds the playhead: inside a blend two clips do.
@@ -20422,9 +20439,13 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             return;
         }
         hideImagePreview();
-        loadClipForPlayback(clip);
-        if (playerManager != null) {
-            playerManager.seekInClip(clip, PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs));
+        // Pieces came or went: it was put in the player at this moment just now. Loaded a second time, a fifth of a second
+        // later, its picture stayed black (after a card in front of it was undone).
+        if (!seated) {
+            loadClipForPlayback(clip);
+            if (playerManager != null) {
+                playerManager.seekInClip(clip, PreviewClock.mediaSpan(clip.getSpeedMultiplier(), localMs));
+            }
         }
         updatePreviewTransforms();
     }

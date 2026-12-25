@@ -51,6 +51,7 @@ public final class ToolRouter {
         f.put("avatar", "avatar puppet rigs");
         f.put("story", "the story: structure, best parts, B-roll and chapter proposals");
         f.put("project", "the whole project: its name, export, canvas shape, gap mode, true layer order, health check");
+        f.put("library", "the Library's things: rename, move to a folder, Trash, pin to the Story Board, save to the gallery, tags, order, earlier copies");
         f.put("vislab", "MusicScape, the music visualiser room: its looks, their layers and knobs, music links, brand colours");
         f.put("textlab", "TitleScreen, the film-poster words room: its looks, their sliders and pieces, words, font, background, saving a look");
         f.put("capture", "Capture's camera recorder: start, pause, resume, stop, is it recording");
@@ -83,6 +84,7 @@ public final class ToolRouter {
         w("sprites", "sprites?|sprite sheet|sheet|cells?|frames?|walk cycle|character|expressions?|mouths?|visemes?|lip.?sync");
         w("avatar", "avatar|puppet|rig");
         w("story", "story|narrative|structure|best (part|bits|moments)|highlights?|b-?roll|chapters?");
+        w("library", "library|rename|folders?|trash|bin|delete|throw away|pin|unpin|gallery|tags?|sort|order|(earlier|older|previous) (cop\\w*|versions?)|recordings?|exports?|drawings?|projects?");
         w("vislab", "music ?scape|vislab|vis lab|visuali[sz]er looks?|music visuali[sz]er");
         w("textlab", "title ?screen|text ?lab|film (title|poster) (look|text|words)|poster (look|text|words)|chrome letters|neon letters|gold letters");
         w("capture", "record(ing)?|film(ing)?|camera|webcam");
@@ -178,7 +180,7 @@ public final class ToolRouter {
     static {
         String[][] spec = {
                 {"audio", "audio"}, {"visualizer", "audio"}, {"captions", "captions"}, {"transcript", "transcript"}, {"care", "project"},
-                {"export", "project"}, {"inspect", CORE}, {"library", CORE}, {"navigate", CORE},
+                {"export", "project"}, {"inspect", CORE}, {"library", CORE}, {"library_things", "library"}, {"navigate", CORE},
                 {"looks", "looks"}, {"effects", "effects"}, {"transform", "looks"}, {"motion", "motion"}, {"organise", "organise"},
                 {"slides", "slides"}, {"sources", "media"}, {"transitions", "transitions"},
                 {"text_look", "text"}, {"clip_shape", "clips"}, {"sprite_video", "sprites"}, {"director", CORE}, {"vislab", "vislab"},

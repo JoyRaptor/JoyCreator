@@ -153,7 +153,7 @@
     <string name="motion_page_light_hint">The phone\'s light goes on when something moves and off when it waits.</string>
     <string name="motion_page_numbers">Numbers</string>
     <string name="motion_page_numbers_hint">What it measures, live</string>
-    <string name="motion_page_numbers_say">Movement %1$.2f, starts at %2$.2f, stops under %3$.2f\nArea %4$.1f%%, strong %5$.1f%%, change %6$.1f%%, most %7$.0f%%\nSees: %8$s</string>
+    <string name="motion_page_numbers_say">Movement %1$.2f, starts at %2$.2f, stops under %3$.2f\nArea %4$.1f%%, change %5$.1f%%, most %6$.0f%%\nSees: %7$s</string>
     <string name="motion_page_numbers_none">Nothing measured yet.</string>
     <string name="motion_page_nobody">nothing it knows</string>
     <string name="motion_page_copy">Copy the numbers</string>

@@ -10,7 +10,7 @@ import com.fadcam.SharedPreferencesManager;
 import com.fadcam.forensics.data.local.ForensicsDatabase;
 import com.fadcam.forensics.service.DigitalForensicsEventRecorder;
 import com.fadcam.forensics.service.DigitalForensicsIndexer;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -98,7 +98,7 @@ final class DetectStoreProbe {
         long began = System.currentTimeMillis();
         for (int at = 500; at <= 5300; at += 1600) {
             while (System.currentTimeMillis() - began < at) Thread.sleep(20);
-            r.onDetections(link(f), at, Collections.singletonList(new DetectionResult(1, "person", "PERSON", 0.8f, 0.5f, 0.5f, 0.3f, 0.6f)),
+            r.onDetections(link(f), at, Collections.singletonList(new Thing("person", 0.8f, 0.5f, 0.5f, 0.3f, 0.6f)),
                     null, false, 0, "landscape", false);
         }
         while (System.currentTimeMillis() - began < 6000) Thread.sleep(20);

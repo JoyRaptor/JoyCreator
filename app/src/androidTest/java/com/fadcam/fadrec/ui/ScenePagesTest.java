@@ -18,7 +18,7 @@ import androidx.fragment.app.Fragment;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.fadcam.R;
-import com.fadcam.motion.domain.detector.EfficientDetLite1Detector.DetectionResult;
+import cc.joycreator.watch.Thing;
 import com.fadcam.ui.OverlayNavUtil;
 import com.fadcam.ui.capture.DetectPageFragment;
 import com.fadcam.ui.capture.MotionPageFragment;
@@ -63,7 +63,7 @@ public class ScenePagesTest extends CameraRoomCase {
         prefs.setDfCaptureScope("both");
     }
 
-    private static void see(List<DetectionResult> things) throws Exception {
+    private static void see(List<Thing> things) throws Exception {
         Method m = Class.forName("com.fadcam.ui.capture.SceneWatch").getDeclaredMethod("seeForTest", List.class);
         m.setAccessible(true);
         m.invoke(null, things);
@@ -125,9 +125,9 @@ public class ScenePagesTest extends CameraRoomCase {
     }
 
     @Test public void c_itNamesWhatItSees() throws Exception {
-        see(Arrays.asList(new DetectionResult(0, "person", "PERSON", 0.92f, 0.4f, 0.55f, 0.36f, 0.62f),
-                new DetectionResult(17, "dog", "PET", 0.81f, 0.78f, 0.78f, 0.26f, 0.24f),
-                new DetectionResult(5, "chair", "OBJECT", 0.3f, 0.2f, 0.2f, 0.2f, 0.2f)));
+        see(Arrays.asList(new Thing("person", 0.92f, 0.4f, 0.55f, 0.36f, 0.62f),
+                new Thing("dog", 0.81f, 0.78f, 0.78f, 0.26f, 0.24f),
+                new Thing("chair", 0.3f, 0.2f, 0.2f, 0.2f, 0.2f)));
         page(new DetectPageFragment(), R.id.detect_page);
         until("it says who and what, and leaves out what it is not sure of", 8000,
                 () -> said().equals(word(R.string.detect_page_sees, "person, dog")));

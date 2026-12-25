@@ -158,7 +158,7 @@ android {
     packaging {
         jniLibs {
             excludes += listOf("**/x86/**", "**/x86_64/**", "**/mips/**", "**/mips64/**")
-            // OpenCV and ffmpeg-kit both bundle libc++_shared.so. Keep one copy.
+            // ffmpeg-kit and others bundle libc++_shared.so. Keep one copy.
             pickFirsts += listOf("**/libc++_shared.so")
             // Enable 16KB page size alignment for Android 15 compatibility
             useLegacyPackaging = false
@@ -226,7 +226,6 @@ dependencies {
     implementation(libs.okhttp)
     // TensorFlow Lite and its Task Vision library were removed 2026-11-13: Smart Detection now runs through
     // MediaPipe's ObjectDetector (below), because libtask_vision_jni.so is not 16 KB aligned.
-    implementation(libs.opencv.android)
     implementation(libs.osmdroid.android)
     implementation(libs.osmdroid.wms)
     implementation(libs.swiperefreshlayout)

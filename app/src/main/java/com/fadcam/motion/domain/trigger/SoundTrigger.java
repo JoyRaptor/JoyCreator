@@ -1,18 +1,14 @@
 package com.fadcam.motion.domain.trigger;
 
-import com.fadcam.motion.domain.model.MotionSettings;
-import com.fadcam.motion.domain.model.MotionSignal;
-import com.fadcam.motion.domain.model.MotionTriggerMode;
-import com.fadcam.motion.domain.policy.MotionPolicy;
-import com.fadcam.motion.domain.state.MotionSessionState;
-import com.fadcam.motion.domain.state.MotionStateMachine;
+import cc.joycreator.watch.StartStop;
+import cc.joycreator.watch.Watcher;
 
 import java.util.ArrayList;
 import java.util.Collections;
 
 /**
  * Sound-triggered capture (SHELL-51): how loud the microphone is, run through the same start / hold /
- * tail rules as motion-triggered capture ({@link MotionStateMachine}), so one sensitivity and one
+ * tail rules as motion-triggered capture ({@link StartStop}), so one sensitivity and one
  * "keep recording after" time mean the same for both. Plain Java.
  *
  * <p>It learns the room (FLD-c, 12-09). A fixed loudness line failed in a real living room: the Note 9 heard
@@ -37,20 +33,22 @@ public final class SoundTrigger {
     /** How much of the gap to a quieter room is closed each piece of sound. */
     private static final double FALL = 0.3;
 
-    private final MotionStateMachine machine = new MotionStateMachine(new MotionPolicy());
-    private final MotionSettings settings;
+    private final StartStop take = new StartStop();
+    private final float start, hold;
+    private final int keepRecordingMs;
     private final ArrayList<Double> learning = new ArrayList<>();
     private long firstMs = Long.MIN_VALUE;
     private long lastMs = Long.MIN_VALUE;
     private double roomDb = Double.NaN;
 
     public SoundTrigger(int sensitivity, int keepRecordingMs) {
-        settings = new MotionSettings(true, MotionTriggerMode.ANY_MOTION, sensitivity, 0, ARM_MS,
-                keepRecordingMs, 0, false);
+        start = Watcher.start(sensitivity);
+        hold = Watcher.hold(sensitivity);
+        this.keepRecordingMs = keepRecordingMs;
     }
 
     /** A piece of 16-bit little-endian microphone sound heard at {@code nowMs}: what to do now. */
-    public synchronized MotionStateMachine.TransitionAction onPcm(byte[] pcm, int length, long nowMs) {
+    public synchronized StartStop.Say onPcm(byte[] pcm, int length, long nowMs) {
         double db = decibels(pcm, length);
         if (firstMs == Long.MIN_VALUE) firstMs = nowMs;
         float score = 0f;
@@ -66,7 +64,7 @@ public final class SoundTrigger {
             score = (float) Math.max(0.0, Math.min(1.0, (db - roomDb) / RANGE_DB));
         }
         lastMs = nowMs;
-        return machine.onSignal(settings, new MotionSignal(nowMs, score, false));
+        return take.look(score, nowMs, start, hold, ARM_MS, keepRecordingMs);
     }
 
     private void follow(double db, long nowMs) {
@@ -75,7 +73,7 @@ public final class SoundTrigger {
             return;
         }
         double seconds = lastMs == Long.MIN_VALUE ? 0 : Math.max(0, nowMs - lastMs) / 1000.0;
-        double rate = machine.getState() == MotionSessionState.IDLE ? RISE_WAITING_DB_PER_S : RISE_RECORDING_DB_PER_S;
+        double rate = take.stage() == StartStop.Stage.WAITING ? RISE_WAITING_DB_PER_S : RISE_RECORDING_DB_PER_S;
         roomDb = Math.min(db, roomDb + rate * seconds);
     }
 

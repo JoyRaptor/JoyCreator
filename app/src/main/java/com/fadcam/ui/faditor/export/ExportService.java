@@ -1,20 +1,15 @@
 package com.fadcam.ui.faditor.export;
 
-import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.NotificationCompat;
 
 import com.fadcam.R;
 import com.fadcam.SharedPreferencesManager;
@@ -36,34 +31,22 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Foreground service that runs video export OUT OF PROCESS (manifest
- * {@code android:process=":export"}) so it survives not just Activity
- * destruction but a full editor-process crash/kill — and, symmetrically, an
- * exporter OOM/codec crash can never take the editor down. The exporter also
- * gets its OWN heap, which is the real fix for big-project exports dying on
- * memory pressure next to the preview player.
+ * Makes the file, in a process of its own ({@code :export} in the manifest). So an export goes on when the editor is
+ * closed or crashes, a codec that dies in here cannot take the editor along, and a big film has a whole heap to itself.
  *
- * <p>The Activity serializes an edit-immune project snapshot to a file and
- * passes its path in the start intent ({@link #EXTRA_PROJECT_SNAPSHOT_PATH});
- * progress/completion flow back as package-scoped global broadcasts (the
- * pre-OOP LocalBroadcastManager and bound-Binder channels are in-process-only
- * and are gone). Cancel = start intent with {@link #ACTION_CANCEL_EXPORT}.</p>
+ * <p>The two share no memory. The editor writes the project as it is at the tap into a file and names it in the start
+ * request ({@link #EXTRA_PROJECT_SNAPSHOT_PATH}), so nothing edited afterwards changes this export; how far it is comes
+ * back as broadcasts inside the app, and {@link #ACTION_CANCEL_EXPORT} is a start request too.</p>
  */
 public class ExportService extends Service {
 
     private static final String TAG = "ExportService";
-    private static final String CHANNEL_ID = "faditor_export_channel";
-    /** Ongoing foreground-progress notification. Its presence == an export is running
-     *  ({@link #isRunning}); completion/error re-post under {@link #NOTIFICATION_ID_DONE}. */
-    private static final int NOTIFICATION_ID = 3001;
-    private static final int NOTIFICATION_ID_DONE = 3002;
 
-    /** Action to start an export. */
+    /** What it can be asked. */
     public static final String ACTION_START_EXPORT = "com.fadcam.EXPORT_START";
-    /** Action to cancel an export. */
     public static final String ACTION_CANCEL_EXPORT = "com.fadcam.EXPORT_CANCEL";
-    
-    // ── Broadcast actions for UI updates ──────────────────────────────
+
+    /** What it tells. */
     public static final String ACTION_EXPORT_STARTED = "com.fadcam.EXPORT_STARTED";
     public static final String ACTION_EXPORT_PROGRESS = "com.fadcam.EXPORT_PROGRESS";
     public static final String ACTION_EXPORT_COMPLETED = "com.fadcam.EXPORT_COMPLETED";
@@ -136,34 +119,14 @@ public class ExportService extends Service {
     public static final String EXTRA_STEM_KEY = "stem_key";
     public static final String EXTRA_STEM_LENGTH_MS = "stem_length_ms";
 
-    /**
-     * Cross-process "is an export running?" truth: the ongoing foreground-progress
-     * notification (id {@link #NOTIFICATION_ID}) exists exactly while an export runs
-     * (completion/error re-post under a different id). Works from any process — the
-     * editor can't share memory with the {@code :export} process.
-     */
-    public static boolean isRunning(@NonNull Context context) {
-        try {
-            NotificationManager nm =
-                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm == null) return false;
-            for (android.service.notification.StatusBarNotification sbn
-                    : nm.getActiveNotifications()) {
-                if (sbn.getId() == NOTIFICATION_ID) return true;
-            }
-        } catch (Exception e) {
-            FLog.w(TAG, "isRunning notification check failed", e);
-        }
-        return false;
-    }
+    /** Whether an export runs now; from any process. */
+    public static boolean isRunning(@NonNull Context context) { return ExportNotices.runningShown(context); }
 
     // ── Instance fields ──────────────────────────────────────────────
 
-    @Nullable
-    private ExportManager exportManager;
-    @Nullable
-    private NotificationManager notificationManager;
-    private boolean isExporting = false;
+    @Nullable private ExportManager exportManager;
+    private ExportNotices notices;
+    private boolean isExporting;
     /** The "Preparing" stretch (remux, bakes, probe) before the manager takes over. */
     private volatile boolean preparing = false;
     /**
@@ -210,7 +173,7 @@ public class ExportService extends Service {
     /**
      * Set the moment an export completes, fails or is cancelled. Progress and phase callbacks
      * can still arrive after that (a queued poll, the chunk driver's adapter); each of them
-     * re-posted the "running" notification (id {@link #NOTIFICATION_ID}), and {@link #isRunning}
+     * re-posted the "running" notification ({@link ExportNotices#RUNNING}), and {@link #isRunning}
      * reads that notification — so a failed export (2026-09-23, sound pass ENOENT) left a zombie
      * "88%" that told the editor an export was still going and hid the failure from the user.
      */
@@ -261,15 +224,8 @@ public class ExportService extends Service {
             }
         } catch (Exception ignored) { }
     }
-    /**
-     * FIX-2: phase label overriding the notification text while set (e.g. the cache-warm
-     * phase, which remuxes GB-scale files for minutes). Cleared when the real export starts.
-     */
-    @Nullable
-    private String progressTextOverride = null;
-    /** Single-thread executor used to warm the fMP4 remux cache off the main thread. */
-    @Nullable
-    private ExecutorService remuxExecutor;
+    /** Prepares the sources (seekable copies, reversed pieces) off the main thread. */
+    @Nullable private ExecutorService remuxExecutor;
 
     /** Package-scoped global broadcast — crosses the process boundary, never leaves the app. */
     private void sendExportBroadcast(@NonNull Intent broadcast) {
@@ -412,14 +368,10 @@ public class ExportService extends Service {
         }
     }
 
-    // ── Service lifecycle ────────────────────────────────────────────
-
     @Override
     public void onCreate() {
         super.onCreate();
-        FLog.d(TAG, "Service created");
-        notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        createNotificationChannel();
+        notices = new ExportNotices(this);
     }
 
     /** STU-8j: the start request being handled was delivered again by Android (see onStartCommand). */
@@ -432,14 +384,11 @@ public class ExportService extends Service {
             return isExporting ? START_STICKY : START_NOT_STICKY;
         }
 
-        String action = intent.getAction();
-
-        if (ACTION_CANCEL_EXPORT.equals(action)) {
+        if (ACTION_CANCEL_EXPORT.equals(intent.getAction())) {
             cancelExport();
             return START_NOT_STICKY;
         }
-
-        if (ACTION_START_EXPORT.equals(action)) {
+        if (ACTION_START_EXPORT.equals(intent.getAction())) {
             // Android kills an app whose startForegroundService() is not followed by
             // startForeground() within seconds, whatever happens next (an unreadable snapshot, a
             // refusal for space). So the notification goes up first, on every start request.
@@ -473,9 +422,7 @@ public class ExportService extends Service {
                     intent.getLongArrayExtra(EXTRA_DEBUG_LANE_SAMPLE_US),
                     intent.getStringExtra(EXTRA_STEM_KEY),
                     intent.getLongExtra(EXTRA_STEM_LENGTH_MS, 0L), intent.getStringExtra(EXTRA_SOUND_FILE));
-            return isExporting ? START_STICKY : START_NOT_STICKY;
         }
-
         return isExporting ? START_STICKY : START_NOT_STICKY;
     }
 
@@ -489,7 +436,7 @@ public class ExportService extends Service {
         java.util.List<Intent> jobs = ExportCarryOn.take(this);
         if (!jobs.isEmpty()) {
             try {
-                startForeground(NOTIFICATION_ID, buildProgressNotification(0, true));
+                startForeground(ExportNotices.RUNNING, preparingNotice());
                 FLog.i(TAG, "The export process died; carrying on with " + jobs.size() + " export(s)");
                 for (Intent job : jobs) onStartCommand(job, START_FLAG_REDELIVERY, 0);
                 return isExporting;
@@ -498,18 +445,13 @@ public class ExportService extends Service {
             }
         }
         runningProjectId = freshLedger(this).getString("running_project_id", null);
-        showErrorNotification(getString(R.string.faditor_export_stopped));
+        notices.showFailed(getString(R.string.faditor_export_stopped), tapToOpen(false));
         ExportCarryOn.forget(this);
         return false;
     }
 
-    @Nullable
-    @Override
-    public IBinder onBind(Intent intent) {
-        // No binding: the service runs in its own process and all state flows via
-        // package-scoped broadcasts + the foreground notification (see class doc).
-        return null;
-    }
+    /** There is nothing to hold on to from another process. */
+    @Nullable @Override public IBinder onBind(Intent intent) { return null; }
 
     /**
      * C3 (bug hunt 11-15, Android 15): a dataSync service may run six hours a day; when Android
@@ -529,11 +471,11 @@ public class ExportService extends Service {
         isExporting = false;
         preparing = false;
         stopForeground(STOP_FOREGROUND_REMOVE);
-        if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
+        notices.takeRunningAway();
         if (wasRunning) {
             String msg = getString(R.string.faditor_export_time_limit);
             recordTerminalResult("error", null, msg, null);
-            showErrorNotification(msg);
+            notices.showFailed(msg, tapToOpen(false));
             Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
             broadcast.putExtra(EXTRA_ERROR_MESSAGE, msg);
             sendExportBroadcast(broadcast);
@@ -544,25 +486,9 @@ public class ExportService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        if (exportManager != null && exportManager.isExporting()) {
-            exportManager.cancel();
-        }
-        if (remuxExecutor != null) {
-            remuxExecutor.shutdownNow();
-            remuxExecutor = null;
-        }
+        if (exportManager != null && exportManager.isExporting()) exportManager.cancel();
+        if (remuxExecutor != null) remuxExecutor.shutdownNow();
         releaseExportWakeLock();
-        FLog.d(TAG, "Service destroyed");
-    }
-
-    // ── Export execution ─────────────────────────────────────────────
-
-    private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly) {
-        startExportInternal(snapshotPath, audioOnly, null, null, false, null, null, false, false, null, null, 0L, null);
-    }
-
-    private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly, @Nullable String loudnessTargetName) {
-        startExportInternal(snapshotPath, audioOnly, loudnessTargetName, null, false, null, null, false, false, null, null, 0L, null);
     }
 
     private void startExportInternal(@Nullable String snapshotPath, boolean audioOnly,
@@ -629,8 +555,8 @@ public class ExportService extends Service {
             if (!isExporting && queue.isEmpty()) {
                 recordTerminalResult("error", null, snapshotVerdict.detail, snapshotVerdict.errorClass);
                 stopForeground(STOP_FOREGROUND_REMOVE);
-                if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
-                showErrorNotification(msg);
+                notices.takeRunningAway();
+                notices.showFailed(msg, tapToOpen(false));
                 stopSelf();
             }
             return;
@@ -694,7 +620,7 @@ public class ExportService extends Service {
         // service is still foreground (see leaveForegroundUnlessQueued), so this only updates
         // the notice; if Android refuses anyway, say so in plain words instead of crashing.
         try {
-            startForeground(NOTIFICATION_ID, buildProgressNotification(0, true));
+            startForeground(ExportNotices.RUNNING, preparingNotice());
         } catch (RuntimeException e) {
             FLog.w(TAG, "Could not go foreground for this export", e);
             failExportBeforeStart(getString(R.string.faditor_export_needs_app_open),
@@ -731,10 +657,8 @@ public class ExportService extends Service {
         exportManager.setExportListener(new ExportManager.ExportListener() {
             @Override
             public void onExportStarted(@NonNull String outputPath) {
-                FLog.d(TAG, "Export started → " + outputPath);
-                Intent broadcast = new Intent(ACTION_EXPORT_STARTED);
-                broadcast.putExtra(EXTRA_OUTPUT_PATH, outputPath);
-                sendExportBroadcast(broadcast);
+                FLog.d(TAG, "Export started: " + outputPath);
+                sendExportBroadcast(new Intent(ACTION_EXPORT_STARTED).putExtra(EXTRA_OUTPUT_PATH, outputPath));
             }
 
             @Override
@@ -750,10 +674,10 @@ public class ExportService extends Service {
                                                  int itemCount, long bytesWritten,
                                                  long etaRemainingMs) {
                 if (terminal) return;
-                int percent = (int) (progress * 100);
+                final int percent = (int) (progress * 100);
                 lastNotifiedPercent = percent;
                 lastNotifiedProgress = progress;
-                updateNotificationDetailed(percent, progress, etaRemainingMs);
+                sayHowFar(percent, progress, etaRemainingMs);
                 Intent broadcast = new Intent(ACTION_EXPORT_PROGRESS);
                 broadcast.putExtra(EXTRA_PROGRESS, progress);
                 if (currentPhase != null) broadcast.putExtra(EXTRA_PHASE, currentPhase);
@@ -771,11 +695,8 @@ public class ExportService extends Service {
                 currentPhase = phase;
                 // Refresh the notification line with the phase; the next progress poll
                 // overwrites with full detail anyway.
-                oneShotText = getString(R.string.faditor_exporting_percent,
-                        lastNotifiedPercent);
-                notificationManager.notify(NOTIFICATION_ID,
-                        buildProgressNotification(lastNotifiedPercent, false));
-                oneShotText = null;
+                notices.showRunning(getString(R.string.faditor_exporting_percent, lastNotifiedPercent),
+                        lastNotifiedPercent, false, tapToOpen(false));
                 Intent broadcast = new Intent(ACTION_EXPORT_PROGRESS);
                 broadcast.putExtra(EXTRA_PROGRESS, lastNotifiedProgress);
                 broadcast.putExtra(EXTRA_PHASE, phase);
@@ -788,9 +709,7 @@ public class ExportService extends Service {
                 finalizing = true;
                 // FIX-6: the muxer is done; loudness/SAF still run. The notification must
                 // say so instead of sitting at a stuck percent or vanishing.
-                progressTextOverride = getString(R.string.faditor_export_finalizing);
-                notificationManager.notify(NOTIFICATION_ID,
-                        buildProgressNotification(100, false));
+                notices.showRunning(getString(R.string.faditor_export_finalizing), 100, false, tapToOpen(false));
                 sendExportBroadcast(new Intent(ACTION_EXPORT_FINALIZING));
             }
 
@@ -803,8 +722,7 @@ public class ExportService extends Service {
                 // broadcast that already exists (the other listeners read only the fraction: it stays
                 // at the last value, 100 percent once the encoder is done). The editor knows the
                 // step by its item count (FinishingSteps.ITEMS_MARK).
-                progressTextOverride = line;
-                notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(100, true));
+                notices.showRunning(line, 100, true, tapToOpen(false));
                 Intent broadcast = new Intent(ACTION_EXPORT_PROGRESS);
                 broadcast.putExtra(EXTRA_PROGRESS,
                         FinishingSteps.JOIN.equals(stepId) ? lastNotifiedProgress : 1f);
@@ -838,7 +756,7 @@ public class ExportService extends Service {
                 // Remove the ongoing 3001 (it doubles as the isRunning() truth) and re-post
                 // the completion under its own id.
                 leaveForegroundUnlessQueued();
-                showCompletionNotification(audioOnly, outputPath, copyFailed);
+                notices.showMade(outputPath, audioOnly, copyFailed, tapToOpen(true));
                 com.fadcam.ui.lobby.JoybotFirsts.reached(ExportService.this, com.fadcam.ui.lobby.JoybotFirsts.FIRST_EXPORT);   // BOT5-d: once ever
                 Intent broadcast = new Intent(ACTION_EXPORT_COMPLETED);
                 broadcast.putExtra(EXTRA_OUTPUT_PATH, outputPath);
@@ -874,8 +792,8 @@ public class ExportService extends Service {
                 recordTerminalResult("error", null, message, errorClass);
                 leaveForegroundUnlessQueued();
                 // The window's words, not the engine's ("Part 3 of 12: Muxer error" was the notice).
-                showErrorNotification(full != null || (message != null && message.contains("Your project is safe"))
-                        ? message : ExportFailureCause.classify(errorClass, message).userMessage);
+                notices.showFailed(full != null || (message != null && message.contains("Your project is safe"))
+                        ? message : ExportFailureCause.classify(errorClass, message).userMessage, tapToOpen(false));
                 Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
                 broadcast.putExtra(EXTRA_ERROR_MESSAGE, message);
                 broadcast.putExtra(EXTRA_ERROR_CLASS, errorClass);
@@ -925,8 +843,7 @@ public class ExportService extends Service {
         FLog.i(TAG, "Warming caches before export: " + needsRemux.size()
                 + " fMP4 remux(es), " + needsReverse.size() + " reverse bake(s), "
                 + needsPreTrim.size() + " pre-trim(s)");
-        progressTextOverride = getString(R.string.faditor_export_preparing);
-        notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(0, true));
+        notices.showRunning(getString(R.string.faditor_export_preparing), 0, true, tapToOpen(false));
         final FragmentedMp4Remuxer remuxer = new FragmentedMp4Remuxer(this);
         final ReversedSegmentCache reversedCache = new ReversedSegmentCache(this);
         final PreTrimCache preTrimmer = new PreTrimCache(this);
@@ -1028,7 +945,6 @@ public class ExportService extends Service {
                 // person's back, and the service is already on its way out.
                 if (gen != exportGeneration) return;
                 preparing = false;
-                progressTextOverride = null;
                 if (probeFailed != null) {
                     isExporting = false;
                     String srcName = probeFailed.uri.substring(
@@ -1097,11 +1013,10 @@ public class ExportService extends Service {
         isExporting = false;
         preparing = false;
         terminal = true;
-        progressTextOverride = null;
         FLog.e(TAG, "Export did not start: " + message);
         recordTerminalResult("error", null, message, errorClass);
         leaveForegroundUnlessQueued();
-        showErrorNotification(message);
+        notices.showFailed(message, tapToOpen(false));
         Intent broadcast = new Intent(ACTION_EXPORT_ERROR);
         broadcast.putExtra(EXTRA_ERROR_MESSAGE, message);
         broadcast.putExtra(EXTRA_ERROR_CLASS, errorClass);
@@ -1119,13 +1034,13 @@ public class ExportService extends Service {
     private void leaveForegroundUnlessQueued() {
         if (!queue.isEmpty()) return;
         stopForeground(STOP_FOREGROUND_REMOVE);
-        if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
+        notices.takeRunningAway();
     }
 
     /** Android's rule for a foreground service: show the notification now. Main thread. */
     private void ensureForeground() {
         try {
-            startForeground(NOTIFICATION_ID, buildProgressNotification(0, true));
+            startForeground(ExportNotices.RUNNING, preparingNotice());
         } catch (RuntimeException e) {
             FLog.w(TAG, "Could not go foreground", e);
         }
@@ -1384,10 +1299,7 @@ public class ExportService extends Service {
             // app mid-copy, leaving a cut-off video under the finished name. So the file is
             // finished; the queue behind it is dropped; the notice says why it kept going.
             FLog.i(TAG, "Cancel during Finalizing: finishing the file instead of cutting it off");
-            progressTextOverride = getString(R.string.faditor_export_finishing_cannot_stop);
-            if (notificationManager != null) {
-                notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(100, false));
-            }
+            notices.showRunning(getString(R.string.faditor_export_finishing_cannot_stop), 100, false, tapToOpen(false));
             return;
         }
         ExportCarryOn.forget(this);
@@ -1410,37 +1322,8 @@ public class ExportService extends Service {
             sendExportBroadcast(new Intent(ACTION_EXPORT_CANCELLED));
         }
         stopForeground(STOP_FOREGROUND_REMOVE);
-                if (notificationManager != null) notificationManager.cancel(NOTIFICATION_ID);
+                notices.takeRunningAway();
         stopSelf();
-    }
-
-    // ── Notification helpers ─────────────────────────────────────────
-
-    /** FIX-7: terminal (done/failed) notices. The old channel is IMPORTANCE_LOW and
-     *  its importance is frozen on devices that already created it, so failures posted
-     *  there are easy to miss (the 28-minute silent run). A fresh channel id starts at
-     *  DEFAULT — visible but not intrusive. */
-    private static final String ALERTS_CHANNEL_ID = "faditor_export_alerts";
-
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID,
-                    getString(R.string.faditor_export_notif_channel),
-                    NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription(getString(R.string.faditor_export_notif_channel_desc));
-            channel.setShowBadge(false);
-            if (notificationManager != null) {
-                notificationManager.createNotificationChannel(channel);
-                NotificationChannel alerts = new NotificationChannel(
-                        ALERTS_CHANNEL_ID,
-                        getString(R.string.faditor_export_notif_channel),
-                        NotificationManager.IMPORTANCE_DEFAULT);
-                alerts.setDescription(getString(R.string.faditor_export_notif_channel_desc));
-                alerts.setShowBadge(true);
-                notificationManager.createNotificationChannel(alerts);
-            }
-        }
     }
 
     /**
@@ -1449,7 +1332,7 @@ public class ExportService extends Service {
      * "No video selected". When the editor is already open it simply comes to the front.
      */
     @NonNull
-    private PendingIntent openEditorPendingIntent(boolean finished) {
+    private PendingIntent tapToOpen(boolean finished) {
         if (roomFilm) {
             Intent to = finished
                     ? new Intent(this, com.fadcam.MainActivity.class).putExtra("open_overlay", "library")
@@ -1457,130 +1340,30 @@ public class ExportService extends Service {
             to.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             return PendingIntent.getActivity(this, 0, to, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         }
-        Intent openIntent = new Intent(this, FaditorEditorActivity.class);
-        openIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (runningProjectId != null) {
-            openIntent.putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, runningProjectId);
-        }
-        return PendingIntent.getActivity(this, 0, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Intent editor = new Intent(this, FaditorEditorActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (runningProjectId != null) editor.putExtra(FaditorEditorActivity.EXTRA_PROJECT_ID, runningProjectId);
+        return PendingIntent.getActivity(this, 0, editor, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    private Notification buildProgressNotification(int percent, boolean indeterminate) {
-        // Cancel action
-        Intent cancelIntent = new Intent(this, ExportService.class);
-        cancelIntent.setAction(ACTION_CANCEL_EXPORT);
-        PendingIntent cancelPi = PendingIntent.getService(this, 0, cancelIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        // Tap to open editor
-        PendingIntent openPi = openEditorPendingIntent(false);
-
-        String title = getString(R.string.faditor_export_notif_title);
-        String text;
-        if (oneShotText != null) {
-            text = oneShotText;
-        } else if (progressTextOverride != null) {
-            text = progressTextOverride;
-        } else {
-            text = indeterminate
-                    ? getString(R.string.faditor_exporting)
-                    : getString(R.string.faditor_exporting_percent, percent);
-        }
-
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_export_video)
-                .setContentTitle(title)
-                .setContentText(text)
-                .setProgress(100, percent, indeterminate)
-                .setOngoing(true)
-                .setSilent(true)
-                .setContentIntent(openPi)
-                .addAction(0, getString(R.string.faditor_cancel), cancelPi)
-                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-                .build();
+    /** Before anything can be said of how far it is. */
+    @NonNull
+    private Notification preparingNotice() {
+        return notices.running(getString(R.string.faditor_exporting), 0, true, tapToOpen(false));
     }
 
-    private void updateNotification(int percent) {
-        Notification notification = buildProgressNotification(percent, false);
-        if (notificationManager != null) {
-            notificationManager.notify(NOTIFICATION_ID, notification);
-        }
-    }
-
-    /** Chunked-export phase label + last notified progress (for phase refreshes). */
-    @Nullable
-    private String currentPhase = null;
-    private int lastNotifiedPercent = 0;
-    private float lastNotifiedProgress = 0f;
+    /** The part of a long export that is being made ("Part 2 of 6"), and how far it was at the last reading. */
+    @Nullable private String currentPhase;
+    private int lastNotifiedPercent;
+    private float lastNotifiedProgress;
 
     private final ExportTimeLeft timeLeft = new ExportTimeLeft();
 
-    /** FIX-6: one-shot full notification line, composed by updateNotificationDetailed. */
-    @Nullable
-    private String oneShotText = null;
-
-    private void updateNotificationDetailed(int percent, float progress, long etaRemainingMs) {
-        // The percentage and, once it is a real estimate, the time left: the export screen's words.
-        StringBuilder line = new StringBuilder(getString(R.string.faditor_exporting_percent, percent));
+    /** The percentage and, once it is a real estimate, the time left: the export screen's words. */
+    private void sayHowFar(int percent, float progress, long etaRemainingMs) {
+        String line = getString(R.string.faditor_exporting_percent, percent);
         long left = timeLeft.update(progress, etaRemainingMs, android.os.SystemClock.elapsedRealtime());
-        if (left >= 0) line.append(" • ").append(ExportTimeLeft.words(getResources(), left));
-        oneShotText = line.toString();
-        notificationManager.notify(NOTIFICATION_ID, buildProgressNotification(percent, false));
-        oneShotText = null;
-    }
-
-    private void showCompletionNotification(boolean audioOnly, @Nullable String outputPath,
-                                            boolean copyFailed) {
-        // Tap to open editor
-        PendingIntent openPi = openEditorPendingIntent(true);
-
-        // FIX-7: terminal notices go to the DEFAULT-importance alerts channel (the old
-        // channel is frozen at LOW on this device) and name the finished file.
-        String doneText = getString(audioOnly
-                ? R.string.faditor_export_complete_summary_audio
-                : R.string.faditor_export_complete_summary);
-        if (outputPath != null) {
-            String name = new File(outputPath).getName();
-            doneText = name + " • " + doneText;
-        }
-        String doneTitle = getString(R.string.faditor_export_complete_title);
-        if (copyFailed) {
-            doneTitle = getString(R.string.faditor_export_copy_failed_title);
-            doneText = getString(R.string.faditor_export_copy_failed_summary,
-                    outputPath != null ? new File(outputPath).getName() : "");
-        }
-        Notification notification = new NotificationCompat.Builder(this, ALERTS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_export_video)
-                .setContentTitle(doneTitle)
-                .setContentText(doneText)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(doneText))
-                .setOngoing(false)
-                .setAutoCancel(true)
-                .setContentIntent(openPi)
-                .build();
-
-        if (notificationManager != null) {
-            notificationManager.notify(NOTIFICATION_ID_DONE, notification);
-        }
-    }
-
-    private void showErrorNotification(@Nullable String errorMsg) {
-        Notification notification = new NotificationCompat.Builder(this, ALERTS_CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_export_video)
-                .setContentTitle(getString(R.string.faditor_export_notif_error_title))
-                .setContentText(errorMsg != null ? errorMsg
-                        : getString(R.string.faditor_export_error, "something went wrong. Try again"))
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(errorMsg != null
-                        ? errorMsg
-                        : getString(R.string.faditor_export_error, "something went wrong. Try again")))
-                .setOngoing(false)
-                .setAutoCancel(true)
-                .setContentIntent(openEditorPendingIntent(false))   // it had no tap: the editor's window has Retry (a room film: its room)
-                .build();
-
-        if (notificationManager != null) {
-            notificationManager.notify(NOTIFICATION_ID_DONE, notification);
-        }
+        if (left >= 0) line += " • " + ExportTimeLeft.words(getResources(), left);
+        notices.showRunning(line, percent, false, tapToOpen(false));
     }
 }

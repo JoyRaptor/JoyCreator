@@ -4,23 +4,19 @@ import com.fadcam.ui.faditor.model.PreviewClock;
 
 import com.fadcam.ui.faditor.Studio;
 
-import com.fadcam.Log;
 import com.fadcam.FLog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.media.MediaCodecInfo;
 import android.net.Uri;
-import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.documentfile.provider.DocumentFile;
 import androidx.media3.transformer.ProgressHolder;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.audio.SonicAudioProcessor;
-import androidx.media3.common.audio.SpeedChangingAudioProcessor;
 import androidx.media3.effect.Crop;
 import androidx.media3.effect.DefaultVideoFrameProcessor;
 import androidx.media3.effect.OverlayEffect;
@@ -61,7 +57,6 @@ import com.fadcam.ui.faditor.layers.BlendMode;
 import com.fadcam.ui.faditor.layers.TimedItem;
 import com.fadcam.ui.faditor.layers.Track;
 import com.fadcam.ui.faditor.layers.TrackFlags;
-import com.fadcam.ui.faditor.layers.TrackKind;
 import com.fadcam.ui.faditor.model.WaveformData;
 import com.fadcam.ui.faditor.model.WaveformOverlayInstance;
 import com.fadcam.ui.faditor.model.WaveformStyle;
@@ -75,8 +70,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -89,10 +82,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Orchestrates video export using Media3 Transformer.
- *
- * <p>Handles both near-lossless trim (single clip, no effects) and
- * full re-encode (effects, speed changes, multi-clip).</p>
+ * Makes a project into a file: puts its clips, layers and sounds together as Media3 wants them and runs Media3's
+ * Transformer over it, whole or in parts. A film that is only cut shorter passes through untouched ({@link PlainTrim}).
  */
 public class ExportManager {
 
@@ -111,22 +102,14 @@ public class ExportManager {
         LoudnessTarget(@Nullable Double lufs, @NonNull String label) { this.lufs = lufs; this.label = label; }
     }
 
-    @NonNull
-    private final Context context;
+    @NonNull private final Context context;
+    @NonNull private final SharedPreferencesManager prefsManager;
+    @Nullable private Transformer transformer;
+    @Nullable private ExportListener listener;
+    private volatile boolean isExporting;
 
-    @NonNull
-    private final SharedPreferencesManager prefsManager;
-
-    @Nullable
-    private Transformer transformer;
-
-    @Nullable
-    private ExportListener listener;
-
-    private volatile boolean isExporting = false;
-
-    /** When true, the export was written to a temp file that needs to be copied to SAF. */
-    private boolean pendingSafCopy = false;
+    /** It is made aside and has to be copied into the folder the person chose, under {@link #safExportFileName}. */
+    private boolean pendingSafCopy;
     /**
      * Set when the finished file could not be copied into the person's chosen folder and was kept
      * in the app's own exports folder instead (E7). The service reads it to say so in plain words.
@@ -138,9 +121,7 @@ public class ExportManager {
         return copyToFolderFailed;
     }
 
-    /** The display filename used for the SAF DocumentFile. */
-    @Nullable
-    private String safExportFileName = null;
+    @Nullable private String safExportFileName;
     /** The project being exported, when the export goes into the user's Joy Creator folder. */
     @Nullable private String joyExportProjectId = null;
 
@@ -215,10 +196,8 @@ public class ExportManager {
     @Nullable
     public Double getLastExportLoudnessAfterLUFS() { return lastExportLoudnessAfter; }
 
-    /** Handler for periodic progress polling. */
+    /** Media3 does not say how far it is; it is asked, so many times a second. */
     private final Handler progressHandler = new Handler(Looper.getMainLooper());
-
-    /** Reusable progress holder to avoid allocation on every poll. */
     private final ProgressHolder progressHolder = new ProgressHolder();
     /** EXPORT_PACE state: last percent printed, and the clock it is measured from. */
     private int lastLoggedProgressPct = -1;
@@ -233,16 +212,7 @@ public class ExportManager {
     private long exportItemTotalMs = 0L;
     private int lastSeamItem = -1;
 
-    /** Interval between progress polls (ms). */
     private static final long PROGRESS_POLL_INTERVAL_MS = 300;
-
-    /** Length (ms) of the pre-generated silence WAV used to pad audio-track gaps. */
-    /**
-     * Length of the silence spacer WAV; longer gaps are cut into pieces this long. 1 minute
-     * (5 MB) rather than 10 (53 MB) because it now lives in DURABLE storage — see
-     * getOrCreateSilenceFile.
-     */
-    private static final long SILENCE_FILE_MS = 60_000L;
 
     /**
      * Minimum TIMELINE length (ms) an exported video segment must have to be worth
@@ -279,20 +249,7 @@ public class ExportManager {
     private final java.util.concurrent.ConcurrentHashMap<String, Integer> sourceAudioSampleRate =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /**
-     * Thread-local MediaMetadataRetriever cache used during composition building.
-     *
-     * <p>{@link MediaMetadataRetriever} is <strong>not thread-safe</strong>: a single instance
-     * must never be accessed concurrently from multiple threads. We keep one retriever per
-     * calling thread and reuse it across source-dimension probes and still-frame extractions
-     * within one {@link #buildComposition} call. The retriever is released in a
-     * {@code finally} block after the composition is built.</p>
-     *
-     * <p>Each thread has its own instance, so this satisfies the "one retriever per worker
-     * thread, never share" contract.</p>
-     */
-    private final ThreadLocal<android.media.MediaMetadataRetriever> retrieverPool = new ThreadLocal<>();
-    private final ThreadLocal<String> retrieverCurrentUri = new ThreadLocal<>();
+    @NonNull private final FilmReader films;
 
     /**
      * FIX-4: the in-progress output path of the running export (final path +
@@ -740,9 +697,7 @@ public class ExportManager {
         return firstFailure;
     }
 
-    /**
-     * Callback interface for export progress and completion events.
-     */
+    /** Told how an export goes, on the main thread. */
     public interface ExportListener {
         void onExportStarted(@NonNull String outputPath);
         void onExportProgress(float progress);
@@ -770,60 +725,17 @@ public class ExportManager {
         void onExportError(@NonNull Exception error);
     }
 
-    public ExportManager(@NonNull Context context,
-                          @NonNull SharedPreferencesManager prefsManager) {
+    public ExportManager(@NonNull Context context, @NonNull SharedPreferencesManager prefs) {
         this.context = context.getApplicationContext();
-        this.prefsManager = prefsManager;
+        prefsManager = prefs;
+        films = new FilmReader(this.context);
         // STU-7 S8: every export honours the project's own layer order, not only the export
         // service's. A single frame (Save frame, Joybot's eyes) drew the old order in a true-order
         // project because nothing called setLaneRoute; ExportService still overrides this.
         setLaneRoute(false, com.fadcam.ui.faditor.compositor.lane.StudioLayerOrder.enabled(this.context), null);
     }
 
-    /**
-     * Acquires a {@link MediaMetadataRetriever} for the current thread, creating it lazily.
-     * The caller must call {@link #releasePerThreadRetriever()} on the same thread when done.
-     */
-    @NonNull
-    private android.media.MediaMetadataRetriever acquireRetriever() {
-        android.media.MediaMetadataRetriever r = retrieverPool.get();
-        if (r == null) {
-            r = new android.media.MediaMetadataRetriever();
-            retrieverPool.set(r);
-            retrieverCurrentUri.set(null);
-        }
-        return r;
-    }
-
-    /**
-     * Points the thread-local retriever at {@code uri}, reusing the existing instance when
-     * possible. Must be called on the same thread that called {@link #acquireRetriever()}.
-     */
-    private void setRetrieverDataSource(@NonNull android.net.Uri uri) {
-        android.media.MediaMetadataRetriever r = acquireRetriever();
-        String uriString = uri.toString();
-        if (!uriString.equals(retrieverCurrentUri.get())) {
-            r.setDataSource(context, uri);
-            retrieverCurrentUri.set(uriString);
-        }
-    }
-
-    /**
-     * Releases the retriever owned by the current thread and clears the thread-local cache.
-     * Safe to call even if no retriever was acquired on this thread.
-     */
-    private void releasePerThreadRetriever() {
-        android.media.MediaMetadataRetriever r = retrieverPool.get();
-        if (r != null) {
-            try { r.release(); } catch (Exception ignored) {}
-            retrieverPool.remove();
-            retrieverCurrentUri.remove();
-        }
-    }
-
-    public void setExportListener(@Nullable ExportListener listener) {
-        this.listener = listener;
-    }
+    public void setExportListener(@Nullable ExportListener told) { listener = told; }
 
     /** The listener set by {@link #setExportListener}, or null (used by ExportService's dispatch). */
     @Nullable
@@ -831,26 +743,13 @@ public class ExportManager {
         return listener;
     }
 
-    public boolean isExporting() {
-        return isExporting;
-    }
+    public boolean isExporting() { return isExporting; }
 
-    /**
-     * Export the project timeline to a video file.
-     *
-     * @param project the project to export
-     */
+    /** Makes the whole film. Returns at once; the listener hears the rest. */
     public void export(@NonNull FaditorProject project) {
-        if (isExporting) {
-            FLog.w(TAG, "Export already in progress");
-            return;
-        }
-
+        if (isExporting) return;
         if (project.getTimeline().isEmpty()) {
-            FLog.e(TAG, "Cannot export empty timeline");
-            if (listener != null) {
-                listener.onExportError(new IllegalStateException("Timeline is empty"));
-            }
+            if (listener != null) listener.onExportError(new IllegalStateException("Timeline is empty"));
             return;
         }
 
@@ -895,62 +794,9 @@ public class ExportManager {
             // ONE configuration authority so the frame export encodes identically).
             Transformer.Builder builder = baseVideoTransformerBuilder(project);
 
-            // For simple trim (single clip, no effects, normal speed, audio intact,
-            // and no audio clips on the audio track) use near-lossless
-            // optimization. The fast-trim path bypasses the effects chain, so we
-            // must exclude any project that has overlays — otherwise text /
-            // captions / waveforms would be silently dropped.
-            ExportSettings exportSettings = project.getExportSettings();
-            boolean qualityIsDefault = exportSettings == null
-                    || exportSettings.getQuality() == ExportSettings.Quality.HIGH;
-            boolean resolutionIsDefault = exportSettings == null
-                    || exportSettings.getResolution() == ExportSettings.Resolution.ORIGINAL;
-            boolean isSimpleTrim = project.getTimeline().getClipCount() == 1
-                    && !project.getTimeline().hasAudioClips()
-                    && !project.getTimeline().getClip(0).isImageClip()
-                    && project.getTimeline().getClip(0).getSpeedMultiplier() == 1.0f
-                    && !project.getTimeline().getClip(0).isAudioMuted()
-                    && Math.abs(project.getTimeline().getClip(0).getVolumeLevel() - 1.0f) < 0.01f
-                    && project.getTimeline().getClip(0).getRotationDegrees() == 0
-                    && !project.getTimeline().getClip(0).isFlipHorizontal()
-                    && !project.getTimeline().getClip(0).isFlipVertical()
-                    && "none".equals(project.getTimeline().getClip(0).getCropPreset())
-                    && !project.getTimeline().getClip(0).hasOpacityKeyframes()
-                    // ADVERSARIAL FIX 4: a master spine fade is applied by OpacityExportEffect,
-                    // which the near-lossless trim path skips entirely. Listed here beside its
-                    // sibling clip-level opacity test rather than inside
-                    // usesLayerFeaturesAffectingExport, which is about LAYER features — a master
-                    // fade is a property of the spine clip itself. (Media3 may re-encode anyway
-                    // in practice; that is library behaviour, not a guard.)
-                    && !project.getTimeline().getClip(0).hasMasterFade()
-                    // SPINE_TRANSFORM: same reasoning, same shelf. The canvas placement is a
-                    // GlEffect and the near-lossless path bypasses the effects chain, so a
-                    // single-clip project that had merely been nudged left would have exported
-                    // untouched and silently centred. Costs nothing for the projects the fast
-                    // path is actually for: hasSpineTransform() is false unless a pose was
-                    // authored.
-                    && !project.getTimeline().getClip(0).hasSpineTransform()
-                    && (!project.isMotionBlurEnabled()
-                            || !project.getTimeline().getClip(0).blurOn())
-                    && !project.getTimeline().hasTextOverlays()
-                    && !hasAnyVisibleCaptionBinding(project.getTimeline().getClip(0))
-                    && !project.getTimeline().hasWaveformOverlays()
-                    && !project.getTimeline().getClip(0).hasLoopExtension()
-                    && "original".equals(project.getCanvasPreset())
-                    // M-EXPORT-1 (PLAN §5.3(2)): the near-lossless fast path bypasses the
-                    // effects chain entirely, so it must be excluded whenever ANY layer
-                    // feature is present — layers take the full re-encode path, always.
-                    && !usesLayerFeaturesAffectingExport(project.getTimeline())
-                    // A non-default resolution/quality choice requires a re-encode: the
-                    // near-lossless path passes source samples through untouched.
-                    && qualityIsDefault && resolutionIsDefault;
-
-            if (isSimpleTrim) {
-                builder.experimentalSetTrimOptimizationEnabled(true);
-                FLog.d(TAG, "Using near-lossless trim optimization");
-            } else {
-                FLog.d(TAG, "Using full re-encode path (effects, overlays, or canvas transform present)");
-            }
+            boolean plain = PlainTrim.only(project);
+            if (plain) builder.experimentalSetTrimOptimizationEnabled(true);
+            FLog.d(TAG, plain ? "Only cut shorter: the picture passes through" : "Every picture is made anew");
 
             // FIX-4: the muxer writes to the hoisted staging path; the final name
             // appears only via atomic rename in onCompleted. onExportStarted still
@@ -1002,38 +848,27 @@ public class ExportManager {
 
             transformer = builder.build();
 
-            // Build Composition from timeline clips
             Composition composition;
             try {
                 composition = buildComposition(project);
             } finally {
-                // Release the thread-local MediaMetadataRetriever used during composition
-                // building (source dimension probes + still-frame extraction). Each export
-                // call runs on the calling thread, so releasing here is safe and prevents
-                // leaking the native retriever across exports.
-                releasePerThreadRetriever();
+                films.close();
             }
 
             // Start export — into staging (FIX-4); the final name is committed in
             // onCompleted and announced below (it does not exist on disk yet).
             transformer.start(composition, stagingPath);
 
-            // Begin polling for progress (Transformer doesn't push progress via Listener)
             startProgressPolling();
 
-            FLog.d(TAG, "Export started → " + outputPath + " (staging " + stagingPath + ")");
-            if (listener != null) {
-                listener.onExportStarted(outputPath);
-            }
-
+            FLog.d(TAG, "Export started: " + outputPath + " (made as " + stagingPath + ")");
+            if (listener != null) listener.onExportStarted(outputPath);
         } catch (Exception e) {
             isExporting = false;
             discardStaging(stagingPath);
-            FLog.e(TAG, "Failed to start export", e);
+            FLog.e(TAG, "The export could not start", e);
             writeExportErrorLog(project, e, generateOutputPath(project));
-            if (listener != null) {
-                listener.onExportError(e);
-            }
+            if (listener != null) listener.onExportError(e);
         }
     }
 
@@ -1324,7 +1159,7 @@ public class ExportManager {
             try {
                 composition = buildComposition(project, clamp);
             } finally {
-                releasePerThreadRetriever();
+                films.close();
             }
             if (!clamp.wasCoveringEmitted()) {
                 throw new IllegalStateException(
@@ -1713,7 +1548,7 @@ public class ExportManager {
             try {
                 composition = buildAudioOnlyComposition(project);
             } finally {
-                releasePerThreadRetriever();
+                films.close();
             }
 
             if (sampleSound) soundSampler.excludeExisting();
@@ -2536,7 +2371,7 @@ public class ExportManager {
             FLog.w(TAG, "film size unknown, using the usual one", e);
             return ExportSpace.videoBitsPerSecond(quality);
         } finally {
-            releasePerThreadRetriever();
+            films.close();
         }
     }
 
@@ -3102,7 +2937,7 @@ public class ExportManager {
             try {
                 composition = buildComposition(project, null);
             } finally {
-                releasePerThreadRetriever();
+                films.close();
             }
             transformer.start(composition, writePath);
             startProgressPolling();
@@ -3777,7 +3612,7 @@ public class ExportManager {
         Timeline timeline = project.getTimeline();
         busPlan = com.fadcam.ui.faditor.audio.bus.AudioBusPlan.of(timeline.getAudioGroups(), stem);
         readSoundLayers(timeline);
-        File silenceFile = getOrCreateSilenceFile();
+        File silenceFile = SilentSound.file(context);
         Uri silenceUri = silenceFile != null ? Uri.fromFile(silenceFile) : null;
 
         // A6: determine project sample rate from the master track's first audio source.
@@ -3956,7 +3791,7 @@ public class ExportManager {
     }
 
     /** Append chunked silence totalling {@code durationMs} to {@code items} (no-op if there
-     *  is no silence source or the duration is non-positive). Chunks at {@link #SILENCE_FILE_MS}
+     *  is no silence source or the duration is non-positive). Chunks at {@link SilentSound#LENGTH_MS}
      *  so gaps longer than the silence file are covered by multiple items. */
 
     /**
@@ -4102,7 +3937,7 @@ public class ExportManager {
         if (silenceUri == null) return;
         long remaining = durationMs;
         while (remaining > 0) {
-            long chunk = Math.min(remaining, SILENCE_FILE_MS);
+            long chunk = Math.min(remaining, SilentSound.LENGTH_MS);
             MediaItem mediaItem = new MediaItem.Builder()
                     .setUri(silenceUri)
                     .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
@@ -4180,9 +4015,7 @@ public class ExportManager {
         }
     }
 
-    /**
-     * Cancel the current export.
-     */
+    /** Stops it and leaves nothing half-made behind; the listener is not told. */
     public void cancel() {
         visCancels++;   // first: Transformer.cancel() waits for a frame stuck waiting on a look
         AudioOnlyRangeRun rangeRun = audioOnlyRangeRun;
@@ -4247,10 +4080,6 @@ public class ExportManager {
         }
     }
 
-    /**
-     * Start periodic progress polling using Transformer.getProgress().
-     * Media3 Transformer does not push progress via its Listener; it must be polled.
-     */
     private void startProgressPolling() {
         progressHandler.removeCallbacksAndMessages(null);
         stallKey = Integer.MIN_VALUE;
@@ -4318,7 +4147,6 @@ public class ExportManager {
         }
     }
 
-    /** Stop polling for progress. */
     private void stopProgressPolling() {
         progressHandler.removeCallbacksAndMessages(null);
         glSampler.stop();
@@ -4510,86 +4338,85 @@ public class ExportManager {
         return cur;
     }
 
-    /** Runnable that periodically polls Transformer progress and forwards to listener. */
     private final Runnable progressPoller = new Runnable() {
-        @Override
-        public void run() {
+        @Override public void run() {
             if (transformer == null || !isExporting) return;
             try {
-                int state = transformer.getProgress(progressHolder);
-                traceStacksIfStalled(state * 1000 + progressHolder.progress);
-                if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
-                    float progress = progressHolder.progress / 100f;
-                    // EXPORT_PACE: the wall clock against the progress curve. Laid beside the
-                    // EXPORT_ITEM boundaries above (same units), this names the slow item
-                    // without guessing. One line per whole percent, so a fast export prints a
-                    // hundred lines and a stalled one prints almost none — the silence is
-                    // itself the signal.
-                    int pct = progressHolder.progress;
-                    long now = android.os.SystemClock.elapsedRealtime();
-                    if (progressEpochMs == 0L) progressEpochMs = now;
-                    if (pct != lastLoggedProgressPct) {
-                        trace("EXPORT_PACE " + pct + "% at +"
-                                + ((now - progressEpochMs) / 1000L) + "s");
-                        lastLoggedProgressPct = pct;
-                    }
-                    // ITEM-0: seam crossing — which composition item is the muxer in,
-                    // and when did it get there. A stall prints its last seam, so the
-                    // watchdog abort names the item instead of a bare percent.
-                    int cur = currentItemForPct(pct);
-                    if (cur >= 0 && cur != lastSeamItem) {
-                        trace("EXPORT_SEAM entered item " + cur
-                                + " of " + exportItemStartMs.length
-                                + " (comp " + exportItemStartMs[cur] + "ms) at +"
-                                + ((now - progressEpochMs) / 1000L) + "s"
-                                + " temp=" + readThermalC());
-                        lastSeamItem = cur;
-                    }
-                    traceMemIfDue();
-                    if (listener != null) {
-                        AudioOnlyRangeRun audioRange = audioOnlyRangeRun;
-                        float reportedProgress = audioRange == null ? progress
-                                : audioRange.trimming ? 0.9f + progress * 0.1f
-                                : audioRange.mixing ? progress * 0.9f : 0.9f;
-                        listener.onExportProgress(reportedProgress);
-                        // FIX-6: pace-measured ETA — composition ms per wall second since
-                        // the pace anchor. The only rate that survives Media3's curve.
-                        long etaMs = -1L;
-                        if (exportItemTotalMs > 0 && pct > 0) {
-                            long compMs = (long) pct * exportItemTotalMs / 100L;
-                            if (paceBaseCompMs < 0) {
-                                paceBaseCompMs = compMs;
-                                paceBaseWallMs = now;
-                            } else if (now > paceBaseWallMs && compMs > paceBaseCompMs) {
-                                double rate = (double) (compMs - paceBaseCompMs)
-                                        / (double) (now - paceBaseWallMs);
-                                if (rate > 0) {
-                                    etaMs = (long) ((exportItemTotalMs - compMs) / rate);
-                                }
-                            }
-                        }
-                        long bytes = -1L;
-                        try {
-                            DirectFolderOutput direct = directOutput;
-                            if (direct != null && direct.isDirectNow()) {
-                                bytes = direct.size();   // STU-5e: written in the folder
-                            } else if (currentStagingPath != null) {
-                                bytes = new java.io.File(currentStagingPath).length();
-                            }
-                        } catch (Exception ignored) {}
-                        listener.onExportProgressDetailed(reportedProgress, cur,
-                                exportItemStartMs.length, bytes, etaMs);
-                    }
-                }
-                // Continue polling regardless of state (may become available later)
-                progressHandler.postDelayed(this, PROGRESS_POLL_INTERVAL_MS);
-            } catch (Exception e) {
+                readProgress();
+            } catch (Exception e) {   // one reading missed; the next one comes
                 FLog.w(TAG, "Progress poll error", e);
-                // Keep polling in case of transient errors
-                progressHandler.postDelayed(this, PROGRESS_POLL_INTERVAL_MS);
             }
+            progressHandler.postDelayed(this, PROGRESS_POLL_INTERVAL_MS);
         }
     };
+
+    /** Asks how far it is, writes it into the trace and tells the listener. */
+    private void readProgress() {
+        int state = transformer.getProgress(progressHolder);
+        traceStacksIfStalled(state * 1000 + progressHolder.progress);
+        if (state != Transformer.PROGRESS_STATE_AVAILABLE) return;   // it cannot say yet
+        float progress = progressHolder.progress / 100f;
+        // EXPORT_PACE: the wall clock against the progress curve. Laid beside the
+        // EXPORT_ITEM boundaries above (same units), this names the slow item
+        // without guessing. One line per whole percent, so a fast export prints a
+        // hundred lines and a stalled one prints almost none — the silence is
+        // itself the signal.
+        int pct = progressHolder.progress;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (progressEpochMs == 0L) progressEpochMs = now;
+        if (pct != lastLoggedProgressPct) {
+            trace("EXPORT_PACE " + pct + "% at +"
+                    + ((now - progressEpochMs) / 1000L) + "s");
+            lastLoggedProgressPct = pct;
+        }
+        // ITEM-0: seam crossing — which composition item is the muxer in,
+        // and when did it get there. A stall prints its last seam, so the
+        // watchdog abort names the item instead of a bare percent.
+        int cur = currentItemForPct(pct);
+        if (cur >= 0 && cur != lastSeamItem) {
+            trace("EXPORT_SEAM entered item " + cur
+                    + " of " + exportItemStartMs.length
+                    + " (comp " + exportItemStartMs[cur] + "ms) at +"
+                    + ((now - progressEpochMs) / 1000L) + "s"
+                    + " temp=" + readThermalC());
+            lastSeamItem = cur;
+        }
+        traceMemIfDue();
+        if (listener != null) {
+            AudioOnlyRangeRun audioRange = audioOnlyRangeRun;
+            float reportedProgress = audioRange == null ? progress
+                    : audioRange.trimming ? 0.9f + progress * 0.1f
+                    : audioRange.mixing ? progress * 0.9f : 0.9f;
+            listener.onExportProgress(reportedProgress);
+            // FIX-6: pace-measured ETA — composition ms per wall second since
+            // the pace anchor. The only rate that survives Media3's curve.
+            long etaMs = -1L;
+            if (exportItemTotalMs > 0 && pct > 0) {
+                long compMs = (long) pct * exportItemTotalMs / 100L;
+                if (paceBaseCompMs < 0) {
+                    paceBaseCompMs = compMs;
+                    paceBaseWallMs = now;
+                } else if (now > paceBaseWallMs && compMs > paceBaseCompMs) {
+                    double rate = (double) (compMs - paceBaseCompMs)
+                            / (double) (now - paceBaseWallMs);
+                    if (rate > 0) {
+                        etaMs = (long) ((exportItemTotalMs - compMs) / rate);
+                    }
+                }
+            }
+            long bytes = -1L;
+            try {
+                DirectFolderOutput direct = directOutput;
+                if (direct != null && direct.isDirectNow()) {
+                    bytes = direct.size();   // STU-5e: written in the folder
+                } else if (currentStagingPath != null) {
+                    bytes = new java.io.File(currentStagingPath).length();
+                }
+            } catch (Exception ignored) {}
+            listener.onExportProgressDetailed(reportedProgress, cur,
+                    exportItemStartMs.length, bytes, etaMs);
+        }
+    }
 
     // ── Internal ─────────────────────────────────────────────────────
 
@@ -5202,13 +5029,8 @@ public class ExportManager {
             exportItemTotalMs = cum;
             lastSeamItem = -1;
         }
-        EditedMediaItemSequence videoSequence =
-                new EditedMediaItemSequence.Builder(items)
-                        .experimentalSetForceAudioTrack(true)
-                        .build();
-
         List<EditedMediaItemSequence> sequences = new ArrayList<>();
-        sequences.add(videoSequence);
+        sequences.add(new EditedMediaItemSequence.Builder(items).experimentalSetForceAudioTrack(true).build());
 
         // SPEC_C_SINGLE_FRAME: a clamp pass is video-only — audio lanes are irrelevant to
         // the frame and skipping them avoids decoding whole music sources for one picture.
@@ -5220,7 +5042,6 @@ public class ExportManager {
         // master — invisible. The overlay pass also keeps the PiP below text/captions,
         // matching the preview stack, which a second sequence never could.
 
-        // Build audio sequences from AudioClips on the audio lanes (if any).
         // SPEC_C_SINGLE_FRAME: neither single-frame pass needs them — the frame's pixels
         // come from the video sequence, and skipping the lanes avoids decoding whole
         // music sources for one picture.
@@ -5561,8 +5382,8 @@ public class ExportManager {
     private int[] inferSourceDims(@NonNull Timeline timeline) {
         for (Clip c : timeline.getClips()) {
             if (c.isImageClip()) continue;
-            int w = getSourceWidth(c);
-            int h = getSourceHeight(c);
+            int[] seen = films.size(c);
+            int w = seen[0], h = seen[1];
             if (w > 0 && h > 0) return new int[]{w, h};
         }
         for (Clip c : timeline.getClips()) {
@@ -6103,9 +5924,7 @@ public class ExportManager {
 
         Bitmap frame = null;
         try {
-            // Reuse the thread-local retriever instead of creating a new one per still frame.
-            setRetrieverDataSource(clip.getSourceUri());
-            android.media.MediaMetadataRetriever mmr = acquireRetriever();
+            android.media.MediaMetadataRetriever mmr = films.on(clip.getSourceUri());
             // The frame AT that moment, not the nearest key frame: a key frame can be a second or
             // more away, and the held picture then jumped back from the last frame played.
             frame = mmr.getFrameAtTime(sourceMs * 1000L,
@@ -6266,8 +6085,8 @@ public class ExportManager {
         if (outW <= 0 || outH <= 0) {
             for (Clip c : timeline.getClips()) {
                 if (c.isImageClip()) continue;
-                int w = getSourceWidth(c);
-                int h = getSourceHeight(c);
+                int[] seen = films.size(c);
+                int w = seen[0], h = seen[1];
                 if (w > 0 && h > 0) {
                     outW = w;
                     outH = h;
@@ -6791,7 +6610,7 @@ public class ExportManager {
         java.util.Set<String> seen = new java.util.HashSet<>();
         for (Clip c : all) {
             if (c.isImageClip() || c.isGeneratedSlide() || c.getSourceUri() == null || !seen.add(c.getSourceUri().toString())) continue;
-            int[] d = sourceDisplayDims(c);
+            int[] d = films.size(c);
             if (d[0] <= 0 || d[1] <= 0) return 0;
             most = Math.max(most, (long) d[0] * d[1]);
         }
@@ -6844,21 +6663,6 @@ public class ExportManager {
     }
 
     /**
-     * Build audio-only {@link EditedMediaItemSequence}s from the timeline's
-     * {@link AudioClip}s — ONE SEQUENCE PER AUDIO LANE (A8). Within each lane,
-     * silence gaps are inserted so that every clip starts at its correct
-     * {@link AudioClip#getOffsetMs()} position.
-     *
-     * <p>THE BUG THIS FIXES: the old single-sequence walk inserted silence only when a clip's
-     * start was past the cursor and had no else-branch, so two OVERLAPPING clips did not mix —
-     * the second was appended AFTER the first and landed later than its authored offset. The
-     * Composition mixes sequences in parallel (it already does for master vs PiP audio), so
-     * one sequence per lane makes multi-lane audio export at its authored time.</p>
-     *
-     * @param timeline the project timeline
-     * @return one sequence per inhabited audio lane (possibly empty; never null)
-     */
-    /**
      * The ONE sample rate every audio stream in this export is resampled to (A6).
      *
      * <p><b>Why this is centralised.</b> Three call sites each computed this for themselves and
@@ -6904,6 +6708,10 @@ public class ExportManager {
         return 48000;
     }
 
+    /**
+     * The sound lanes, each a row of its own, silence between its clips so that each starts at its own time. One row for
+     * all of them laid a clip that overlapped another behind it, later than it was put.
+     */
     @NonNull
     private List<EditedMediaItemSequence> buildAudioSequences(@NonNull Timeline timeline) {
         return buildAudioSequences(timeline, null);
@@ -6928,10 +6736,9 @@ public class ExportManager {
             byLane.computeIfAbsent(lane, k -> new ArrayList<>()).add(ac);
         }
 
-        // Generate a reusable silence WAV file in cache
-        File silenceFile = getOrCreateSilenceFile();
+        File silenceFile = SilentSound.file(context);
         if (silenceFile == null) {
-            FLog.e(TAG, "Failed to create silence file — skipping audio track");
+            FLog.e(TAG, "No silent sound: the sound lanes are left out");
             addNote(ExportNotes.Kind.LEFT_OUT, com.fadcam.R.string.faditor_export_note_sound);   // STU-8i
             return Collections.emptyList();
         }
@@ -6959,12 +6766,9 @@ public class ExportManager {
             @NonNull com.fadcam.ui.faditor.model.TimeMap timeMap,
             @NonNull String laneId, @NonNull List<AudioClip> clips, @NonNull Uri silenceUri,
             int projectSampleRate) {
-        // Sort by offset so we insert gaps correctly
-        Collections.sort(clips, Comparator.comparingLong(AudioClip::getOffsetMs));
-
+        clips.sort(Comparator.comparingLong(AudioClip::getOffsetMs));
         List<EditedMediaItem> audioItems = new ArrayList<>();
-        long cursorMs = 0; // current position on the timeline
-
+        long cursorMs = 0;   // how far the row reaches
         for (AudioClip ac : clips) {
             // M-EXPORT-1: track-level mute composes MULTIPLICATIVELY over the clip's own
             // mute — same semantics as the preview's LayerPreviewController
@@ -7007,7 +6811,7 @@ public class ExportManager {
                 if (keptLane.size() > 1 && pieceOut - pieceIn < MIN_EXPORT_SEGMENT_MS) continue;
                 long clipStartMs = timeMap.editorToFileMs(kr[0]);
 
-                // Insert silence gap if necessary. The silence WAV is SILENCE_FILE_MS long,
+                // Insert silence gap if necessary. The silence WAV is SilentSound.LENGTH_MS long,
                 // so a larger gap must be split into multiple items — otherwise the clip is
                 // capped at the file length and every later audio clip slides earlier on the
                 // timeline (the end song went silent because it landed ~250s too early).
@@ -7043,20 +6847,11 @@ public class ExportManager {
                                           long localStartMs, int projectSampleRate, long timelineMs,
                                           @NonNull long[] join) {
         {
-            // Build the audio clip item with trim & volume
-            MediaItem.ClippingConfiguration clipping =
-                    new MediaItem.ClippingConfiguration.Builder()
-                            .setStartPositionMs(inMs)
-                            .setEndPositionMs(outMs)
-                            .build();
-
-            MediaItem mediaItem = new MediaItem.Builder()
+            EditedMediaItem.Builder editBuilder = new EditedMediaItem.Builder(new MediaItem.Builder()
                     .setUri(seekableUriFor(ac.getSourceUri()))
-                    .setClippingConfiguration(clipping)
-                    .build();
-
-            EditedMediaItem.Builder editBuilder = new EditedMediaItem.Builder(mediaItem)
-                    .setRemoveVideo(true); // audio only
+                    .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(inMs).setEndPositionMs(outMs).build())
+                    .build()).setRemoveVideo(true);
             // STU-8p: a sped-up sound clip lasts its TIMELINE span, as a sped-up film clip's sound does.
             if (ac.getSpeed() != 1f) editBuilder.setDurationUs(Math.max(1L, timelineMs) * 1000L);
 
@@ -7094,9 +6889,7 @@ public class ExportManager {
             // W1-P020: the lane's group volume, last, like a fader on the group (1 = no group).
             addBusGain(processors, busPlan.sourceGain(
                     com.fadcam.ui.faditor.audio.bus.AudioGroups.laneSource(ac.getLayerId())));
-            if (!processors.isEmpty()) {
-                editBuilder.setEffects(new Effects(processors, Collections.emptyList()));
-            }
+            if (!processors.isEmpty()) editBuilder.setEffects(new Effects(processors, Collections.emptyList()));
             return editBuilder.build();
         }
     }
@@ -7238,7 +7031,7 @@ public class ExportManager {
             try {
                 c = buildAudioOnlyComposition(project, StemPlan.groupKey(group.id), fileLenMs);
             } finally {
-                releasePerThreadRetriever();
+                films.close();
             }
             t.start(c, out.getAbsolutePath());
             FLog.d(TAG, "group sub-mix started: " + group.id + " (" + fileLenMs + " ms)");
@@ -7319,7 +7112,7 @@ public class ExportManager {
         if (overlays.isEmpty()) return Collections.emptyList();
         Collections.sort(overlays, Comparator.comparingLong(Clip::getOverlayStartMs));
 
-        File silenceFile = getOrCreateSilenceFile();
+        File silenceFile = SilentSound.file(context);
         if (silenceFile == null) {
             FLog.e(TAG, "buildOverlayAudioSequence: no silence source — skipping PiP audio");
             addNote(ExportNotes.Kind.LEFT_OUT, com.fadcam.R.string.faditor_export_note_pip_sound);   // STU-8i
@@ -7472,87 +7265,6 @@ public class ExportManager {
         out.add(new EditedMediaItemSequence.Builder(items).build());
         }
         return out;
-    }
-
-    /**
-     * Get or create a silent WAV file in the app's cache directory.
-     * The file is long enough to cover any reasonable gap (10 minutes).
-     * Format: 16-bit PCM mono at 44100 Hz.
-     *
-     * @return the silence file, or null on failure
-     */
-    @Nullable
-    private File getOrCreateSilenceFile() {
-        // DURABLE, not getCacheDir(): Android trims the cache under storage pressure, and a
-        // long export is exactly when storage runs low. On 2026-09-23 the 48-min export's sound
-        // pass died with "silence.wav: ENOENT" five minutes in, right after ~2 GB of video
-        // parts were written — the spacer was deleted while the pass was still reading it.
-        File cacheDir = com.fadcam.ui.faditor.util.DurableCache.dir(context, "export_silence");
-        if (!cacheDir.exists()) cacheDir.mkdirs();
-
-        File silenceFile = new File(cacheDir, "silence_60s.wav");
-        if (silenceFile.exists() && silenceFile.length() > 44) {
-            return silenceFile;
-        }
-
-        try {
-            // Generate a silent WAV (gaps larger than this are split into chunks).
-            int sampleRate = 44100;
-            int channels = 1;
-            int bitsPerSample = 16;
-            long durationSeconds = SILENCE_FILE_MS / 1000;
-            long numSamples = sampleRate * durationSeconds;
-            long dataSize = numSamples * channels * (bitsPerSample / 8);
-
-            // try-with-resources guarantees the stream is closed even if a write
-            // throws partway through, preventing a leaked native file descriptor.
-            try (FileOutputStream fos = new FileOutputStream(silenceFile)) {
-                // WAV header (44 bytes)
-                ByteBuffer header = ByteBuffer.allocate(44);
-                header.order(ByteOrder.LITTLE_ENDIAN);
-                // RIFF chunk
-                header.put((byte) 'R'); header.put((byte) 'I');
-                header.put((byte) 'F'); header.put((byte) 'F');
-                header.putInt((int) (36 + dataSize)); // file size - 8
-                header.put((byte) 'W'); header.put((byte) 'A');
-                header.put((byte) 'V'); header.put((byte) 'E');
-                // fmt sub-chunk
-                header.put((byte) 'f'); header.put((byte) 'm');
-                header.put((byte) 't'); header.put((byte) ' ');
-                header.putInt(16);                          // sub-chunk size
-                header.putShort((short) 1);                 // PCM format
-                header.putShort((short) channels);
-                header.putInt(sampleRate);
-                header.putInt(sampleRate * channels * bitsPerSample / 8); // byte rate
-                header.putShort((short) (channels * bitsPerSample / 8)); // block align
-                header.putShort((short) bitsPerSample);
-                // data sub-chunk
-                header.put((byte) 'd'); header.put((byte) 'a');
-                header.put((byte) 't'); header.put((byte) 'a');
-                header.putInt((int) dataSize);
-
-                fos.write(header.array());
-
-                // Write silence data in chunks (all zeros = silence)
-                byte[] zeroChunk = new byte[8192];
-                long remaining = dataSize;
-                while (remaining > 0) {
-                    int toWrite = (int) Math.min(zeroChunk.length, remaining);
-                    fos.write(zeroChunk, 0, toWrite);
-                    remaining -= toWrite;
-                }
-
-                fos.flush();
-            }
-
-            FLog.d(TAG, "Created silence file: " + silenceFile.getAbsolutePath()
-                    + " (" + silenceFile.length() + " bytes)");
-            return silenceFile;
-
-        } catch (Exception e) {
-            FLog.e(TAG, "Failed to create silence WAV file", e);
-            return null;
-        }
     }
 
     /**
@@ -7776,8 +7488,8 @@ public class ExportManager {
         int overlayW = outW;
         int overlayH = outH;
         if (overlayW <= 0 || overlayH <= 0) {
-            overlayW = clip.isImageClip() ? 1080 : getSourceWidth(clip);
-            overlayH = clip.isImageClip() ? 1920 : getSourceHeight(clip);
+            overlayW = clip.isImageClip() ? 1080 : films.size(clip)[0];
+            overlayH = clip.isImageClip() ? 1920 : films.size(clip)[1];
         }
 
         // EXPORT-CANVAS-FIX: normalize an IMAGE clip's frame up to the authoring
@@ -8762,175 +8474,50 @@ public class ExportManager {
         return l;
     }
 
-    /**
-     * Get the source video width using MediaMetadataRetriever.
-     *
-     * @param clip the clip to query
-     * @return width in pixels, or 0 on failure
-     */
-    private int getSourceWidth(@NonNull Clip clip) {
-        int[] d = sourceDisplayDims(clip);
-        return d[0];
-    }
-
-    /**
-     * A clip's DISPLAY dimensions: stored width/height with the rotation tag applied.
-     *
-     * <p><b>Why the tag is not optional here.</b> A phone records portrait as 1920x1080 plus
-     * "rotation 90"; media3 applies that when it decodes, so every frame this pipeline composites,
-     * every overlay bitmap sized to it, and the final Presentation canvas are all in the ROTATED
-     * space. Reading the raw metadata told the export a portrait project was landscape, and the
-     * consequences all showed up at once in one report (JoyRaptor, 2026-08-13): a vertical project
-     * exported on a landscape canvas with black bars down the sides of the video, and an image
-     * overlay — whose bitmap is sized from these same numbers — drawn into a landscape bitmap that
-     * was then squashed onto a portrait frame, so a 4:3 picture came out 3:4.
-     *
-     * <p>The editor has always been rotation-aware ({@code FaditorEditorActivity.displaySize} does
-     * exactly this swap, and reads EXIF for stills), which is why the preview looked right and only
-     * the export was wrong — the two disagreed about the shape of the project.</p>
-     *
-     * @return {@code {width, height}}, or {@code {0, 0}} if the source cannot be read.
-     */
-    @NonNull
-    private int[] sourceDisplayDims(@NonNull Clip clip) {
-        if (clip.getSourceUri() == null) return new int[]{0, 0};
-        try {
-            setRetrieverDataSource(clip.getSourceUri());
-            android.media.MediaMetadataRetriever r = acquireRetriever();
-            String w = r.extractMetadata(
-                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH);
-            String h = r.extractMetadata(
-                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT);
-            if (w == null || h == null) return new int[]{0, 0};
-            int wi = Integer.parseInt(w);
-            int hi = Integer.parseInt(h);
-            int deg = 0;
-            try {
-                String rot = r.extractMetadata(
-                        android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
-                if (rot != null) deg = Integer.parseInt(rot);
-            } catch (NumberFormatException ignored) {
-                // Unreadable rotation: treat as upright rather than failing the whole export.
-            }
-            deg = ((deg % 360) + 360) % 360;
-            return (deg == 90 || deg == 270) ? new int[]{hi, wi} : new int[]{wi, hi};
-        } catch (Exception e) {
-            FLog.w(TAG, "Failed to get source dimensions", e);
-            return new int[]{0, 0};
-        }
-    }
-
-    /**
-     * Get the source video height using MediaMetadataRetriever.
-     *
-     * @param clip the clip to query
-     * @return height in pixels, or 0 on failure
-     */
-    private int getSourceHeight(@NonNull Clip clip) {
-        int[] d = sourceDisplayDims(clip);
-        return d[1];
-    }
-
-    /**
-     * Generate an output file path respecting the user's storage preference.
-     *
-     * <p>Internal mode: writes to the app-private FadCam directory
-     * (same location as recordings).</p>
-     * <p>Custom/SAF mode: writes to a temporary cache file; on export
-     * completion the file is copied to the SAF directory.</p>
-     */
     @NonNull
     private String generateOutputPath(@NonNull FaditorProject project) {
         return generateOutputPath(project, Constants.RECORDING_FILE_EXTENSION);
     }
 
-    /** As {@link #generateOutputPath(FaditorProject)} but with an explicit file extension
-     *  (e.g. {@code "m4a"} for audio-only export). Behaviour is otherwise identical. */
+    /**
+     * Where this export is made, never onto the name of a finished one ({@link ExportNames}): in the app's own exports
+     * folder, or aside, from where it is copied when the person chose a folder. Media3 writes to plain files only.
+     */
+    @NonNull
     private String generateOutputPath(@NonNull FaditorProject project, @NonNull String extension) {
-        String timestamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US)
-                .format(new Date());
-        String defaultBaseName = "JoyCreator_" + timestamp; // was Faditor_ (SHELL-44); the export dialog already uses JoyCreator_
-
-        String customBaseName = null;
-        if (project.getExportSettings() != null) {
-            customBaseName = sanitizeFileBaseName(project.getExportSettings().getOutputFileName());
-        }
-        String baseName = (customBaseName != null && !customBaseName.isEmpty())
-                ? customBaseName
-                : defaultBaseName;
-
-        String fileName = baseName + "." + extension;
-
-        String storageMode = prefsManager.getStorageMode();
-        joyExportProjectId = null;
-        if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(storageMode)
-                && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri())) {
-            // Into the Joy Creator folder: named after the project ("Lecture 3.mp4"), not a timestamp.
-            joyExportProjectId = project.getId();
-            if (customBaseName == null || customBaseName.isEmpty()) {
-                fileName = com.fadcam.joyfolder.ReadableNames.sanitize(
-                        project.getName() == null || project.getName().trim().isEmpty() ? "Export" : project.getName())
-                        + "." + extension;
+        boolean toChosen = SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(prefsManager.getStorageMode());
+        boolean toJoyFolder = toChosen && RecordingStoragePaths.isJoyFolder(context, prefsManager.getCustomStorageUri());
+        String name = project.getExportSettings() == null ? null
+                : sanitizeFileBaseName(project.getExportSettings().getOutputFileName());
+        if (name == null || name.isEmpty()) {
+            if (toJoyFolder) {   // after the project ("Lecture 3.mp4"), not after the clock
+                name = com.fadcam.joyfolder.ReadableNames.sanitize(
+                        project.getName() == null || project.getName().trim().isEmpty() ? "Export" : project.getName());
+            } else {
+                name = "JoyCreator_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
             }
         }
-
-        if (SharedPreferencesManager.STORAGE_MODE_CUSTOM.equals(storageMode)) {
-            // SAF/Custom mode — Transformer only accepts file paths, so write to
-            // a temp location first; onCompleted will copy to SAF.
-            File tempDir = new File(context.getCacheDir(), "faditor_export");
-            if (!tempDir.exists()) {
-                tempDir.mkdirs();
-            }
-            pendingSafCopy = true;
-            safExportFileName = fileName;
-            FLog.d(TAG, "Custom storage mode: exporting to temp, will copy to SAF");
-            // Never onto a finished export's name: see ExportNames.
-            return ExportNames.freeFile(tempDir, fileName).getAbsolutePath();
+        name += "." + extension;
+        joyExportProjectId = toJoyFolder ? project.getId() : null;
+        pendingSafCopy = toChosen;
+        safExportFileName = toChosen ? name : null;
+        File dir;
+        if (toChosen) {
+            dir = new File(context.getCacheDir(), "faditor_export");
+            dir.mkdirs();
         } else {
-            // Internal mode — same directory as recordings
-            File outputDir = RecordingStoragePaths.getInternalCategoryDir(
-                    context,
-                    RecordingStoragePaths.Category.FADITOR,
-                    true
-            );
-            if (outputDir == null) {
-                // Fallback to app files dir if category dir could not be created.
-                outputDir = context.getExternalFilesDir(null);
-            }
-            pendingSafCopy = false;
-            safExportFileName = null;
-            return ExportNames.freeFile(outputDir, fileName).getAbsolutePath();
+            dir = RecordingStoragePaths.getInternalCategoryDir(context, RecordingStoragePaths.Category.FADITOR, true);
+            if (dir == null) dir = context.getExternalFilesDir(null);
         }
+        return ExportNames.freeFile(dir, name).getAbsolutePath();
     }
 
-
-    /**
-     * Defensively sanitize a user-provided output file base name (no extension).
-     *
-     * <p>Strips characters invalid in Android/FAT/NTFS file names, trims
-     * whitespace, and returns {@code null} if the result is blank so callers
-     * can fall back to the default timestamped name. This mirrors the
-     * sanitization already applied in the export confirmation dialog, kept
-     * here as a second line of defense in case this path is ever reached
-     * with an unsanitized value.</p>
-     *
-     * @param rawName the raw user-entered base name, or {@code null}
-     * @return a sanitized, trimmed base name, or {@code null}/empty if unusable
-     */
+    /** A name the person gave, without what a file name cannot hold; the window asks for the same. */
     @Nullable
-    private static String sanitizeFileBaseName(@Nullable String rawName) {
-        if (rawName == null) return null;
-        String cleaned = rawName.trim().replaceAll("[/\\\\:*?\"<>|]", "");
-        return cleaned.trim();
+    private static String sanitizeFileBaseName(@Nullable String typed) {
+        return typed == null ? null : typed.replaceAll("[/\\\\:*?\"<>|]", "").trim();
     }
 
-    /**
-     * Copy a temp export file to the user's custom SAF storage location.
-     *
-     * @param tempFilePath path to the temporary export file
-     * @return the SAF display name on success, or null on failure
-     */
-    @Nullable
     /**
      * An export whose copy into the chosen folder failed is still whole in the temporary folder,
      * which Android may empty whenever it likes and "Clear caches" empties on request: a finished
@@ -8969,113 +8556,17 @@ public class ExportManager {
         }
     }
 
-    private String copyTempToSaf(@NonNull String tempFilePath) {
-        String customUriString = prefsManager.getCustomStorageUri();
-        if (customUriString == null) {
-            FLog.e(TAG, "SAF copy: custom storage URI is null");
+    /** Into the folder the person chose. @return its name there, or null: then it is still whole where it was made */
+    @Nullable
+    private String copyTempToSaf(@NonNull String madePath) {
+        String folder = prefsManager.getCustomStorageUri();
+        File made = new File(madePath);
+        if (folder == null || !made.exists()) {
+            FLog.e(TAG, "Nothing to copy, or nowhere to: " + madePath);
             return null;
         }
-
-        File tempFile = new File(tempFilePath);
-        if (!tempFile.exists()) {
-            FLog.e(TAG, "SAF copy: temp file does not exist: " + tempFilePath);
-            return null;
-        }
-
-        if (RecordingStoragePaths.isJoyFolder(context, customUriString)) {
-            return copyTempToJoyFolder(tempFile);
-        }
-
-        try {
-            Uri treeUri = Uri.parse(customUriString);
-            DocumentFile pickedDir = DocumentFile.fromTreeUri(context, treeUri);
-            if (pickedDir == null || !pickedDir.canWrite()) {
-                FLog.e(TAG, "SAF copy: cannot write to custom directory");
-                return null;
-            }
-            pickedDir = RecordingStoragePaths.findOrCreateChildDirectory(
-                    pickedDir,
-                    Constants.RECORDING_SUBDIR_FADITOR,
-                    true
-            );
-            if (pickedDir == null || !pickedDir.canWrite()) {
-                FLog.e(TAG, "SAF copy: cannot write to Faditor subdirectory");
-                return null;
-            }
-
-            String name = safExportFileName != null ? safExportFileName : tempFile.getName();
-            // Audio-only exports (.m4a) must be created under an audio mime — a video/*
-            // mime makes some SAF providers append ".mp4" to the display name and lists
-            // the file as a video. Video exports keep the exact mime used before.
-            // SPEC_C_SINGLE_FRAME: image exports likewise need an image mime, or some
-            // SAF providers mislabel/append to the display name.
-            String lowerName = name.toLowerCase(Locale.US);
-            String mime;
-            if (lowerName.endsWith(".m4a")) {
-                mime = "audio/mp4";
-            } else if (lowerName.endsWith(".mp3")) {
-                mime = "audio/mpeg";
-            } else if (lowerName.endsWith(".wav")) {
-                mime = "audio/x-wav";
-            } else if (lowerName.endsWith(".png")) {
-                mime = "image/png";
-            } else if (lowerName.endsWith(".jpg") || lowerName.endsWith(".jpeg")) {
-                mime = "image/jpeg";
-            } else {
-                mime = "video/" + Constants.RECORDING_FILE_EXTENSION;
-            }
-            DocumentFile docFile = pickedDir.createFile(mime, name);
-            if (docFile == null) {
-                FLog.e(TAG, "SAF copy: failed to create DocumentFile: " + name);
-                return null;
-            }
-
-            // Stream-copy temp file to SAF. A copy that fails part-way (the phone fills up) must
-            // not leave a cut-off video under the finished name in the person's folder: it looked
-            // like the export and was not (code review 2026-11-11). The whole export is still in
-            // the temporary file, which is only removed once the copy is known to be complete.
-            boolean copied = false;
-            try (InputStream in = new FileInputStream(tempFile);
-                 OutputStream out = context.getContentResolver()
-                         .openOutputStream(docFile.getUri())) {
-                if (out == null) {
-                    FLog.e(TAG, "SAF copy: failed to open output stream");
-                } else {
-                    byte[] buffer = new byte[64 * 1024];
-                    int bytesRead;
-                    while ((bytesRead = in.read(buffer)) != -1) {
-                        out.write(buffer, 0, bytesRead);
-                    }
-                    out.flush();
-                    copied = true;
-                }
-            } catch (Exception e) {
-                FLog.e(TAG, "SAF copy failed part-way", e);
-            }
-            // Some folders report no length (0): only a length that is known and wrong counts.
-            long landed = copied ? docFile.length() : -1L;
-            if (!copied || (landed > 0 && landed != tempFile.length())) {
-                try {
-                    docFile.delete();
-                } catch (Exception ignored) {
-                }
-                FLog.e(TAG, "SAF copy incomplete (" + landed + " of " + tempFile.length()
-                        + " bytes); the cut-off file was removed, the export stays at " + tempFilePath);
-                return null;
-            }
-
-            // Clean up temp file after successful copy
-            if (tempFile.delete()) {
-                FLog.d(TAG, "SAF copy: temp file deleted");
-            }
-
-            FLog.i(TAG, "SAF copy successful: " + docFile.getUri());
-            return name;
-
-        } catch (Exception e) {
-            FLog.e(TAG, "SAF copy failed", e);
-            return null;
-        }
+        if (RecordingStoragePaths.isJoyFolder(context, folder)) return copyTempToJoyFolder(made);
+        return CopyToFolder.move(context, Uri.parse(folder), made, safExportFileName != null ? safExportFileName : made.getName());
     }
 
     /**
@@ -9129,7 +8620,7 @@ public class ExportManager {
         }
     }
 
-    private static boolean hasAnyVisibleCaptionBinding(@NonNull Clip clip) {
+    static boolean hasAnyVisibleCaptionBinding(@NonNull Clip clip) {
         for (Clip.CaptionBinding b : clip.getCaptionBindings()) {
             if (!b.enabled) continue;
             if ("hidden".equals(b.styleId)) continue;

@@ -59,21 +59,25 @@ public class WikiCardTest extends WorkLossStorageTest {
     };
 
     /** Letters half as wide as high, Chinese and Japanese ones square; lines break at spaces only, as in TextBoxRenderer. */
-    static final ExplainerCard.Measure RULER = (o, h, out) -> {
+    static final ExplainerCard.Measure RULER = (o, h, out) -> size(o, h, 1f, out);
+
+    /** @param wider the preview and the film draw at other sizes than the one measured, and each letter is rounded to whole pixels */
+    static int size(TextOverlayItem o, float h, float wider, float[] out) {
         float em = o.getSizeFraction() * h, wrap = o.getWrapEm() > 0 ? o.getWrapEm() : Float.MAX_VALUE, widest = 0;
         int lines = 0;
         for (String line : o.getText().split("\n", -1)) {
             float x = 0;
             lines++;
             for (String word : line.split(" ", -1)) {
-                float w = em(word);
+                float w = em(word) * wider;
                 if (x > 0 && x + 0.5f + w > wrap + 0.001f) { lines++; x = w; } else x += (x > 0 ? 0.5f : 0) + w;
                 widest = Math.max(widest, x);
             }
         }
         out[0] = (widest + 0.7f) * em;
         out[1] = (lines * 1.25f + 0.7f) * em;
-    };
+        return lines;
+    }
 
     static float em(String s) {
         float n = 0;
@@ -116,6 +120,7 @@ public class WikiCardTest extends WorkLossStorageTest {
         pictures();
         troubles();
         layout();
+        longWords();
         credit();
         placing();
         saving();
@@ -272,13 +277,16 @@ public class WikiCardTest extends WorkLossStorageTest {
             check(role(card, WikiSource.TITLE) != null && role(card, WikiSource.POINTS) != null && role(card, WikiSource.CREDIT) != null
                     && (role(card, WikiSource.PICTURE) != null) == (a.picture != null), "layout: every part is there: " + what);
             check(card.get(0).getWikiSource() == null && card.get(0).isImage(), "layout: the panel is behind it all: " + what);
-            for (int i = 1; i < card.size(); i++) {
-                float[] r = box(card.get(i), f);
+            TextOverlayItem points = role(card, WikiSource.POINTS);
+            if (c[0].equals("Japanese")) check(size(points, f[1], 1f, new float[2]) == size(points, f[1], 1.03f, new float[2]),
+                    "layout: no bullet left alone on its line when letters are drawn a little wider: " + what);
+            for (float wider : new float[]{1f, 1.03f}) for (int i = 1; i < card.size(); i++) {
+                float[] r = box(card.get(i), f, wider);
                 check(r[0] >= 0 && r[1] >= 0 && r[2] <= f[0] + 1 && r[3] <= f[1] + 1, "layout: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
                 for (int k = 1; k < i; k++) {
-                    float[] q = box(card.get(k), f);
+                    float[] q = box(card.get(k), f, wider);
                     check(r[0] >= q[2] - 1 || q[0] >= r[2] - 1 || r[1] >= q[3] - 1 || q[1] >= r[3] - 1,
-                            "layout: nothing lies on anything: " + what + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
+                            "layout: nothing lies on anything: " + what + (wider > 1f ? ", letters drawn wider" : "") + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
                 }
             }
         }
@@ -291,10 +299,75 @@ public class WikiCardTest extends WorkLossStorageTest {
         check(ExplainerCard.readingMs(en.points) >= 6000 && ExplainerCard.readingMs(en.points) <= 30000, "layout: on screen as long as it takes to read");
     }
 
-    static float[] box(TextOverlayItem o, float[] f) {
+    /** Long titles and long points in three languages, in every shape of frame: nothing touches, no bullet alone, cut only after a word. */
+    static void longWords() {
+        String ja = "\u5bcc\u58eb\u5c71\u306f\u72ec\u7acb\u5cf0\u3067\u3088\u304f\u76ee\u7acb\u3061\u3001\u65e5\u672c\u306e\u6700\u9ad8\u5cf0\u3067\u3042\u308b\u3053\u3068\u304b\u3089\u305d\u306e\u9ad8\u3055\u304c\u6ce8\u76ee\u3055\u308c\u3066\u304d\u305f\u3002";
+        String de = "Die Rindfleischetikettierungs\u00fcberwachungsaufgaben\u00fcbertragungsgesetzgebung und das Donaudampfschifffahrtsgesellschaftskapit\u00e4nspatent geh\u00f6ren zu den l\u00e4ngsten W\u00f6rtern der Sprache ";
+        String ar = "\u0641\u064a \u0627\u0644\u0644\u063a\u0629 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u062a\u062e\u0628\u0631\u0646\u0627 \u0627\u0644\u0642\u0648\u0627\u0645\u064a\u0633 \u0648\u0627\u0644\u0645\u0639\u0627\u062c\u0645 \u0628\u0623\u0646 \u0644\u0641\u0638 \u0627\u0644\u0642\u0647\u0648\u0629 \u0645\u0634\u062a\u0642 \u0645\u0646 \u0627\u0644\u0641\u0639\u0644 ";
+        String[][] langs = {{"ja", ja}, {"de", de}, {"ar", ar}};
+        float[][] frames = {{1920, 1080}, {1080, 1920}, {720, 1280}, {1080, 1080}, {1080, 1350}, {2520, 1080}, {1080, 2520}};
+        for (String[] l : langs) for (int titleTimes : new int[]{1, 4}) for (int times : new int[]{2, 5}) for (float[] f : frames) for (float aspect : new float[]{0f, 1.79f, 0.5f}) {
+            String title = again(l[1], titleTimes), point = again(l[1], times);
+            WikiSource s = new WikiSource("c", WikiSource.CREDIT, new WikiSource.Article(l[0], title, 1, "CC BY-SA 4.0", "creativecommons.org/licenses/by-sa/4.0"),
+                    aspect == 0f ? null : new WikiSource.Picture("Name", "Author", "CC BY 4.0", "creativecommons.org/licenses/by/4.0", "commons.wikimedia.org/?curid=1", "p1.jpg"));
+            List<TextOverlayItem> card = new ExplainerCard(f[0], f[1], RULER).build(s, Arrays.asList(point, point, point, point), l[0].equals("ar"), "file:///panel.png",
+                    aspect == 0f ? null : "file:///p1.jpg", aspect, CardCredit.of(s, false, WORDS));
+            String what = l[0] + " title x" + titleTimes + " points x" + times + " " + (int) f[0] + "x" + (int) f[1] + " picture " + aspect;
+            TextOverlayItem points = role(card, WikiSource.POINTS), head = role(card, WikiSource.TITLE);
+            check(points != null && head != null, "long words: title and at least one point are there: " + what);
+            if (points == null || head == null) continue;
+            for (float wider : new float[]{1f, 1.03f}) {
+                for (int i = 1; i < card.size(); i++) {
+                    float[] r = box(card.get(i), f, wider);
+                    check(r[0] >= 0 && r[1] >= 0 && r[2] <= f[0] + 1 && r[3] <= f[1] + 1,
+                            "long words: inside the frame: " + what + " " + card.get(i).getWikiSource().role + Arrays.toString(r));
+                    for (int k = 1; k < i; k++) {
+                        float[] q = box(card.get(k), f, wider);
+                        check(r[0] >= q[2] - 1 || q[0] >= r[2] - 1 || r[1] >= q[3] - 1 || q[1] >= r[3] - 1,
+                                "long words: nothing lies on anything: " + what + " x" + wider + " " + card.get(i).getWikiSource().role + " / " + card.get(k).getWikiSource().role);
+                    }
+                }
+                check(!bulletAlone(points, wider), "long words: a bullet stands with its words: " + what + " x" + wider);
+            }
+            for (String p : points.getText().split("\n\n")) {
+                check(cutAfterAWord(p.substring(2), point, l[0]), "long words: whole, or cut at the end of a word: " + what + " [" + p + "]");
+            }
+            check(cutAfterAWord(head.getText(), title, l[0]), "long words: the title too: " + what + " [" + head.getText() + "]");
+        }
+    }
+
+    static String again(String s, int times) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < times; i++) b.append(s);
+        return b.toString().trim();
+    }
+
+    static boolean cutAfterAWord(String shown, String whole, String lang) {
+        String s = shown.replace("\n", "");
+        if (s.equals(whole)) return true;
+        if (!s.endsWith("\u2026")) return false;
+        s = s.substring(0, s.length() - 1);
+        if (!whole.startsWith(s)) return false;
+        java.text.BreakIterator at = java.text.BreakIterator.getLineInstance(java.util.Locale.forLanguageTag(lang));
+        at.setText(whole);
+        return whole.charAt(s.length()) == ' ' || lang.equals("ja") && at.isBoundary(s.length());
+    }
+
+    static boolean bulletAlone(TextOverlayItem o, float wider) {
+        for (String line : o.getText().split("\n", -1)) {
+            if (!line.startsWith("\u2022")) continue;
+            String[] w = line.split(" ");
+            if (w.length < 2 || 0.5f * wider + 0.5f + em(w[1]) * wider > o.getWrapEm() + 0.001f) return true;
+        }
+        return false;
+    }
+
+    static float[] box(TextOverlayItem o, float[] f) { return box(o, f, 1f); }
+
+    static float[] box(TextOverlayItem o, float[] f, float wider) {
         float[] wh = new float[2];
         if (o.isImage()) { wh[1] = o.getSizeFraction() * f[1]; wh[0] = wh[1] * o.getImageAspect(); }
-        else RULER.size(o, f[1], wh);
+        else size(o, f[1], wider, wh);
         float x = o.getCenterX() * f[0], y = o.getCenterY() * f[1];
         return new float[]{x - wh[0] / 2, y - wh[1] / 2, x + wh[0] / 2, y + wh[1] / 2};
     }

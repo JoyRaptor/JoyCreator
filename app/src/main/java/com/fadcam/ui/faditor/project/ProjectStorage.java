@@ -120,10 +120,10 @@ public class ProjectStorage {
      * their work. False when this storage has never loaded or saved the project.
      */
     public boolean changedOutside(@NonNull String projectId) {
-        long[] seen = seenOnDisk.get(projectId);
-        if (seen == null) return false;
         File projectDir = getProjectDir(projectId);
         synchronized (writeLock(projectDir)) {
+            // Asked inside the lock: this storage's own save, landing between the two, looked like someone else's.
+            long[] seen = seenOnDisk.get(projectId);
             return DiskStamp.differs(seen, new File(projectDir, PROJECT_FILE));
         }
     }

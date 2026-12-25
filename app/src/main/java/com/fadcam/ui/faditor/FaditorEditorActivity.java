@@ -3829,6 +3829,11 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             overlayLayer.setData(com.fadcam.ui.faditor.compositor.LayerPreviewController.visibleTextOverlaysAboveVideo(project.getTimeline()),
                     overlayLayerCallback());
         }
+        // The player goes on from its clip and moment in the new film; it kept playing the one just replaced.
+        if (playerManager != null && playerManager.isGapless()) {
+            playerManager.rebuildGaplessTimeline();
+            if (!playerManager.isGapless()) selectedClipId = null;   // one clip at a time from here: load it
+        }
         selectSegment(selectedClipIndex);
         updateEditorTitle();
         refreshTotalTimeDisplay();
@@ -8450,7 +8455,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
             FLog.i(TAG, "Gapless skipped this session: raw fragmented source in timeline "
                     + "(background remux scheduled; next open upgrades)");
         } else {
-            playerManager.setGaplessTimeline(project.getTimeline(),
+            playerManager.setGaplessTimeline(() -> project == null ? null : project.getTimeline(),
                     new MasterPlaybackEngine.SourceResolver() {
                         @NonNull
                         @Override
@@ -15530,6 +15535,9 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
 
     // ── Image preview helpers ────────────────────────────────────────
 
+    /** The picture {@link #showImagePreview} put up last. */
+    @Nullable private Uri shownImage;
+
     /**
      * Show the image preview overlay and hide the video player.
      *
@@ -15537,6 +15545,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      */
     private void showImagePreview(@NonNull Uri imageUri) {
         if (imagePreview == null) return;
+        shownImage = imageUri;
         playerView.setVisibility(View.INVISIBLE);
         // Clear stale content before async Glide load
         imagePreview.setImageBitmap(null);
@@ -20350,7 +20359,7 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
      * (Joybot's "cinematic title slide", Note 9 2026-10-14) the timeline lost the slide but the
      * preview kept showing its WebView, through a second undo as well.</p>
      *
-     * <p>Only switches when the surface is the wrong KIND (a slide is always re-seated, which is
+     * <p>Only switches when the surface is the wrong KIND, or shows another picture (a slide is always re-seated, which is
      * cheap for the same slide). Re-loading the player on every undo is the old "undo snaps the
      * preview to the clip head" bug described above, so a player that is already the surface is
      * left alone. Position comes from lastPlayheadAbsoluteMs, not the view, for the same reason.</p>
@@ -20381,7 +20390,8 @@ public class FaditorEditorActivity extends AppCompatActivity implements PickSett
         }
         boolean slideShowing = slidePreview != null && slidePreview.getVisibility() == View.VISIBLE;
         boolean imageShowing = imagePreview != null && imagePreview.getVisibility() == View.VISIBLE;
-        if (!slideShowing && (imageShowing == clip.isImageClip())) return;   // right kind already
+        if (!slideShowing && imageShowing == clip.isImageClip()
+                && (!imageShowing || clip.getSourceUri().equals(shownImage))) return;   // right one already
 
         hideSlidePreview();
         if (!isSourceResolvable(clip.getSourceUri())) {

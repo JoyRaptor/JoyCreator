@@ -94,8 +94,13 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     public void refreshAudioFx() {
         if (gaplessEngine != null) gaplessEngine.refreshAudioFx();
     }
+    /** The film as it is now: Undo, Joybot and a change made elsewhere each put a new one in the editor's hands. */
     @Nullable
-    private Timeline gaplessTimeline;
+    private java.util.function.Supplier<Timeline> film;
+
+    @Nullable
+    private Timeline film() { return film == null ? null : film.get(); }
+
     @Nullable
     private MasterPlaybackEngine.SourceResolver gaplessResolver;
     @Nullable
@@ -308,14 +313,14 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /** Rebuild the gapless playlist after a lifecycle release (onStop), restoring position. */
     private void reacquireGaplessIfNeeded() {
-        if (!GAPLESS_ENGINE || gaplessEngine != null || gaplessTimeline == null
+        if (!GAPLESS_ENGINE || gaplessEngine != null || film() == null
                 || gaplessResolver == null || gaplessSeamListener == null || playerView == null) {
             return;
         }
-        if (!MasterPlaybackEngine.isEligible(gaplessTimeline, gaplessResolver)) return;
+        if (!MasterPlaybackEngine.isEligible(film(), gaplessResolver)) return;
         gaplessEngine = new MasterPlaybackEngine(context, gaplessResolver, gaplessSeamListener);
         configureEngine(gaplessEngine);
-        if (!gaplessEngine.prepareTimeline(gaplessTimeline, playerView)) {
+        if (!gaplessEngine.prepareTimeline(film(), playerView)) {
             releaseGaplessEngine();
             return;
         }
@@ -437,10 +442,11 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
      * gapless playlist immediately so the first {@link #loadClip} serves from it. No-op (leaves
      * the legacy path in place) when the flag is off or the project isn't eligible.
      */
-    public void setGaplessTimeline(@NonNull Timeline timeline,
+    public void setGaplessTimeline(@NonNull java.util.function.Supplier<Timeline> film,
                                    @NonNull MasterPlaybackEngine.SourceResolver resolver,
                                    @NonNull MasterPlaybackEngine.SeamListener seamListener) {
-        this.gaplessTimeline = timeline;
+        this.film = film;
+        Timeline timeline = film();
         this.gaplessResolver = resolver;
         this.gaplessSeamListener = seamListener;
         if (!GAPLESS_ENGINE || !MasterPlaybackEngine.isEligible(timeline, resolver)) {
@@ -516,15 +522,15 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     }
 
     /** Shared rebuild core: re-evaluate eligibility, rebuild the playlist from the (live,
-     *  already-mutated) {@code gaplessTimeline}, then home to {@code resumeClipId}+{@code
+     *  already-mutated) film, then home to {@code resumeClipId}+{@code
      *  resumePos} if that clip still exists. See the two public entry points for resume semantics. */
     private void rebuildGaplessInternal(@Nullable String resumeClipId, long resumePos,
                                         boolean wasPlaying) {
         if (!GAPLESS_ENGINE || gaplessResolver == null || gaplessSeamListener == null
-                || gaplessTimeline == null) {
+                || film() == null) {
             return;
         }
-        if (!MasterPlaybackEngine.isEligible(gaplessTimeline, gaplessResolver)) {
+        if (!MasterPlaybackEngine.isEligible(film(), gaplessResolver)) {
             if (gaplessEngine != null) {
                 releaseGaplessEngine();
                 FLog.i(TAG, "Project no longer gapless-eligible; reverting to legacy path");
@@ -546,7 +552,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             gaplessEngine = new MasterPlaybackEngine(context, gaplessResolver, gaplessSeamListener);
         }
         configureEngine(gaplessEngine);
-        boolean ok = gaplessEngine.prepareTimeline(gaplessTimeline, playerView);
+        boolean ok = gaplessEngine.prepareTimeline(film(), playerView);
         if (!ok) {
             releaseGaplessEngine();
             return;
@@ -778,7 +784,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
             // In gapless mode the engine holds the whole playlist; if it already ended, restart
             // from the beginning (mirrors the legacy seek-to-start-on-ENDED behavior below).
             if (gaplessEngine.isEnded()) {
-                gaplessEngine.seekInClip(gaplessTimeline.getClip(0).getId(), 0L);
+                gaplessEngine.seekInClip(film().getClip(0).getId(), 0L);
             }
             gaplessEngine.play();
             return;
@@ -885,13 +891,13 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
     /** Re-create the preview player after {@link #releaseForExport()} (export ended). */
     public void reacquireAfterExport() {
         // Gapless: rebuild the playlist and restore position.
-        if (GAPLESS_ENGINE && gaplessTimeline != null && gaplessResolver != null
+        if (GAPLESS_ENGINE && film() != null && gaplessResolver != null
                 && gaplessSeamListener != null
-                && MasterPlaybackEngine.isEligible(gaplessTimeline, gaplessResolver) && playerView != null) {
+                && MasterPlaybackEngine.isEligible(film(), gaplessResolver) && playerView != null) {
             if (player == null) initializePlayer();
             gaplessEngine = new MasterPlaybackEngine(context, gaplessResolver, gaplessSeamListener);
             configureEngine(gaplessEngine);
-            if (gaplessEngine.prepareTimeline(gaplessTimeline, playerView)) {
+            if (gaplessEngine.prepareTimeline(film(), playerView)) {
                 attachRegisteredListenersToEngine();
                 if (exportResumeClipId != null) {
                     gaplessEngine.seekInClip(exportResumeClipId, exportResumePosMs);

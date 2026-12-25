@@ -8,7 +8,7 @@ import time
 
 import jbout as j
 from jbday1 import BLUE, ORANGE, TICK, where
-from jbday3 import ring
+from jbday3 import chip, ring
 from jbout import check, find, say, sh, step, swipe, tap, ui
 
 
@@ -41,7 +41,9 @@ def main():
         j.back()
     ring(.13, .17, .86, .87)
     n = step("a loop round both", look=True)
-    check(tap("Every layer", n, wait=3), "the every-layer button is there for paint")
+    check(bool(find("Every layer", n)), "the every-layer button is there for paint")
+    chip("every layer")
+    time.sleep(2)
     n = step("both in the hand", look=True)
     check(bool(find("Paint on one layer", n)), "every layer's paint is selected")
     swipe(a[0], a[1], a[0] + 70, a[1] + 60, 900)
@@ -60,7 +62,8 @@ def main():
         tap(TICK)
         time.sleep(2)
     ring(.13, .17, .86, .87)
-    tap("Every layer", wait=3)
+    chip("every layer")
+    time.sleep(2)
     tap("Delete", exact=True)
     time.sleep(3)
     step("both deleted", look=True)

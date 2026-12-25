@@ -13,7 +13,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 
 import com.fadcam.FLog;
 import com.fadcam.R;
-import com.fadcam.playback.PlayerHolder;
+import cc.joycreator.playing.SharedPlayer;
 import com.fadcam.ui.library.LibraryEditCopies;
 import com.fadcam.ui.library.LibraryItem;
 import com.fadcam.ui.player.edit.EditTrail;
@@ -185,7 +185,7 @@ final class PlayerEdits {
         switch (kind) {
             case SEEK:
                 if (p.isPlaying()) p.pause();
-                PlayerHolder.getInstance().seekToPosition(Math.max(0L, Math.round(value * 1000.0)));
+                SharedPlayer.jump(Math.max(0L, Math.round(value * 1000.0)));
                 break;
             case SPEED:
                 p.setPlaybackParameters(new PlaybackParameters((float) Math.max(0.25, Math.min(4.0, value))));

@@ -135,7 +135,7 @@ public class FaditorPlayerManager implements DefaultLifecycleObserver {
 
     /**
      * F6 (PERF_SPEC_LONGFILE_20260718): builds a moof-indexed, seekable MediaSource for a
-     * RAW fragmented MP4 in seconds (the same VLC-like path PlayerHolder uses) — so the
+     * RAW fragmented MP4 in seconds (the same VLC-like path SharedPlayer uses) — so the
      * legacy single-clip path can actually PLAY/seek a raw fMP4 without the 40s remux that
      * F1 removed. Without this, a raw fMP4 handed to plain setMediaItem has no seek map:
      * seekTo(trimStart) lands nowhere and every clip reads as instantly ENDED, so playback

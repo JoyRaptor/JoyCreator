@@ -1217,7 +1217,7 @@ public class LobbyFragment extends BaseFragment implements com.fadcam.ui.faditor
                             // No fling: a drag on the hero is a deliberate nudge to the next
                             // room, not a spin. It settles to the nearest word immediately.
                             settleMarquee();
-                        } else {
+                        } else if (Math.abs(e.getRawY() - downY) < dp(12)) {   // up or down is a scroll, not a tap
                             // Never moved far enough to be a drag, so it was a tap.
                             v.performClick();
                         }

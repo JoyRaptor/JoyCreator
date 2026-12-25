@@ -129,7 +129,13 @@ public final class WelcomePage extends Fragment {
         v.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> {
             float room = ((View) name.getParent()).getWidth() - ((View) name.getParent()).getPaddingLeft()
                     - ((View) name.getParent()).getPaddingRight();
-            float wide = name.getPaint().measureText(name.getText().toString()) + 2f;
+            float wide = name.getPaint().measureText(name.getText().toString()) + 2f, word = 0;
+            for (String w : name.getText().toString().split(" ")) word = Math.max(word, name.getPaint().measureText(w) + 2f);
+            if (room > 0 && word > room) {       // "Joy C / reator": the longest word stays whole
+                float fit = name.getTextSize() * room / word;
+                name.post(() -> name.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, fit));
+                return;
+            }
             if (stage.getHeight() > stage.getMinimumHeight()
                     || room <= 0 || wide <= room) return;
             float size = name.getTextSize() * room / wide;

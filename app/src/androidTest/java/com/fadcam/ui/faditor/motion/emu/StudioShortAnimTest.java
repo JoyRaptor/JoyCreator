@@ -11,6 +11,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -90,11 +91,15 @@ public final class StudioShortAnimTest {
         }
         assertNotNull("Studio opens", made);
         try {
-            Thread.sleep(4000);
+            // The first drawing shows by itself (the first editor of a fresh process is slow on the emulator).
+            long from = System.currentTimeMillis();
+            while (shown(made) != Color.RED && System.currentTimeMillis() - from < 20_000) Thread.sleep(300);
+            MotionEmu.log("SHORTANIM " + type + ": first drawing seen after " + (System.currentTimeMillis() - from) + " ms");
             Field f = FaditorEditorActivity.class.getDeclaredField("project");
             f.setAccessible(true);
             FaditorProject p = (FaditorProject) f.get(made);
             MotionEmu.save(MotionEmu.ins().getUiAutomation().takeScreenshot(), new File(MotionEmu.dir("short-anim"), type + ".png"));
+            assertEquals("the first drawing is on the screen", Color.RED, shown(made));
             long film = p.getTimeline().getTotalDurationMs();
             SpriteOverlayItem item = p.getTimeline().getSpriteOverlays().get(0);
             MotionEmu.log("SHORTANIM " + type + ": film " + film + " ms, drawing to " + item.getEndMs() + " ms, " + item.getEndBehavior());
@@ -104,6 +109,12 @@ public final class StudioShortAnimTest {
                 assertEquals("drawing at step " + i, cells[i],
                         SpriteFrameResolver.resolveCellAt(p.getSpriteSheets().get(0), item, Math.round((i + 0.5) * 1000 / 12)));
             }
+            View play = made.findViewById(com.fadcam.R.id.btn_play_pause);
+            MotionEmu.ins().runOnMainSync(play::performClick);
+            java.util.Set<Integer> seen = new java.util.HashSet<>();
+            for (int i = 0; i < 25; i++) seen.add(shown(made));
+            MotionEmu.log("SHORTANIM " + type + ": " + seen.size() + " colours seen while it plays");
+            assertTrue("it moves: " + seen.size() + " colours seen", seen.size() >= 2);
             Clip under = new Clip(p.getTimeline().getClip(0));
             under.setOutPointMs(20_000);
             assertEquals("the film can be made longer", 20_000, under.getOutPointMs());
@@ -111,6 +122,17 @@ public final class StudioShortAnimTest {
             MotionEmu.ins().runOnMainSync(made::finish);
             Thread.sleep(1500);
         }
+    }
+
+    /** The colour in the middle of the preview, one of the four drawings' or black. */
+    private static int shown(FaditorEditorActivity a) {
+        int[] at = new int[2];
+        View v = a.findViewById(com.fadcam.R.id.player_container);
+        MotionEmu.ins().runOnMainSync(() -> v.getLocationOnScreen(at));
+        Bitmap b = MotionEmu.ins().getUiAutomation().takeScreenshot();
+        int c = b.getPixel(at[0] + v.getWidth() / 2, at[1] + v.getHeight() / 2);
+        b.recycle();
+        return Color.rgb(Color.red(c) > 127 ? 255 : 0, Color.green(c) > 127 ? 255 : 0, Color.blue(c) > 127 ? 255 : 0);
     }
 
     private static void press(String text) {

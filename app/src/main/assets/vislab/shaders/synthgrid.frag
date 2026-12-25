@@ -61,8 +61,8 @@ void main() {
         vec2 fw = fwidth(g);
         float lineX = gd.x / max(fw.x, 1e-4);
         float lineZ = gd.y / max(fw.y, 1e-4);
-        float core = clamp(1.6 - min(lineX, lineZ), 0.0, 1.0);
-        float glow = exp(-min(lineX, lineZ) * (0.6 / max(LINEGLOW, 0.05)));
+        float core = lookLine(min(lineX, lineZ));
+        float glow = exp(-min(lineX, lineZ) * uPx / LOOK_PX * (0.6 / max(LINEGLOW, 0.05)));
         float fade = exp(-z * 0.08) * smoothstep(0.0, 0.03, depth);
         float flash = 1.0 + KICK * FLASHK * 2.0;
         col += C(0.35) * (core + glow * 0.5) * fade * flash;

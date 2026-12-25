@@ -57,7 +57,7 @@ vec3 meteor(vec2 p, float k) {
     float d = sdSegment(p, tail, head);
     float along = clamp(dot(p - tail, dir) / len, 0.0, 1.0);
     float fade = smoothstep(0.8, 0.5, tin) * smoothstep(0.0, 0.08, tin);
-    float line = clamp(1.0 - d / max(uPx * 1.2, 1e-5), 0.0, 1.0) + exp(-d / (uPx * 4.0)) * 0.4;
+    float line = clamp(1.0 - d / max(uPx * 1.2, 1e-5), 0.0, 1.0) + exp(-d / (LOOK_PX * 4.0)) * 0.4;
     return vec3(0.95, 0.97, 1.0) * line * along * along * fade * 1.6;
 }
 

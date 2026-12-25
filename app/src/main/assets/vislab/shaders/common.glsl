@@ -244,6 +244,12 @@ float sdPolyStar(vec2 p, float r, float n, float sharp) {
 
 // Light from a distance field: a crisp core plus a soft halo.
 // core: 1 inside, antialiased edge. glow: exp falloff with the given width (scene units).
+// A line 2.2 look pixels wide, its middle d target pixels away: as wide a share of the picture at any size, and
+// fainter instead of wider where it is thinner than a pixel.
+float lookLine(float d) {
+    float h = 1.1 * LOOK_PX / max(uPx, 1e-5);
+    return clamp(h + 0.5 - d, 0.0, 1.0) * min(1.0, h * 2.0);
+}
 float coreOf(float d) { return clamp(0.5 - d / max(uPx, 1e-5), 0.0, 1.0); }
 float glowOf(float d, float width) { return width > 0.0 ? exp(-max(d, 0.0) / width) : 0.0; }
 

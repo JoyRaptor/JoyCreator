@@ -31,7 +31,7 @@ import java.util.concurrent.TimeUnit;
 @RunWith(AndroidJUnit4.class)
 public class VisLookSizeTest {
 
-    private static final String[] LOOKS = {"outrun", "phosphor", "sound-city", "neon-drive", "hypno"};
+    private static final String[] LOOKS = {"outrun", "phosphor", "sound-city", "outrun-parts", "hypno"};
     private static final int[] HEIGHTS = {270, 720, 1080};
 
     @Test public void aLookIsOnePictureAtAnySize() throws Exception {

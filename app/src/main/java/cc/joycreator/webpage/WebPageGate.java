@@ -3,14 +3,11 @@ package cc.joycreator.webpage;
 import cc.joycreator.web.SafeFetch;
 
 import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Everything a page being saved gets from the web goes through here, and from here through {@link SafeFetch}: the page
@@ -43,16 +40,15 @@ final class WebPageGate {
     static final class Page {
         final Problem problem;
         final String url, type;
-        final Charset charset;
+        /** Written by {@link WebPageClean}, always in UTF-8. */
         final byte[] html;
 
         private Page(Problem problem, SafeFetch.Got g) {
             this.problem = problem;
             url = g == null ? null : g.url;
-            type = g == null ? null : g.type;
-            byte[] plain = g == null ? null : plain(g.bytes, g.charset);
-            charset = plain != null ? StandardCharsets.UTF_8 : g == null ? null : g.charset;
-            html = g == null ? null : clean(plain != null ? plain : g.bytes);
+            WebPageClean clean = g == null ? null : new WebPageClean(g.bytes, g.charset, g.type);
+            type = g == null ? null : clean.type;
+            html = g == null ? null : clean.bytes;
         }
     }
 
@@ -179,53 +175,5 @@ final class WebPageGate {
         if (page) h.put("Content-Security-Policy", RULES);
         else h.put("Access-Control-Allow-Origin", "*");
         return h;
-    }
-
-    private static final Pattern REL = Pattern.compile("[\\s\"'/]rel\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s>]*)", Pattern.CASE_INSENSITIVE);
-    private static final Pattern LETTERS_USED = Pattern.compile("http-equiv\\s*=\\s*[\"']?content-type[\"'\\s/>]", Pattern.CASE_INSENSITIVE);
-
-    /**
-     * The page without what reaches ahead or leads away: every {@code <link>} but plain style sheets, and every
-     * {@code <meta http-equiv>} (a refresh, a cookie) but the one that says the letters used. Works on bytes, whatever the
-     * letters are (UTF-16 through {@link #plain} first). {@link #RULES} and the WebView's closed network must hold even where this misses one.
-     */
-    static byte[] clean(byte[] html) {
-        String s = new String(html, StandardCharsets.ISO_8859_1);
-        StringBuilder out = new StringBuilder(s.length());
-        int from = 0;
-        for (int at = s.indexOf('<'); at >= 0; at = s.indexOf('<', at + 1)) {
-            boolean link = s.regionMatches(true, at + 1, "link", 0, 4);
-            if (!link && !s.regionMatches(true, at + 1, "meta", 0, 4)) continue;
-            int end = s.indexOf('>', at);
-            if (end < 0) end = s.length() - 1;
-            String tag = s.substring(at, end + 1);
-            boolean keep = link ? plainStyle(tag)
-                    : !tag.toLowerCase(Locale.ROOT).contains("http-equiv") || LETTERS_USED.matcher(tag).find();
-            if (!keep) {
-                out.append(s, from, at);
-                from = end + 1;
-            }
-            at = end;                                                        // a long tag is not looked through twice
-        }
-        return out.append(s, from, s.length()).toString().getBytes(StandardCharsets.ISO_8859_1);
-    }
-
-    /** A page in UTF-16, where {@link #clean} would see no tag, in UTF-8 instead; null for every other: their tags are plain bytes. */
-    static byte[] plain(byte[] html, Charset said) {
-        int a = html.length < 2 ? 0 : html[0] & 0xff, b = html.length < 2 ? 0 : html[1] & 0xff;
-        boolean little = a == 0xff && b == 0xfe, big = a == 0xfe && b == 0xff;    // this mark counts for more than what the site says
-        String name = said == null ? "" : said.name();
-        if (!little && !big && !name.startsWith("UTF-16") && !name.startsWith("X-UTF-16") && !name.startsWith("x-UTF-16")) return null;
-        int skip = little || big ? 2 : 0;
-        return new String(html, skip, html.length - skip, big || !little && name.endsWith("BE") ? StandardCharsets.UTF_16BE : StandardCharsets.UTF_16LE)
-                .getBytes(StandardCharsets.UTF_8);
-    }
-
-    /** One rel, and it says only "stylesheet". */
-    private static boolean plainStyle(String tag) {
-        Matcher m = REL.matcher(tag);
-        if (!m.find()) return false;
-        String rel = m.group(1).replaceAll("[\"']", "").replaceAll("/$", "").trim();
-        return rel.equalsIgnoreCase("stylesheet") && !m.find();
     }
 }

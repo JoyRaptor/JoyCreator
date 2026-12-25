@@ -35,6 +35,8 @@ public final class WebPageTest {
         file();
         marker();
         gate();
+        letters();
+        hints();
         System.out.println("WebPageTest: " + good + " passed, " + bad + " failed");
         System.exit(bad == 0 ? 0 : 1);
     }
@@ -279,30 +281,127 @@ public final class WebPageTest {
             check("quiet after", true, stop.quiet());
             check("nothing after a stop", null, stop.piece(s.at("/pic")));
         }
-        String[][] tags = {
-                {"<link rel=stylesheet href=a.css>", "stays"}, {"<LINK REL='StyleSheet' href=a.css/>", "stays"},
-                {"<link rel=\"dns-prefetch\" href=//x>", ""}, {"<link rel=preconnect href=//x>", ""}, {"<link rel='prefetch stylesheet' href=x>", ""},
-                {"<link rel=\"stylesheet dns&#45;prefetch\" href=x>", ""}, {"<link rel=stylesheet rel=preload href=x>", ""}, {"<link rel=icon href=x>", ""},
-                {"<link href=x>", ""}, {"<meta http-equiv=refresh content='0;url=//x'>", ""}, {"<META HTTP-EQUIV=\"Set-Cookie\" content=a>", ""},
-                {"<meta http-equiv=\"Content-Type\" content=\"text/html; charset=big5\">", "stays"}, {"<meta charset=utf-8>", "stays"}, {"<link rel=preload href=x", ""}};
-        for (String[] t : tags) {
-            String got = new String(WebPageGate.clean(("<p>\u00e9" + t[0] + "z").getBytes(StandardCharsets.ISO_8859_1)), StandardCharsets.ISO_8859_1);
-            check(t[0], "<p>\u00e9" + (t[1].isEmpty() ? "" : t[0]) + (t[0].endsWith("x") ? "" : "z"), got);
+        check("no scripts", true, WebPageGate.headers(true).get("Content-Security-Policy").contains("script-src 'none'"));
+    }
+
+    private static String cleaned(String s) { return WebPageClean.tags(s, false); }
+
+    /** Every way a page can say which letters it is in. The word is one that no wrong reading gives. */
+    static void letters() throws Exception {
+        String word = "\u0416\u0443\u043a";                                 // Cyrillic: other bytes in each of these
+        java.nio.charset.Charset u8 = StandardCharsets.UTF_8, w51 = java.nio.charset.Charset.forName("windows-1251"), koi = java.nio.charset.Charset.forName("KOI8-R"),
+                le = StandardCharsets.UTF_16LE, be = StandardCharsets.UTF_16BE;
+        String meta = "<meta charset=%s><p>", old = "<meta http-equiv='Content-Type' content='text/html; charset=%s'><p>";
+        Object[][] ways = {                                                  // what, the bytes' letters, header, before the word
+                {"header", w51, w51, "<p>"}, {"header, utf-8", u8, u8, "<p>"}, {"header, utf-16le", le, le, "<p>"}, {"header, utf-16be", be, be, "<p>"},
+                {"header says utf-16 and no more", le, StandardCharsets.UTF_16, "<p>"},
+                {"mark, utf-8", u8, null, "\ufeff<p>"}, {"mark, utf-16le", le, null, "\ufeff<p>"}, {"mark, utf-16be", be, null, "\ufeff<p>"},
+                {"mark against header", le, w51, "\ufeff<p>"}, {"mark against header and meta", u8, w51, "\ufeff" + String.format(meta, "koi8-r")},
+                {"meta", w51, null, String.format(meta, "windows-1251")}, {"meta, quoted", koi, null, String.format(meta, "\" KOI8-R \"")},
+                {"old meta", w51, null, String.format(old, "windows-1251")}, {"meta after a comment that names another", w51, null, "<!-- <meta charset=koi8-r> -->" + String.format(meta, "windows-1251")},
+                {"header against meta: the header", w51, w51, String.format(meta, "koi8-r")}, {"header against old meta", koi, koi, String.format(old, "utf-8")},
+                {"meta says utf-16 in plain bytes", u8, null, String.format(meta, "utf-16")},
+                {"an unknown name, then a known one", w51, null, "<meta charset=nonsense-9>" + String.format(meta, "windows-1251")},
+                {"an unknown name in utf-8", u8, null, String.format(meta, "nonsense-9")}, {"a name that is no name", u8, null, String.format(meta, "'!! ?'")},
+                {"nothing said, utf-8", u8, null, "<p>"}};
+        for (Object[] w : ways) {
+            byte[] b = (w[3] + "<link rel=dns-prefetch href=//x.example.com>" + word + "</p>").getBytes((java.nio.charset.Charset) w[1]);
+            byte[] out = new WebPageClean(b, (java.nio.charset.Charset) w[2], "text/html").bytes;
+            String got = new String(out, u8);
+            check(w[0] + ": the word", true, got.contains(word));
+            check(w[0] + ": the hint", false, got.contains("dns-prefetch"));
+            check(w[0] + ": ours is utf-8, with its mark, and names no other letters", true, out[0] == (byte) 0xef && out[1] == (byte) 0xbb && !got.toLowerCase().contains("charset"));
         }
-        String many = String.join("", Collections.nCopies(400_000, "<link "));
-        long from = System.nanoTime();
-        WebPageGate.clean(many.getBytes(StandardCharsets.ISO_8859_1));
-        String trap = "<link rel=dns-prefetch href=//x.example.com><p>\u00e9";
-        check("plain letters are left alone", null, WebPageGate.plain(trap.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8));
-        check("nothing said, no mark", null, WebPageGate.plain(trap.getBytes(StandardCharsets.UTF_8), null));
-        check("next to nothing", null, WebPageGate.plain(new byte[]{(byte) 0xff}, null));
-        for (java.nio.charset.Charset c : new java.nio.charset.Charset[]{StandardCharsets.UTF_16LE, StandardCharsets.UTF_16BE}) {
-            for (boolean mark : new boolean[]{false, true}) {
-                byte[] b = WebPageGate.plain(((mark ? "\ufeff" : "") + trap).getBytes(c), mark ? StandardCharsets.UTF_8 : c);
-                check(c + ", its mark " + mark + ": cleaned", "<p>\u00e9", b == null ? null : new String(WebPageGate.clean(b), StandardCharsets.UTF_8));
+        check("nothing said, not utf-8: western", true, new String(new WebPageClean("<p>caf\u00e9 \u201cyes\u201d".getBytes("windows-1252"), null, "text/html").bytes, u8).contains("caf\u00e9 \u201cyes\u201d"));
+        check("the narrow name, the wide letters", true, new String(new WebPageClean("<p>\u201cyes\u201d".getBytes("windows-1252"), StandardCharsets.ISO_8859_1, "text/html").bytes, u8).contains("\u201cyes\u201d"));
+        check("an empty page", 3, new WebPageClean(new byte[0], null, "text/html").bytes.length);
+        check("one byte", true, new WebPageClean(new byte[]{(byte) 0xff}, null, "text/html").bytes.length > 3);
+        WebPageClean x = new WebPageClean(("<?xml version='1.0' encoding='windows-1251'?><html><h:link rel='preload' href='a'/>" + word + "</html>").getBytes(w51), null, "application/xhtml+xml");
+        check("strict: its own word for its letters", "\ufeff<html><h:link/>" + word + "</html>", new String(x.bytes, u8));
+        check("strict stays strict", "application/xhtml+xml", x.type);
+        x = new WebPageClean("<!DOCTYPE html [<!ENTITY a \"&#60;link rel='preload' href='a'/>\">]><html>&a;</html>".getBytes(u8), null, "application/xhtml+xml");
+        check("strict with words that stand for tags: read as an ordinary page", "text/html", x.type);
+    }
+
+    private static final int I = java.util.regex.Pattern.CASE_INSENSITIVE;
+    static final java.util.regex.Pattern ANY = java.util.regex.Pattern.compile("<(?![_!?])(?:[^\\s<>/]*:)?(?:link|meta|script|iframe|frame|object|embed|portal|fencedframe)(?=[\\s/>])", I);
+    static final java.util.regex.Pattern OURS = java.util.regex.Pattern.compile("<(?:[^\\s<>/]*:)?(?:link(?: rel=\"stylesheet\" href=\"[^\"<>]*\"(?: media=\"[^\"<>]*\")?(?: type=\"[^\"<>]*\")?)?"
+            + "|meta(?: name=\"viewport\"(?: content=\"[^\"<>]*\")?)?|script type=\"none\"|(?:iframe|frame|object|embed|portal|fencedframe)(?: (?:id|class|style|width|height)=\"[^\"<>]*\")*)/?>", I);
+
+    /** Every one of these, wherever it stands, is one that WebPageClean wrote. */
+    static String notOurs(String s) {
+        java.util.regex.Matcher a = ANY.matcher(s), o = OURS.matcher(s);
+        while (a.find()) if (!o.find(a.start()) || o.start() != a.start()) return s.substring(a.start(), Math.min(s.length(), a.start() + 80));
+        return null;
+    }
+
+    static void hints() {
+        String[][] tags = {                                                  // what comes in, what goes out
+                {"<link rel=stylesheet href=a.css>", "<link rel=\"stylesheet\" href=\"a.css\">"},
+                {"<LINK HREF='a.css?a=1&amp;b=2' REL=' StyleSheet ' media=print title=x crossorigin>", "<LINK rel=\"stylesheet\" href=\"a.css?a=1&amp;b=2\" media=\"print\">"},
+                {"<link rel=\"dns-prefetch\" href=//x>", "<link>"}, {"<link rel=preconnect href=//x>", "<link>"}, {"<link rel=prefetch href=//x>", "<link>"},
+                {"<link rel=preload as=style href=//x>", "<link>"}, {"<link rel=modulepreload href=//x>", "<link>"}, {"<link rel=prerender href=//x>", "<link>"},
+                {"<link rel=icon href=x>", "<link>"}, {"<link rel=manifest href=x>", "<link>"}, {"<link href=x>", "<link>"}, {"<link/rel=preload/href=x>", "<link>"},
+                {"<link rel='prefetch stylesheet' href=x>", "<link>"}, {"<link rel=\"stylesheet dns&#45;prefetch\" href=x>", "<link>"},
+                {"<link rel=stylesheet rel=preload href=x>", "<link rel=\"stylesheet\" href=\"x\">"}, {"<link rel=preload rel=stylesheet href=x>", "<link>"},
+                {"<link title=\"rel=stylesheet >\" rel=dns-prefetch href=//x>", "<link>"}, {"<link rel=\"stylesheet\" href='\"><link rel=preload href=x>'>", "<link rel=\"stylesheet\" href=\"&quot;&gt;&lt;link rel=preload href=x&gt;\">"},
+                {"<li<link>nk rel=dns-prefetch href=//x>", "<li&lt;link>nk rel=dns-prefetch href=//x>"}, {"<<!-- -->link rel=preload href=x>", "<<!---->link rel=preload href=x>"},
+                {"<svg:link rel=preload href=x />", "<svg:link/>"}, {"<!-- <link rel=preload href=x> -->", "<!---->"},
+                {"<p title='<link rel=preload href=x>'>", "<p title='&lt;link rel=preload href=x>'>"}, {"<svg><style><link rel=preload href=x></style></svg>", "<svg><style><_link rel=preload href=x></style></svg>"},
+                {"<meta http-equiv=refresh content='0;url=//x'>", "<meta>"}, {"<META HTTP-EQUIV=\"Set-Cookie\" content=a>", "<META>"}, {"<meta http-equiv=x-dns-prefetch-control content=on>", "<meta>"},
+                {"<meta name=viewport content='width=device-width'>", "<meta name=\"viewport\" content=\"width=device-width\">"}, {"<meta name=viewport http-equiv=refresh content='0;url=//x'>", "<meta>"},
+                {"<meta charset=big5>", "<meta>"}, {"<meta name=referrer content=unsafe-url>", "<meta>"},
+                {"<script src=//x></script>", "<script type=\"none\"></script>"}, {"<script type=speculationrules>{\"prefetch\":[{\"urls\":[\"//x\"]}]}</script>", "<script type=\"none\"></script>"},
+                {"<script>document.write('<link rel=preload href=x>')</script>", "<script type=\"none\"></script>"},
+                {"<iframe srcdoc=\"&lt;link rel=dns-prefetch href=//x&gt;\" src=//x width=300 loading=lazy>old</iframe>", "<iframe width=\"300\"></iframe>"},
+                {"<object data=//x width=9>words</object>", "<object width=\"9\">words</object>"}, {"<embed src=//x>", "<embed>"}, {"<frame src=//x>", "<frame>"},
+                {"<body class='a b' onload=\"go('x')\" ONPAGESHOW=go()>", "<body class=\"a b\">"}, {"<img src=a.png/onerror=go()>", "<img src=a.png/onerror=go()>"}, {"<img src='a.png'/onerror=go()>", "<img src=\"a.png\">"},
+                {"<p class=one two=\"on='x'\">", "<p class=one two=\"on='x'\">"},
+                {"<style>a{background:url('data:image/svg+xml,<svg></svg>')}</style>", "<style>a{background:url('data:image/svg+xml,<svg></svg>')}</style>"},
+                {"<p>1 < 2 and a <b class='x>y'>word</b></p>", "<p>1 < 2 and a <b class='x>y'>word</b></p>"}};
+        for (String[] t : tags) {
+            String got = cleaned("<p>\u00e9" + t[0] + "z");
+            check(t[0], "<p>\u00e9" + t[1] + "z", got);
+            check("again changes nothing: " + t[0], got, cleaned(got));
+        }
+        check("strict: any beginning of a name", "<_a:link/><\u00e9:link/>", WebPageClean.tags("<_a:link rel='preload' href='x'/><\u00e9:link rel='preload' href='x'/>", true));
+        check("a page that ends inside a hint", "<p>", cleaned("<p><link rel=preload href=x"));
+        check("a page that ends inside a quote", "<p>", cleaned("<p><link rel=preload href=\"x>"));
+
+        // the tricks above, whole and in pieces, in every order
+        List<String> parts = new ArrayList<>(Arrays.asList("<", ">", "/", "\"", "'", "=", " ", "\n", "\f", "link", "LiNk", "meta", "script", "iframe", "frame", "object", "style", "title", "svg", "a", "x:", "</", "<!--", "-->",
+                "--!>", "--", "!", "<![CDATA[", "]]>", " rel=", "stylesheet", "preload", "dns-prefetch", " href=", "//x", " name=viewport", " http-equiv=refresh", " content=", " srcdoc=", " onload=", " onerror=go()", "<link ",
+                "<meta ", "<script>", "</script>", "<style>", "</style>", "<textarea>", "</textarea>", "<noscript>", "&lt;", "\u0000"));
+        for (String[] t : tags) parts.add(t[0]);
+        java.util.Random r = new java.util.Random(120);
+        String wrong = null, acts = null;
+        int kept = 0;
+        for (int i = 0; i < 300_000 && wrong == null && acts == null; i++) {
+            StringBuilder b = new StringBuilder();
+            for (int k = r.nextInt(12); k >= 0; k--) b.append(parts.get(r.nextInt(parts.size())));
+            for (boolean xml : new boolean[]{false, true}) {
+                String out = WebPageClean.tags(b.toString(), xml), no = notOurs(out);
+                if (out.contains("rel=\"stylesheet\" href=")) kept++;
+                if (no != null) wrong = no + " from " + b;
+                // read once more from the start, there is nothing left to take out, no handler either
+                if (!out.equals(WebPageClean.tags(out, xml))) acts = out + " from " + b;
             }
         }
-        check("a page made to be slow is read at once", true, System.nanoTime() - from < 2_000_000_000L);
-        check("no scripts", true, WebPageGate.headers(true).get("Content-Security-Policy").contains("script-src 'none'"));
+        check("300,000 pages of the tricks mixed: no link, meta, script, frame or embedded thing but ours", null, wrong);
+        check("and a second reading finds no handler or anything else to take out", null, acts);
+        check("style sheets were among them: " + kept, true, kept > 1000);
+        check("the check itself can fail", true, notOurs("<p><link rel=\"preload\" href=\"x\">") != null && notOurs("<iframe src=\"x\">") != null);
+
+        for (String one : new String[]{"<link ", "<link>", "<!---->", "<!--", "<style>", "<script>", "</", "<a<", "<a title='", "<a title='x'>", "--", "<x:", "<a onx=1>", " on=", "<a on"}) {
+            long from = System.nanoTime();
+            cleaned(String.join("", Collections.nCopies((4 << 20) / one.length(), one)));
+            check("4 MB of " + one + " read at once", true, System.nanoTime() - from < 3_000_000_000L);
+        }
+        for (boolean page : new boolean[]{true, false}) {
+            java.util.Map<String, String> h = WebPageGate.headers(page);
+            check("no names looked up ahead", "off", h.get("X-DNS-Prefetch-Control"));
+            check("nothing kept", "no-store", h.get("Cache-Control"));
+            check("no Link, no cookie, no refresh", false, h.containsKey("Link") || h.containsKey("Set-Cookie") || h.containsKey("Refresh"));
+        }
     }
 }

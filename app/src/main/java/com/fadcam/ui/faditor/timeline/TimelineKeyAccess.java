@@ -65,6 +65,7 @@ final class TimelineKeyAccess {
             case KeyMoments.VOLUME: return R.string.tla_key_volume_name;
             case DocObject.PROGRESS: return R.string.tla_key_scroll;
             case DocObject.ZOOM: return R.string.tla_key_zoom;
+            case DocObject.MARK: return R.string.web_page_key_mark;
             case TextOverlayItem.TRACK_STROKE_WIDTH: return R.string.tla_key_outline;
             case TextOverlayItem.TRACK_GLOW_RADIUS: return R.string.tla_key_glow;
             case TextOverlayItem.TRACK_SHADOW_RADIUS: case TextOverlayItem.TRACK_SHADOW_ANGLE:

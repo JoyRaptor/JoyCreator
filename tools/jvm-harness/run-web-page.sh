@@ -18,6 +18,6 @@ newest() { find -L "$MODS/$1" -name "$2" ! -name '*sources*' 2>/dev/null | sort 
 SEP=':'; case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) SEP=';';; esac
 CP="$OUT/aar/classes.jar$SEP$(newest com.squareup.okio/okio-jvm 'okio-jvm-*.jar')$SEP$(newest org.jetbrains.kotlin/kotlin-stdlib 'kotlin-stdlib-*.jar')$SEP$(newest com.google.code.gson/gson 'gson-2*.jar')$SEP$ANDROID_JAR"
 javac -nowarn -encoding UTF-8 -d "$OUT/classes" -cp "$CP" tools/jvm-harness/stubs/android/os/Build.java tools/jvm-harness/stubs-safefetch/android/util/Log.java \
-  app/src/main/java/cc/joycreator/web/{HomeNet,SafeFetch}.java "${PAGE_SRC:-app/src/main/java/cc/joycreator/webpage}"/WebPage{Text,File,Mark,Gate}.java \
+  app/src/main/java/cc/joycreator/web/{HomeNet,SafeFetch}.java "${PAGE_SRC:-app/src/main/java/cc/joycreator/webpage}"/WebPage{Text,File,Mark,Gate,Clean}.java \
   tools/jvm-harness/webpage/*.java tools/jvm-harness/WebPageTest.java || exit 1
 java -cp "$OUT/classes$SEP$CP" cc.joycreator.webpage.WebPageTest

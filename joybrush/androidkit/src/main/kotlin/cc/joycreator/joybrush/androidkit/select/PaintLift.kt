@@ -114,6 +114,8 @@ class PaintLift private constructor(
     private var placed: Homography = Homography.IDENTITY
     private var gesture: Homography = Homography.IDENTITY
     // GL thread
+    /** DAY-6: where the paint lay already when it came into the hand: the box's moves come after this. */
+    private var before: Homography = Homography.IDENTITY
     private var float: PaintFloat? = null
     private var mark: Any? = null
     private var showing = false
@@ -187,7 +189,7 @@ class PaintLift private constructor(
         if (dead) return
         gesture = h
         val total = placed.then(h)
-        gl.onGl { if (float != null && showing) gl.setLiftTransform(total.m) }
+        gl.onGl { if (float != null && showing) gl.setLiftTransform(before.then(total).m) }
     }
 
     override fun commit(): Boolean {
@@ -200,8 +202,8 @@ class PaintLift private constructor(
             if (stale()) return@onGl
             if (showing) { gl.endLift(); showing = false }
             try {
-                if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
-                when (val p = f.plan(total) { gl.readTile(layerId, it) }) {
+                if (!room(gl, f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
+                when (val p = f.plan(before.then(total)) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
                         val from = f.placed
@@ -260,7 +262,7 @@ class PaintLift private constructor(
             if (stale()) return@onGl
             if (showing) { gl.endLift(); showing = false }
             try {
-                if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
+                if (!room(gl, f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
                 when (val p = f.planAdjust(adj) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
@@ -289,12 +291,13 @@ class PaintLift private constructor(
             if (stale()) return@onGl
             if (showing) { gl.endLift(); showing = false }
             try {
-                if (!gl.roomFor(f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
+                if (!room(gl, f.floatingTiles.size * PLAN_BYTES_PER_TILE)) { fail(PaintFloat.MEMORY); return@onGl }
                 when (val p = f.planBend(map) { gl.readTile(layerId, it) }) {
                     is PaintFloat.Plan.Refused -> { fail(p.reason); return@onGl }
                     is PaintFloat.Plan.Changes -> {
                         if (gl.writeMove(layerId, p.changes, PaintMoveItems(f, f, f.sourceCover, p.placedPaint)) > 0) gl.historyChanged()
                         f.accept(p)
+                        before = Homography.IDENTITY
                     }
                 }
                 mark = gl.historyTop()
@@ -354,6 +357,7 @@ class PaintLift private constructor(
                     else gl.writeShadedFill(layerId, cover, argb, MaskPaintMode.FILL, shade)
                 if (changed) gl.historyChanged()
                 float = null
+                before = Homography.IDENTITY
                 startGl({ PaintFloat.lift(cover, keepSource = false) { gl.readTile(layerId, it) } }, writeAtOnce = false)
             } catch (e: OutOfMemoryError) {
                 fail(PaintFloat.MEMORY)
@@ -423,7 +427,7 @@ class PaintLift private constructor(
         gl.onGl {
             val f = float
             val clip = try {
-                if (f == null || !gl.roomFor(f.floatingTiles.size * COPY_BYTES_PER_TILE)) null
+                if (f == null || !room(gl, f.floatingTiles.size * COPY_BYTES_PER_TILE)) null
                 else PaintClip(f.paintNow(), f.coverNow(), wordsOf(f)).takeIf { it.ink != null }
             } catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }   // a huge selection: said in words, never a crash
             gl.post { done(clip) }
@@ -434,12 +438,38 @@ class PaintLift private constructor(
         if (dead) return
         dead = true
         gl.onGl {
+            float?.let { keep(gl, layerId, it) }
             float = null
             if (showing) { gl.endLift(); showing = false }
         }
     }
 
     companion object {
+        /**
+         * DAY-6: paint let go of after it was sized or turned, by layer, as it was before: picked up again with nothing
+         * painted since, it is sized from that and not from its smaller copy. Held only while memory is plentiful, and
+         * only until the drawing is closed. GL threads.
+         */
+        private val kept = java.util.WeakHashMap<PaintLiftGl, LinkedHashMap<String, java.lang.ref.SoftReference<PaintFloat>>>()
+        private const val KEPT = 6
+
+        private fun keep(gl: PaintLiftGl, layerId: String, f: PaintFloat) = synchronized(kept) {
+            if (!f.sharperThanItLies()) return@synchronized
+            val mine = kept.getOrPut(gl) { LinkedHashMap() }
+            mine.remove(layerId); mine[layerId] = java.lang.ref.SoftReference(f)
+            while (mine.size > KEPT) mine.remove(mine.keys.first())
+        }
+
+        /** [f] just lifted off [layerId], made from what was kept when it is still the same paint. */
+        private fun known(gl: PaintLiftGl, layerId: String, f: PaintFloat): PaintFloat {
+            val old = synchronized(kept) { kept[gl]?.get(layerId)?.get() } ?: return f
+            return try { if (room(gl, f.floatingTiles.size * PLAN_BYTES_PER_TILE)) f.madeFrom(old) ?: f else f } catch (_: OutOfMemoryError) { f }
+        }
+
+        /** Room for [bytes], what is only kept for later given up first. */
+        private fun room(gl: PaintLiftGl, bytes: Long): Boolean =
+            gl.roomFor(bytes) || (synchronized(kept) { kept[gl]?.isNotEmpty() == true && true.also { kept.remove(gl) } } && gl.roomFor(bytes))
+
         /**
          * EVD-o: memory one lifted tile needs while it is picked up (the layer's tile read, the lifted paint, what stays,
          * its coverage: about 0.85 MB) and while one placement is planned (the layer under it, the moved paint and the
@@ -468,7 +498,7 @@ class PaintLift private constructor(
                     var answer: PaintFloat.Lifted? = null
                     var chosen = layers.first()
                     for (id in layers) {
-                        val r = if (!gl.roomFor(mask.tileKeys.size * LIFT_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
+                        val r = if (!room(gl, mask.tileKeys.size * LIFT_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
                             else try { PaintFloat.lift(mask, keepSource) { gl.readTile(id, it) } }
                             catch (e: OutOfMemoryError) { PaintFloat.Lifted.Refused(PaintFloat.MEMORY) }
                             catch (e: Exception) { PaintFloat.Lifted.Refused(e.message ?: "That paint can't be picked up.") }
@@ -478,7 +508,8 @@ class PaintLift private constructor(
                     }
                     l.layerId = chosen
                     if (chosen != layers.first() && answer is PaintFloat.Lifted.Ok) gl.post { if (!l.dead) picked(chosen) }
-                    val made = answer!!
+                    val made = answer!!.let { a -> if (keepSource || a !is PaintFloat.Lifted.Ok) a
+                        else PaintFloat.Lifted.Ok(known(gl, chosen, a.float).also { l.before = it.placed }) }
                     l.startGl({ made }, writeAtOnce = false)
                 }
             }
@@ -488,10 +519,10 @@ class PaintLift private constructor(
         fun paste(gl: PaintLiftGl, layerId: String, clip: PaintClip, h: Homography, refused: (String) -> Unit): PaintLift =
             PaintLift(gl, layerId, refused).also { l ->
                 val laid = clip.laid?.then(h)
-                if (laid != null) l.placed = laid
                 gl.onGl {
+                    if (laid != null) l.before = laid
                     l.startGl({
-                        if (!gl.roomFor(clip.tiles.size * PLAN_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
+                        if (!room(gl, clip.tiles.size * PLAN_BYTES_PER_TILE)) PaintFloat.Lifted.Refused(PaintFloat.MEMORY)
                         else PaintFloat.pasted(clip.tiles, clip.cover, if (laid == null) h else Homography.IDENTITY)
                     }, writeAtOnce = true, at = laid ?: Homography.IDENTITY)
                 }

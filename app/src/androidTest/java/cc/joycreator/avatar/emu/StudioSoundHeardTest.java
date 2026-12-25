@@ -74,6 +74,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
     private final List<File> files = new ArrayList<>();
     private final List<String> made = new ArrayList<>();
     private ProjectStorage st;
+    private int sides = 1;
 
     @Test
     public void heard() throws Exception {
@@ -236,7 +237,9 @@ public class StudioSoundHeardTest extends EdgeChecks {
     /** The clip's own tone begins half a second into it, at 4.5 s of the film: every time is measured from there. */
     /** Three pieces of one film, 3 s each: plain, with a Tone card, and all to the right. */
     private void cuts() throws Exception {
+        sides = 2;   // pan leaves a mono sound alone
         File film = film(6, s -> 0.3 * Math.sin(2 * Math.PI * LOW * s));
+        sides = 1;
         FaditorProject p = project("cuts", 1);
         for (int i = 0; i < 3; i++) {
             Clip c = new Clip(Uri.fromFile(film), 6000);
@@ -259,12 +262,12 @@ public class StudioSoundHeardTest extends EdgeChecks {
         };
         FaditorEditorActivity a = editor(id);
         ui(() -> a.findViewById(R.id.btn_play_pause).performClick());
-        until(60_000, () -> loops.stream().anyMatch(l -> l.seconds() > 8));
+        until(60_000, () -> loops.stream().anyMatch(l -> l.whole().length > 8 * RATE));
         MasterPlaybackEngine.debugTail = null;
         ui(() -> { a.finish(); return null; });
         Loop played = null;
-        for (Loop l : loops) if (played == null || l.seconds() > played.seconds()) played = l;
-        begins("preview", played == null ? new double[0] : played.best(), played == null ? RATE : played.rate);
+        for (Loop l : loops) if (played == null || l.whole().length > played.whole().length) played = l;
+        begins("preview", played == null ? new double[0] : played.whole(), played == null ? RATE : played.rate);
         double[][] f = listen(export(st.load(id)));
         begins("film", f[0], (int) f[1][0]);
     }
@@ -297,6 +300,7 @@ public class StudioSoundHeardTest extends EdgeChecks {
     /** What the film's own player put out, from its last new start on; the longest stretch counts. */
     private static final class Loop extends BaseAudioProcessor {
         private ByteArrayOutputStream pcm = new ByteArrayOutputStream(), best = pcm;
+        private final List<ByteArrayOutputStream> parts = new ArrayList<>(java.util.Collections.singletonList(pcm));
         private volatile int rate, channels = 1;
 
         @Override protected AudioFormat onConfigure(AudioFormat in) {
@@ -318,13 +322,22 @@ public class StudioSoundHeardTest extends EdgeChecks {
             }
         }
 
-        @Override protected void onFlush() { synchronized (this) { pcm = new ByteArrayOutputStream(); } }
+        @Override protected void onFlush() { synchronized (this) { parts.add(pcm = new ByteArrayOutputStream()); } }
 
         synchronized double seconds() { return rate == 0 ? 0 : best.size() / 2.0 / channels / rate; }
 
-        synchronized double[] best() {
-            ByteBuffer b = ByteBuffer.wrap(best.toByteArray()).order(ByteOrder.nativeOrder());
-            double[] x = new double[best.size() / 2 / channels];
+        synchronized double[] best() { return samples(best); }
+
+        /** Everything played, one stretch after the other: the player starts afresh at a cut between two films. */
+        synchronized double[] whole() {
+            ByteArrayOutputStream all = new ByteArrayOutputStream();
+            for (ByteArrayOutputStream p : parts) if (p.size() > 2L * 2 * channels * rate) all.write(p.toByteArray(), 0, p.size());
+            return samples(all);
+        }
+
+        private double[] samples(ByteArrayOutputStream of) {
+            ByteBuffer b = ByteBuffer.wrap(of.toByteArray()).order(ByteOrder.nativeOrder());
+            double[] x = new double[of.size() / 2 / channels];
             for (int i = 0; i < x.length; i++) x[i] = b.getShort(i * 2 * channels) / 32768.0;
             return x;
         }
@@ -515,11 +528,11 @@ public class StudioSoundHeardTest extends EdgeChecks {
     private File wave(String name, int seconds, Wave w) throws Exception {
         File f = new File(app.getFilesDir(), "TEST-heard-" + name + ".wav");
         files.add(f);
-        int n = seconds * RATE;
+        int n = seconds * RATE * sides;
         ByteBuffer o = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN);
-        o.put("RIFF".getBytes()).putInt(36 + n * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
-                .putInt(RATE).putInt(RATE * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
-        for (int i = 0; i < n; i++) o.putShort((short) (Math.max(-1, Math.min(1, w.at(i / (double) RATE))) * 32000));
+        o.put("RIFF".getBytes()).putInt(36 + n * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) sides)
+                .putInt(RATE).putInt(RATE * 2 * sides).putShort((short) (2 * sides)).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
+        for (int i = 0; i < n; i++) o.putShort((short) (Math.max(-1, Math.min(1, w.at(i / sides / (double) RATE))) * 32000));
         try (FileOutputStream d = new FileOutputStream(f)) { d.write(o.array()); }
         return f;
     }

@@ -24,10 +24,10 @@ public class LibraryClassifierTest {
         check("plain json still a document", LibraryKind.DOCUMENTS, LibraryClassifier.kindOf("notes.json", null, n));
         check("sprite sheet unchanged", LibraryKind.SPRITE_SHEETS, LibraryClassifier.kindOf("a.sprite.json", null, n));
         check("mirror copy stays project media", LibraryKind.PROJECT_MEDIA, LibraryClassifier.kindOf("x.character.json", "mirror", n));
-        // Known only by its link: a picture wears the picture's mark in Details, not the film camera's.
+        // Known only by its link: a picture and a sound wear their own mark in Details, not the film camera's.
         check("a picture's link is a picture", LibraryKind.IMAGES, ofLink(FileKind.IMAGE));
         check("a film's link stays a recording", LibraryKind.RECORDINGS, ofLink(FileKind.VIDEO));
-        check("a sound's link stays as it was", LibraryKind.RECORDINGS, ofLink(FileKind.AUDIO));
+        check("a sound's link is a sound", LibraryKind.AUDIO, ofLink(FileKind.AUDIO));
         System.out.println(fails == 0 ? "ALL PASS" : fails + " FAILED");
         System.exit(fails == 0 ? 0 : 1);
     }

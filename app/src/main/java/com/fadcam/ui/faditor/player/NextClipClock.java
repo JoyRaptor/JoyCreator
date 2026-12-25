@@ -13,8 +13,13 @@ import com.fadcam.ui.faditor.model.SpeedSpan;
 public final class NextClipClock {
     /** How long before its turn the next clip is made ready. */
     public static final long WARM_MS = 3000L;
-    /** Further from the film than this it is not taken: it is loaded where the film is, as before. */
-    private static final long FITS_MS = 250L;
+    /** It may be this much behind the film when it takes over: that much is seen again. */
+    private static final long BEHIND_MS = 250L;
+    /**
+     * And this much ahead. It runs on its own clock, so when it is ahead it is the film that stood for a moment (a busy phone):
+     * going on from the next clip's place makes that good, where loading it anew would cost as much again.
+     */
+    private static final long AHEAD_MS = 1000L;
     /** Under a blend that lasts, this far off is put right once more. */
     private static final long PUT_RIGHT_MS = 90L;
     private static final long LONGEST_LEAD_MS = 400L;
@@ -46,7 +51,7 @@ public final class NextClipClock {
         return SpeedSpan.editorRound(nextSpeed, nextPlace - due);
     }
 
-    public static boolean fits(long off) { return Math.abs(off) <= FITS_MS; }
+    public static boolean fits(long off) { return off >= -BEHIND_MS && off <= AHEAD_MS; }
 
     /** Worth a jump under the blend: far enough off, with time to settle before it takes over. */
     public static boolean putRight(long off, long leftMs) { return Math.abs(off) > PUT_RIGHT_MS && leftMs >= 500L; }

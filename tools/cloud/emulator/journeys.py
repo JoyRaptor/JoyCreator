@@ -257,6 +257,9 @@ def walk_photo():
     p.draw(.2, .35, .8, .55)
     p.draw(.3, .6, .7, .45)
     seen("painted on the photo")
+    p.tap("Brush — tap again", wait=2)            # as a person would, when the stroke did not paint
+    p.draw(.2, .35, .8, .55)
+    seen("painted with the brush picked again")
     p.goal("make it move")
     if p.tap("boards, rulers and guides", wait=3):
         seen("boards and guides")
@@ -283,7 +286,10 @@ def walk_photo():
     j.menu_row("Export…")
     time.sleep(2)
     seen("the way out of JoyBrush")
-    if j.menu_row("Send to Studio  ›"):
+    if not find("Send to Studio") and j.menu_row("Choose a format  ›"):
+        time.sleep(3)
+        seen("Choose a format")
+    if j.menu_row("Send to Studio  ›") or p.tap("Send to Studio", wait=3):
         p.count("Send to Studio")
         time.sleep(15)
         prompts(p, 3)
